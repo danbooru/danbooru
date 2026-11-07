@@ -92,6 +92,7 @@ class UserDeletion
     user.last_forum_read_at = nil
     user.totp_secret = nil
     user.backup_codes = nil
+    user.totp_last_used_at = nil
 
     User::USER_PREFERENCE_BOOLEAN_ATTRIBUTES.each do |attribute|
       user.send("#{attribute}=", false)

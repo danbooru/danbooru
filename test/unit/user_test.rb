@@ -283,6 +283,49 @@ class UserTest < ActiveSupport::TestCase
       end
     end
 
+    context "#verify_totp! method" do
+      setup do
+        @user = create(:user_with_2fa)
+        freeze_time
+      end
+
+      should "accept a correct code" do
+        assert_equal(true, @user.verify_totp!(@user.totp.code))
+      end
+
+      should "reject an incorrect code" do
+        assert_equal(false, @user.verify_totp!("000000"))
+      end
+
+      should "reject a code that has already been used" do
+        code = @user.totp.code
+
+        assert_equal(true, @user.verify_totp!(code))
+        assert_equal(false, @user.verify_totp!(code))
+      end
+
+      should "reject a code that was used by a concurrent request" do
+        code = @user.totp.code
+        User.find(@user.id).verify_totp!(code)
+
+        assert_equal(false, @user.verify_totp!(code))
+      end
+
+      should "reject a code that is older than the last used code" do
+        old_code = travel_to(30.seconds.ago) { @user.totp.code }
+
+        assert_equal(true, @user.verify_totp!(@user.totp.code))
+        assert_equal(false, @user.verify_totp!(old_code))
+      end
+
+      should "accept codes from a new secret after the secret is changed" do
+        @user.verify_totp!(@user.totp.code)
+
+        @user.update_totp_secret!(TOTP.generate_secret, request: stub(remote_ip: "1.1.1.1", user_agent: "Firefox", session: { session_id: "1234" }))
+        assert_equal(true, @user.verify_totp!(@user.totp.code))
+      end
+    end
+
     context "#reset_password method" do
       setup do
         @user = create(:user_with_2fa, backup_codes: [1111_1111, 2222_2222, 3333_3333])

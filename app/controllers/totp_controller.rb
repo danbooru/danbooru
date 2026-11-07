@@ -21,12 +21,19 @@ class TOTPController < ApplicationController
     @user = authorize User.find(params[:user_id]), policy_class: TOTPPolicy
     @totp = TOTP.from_signed_secret(params.dig(:totp, :signed_secret), username: @user.name)
 
-    if @totp.verify(params.dig(:totp, :verification_code))
-      notice = @user.totp.present? ? "Two-factor authentication updated" : "Two-factor authentication enabled"
-      @user.update_totp_secret!(@totp.secret, request: request)
-      @totp = @user.totp
-    else
-      @totp.errors.add(:verification_code, "is incorrect")
+    notice = nil
+
+    # Do this inside a lock so that the same verification code can't be used by two requests at once.
+    @user.with_lock do
+      same_secret = ActiveSupport::SecurityUtils.secure_compare(@totp.secret, @user.totp_secret.to_s)
+
+      if (timestamp = @totp.verify(params.dig(:totp, :verification_code), after: (@user.totp_last_used_at if same_secret)))
+        notice = @user.totp.present? ? "Two-factor authentication updated" : "Two-factor authentication enabled"
+        @user.update_totp_secret!(@totp.secret, request: request, last_used_at: timestamp)
+        @totp = @user.totp
+      else
+        @totp.errors.add(:verification_code, "is incorrect")
+      end
     end
 
     respond_with(@totp, notice: notice, location: user_backup_codes_path(@user, continue: true))

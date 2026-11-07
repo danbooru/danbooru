@@ -142,6 +142,33 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, @user.user_events.password_change.exists?(login_session_id: @user.login_sessions.last.login_id))
         end
 
+        should "not change the user's password when the verification code has already been used" do
+          freeze_time
+          code = @user.totp.code
+
+          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: code }}
+          assert_redirected_to @user
+
+          put_auth user_password_path(@user), @user, params: { user: { current_password: "abcdefgh", password: "hgfedcba", password_confirmation: "hgfedcba", verification_code: code }}
+
+          assert_response :success
+          assert_equal(true, @user.reload.authenticate_password("abcdefgh").present?)
+          assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?)
+        end
+
+        should "not use up the verification code when the new password is invalid" do
+          freeze_time
+          code = @user.totp.code
+
+          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "wrong", verification_code: code }}
+          assert_response :success
+
+          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: code }}
+
+          assert_redirected_to @user
+          assert_equal(true, @user.reload.authenticate_password("abcdefgh").present?)
+        end
+
         should "not change the user's password when given a backup code" do
           backup_code = @user.backup_codes.first
           put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: backup_code }}

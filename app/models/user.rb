@@ -75,10 +75,6 @@ class User < ApplicationRecord
   # The number of digits in each backup code.
   BACKUP_CODE_LENGTH = 8
 
-  # Ignored until the column has been added to the database, so that adding it doesn't break queries in running
-  # processes. See db/migrate/20261127120000_add_totp_last_used_at_to_users.rb.
-  self.ignored_columns += [:totp_last_used_at]
-
   attribute :id
   attribute :created_at
   attribute :updated_at
@@ -338,7 +334,9 @@ class User < ApplicationRecord
 
       # Do this inside a lock so that the same verification code can't be used by two requests at once.
       with_lock do
-        totp_verified = totp.blank? || totp.verify(verification_code)
+        # Only use up the code if the password is changed, so the user can retry with the same code if the new password is invalid.
+        totp_timestamp = totp&.verify(verification_code, after: totp_last_used_at)
+        totp_verified = totp.blank? || totp_timestamp.present?
 
         if is_deleted?
           errors.add(:base, "You can't reset the password of a deleted account")
@@ -350,7 +348,7 @@ class User < ApplicationRecord
           UserEvent.create_from_request!(self, :totp_failed_reauthenticate, request)
           errors.add(:verification_code, "is incorrect")
           false
-        elsif update(password: new_password, password_confirmation: password_confirmation.to_s)
+        elsif update(password: new_password, password_confirmation: password_confirmation.to_s, totp_last_used_at: totp_timestamp || totp_last_used_at)
           UserEvent.create_from_request!(self, :password_reset, request)
           login_sessions.active.find_each(&:revoke!)
           verify_backup_code!(verification_code) unless totp_verified
@@ -365,20 +363,26 @@ class User < ApplicationRecord
       password_correct = authenticate_password(current_password)
       limit_2fa_attempts! if password_correct && totp.present?
 
-      if !password_correct
+      unless password_correct
         UserEvent.create_from_request!(self, :failed_reauthenticate, request)
         errors.add(:current_password, "is incorrect")
-        false
-      elsif totp.present? && !totp.verify(verification_code)
-        UserEvent.create_from_request!(self, :totp_failed_reauthenticate, request)
-        errors.add(:verification_code, "is incorrect")
-        false
-      else
-        with_lock do
-          success = update(password: new_password, password_confirmation: password_confirmation.to_s)
-          UserEvent.create_from_request!(self, :password_change, request) if success
-          login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!) if success
-          success
+        return false
+      end
+
+      # Do this inside a lock so that the same verification code can't be used by two requests at once.
+      with_lock do
+        totp_timestamp = totp&.verify(verification_code, after: totp_last_used_at)
+
+        if totp.present? && totp_timestamp.nil?
+          UserEvent.create_from_request!(self, :totp_failed_reauthenticate, request)
+          errors.add(:verification_code, "is incorrect")
+          false
+        elsif update(password: new_password, password_confirmation: password_confirmation.to_s, totp_last_used_at: totp_timestamp || totp_last_used_at)
+          UserEvent.create_from_request!(self, :password_change, request)
+          login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
+          true
+        else
+          false
         end
       end
     end
@@ -478,9 +482,10 @@ class User < ApplicationRecord
     #
     # @param secret [String] The base32-encoded secret.
     # @param request [ActionDispatch::Request] The HTTP request.
-    def update_totp_secret!(secret, request:)
+    # @param last_used_at [Time, nil] The time of the code used to confirm the new secret, so it can't be used again.
+    def update_totp_secret!(secret, request:, last_used_at: nil)
       with_lock do
-        update!(totp_secret: secret)
+        update!(totp_secret: secret, totp_last_used_at: last_used_at)
         flush_cache # clear memoized totp
 
         if secret.nil?
@@ -491,6 +496,21 @@ class User < ApplicationRecord
           generate_backup_codes!(request)
           login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
         end
+      end
+    end
+
+    # Check whether the given 2FA code is correct. Each code can only be used once, and codes older than the last used
+    # code are rejected. The check is done inside a lock so the same code can't be used by two requests at once.
+    #
+    # @param code [String] The 6-digit 2FA code.
+    # @return [Boolean] True if the code was correct and hasn't been used before, false otherwise.
+    def verify_totp!(code)
+      with_lock do
+        timestamp = totp&.verify(code, after: totp_last_used_at)
+        next false if timestamp.nil?
+
+        update!(totp_last_used_at: timestamp)
+        true
       end
     end
 
@@ -524,7 +544,7 @@ class User < ApplicationRecord
     # Return true if the given backup code is correct.
     def has_backup_code?(backup_code)
       return false unless backup_code.to_s.strip.match?(/\A[0-9]+\z/)
-      backup_codes.include?(backup_code.to_s.strip.to_i)
+      backup_codes.to_a.include?(backup_code.to_s.strip.to_i)
     end
 
     # Generate a new set of backup codes.

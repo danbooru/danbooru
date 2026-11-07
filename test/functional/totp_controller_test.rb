@@ -109,6 +109,35 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, @user.login_sessions.find_by!(login_id: session[:login_id]).active?)
         end
 
+        should "not allow the code used to enable 2FA to be used again" do
+          @user = create(:user, password: "password")
+          @totp = TOTP.new(username: @user.name)
+          freeze_time
+
+          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}, reauthenticate: true
+          assert_redirected_to user_backup_codes_path(@user, continue: true)
+
+          post reauthenticate_session_path, params: { session: { password: "password", verification_code: @totp.code }}
+
+          assert_response :success
+          assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?)
+          assert_equal(false, @user.user_events.totp_reauthenticate.exists?)
+        end
+
+        should "not accept a used code when saving the same secret again" do
+          @user = create(:user, password: "password")
+          @totp = TOTP.new(username: @user.name)
+          freeze_time
+          params = { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}
+
+          put_auth user_totp_path(user_id: @user), @user, params: params, reauthenticate: true
+          assert_redirected_to user_backup_codes_path(@user, continue: true)
+
+          put user_totp_path(user_id: @user), params: params
+          assert_response :success
+          assert_equal(false, @user.user_events.totp_update.exists?)
+        end
+
         should "log the user out on all other devices" do
           @user = create(:user)
           @totp = TOTP.new(username: @user.name)
