@@ -18,7 +18,6 @@ class DmailPolicy < ApplicationPolicy
   end
 
   def show?
-    return true if user.is_superadmin?
     return true if user.is_moderator? && record.moderation_reports.exists?
     !user.is_anonymous? && record.owner_id == user.id
   end

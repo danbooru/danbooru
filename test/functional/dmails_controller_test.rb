@@ -158,13 +158,6 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_not(response.parsed_body.key?("key"))
       end
 
-      should "not include the share key in the api for superadmins" do
-        get_auth dmail_path(@dmail), create(:superadmin_user), as: :json
-
-        assert_response :success
-        assert_not(response.parsed_body.key?("key"))
-      end
-
       should "not include the share key in the api for other users viewing a dmail with a key" do
         get_auth dmail_path(@dmail, key: @dmail.key), @unrelated_user, as: :json
 
@@ -172,9 +165,9 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_not(response.parsed_body.key?("key"))
       end
 
-      should "show any dmail to a superadmin" do
+      should "not show dmails to superadmins" do
         get_auth dmail_path(@dmail), create(:superadmin_user)
-        assert_response :success
+        assert_response 403
       end
 
       should "not show reply/report buttons for system dmails" do
