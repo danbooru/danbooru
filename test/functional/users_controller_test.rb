@@ -80,6 +80,42 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "searching by favorite_count" do
+        setup do
+          @private_user = create(:gold_user, enable_private_favorites: true, favorite_count: 42)
+          @public_user = create(:gold_user, favorite_count: 42)
+          @search = { favorite_count: 42 }
+        end
+
+        should "not find other users with private favorites" do
+          get users_path, params: { search: @search }, as: :json
+          assert_response :success
+          assert_equal([@public_user.id], response.parsed_body.pluck("id"))
+
+          get_auth users_path, @mod_user, params: { search: @search }, as: :json
+          assert_response :success
+          assert_equal([@public_user.id], response.parsed_body.pluck("id"))
+        end
+
+        should "not find other users with private favorites through searches of other models" do
+          create(:comment, creator: @private_user)
+          comment = create(:comment, creator: @public_user)
+          get comments_path, params: { search: { creator: @search }}, as: :json
+
+          assert_response :success
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find users with private favorites for the user themselves and admins" do
+          [@private_user, create(:admin_user)].each do |user|
+            get_auth users_path, user, params: { search: @search }, as: :json
+
+            assert_response :success
+            assert_equal([@private_user.id, @public_user.id], response.parsed_body.pluck("id").sort)
+          end
+        end
+      end
+
       context "for the name parameter" do
         should "redirect to the user's profile" do
           get users_path, params: { name: @user.name }
@@ -387,6 +423,29 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get user_path(@user)
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "only show the favorite count of users with private favorites to the user themselves and admins" do
+        private_user = create(:gold_user, enable_private_favorites: true, favorite_count: 777)
+
+        get user_path(private_user)
+        assert_response :success
+        assert_select "a", text: "777", count: 0
+
+        get user_path(private_user, variant: "tooltip")
+        assert_response :success
+        assert_select ".user-tooltip-stat-value", text: "777", count: 0
+        assert_select ".user-tooltip-stat-value", text: "?", count: 1
+
+        [private_user, create(:admin_user)].each do |user|
+          get_auth user_path(private_user), user
+          assert_response :success
+          assert_select "a", text: "777", count: 1
+
+          get_auth user_path(private_user, variant: "tooltip"), user
+          assert_response :success
+          assert_select ".user-tooltip-stat-value", text: "777", count: 1
+        end
       end
 
       should "say the search timed out instead of 'No posts found' when the uploads search times out" do

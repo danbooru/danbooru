@@ -107,6 +107,8 @@ class UserPolicy < ApplicationPolicy
     case attribute
     in :updated_at if !can_see_last_logged_in_at?
       users.where(id: user.id)
+    in :favorite_count if !user.is_admin?
+      users.has_public_favorites.or(users.where(id: user.id))
     else
       users
     end

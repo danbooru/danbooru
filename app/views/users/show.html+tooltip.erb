@@ -87,9 +87,16 @@
       <% end %>
     </li>
     <li class="user-tooltip-stat-item">
-      <%= link_to posts_path(tags: "ordfav:#{@user.name}"), class: "link-plain" do %>
-        <div class="user-tooltip-stat-value"><%= humanized_number(@user.favorite_count) %></div>
-        <div class="user-tooltip-stat-name">Favorites</div>
+      <% if policy(@user).can_see_favorites? %>
+        <%= link_to posts_path(tags: "ordfav:#{@user.name}"), class: "link-plain" do %>
+          <div class="user-tooltip-stat-value"><%= humanized_number(@user.favorite_count) %></div>
+          <div class="user-tooltip-stat-name">Favorites</div>
+        <% end %>
+      <% else %>
+        <div title="This user's favorites are private">
+          <div class="user-tooltip-stat-value">?</div>
+          <div class="user-tooltip-stat-name">Favorites</div>
+        </div>
       <% end %>
     </li>
     <% if Danbooru.config.comments_enabled?.to_s.truthy? %>

@@ -135,12 +135,14 @@
           </td>
         </tr>
 
-        <tr>
-          <th>Favorites</th>
-          <td>
-            <%= link_to user.favorite_count, posts_path(tags: "ordfav:#{user.name}"), rel: "nofollow" %>
-          </td>
-        </tr>
+        <% if policy(user).can_see_favorites? %>
+          <tr>
+            <th>Favorites</th>
+            <td>
+              <%= link_to user.favorite_count, posts_path(tags: "ordfav:#{user.name}"), rel: "nofollow" %>
+            </td>
+          </tr>
+        <% end %>
 
         <% if user == current_user || current_user.is_admin? %>
           <tr>
