@@ -76,6 +76,29 @@ module Explore
           get viewed_explore_posts_path
           assert_response :success
         end
+
+        should "default to the date in the site's time zone, not the user's" do
+          user = create(:user, time_zone: "Tokyo")
+
+          Time.use_zone(Time.zone_default) do # Restore the time zone after the request changes it.
+            travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
+              mock_post_view_rankings("2026-11-07", [[@post.id, 100]])
+              get_auth viewed_explore_posts_path, user
+
+              assert_response :success
+              assert_select "h1", text: "Most Viewed - 2026-11-07"
+              assert_select "#post_#{@post.id}"
+            end
+          end
+        end
+
+        should "use the date param" do
+          mock_post_view_rankings("2020-01-02", [[@post.id, 100]])
+          get viewed_explore_posts_path(date: "2020-01-02")
+
+          assert_response :success
+          assert_select "#post_#{@post.id}"
+        end
       end
 
       context "#searches" do
@@ -84,6 +107,21 @@ module Explore
           get searches_explore_posts_path
           assert_response :success
           assert_select "tbody tr", count: 2
+        end
+
+        should "default to the date in the site's time zone, not the user's" do
+          user = create(:user, time_zone: "Tokyo")
+
+          Time.use_zone(Time.zone_default) do # Restore the time zone after the request changes it.
+            travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
+              mock_post_search_rankings("2026-11-07", [["1girl", 100], ["original", 50]])
+              get_auth searches_explore_posts_path, user
+
+              assert_response :success
+              assert_select "h1", text: "Popular Searches - 2026-11-07"
+              assert_select "tbody tr", count: 2
+            end
+          end
         end
       end
 
