@@ -22,6 +22,25 @@ module Danbooru
     def name: () -> String?
   end
 
+  class Http
+    class Response
+      def code: () -> Integer
+      def to_s: () -> String
+
+      # Defined with `DelegateClass(Integer)`, which inline RBS can't parse.
+      class Status < Integer
+        def initialize: (Integer code) -> void
+        def __getobj__: () -> Integer
+        def code: () -> Integer
+        def to_s: () -> String
+        def success?: () -> bool
+        def redirect?: () -> bool
+        def client_error?: () -> bool
+        def server_error?: () -> bool
+      end
+    end
+  end
+
   class IpAddress
     def ipv4?: () -> bool
     def ipv6?: () -> bool

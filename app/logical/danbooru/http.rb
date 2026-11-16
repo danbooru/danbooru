@@ -31,6 +31,7 @@ module Danbooru
     class DownloadError < Error; end
     class FileTooLargeError < Error; end
     class DecompressionError < Error; end
+    class ParseError < StandardError; end
 
     Danbooru::Http::HtmlAdapter.register
     Danbooru::Http::JSONAdapter.register
