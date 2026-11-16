@@ -1685,6 +1685,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         note = @dst.notes.active.first
         assert_equal([20, 20, 20, 20], [note.x, note.y, note.width, note.height])
       end
+
+      should "be rate limited" do
+        freeze_time
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        login_as(@user)
+
+        10.times do
+          put copy_notes_post_path(@src), params: { other_post_id: @dst.id }
+          assert_response :success
+        end
+
+        put copy_notes_post_path(@src), params: { other_post_id: @dst.id }
+        assert_response 429
+      end
     end
 
     context "mark_as_translated action" do

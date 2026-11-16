@@ -24,6 +24,10 @@ class MediaAssetPolicy < ApplicationPolicy
     end
   end
 
+  def rate_limit_for_destroy(**_options)
+    { rate: 20.0 / 1.minute, burst: 10 }
+  end
+
   def rate_limit_for_image(**_options)
     { rate: 5.0 / 1.second, burst: 50 }
   end

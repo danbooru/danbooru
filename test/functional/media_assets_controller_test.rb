@@ -309,6 +309,22 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "be rate limited" do
+        freeze_time
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        MediaAsset.any_instance.stubs(:trash!)
+        @media_asset = create(:media_asset)
+        login_as(create(:admin_user))
+
+        10.times do
+          delete media_asset_path(@media_asset)
+          assert_redirected_to @media_asset
+        end
+
+        delete media_asset_path(@media_asset)
+        assert_response 429
+      end
     end
   end
 end

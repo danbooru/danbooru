@@ -79,6 +79,20 @@ module Moderator
 
             assert_equal(false, ::Post.exists?(@post.id))
           end
+
+          should "be rate limited" do
+            freeze_time
+            Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+            login_as(@admin)
+
+            10.times do
+              post expunge_moderator_post_post_path(@post), xhr: true
+              assert_response :success
+            end
+
+            post expunge_moderator_post_post_path(@post), xhr: true
+            assert_response 429
+          end
         end
 
         context "ban action" do

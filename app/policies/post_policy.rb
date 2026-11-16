@@ -61,12 +61,20 @@ class PostPolicy < ApplicationPolicy
     user.is_admin?
   end
 
+  def rate_limit_for_expunge(**_options)
+    { rate: 20.0 / 1.minute, burst: 10 }
+  end
+
   def visible?
     record.visible?(user)
   end
 
   def can_use_mode_menu?
     user.is_gold?
+  end
+
+  def rate_limit_for_copy_notes(**_options)
+    { rate: 1.0 / 1.minute, burst: 10 }
   end
 
   def rate_limit_for_index(request:)
