@@ -24,9 +24,9 @@ class TOTP
     @totp = ROTP::TOTP.new(secret, issuer: issuer)
   end
 
-  # Generate a new 16-character secret.
+  # Generate a new 160-bit secret (32 base32 characters), as recommended by RFC 4226.
   def self.generate_secret
-    ROTP::Base32.random_base32(16)
+    ROTP::Base32.random_base32(32)
   end
 
   # Create a new TOTP verifier from a signed secret.

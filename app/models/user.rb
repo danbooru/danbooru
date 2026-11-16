@@ -470,7 +470,7 @@ class User < ApplicationRecord
 
     # Add a secret to enable 2FA, or delete it to disable 2FA, or change it to use new 2FA codes.
     #
-    # @param secret [String] The 16-character base-32 encoded secret.
+    # @param secret [String] The base32-encoded secret.
     # @param request [ActionDispatch::Request] The HTTP request.
     def update_totp_secret!(secret, request:)
       with_lock do
