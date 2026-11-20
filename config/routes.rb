@@ -310,6 +310,7 @@ Rails.application.routes.draw do
   resource :dmca, only: [:create, :show] do
     get :template
   end
+  resources :dmca_requests, only: [:index, :show, :update]
 
   # Legacy Danbooru 1 redirects.
   get "/artist" => redirect { |_params, req| "/artists?page=#{req.params[:page]}&search[name]=#{CGI.escape(req.params[:name].to_s)}" }
