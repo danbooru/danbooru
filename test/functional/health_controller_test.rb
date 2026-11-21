@@ -39,6 +39,22 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 503
       end
+
+      should "return 503 if Redis is unreachable" do
+        Rails.cache.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+        get "/up/redis"
+
+        assert_response 503
+      end
+
+      should "return 503 if all Redis connections are busy" do
+        redis = mock
+        redis.stubs(:with).raises(ConnectionPool::TimeoutError)
+        Rails.cache.stubs(:redis).returns(redis)
+        get "/up/redis"
+
+        assert_response 503
+      end
     end
   end
 end

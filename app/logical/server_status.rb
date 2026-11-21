@@ -269,6 +269,9 @@ class ServerStatus
     def redis_info
       return {} if Rails.cache.try(:redis).nil?
       Rails.cache.redis.with(&:info)
+    rescue ::Redis::BaseError, ConnectionPool::TimeoutError => e
+      DanbooruLogger.log(e, expected: true)
+      {}
     end
 
     def redis_used_memory

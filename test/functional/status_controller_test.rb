@@ -42,6 +42,27 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "when Redis is unreachable" do
+      setup do
+        Rails.cache.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+      end
+
+      should "show Redis as down in the html response" do
+        get_auth status_path, create(:superadmin_user)
+
+        assert_response :success
+        assert_select "h2", text: /Redis[[:space:]]+Down/
+      end
+
+      should "show Redis as down in the json response" do
+        get_auth status_path(format: :json), create(:superadmin_user)
+
+        assert_response :success
+        assert_equal(false, response.parsed_body.dig("redis", "up"))
+        assert_equal({}, response.parsed_body.dig("redis", "info"))
+      end
+    end
+
     should "hide sensitive details from non-superadmins" do
       get_auth status_path(format: :json), create(:admin_user)
 
