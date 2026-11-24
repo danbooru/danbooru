@@ -1024,6 +1024,15 @@ class DTextParserTest < Minitest::Test
     assert_inline_parse("[/b](test)", "[/b](test)")
     assert_inline_parse("[/b]blah[/b](test)", "[/b]blah[/b](test)")
 
+    assert_parse("<p>[/quote]x](y)</p>", "[/quote]x](y)")
+    assert_parse("<p>[/QUOTE]x](/y)</p>", "[/QUOTE]x](/y)")
+    assert_parse("<p>[/expand]x](y)</p>", "[/expand]x](y)")
+    assert_parse("<blockquote><p>a</p></blockquote><p>x](y)</p>", "[quote]a[/quote]x](y)")
+    assert_parse(%{<p><a class="dtext-link" href="/quotes">y</a></p>}, "[/quotes](y)")
+    assert_parse(%{<p><a class="dtext-link" href="/quote/1">y</a></p>}, "[/quote/1](y)")
+    assert_inline_parse("[/quote]x](y)", "[/quote]x](y)")
+    assert_inline_parse("[/expand]x](y)", "[/expand]x](y)")
+
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">foo</a>(test)', '"foo":[http://example.com](test)')
     assert_inline_parse('<a class="dtext-link" href="/posts">foo</a>(test)', '"foo":[/posts](test)')
     assert_inline_parse('<a class="dtext-link" href="/posts">foo</a>(/test)', '"foo":[/posts](/test)')
