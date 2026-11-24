@@ -677,6 +677,15 @@ class DTextParserTest < Minitest::Test
     assert_parse("<p>foo <code> bar </code></p>", "foo [code] bar [/code]")
     assert_parse("<p>foo <code>bar</code></p>", "foo [code]\nbar\n[/code]")
     assert_parse("<p>foo <code>bar </code></p>", "foo [code] \nbar \n[/code]")
+
+    assert_inline_parse("x", "[code]x[/code]")
+    assert_inline_parse("x", "[code=ruby]x[/code]")
+    assert_inline_parse("x", "[code=ruby]\nx\n[/code]")
+    assert_inline_parse("x", "<code=ruby>x</code>")
+    assert_inline_parse("x", "```ruby\nx\n```")
+    assert_inline_parse("ax", "a\n[code]x[/code]")
+    assert_inline_parse("ax", "a\n[code=ruby]x[/code]")
+    assert_inline_parse(%{a <code class="language-ruby">x</code>}, "a [code=ruby]x[/code]")
   end
 
   def test_code_fence

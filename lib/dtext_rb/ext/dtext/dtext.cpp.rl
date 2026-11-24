@@ -1313,8 +1313,8 @@ void StateMachine::append_block_code(const std::string_view language) {
     dstack_open_element(BLOCK_CODE, "<pre>");
   } else {
     dstack_open_element(BLOCK_CODE, "<pre class=\"language-");
-    append_html_escaped(language);
-    append("\">");
+    append_block_html_escaped(language);
+    append_block("\">");
   }
 }
 
