@@ -477,15 +477,13 @@ class User < ApplicationRecord
         update!(totp_secret: secret)
         flush_cache # clear memoized totp
 
-        if totp_secret_before_last_save.nil?
-          UserEvent.create_from_request!(self, :totp_enable, request)
-          generate_backup_codes!(request)
-          login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
-        elsif secret.nil?
+        if secret.nil?
           UserEvent.create_from_request!(self, :totp_disable, request)
           update!(backup_codes: nil)
         else
-          UserEvent.create_from_request!(self, :totp_update, request)
+          UserEvent.create_from_request!(self, totp_secret_before_last_save.nil? ? :totp_enable : :totp_update, request)
+          generate_backup_codes!(request)
+          login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
         end
       end
     end

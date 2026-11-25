@@ -925,6 +925,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "link to the 2FA settings for a user with 2FA" do
+        user = create(:user_with_2fa)
+        get_auth edit_user_path(user), user
+
+        assert_response :success
+        assert_select "a[href='#{edit_user_totp_path(user)}']", text: "Manage"
+      end
+
       should "allow a superadmin to view another user's settings" do
         get_auth edit_user_path(@user), create(:superadmin_user)
         assert_response :success

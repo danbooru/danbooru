@@ -124,7 +124,7 @@
 
             <div>
               <% if @user.totp.present? %>
-                <%= link_to "Disable", edit_user_totp_path(user_id: @user.id), class: "button-outline-danger" %>
+                <%= link_to "Manage", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
               <% else %>
                 <%= link_to "Enable", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
               <% end %>

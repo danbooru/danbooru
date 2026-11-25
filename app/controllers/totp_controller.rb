@@ -12,7 +12,7 @@ class TOTPController < ApplicationController
 
   def edit
     @user = authorize User.find(params[:user_id]), policy_class: TOTPPolicy
-    @totp = @user.totp || TOTP.new(username: @user.name)
+    @totp = TOTP.new(username: @user.name)
 
     respond_with(@totp)
   end
@@ -22,10 +22,9 @@ class TOTPController < ApplicationController
     @totp = TOTP.from_signed_secret(params.dig(:totp, :signed_secret), username: @user.name)
 
     if @totp.verify(params.dig(:totp, :verification_code))
+      notice = @user.totp.present? ? "Two-factor authentication updated" : "Two-factor authentication enabled"
       @user.update_totp_secret!(@totp.secret, request: request)
       @totp = @user.totp
-
-      notice = "Two-factor authentication enabled"
     else
       @totp.errors.add(:verification_code, "is incorrect")
     end
