@@ -1,0 +1,46 @@
+require "test_helper"
+require "rubocop"
+Rails.root.glob("lib/rubocop/cop/danbooru/*.rb").each { |file| require file.to_s }
+
+# Tests for the custom cops in lib/rubocop/cop/danbooru.
+class RubocopCopsTest < ActiveSupport::TestCase
+  def offenses(cop_class, source)
+    processed_source = RuboCop::ProcessedSource.new(source, RUBY_VERSION.to_f)
+    offenses = RuboCop::Cop::Commissioner.new([cop_class.new]).investigate(processed_source).offenses
+    offenses.map { |offense| offense.message.delete_prefix("#{cop_class.cop_name}: ") }
+  end
+
+  context "The Danbooru/ExtractorHelpers cop" do
+    setup do
+      @cop = RuboCop::Cop::Danbooru::ExtractorHelpers
+    end
+
+    should "flag JSON.parse" do
+      assert_equal([@cop::JSON_MSG], offenses(@cop, "JSON.parse(text)"))
+      assert_equal([@cop::JSON_MSG], offenses(@cop, "::JSON.parse(text)"))
+      assert_equal([@cop::JSON_MSG], offenses(@cop, "JSON.parse!(text)"))
+      assert_equal([@cop::JSON_MSG], offenses(@cop, "JSON.load(text)"))
+    end
+
+    should "flag other URL escaping methods" do
+      assert_equal([@cop::ESCAPE_MSG], offenses(@cop, "CGI.escape(tag)"))
+      assert_equal([@cop::ESCAPE_MSG], offenses(@cop, "CGI.escape_uri_component(tag)"))
+      assert_equal([@cop::ESCAPE_MSG], offenses(@cop, "URI.encode_www_form_component(tag)"))
+      assert_equal([@cop::ESCAPE_MSG], offenses(@cop, "URI.encode_uri_component(tag)"))
+      assert_equal([@cop::ESCAPE_MSG], offenses(@cop, "ERB::Util.url_encode(tag)"))
+    end
+
+    should "flag new HTTP clients" do
+      assert_equal([@cop::HTTP_MSG], offenses(@cop, "Danbooru::Http.external"))
+      assert_equal([@cop::HTTP_MSG], offenses(@cop, "::Danbooru::Http.new.get(url)"))
+    end
+
+    should "not flag the helpers or unrelated calls" do
+      assert_equal([], offenses(@cop, "text.parse_json"))
+      assert_equal([], offenses(@cop, "Danbooru::URL.escape(tag)"))
+      assert_equal([], offenses(@cop, "CGI.escapeHTML(text)"))
+      assert_equal([], offenses(@cop, "http.cache(1.minute).parsed_get(url)"))
+      assert_equal([], offenses(@cop, "begin; rescue Danbooru::Http::DownloadError; end"))
+    end
+  end
+end
