@@ -8,10 +8,19 @@
     <span class="tag-count text-muted text-sm" x-text="editor.tagCountText"></span>
   </div>
 
-  <%= form.input :tag_string, as: :text, label: false, hint: helpers.submit_shortcut_hint, input_html: {
+  <% tag_input = form.input :tag_string, as: :text, label: false, hint: helpers.submit_shortcut_hint, input_html: {
     class: "text-sm !max-h-40",
     value: value,
     "data-autocomplete": "tag-edit",
     **input_html,
   } %>
+
+  <% if BetaFeature.enabled?("colored_tag_input", helpers.cookies) %>
+    <div class="colored-tag-input colored-tag-input-disabled" x-data="coloredTagInput($root, <%= colored_tag_input_options.to_json %>)">
+      <div class="colored-tag-input-overlay" aria-hidden="true"></div>
+      <%= tag_input %>
+    </div>
+  <% else %>
+    <%= tag_input %>
+  <% end %>
 </div>

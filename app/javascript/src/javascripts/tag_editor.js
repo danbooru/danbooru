@@ -38,6 +38,7 @@ export default class TagEditor {
   setTagString(tagString) {
     this.textarea.value = tagString;
     this.updateTagCount();
+    $(this.textarea).trigger("danbooru:tag-string-changed"); // Setting the value doesn't fire an input event.
   }
 
   // Focus the tag box with the caret at the end, and scroll it into view.

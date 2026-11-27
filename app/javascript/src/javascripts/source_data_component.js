@@ -19,6 +19,7 @@ class SourceDataComponent {
       try {
         let script = await $.get("/source.js", { url: url, ref: ref });
         $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+        $(document).trigger("danbooru:related-tags-updated");
 
         // The source data is above the tag box, so loading it can push the tag box off the screen.
         let editor = TagEditor.find();
