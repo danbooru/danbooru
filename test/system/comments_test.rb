@@ -64,8 +64,6 @@ class CommentsChromeTest < ChromeSystemTestCase
 
     context "the comment's dropdown menu" do
       setup do
-        stub_clipboard
-
         @comment = as(@user) { create(:comment, post: @post) }
         visit post_path(@post)
       end

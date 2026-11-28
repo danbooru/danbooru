@@ -1,27 +1,12 @@
 module SystemTestHelper
   extend ActiveSupport::Concern
 
-  # XXX: hack. Browsers are annoying about letting us read the clipboard for tests.
-  def stub_clipboard
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.context.add_init_script(script: <<~JS)
-        Object.defineProperty(navigator, "clipboard", {
-          value: {
-            writeText: (text) => { window.__clipboardText = text; return Promise.resolve(); },
-            readText: () => Promise.resolve(window.__clipboardText),
-          },
-          configurable: true,
-        });
-      JS
-    end
-  end
-
-  # This function requires stub_clipboard above to have been run at the start of the test.
+  # Read the browser's clipboard. Only works in Chrome and Firefox, where the app is a secure context.
   def clipboard_text
+    page.driver.with_playwright_page { |playwright_page| playwright_page.context.grant_permissions(["clipboard-read"]) } if browser_name == "Chromium"
     page.evaluate_script("navigator.clipboard.readText()")
   end
 
-  # This function requires stub_clipboard above to have been run at the start of the test.
   # @param value [String, Regexp] exact string to match, or a pattern to match against.
   def assert_clipboard(value)
     if value.is_a?(Regexp)

@@ -5,7 +5,6 @@ class DmailsChromeTest < ChromeSystemTestCase
     should "copy the share link to the clipboard when clicking Share" do
       user = create(:user)
       dmail = create(:dmail, owner: user, to: user)
-      stub_clipboard
       fast_signin user
       visit dmail_path(dmail)
 
