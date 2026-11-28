@@ -372,6 +372,22 @@ class DtextEditorChromeTest < ChromeSystemTestCase
         find_field("Reason").send_keys('"')
         assert_equal 'hello "world"', find_field("Reason").value
       end
+
+      should "apply inline formatting shortcuts" do
+        find_field("Reason").set("hello world")
+        select_dtext(6, 11, selector: "input#ban_reason")
+        find_field("Reason").send_keys([:control, "b"])
+        assert_equal "hello [b]world[/b]", find_field("Reason").value
+      end
+
+      should "not apply block formatting shortcuts" do
+        %w[q e m].each do |key|
+          find_field("Reason").set("hello world")
+          select_dtext(6, 11, selector: "input#ban_reason")
+          find_field("Reason").send_keys([:control, key])
+          assert_equal "hello world", find_field("Reason").value, "Ctrl+#{key} shouldn't insert block tags"
+        end
+      end
     end
   end
 end

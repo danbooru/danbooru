@@ -6,9 +6,8 @@ import { computePosition, autoPlacement, inline, shift } from "@floating-ui/dom"
 
 // @see app/components/dtext_editor_component.rb
 export default class DTextEditor {
-  // The key bindings for the DText editor.
-  static KEYS = {
-    "p": (editor) => editor.toggleMode(),
+  // The key bindings for inline markup. These work in both the full editor and the single-line inline editor.
+  static INLINE_KEYS = {
     "b": (editor) => editor.toggleBold(),
     "i": (editor) => editor.toggleItalic(),
     "u": (editor) => editor.toggleUnderline(),
@@ -17,6 +16,12 @@ export default class DTextEditor {
     "l": (editor) => editor.toggleNamedLink(),
     "{": (editor) => editor.toggleSearchLink(),
     "/": (editor) => editor.toggleSpoiler(),
+  }
+
+  // The key bindings that only work in the full editor. Block tags need newlines, which the inline editor's <input>
+  // can't hold, and the inline editor handles Ctrl+P on its root element so it can focus the preview.
+  static BLOCK_KEYS = {
+    "p": (editor) => editor.toggleMode(),
     "q": (editor) => editor.toggleQuote(),
     "e": (editor) => editor.toggleExpand(),
     "m": (editor) => editor.toggleCode(),
@@ -204,15 +209,10 @@ export default class DTextEditor {
   // Handle keyboard shortcuts.
   onKeyDown(event) {
     let key = event.key.toLowerCase();
-    let handler = DTextEditor.KEYS[key];
+    let handler = DTextEditor.INLINE_KEYS[key] || (!this.inline && DTextEditor.BLOCK_KEYS[key]);
     let noModifiers = !event.ctrlKey && !event.altKey && !event.metaKey;
 
     if (event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && handler) {
-      // Inline preview toggle is handled on the root element so it can focus the preview.
-      if (this.inline && key === "p") {
-        return;
-      }
-
       handler(this);
       event.preventDefault();
     } else if (event.key === '"' && noModifiers && !event.isComposing && this.selectedText.trim().length > 0) {
