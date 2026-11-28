@@ -67,11 +67,16 @@ class Source::Extractor::Youtube < Source::Extractor
   #
   #   "content": "Twitter :   / sechihyeo  \n#bluesechi",
   #   "commandRuns": [{ "startIndex": 10, "length": 15, "onTap": { "innertubeCommand": {...} } }, ...]
+  #   "attachmentRuns": [{ "startIndex": 12, "length": 0, "element": {...} }, ...]
+  #
+  # YouTube replaces YouTube URLs with "chips": an icon (an attachment run) and a label, like "   • Video title...  " or
+  # "   / @handle  ". The label isn't what the author wrote, so chips are replaced with the URL.
   def video_commentary_desc
     return if video_description[:content].nil?
 
     text = video_description[:content].encode("UTF-16LE")
     runs = video_description[:commandRuns].to_a.sort_by { |run| run[:startIndex].to_i }
+    attachments = video_description[:attachmentRuns].to_a.map { |run| run[:startIndex].to_i }
     html = +""
     pos = 0
 
@@ -81,7 +86,8 @@ class Source::Extractor::Youtube < Source::Extractor
 
       html << video_text_to_html(text.byteslice(pos * 2, (start - pos) * 2))
       link_text = video_text_to_html(text.byteslice(start * 2, length * 2))
-      html << video_link_to_html(run.dig(:onTap, :innertubeCommand), link_text)
+      chip = attachments.any? { |index| index >= start && index < start + length }
+      html << video_link_to_html(run.dig(:onTap, :innertubeCommand), link_text, chip:)
       pos = start + length
     end
 
@@ -94,13 +100,13 @@ class Source::Extractor::Youtube < Source::Extractor
     CGI.escapeHTML(text).gsub("\r\n", "\n").delete("\r").gsub("\n", "<br>")
   end
 
-  def video_link_to_html(command, link_text)
+  def video_link_to_html(command, link_text, chip: false)
     url = command&.dig(:commandMetadata, :webCommandMetadata, :url).to_s
 
     if url.starts_with?("/")
       # Remove the random tracking param from video links ("/watch?v=EpEO2bBtYds&pp=0gcJCR0AztywvtLA").
-      target = Danbooru::URL.parse("https://www.youtube.com#{Danbooru::URL.unescape(url)}")&.without_params(:pp).to_s
-      %{<a href="#{CGI.escapeHTML(target)}">#{link_text}</a>}
+      target = CGI.escapeHTML(Danbooru::URL.parse("https://www.youtube.com#{Danbooru::URL.unescape(url)}")&.without_params(:pp).to_s)
+      %{<a href="#{target}">#{chip ? target : link_text}</a>}
     elsif url.starts_with?("https://www.youtube.com/redirect")
       # https://www.youtube.com/redirect?event=video_description&redir_token=...&q=https%3A%2F%2Fx.com%2Filekkim
       target = CGI.escapeHTML(Danbooru::URL.parse(url)&.params&.dig(:q).to_s)

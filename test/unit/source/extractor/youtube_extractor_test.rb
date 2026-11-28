@@ -314,33 +314,139 @@ module Source::Tests::Extractor
           👯‍♀️🥕
 
           ↓You can watch the English-subtitled version here!
-          " • Pekora - Damsel or Delinquent?【Hololive An... ":[https://www.youtube.com/watch?v=EpEO2bBtYds]
+          <https://www.youtube.com/watch?v=EpEO2bBtYds>
 
           ●Source
           【BIOHAZARD Re4】完全初見！はじめてのバイオハザード４やる！ぺこ！【ホロライブ/兎田ぺこら】※未成年視聴注意
-          " • #1【BIOHAZARD Re4】完全初見！はじめてのバイオハザード４やる！ぺこ！【... ":[https://www.youtube.com/watch?v=G_C-kFqxJEM&t=8883s]
+          <https://www.youtube.com/watch?v=G_C-kFqxJEM&t=8883s>
           #2【BIOHAZARD Re4】完全初見！はじめてのバイオハザード４やる！ぺこ！【ホロライブ/兎田ぺこら】※未成年視聴注意
-          " • #2【BIOHAZARD Re4】完全初見！はじめてのバイオハザード４やる！ぺこ！【... ":[https://www.youtube.com/watch?v=EBou0GACkXk&t=2526s]
+          <https://www.youtube.com/watch?v=EBou0GACkXk&t=2526s>
 
           ●Hololive / Vtuber
           兎田ぺこら / Usada Pekora
-          " / @usadapekora ":[https://www.youtube.com/channel/UC1DCedRgGHBdm81E1llLhOQ]
+          <https://www.youtube.com/channel/UC1DCedRgGHBdm81E1llLhOQ>
 
           ●Used Music
           Monkeys Spinning Monkeys
-          " • Monkeys Spinning Monkeys ":[https://www.youtube.com/watch?v=2eZVbrO6Z1M]
+          <https://www.youtube.com/watch?v=2eZVbrO6Z1M>
           リコーダー初級 (Recorder beginner)
-          " • リコーダー初級｜フリーBGM OpenTracks（旧DOVA-SYNDROME） ... ":[https://www.youtube.com/watch?v=DBex2Csd74c]
+          <https://www.youtube.com/watch?v=DBex2Csd74c>
 
           ●Used Sounds
           OtoLogic : <https://otologic.jp>
 
           ■My Account
           X：<https://x.com/toripuru_3>
-          JP Account(とりぷる)：" / @tripl3jp ":[https://www.youtube.com/channel/UClcMHz6g52n0tmZ8QFt8uCA]
-          EN Account(Tripl3)：" / @tripl3en ":[https://www.youtube.com/channel/UCxDNOCU8jsyXtFWarU9mUVA]
+          JP Account(とりぷる)：<https://www.youtube.com/channel/UClcMHz6g52n0tmZ8QFt8uCA>
+          EN Account(Tripl3)：<https://www.youtube.com/channel/UCxDNOCU8jsyXtFWarU9mUVA>
 
           "#ホロライブ":[https://www.youtube.com/hashtag/ホロライブ] "#ホロライブ切り抜き":[https://www.youtube.com/hashtag/ホロライブ切り抜き] "#切り抜き":[https://www.youtube.com/hashtag/切り抜き] "#手描き":[https://www.youtube.com/hashtag/手描き] "#Hololive":[https://www.youtube.com/hashtag/hololive] "#Hololiveclip":[https://www.youtube.com/hashtag/hololiveclip] "#Clip":[https://www.youtube.com/hashtag/clip] "#Vtuber":[https://www.youtube.com/hashtag/vtuber] "#Animation":[https://www.youtube.com/hashtag/animation]
+        EOS
+      )
+    end
+    context "A Youtube video with link chips in the description" do
+      strategy_should_work(
+        "https://www.youtube.com/watch?v=4Gt5hp-sQAQ",
+        image_urls: [],
+        page_url: "https://www.youtube.com/watch?v=4Gt5hp-sQAQ",
+        profile_url: "https://www.youtube.com/@macrossch2259",
+        profile_urls: %w[https://www.youtube.com/@macrossch2259 https://www.youtube.com/channel/UCKeM8HXpwR0qc0RtH0GKyMg],
+        display_name: "マクロス MACROSS ch",
+        username: "macrossch2259",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "『劇場版マクロスΔ 絶対LIVE!!!!!!』予告／同時上映『劇場短編マクロスF 〜時の迷宮〜』“MACROSSΔ -ZETTAI LIVE!!!!!!” Trailer",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          MACROSSΔ - ZETTAI LIVE!!!!!! soars into theaters this Autumn in Japan.
+          This latest teaser trailer also includes Glow in the dark, one of the new songs from the movie.
+
+          Following 2016's MacrossΔ TV series,
+          this brand-new production is the sequel to 2018's MacrossΔ the Movie: Passionate Walküre and features a new story, new animation, and new songs.
+
+          Stay tuned for future updates.
+
+          2021年 秋 公開 『劇場版マクロスΔ 絶対LIVE!!!!!!』 予告映像
+          初公開★挿入歌 「Glow in the dark」
+
+          2016年TVシリーズ「マクロスΔ」全26話放送を経て
+          2018年公開『劇場版マクロスΔ 激情のワルキューレ』に続く最新劇場作品となる本作は
+          前作のその後の世界を、新ストーリー、新作画、新曲で綴る完全新作。
+
+          ＜公開予定＞2021年 秋 公開
+
+          ＜公開予定劇場＞マクロス公式ポータルサイトの劇場情報ページをご確認ください
+          <https://macross.jp/deltamovie2/theater/>
+
+          ＜映画前売券＞
+          ●映画鑑賞券「ムビチケカード」
+          価 格：1,500円（税込）
+          販売場所：劇場窓口及び、メイジャー通販サイト他
+          販売期間：2021年7月9日（金）〜公開日前日
+
+          ●デジタル映画鑑賞券「ムビチケオンライン」
+          価 格：1,500円（税込）
+          販売場所：ムビチケ公式サイト
+          販売期間：2021年7月9日（金）〜公開日前日
+
+          ●映画前売券付きブロマイド
+          価 格：1,900円（税込）
+          販売場所：※マクロス公式ポータルサイト macross.jp をご確認ください
+          販売期間：
+          【第1弾】マクロスΔ／マクロスF ver.（全10種類）2021年8月2日（月）昼12時〜公開日前日
+          【第2弾】歌マクロス 4周年記念ver.（全10種類）2021年8月12日（木）昼12時〜公開日前日
+          【第3弾】マクロスΔ／マクロスF ver.（全10種類）2021年9月18日（土）昼12時〜公開日前日
+          特 典：
+          「マクロスF ギャラクシーライブ 2021［リベンジ］〜まだまだふたりはこれから！
+          私たちの歌を聴け！！〜」チケット先行申込用シリアルコード（先行受付日などは順次発表予定）
+          ＜対象公演：2021年11月9日（火）、10日（水）@幕張メッセイベントホール＞
+
+          詳細はマクロス公式ポータルサイト macross.jp をご確認ください
+
+          -----
+          『劇場版マクロスΔ 絶対LIVE!!!!!!』制作決定を記念して、『マクロスΔ』全26話を毎週木曜日18時より１話ずつ約1週間無料公開中
+          <https://www.youtube.com/watch?v=8ENYyqwH1Zk&list=PLk_vzyPNR8nC3xXOrCMEQv4bBqTmNkpTo&index=1>
+
+          なお、『劇場短編マクロスF 〜時の迷宮〜』制作決定を記念して、『マクロスF』全25話を毎週金曜日18時より１話ずつ約1週間無料公開
+          <https://www.youtube.com/watch?v=7Q1MixyZ2eQ&list=PLk_vzyPNR8nDPKDIvZRoQKdZiw7v_I_hl&index=1>
+
+          ■スタッフ
+          ●原作：河森正治・スタジオぬえ
+          ●監督：河森正治
+          ●副監督：ヤマトナオミチ
+          ●脚本：根元歳三
+          ●キャラクター原案：実田千聖［CAPCOM］
+          ●キャラクターデザイン：まじろ / 進藤優
+          ●マクロスビジュアルアーティスト：天神英貴
+          ●バルキリーデザイン：河森正治
+          ●メカニックデザイン：稲田航
+
+          ●音楽制作：フライングドッグ
+          ●音響監督：三間雅文
+          ●アニメーション制作：サテライト
+
+          ■キャスト
+          ハヤテ・インメルマン：内田 雄馬
+          フレイア・ヴィオン：鈴木 みのり
+          ミラージュ・ファリーナ・ジーナス：瀬戸 麻沙美
+
+          美雲・ギンヌメール：小清水 亜美 / JUNNA（歌）
+          カナメ・バッカニア：安野 希世乃
+          レイナ・プラウラー：東山 奈央
+          マキナ・中島：西田 望見
+
+          ほか
+
+          © 2021 BIGWEST／MACROSS DELTA PROJECT
+
+          ▼マクロス公式ツイッター <https://twitter.com/macrossD>
+          ▼マクロスポータルサイト <https://macross.jp>
+
+          【マクロスΔ各話も動画配信中！】
+          一覧はこちら→ <https://macross.jp/onair/>
+
+          【マクロスTVシリーズ各1話配信中！】
+          チャンネル登録はこちら！→<https://www.youtube.com/channel/UCKeM8HXpwR0qc0RtH0GKyMg>
         EOS
       )
     end
