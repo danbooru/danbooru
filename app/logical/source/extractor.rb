@@ -385,9 +385,14 @@ module Source
       to_h.to_json
     end
 
-    def http_exists?(url)
+    # Check whether a URL exists with a HEAD request. Used to guess full image URLs, so the timeout is short.
+    #
+    # @param url [String] The URL to check.
+    # @param timeout [ActiveSupport::Duration] How long to wait for the response.
+    # @return [Boolean] True if the URL returned a 2xx response, false if it didn't or the request failed.
+    def http_exists?(url, timeout: 5.seconds)
       return false if url.blank?
-      http_downloader.head(url).status.success?
+      http_downloader.timeout(timeout.to_f).head(url).status.success?
     end
 
     # @return [Array<Source::Extractor>] Return the list of image URL extractors.
