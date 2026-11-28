@@ -13,6 +13,7 @@ class PostAppeal < ApplicationRecord
   validate :validate_creator_is_not_limited, on: :create
   validates :creator, uniqueness: { scope: :post, message: "have already appealed this post" }, on: :create
   after_create :prune_disapprovals
+  after_create :update_post
 
   enum :status, {
     pending: 0,
@@ -24,6 +25,11 @@ class PostAppeal < ApplicationRecord
 
   def prune_disapprovals
     PostDisapproval.where(post: post).delete_all
+  end
+
+  # Saving the post updates its status to appealed.
+  def update_post
+    post.save!
   end
 
   module SearchMethods
