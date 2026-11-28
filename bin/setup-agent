@@ -29,8 +29,14 @@ case "$1" in
     ;;
 esac
 
-# A script can't change its parent shell's PATH, so the current shell won't find the new command.
-[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] && path_ok=true || path_ok=false
+# A script can't change its parent shell's PATH, so the current shell won't find the command if it
+# isn't on the PATH the script started with.
+original_path="$PATH"
+print_path_hint() {
+  PATH="$original_path" command -v "$binary" > /dev/null 2>&1 ||
+    echo "Run \`exec bash\` or open a new terminal to use $binary."
+}
+
 export PATH="$HOME/.local/bin:$PATH"
 
 if ! grep -qs '\.local/bin' "$HOME/.bashrc"; then
@@ -40,6 +46,7 @@ fi
 
 if command -v "$binary" > /dev/null 2>&1; then
   echo "$binary is already installed: $(command -v "$binary")"
+  print_path_hint
   exit 0
 fi
 
@@ -52,4 +59,4 @@ if ! command -v "$binary" > /dev/null 2>&1; then
 fi
 
 echo "Installed $binary: $(command -v "$binary")"
-$path_ok || echo "Run \`exec bash\` or open a new terminal to use $binary."
+print_path_hint
