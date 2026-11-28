@@ -1597,7 +1597,8 @@ CREATE TABLE public.posts (
     last_commented_at timestamp without time zone,
     has_active_children boolean DEFAULT false,
     bit_flags bigint DEFAULT 0 NOT NULL,
-    tag_count_meta integer DEFAULT 0 NOT NULL
+    tag_count_meta integer DEFAULT 0 NOT NULL,
+    status integer DEFAULT 0 NOT NULL
 );
 
 
@@ -5702,6 +5703,13 @@ CREATE INDEX index_posts_on_source_trgm ON public.posts USING gin (source public
 
 
 --
+-- Name: index_posts_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_posts_on_status ON public.posts USING btree (status) WHERE (status <> 0);
+
+
+--
 -- Name: index_posts_on_string_to_array_tag_string; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7332,6 +7340,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261128103000'),
 ('20261127000000'),
 ('20261125052017'),
 ('20261121120001'),
