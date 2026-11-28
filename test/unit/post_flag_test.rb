@@ -60,6 +60,15 @@ class PostFlagTest < ActiveSupport::TestCase
         assert_equal(["have already flagged this post"], @post_flag.errors[:creator_id])
       end
 
+      should "not edit the post's tags when flagging it" do
+        @post = create(:post, tag_string: "aaa")
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "bbb")
+
+        create(:post_flag, post: @post)
+
+        assert_equal("aaa", @post.reload.tag_string)
+      end
+
       should "not be able to flag a deleted post" do
         @post = create(:deleted_post)
         @post_flag = build(:post_flag, post: @post)

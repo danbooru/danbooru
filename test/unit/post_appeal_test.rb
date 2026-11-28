@@ -19,6 +19,14 @@ class PostAppealTest < ActiveSupport::TestCase
         assert_includes(@post_appeal.errors.full_messages, "You have already appealed this post")
       end
 
+      should "not edit the post's tags when appealing it" do
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "bbb")
+
+        create(:post_appeal, post: @post, creator: @user)
+
+        assert_equal("aaa", @post.reload.tag_string)
+      end
+
       should "not be able to appeal an active post" do
         @post.update!(is_deleted: false)
         @post_appeal = build(:post_appeal, post: @post, creator: @user)
