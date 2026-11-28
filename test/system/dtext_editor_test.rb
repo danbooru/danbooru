@@ -121,7 +121,7 @@ class DtextEditorChromeTest < ChromeSystemTestCase
           editor_field = find(@full_editor_selector, visible: :visible)
           assert_includes editor_field.value, "line1\nhello comment"
 
-          start = editor_field.value.index("comment")
+          start = editor_field.value.rindex("comment")
           select_dtext(start, start + "comment".length, selector: @full_editor_selector)
           editor_field.send_keys('"')
 
