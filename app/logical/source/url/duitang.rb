@@ -41,7 +41,7 @@ class Source::URL::Duitang < Source::URL
   end
 
   def image_sample?
-    image_url? && filename.include?(".thumb.")
+    image_url? && basename.to_s.include?(".thumb.")
   end
 
   def page_url

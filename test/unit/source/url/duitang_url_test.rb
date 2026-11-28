@@ -18,6 +18,8 @@ module Source::Tests::URL
       should_not be_image_sample(
         "https://c-ssl.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg",
         "https://a-ssl.dtstatic.com/uploads/blog/202201/10/20220110201344_a992a.jpg",
+        "https://c-ssl.dtstatic.com/",
+        "https://c-ssl.dtstatic.com/uploads/item",
       )
 
       should be_page_url(
