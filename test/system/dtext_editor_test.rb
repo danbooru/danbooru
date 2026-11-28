@@ -252,6 +252,22 @@ class DtextEditorChromeTest < ChromeSystemTestCase
             assert_equal "hello #{text}", @full_editor_field.value
           end
         end
+
+        should "escape quotes in the selected text when creating a named link" do
+          @full_editor_field.set('hello  say "hi" ')
+          select_dtext(6, 16, selector: @full_editor_selector)
+          paste_dtext("https://example.com", selector: @full_editor_selector)
+
+          assert_equal 'hello  "say &quot;hi&quot;":[https://example.com] ', @full_editor_field.value
+          assert_equal "say &quot;hi&quot;", page.evaluate_script("(el => el.value.substring(el.selectionStart, el.selectionEnd))(document.querySelector(#{@full_editor_selector.to_json}))")
+        end
+
+        should "overwrite the selection when it contains newlines" do
+          @full_editor_field.set("hello\nworld")
+          select_dtext(0, 11, selector: @full_editor_selector)
+          paste_dtext("https://example.com", selector: @full_editor_selector)
+          assert_equal "https://example.com", @full_editor_field.value
+        end
       end
 
       context "the length counter" do

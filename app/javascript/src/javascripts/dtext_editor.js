@@ -236,10 +236,17 @@ export default class DTextEditor {
       return;
     }
 
+    // Make a named link from the selected text, unless it's a URL or spans lines. Line breaks are lost in link text,
+    // and a blank line breaks the link.
+    // Quotes are escaped, e.g. `say "hi"` => `"say &quot;hi&quot;":[https://example.com]`.
     let selected = this.selectedText.trim();
-    if (selected.length > 0 && !this.isUrl(selected)) {
+    if (selected.length > 0 && !this.isUrl(selected) && !/[\r\n]/.test(selected)) {
+      let name = selected.replace(/"/g, "&quot;");
       let url = text.replace(/\[/g, "%5B").replace(/\]/g, "%5D");
-      this.insertMarkup('"', `":[${url}]`);
+      let start = this.selectionStart + (this.selectedText.length - this.selectedText.trimStart().length);
+
+      this.insertText(`"${name}":[${url}]`, start, start + selected.length);
+      this.setSelectionRange(start + 1, start + 1 + name.length);
       event.preventDefault();
     } else if (this.domains.includes(URL.parse(text).hostname)) {
       this.insertUrl(text);
