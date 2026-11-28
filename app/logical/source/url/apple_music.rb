@@ -58,8 +58,8 @@ class Source::URL::AppleMusic < Source::URL
     # https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg/296x296bb.webp (album cover)
     # https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/.../10000x10000.png
     in /^is(\d+)-ssl/, "mzstatic.com", "image", "thumb", *segments
-      dir = filename.match?(/\A\d+x\d+/) ? segments[..-2] : segments
-      @full_image_url = "https://a#{subdomain[/\d+/]}.mzstatic.com/us/r1000/0/#{dir.join("/")}"
+      dir = basename.match?(/\A\d+x\d+/) ? segments[..-2] : segments
+      @full_image_url = "https://a#{subdomain[/\d+/]}.mzstatic.com/us/r1000/0/#{dir.join("/")}" if dir.last.to_s.include?(".")
 
     # https://music.apple.com/us/playlist/a-list-pop/pl.5ee8333dbe944d9f9151e97d92d1ead9
     # https://music.apple.com/us/song/orpheus/1870255338
