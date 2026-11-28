@@ -348,6 +348,8 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all_array: ["1", "x"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "x" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: "1 x" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "," }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: ", ," }, User.anonymous).load }
       end
 
       should "raise a search error for invalid durations" do

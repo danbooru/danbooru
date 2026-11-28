@@ -849,6 +849,8 @@ module Searchable
       items = key.end_with?("_array") ? Array.wrap(params[key]) : list_param(key, params[key].to_s.scan(item))
       return items.map(&:to_s) unless type == :integer
 
+      raise SearchError, "#{key} must be a list of integers" if items.empty?
+
       items = items.map { Integer(it.to_s, 10, exception: false) || raise(SearchError, "#{key} must be a list of integers") }
       relation.clamp_to_column_range(items, name)
     end
