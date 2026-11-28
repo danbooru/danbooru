@@ -39,7 +39,7 @@ module Danbooru
         if cache_if.present?
           cache_if.call(response)
         else
-          !response.status.server_error?
+          response.status.success? || response.status.redirect?
         end
       end
 
