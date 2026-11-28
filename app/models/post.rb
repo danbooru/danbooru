@@ -3,9 +3,6 @@
 class Post < ApplicationRecord
   class DeletionError < StandardError; end
 
-  # XXX Not used until the column is backfilled. Replaces is_pending, is_flagged, and is_deleted.
-  self.ignored_columns += [:status]
-
   # The maximum number of tags a post can have.
   MAX_TAG_COUNT = 1250
 
@@ -72,6 +69,7 @@ class Post < ApplicationRecord
   before_save :has_enough_tags
   before_save :update_tag_post_counts
   before_save :update_tag_category_counts
+  before_save :update_status
   before_create :remove_blank_artist_commentary
   before_create :autoban
   after_save :create_version
@@ -104,6 +102,9 @@ class Post < ApplicationRecord
   has_many :embedding_wiki_pages, through: :dtext_links, source: :model, source_type: "WikiPage"
 
   attr_accessor :old_tag_string, :old_parent_id, :old_source, :old_rating, :post_edit
+
+  # XXX The status column is being backfilled and isn't used yet. It replaces is_pending, is_flagged, and is_deleted.
+  enum :status, { active: 0, pending: 1, flagged: 2, appealed: 3, deleted: 4 }, scopes: false, instance_methods: false
 
   scope :pending, -> { where(is_pending: true) }
   scope :flagged, -> { where(is_flagged: true) }
@@ -288,6 +289,21 @@ class Post < ApplicationRecord
 
     def is_appealable?
       is_deleted? && !is_appealed?
+    end
+
+    # Keep the status column in sync with the is_pending, is_flagged, and is_deleted flags.
+    def update_status
+      if is_pending?
+        self.status = :pending
+      elsif is_deleted? && appeals.pending.exists?
+        self.status = :appealed
+      elsif is_deleted?
+        self.status = :deleted
+      elsif is_flagged?
+        self.status = :flagged
+      else
+        self.status = :active
+      end
     end
 
     def is_approvable?(user = CurrentUser.user)
@@ -1036,18 +1052,6 @@ class Post < ApplicationRecord
       end
 
       hash
-    end
-
-    def status
-      if is_pending?
-        "pending"
-      elsif is_deleted?
-        "deleted"
-      elsif is_flagged?
-        "flagged"
-      else
-        "active"
-      end
     end
   end
 
