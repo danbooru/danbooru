@@ -49,7 +49,7 @@ module Source::Tests::Extractor
           profile_urls: %w[https://www.douyin.com/user/MS4wLjABAAAA_k-7oWlf3nWgMntx02OOaBXXTbUhNghCdDiYlA9J_myhP-TMLklvdrH4XdwMuqRT],
           display_name: "软炭",
           username: "rt51",
-          published_at: Time.parse("2026-10-18T09:34:14.000000-04:00"),
+          published_at: nil,
           updated_at: nil,
           tags: [
             ["绝区零", "https://www.douyin.com/hashtag/1721909608644612"],

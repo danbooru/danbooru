@@ -73,7 +73,7 @@ class Source::Extractor::Douyin < Source::Extractor
   end
 
   def published_at
-    Time.zone.at(aweme[:create_time].to_i) if aweme[:create_time].present?
+    Time.zone.at(aweme[:create_time].to_i) if !parsed_url.image_url? && aweme[:create_time].present?
   end
 
   def tags
