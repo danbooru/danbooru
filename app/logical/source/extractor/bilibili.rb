@@ -358,11 +358,15 @@ module Source
 
       # https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/info.md
       memoize def video_json
-        # BV1dY4y1u7Vi, av598699440
-        params = case video_id
-        when /\ABV[0-9a-zA-Z]+\z/ then { bvid: video_id }
-        when /\Aav(\d+)\z/ then { aid: $1 }
-        else return {}
+        case video_id
+        # BV1dY4y1u7Vi
+        when /\ABV[0-9a-zA-Z]+\z/
+          params = { bvid: video_id }
+        # av598699440
+        when /\Aav(\d+)\z/
+          params = { aid: $1 }
+        else
+          return {}
         end
 
         data = http.headers("User-Agent": user_agent).cookies(buvid3: buvid3).cache(1.minute).parsed_get("https://api.bilibili.com/x/web-interface/view", params: params) || {}

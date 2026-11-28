@@ -484,6 +484,25 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A video cover image with a www.bilibili.com/video/:id referer" do
+      strategy_should_work(
+        "https://i1.hdslb.com/bfs/archive/c60c4d03c654e7cefe3f8c5aab6d762406c34c21.jpg",
+        referer: "https://www.bilibili.com/video/BV1dY4y1u7Vi/",
+        image_urls: %w[https://i1.hdslb.com/bfs/archive/c60c4d03c654e7cefe3f8c5aab6d762406c34c21.jpg],
+        media_files: [{ file_size: 649_616 }],
+        page_url: "https://www.bilibili.com/video/BV1dY4y1u7Vi/",
+        profile_url: "https://space.bilibili.com/21208709",
+        profile_urls: %w[https://space.bilibili.com/21208709],
+        display_name: "河童重工工作室",
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "第一人称弹幕射击！《幻想乡：定域失界》首曝概念PV",
+        dtext_artist_commentary_desc: "梦幻联动！梦幻联动！如果【数据删除】联动东方project？！《幻想乡：定域失界》首曝概念PV 感谢\"@Structure_Sound\":[https://space.bilibili.com/444407402/dynamic] 的视频制作，以及\"@放电症状\":[https://space.bilibili.com/780176/dynamic] p站搜索@geralt7 两位老师的原画！更多内容详见评论区置顶",
+      )
+    end
+
     context "A nonexistent www.bilibili.com/video/:id post" do
       strategy_should_work(
         "https://www.bilibili.com/video/BV1aaaaaaaaa/",
