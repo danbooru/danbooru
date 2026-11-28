@@ -78,8 +78,10 @@ class Source::URL::AppleMusic < Source::URL
     domain == "mzstatic.com"
   end
 
+  # a1.mzstatic.com URLs are full size, and is*-ssl.mzstatic.com URLs are samples unless they're already the
+  # 10000x10000 version (https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/10000x10000w.png).
   def image_sample?
-    image_url? && full_image_url != to_s
+    full_image_url.present? && subdomain.start_with?("is") && full_image_url != "https://#{host}#{path}"
   end
 
   def page_url
