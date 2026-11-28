@@ -450,5 +450,84 @@ module Source::Tests::Extractor
         EOS
       )
     end
+    context "A Youtube video with a bulleted list in the description" do
+      strategy_should_work(
+        "https://www.youtube.com/watch?v=gSbLJRd3TPs",
+        image_urls: [],
+        page_url: "https://www.youtube.com/watch?v=gSbLJRd3TPs",
+        profile_url: "https://www.youtube.com/@달붉은-s1h",
+        profile_urls: %w[https://www.youtube.com/@달붉은-s1h https://www.youtube.com/channel/UC4R4NGieVNiO6I2vYRKRlQQ],
+        display_name: "달붉은",
+        username: "달붉은-s1h",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "KANON | カノン 沢渡 真琴 Sawatari Makoto ALL Screentime, Lines, and Important Parts",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          Finally got time to make another character tribute video, and this one was sure an emotionally harsh one to edit. I picked up Kanon this January 2021. The series as a whole has its flaws even though it was a decent emotional tragic genre anime/visual novel, another great work by Key and their writers. There are 5 heroine routes in this story, funny enough I only prefer 2 of the routes and coincidentally are the 2 writen by Jun Maeda himself, Makoto's and Mai's. Makoto's story and character stood out the most and had the most feel impact compared to the rest in my opinion. To me, it was the best of the 5, and to have her story first in the anime was questionable, making the continuation of watching Kanon and the other 4 felt less and less impactful.
+
+          Reasons Makoto was the best in Kanon for me:
+
+          * Once again, another ball of energy
+          * Animal spirit "reincarnated"?
+          * Interesting background, story, and mythical, real enough to believe in this superstition
+          * Best part, fits my genre for a good sad story, when you start off with a bright and cheerful character and slowly deteriorate until eventual "death", slow and dragged out pain, instead of snapping a finger and it's gone.
+          * Couple of moments felt that was like no other 367 anime I watched ever given me.
+          * The only one in the end who is not "physically" there, just feel like she deserved better.
+
+          Have to thank Maeda-san, Key, and KyoAni (2006), for re-adapting this story and Sawatari Makoto.
+          Also have to thank the artist for the thumbnail image for sort of illustrated an alternative ending that could have happened in a parallel universe of Kanon, Makoto achieving the happiness she deserved.
+          Thumbnail art credits:
+          <https://skeb.jp/@ZEN_KAMURO>
+          <https://twitter.com/ZEN_KAMURO>
+          <https://www.pixiv.net/en/users/26160>
+
+          Disclaimer: I do not own the copyrights to the "image", "video clips", or the "music" in the video. No copyright infringement intended.
+          Copyright: Be aware this channel is NOT for monetization purpose. All images, video clips and music belongs to the original creators.
+          Copyright @ Kyoto Animation, Visual Arts Japan, Key, Jun Maeda.
+          I believe all content used falls under the remits of Fair Use, but if any content owners would like to dispute this I will not hesitate to immediately remove said content. It is not my intent to in any way infringe on their content ownership. If you happen to find your art or images in the video please let me know and I will be glad to credit you.
+        EOS
+      )
+    end
+
+    context "A Youtube video with a truncated Youtube URL in the description" do
+      strategy_should_work(
+        "https://www.youtube.com/watch?v=FpNviI71ki4",
+        image_urls: [],
+        page_url: "https://www.youtube.com/watch?v=FpNviI71ki4",
+        profile_url: "https://www.youtube.com/@hetiru",
+        profile_urls: %w[https://www.youtube.com/@hetiru https://www.youtube.com/channel/UCfOpDa_weWApwzAu64px2OQ],
+        display_name: "hetiru",
+        username: "hetiru",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "Angels - Undertale MAP [ PART 15 ]",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          Part 15: Having killed Toriel Chara meets Sans.
+
+          This part was done back in October 2016. I was invited, but I feel like I was forgotten to be added, because I'm not in :'/
+          But still I decided to share it with you.
+          This part was made exactly how it was in the game - I even rewatched it for special :'DDD
+          Enjoyed very much to draw all these trees and nature x'''d
+
+          And yeah, I'm the artist who drew this Undertale pic:
+          <http://fav.me/d9yjo35>
+          Just thought you could recognize me because of it.
+          Really appreciate all your favs and comments there ;w;
+
+          Hope you like it!
+
+          -----------------------------------------------------
+          "Angels" MAP link : <https://www.youtube.com/watch?v=f_8MVrf6Q_E>
+
+          ♦ Artwork: Hetiru (<http://hetiru.deviantart.com>).
+          ♦ Video edit : Olga Butorina (<https://www.youtube.com/channel/UCZXAioTnwmFupgk1owYmfdA>).
+          ♦ Time: 4-5 days
+          ♦ Program: Paint Tool SAI, Adobe Photoshop CS6, Sony Vegas 11.0
+          ♦ Music: Vicetone feat. Kat Nestel – Angels
+        EOS
+      )
+    end
   end
 end

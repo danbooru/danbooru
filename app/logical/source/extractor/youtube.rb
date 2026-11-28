@@ -77,6 +77,7 @@ class Source::Extractor::Youtube < Source::Extractor
     text = video_description[:content].encode("UTF-16LE")
     runs = video_description[:commandRuns].to_a.sort_by { |run| run[:startIndex].to_i }
     attachments = video_description[:attachmentRuns].to_a.map { |run| run[:startIndex].to_i }
+    tags = video_list_tags
     html = +""
     pos = 0
 
@@ -84,14 +85,44 @@ class Source::Extractor::Youtube < Source::Extractor
       start, length = run[:startIndex].to_i, run[:length].to_i
       next if start < pos || length <= 0
 
-      html << video_text_to_html(text.byteslice(pos * 2, (start - pos) * 2))
+      html << video_text_with_tags_to_html(text, pos, start, tags)
       link_text = video_text_to_html(text.byteslice(start * 2, length * 2))
       chip = attachments.any? { |index| index >= start && index < start + length }
       html << video_link_to_html(run.dig(:onTap, :innertubeCommand), link_text, chip:)
       pos = start + length
     end
 
-    html << video_text_to_html(text.byteslice((pos * 2)..))
+    html << video_text_with_tags_to_html(text, pos, text.bytesize / 2, tags)
+  end
+
+  # Bulleted lists are given as the range of each list item, including its trailing newline:
+  #
+  #   "paragraphStyleRuns": [{ "listGroup": { "listItems": [{ "listType": "LIST_TYPE_BULLET", "startIndex": 805, "length": 35 }, ...] } }]
+  #
+  # @return [Hash{Integer => String}] The HTML tags to insert at each position in the text, e.g. { 805 => "<ul><li>", 840 => "</li><li>" }.
+  def video_list_tags
+    lists = video_description[:paragraphStyleRuns].to_a.map { |run| run.dig(:listGroup, :listItems).to_a }
+    lists = lists.select { |items| items.present? && items.all? { |item| item[:listType] == "LIST_TYPE_BULLET" } }
+
+    tags = lists.flat_map do |items|
+      item_tags = items.flat_map do |item|
+        start = item[:startIndex].to_i
+        [[start, "<li>"], [start + item[:length].to_i, "</li>"]]
+      end
+
+      [[item_tags.first.first, "<ul>"], *item_tags, [item_tags.last.first, "</ul>"]]
+    end
+
+    tags.group_by(&:first).transform_values { |pairs| pairs.map(&:second).join }
+  end
+
+  # Convert the text between `from` and `to` to HTML, inserting the given tags at each position (`from` and `to` included).
+  def video_text_with_tags_to_html(text, from, to, tags)
+    points = [from, to, *tags.keys.grep(from..to)].uniq.sort
+
+    points.each_cons(2).map do |start, finish|
+      tags[start].to_s + video_text_to_html(text.byteslice(start * 2, (finish - start) * 2))
+    end.join + tags[to].to_s
   end
 
   def video_text_to_html(utf16_text)
@@ -116,6 +147,11 @@ class Source::Extractor::Youtube < Source::Extractor
       else
         link_text
       end
+    elsif url.starts_with?("https://www.youtube.com/")
+      # The link text is truncated ("https://www.youtube.com/channel/UCZXA..."), but the URL isn't. YouTube includes the
+      # closing paren in links written in parens ("(https://www.youtube.com/channel/UCZXAioTnwmFupgk1owYmfdA)").
+      target = url.include?("(") ? url : url.delete_suffix(")")
+      %{<a href="#{CGI.escapeHTML(target)}">#{CGI.escapeHTML(target)}</a>#{")" if target != url}}
     else
       link_text
     end
@@ -155,8 +191,8 @@ class Source::Extractor::Youtube < Source::Extractor
   end
 
   def handle
-    # "/@Mirae_Somang" -> "Mirae_Somang"
-    parsed_url.try(:handle) || parsed_referer.try(:handle) || author_endpoint["canonicalBaseUrl"]&.delete_prefix("/@")
+    # "/@Mirae_Somang" -> "Mirae_Somang", "/@%EB%8B%AC%EB%B6%89%EC%9D%80-s1h" -> "달붉은-s1h"
+    parsed_url.try(:handle) || parsed_referer.try(:handle) || author_endpoint["canonicalBaseUrl"]&.delete_prefix("/@")&.then { Danbooru::URL.unescape(it) }
   end
 
   # { "browseId": "UCl8FRguXVySAHDnKdqn3QOg", "canonicalBaseUrl": "/@ilekkim" }

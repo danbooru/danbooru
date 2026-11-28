@@ -178,7 +178,7 @@ module Source
     # @param name [String, nil] An artist name to convert to a tag name.
     # @return [String, nil] The tag name, or nil if it can't be converted to a valid tag name.
     def self.normalize_tag_name(name)
-      name.to_s.downcase.gsub(/[^a-z0-9._-]/, "_").squeeze("_").gsub(/^[^a-z0-9]|[^a-z0-9]$/, "").presence
+      name.to_s.downcase.gsub(/[^a-z0-9._-]/, "_").squeeze("_").gsub(/\A[^a-z0-9]+|[^a-z0-9]+\z/, "").presence
     end
 
     # A link to the artist's profile page on the site. This will be used for
