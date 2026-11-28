@@ -6,7 +6,11 @@
 
     <%= table_for @site_credentials, class: "striped autofit" do |t| %>
       <% t.column :site do |site_credential| %>
-        <%= link_to site_credential.site, site_credentials_path(search: { site: site_credential.site }) %>
+        <% if site_credential.site.present? %>
+          <%= link_to site_credential.site, site_credentials_path(search: { site: site_credential.site }) %>
+        <% else %>
+          <%= site_credential.site_name %>
+        <% end %>
 
         <span class="inline-flex flex-row gap-1">
           <% if site_credential.is_enabled? %>

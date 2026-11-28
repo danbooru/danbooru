@@ -71,6 +71,15 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "show the site name for credentials of sites that no longer exist" do
+        @site_credential.update_columns(site: 12_345)
+        get_auth site_credentials_path, @admin, reauthenticate: true
+
+        assert_response :success
+        assert_select "td.site-column", text: /unknown site #12345/
+        assert_select "td.site-column a", count: 0
+      end
+
       should "redirect to the confirm password page if the user hasn't recently authenticated" do
         login_as(@admin)
         travel_to 2.hours.from_now do
