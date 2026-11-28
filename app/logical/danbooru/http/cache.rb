@@ -17,7 +17,10 @@ module Danbooru
       end
 
       def perform(request, &block)
-        cached = ::Cache.get(cache_key(request), expires_in) do
+        request_key = cache_key(request)
+        return yield request if request_key.nil?
+
+        cached = ::Cache.get(request_key, expires_in) do
           response = yield request
 
           return response if !cacheable?(response)
@@ -43,13 +46,18 @@ module Danbooru
         end
       end
 
+      # @return [String, nil] The cache key, or nil if the request can't be cached because its body isn't a string or a
+      #   urlencoded form, like a multipart file upload.
       def cache_key(request)
+        body = request.body.source
+        body = body.to_s if body.is_a?(HTTP::FormData::Urlencoded)
+
         if key.present? && key.is_a?(Proc)
           "http:#{key.call(request)}"
         elsif key.present?
           "http:#{key}"
-        else
-          "http:#{::Cache.hash({ method: request.verb, url: request.uri.to_s, headers: request.headers.sort }.to_json)}"
+        elsif body.nil? || body.is_a?(String)
+          "http:#{::Cache.hash({ method: request.verb, url: request.uri.to_s, headers: request.headers.sort, body: body && ::Cache.hash(body) }.to_json)}"
         end
       end
     end
