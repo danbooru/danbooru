@@ -59,6 +59,27 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A Pixel Joint thumbnail URL with a referer" do
+      strategy_should_work(
+        "https://pixeljoint.com/files/icons/cat_icon.png",
+        referer: "https://pixeljoint.com/pixelart/165655.htm",
+        image_urls: %w[https://pixeljoint.com/files/icons/full/cat__r16042437891.png],
+        media_files: [{ file_size: 6_171 }],
+        page_url: "https://pixeljoint.com/pixelart/165655.htm",
+        profile_url: "https://pixeljoint.com/p/243789.htm",
+        profile_urls: %w[https://pixeljoint.com/p/243789.htm],
+        display_name: nil,
+        username: "CJDMAX",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["Misc", "https://pixeljoint.com/pixelart/2003/Miscellaneous.htm"],
+        ],
+        dtext_artist_commentary_title: "cat",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A Pixel Joint post" do
       strategy_should_work(
         "https://pixeljoint.com/pixelart/165655.htm",

@@ -3,12 +3,21 @@
 # @see Source::URL::PixelJoint
 class Source::Extractor::PixelJoint < Source::Extractor
   def image_urls
-    if parsed_url.image_url?
+    if parsed_url.image_url? && !parsed_url.image_sample?
+      [url]
+    elsif page_image_url.present?
+      [page_image_url]
+    elsif parsed_url.image_url?
       [url]
     else
-      # <img id='mainimg' src="/files/icons/full/cat__r16042437891.png" alt="cat" width='200' height='200' border='0' />
-      [page&.at("#mainimg")&.[]("src")].compact.map { |src| URI.join("https://pixeljoint.com", src).to_s }
+      []
     end
+  end
+
+  # <img id='mainimg' src="/files/icons/full/cat__r16042437891.png" alt="cat" width='200' height='200' border='0' />
+  memoize def page_image_url
+    src = page&.at("#mainimg")&.[]("src")
+    URI.join("https://pixeljoint.com", src).to_s if src.present?
   end
 
   def page_url
