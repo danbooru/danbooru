@@ -87,6 +87,7 @@ module Source::Tests::URL
           https://cdn-common.skima.jp/dlsample/294/329/2294329/41c5e0f2f64bd224785f5bb352f4f420-20240601221013.jpg
           https://cdn-common.skima.jp/dlsample/294/329/2294329/41c5e0f2f64bd224785f5bb352f4f420-20240601221013.jpeg
           https://cdn-common.skima.jp/dlsample/294/329/2294329/41c5e0f2f64bd224785f5bb352f4f420-20240601221013.PNG
+          https://cdn-common.skima.jp/dlsample/294/329/2294329/41c5e0f2f64bd224785f5bb352f4f420-20240601221013.JPG
         ],
       )
 

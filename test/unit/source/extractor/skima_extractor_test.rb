@@ -434,6 +434,24 @@ module Source::Tests::Extractor
       )
     end
 
+    context "An adoptable sample image with an uppercase .JPG original" do
+      strategy_should_work(
+        "https://cdn-common.skima.jp/dlsample/544/420/3544420/thumbnail-4362bb22fc315bc45e6efdbc1648ef57-20261113101741.jpeg",
+        image_urls: %w[https://cdn-common.skima.jp/dlsample/544/420/3544420/4362bb22fc315bc45e6efdbc1648ef57-20261113101741.JPG],
+        media_files: [{ file_size: 1_584_290 }],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A deleted adoptable post" do
       strategy_should_work(
         "https://skima.jp/dl/detail?id=260834",

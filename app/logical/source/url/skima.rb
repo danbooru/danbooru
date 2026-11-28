@@ -39,11 +39,12 @@ class Source::URL::Skima < Source::URL
     # https://cdn-common.skima.jp/profcover/074/536/74536/thumbnail-70135caaca056b9506f4a22457f05b03-20240609020637.jpeg (sample)
     #
     # The sample's extension is always .jpeg, but the original's isn't. Commission originals are always .jpeg, .png, or
-    # .gif. Adoptable originals keep the extension of the uploaded file, so they can also be .jpg or uppercase, like .PNG.
+    # .gif. Adoptable originals keep the extension of the uploaded file, so they can also be .jpg or uppercase, like .PNG
+    # or .JPG.
     in "cdn-common", "skima.jp", ("item" | "dlsample" | "profile" | "profcover") => type, /\A\d+\z/ => a, /\A\d+\z/ => b, /\A\d+\z/ => c, /\A[a-z]+-(\h+-\d+)\.\w+\z/
       hash = $1
       @image_id = c
-      extensions = (type == "item") ? %w[jpeg png gif] : %w[png jpg jpeg PNG]
+      extensions = (type == "item") ? %w[jpeg png gif] : %w[png jpg jpeg PNG JPG]
       @candidate_full_image_urls = extensions.map do |ext|
         "https://cdn-common.skima.jp/#{type}/#{a}/#{b}/#{c}/#{hash}.#{ext}"
       end
