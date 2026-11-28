@@ -76,6 +76,8 @@ class Source::URL::Null < Source::URL
     # https://www.bleepingcomputer.com/news/security/popular-qanda-app-curious-cat-loses-domain-posts-bizarre-tweets/
     in _, ("curiouscat.live" | "curiouscat.me" | "curiouscat.qa")
       "Curious Cat"
+    in _, "cxc.today"
+      "CxC"
     in _, "direct.me"
       "Direct.me"
     in _, "doujinshi.org"
@@ -100,6 +102,8 @@ class Source::URL::Null < Source::URL
       "Gank"
     in _, ("github.com" | "githubassets.com")
       "GitHub"
+    in _, "gracg.com"
+      "GraCG"
     in _, "gumpla.jp"
       "Gunsta"
     in _, "hatena.ne.jp"
@@ -110,12 +114,16 @@ class Source::URL::Null < Source::URL
       "html.co.jp"
     in _, "imagecomics.com"
       "Image Comics"
+    in _, "imdb.com"
+      "IMDb"
     in _, "img.ly"
       "img.ly"
     in _, "instabio.cc" | "linkbio.co"
       "Instabio"
     in _, "itch.io"
       "Itch.io"
+    in _, ("jimdofree.com" | "jimdosite.com")
+      "Jimdo"
     in _, "lava.top"
       "Lava.top"
     in _, "leagueofcomicgeeks.com"
@@ -126,7 +134,7 @@ class Source::URL::Null < Source::URL
       "LinkedIn"
     in _, "livedoor.jp"
       "Livedoor"
-    in "livedoor", "blogimg.jp"
+    in _, "blogimg.jp"
       "Livedoor"
     in _, ("2chblog.jp" | "blog.jp" | "bloggeek.jp" | "blogism.jp" | "blogo.jp" | "blogstation.jp" | "blogto.jp" | "cafeblog.jp" | "corpblog.jp" | "diary.to" | "doorblog.jp" | "dreamlog.jp" | "gger.jp" | "golog.jp" | "ldblog.jp" | "liblo.jp" | "livedoor.biz" | "myjournal.jp" | "mynikki.jp" | "officeblog.jp" | "officialblog.jp" | "publog.jp" | "storeblog.jp" | "teamblog.jp" | "techblog.jp" | "weblog.to" | "xxxblog.jp" | "youblog.jp")
       "Livedoor"
@@ -152,6 +160,8 @@ class Source::URL::Null < Source::URL
       "Melonbooks"
     in _, "msha.ke" | "milkshake.app"
       "Milkshake"
+    in _, "myacg.com.tw"
+      "MyACG"
     in _, "myanimelist.net"
       "MyAnimeList"
     in _, "myfigurecollection.net"
@@ -162,6 +172,8 @@ class Source::URL::Null < Source::URL
       "OCN"
     in _, "onlyfans.com"
       "OnlyFans"
+    in _, "ppy.sh"
+      "osu!"
     in _, "ouxiangxiezhen.com"
       "Ou Xiang Xie Zhen"
     in _, ("overdoll.com" | "dollycdn.net")
@@ -198,7 +210,7 @@ class Source::URL::Null < Source::URL
       "Spotify"
     in _, "square.site" | "squareup.com"
       "Square"
-    in _, ("steamstatic.com" | "steamcommunity.com")
+    in _, ("steamstatic.com" | "steamcommunity.com" | "steampowered.com")
       "Steam"
     in _, "stickam.jp"
       "Stickam"
@@ -216,6 +228,8 @@ class Source::URL::Null < Source::URL
       "Suzuri"
     in _, "doujin.com.tw"
       "Taiwan Doujinshi Center"
+    in _, "t-walker.jp"
+      "T-Walker"
     in _, "tapas.io"
       "Tapas"
     in _, "cloudfront.net" if host == "d30womf5coomej.cloudfront.net"
@@ -234,6 +248,8 @@ class Source::URL::Null < Source::URL
       "Tistory"
     in "t1", "daumcdn.net"
       "Tistory"
+    in _, "ec-toranoana.tw"
+      "Toranoana"
     in "bxp-content-static.prod.public", "atl-paas.net"
       "Trello"
     in _, "tsunagu.cloud"
@@ -242,12 +258,16 @@ class Source::URL::Null < Source::URL
       "Twitch"
     in _, ("vimeo.com" | "vimeocdn.com" | "livestream.com")
       "Vimeo"
+    in _, "vrchat.com"
+      "VRChat"
     in _, "webtoons.com"
       "Webtoons"
     in "webtoons-static"
       "Webtoons"
     in _, ("weebly.com" | "weeblysite.com")
       "Weebly"
+    in _, ("wick-share.com" | "wick-sns.com" | "wick-service.com")
+      "Wick"
     in _, "wikipedia.org"
       "Wikipedia"
     in _, "wlo.link"
