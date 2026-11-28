@@ -44,6 +44,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     FileUtils.rm_rf(@media_temp_dir)
   end
 
+  class_attribute :secure_context_drivers, default: Set.new
+
   def self.playwright_server_up?
     uri = URI(PLAYWRIGHT_SERVER_URL)
     TCPSocket.new(uri.host, uri.port).close
@@ -61,11 +63,20 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
     driver_name = :"playwright_#{name}"
 
+    # Check once per test worker that the browser didn't ignore `secure_origin_launch_options`.
+    setup do
+      next if browser_type == :webkit || ApplicationSystemTestCase.secure_context_drivers.include?(driver_name)
+
+      visit robots_path
+      assert page.evaluate_script("window.isSecureContext"), "The app isn't a secure context in #{browser_name}. Recreate the playwright container with `bin/dev --profile test up playwright -d`, so it runs with `--unsafe`."
+      ApplicationSystemTestCase.secure_context_drivers << driver_name
+    end
+
     Capybara.register_driver(driver_name) do |app|
       Capybara::Playwright::Driver.new(
         app,
         browser_type: browser_type,
-        browser_server_endpoint_url: PLAYWRIGHT_SERVER_URL,
+        browser_server_endpoint_url: "#{PLAYWRIGHT_SERVER_URL}?launch-options=#{CGI.escape(secure_origin_launch_options(browser_type).to_json)}",
         headless: true,
         viewport: { width: 1920, height: 1080 },
         **page_options,
@@ -74,6 +85,25 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
     driven_by driver_name
     self.browser_name = browser_type.to_s.capitalize
+  end
+
+  # Make the browser treat the app as a secure context, like it is in production over HTTPS, so APIs like
+  # `navigator.clipboard` work. The tests serve the app over `http://<LAN IP>`, which normally isn't secure. WebKit has
+  # no option for this. This needs the playwright server to be started with `--unsafe`, or the options are ignored.
+  # Chromium uses the full browser, because the default headless shell ignores the flag.
+  #
+  # Called when the driver is created, before Capybara starts the server, so it can pick the port for this test worker.
+  def self.secure_origin_launch_options(browser_type)
+    Capybara.server_port ||= TCPServer.open("0.0.0.0", 0) { |server| server.addr[1] }
+
+    case browser_type
+    in :chromium
+      { channel: "chromium", args: ["--unsafely-treat-insecure-origin-as-secure=#{Capybara.app_host}:#{Capybara.server_port}"] }
+    in :firefox
+      { firefoxUserPrefs: { "dom.securecontext.allowlist" => URI(Capybara.app_host).host }}
+    in :webkit
+      {}
+    end
   end
 end
 
