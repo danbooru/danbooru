@@ -106,6 +106,23 @@ module UrlTestHelper
       @errors.blank?
     end
 
+    # Called by Shoulda to perform the test in a `should_not` call. Fails if any of the URLs has any of the expected
+    # attributes, so that `should_not be_image_sample(a, b)` means neither `a` nor `b` is a sample.
+    # @param _subject [Class] The value of the `subject` block.
+    # @return [Boolean] Whether the test passed.
+    def does_not_match?(_subject)
+      parsed_urls.each do |parsed_url|
+        expected_attributes.each do |attribute, expected_value|
+          actual_value = parsed_url.try(attribute)
+          next if actual_value != expected_value
+
+          @errors << "`Source::URL.parse('#{parsed_url}').#{attribute}` to be `#{expected_value.inspect}` at #{source_location}"
+        end
+      end
+
+      @errors.blank?
+    end
+
     # @return [Class] The class of the URLs under test.
     def described_type
       parsed_urls.map(&:class).uniq.sole
