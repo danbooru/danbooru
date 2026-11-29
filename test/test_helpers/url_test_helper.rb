@@ -96,7 +96,7 @@ module UrlTestHelper
         end
 
         expected_attributes.each do |attribute, expected_value|
-          actual_value = parsed_url.try(attribute)
+          actual_value = parsed_url.public_send(attribute)
           next if actual_value == expected_value
 
           @errors << "`Source::URL.parse('#{parsed_url}').#{attribute}` to be `#{expected_value.inspect}` not `#{actual_value.inspect}` at #{source_location}"
@@ -119,7 +119,7 @@ module UrlTestHelper
         end
 
         expected_attributes.each do |attribute, expected_value|
-          actual_value = parsed_url.try(attribute)
+          actual_value = parsed_url.public_send(attribute)
           next if expected_value.in?([true, false]) ? actual_value == !expected_value : actual_value != expected_value
 
           @errors << "`Source::URL.parse('#{parsed_url}').#{attribute}` to be `#{actual_value.inspect}` at #{source_location}"
