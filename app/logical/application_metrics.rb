@@ -102,7 +102,8 @@ class ApplicationMetrics
     forum_topics = ForumTopic.group(:is_deleted).async_pluck(Arel.sql("is_deleted, COUNT(*)"))
     media_assets = MediaAsset.active.group(:file_ext).async_pluck(Arel.sql("file_ext, COUNT(*), SUM(file_size), SUM(image_width*image_height), COALESCE(SUM(duration), 0)"))
     mod_actions = ModAction.visible(User.anonymous).group(:category).async_pluck(Arel.sql("category, COUNT(*)"))
-    posts = Post.async_pluck(Arel.sql("SUM(up_score), ABS(SUM(down_score)), SUM(fav_count), COUNT(*) FILTER (WHERE is_pending), COUNT(*) FILTER (WHERE is_flagged), COUNT(*) FILTER (WHERE is_deleted), COUNT(*)"))
+    posts = Post.async_pluck(Arel.sql("SUM(up_score), ABS(SUM(down_score)), SUM(fav_count)"))
+    post_statuses = Post.group(:status).async_count
     post_approvals = PostApproval.async_pluck(Arel.sql("COUNT(*)"))
     post_appeals = PostAppeal.group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
     post_flags = PostFlag.category_matches("normal").group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
@@ -213,20 +214,18 @@ class ApplicationMetrics
       metrics[:danbooru_mod_actions_total][category: category].set(count)
     end
 
-    posts.value.each do |upvote_count, downvote_count, favorite_count, pending_count, flagged_count, deleted_count, total_count|
+    posts.value.each do |upvote_count, downvote_count, favorite_count|
       metrics[:danbooru_post_votes_total][type: "up"].set(upvote_count)
       metrics[:danbooru_post_votes_total][type: "down"].set(downvote_count)
       metrics[:danbooru_favorites_total].set(favorite_count)
+    end
 
-      metrics[:danbooru_posts_total][status: "pending"].set(pending_count)
-      metrics[:danbooru_posts_total][status: "flagged"].set(flagged_count)
-      metrics[:danbooru_posts_total][status: "deleted"].set(deleted_count)
-      metrics[:danbooru_posts_total][status: "active"].set(total_count - pending_count - deleted_count - flagged_count)
+    Post.statuses.each_key do |status|
+      metrics[:danbooru_posts_total][status: status].set(post_statuses.value.fetch(status, 0))
     end
 
     post_appeals.value.each do |status, count|
       metrics[:danbooru_post_appeals_total][status: status].set(count)
-      metrics[:danbooru_posts_total][status: "appealed"].set(count) if status == "pending"
     end
 
     post_approvals.value.each do |count|

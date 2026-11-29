@@ -27,7 +27,7 @@ class Report
   # Each report has a model, the columns it can show, and the attributes it can be grouped by. Columns are aggregate
   # functions for `Aggregatable#aggregate_function`.
   DEFINITIONS = {
-    posts: { model: Post, columns: { posts: :count, uploaders: [:count_distinct, :uploader_id] }, groups: %w[uploader uploader.level approver rating is_deleted] },
+    posts: { model: Post, columns: { posts: :count, uploaders: [:count_distinct, :uploader_id] }, groups: %w[uploader uploader.level approver rating status] },
     post_approvals: { model: PostApproval, columns: { approvals: :count, approvers: [:count_distinct, :user_id] }, groups: %w[user] },
     post_appeals: { model: PostAppeal, columns: { appeals: :count, appealers: [:count_distinct, :creator_id] }, groups: %w[creator status] },
     post_flags: { model: PostFlag, columns: { flags: :count, flaggers: [:count_distinct, :creator_id] }, groups: %w[status] },

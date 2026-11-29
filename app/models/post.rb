@@ -343,6 +343,7 @@ class Post < ApplicationRecord
       flags = [] #: Array[String]
       flags << "pending" if is_pending?
       flags << "flagged" if is_flagged?
+      flags << "appealed" if is_appealed?
       flags << "deleted" if is_deleted?
       flags << "banned" if is_banned?
       flags.join(" ")
