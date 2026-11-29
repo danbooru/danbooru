@@ -76,6 +76,15 @@ class AggregatableTest < ActiveSupport::TestCase
       assert_equal [1, 0], dataframe["count"].to_a
     end
 
+    should "count records created at any time on the start date when the start is a time" do
+      create(:post, created_at: Time.utc(2026, 3, 2, 1, 0)) # on the start date, before the start time, must be counted
+
+      dataframe = Post.timeseries(period: "day", from: Time.utc(2026, 3, 2, 15, 0), to: Date.new(2026, 3, 3))
+
+      assert_equal [Time.utc(2026, 3, 3), Time.utc(2026, 3, 2)], dataframe["date"].to_a
+      assert_equal [0, 1], dataframe["count"].to_a
+    end
+
     context "with groups" do
       setup do
         @alice = create(:user)

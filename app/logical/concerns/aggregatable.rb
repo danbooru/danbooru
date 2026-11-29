@@ -20,7 +20,7 @@ module Aggregatable
       raise Error, "The date range can't be longer than #{MAX_TIMESERIES_BUCKETS} #{period.pluralize}. Choose a longer period or a shorter date range."
     end
 
-    date_range = date_range(from, to)
+    date_range = date_range(from.to_date, to)
     from = from.to_date
     to = to.to_date
 
