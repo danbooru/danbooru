@@ -239,6 +239,7 @@ class DTextTest < ActiveSupport::TestCase
         replacement = create(:post_replacement)
         replacement.post.update!(is_banned: true)
         old_asset = replacement.old_media_asset
+        assert_nil(old_asset.post)
 
         assert_no_match(/<img src=/, format_text("!asset ##{old_asset.id}", media_embeds: true))
         assert_match(/<img src=/, DText.new("!asset ##{old_asset.id}", media_embeds: true).format_text(current_user: create(:approver)))

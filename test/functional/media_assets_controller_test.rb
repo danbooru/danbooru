@@ -189,6 +189,7 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         @replacement = create(:post_replacement)
         @replacement.post.update!(is_banned: true)
         @old_asset = @replacement.old_media_asset
+        assert_nil(@old_asset.post)
 
         get media_asset_path(@old_asset), as: :json
 
