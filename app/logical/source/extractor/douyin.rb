@@ -108,7 +108,7 @@ class Source::Extractor::Douyin < Source::Extractor
     url = "https://www.douyin.com/aweme/v1/web/aweme/detail/?#{query}&x-secsdk-web-signature=#{signature}"
     # Only send the cookies to the API, not when downloading files, which doesn't need them.
     cookies = { UIFID: credentials[:uifid], ttwid: credentials[:ttwid], s_v_web_id: credentials[:s_v_web_id] }
-    response = http.cookies(cookies).cache(1.minute, key: "douyin-aweme-detail:#{post_id}").get(url)
+    response = http.cookies(cookies).cache(1.minute, key: "douyin-aweme-detail:#{post_id}", if: ->(res) { res.status == 200 && res.body.to_s.present? }).get(url)
 
     # Douyin returns 403 when the UIFID is missing or wrong, and a 200 with an empty body when the other cookies are.
     # Deleted posts return `{"aweme_detail": null, "filter_detail": {...}}`.

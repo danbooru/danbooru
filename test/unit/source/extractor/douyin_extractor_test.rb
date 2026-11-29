@@ -138,6 +138,21 @@ module Source::Tests::Extractor
       end
     end
 
+    context "API error caching" do
+      setup do
+        Cache.delete("http:douyin-aweme-detail:12345")
+      end
+
+      should "not cache empty 200 responses" do
+        response = HTTP::Response.new(status: 200, version: "1.1", body: "", request: nil)
+        HTTP::Client.any_instance.stubs(:perform).returns(response)
+
+        extractor = Source::Extractor::Douyin.new("https://www.douyin.com/note/12345", credentials: { uifid: "foo" })
+        assert_equal({}, extractor.aweme)
+        assert_nil(Cache.get("http:douyin-aweme-detail:12345"))
+      end
+    end
+
     # Decode a program's string table, like the SDK's bytecode interpreter does. The program is a hex string with this layout:
     #
     # * 4 bytes: "PK\x01\x01" header
