@@ -20,7 +20,7 @@ class PostAppealTest < ActiveSupport::TestCase
       end
 
       should "not be able to appeal an active post" do
-        @post.update!(is_deleted: false)
+        @post.update!(status: :active)
         @post_appeal = build(:post_appeal, post: @post, creator: @user)
 
         assert_equal(false, @post_appeal.valid?)

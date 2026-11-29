@@ -134,9 +134,10 @@ class UploadLimit
 
     points = INITIAL_POINTS
 
-    uploads = user.posts.where(is_pending: false).order(id: :asc).pluck(:is_deleted)
-    uploads.each do |is_deleted|
-      points += UploadLimit.upload_value(points, is_deleted)
+    # Flagged posts count as approved and appealed posts count as deleted until the flag or appeal is resolved.
+    uploads = user.posts.where.not(status: :pending).order(id: :asc).pluck(:status)
+    uploads.each do |status|
+      points += UploadLimit.upload_value(points, status.in?(%w[deleted appealed]))
       points = points.clamp(0, MAXIMUM_POINTS)
     end
 
@@ -147,7 +148,7 @@ class UploadLimit
   # 10 points. Deletions cost 1/3 of the points needed for the next level.
   #
   # @param current_points [Integer] the user's current number of upload points
-  # @param is_deleted [Boolean] whether the post was deleted or approved
+  # @param is_deleted [Boolean] whether the post was deleted (or appealed) or approved
   # @return [Integer] the number of points this upload is worth
   def self.upload_value(current_points, is_deleted)
     if is_deleted

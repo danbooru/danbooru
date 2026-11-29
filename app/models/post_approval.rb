@@ -24,19 +24,19 @@ class PostApproval < ApplicationRecord
   end
 
   def approve_post
-    is_pending = post.is_pending
+    was_pending = post.is_pending?
     is_undeletion = post.is_deleted
 
     post.flags.pending.update!(status: :rejected)
     post.appeals.pending.update!(status: :succeeded)
 
-    unless post.update(approver: user, is_flagged: false, is_pending: false, is_deleted: false)
+    unless post.update(approver: user, status: :active)
       errors.add(:base, post.errors.full_messages.join("; "))
       raise ActiveRecord::Rollback
     end
     ModAction.log("undeleted post ##{post_id}", :post_undelete, subject: post, user: user) if is_undeletion
 
-    post.uploader.upload_limit.update_limit!(is_pending, true)
+    post.uploader.upload_limit.update_limit!(was_pending, true)
   end
 
   def self.search(params, current_user)
