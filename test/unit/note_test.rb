@@ -84,9 +84,13 @@ class NoteTest < ActiveSupport::TestCase
       end
 
       should "allow notes the size of the whole image on images smaller than 10x10" do
-        @note = build(:note, x: 0, y: 0, width: 5, height: 8, post: create(:post, image_width: 5, image_height: 8))
-
+        small_post = create(:post, image_width: 5, image_height: 8)
+        @note = build(:note, x: 0, y: 0, width: 5, height: 8, post: small_post)
         assert_equal(true, @note.valid?)
+
+        @small_note = build(:note, x: 0, y: 0, width: 3, height: 4, post: small_post)
+        assert_equal(false, @small_note.valid?)
+        assert_equal(["Width must be at least 5 pixels", "Height must be at least 8 pixels"], @small_note.errors.full_messages)
       end
 
       should "not shrink the note below 10x10 when copying it to a smaller post" do

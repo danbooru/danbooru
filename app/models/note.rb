@@ -48,8 +48,8 @@ class Note < ApplicationRecord
     min_width = [MIN_NOTE_SIZE, post&.image_width].compact.min
     min_height = [MIN_NOTE_SIZE, post&.image_height].compact.min
 
-    errors.add(:width, "must be at least #{MIN_NOTE_SIZE} pixels") if width.present? && width < min_width
-    errors.add(:height, "must be at least #{MIN_NOTE_SIZE} pixels") if height.present? && height < min_height
+    errors.add(:width, "must be at least #{min_width} pixels") if width.present? && width < min_width
+    errors.add(:height, "must be at least #{min_height} pixels") if height.present? && height < min_height
   end
 
   def validate_post_can_have_notes
