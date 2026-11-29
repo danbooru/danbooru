@@ -80,6 +80,14 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A Pixel Joint thumbnail URL with a referer to a different post" do
+      strategy_should_work(
+        "https://pixeljoint.com/files/icons/cat_icon.png",
+        referer: "https://pixeljoint.com/pixelart/12082.htm",
+        image_urls: %w[https://pixeljoint.com/files/icons/cat_icon.png],
+      )
+    end
+
     context "A Pixel Joint post" do
       strategy_should_work(
         "https://pixeljoint.com/pixelart/165655.htm",

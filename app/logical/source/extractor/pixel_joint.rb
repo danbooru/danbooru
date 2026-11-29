@@ -5,7 +5,7 @@ class Source::Extractor::PixelJoint < Source::Extractor
   def image_urls
     if parsed_url.image_url? && !parsed_url.image_sample?
       [url]
-    elsif page_image_url.present?
+    elsif page_image_url.present? && (!parsed_url.image_url? || page_thumbnail_path == parsed_url.path)
       [page_image_url]
     elsif parsed_url.image_url?
       [url]
@@ -18,6 +18,12 @@ class Source::Extractor::PixelJoint < Source::Extractor
   memoize def page_image_url
     src = page&.at("#mainimg")&.[]("src")
     URI.join("https://pixeljoint.com", src).to_s if src.present?
+  end
+
+  # <img id='smallimg' src="/files/icons/cat_icon.png" alt="cat" width='67' height='66' border='0' />
+  memoize def page_thumbnail_path
+    src = page&.at("#smallimg")&.[]("src")
+    Danbooru::URL.parse(Danbooru::URL.normalize(src, base_url: "https://pixeljoint.com"))&.path if src.present?
   end
 
   def page_url
