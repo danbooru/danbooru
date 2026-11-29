@@ -145,5 +145,13 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+    context "A Pixel Joint post with special characters in the image filename" do
+      should "not raise an error" do
+        extractor = Source::Extractor::PixelJoint.new("https://pixeljoint.com/pixelart/165655.htm")
+        extractor.stubs(:page).returns(Nokogiri::HTML5.parse('<img id="mainimg" src="/files/icons/full/my cat [1].png">'))
+
+        assert_equal(["https://pixeljoint.com/files/icons/full/my%20cat%20[1].png"], extractor.image_urls)
+      end
+    end
   end
 end
