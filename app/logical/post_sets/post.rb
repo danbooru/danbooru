@@ -139,7 +139,7 @@ module PostSets
     end
 
     def best_post
-      posts.reject(&:is_deleted).select(&:visible?).max_by { |post| [-post.rating_id, post.score] }
+      posts.reject(&:is_deleted?).select(&:visible?).max_by { |post| [-post.rating_id, post.score] }
     end
 
     def show_deleted?
