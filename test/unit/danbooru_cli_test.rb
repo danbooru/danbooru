@@ -41,6 +41,30 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_match(/^Storage:\s+StorageManager::Local/, stdout)
         assert_match(/^IQDB:\s+disabled/, stdout)
       end
+
+      should "work when Postgres is down" do
+        ServerStatus.any_instance.stubs(:postgres_up?).returns(false)
+        ServerStatus.any_instance.stubs(:postgres_error).returns("connection refused")
+        ActiveRecord::Base.connection_pool.stubs(:migration_context).raises(ActiveRecord::ConnectionNotEstablished)
+        GoodJob::Job.stubs(:queued).raises(ActiveRecord::ConnectionNotEstablished)
+
+        stdout, _, success = booructl("status")
+
+        assert_equal(true, success)
+        assert_match(/^Postgres:\s+down \(connection refused\)/, stdout)
+        assert_match(/^Migrations:\s+unknown/, stdout)
+        assert_match(/^Jobs:\s+unknown/, stdout)
+      end
+
+      should "work when the database has not been migrated yet" do
+        GoodJob::Job.stubs(:queued).raises(ActiveRecord::StatementInvalid)
+
+        stdout, _, success = booructl("status")
+
+        assert_equal(true, success)
+        assert_match(/^Postgres:\s+up/, stdout)
+        assert_match(/^Jobs:\s+unknown/, stdout)
+      end
     end
 
     context "user create command" do

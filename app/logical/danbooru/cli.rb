@@ -19,17 +19,29 @@ module Danbooru
       server = ServerStatus.new
       storage = Danbooru.config.storage_manager
       iqdb = IqdbClient.new
-      pending_migrations = ActiveRecord::Base.connection_pool.migration_context.open.pending_migrations
+
+      if server.postgres_up?
+        pending = ActiveRecord::Base.connection_pool.migration_context.open.pending_migrations
+        migrations = pending.empty? ? "up to date" : "#{pending.size} pending (run `bin/rails db:migrate`)"
+        jobs = begin
+          "#{GoodJob::Job.queued.count} queued, #{GoodJob::Job.running.count} running, #{GoodJob::Job.discarded.count} failed"
+        rescue ActiveRecord::ActiveRecordError
+          "unknown"
+        end
+      else
+        migrations = "unknown"
+        jobs = "unknown"
+      end
 
       print_table([
         ["Version:", server.danbooru_version.presence || "unknown"],
         ["Environment:", Rails.env],
         ["Postgres:", server.postgres_up? ? "up (#{server.postgres_version})" : "down (#{server.postgres_error})"],
-        ["Migrations:", pending_migrations.empty? ? "up to date" : "#{pending_migrations.size} pending (run `bin/rails db:migrate`)"],
+        ["Migrations:", migrations],
         ["Redis:", server.redis_up? ? "up (#{server.redis_version})" : "down"],
         ["IQDB:", iqdb.enabled? ? "enabled (#{iqdb.iqdb_url})" : "disabled"],
         ["Storage:", storage.is_a?(StorageManager::Local) ? "#{storage.class.name} (#{storage.base_dir})" : storage.class.name],
-        ["Jobs:", "#{GoodJob::Job.queued.count} queued, #{GoodJob::Job.running.count} running, #{GoodJob::Job.discarded.count} failed"],
+        ["Jobs:", jobs],
       ])
     end
 
