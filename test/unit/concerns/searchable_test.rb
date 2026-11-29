@@ -341,6 +341,12 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@p1, source_lower_array: "A1")
         assert_search_equals([@p3, @p2, @p1], source_present: true)
         assert_search_equals([@p3, @p2, @p1], score_present: true)
+
+        geo1 = create(:ip_geolocation, ip_type: :isp)
+        geo2 = create(:ip_geolocation, ip_type: nil)
+        mod = create(:moderator)
+        assert_equal([geo1], IpGeolocation.search({ ip_type_id_present: true }, mod).to_a)
+        assert_equal([geo2], IpGeolocation.search({ ip_type_id_present: false }, mod).to_a)
       end
 
       should "not accept booleans for params that aren't true or false" do

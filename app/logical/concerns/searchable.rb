@@ -554,6 +554,7 @@ module Searchable
       # only allowed for true/false params, so `search[id_eq]=true` isn't cast to `id = 1`.
       boolean_keys = ["#{name}_present", "has_#{name}"]
       boolean_keys << name.to_s if type == :boolean
+      boolean_keys << "#{name}_id_present" if type == :enum
       single_value = ->(value, key = nil) { (value in String | Integer | Float) || (key.in?(boolean_keys) && (value in true | false)) }
 
       Array(single_keys).each do |key|
