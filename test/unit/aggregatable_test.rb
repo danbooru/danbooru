@@ -116,6 +116,12 @@ class AggregatableTest < ActiveSupport::TestCase
       assert_equal [1, 0], dataframe["count"].to_a
     end
 
+    should "return zero counts for an empty relation without a start date" do
+      dataframe = Post.none.timeseries(time_zone: "UTC")
+
+      assert_equal([0], dataframe["count"].to_a.uniq)
+    end
+
     should "raise an error for an invalid time zone" do
       assert_raises(ArgumentError) { Post.timeseries(time_zone: "Mars/Olympus_Mons", from: Date.new(2026, 3, 1), to: Date.new(2026, 3, 4)) }
     end
@@ -213,6 +219,10 @@ class AggregatableTest < ActiveSupport::TestCase
       dataframe = Post.aggregate(time_zone: "UTC", from: Date.new(2026, 3, 1), to: Date.new(2026, 3, 4), groups: ["uploader"], limit: 1)
 
       assert_equal([@alice], dataframe["uploader"].to_a)
+    end
+
+    should "return no rows for an empty relation without a start date" do
+      assert_equal([], Post.none.aggregate(time_zone: "UTC", groups: ["uploader"])["count"].to_a)
     end
 
     should "count whole days in the given time zone" do

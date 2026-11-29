@@ -12,9 +12,10 @@ module Aggregatable
   # @param columns [Hash{Symbol => Symbol, Array, Arel::Nodes::Node}] The aggregate columns to select, e.g. `{ posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
   # @param groups [Array<String>] The columns or associations to group by, e.g. `["uploader", "uploader.level", "rating"]`.
   # @param time_zone [String, ActiveSupport::TimeZone] The time zone that days, weeks, and months are counted in, e.g. "Tokyo".
-  def timeseries(time_zone:, period: "day", date_column: :created_at, from: first[date_column], to: Time.now.utc, groups: [], group_limit: 10, columns: { count: :count })
+  def timeseries(time_zone:, period: "day", date_column: :created_at, from: first&.read_attribute(date_column), to: Time.now.utc, groups: [], group_limit: 10, columns: { count: :count })
     raise Error, "The period must be one of: #{PERIODS.join(", ")}." if !period.in?(PERIODS)
     raise Error, "The group limit can't be more than #{MAX_GROUP_LIMIT}." if !group_limit.to_i.in?(0..MAX_GROUP_LIMIT)
+    from ||= to
     raise ArgumentError if all.group_values.present?
 
     if (to.to_time - from.to_time).abs > MAX_TIMESERIES_BUCKETS.send(period.pluralize)
@@ -109,7 +110,7 @@ module Aggregatable
   # @param columns [Hash{Symbol => Symbol, Array, Arel::Nodes::Node}] The aggregate columns to select, e.g. `{ posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
   # @param groups [Array<String>] The columns or associations to group by, e.g. `["uploader", "uploader.level", "rating"]`.
   # @param time_zone [String, ActiveSupport::TimeZone] The time zone that dates in `from` and `to` are counted in, e.g. "Tokyo".
-  def aggregate(time_zone:, date_column: :created_at, from: first[date_column], to: Time.now.utc, groups: [], limit: 50, columns: { count: :count }, order: aggregate_function(columns.first.second).desc)
+  def aggregate(time_zone:, date_column: :created_at, from: first&.read_attribute(date_column), to: Time.now.utc, groups: [], limit: 50, columns: { count: :count }, order: aggregate_function(columns.first.second).desc)
     raise Error, "The group limit can't be more than #{MAX_GROUP_LIMIT}." if !limit.to_i.in?(0..MAX_GROUP_LIMIT)
 
     group_fields = groups.map { |name| reflections[name.to_s]&.foreign_key || name.to_s }
