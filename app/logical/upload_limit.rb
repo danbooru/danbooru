@@ -130,9 +130,10 @@ class UploadLimit
 
     points = INITIAL_POINTS
 
-    uploads = user.posts.where(is_pending: false).order(id: :asc).pluck(:is_deleted)
-    uploads.each do |is_deleted|
-      points += UploadLimit.upload_value(points, is_deleted)
+    # Flagged posts count as approved and appealed posts count as deleted until the flag or appeal is resolved.
+    uploads = user.posts.where.not(status: :pending).order(id: :asc).pluck(:status)
+    uploads.each do |status|
+      points += UploadLimit.upload_value(points, status.in?(%w[deleted appealed]))
       points = points.clamp(0, MAXIMUM_POINTS)
     end
 
