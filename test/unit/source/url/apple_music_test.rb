@@ -17,6 +17,8 @@ module Source::Tests::URL
         "https://is1-ssl.mzstatic.com/image/thumb/Features221/v4/cd/3d/11/cd3d1170-d972-2fda-0e5f-d2222f85b8d3/mzl.gxpkxsyd.jpg/190x190cc.webp",
         "https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/9999x0w.png",
         "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/aa/bb/cc/uuid/296x296bb.webp",
+        "http://is1.mzstatic.com/image/thumb/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg/296x296bb.webp",
+        "http://is1.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/9999x0w.png",
       )
 
       should_not be_image_sample(
@@ -25,7 +27,6 @@ module Source::Tests::URL
         "http://a1.mzstatic.com/us/r1000/0/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg",
         "https://a1.mzstatic.com/us/r1000/0/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg?foo=bar",
         "http://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/10000x10000w.png",
-        "https://is1.mzstatic.com/image/thumb/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg/296x296bb.webp",
         "https://is1-ssl.mzstatic.com/image/pf/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/Music113",
         "https://is1-ssl.mzstatic.com/image/thumb/",
@@ -83,12 +84,24 @@ module Source::Tests::URL
         full_image_url: "https://a2.mzstatic.com/us/r1000/0/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg",
       )
 
+      should parse_url("http://is1.mzstatic.com/image/thumb/Music122/v4/24/b9/d6/24b9d60e-8cd3-0cb2-100a-3474cb8a57d5/source/3000x3000.jpg").into(
+        full_image_url: "https://a1.mzstatic.com/us/r1000/0/Music122/v4/24/b9/d6/24b9d60e-8cd3-0cb2-100a-3474cb8a57d5/source",
+      )
+
       should parse_url("https://a1.mzstatic.com/us/r1000/0/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg").into(
         full_image_url: "https://a1.mzstatic.com/us/r1000/0/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg",
       )
 
       should parse_url("https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/9999x0w.png").into(
         full_image_url: "https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/10000x10000w.png",
+      )
+
+      should parse_url("http://is1.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/9999x0w.png").into(
+        full_image_url: "https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/10000x10000w.png",
+      )
+
+      should parse_url("http://is2.mzstatic.com/image/thumb/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg/296x296bb.webp").into(
+        full_image_url: "https://a2.mzstatic.com/us/r1000/0/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg",
       )
 
       should be_bad_link(

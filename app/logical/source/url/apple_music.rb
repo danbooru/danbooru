@@ -53,15 +53,17 @@ class Source::URL::AppleMusic < Source::URL
 
     # https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/9999x0w.png (sample)
     # https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/10000x10000w.png (full size)
-    in /\Ais(\d+)-ssl\z/, "mzstatic.com", "image", "thumb", identifier, /\A\d+x\d+/ => file
+    # http://is1.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/10000x10000w.png (full size, HTTP only)
+    in /\Ais(\d+)(-ssl)?\z/, "mzstatic.com", "image", "thumb", identifier, /\A\d+x\d+/ => file
       @image_sample = file[/\A\d+x\d+/] != "10000x10000"
-      @full_image_url = "https://#{subdomain}.mzstatic.com/image/thumb/#{identifier}/#{basename.sub(/\A\d+x\d+/, "10000x10000")}"
+      @full_image_url = "https://is#{subdomain[/\d+/]}-ssl.mzstatic.com/image/thumb/#{identifier}/#{basename.sub(/\A\d+x\d+/, "10000x10000")}"
 
     # https://is1-ssl.mzstatic.com/image/thumb/Features221/v4/cd/3d/11/cd3d1170-d972-2fda-0e5f-d2222f85b8d3/mzl.gxpkxsyd.jpg/190x190cc.webp (artist profile picture)
     # https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg/296x296bb.webp (album cover)
     # https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/.../10000x10000.png (sample; the original is on a1.mzstatic.com)
+    # http://is1.mzstatic.com/image/thumb/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg/296x296bb.webp
     # https://is1-ssl.mzstatic.com/image/thumb/Features211/v4/ac/b7/b6/acb7b694-c395-0569-2a80-f295508f6e5f/source/580x326mv.webp (sample; the original is https://a1.mzstatic.com/us/r1000/0/Features211/v4/ac/b7/b6/acb7b694-c395-0569-2a80-f295508f6e5f/source)
-    in /\Ais(\d+)-ssl\z/, "mzstatic.com", "image", "thumb", *segments
+    in /\Ais(\d+)(-ssl)?\z/, "mzstatic.com", "image", "thumb", *segments
       @image_sample = basename.match?(/\A\d+x\d+/)
       @full_image_url = "https://a#{subdomain[/\d+/]}.mzstatic.com/us/r1000/0/#{segments[..-2].join("/")}" if @image_sample && segments.size > 1
 
