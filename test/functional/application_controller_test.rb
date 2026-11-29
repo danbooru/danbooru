@@ -754,6 +754,13 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, RateLimit.where_like(:key, "session/*").exists?)
       end
 
+      should "not be used for requests with an invalid session cookie" do
+        post session_path, params: { session: { name: "nobody", password: "wrong" }}, headers: { "Cookie" => "#{Danbooru.config.session_cookie_name}=garbage" }
+
+        assert_equal(["ip/127.0.0.1"], JSON.parse(response.headers["X-Rate-Limit"])["limits"].keys)
+        assert_equal(false, RateLimit.where_like(:key, "session/*").exists?)
+      end
+
       should "be used for requests with a session cookie" do
         post session_path, params: { session: { name: "nobody", password: "wrong" }}
         post session_path, params: { session: { name: "nobody", password: "wrong" }}
