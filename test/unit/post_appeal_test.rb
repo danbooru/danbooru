@@ -8,7 +8,7 @@ class PostAppealTest < ActiveSupport::TestCase
 
     context "a user" do
       setup do
-        @post = create(:post, tag_string: "aaa", is_deleted: true)
+        @post = create(:deleted_post, tag_string: "aaa")
       end
 
       should "not be able to appeal a post more than once" do

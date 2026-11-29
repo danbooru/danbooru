@@ -18,6 +18,11 @@ FactoryBot.define do
       CurrentUser.user ? post.save! : CurrentUser.scoped(post.uploader) { post.save! }
     end
 
+    # allows create(:pending_post), create(:deleted_post), etc
+    factory(:pending_post) { is_pending { true } }
+    factory(:flagged_post) { is_flagged { true } }
+    factory(:deleted_post) { is_deleted { true } }
+
     factory :post_with_file do
       transient do
         filename { "jpg/test.jpg" }

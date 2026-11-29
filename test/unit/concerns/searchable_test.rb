@@ -5,9 +5,9 @@ class SearchableTest < ActiveSupport::TestCase
     subject { Post }
 
     setup do
-      @p1 = create(:post, source: "a1", score: 1, is_deleted: true)
-      @p2 = create(:post, source: "b2", score: 2, is_deleted: false)
-      @p3 = create(:post, source: "c3", score: 3, is_deleted: false)
+      @p1 = create(:deleted_post, source: "a1", score: 1)
+      @p2 = create(:post, source: "b2", score: 2)
+      @p3 = create(:post, source: "c3", score: 3)
     end
 
     context "for a nonexistent attribute" do

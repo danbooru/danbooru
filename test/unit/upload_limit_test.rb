@@ -9,7 +9,7 @@ class UploadLimitTest < ActiveSupport::TestCase
 
     context "a pending post that is deleted" do
       should "decrease the uploader's upload points" do
-        @post = create(:post, uploader: @user, is_pending: true, created_at: 7.days.ago)
+        @post = create(:pending_post, uploader: @user, created_at: 7.days.ago)
         assert_equal(1000, @user.reload.upload_points)
 
         PostPruner.prune!
@@ -19,7 +19,7 @@ class UploadLimitTest < ActiveSupport::TestCase
 
     context "a new post that is deleted within the first 3 days" do
       should "cost the uploader 5 upload slots" do
-        @post = create(:post, uploader: @user, is_deleted: true, created_at: 1.day.ago)
+        @post = create(:deleted_post, uploader: @user, created_at: 1.day.ago)
 
         assert_equal(5, @user.upload_limit.used_upload_slots)
       end
@@ -27,7 +27,7 @@ class UploadLimitTest < ActiveSupport::TestCase
 
     context "a pending post that is approved" do
       should "increase the uploader's upload points" do
-        @post = create(:post, uploader: @user, is_pending: true, created_at: 7.days.ago)
+        @post = create(:pending_post, uploader: @user, created_at: 7.days.ago)
         assert_equal(1000, @user.reload.upload_points)
 
         create(:post_approval, post: @post, user: @approver)
@@ -37,7 +37,7 @@ class UploadLimitTest < ActiveSupport::TestCase
       should "not increase the uploader's upload points beyond the maximum" do
         @user.update!(upload_points: UploadLimit::MAXIMUM_POINTS)
 
-        @post = create(:post, uploader: @user, is_pending: true, created_at: 7.days.ago)
+        @post = create(:pending_post, uploader: @user, created_at: 7.days.ago)
         assert_equal(UploadLimit::MAXIMUM_POINTS, @user.reload.upload_points)
 
         create(:post_approval, post: @post, user: @approver)
@@ -47,7 +47,7 @@ class UploadLimitTest < ActiveSupport::TestCase
 
     context "an approved post that is deleted" do
       should "decrease the uploader's upload points" do
-        @post = create(:post, uploader: @user, is_pending: true)
+        @post = create(:pending_post, uploader: @user)
         assert_equal(1000, @user.reload.upload_points)
 
         create(:post_approval, post: @post, user: @approver)

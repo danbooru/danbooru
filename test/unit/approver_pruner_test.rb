@@ -79,7 +79,7 @@ class ApproverPrunerTest < ActiveSupport::TestCase
     end
 
     should "not demote active approvers" do
-      posts = create_list(:post, ApproverPruner::MINIMUM_APPROVALS + 1, is_pending: true)
+      posts = create_list(:pending_post, ApproverPruner::MINIMUM_APPROVALS + 1)
       posts.each { |post| create(:post_approval, post: post, user: @approver) }
 
       assert_equal([], ApproverPruner.inactive_approvers.map(&:id))

@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :post_approval do
     user factory: :moderator_user
-    post factory: :post, is_pending: true
+    post factory: :pending_post
   end
 end

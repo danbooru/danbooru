@@ -168,7 +168,7 @@ class PostTest < ActiveSupport::TestCase
     context "Deleting a post" do
       context "that is pending" do
         setup do
-          @post = create(:post, is_pending: true)
+          @post = create(:pending_post)
         end
 
         should "succeed" do
@@ -430,7 +430,7 @@ class PostTest < ActiveSupport::TestCase
   context "Moderation:" do
     context "A deleted post" do
       should "be appealed" do
-        @post = create(:post, is_deleted: true)
+        @post = create(:deleted_post)
         create(:post_appeal, post: @post)
 
         assert(@post.is_deleted?)
@@ -2543,8 +2543,8 @@ class PostTest < ActiveSupport::TestCase
   context "Searching:" do
     context "the user_tag_match method" do
       should "should not negate conditions before the search" do
-        @post1 = create(:post, tag_string: "solo", is_pending: true)
-        @post2 = create(:post, tag_string: "touhou", is_deleted: true)
+        @post1 = create(:pending_post, tag_string: "solo")
+        @post2 = create(:deleted_post, tag_string: "touhou")
 
         assert_equal([@post1.id], Post.pending.anon_tag_match("solo").pluck(:id))
         assert_equal([], Post.pending.anon_tag_match("-solo").pluck(:id))

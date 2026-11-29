@@ -71,7 +71,7 @@ class PostFlagTest < ActiveSupport::TestCase
       end
 
       should "not be able to flag a deleted post" do
-        @post = create(:post, is_deleted: true)
+        @post = create(:deleted_post)
         @post_flag = build(:post_flag, post: @post)
 
         assert_equal(false, @post_flag.valid?)
@@ -79,7 +79,7 @@ class PostFlagTest < ActiveSupport::TestCase
       end
 
       should "not be able to flag a pending post" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         @flag = build(:post_flag, post: @post)
 
         assert_equal(false, @flag.valid?)

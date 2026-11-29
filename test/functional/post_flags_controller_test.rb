@@ -134,7 +134,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow flagging a flagged post" do
-        @post = create(:post, is_flagged: true)
+        @post = create(:flagged_post)
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
 
         assert_response :success
@@ -143,7 +143,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow flagging a deleted post" do
-        @post = create(:post, is_deleted: true)
+        @post = create(:deleted_post)
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
 
         assert_response :success

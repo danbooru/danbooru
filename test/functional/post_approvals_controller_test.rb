@@ -19,7 +19,7 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a pending post" do
         should "approve the post" do
-          @post = create(:post, is_pending: true)
+          @post = create(:pending_post)
           post_auth post_approvals_path(post_id: @post.id, format: :js), @approver
 
           assert_response :success
@@ -28,7 +28,7 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "escape HTML in the error message" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         ActiveModel::Errors.any_instance.stubs(:any?).returns(true)
         ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["<b>bad</b>"])
         post_auth post_approvals_path(post_id: @post.id, format: :js), @approver
@@ -39,7 +39,7 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a deleted post" do
         should "undelete the post" do
-          @post = create(:post, is_deleted: true)
+          @post = create(:deleted_post)
           post_auth post_approvals_path(post_id: @post.id, format: :js), @approver
 
           assert_response :success
@@ -71,7 +71,7 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow non-approvers to approve posts" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         post_auth post_approvals_path(post_id: @post.id, format: :js), create(:user)
 
         assert_response 403
@@ -79,7 +79,7 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow banned approvers to approve posts" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         post_auth post_approvals_path(post_id: @post.id, format: :js), create(:banned_user, level: User::Levels::APPROVER)
 
         assert_response 403
@@ -89,7 +89,7 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
 
     context "index action" do
       setup do
-        @post = create(:post, tag_string: "touhou", is_pending: true, uploader: build(:user, created_at: 2.weeks.ago))
+        @post = create(:pending_post, tag_string: "touhou", uploader: build(:user, created_at: 2.weeks.ago))
         @post_approval = create(:post_approval, post: @post)
         @user_approval = create(:post_approval, user: @approver)
         @unrelated_approval = create(:post_approval)

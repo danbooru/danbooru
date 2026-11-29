@@ -95,7 +95,7 @@ class PostChromeTest < ChromeSystemTestCase
     should "show the appeal modal" do
       fast_signin @user
 
-      @post = create(:post, is_deleted: true)
+      @post = create(:deleted_post)
       visit post_path(@post)
       click_link "Appeal"
       assert_selector ".ui-dialog .ui-dialog-title", text: "Appeal post"

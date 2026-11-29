@@ -8,8 +8,8 @@ class PostDisapprovalTest < ActiveSupport::TestCase
 
     context "a post disapproval" do
       setup do
-        @post1 = create(:post, is_pending: true)
-        @post2 = create(:post, is_pending: true)
+        @post1 = create(:pending_post)
+        @post2 = create(:pending_post)
       end
 
       should "not allow blank messages" do
@@ -42,7 +42,7 @@ class PostDisapprovalTest < ActiveSupport::TestCase
       context "when pruning" do
         should "prune old disapprovals" do
           @user = create(:user)
-          @post = create(:post, is_pending: true)
+          @post = create(:pending_post)
           create(:post_disapproval, user: @user, post: @post, created_at: 2.months.ago)
           assert_difference("PostDisapproval.count", -1) do
             PostDisapproval.prune!
@@ -51,7 +51,7 @@ class PostDisapprovalTest < ActiveSupport::TestCase
 
         should "not prune recent disapprovals" do
           @user = create(:user)
-          @post = create(:post, is_pending: true)
+          @post = create(:pending_post)
           @disapproval = create(:post_disapproval, user: @user, post: @post, created_at: 7.days.ago)
           assert_no_difference("PostDisapproval.count") do
             PostDisapproval.prune!
@@ -62,8 +62,8 @@ class PostDisapprovalTest < ActiveSupport::TestCase
       context "#search" do
         should "work" do
           @approver = create(:approver)
-          @post1 = create(:post, is_pending: true)
-          @post2 = create(:post, is_pending: true)
+          @post1 = create(:pending_post)
+          @post2 = create(:pending_post)
           disapproval1 = create(:post_disapproval, user: @approver, post: @post1, reason: "breaks_rules")
           disapproval2 = create(:post_disapproval, user: @approver, post: @post2, reason: "poor_quality", message: "bad anatomy")
 
@@ -75,7 +75,7 @@ class PostDisapprovalTest < ActiveSupport::TestCase
 
     context "post deletions" do
       should "not prune disapprovals" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         @user = create(:moderator_user)
         create(:post_disapproval, user: @user, post: @post, message: "test")
         assert_equal(1, PostDisapproval.where(post: @post).size)
@@ -86,7 +86,7 @@ class PostDisapprovalTest < ActiveSupport::TestCase
 
     context "post appeals" do
       should "prune disapprovals" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         @user = create(:moderator_user)
         create(:post_disapproval, user: @user, post: @post, message: "test")
         assert_equal(1, PostDisapproval.where(post: @post).size)
@@ -100,7 +100,7 @@ class PostDisapprovalTest < ActiveSupport::TestCase
 
     context "post flags" do
       should "prune disapprovals" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         @user = create(:moderator_user)
         create(:post_disapproval, user: @user, post: @post, message: "test")
         assert_equal(1, PostDisapproval.where(post: @post).size)

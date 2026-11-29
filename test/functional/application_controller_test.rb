@@ -997,7 +997,7 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
       should "not include associations whose foreign key is hidden" do
         create(:comment, post: @post, is_deleted: true)
-        create(:post_disapproval, post: create(:post, is_pending: true))
+        create(:post_disapproval, post: create(:pending_post))
 
         get comments_path(group_by: :comment, only: "id,creator[name],updater"), as: :json
         assert_response :success

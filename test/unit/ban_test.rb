@@ -9,7 +9,7 @@ class BanTest < ActiveSupport::TestCase
       end
 
       should "delete the user's pending posts" do
-        @pending_post = create(:post, uploader: @bannee, is_pending: true)
+        @pending_post = create(:pending_post, uploader: @bannee)
         @active_post = create(:post)
         create(:ban, user: @bannee, banner: @banner, delete_posts: true, post_deletion_reason: "off-topic")
 
@@ -71,7 +71,7 @@ class BanTest < ActiveSupport::TestCase
       end
 
       should "not delete anything unwanted" do
-        @post = create(:post, uploader: @bannee, is_pending: true)
+        @post = create(:pending_post, uploader: @bannee)
         @comment = create(:comment, creator: @bannee)
         @forum_post = create(:forum_post, creator: @bannee)
         @post_vote = create(:post_vote, user: @bannee)

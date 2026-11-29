@@ -114,7 +114,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       context "using includes" do
         setup do
-          as(@uploader) { @post = create(:post, tag_string: "touhou", uploader: @uploader, is_flagged: true) }
+          as(@uploader) { @post = create(:flagged_post, tag_string: "touhou", uploader: @uploader) }
           as(@user) do
             create(:note, post: @post)
             create(:artist_commentary, post: @post)

@@ -4,7 +4,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
   context "The post appeals controller" do
     setup do
       @user = create(:user)
-      @post = create(:post, is_deleted: true)
+      @post = create(:deleted_post)
     end
 
     should "return 404 for actions that don't exist" do
@@ -60,7 +60,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
 
       context "appealing a deleted post" do
         should "create a new appeal" do
-          @post = create(:post, is_deleted: true)
+          @post = create(:deleted_post)
 
           assert_difference("PostAppeal.count", 1) do
             post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
@@ -85,7 +85,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
 
       context "appealing a pending post" do
         should "fail" do
-          @post = create(:post, is_pending: true)
+          @post = create(:pending_post)
 
           assert_no_difference("PostAppeal.count") do
             post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
@@ -111,7 +111,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
 
       context "appealing a banned post" do
         should "fail for a member" do
-          @post = create(:post, is_deleted: true, is_banned: true)
+          @post = create(:deleted_post, is_banned: true)
 
           assert_no_difference("PostAppeal.count") do
             post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
@@ -122,7 +122,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "succeed for an approver" do
-          @post = create(:post, is_deleted: true, is_banned: true)
+          @post = create(:deleted_post, is_banned: true)
 
           assert_difference("PostAppeal.count", 1) do
             post_auth post_appeals_path, create(:approver), params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
@@ -135,7 +135,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
       context "appealing a level-restricted post" do
         should "fail for a member" do
           stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
-            @post = create(:post, is_deleted: true, tag_string: "restricted_tag")
+            @post = create(:deleted_post, tag_string: "restricted_tag")
 
             assert_no_difference("PostAppeal.count") do
               post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
@@ -148,7 +148,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
 
         should "succeed for a gold user" do
           stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
-            @post = create(:post, is_deleted: true, tag_string: "restricted_tag")
+            @post = create(:deleted_post, tag_string: "restricted_tag")
 
             assert_difference("PostAppeal.count", 1) do
               post_auth post_appeals_path, create(:gold_user), params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json

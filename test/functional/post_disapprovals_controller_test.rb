@@ -4,7 +4,7 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
   context "The post disapprovals controller" do
     setup do
       @approver = create(:approver)
-      @post = create(:post, tag_string: "touhou", is_pending: true, uploader: build(:user, created_at: 2.weeks.ago))
+      @post = create(:pending_post, tag_string: "touhou", uploader: build(:user, created_at: 2.weeks.ago))
     end
 
     should "return 404 for actions that don't exist" do
@@ -136,7 +136,7 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
 
     context "update action" do
       setup do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         @approver = create(:approver)
         @another_approver = create(:approver)
         @post_disapproval = create(:post_disapproval, post: @post, user: @approver, reason: "poor_quality")

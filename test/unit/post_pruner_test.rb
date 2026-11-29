@@ -4,7 +4,7 @@ class PostPrunerTest < ActiveSupport::TestCase
   context "PostPruner" do
     context "for a pending post" do
       should "prune expired posts" do
-        @post = create(:post, created_at: 5.days.ago, is_pending: true)
+        @post = create(:pending_post, created_at: 5.days.ago)
         PostPruner.prune!
 
         assert_equal(true, @post.reload.is_deleted?)
@@ -64,7 +64,7 @@ class PostPrunerTest < ActiveSupport::TestCase
 
     context "for an appealed post" do
       should "prune expired appeals" do
-        @post = create(:post, created_at: 4.weeks.ago, is_deleted: true)
+        @post = create(:deleted_post, created_at: 4.weeks.ago)
         @appeal = create(:post_appeal, post: @post, created_at: 5.days.ago)
         PostPruner.prune!
 
@@ -78,7 +78,7 @@ class PostPrunerTest < ActiveSupport::TestCase
       end
 
       should "not prune unexpired appeals" do
-        @post = create(:post, created_at: 4.weeks.ago, is_deleted: true)
+        @post = create(:deleted_post, created_at: 4.weeks.ago)
         @appeal = create(:post_appeal, post: @post, created_at: 1.day.ago)
         PostPruner.prune!
 
@@ -91,7 +91,7 @@ class PostPrunerTest < ActiveSupport::TestCase
       end
 
       should "leave the status of old appeals unchanged" do
-        @post = create(:post, created_at: 4.weeks.ago, is_deleted: true)
+        @post = create(:deleted_post, created_at: 4.weeks.ago)
         @appeal1 = create(:post_appeal, post: @post, created_at: 3.weeks.ago, status: :succeeded)
         @appeal2 = create(:post_appeal, post: @post, created_at: 2.weeks.ago, status: :rejected)
         @appeal3 = create(:post_appeal, post: @post, created_at: 1.week.ago, status: :pending)

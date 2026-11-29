@@ -9,14 +9,14 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
 
     context "index action" do
       should "render" do
-        create(:post, is_pending: true)
+        create(:pending_post)
         get_auth modqueue_index_path, @admin
 
         assert_response :success
       end
 
       should "render in list mode" do
-        create(:post, is_pending: true)
+        create(:pending_post)
         get_auth modqueue_index_path(mode: "list"), @admin
 
         assert_response :success
@@ -25,7 +25,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "fall back to gallery mode for an unknown mode" do
-        create(:post, is_pending: true)
+        create(:pending_post)
         get_auth modqueue_index_path(mode: "foo"), @admin
 
         assert_response :success
@@ -33,7 +33,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "fall back to gallery mode for a mode that isn't a string" do
-        create(:post, is_pending: true)
+        create(:pending_post)
         get_auth modqueue_index_path(mode: ["list"]), @admin
 
         assert_response :success
@@ -41,7 +41,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "escape quotes and backslashes in the source search link" do
-        create(:post, is_pending: true, source: 'a "b" c\\')
+        create(:pending_post, source: 'a "b" c\\')
         get_auth modqueue_index_path, @admin
 
         assert_response :success
@@ -49,7 +49,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "use the size URL param" do
-        create(:post, is_pending: true)
+        create(:pending_post)
         get_auth modqueue_index_path(size: 225), @admin
 
         assert_response :success
@@ -58,7 +58,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "use the size cookie" do
-        create(:post, is_pending: true)
+        create(:pending_post)
         cookies[:post_preview_size] = "225"
         get_auth modqueue_index_path, @admin
 
@@ -67,14 +67,14 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "render for a json response" do
-        create(:post, is_pending: true)
+        create(:pending_post)
         get_auth modqueue_index_path, @admin, as: :json
 
         assert_response :success
       end
 
       should "support the only= URL param" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         get_auth modqueue_index_path(only: "rating"), @admin, as: :json
 
         assert_response :success
@@ -82,8 +82,8 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "support searching by post attributes" do
-        member_post = create(:post, is_pending: true, uploader: create(:member_user))
-        create(:post, is_pending: true, uploader: create(:builder_user))
+        member_post = create(:pending_post, uploader: create(:member_user))
+        create(:pending_post, uploader: create(:builder_user))
 
         get_auth modqueue_index_path(search: { uploader: { level: User::Levels::MEMBER }}), @admin, as: :json
 
@@ -92,8 +92,8 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "support searching by post attributes when ordering by disapprovals" do
-        member_post = create(:post, is_pending: true, uploader: create(:member_user))
-        create(:post, is_pending: true, uploader: create(:builder_user))
+        member_post = create(:pending_post, uploader: create(:member_user))
+        create(:pending_post, uploader: create(:builder_user))
 
         get_auth modqueue_index_path(search: { uploader: { level: User::Levels::MEMBER }, order: "disapprovals" }), @admin, as: :json
 
@@ -102,9 +102,9 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "order posts correctly when searching for tags" do
-        post1 = create(:post, tag_string: "touhou", is_pending: true, score: 5)
-        post2 = create(:post, tag_string: "touhou", is_pending: true, score: 10)
-        post3 = create(:post, tag_string: "touhou", is_pending: true, score: 15)
+        post1 = create(:pending_post, tag_string: "touhou", score: 5)
+        post2 = create(:pending_post, tag_string: "touhou", score: 10)
+        post3 = create(:pending_post, tag_string: "touhou", score: 15)
 
         get_auth modqueue_index_path(search: { tags: "touhou", order: "score_asc" }), @admin, as: :json
 
@@ -113,8 +113,8 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "filter negated tags correctly" do
-        post1 = create(:post, tag_string: "touhou", is_pending: false)
-        post2 = create(:post, tag_string: "touhou", is_pending: true)
+        post1 = create(:post, tag_string: "touhou")
+        post2 = create(:pending_post, tag_string: "touhou")
 
         get_auth modqueue_index_path(search: { tags: "-solo" }), @admin, as: :json
         assert_response :success
@@ -130,8 +130,8 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "filter the disapproved:<reason> metatag correctly" do
-        post1 = create(:post, is_pending: true)
-        post2 = create(:post, is_deleted: true)
+        post1 = create(:pending_post)
+        post2 = create(:deleted_post)
         create(:post_disapproval, post: post2, reason: "poor_quality")
 
         get_auth modqueue_index_path(search: { tags: "disapproved:poor_quality" }), @admin, as: :json
@@ -148,7 +148,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not preserve the page parameter in the sidebar links" do
-        create(:post, is_pending: true, uploader: @user)
+        create(:pending_post, uploader: @user)
         get_auth modqueue_index_path(page: 2), @admin
 
         assert_response :success

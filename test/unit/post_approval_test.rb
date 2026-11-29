@@ -4,7 +4,7 @@ class PostApprovalTest < ActiveSupport::TestCase
   context "Post approvals:" do
     setup do
       @user = create(:user, created_at: 2.weeks.ago)
-      @post = create(:post, uploader: @user, is_pending: true)
+      @post = create(:pending_post, uploader: @user)
       @approver = create(:approver)
     end
 
@@ -50,7 +50,7 @@ class PostApprovalTest < ActiveSupport::TestCase
         end
 
         should "not allow an approver to undelete their own post" do
-          @post = create(:post, uploader: @approver, is_deleted: true)
+          @post = create(:deleted_post, uploader: @approver)
           approval = build(:post_approval, post: @post, user: @approver)
 
           assert_equal(false, approval.valid?)
@@ -60,7 +60,7 @@ class PostApprovalTest < ActiveSupport::TestCase
 
         should "allow an admin to undelete their own post" do
           @admin = create(:admin_user)
-          @post = create(:post, uploader: @admin, is_deleted: true)
+          @post = create(:deleted_post, uploader: @admin)
 
           create(:post_approval, post: @post, user: @admin)
 

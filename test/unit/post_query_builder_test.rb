@@ -471,7 +471,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
     should "return posts when using the status of the parent/child" do
       parent_of_deleted = create(:post)
-      deleted = create(:post, is_deleted: true, tag_string: "parent:#{parent_of_deleted.id}")
+      deleted = create(:deleted_post, tag_string: "parent:#{parent_of_deleted.id}")
       child_of_deleted = create(:post, tag_string: "parent:#{deleted.id}")
       all = [child_of_deleted, deleted, parent_of_deleted]
 
@@ -688,7 +688,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the approval_count:<N> metatag" do
-      posts = create_list(:post, 3, is_pending: true)
+      posts = create_list(:pending_post, 3)
       create(:post_approval, post: posts[0])
       create(:post_flag, post: posts[0])
       create(:post_approval, post: posts[0])
@@ -706,7 +706,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the disapproval_count:<N> metatag" do
-      posts = create_list(:post, 3, is_pending: true)
+      posts = create_list(:pending_post, 3)
       create(:post_disapproval, post: posts[0])
       create(:post_disapproval, post: posts[0])
       create(:post_disapproval, post: posts[1])
@@ -973,11 +973,11 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the is:<status> metatag" do
-      pending = create(:post, is_pending: true)
-      flagged = create(:post, is_flagged: true)
-      deleted = create(:post, is_deleted: true)
+      pending = create(:pending_post)
+      flagged = create(:flagged_post)
+      deleted = create(:deleted_post)
       banned  = create(:post, is_banned: true)
-      appealed = create(:post, is_deleted: true)
+      appealed = create(:deleted_post)
       appeal = create(:post_appeal, post: appealed)
 
       assert_tag_match([appealed, flagged, pending], "is:modqueue")
@@ -1077,11 +1077,11 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the status:<type> metatag" do
-      pending = create(:post, is_pending: true)
-      flagged = create(:post, is_flagged: true)
-      deleted = create(:post, is_deleted: true)
+      pending = create(:pending_post)
+      flagged = create(:flagged_post)
+      deleted = create(:deleted_post)
       banned  = create(:post, is_banned: true)
-      appealed = create(:post, is_deleted: true)
+      appealed = create(:deleted_post)
       appeal = create(:post_appeal, post: appealed)
       all = [appealed, banned, deleted, flagged, pending]
 
@@ -1110,9 +1110,9 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
     should "return posts for the status:unmoderated metatag" do
       flagged = create(:post)
-      pending = create(:post, is_pending: true)
-      disapproved = create(:post, is_pending: true)
-      appealed = create(:post, is_deleted: true)
+      pending = create(:pending_post)
+      disapproved = create(:pending_post)
+      appealed = create(:deleted_post)
 
       create(:post_flag, post: flagged, creator: create(:user, created_at: 2.weeks.ago))
       create(:post_appeal, post: appealed)
@@ -1464,8 +1464,8 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
     should "return posts for a disapproved:<type> metatag" do
       disapprover = create(:user)
-      pending     = create(:post, is_pending: true)
-      disapproved = create(:post, is_pending: true)
+      pending     = create(:pending_post)
+      disapproved = create(:pending_post)
       disapproval = create(:post_disapproval, user: disapprover, post: disapproved, reason: "disinterest")
 
       as(disapprover) do
@@ -1779,8 +1779,8 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "work on a relation with pre-existing filters" do
-      post1 = create(:post, rating: "g", is_pending: true, tag_string: "1girl")
-      post2 = create(:post, rating: "s", is_flagged: true, tag_string: "1boy")
+      post1 = create(:pending_post, rating: "g", tag_string: "1girl")
+      post2 = create(:flagged_post, rating: "s", tag_string: "1boy")
       create(:post_disapproval, post: post2, reason: "poor_quality")
 
       assert_tag_match([post1], "1girl", relation: Post.pending)

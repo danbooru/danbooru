@@ -330,7 +330,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "show deleted posts for a status:DELETED search" do
-          create(:post, is_deleted: true)
+          create(:deleted_post)
           get_auth posts_path(tags: "status:DELETED"), @user
           assert_select ".post-preview.post-status-deleted", count: 1
         end
@@ -1078,7 +1078,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       context "a deleted post uploaded by an admin" do
         should "be approvable by the same admin" do
           admin = create(:admin_user)
-          post = create(:post, uploader: admin, is_deleted: true)
+          post = create(:deleted_post, uploader: admin)
 
           get_auth post_path(post), admin
 
