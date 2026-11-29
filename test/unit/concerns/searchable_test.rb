@@ -5,7 +5,7 @@ class SearchableTest < ActiveSupport::TestCase
     subject { Post }
 
     setup do
-      @p1 = create(:deleted_post, source: "a1", score: 1)
+      @p1 = create(:post, source: "a1", score: 1, is_banned: true)
       @p2 = create(:post, source: "b2", score: 2)
       @p3 = create(:post, source: "c3", score: 3)
     end
@@ -221,15 +221,15 @@ class SearchableTest < ActiveSupport::TestCase
 
     context "for a boolean attribute" do
       should "work" do
-        assert_search_equals(@p1, is_deleted: "true")
-        assert_search_equals(@p1, is_deleted: "yes")
-        assert_search_equals(@p1, is_deleted: "on")
-        assert_search_equals(@p1, is_deleted: "1")
+        assert_search_equals(@p1, is_banned: "true")
+        assert_search_equals(@p1, is_banned: "yes")
+        assert_search_equals(@p1, is_banned: "on")
+        assert_search_equals(@p1, is_banned: "1")
 
-        assert_search_equals([@p3, @p2], is_deleted: "false")
-        assert_search_equals([@p3, @p2], is_deleted: "no")
-        assert_search_equals([@p3, @p2], is_deleted: "off")
-        assert_search_equals([@p3, @p2], is_deleted: "0")
+        assert_search_equals([@p3, @p2], is_banned: "false")
+        assert_search_equals([@p3, @p2], is_banned: "no")
+        assert_search_equals([@p3, @p2], is_banned: "off")
+        assert_search_equals([@p3, @p2], is_banned: "0")
       end
     end
 
@@ -291,9 +291,9 @@ class SearchableTest < ActiveSupport::TestCase
 
     context "for search values with the wrong type" do
       should "raise a search error" do
-        assert_raises(Searchable::SearchError) { Post.search({ is_deleted: "abc" }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { Post.search({ is_deleted: ["1", "2"] }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { Post.search({ is_deleted: { "x" => "1" }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ is_banned: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ is_banned: ["1", "2"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ is_banned: { "x" => "1" }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source: { "x" => "1" }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source_eq: { "x" => "1" }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ score: { "x" => "1" }}, User.anonymous).load }
@@ -353,8 +353,8 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@p1, score: 1)
         assert_search_equals(@p1, score_eq: 1)
         assert_search_equals([@p2, @p1], score_lt: 3)
-        assert_search_equals(@p1, is_deleted: true)
-        assert_search_equals([@p3, @p2], is_deleted: false)
+        assert_search_equals(@p1, is_banned: true)
+        assert_search_equals([@p3, @p2], is_banned: false)
         assert_search_equals([@p2, @p1], source_array: ["a1", "b2"])
         assert_search_equals([@p2, @p1], source_lower_array: ["A1", "B2"])
         assert_search_equals(@p1, source_lower_array: "A1")

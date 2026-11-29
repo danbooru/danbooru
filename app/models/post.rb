@@ -289,9 +289,27 @@ class Post < ApplicationRecord
       !is_deleted? && !in_modqueue?
     end
 
+    def is_pending?
+      status == "pending"
+    end
+
+    def is_flagged?
+      status == "flagged"
+    end
+
     def is_appealed?
       status == "appealed"
     end
+
+    # Appealed posts are deleted posts with a pending appeal.
+    def is_deleted?
+      status.in?(%w[deleted appealed])
+    end
+
+    # The API shows these instead of the old is_pending, is_flagged, and is_deleted columns.
+    alias_method :is_pending, :is_pending?
+    alias_method :is_flagged, :is_flagged?
+    alias_method :is_deleted, :is_deleted?
 
     def is_appealable?
       is_deleted? && !is_appealed?
@@ -1822,6 +1840,9 @@ class Post < ApplicationRecord
 
       def search(params, current_user)
         q = search_attributes(params, current_user: current_user)
+        q = q.status_flag_matches(:is_pending, %w[pending], params[:is_pending])
+        q = q.status_flag_matches(:is_flagged, %w[flagged], params[:is_flagged])
+        q = q.status_flag_matches(:is_deleted, %w[deleted appealed], params[:is_deleted])
 
         if params[:tags].present?
           q = q.where(id: user_tag_match(params[:tags], current_user).select(:id))
@@ -1834,6 +1855,24 @@ class Post < ApplicationRecord
         end
 
         q
+      end
+
+      # Search by the is_pending, is_flagged, and is_deleted API attributes, e.g. `search[is_deleted]=true`.
+      #
+      # @param name [Symbol] The name of the search param.
+      # @param statuses [Array<String>] The statuses where the attribute is true.
+      # @param value [String, nil] The value of the search param.
+      # @return [ActiveRecord::Relation]
+      def status_flag_matches(name, statuses, value)
+        return all unless value.present? || value == false
+
+        if value.to_s.truthy?
+          where(status: statuses)
+        elsif value.to_s.falsy?
+          where.not(status: statuses)
+        else
+          raise Searchable::SearchError, "#{name} must be true or false"
+        end
       end
     end
   end

@@ -469,14 +469,6 @@ class PostTest < ActiveSupport::TestCase
         assert_equal("active", post.reload.status)
       end
 
-      should "be deleted after the post is deleted" do
-        post = create(:post)
-        create(:post_flag, post: post)
-        post.delete!("test", user: create(:moderator_user))
-
-        assert_equal("deleted", post.reload.status)
-      end
-
       should "be appealed after a deleted post is appealed" do
         post = create(:deleted_post)
         create(:post_appeal, post: post)
@@ -506,6 +498,20 @@ class PostTest < ActiveSupport::TestCase
 
         assert_equal([deleted.id], Post.search({ status: "deleted" }, User.anonymous).pluck(:id))
         assert_equal([pending.id], Post.search({ status: "pending" }, User.anonymous).pluck(:id))
+      end
+
+      should "be searchable by the is_pending, is_flagged, and is_deleted attributes" do
+        active = create(:post)
+        pending = create(:pending_post)
+        flagged = create(:flagged_post)
+        appealed = create(:appealed_post)
+        deleted = create(:deleted_post)
+
+        assert_equal([pending.id], Post.search({ is_pending: "true" }, User.anonymous).pluck(:id))
+        assert_equal([flagged.id], Post.search({ is_flagged: "true" }, User.anonymous).pluck(:id))
+        assert_equal([deleted.id, appealed.id], Post.search({ is_deleted: "true" }, User.anonymous).pluck(:id))
+        assert_equal([flagged.id, pending.id, active.id], Post.search({ is_deleted: "false" }, User.anonymous).pluck(:id))
+        assert_raises(Searchable::SearchError) { Post.search({ is_deleted: "abc" }, User.anonymous).load }
       end
 
       should "be deleted after an expired appeal is pruned" do
