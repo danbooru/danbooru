@@ -889,6 +889,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".post-notice-parent .post-preview", count: 4
       end
 
+      should "say when the parent post is deleted" do
+        parent = create(:deleted_post)
+        child = create(:post, parent: parent)
+
+        get post_path(child)
+
+        assert_response :success
+        assert_select ".post-notice-child", text: /belongs to a parent \(deleted\)/
+      end
+
       should "embed Flash files in a sandboxed iframe" do
         post = create(:post, file_ext: "swf", media_asset: build(:media_asset, file_ext: "swf"))
         get post_path(post)
