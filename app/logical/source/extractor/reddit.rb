@@ -18,7 +18,7 @@ module Source
           if post_data.include?("preview") && post_data["is_reddit_media_domain"]
             images += post_data.dig("preview", "images")&.pluck("source")&.pluck("url").to_a
           elsif post_data.include?("media_metadata")
-            images += ordered_gallery_images
+            images += ordered_gallery_media
           end
 
           images.compact.uniq.filter_map { |url| Source::URL.parse(url)&.full_image_url || url }
@@ -27,13 +27,14 @@ module Source
         end
       end
 
-      def ordered_gallery_images
-        gallery_images = post_data["media_metadata"]
+      def ordered_gallery_media
+        media_metadata = post_data["media_metadata"].to_h
         gallery_order = post_data.dig("gallery_data", "items").to_a.pluck("media_id")
+        gallery_media = gallery_order.present? ? media_metadata.values_at(*gallery_order).compact : media_metadata.values
 
-        return gallery_images.to_h.values.pluck("s").pluck("u") unless gallery_order.present?
-
-        gallery_images.to_h.values_at(*gallery_order).compact.pluck("s").pluck("u")
+        # Media that hasn't finished processing isn't included, since it has no "s" yet.
+        # TODO: Include videos. They have no "s" either, only DASH and HLS playlists with the video and audio in separate files.
+        gallery_media.filter_map { |media| media.dig("s", "u") }
       end
 
       def external_image
