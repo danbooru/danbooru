@@ -20,7 +20,7 @@ class Upload < ApplicationRecord
   attr_accessor :files
 
   belongs_to :uploader, class_name: "User"
-  has_many :upload_media_assets, dependent: :destroy
+  has_many :upload_media_assets, -> { order(:id) }, dependent: :destroy
   has_many :media_assets, through: :upload_media_assets
   has_many :posts, through: :media_assets
 
