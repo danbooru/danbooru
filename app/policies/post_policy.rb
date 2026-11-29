@@ -127,7 +127,7 @@ class PostPolicy < ApplicationPolicy
   def searchable_attributes
     attributes = %i[
       id created_at updated_at rating source pixiv_id fav_count score up_score down_score file_ext
-      file_size image_width image_height tag_count has_children has_active_children is_pending is_flagged is_deleted status
+      file_size image_width image_height tag_count has_children has_active_children status
       is_banned last_comment_bumped_at last_commented_at last_noted_at uploader approver parent artist_commentary
       flags appeals notes comments children approvals replacements media_metadata
     ]
