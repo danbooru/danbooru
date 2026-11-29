@@ -116,9 +116,9 @@ class Report
     groups = [group].compact
 
     if period.present?
-      dataframe = relation.timeseries(period: period, from: from, to: to, groups: groups, group_limit: group_limit, columns: columns)
+      dataframe = relation.timeseries(time_zone: user.time_zone, period: period, from: from, to: to, groups: groups, group_limit: group_limit, columns: columns)
     else
-      dataframe = relation.aggregate(from: from, to: to, groups: groups, limit: group_limit, columns: columns)
+      dataframe = relation.aggregate(time_zone: user.time_zone, from: from, to: to, groups: groups, limit: group_limit, columns: columns)
     end
 
     dataframe[group] = dataframe[group].map(&:pretty_name) if group.in?(USER_GROUPS) && dataframe.names.include?(group)
