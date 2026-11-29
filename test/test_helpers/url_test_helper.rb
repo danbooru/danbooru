@@ -32,7 +32,7 @@ module UrlTestHelper
     def parse_url(*urls)
       subject { urls }
 
-      callsite = caller_locations(3, 1).first
+      callsite = caller_locations.find { it.path.end_with?("_test.rb") } || caller_locations.find { it.path != __FILE__ && Rails.backtrace_cleaner.clean_frame(it) }
       source_location = "#{callsite.path}:#{callsite.lineno}"
       ParseUrlMatcher.new(urls, source_location:)
     end
@@ -89,9 +89,9 @@ module UrlTestHelper
     # @param _subject [Class] The value of the `subject` block.
     # @return [Boolean] Whether the test passed.
     def matches?(_subject)
-      parsed_urls.each do |parsed_url|
+      urls.zip(parsed_urls).each do |url, parsed_url|
         if parsed_url.nil?
-          @errors << "`#{parsed_url}` to parse"
+          @errors << "`#{url}` to parse at #{source_location}"
           next
         end
 
