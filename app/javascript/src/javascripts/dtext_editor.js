@@ -212,7 +212,8 @@ export default class DTextEditor {
     let handler = DTextEditor.INLINE_KEYS[key] || (!this.inline && DTextEditor.BLOCK_KEYS[key]);
     let noModifiers = !event.ctrlKey && !event.altKey && !event.metaKey;
 
-    if (event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && handler) {
+    // Allow Shift for "{", which needs Shift on most layouts.
+    if (event.ctrlKey && (!event.shiftKey || key === "{") && !event.altKey && !event.metaKey && handler) {
       handler(this);
       event.preventDefault();
     } else if (event.key === '"' && noModifiers && !event.isComposing && this.selectedText.trim().length > 0) {

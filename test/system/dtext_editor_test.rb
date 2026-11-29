@@ -78,7 +78,6 @@ class DtextEditorChromeTest < ChromeSystemTestCase
             "s" => "hello [s]world[/s]",
             "u" => "hello [u]world[/u]",
             "l" => 'hello "world":[https://www.example.com]',
-            # "{" => "hello {{world}}", # XXX: broken; needs shift key, which is explicitly ignored
             "/" => "hello [spoiler]world[/spoiler]",
             "e" => "hello \n[expand]\nworld\n[/expand]\n",
             "q" => "hello \n[quote]\nworld\n[/quote]\n",
@@ -91,6 +90,15 @@ class DtextEditorChromeTest < ChromeSystemTestCase
 
             assert_equal expected_markup, @full_editor_field.value, "Ctrl+#{key} should wrap the selected word in #{expected_markup.inspect}"
           end
+        end
+
+        should "make a search link with Ctrl+Shift+{" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, :shift, "{"])
+
+          assert_equal "hello {{world}}", @full_editor_field.value
         end
 
         should 'wrap selected text in quotes when pressing "' do
