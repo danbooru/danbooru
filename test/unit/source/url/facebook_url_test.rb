@@ -29,9 +29,7 @@ module Source::Tests::URL
         "https://fb.com/sinyu.tang.9",
       )
 
-      should_not be_bad_source(
-        "https://www.facebook.com/groups/AnatomyandAction/permalink/2647641035431143/?mibextid=Nif5oz",
-      )
+      should parse_url("https://www.facebook.com/groups/AnatomyandAction/permalink/2647641035431143/?mibextid=Nif5oz").into(bad_source?: nil)
 
       should parse_url("https://scontent-sin1-1.xx.fbcdn.net/hphotos-xtp1/t31.0-8/11254493_576443445841777_7716273903390212288_o.jpg").into(
         page_url: "https://www.facebook.com/photo?fbid=576443445841777",

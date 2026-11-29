@@ -107,16 +107,22 @@ module UrlTestHelper
     end
 
     # Called by Shoulda to perform the test in a `should_not` call. Fails if any of the URLs has any of the expected
-    # attributes, so that `should_not be_image_sample(a, b)` means neither `a` nor `b` is a sample.
+    # attributes, so that `should_not be_image_sample(a, b)` means neither `a` nor `b` is a sample. Negated booleans must
+    # be the opposite boolean, not nil, since nil means "don't know". Test nil with `into(image_sample?: nil)` instead.
     # @param _subject [Class] The value of the `subject` block.
     # @return [Boolean] Whether the test passed.
     def does_not_match?(_subject)
-      parsed_urls.each do |parsed_url|
+      urls.zip(parsed_urls).each do |url, parsed_url|
+        if parsed_url.nil?
+          @errors << "`#{url}` to fail to parse at #{source_location}"
+          next
+        end
+
         expected_attributes.each do |attribute, expected_value|
           actual_value = parsed_url.try(attribute)
-          next if actual_value != expected_value
+          next if expected_value.in?([true, false]) ? actual_value == !expected_value : actual_value != expected_value
 
-          @errors << "`Source::URL.parse('#{parsed_url}').#{attribute}` to be `#{expected_value.inspect}` at #{source_location}"
+          @errors << "`Source::URL.parse('#{parsed_url}').#{attribute}` to be `#{actual_value.inspect}` at #{source_location}"
         end
       end
 

@@ -29,9 +29,12 @@ module Source::Tests::URL
         "https://space.bilibili.com",
       )
 
-      should_not be_bad_source(
+      should parse_url(
         "https://live.bilibili.com/blackboard/era/VSuE0f27CnXe3VSY.html",
         "https://live.bilibili.com/10049889?from=search&seid=8525275464641122982",
+      ).into(bad_source?: nil)
+
+      should_not be_bad_source(
         "https://manga.bilibili.com/detail/mc33526",
         "https://www.bilibili.com/blackboard/era/yWPr7A7p6Z2z2LR1.html",
       )
