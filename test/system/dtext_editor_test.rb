@@ -441,6 +441,19 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           assert_equal "hello #{url}", @full_editor_field.value
         end
 
+        should "convert a URL from an alternate domain to a shortlink" do
+          Danbooru.config.stubs(:alternate_domains).returns(["betabooru.donmai.us", "safebooru.donmai.us"])
+          visit post_path(@post)
+          find(".new-comment .expand-comment-response").click
+          @full_editor_field = find(@full_editor_selector)
+
+          @full_editor_field.set("hello ")
+          select_dtext(6, 6, selector: @full_editor_selector)
+          paste_dtext("https://safebooru.donmai.us/posts/123", selector: @full_editor_selector)
+
+          assert_equal "hello post #123", @full_editor_field.value
+        end
+
         should "create a named link when text is selected" do
           same_site_url = URI.join(current_url, "/posts/123").to_s
           {
@@ -608,6 +621,14 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
         select_dtext(6, 11, selector: "input#ban_reason")
         find_field("Reason").send_keys('"')
         assert_equal 'hello "world"', find_field("Reason").value
+      end
+
+      should "convert a same-site URL to a shortlink on paste" do
+        find_field("Reason").set("hello ")
+        select_dtext(6, 6, selector: "input#ban_reason")
+        paste_dtext(URI.join(current_url, "/posts/123").to_s, selector: "input#ban_reason")
+
+        assert_equal "hello post #123", find_field("Reason").value
       end
 
       should "apply inline formatting shortcuts" do
