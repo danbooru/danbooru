@@ -17,6 +17,17 @@ class UploadLimitTest < ActiveSupport::TestCase
       end
     end
 
+    context "a pending post that is deleted by an approver" do
+      should "only subtract the deletion penalty from the uploader's current upload points" do
+        @user.update!(upload_points: 2000)
+        @post = create(:pending_post, uploader: @user)
+
+        as(@approver) { @post.delete!("bad", user: @approver) }
+
+        assert_equal(2000 + UploadLimit.upload_value(2000, true), @user.reload.upload_points)
+      end
+    end
+
     context "a new post that is deleted within the first 3 days" do
       should "cost the uploader 5 upload slots" do
         @post = create(:deleted_post, uploader: @user, created_at: 1.day.ago)

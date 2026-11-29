@@ -908,12 +908,13 @@ class Post < ApplicationRecord
           raise ActiveRecord::Rollback
         end
 
+        was_pending = is_pending?
         update!(is_deleted: true, is_pending: false, is_flagged: false)
 
         # XXX This must happen *after* the `is_deleted` flag is set to true (issue #3419).
         give_favorites_to_parent if move_favorites
 
-        uploader.upload_limit.update_limit!(is_pending?, false)
+        uploader.upload_limit.update_limit!(was_pending, false)
 
         unless automated
           ModAction.log("deleted post ##{id}, reason: #{reason}", :post_delete, subject: self, user: user)
