@@ -206,6 +206,8 @@ class PostWebkitTest < WebkitSystemTestCase
 
     fast_signin user
     visit post_path(post)
+    # The page can finish loading before the ready handlers have bound the edit tab's click handler.
+    page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => window.Alpine._initialized", timeout: 15_000) }
     page.execute_script("document.querySelector('#side-edit-link').click()")
 
     assert_selector ".source-data:not(.loading) .source-data-content", wait: 15
