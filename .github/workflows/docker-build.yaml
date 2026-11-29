@@ -125,6 +125,11 @@ jobs:
             fi
           done <<< "$TAGS"
 
+          if [ ${#args[@]} -eq 0 ]; then
+            echo "No new tags to apply."
+            exit 0
+          fi
+
           echo "Retagging $EXISTING_IMAGE as:"
           echo "$TAGS"
           docker buildx imagetools create "${args[@]}" "$EXISTING_IMAGE"
