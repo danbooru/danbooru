@@ -216,11 +216,6 @@ class SessionLoader
 
   private
 
-  # Normalize and hash the submitted name or email so variants of the same identifier share one rate limit without
-  # linking an email address to its account or storing raw login inputs in the database.
-  #
-  # @param name_or_email [String] The submitted username or email address.
-  # @return [String] The rate limit key.
   # Moderators aren't affected by IP bans, so they can't be locked out by another moderator's IP ban.
   #
   # @param user [User, nil] The user logging in, or nil if they don't exist.
@@ -229,6 +224,11 @@ class SessionLoader
     raise User::PrivilegeError if !user&.is_moderator? && IpBan.hit!(:full, request.remote_ip)
   end
 
+  # Normalize and hash the submitted name or email so variants of the same identifier share one rate limit without
+  # linking an email address to its account or storing raw login inputs in the database.
+  #
+  # @param name_or_email [String] The submitted username or email address.
+  # @return [String] The rate limit key.
   def login_rate_limit_key(name_or_email)
     normalized = Danbooru::EmailAddress.canonicalize(name_or_email)&.to_s || User.normalize_name(name_or_email)
     "login/#{Digest::SHA256.hexdigest(normalized)}"

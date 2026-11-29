@@ -8,7 +8,7 @@ class Source::URL::Douyin < Source::URL
 
     credential :uifid, default: Danbooru.config.douyin_uifid, help: %{Your Douyin `UIFID` cookie. Logging in isn't required.}
     credential :ttwid, default: Danbooru.config.douyin_ttwid, help: %{Your Douyin `ttwid` cookie. Logging in isn't required.}
-    credential :s_v_web_id, default: Danbooru.config.douyin_s_v_web_id, help: %{Your Douyin `s_v_web_id` cookie.  Logging in isn't required.}
+    credential :s_v_web_id, default: Danbooru.config.douyin_s_v_web_id, help: %{Your Douyin `s_v_web_id` cookie. Logging in isn't required.}
   end
 
   extractors { [Source::Extractor::Douyin, Source::Extractor::URLShortener] }
