@@ -87,6 +87,11 @@ module Source::Tests::URL
         profile_url: nil,
       )
 
+      should parse_url("http://i.crepe.land/https://crepe.land/commission_type/v/vf/vff9q0hf43mcib0nq3cyf4whpzv02ajv_%E3%85%8E%E3%85%87%E3%84%B4.png?h=640&q=100&t=i&v=3a&w=1280").into(
+        site_name: "Crepe",
+        full_image_url: "https://crepe.land/commission_type/v/vf/vff9q0hf43mcib0nq3cyf4whpzv02ajv_%E3%85%8E%E3%85%87%E3%84%B4.png",
+      )
+
       should parse_url("https://crepe.land/commission_type/v/vf/vff9q0hf43mcib0nq3cyf4whpzv02ajv_%E3%85%8E%E3%85%87%E3%84%B4.png").into(
         full_image_url: "https://crepe.land/commission_type/v/vf/vff9q0hf43mcib0nq3cyf4whpzv02ajv_%E3%85%8E%E3%85%87%E3%84%B4.png",
       )

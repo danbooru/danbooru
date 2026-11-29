@@ -5,6 +5,8 @@ class Source::Extractor::Crepe < Source::Extractor
   def image_urls
     if parsed_url.full_image_url.present?
       [parsed_url.full_image_url]
+    elsif parsed_url.image_url?
+      [url]
     else
       commission_data.dig(:images, :__refs).to_a.filter_map { |ref| relay_data.dig(ref, :url) }
     end
