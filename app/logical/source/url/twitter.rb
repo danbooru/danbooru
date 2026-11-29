@@ -198,6 +198,7 @@ class Source::URL::Twitter < Source::URL
   end
 
   def image_sample?
+    return false unless image_url?
     @image_sample
   end
 

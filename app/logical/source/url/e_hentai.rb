@@ -31,6 +31,7 @@ class Source::URL::EHentai < Source::URL
     in _, _, "fullimg", /^\d+$/ => gallery_id, /^\d+$/ => page_number, _, _
       @gallery_id = gallery_id
       @page_number = page_number
+      @image_sample = false
 
     # https://exhentai.org/s/6fd82f0d38/2403312-135
     # https://e-hentai.org/s/75c803851b/2403312-136

@@ -44,6 +44,7 @@ module Source::Tests::URL
 
       should_not be_image_sample(
         "https://s3.arkjp.net/misskey/7d2adf4a-b2dd-40b4-ba27-916e44f7bd48.png",
+        "https://misskey.io/notes/9ktdpaq840",
       )
 
       should_not be_page_url(

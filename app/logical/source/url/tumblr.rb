@@ -134,7 +134,7 @@ class Source::URL::Tumblr < Source::URL
     # https://40.media.tumblr.com/de018501416a465d898d24ad81d76358/tumblr_nfxt7voWDX1rsd4umo1_r23_1280.jpg
     # https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4
     # https://static.tumblr.com/923d3a1b85bdabcb6276ea921911497f/w3ze2u2/mdHpc3im5/tumblr_static_cd6gq50ia8oc8s04kcok44gkc.jpg
-    subdomain&.ends_with?(".media") || subdomain&.in?(%w[data media static])
+    subdomain.to_s.ends_with?(".media") || subdomain.to_s.in?(%w[data media static])
   end
 
   def page_url
