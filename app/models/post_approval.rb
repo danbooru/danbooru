@@ -25,7 +25,7 @@ class PostApproval < ApplicationRecord
 
   def approve_post
     was_pending = post.is_pending?
-    is_undeletion = post.is_deleted
+    is_undeletion = (post.status == "deleted")
 
     post.flags.pending.update!(status: :rejected)
     post.appeals.pending.update!(status: :succeeded)

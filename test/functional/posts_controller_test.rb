@@ -1132,6 +1132,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "an appealed post" do
+        should "show the delete link to approvers" do
+          post = create(:post_appeal).post
+
+          get_auth post_path(post), create(:approver)
+
+          assert_response :success
+          assert_select "#post-option-delete", "Delete"
+        end
+      end
+
       context "a nonexistent post id" do
         should "return 404" do
           get post_path(id: 9_999_999)
@@ -1575,6 +1586,25 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @post
         assert_equal(true, @post.reload.is_deleted?)
         assert_equal("test", @post.flags.last.reason)
+      end
+
+      should "delete the post if the post is currently appealed" do
+        @post.update!(status: :deleted)
+        @appeal = create(:post_appeal, post: @post)
+        delete_auth post_path(@post), @approver, params: { commit: "Delete", post: { reason: "test" }}
+
+        assert_redirected_to @post
+        assert_equal("deleted", @post.reload.status)
+        assert_equal(true, @appeal.reload.rejected?)
+        assert_equal("test", @post.flags.last.reason)
+      end
+
+      should "not let approvers delete a post that is already deleted" do
+        @post.update!(status: :deleted)
+        delete_auth post_path(@post), @approver, params: { commit: "Delete", post: { reason: "test" }}
+
+        assert_response 403
+        assert_equal(0, @post.flags.count)
       end
 
       should "delete the post if the post is currently flagged" do

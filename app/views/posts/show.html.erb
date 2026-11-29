@@ -159,7 +159,7 @@
           <% end %>
         <% end %>
 
-        <% if !@post.is_deleted? && policy(@post).delete? %>
+        <% if policy(@post).delete? %>
           <li id="post-option-delete"><%= link_to "Delete", @post, method: :delete, remote: true %></li>
         <% end %>
 
