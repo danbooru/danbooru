@@ -42,7 +42,7 @@ class PostPolicy < ApplicationPolicy
   end
 
   def delete?
-    unbanned? && user.is_approver? && !record.is_deleted?
+    unbanned? && user.is_approver? && record.status != "deleted"
   end
 
   def destroy?
