@@ -814,7 +814,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
       context "with deleted posts" do
         setup do
-          @post.update!(is_deleted: true)
+          @post.update!(status: :deleted)
         end
 
         should "not show deleted posts normally" do
@@ -996,12 +996,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      # XXX The status column isn't backfilled yet, so it can be wrong for old posts.
-      should "not include the status in the API" do
+      should "include the status in the API" do
+        @post.update!(status: :deleted)
         get post_path(@post), as: :json
 
         assert_response :success
-        assert_not_includes(response.parsed_body.keys, "status")
+        assert_equal("deleted", response.parsed_body["status"])
       end
 
       should "not repeat the search query in the login links for anonymous users" do

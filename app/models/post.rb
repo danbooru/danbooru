@@ -41,7 +41,6 @@ class Post < ApplicationRecord
     sfw: ["g", "s"],
   }.with_indifferent_access
 
-  deletable
   has_bit_flags %w[has_embedded_notes _unused_has_cropped _unused_is_taken_down]
 
   normalizes :source, with: ->(source) { Post.normalize_source(source) }, apply_to_nil: true
@@ -69,7 +68,7 @@ class Post < ApplicationRecord
   before_save :has_enough_tags
   before_save :update_tag_post_counts
   before_save :update_tag_category_counts
-  before_save :update_status
+  before_save :update_old_status_flags, if: :status_changed?
   before_create :remove_blank_artist_commentary
   before_create :autoban
   after_save :create_version
@@ -103,16 +102,23 @@ class Post < ApplicationRecord
 
   attr_accessor :old_tag_string, :old_parent_id, :old_source, :old_rating, :post_edit
 
-  # XXX The status column is being backfilled and isn't used yet. It replaces is_pending, is_flagged, and is_deleted.
-  enum :status, { active: 0, pending: 1, flagged: 2, appealed: 3, deleted: 4 }, scopes: false, instance_methods: false
+  # Replaces is_pending, is_flagged, and is_deleted.
+  enum :status, {
+    active: 0,
+    pending: 1,
+    flagged: 2,
+    appealed: 3,
+    deleted: 4,
+  }, scopes: false, instance_methods: false
 
-  scope :pending, -> { where(is_pending: true) }
-  scope :flagged, -> { where(is_flagged: true) }
+  scope :pending, -> { where(status: :pending) }
+  scope :flagged, -> { where(status: :flagged) }
+  scope :appealed, -> { where(status: :appealed) }
   scope :banned, -> { where(is_banned: true) }
-  # XXX conflict with deletable
-  scope :active, -> { where(is_pending: false, is_deleted: false, is_flagged: false) }
-  scope :appealed, -> { where(id: PostAppeal.pending.select(:post_id)) }
-  scope :in_modqueue, -> { where_union_all(pending, flagged, appealed) }
+  scope :active, -> { where(status: :active) }
+  scope :deleted, -> { where(status: [:deleted, :appealed]) }
+  scope :undeleted, -> { where.not(status: [:deleted, :appealed]) }
+  scope :in_modqueue, -> { where(status: [:pending, :flagged, :appealed]) }
   scope :expired, -> { pending.where(created_at: ...Danbooru.config.moderation_period.ago) }
 
   scope :has_notes, -> { where.not(last_noted_at: nil) }
@@ -145,7 +151,7 @@ class Post < ApplicationRecord
       tag_string: tag_string,
       rating: rating,
       parent_id: parent_id,
-      is_pending: !upload.uploader.is_contributor? || is_pending.to_s.truthy?,
+      status: (!upload.uploader.is_contributor? || is_pending.to_s.truthy?) ? :pending : :active,
       artist_commentary: commentary,
     )
   end
@@ -284,26 +290,18 @@ class Post < ApplicationRecord
     end
 
     def is_appealed?
-      is_deleted? && appeals.any?(&:pending?)
+      status == "appealed"
     end
 
     def is_appealable?
       is_deleted? && !is_appealed?
     end
 
-    # Keep the status column in sync with the is_pending, is_flagged, and is_deleted flags.
-    def update_status
-      if is_pending?
-        self.status = :pending
-      elsif is_deleted? && appeals.pending.exists?
-        self.status = :appealed
-      elsif is_deleted?
-        self.status = :deleted
-      elsif is_flagged?
-        self.status = :flagged
-      else
-        self.status = :active
-      end
+    # XXX Keep the old is_pending, is_flagged, and is_deleted flags in sync with the status until they're removed.
+    def update_old_status_flags
+      self.is_pending = (status == "pending")
+      self.is_flagged = (status == "flagged")
+      self.is_deleted = status.in?(%w[deleted appealed])
     end
 
     def is_approvable?(user = CurrentUser.user)
@@ -667,7 +665,7 @@ class Post < ApplicationRecord
           self.source = value
 
         in "status", "pending"
-          self.is_pending = true if new_record?
+          self.status = :pending if new_record?
 
         in category, name if category.in?(PostEdit::CATEGORIZATION_METATAGS)
           Tag.find_or_create_by_name(name, category: category, current_user: CurrentUser.user)
@@ -835,7 +833,7 @@ class Post < ApplicationRecord
     end
 
     def update_parent_on_save
-      return unless saved_change_to_parent_id? || saved_change_to_is_deleted?
+      return unless saved_change_to_parent_id? || status_before_last_save.in?(%w[deleted appealed]) != is_deleted?
 
       parent.update_has_children_flag if parent.present?
       Post.find(parent_id_before_last_save).update_has_children_flag if parent_id_before_last_save.present?
@@ -925,9 +923,9 @@ class Post < ApplicationRecord
         end
 
         was_pending = is_pending?
-        update!(is_deleted: true, is_pending: false, is_flagged: false)
+        update!(status: :deleted)
 
-        # XXX This must happen *after* the `is_deleted` flag is set to true (issue #3419).
+        # XXX This must happen *after* the status is set to deleted (issue #3419).
         give_favorites_to_parent if move_favorites
 
         uploader.upload_limit.update_limit!(was_pending, false)
@@ -1113,8 +1111,10 @@ class Post < ApplicationRecord
       def with_child_stats
         relation = left_outer_joins(:children).group(:id).select("posts.*")
         relation = relation.select("COUNT(children_posts.id) AS child_count")
-        relation = relation.select("COUNT(children_posts.id) FILTER (WHERE children_posts.is_deleted = TRUE)  AS deleted_child_count")
-        relation = relation.select("COUNT(children_posts.id) FILTER (WHERE children_posts.is_deleted = FALSE) AS active_child_count")
+        children = arel_table.alias("children_posts")
+        deleted = statuses.values_at(:deleted, :appealed)
+        relation = relation.select(children[:id].count.filter(children[:status].in(deleted)).as("deleted_child_count"))
+        relation = relation.select(children[:id].count.filter(children[:status].not_in(deleted)).as("active_child_count"))
         relation
       end
 
@@ -2036,7 +2036,7 @@ class Post < ApplicationRecord
   end
 
   def self.model_restriction
-    where(is_pending: false, is_flagged: false, is_deleted: false)
+    active
   end
 
   def self.available_includes

@@ -140,5 +140,14 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         assert_equal("", node.to_s)
       end
     end
+
+    context "for an appealed post" do
+      should "count as deleted for the purpose of posts visible by default" do
+        @post = create(:post_appeal).post
+        node = render_preview(@post, current_user: User.anonymous)
+
+        assert_equal("", node.to_s)
+      end
+    end
   end
 end
