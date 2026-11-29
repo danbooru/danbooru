@@ -846,6 +846,41 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "-date:2017-05-15")
     end
 
+    should "include the whole end date for the date:<a>..<b> metatag" do
+      post1 = create(:post, created_at: Time.zone.parse("2026-11-01 00:00"))
+      post2 = create(:post, created_at: Time.zone.parse("2026-11-21 12:00"))
+      post3 = create(:post, created_at: Time.zone.parse("2026-11-21 23:59:59"))
+      post4 = create(:post, created_at: Time.zone.parse("2026-11-22 00:00"))
+
+      assert_tag_match([post3, post2, post1], "date:2026-11-01..2026-11-21")
+      assert_tag_match([post3, post2], "date:2026-11-21..2026-11-21")
+      assert_tag_match([post1], "date:2026-11-01...2026-11-21")
+      assert_tag_match([post4, post3, post2], "date:>=2026-11-21")
+      assert_tag_match([post4, post3, post2], "date:2026-11-21..")
+      assert_tag_match([post4], "date:>2026-11-21")
+      assert_tag_match([post3, post2, post1], "date:<=2026-11-21")
+      assert_tag_match([post3, post2, post1], "date:..2026-11-21")
+      assert_tag_match([post1], "date:<2026-11-21")
+      assert_tag_match([post4], "-date:2026-11-01..2026-11-21")
+
+      assert_tag_match([post2, post1], "date:2026-11-01..2026-11-21T12:00")
+      assert_tag_match([post3], "date:2026-11-21T12:00:01..2026-11-21T23:59:59")
+      assert_tag_match([post4, post3], "date:>2026-11-21T12:00")
+    end
+
+    should "use the user's time zone for the date:<a>..<b> metatag" do
+      post1 = create(:post, created_at: Time.utc(2026, 11, 20, 14, 59))
+      post2 = create(:post, created_at: Time.utc(2026, 11, 20, 15, 0))
+      post3 = create(:post, created_at: Time.utc(2026, 11, 21, 14, 59))
+      post4 = create(:post, created_at: Time.utc(2026, 11, 21, 15, 0))
+
+      Time.use_zone("Asia/Tokyo") do
+        assert_tag_match([post3, post2], "date:2026-11-21..2026-11-21")
+        assert_tag_match([post3, post2, post1], "date:<=2026-11-21")
+        assert_tag_match([post4], "date:>2026-11-21")
+      end
+    end
+
     should "return posts for the age:<n> metatag" do
       post = create(:post)
 
