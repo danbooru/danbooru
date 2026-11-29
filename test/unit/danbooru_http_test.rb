@@ -259,6 +259,30 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           assert_equal("secret", headers["x-api-key"])
         end
       end
+
+      should "not restore stripped headers when a cross-origin redirect bounces back to the original host" do
+        with_redirect_server do |port|
+          final = Danbooru::URL.escape("http://127.0.0.1:#{port}/headers")
+          bounce = Danbooru::URL.escape("http://localhost:#{port}/redirect?to=#{final}")
+          http = Danbooru::Http.new.headers("X-Api-Key": "secret", "Authorization": "Bearer token")
+          headers = http.parsed_get("http://127.0.0.1:#{port}/redirect?to=#{bounce}")
+
+          assert_equal("127.0.0.1:#{port}", headers["host"])
+          assert_nil(headers["x-api-key"])
+          assert_nil(headers["authorization"])
+        end
+      end
+
+      should "resolve relative redirects against the previous redirect's host" do
+        with_redirect_server do |port|
+          bounce = Danbooru::URL.escape("http://localhost:#{port}/redirect?to=/headers")
+          http = Danbooru::Http.new.headers("X-Api-Key": "secret")
+          headers = http.parsed_get("http://127.0.0.1:#{port}/redirect?to=#{bounce}")
+
+          assert_equal("localhost:#{port}", headers["host"])
+          assert_nil(headers["x-api-key"])
+        end
+      end
     end
 
     context "#redirect_url method" do

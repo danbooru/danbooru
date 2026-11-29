@@ -27,7 +27,8 @@ module Danbooru
         while response.status.redirect?
           raise HTTP::Redirector::TooManyRedirectsError if redirects <= 0
 
-          response = yield build_redirect(request, response)
+          request = build_redirect(request, response)
+          response = yield request
           redirects -= 1
         end
 
