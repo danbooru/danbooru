@@ -338,6 +338,15 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal(1, ti_html.scan(%{<p><a class="dtext-link dtext-id-link dtext-tag-implication-id-link" href="/tag_implications/#{ti.id}">implication ##{ti.id}</a></p>}).size)
       end
 
+      should "not let leading-zero variants of the same embed ID crowd out other embeds" do
+        bur1, bur2 = create_list(:bulk_update_request, 2, script: "alias foo -> bar")
+        dtext = (1..DText::MAX_TAG_REQUEST_EMBEDS).map { |n| "[bur:#{"0" * n}#{bur1.id}]" }.join("\n") + "\n[bur:#{bur2.id}]"
+
+        html = format_text(dtext)
+        assert_equal(2, html.scan("is pending approval.").size)
+        assert_no_match(/does not exist/, html)
+      end
+
       should "limit the number of tag request embeds expanded per document" do
         burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2, script: "alias foo -> bar")
         dtext = burs.map { |bur| "[bur:#{bur.id}]" }.join("\n")

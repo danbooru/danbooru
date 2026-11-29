@@ -383,7 +383,7 @@ class DText
   # Return a hash of the wiki pages, posts, media assets, aliases, implications, and BURs referenced by a string of DText.
   #
   # @param text [String] the string of DText
-  # @return [Hash<Symbol, Array<String>>] The set of items referenced in the DText.
+  # @return [Hash<Symbol, Array<String, Integer>>] The set of items referenced in the DText.
   def self.parse_dtext_references(text)
     html = DText.parse(text)
     fragment = DText.parse_html(html)
@@ -391,7 +391,7 @@ class DText
     # Use one XPath query because `DocumentFragment#css` runs a separate query for each top-level node, which is slow
     # for messages with thousands of paragraphs.
     nodes = fragment.xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link, media-embed, tag-request-embed", prefix: ".//").join(" | "))
-    embed_ids = ->(name, type) { nodes.select { |node| node.name == name && node["data-type"] == type }.pluck("data-id").uniq }
+    embed_ids = ->(name, type) { nodes.select { |node| node.name == name && node["data-type"] == type }.pluck("data-id").map(&:to_i).uniq }
 
     wiki_pages = nodes.select { |node| node.name == "a" }.map do |node|
       title = node["href"][%r{/wiki_pages/(.*)\z}i, 1]
