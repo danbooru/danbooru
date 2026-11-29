@@ -113,8 +113,10 @@ class Source::Extractor::Postype < Source::Extractor
       site_credential.success!(**metadata)
     in "false" # The "Viewing adult content by foreigners" setting is disabled.
       site_credential.error!(:invalid, **metadata)
-    in nil
+    in nil if response.to_s.include?('href="/login"') # Logged out: <a class="..." href="/login">로그인</a>
       site_credential.error!(:expired, **metadata)
+    in nil # Not a page that shows whether we're logged in.
+      nil
     end
   end
 
