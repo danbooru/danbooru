@@ -54,6 +54,15 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, SiteCredential.count)
       end
 
+      should "keep the selected site and entered values when the form fails validation" do
+        post_auth site_credentials_path, @admin, params: { site_credential: { site: "Gelbooru", credential: { user_id: "1234" }}}, reauthenticate: true
+        assert_response :success
+
+        assert_equal(0, SiteCredential.count)
+        assert_select "form[x-data=?]", { site: "Gelbooru" }.to_json
+        assert_select "input[name='site_credential[credential][user_id]'][value='1234']"
+      end
+
       should "not allow non-admins to create credentials" do
         post_auth site_credentials_path, @member, params: { site_credential: { site: "Pixiv", credential: { phpsessid: "foo" }}}, reauthenticate: true
         assert_response 403
