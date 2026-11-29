@@ -16,6 +16,7 @@ module Source::Tests::URL
         "https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg/10000x10000.png",
         "https://is1-ssl.mzstatic.com/image/thumb/Features221/v4/cd/3d/11/cd3d1170-d972-2fda-0e5f-d2222f85b8d3/mzl.gxpkxsyd.jpg/190x190cc.webp",
         "https://is1-ssl.mzstatic.com/image/thumb/WNmTtyvl_DbiE8TEAhz_3A/9999x0w.png",
+        "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/aa/bb/cc/uuid/296x296bb.webp",
       )
 
       should_not be_image_sample(
@@ -28,6 +29,7 @@ module Source::Tests::URL
         "https://is1-ssl.mzstatic.com/image/pf/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg",
         "https://is1-ssl.mzstatic.com/image/thumb/Music113",
         "https://is1-ssl.mzstatic.com/image/thumb/",
+        "https://music.apple.com/jp/album/1503302894",
       )
 
       should be_page_url(

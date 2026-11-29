@@ -4,7 +4,7 @@
 class Source::Extractor::AppleMusic < Source::Extractor
   def image_urls
     if parsed_url.image_url?
-      return [parsed_url.full_image_url]
+      return [parsed_url.full_image_url || url]
     end
 
     node = page&.at("source[srcset]")
