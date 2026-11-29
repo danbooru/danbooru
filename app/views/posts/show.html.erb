@@ -59,18 +59,7 @@
       </li>
 
       <li id="post-info-status">
-        Status:
-        <% if @post.is_pending? %>
-          Pending
-        <% elsif @post.is_flagged? %>
-          Flagged
-        <% elsif @post.is_appealed? %>
-          Appealed
-        <% elsif @post.is_deleted? %>
-          Deleted
-        <% else %>
-          Active
-        <% end %>
+        Status: <%= @post.status.capitalize %>
 
         <% if @post.is_banned? %>
           Banned
