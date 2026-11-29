@@ -138,8 +138,6 @@ class UploadLimit
     uploads.each do |is_deleted|
       points += UploadLimit.upload_value(points, is_deleted)
       points = points.clamp(0, MAXIMUM_POINTS)
-
-      # warn "slots: %2d, points: %3d, value: %2d" % [UploadLimit.points_to_level(points) + Danbooru.config.extra_upload_slots.to_i, points, UploadLimit.upload_value(level, is_deleted)]
     end
 
     points

@@ -30,7 +30,10 @@ class PostApproval < ApplicationRecord
     post.flags.pending.update!(status: :rejected)
     post.appeals.pending.update!(status: :succeeded)
 
-    post.update(approver: user, is_flagged: false, is_pending: false, is_deleted: false)
+    unless post.update(approver: user, is_flagged: false, is_pending: false, is_deleted: false)
+      errors.add(:base, post.errors.full_messages.join("; "))
+      raise ActiveRecord::Rollback
+    end
     ModAction.log("undeleted post ##{post_id}", :post_undelete, subject: post, user: user) if is_undeletion
 
     post.uploader.upload_limit.update_limit!(is_pending, true)
