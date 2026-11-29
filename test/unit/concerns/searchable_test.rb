@@ -343,6 +343,13 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([@p3, @p2, @p1], score_present: true)
       end
 
+      should "not accept booleans for params that aren't true or false" do
+        assert_raises(Searchable::SearchError) { Post.search({ id_eq: true }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_gt: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_like: true }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_array: [true] }, User.anonymous).load }
+      end
+
       should "raise a search error for invalid integers in integer array searches" do
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any_array: ["x"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all_array: ["1", "x"] }, User.anonymous).load }

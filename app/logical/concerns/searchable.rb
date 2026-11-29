@@ -550,11 +550,14 @@ module Searchable
         single_keys = [*%w[_include_any _include_all _include_any_lower _include_all_lower].map { "#{name}#{it}" }, "any_#{singular_name}_matches_regex", "#{singular_name}_count"]
       end
 
-      # JSON request bodies can contain numbers and booleans, which are converted to strings where needed.
-      single_value = ->(value) { value in String | Integer | Float | true | false }
+      # JSON request bodies can contain numbers and booleans, which are converted to strings where needed. Booleans are
+      # only allowed for true/false params, so `search[id_eq]=true` isn't cast to `id = 1`.
+      boolean_keys = ["#{name}_present", "has_#{name}"]
+      boolean_keys << name.to_s if type == :boolean
+      single_value = ->(value, key = nil) { (value in String | Integer | Float) || (key.in?(boolean_keys) && (value in true | false)) }
 
       Array(single_keys).each do |key|
-        raise SearchError, "#{key} must be a string or integer" unless params[key].nil? || single_value.call(params[key])
+        raise SearchError, "#{key} must be a string or integer" unless params[key].nil? || single_value.call(params[key], key)
       end
 
       Array(list_keys).each do |key|
