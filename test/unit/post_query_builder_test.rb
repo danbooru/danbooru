@@ -680,6 +680,19 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([posts[2]], "-note_count:1")
     end
 
+    should "return posts for the child_count:<N> metatag" do
+      parent = create(:post)
+      create(:deleted_post, parent: parent)
+      create(:appealed_post, parent: parent)
+      create(:pending_post, parent: parent)
+
+      assert_tag_match([parent], "child_count:3")
+      assert_tag_match([parent], "deleted_child_count:2")
+      assert_tag_match([parent], "active_child_count:1")
+      assert_tag_match([parent], "deleted_children:2")
+      assert_tag_match([parent], "active_children:1")
+    end
+
     should "return posts for the flag_count:<N> metatag" do
       posts = create_list(:post, 3)
       create(:post_flag, post: posts[1], status: :succeeded)
