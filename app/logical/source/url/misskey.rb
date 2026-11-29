@@ -57,7 +57,7 @@ class Source::URL::Misskey < Source::URL
   end
 
   def image_sample?
-    image_url? && filename.starts_with?("thumbnail-")
+    image_url? && basename.to_s.starts_with?("thumbnail-")
   end
 
   def page_url

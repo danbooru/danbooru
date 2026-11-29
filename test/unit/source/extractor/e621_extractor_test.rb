@@ -174,5 +174,27 @@ module Source::Tests::Extractor
         page_url: "https://e621.net/posts/5473882",
       )
     end
+    context "Error responses" do
+      should "not raise an error when api_response has no file metadata" do
+        extractor = Source::Extractor::E621.new("https://e621.net/posts/3728701")
+        extractor.stubs(:request).returns({ "success" => false }.with_indifferent_access)
+
+        assert_equal([], extractor.image_urls)
+      end
+
+      should "not raise an error when the artists endpoint returns a hash or HTML" do
+        extractor = Source::Extractor::E621.new("https://e621.net/posts/3728701")
+        extractor.stubs(:api_response).returns({ uploader_id: 123, tags: ["artist"] }.with_indifferent_access)
+        extractor.stubs(:request).returns({ "success" => false })
+
+        assert_equal([], extractor.uploader_linked_artists)
+
+        extractor2 = Source::Extractor::E621.new("https://e621.net/posts/3728701")
+        extractor2.stubs(:api_response).returns({ uploader_id: 123, tags: ["artist"] }.with_indifferent_access)
+        extractor2.stubs(:request).returns(Nokogiri::HTML5.parse("<html><body>Cloudflare</body></html>"))
+
+        assert_equal([], extractor2.uploader_linked_artists)
+      end
+    end
   end
 end

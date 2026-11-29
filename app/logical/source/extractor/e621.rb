@@ -14,10 +14,10 @@ class Source::Extractor::E621 < Source::Extractor
         # young -rating:s
         md5 = api_response.dig(:files, :meta, :md5)
         ext = api_response.dig(:files, :meta, :ext)
-        url = "https://static1.e621.net/data/#{md5[0..1]}/#{md5[2..3]}/#{md5}.#{ext}"
+        url = "https://static1.e621.net/data/#{md5[0..1]}/#{md5[2..3]}/#{md5}.#{ext}" if md5.present? && ext.present?
       end
 
-      [url]
+      [url].compact
     else
       []
     end
@@ -71,7 +71,10 @@ class Source::Extractor::E621 < Source::Extractor
     return [] if api_response[:uploader_id].blank?
 
     url = "https://e621.net/artists.json?search[linked_user_id]=#{Danbooru::URL.escape(api_response[:uploader_id].to_s)}"
-    artists = request(url).to_a.map { |artist| artist.to_h.with_indifferent_access }
+    response = request(url)
+    return [] unless response.is_a?(Array)
+
+    artists = response.map { |artist| artist.to_h.with_indifferent_access }
     artists.select { |artist| artist[:name].in?(api_response[:tags].to_a) }
   end
 

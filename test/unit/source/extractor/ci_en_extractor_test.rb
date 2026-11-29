@@ -309,5 +309,13 @@ module Source::Tests::Extractor
         assert_equal([], extractor.image_urls)
       end
     end
+    context "An article url that returns a page with an external og:image tag" do
+      should "not raise an error" do
+        Source::Extractor::CiEn.any_instance.stubs(:parsed_get).returns(Nokogiri::HTML5.parse('<html><meta property="og:image" content="https://example.com/default.png"></html>'))
+        extractor = Source::Extractor::CiEn.new("https://ci-en.net/creator/2407/article/35609")
+
+        assert_equal(["https://example.com/default.png"], extractor.image_urls)
+      end
+    end
   end
 end
