@@ -6,12 +6,42 @@ module Danbooru
 
     attr_reader :raw_user_agent, :user_agent
 
-    delegate :to_s, :platform, :version, :os, :mobile?, to: :user_agent
+    delegate :to_s, to: :user_agent
 
     # @param string [String] The user agent string.
     def initialize(string)
       @raw_user_agent = string.to_s
       @user_agent = ::UserAgent.parse(raw_user_agent)
+    end
+
+    # The useragent gem raises errors for some user agents, e.g. "NSPlayer" or "FooMicroMessenger/1.0".
+
+    # @return [String, nil] The platform, e.g. "Windows", "Macintosh", "Android", etc.
+    memoize def platform
+      user_agent.platform
+    rescue NoMethodError, ArgumentError
+      nil
+    end
+
+    # @return [::UserAgent::Version, nil] The browser version.
+    memoize def version
+      user_agent.version
+    rescue NoMethodError, ArgumentError
+      nil
+    end
+
+    # @return [String, nil] The operating system, e.g. "Windows 10", "Android 13", etc.
+    memoize def os
+      user_agent.os
+    rescue NoMethodError, ArgumentError
+      nil
+    end
+
+    # @return [Boolean] True if this is a mobile browser.
+    memoize def mobile?
+      user_agent.mobile?
+    rescue NoMethodError, ArgumentError
+      false
     end
 
     # @return [String, nil] The name of the bot or browser, e.g. "Chrome", "Googlebot", "curl", etc.
@@ -57,7 +87,7 @@ module Danbooru
       # "Python/3.9 aiohttp/3.6.3" => "aiohttp"
       # "CUMZONATORBOT/1.0 kotb" => "CUMZONATORBOT"
       # "http.rb/3.2.0 (Mastodon/2.4.4; +https://queer.af/)" => "http.rb" # XXX should be Mastodon
-      elsif !raw_user_agent.match?(%r{\AMozilla/[45]\.0})
+      elsif !raw_user_agent.match?(%r{\AMozilla/[45]\.0}) && unknown_segments.present?
         index = unknown_segments.find_index { |segment| segment.version.to_s.present? } || unknown_segments.size
         segments = unknown_segments[0..index]
         name = segments.map(&:product).join(" ")

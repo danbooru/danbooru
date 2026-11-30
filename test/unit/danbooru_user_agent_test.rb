@@ -186,4 +186,31 @@ class UserAgentTest < ActiveSupport::TestCase
       assert_device_equals(nil, "Opera/9.80 (Android; Opera Mini/57.0.2254/191.236; U; en) Presto/2.12.423 Version/12.16")
     end
   end
+
+  context "UserAgent" do
+    should "not raise errors for user agents with only known product names" do
+      user_agent = Danbooru::UserAgent.new("Chrome/131.0.0.0")
+      assert_equal("Chrome", user_agent.product)
+      assert_equal("Chrome 131", user_agent.product_version)
+      assert_equal("Chrome/131.0.0.0", user_agent.full_product_version)
+
+      user_agent = Danbooru::UserAgent.new("Mozilla")
+      assert_equal("Mozilla", user_agent.product)
+      assert_nil(user_agent.product_version)
+    end
+
+    should "not raise errors for user agents that the useragent gem can't parse" do
+      user_agent = Danbooru::UserAgent.new("NSPlayer")
+      assert_nil(user_agent.os)
+      assert_equal(false, user_agent.mobile?)
+
+      user_agent = Danbooru::UserAgent.new("NSPlayer/abc")
+      assert_nil(user_agent.os)
+      assert_equal("NSPlayer abc", user_agent.product_version)
+
+      user_agent = Danbooru::UserAgent.new("FooMicroMessenger/1.0")
+      assert_nil(user_agent.version)
+      assert_nil(user_agent.full_product_version)
+    end
+  end
 end
