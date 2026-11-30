@@ -15,5 +15,6 @@ rules:
   scss/dollar-variable-pattern: "[a-z_-]+"
   scss/operator-no-unspaced: null
   scss/comment-no-empty: null
+  scss/double-slash-comment-empty-line-before: null
   shorthand-property-no-redundant-values: null
   declaration-block-no-redundant-longhand-properties: null
