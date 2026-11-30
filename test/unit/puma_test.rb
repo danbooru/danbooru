@@ -203,6 +203,7 @@ class PumaTest < ActiveSupport::TestCase
         end
 
         assert_match(%r{\AHTTP/1\.1 400 }, response)
+        assert_match(/\r\n\r\nBad request\.\n\z/, response)
       end
     end
   end
