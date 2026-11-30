@@ -178,7 +178,7 @@ class PostQuery
       # metatag_name = "user" | "fav" | "pool" | "order" | ...
       def metatag
         name = expect(METATAG_NAME_REGEX).delete_suffix(":")
-        error("Unknown metatag: #{name}") unless name.downcase.in?(metatags)
+        error { "Unknown metatag: #{name}" } unless name.downcase.in?(metatags)
         quoted, value = quoted_string
 
         AST.metatag(name, value, quoted)
