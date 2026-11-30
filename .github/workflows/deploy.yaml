@@ -26,6 +26,19 @@ jobs:
       cancel-in-progress: true
 
     steps:
+      # The SSH key only has permissions to open a tunnel to the API server, not login or run any commands.
+      - name: Open an SSH tunnel to the Kubernetes API server
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && echo "$KUBE_TUNNEL_KEY" > ~/.ssh/kube-tunnel && echo "$KUBE_TUNNEL_SSH_CONFIG" > ~/.ssh/config)
+          echo "$KUBE_TUNNEL_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "::add-mask::$(ssh -G kube-tunnel | awk '$1 == "hostname" { print $2 }')"
+          ssh -fN kube-tunnel
+        env:
+          KUBE_TUNNEL_KEY: ${{secrets.KUBE_TUNNEL_KEY}}
+          KUBE_TUNNEL_SSH_CONFIG: ${{secrets.KUBE_TUNNEL_SSH_CONFIG}}
+          KUBE_TUNNEL_KNOWN_HOSTS: ${{secrets.KUBE_TUNNEL_KNOWN_HOSTS}}
+
       # kubectl is preinstalled on GitHub's Ubuntu runners.
       # https://github.com/actions/runner-images/tree/main/images/ubuntu
       - name: Configure Kubectl
@@ -33,6 +46,7 @@ jobs:
           mkdir -p ~/.kube
           echo "$KUBECONFIG_YAML" > ~/.kube/config
           kubectl config set-context --current --namespace=danbooru
+          kubectl config set-cluster "$(kubectl config view --minify -o jsonpath='{.clusters[0].name}')" --server https://127.0.0.1:6443
         env:
           KUBECONFIG_YAML: ${{secrets.KUBECONFIG_YAML}}
 
