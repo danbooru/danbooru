@@ -105,6 +105,15 @@ class BlacklistChromeTest < ChromeSystemTestCase
           assert_post_hidden @blacklisted_post
           assert_equal true, toggle.evaluate_script("this.indeterminate")
         end
+
+        should "hide rules for posts that were removed from the page when the blacklist is reapplied" do
+          toggle_blacklist_enabled
+          assert_selector "#blacklist-box a", text: "1girl"
+
+          page.execute_script(%{$("#{post_selector(@blacklisted_post)}").remove(); $("#blacklist-box").get(0).blacklist.apply();})
+
+          assert_no_selector "#blacklist-box a", text: "1girl"
+        end
       end
 
       context "blacklist.showall" do
