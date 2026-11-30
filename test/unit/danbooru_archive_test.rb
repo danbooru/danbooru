@@ -22,6 +22,14 @@ class DanbooruArchiveTest < ActiveSupport::TestCase
       should "raise an error if the file doesn't exist" do
         assert_raises(Danbooru::Archive::Error) { Danbooru::Archive.open!("test/files/does_not_exist.zip") }
       end
+
+      should "not wrap errors from bin/archive being killed by the sandbox" do
+        ExternalCommand.stubs(:run_script).raises(ExternalCommand::SyscallError, "bin/archive called a blocked syscall")
+
+        assert_raises(ExternalCommand::SyscallError) do
+          Danbooru::Archive.open!("test/files/ugoira/ugoira.zip") { |archive| archive.extract! { nil } }
+        end
+      end
     end
 
     context ".extract! method" do

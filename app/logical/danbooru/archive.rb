@@ -140,6 +140,8 @@ module Danbooru
     # @rbs &block: ? (Danbooru::Archive archive) -> untyped -- Given the archive.
     # @rbs return: untyped -- The archive, or the block's result if given a block.
     # @raise [Error] If the file can't be opened, or the block raises an error.
+    # @raise [ExternalCommand::SyscallError] If bin/archive was killed by the sandbox. This isn't wrapped, so the file
+    #   can be quarantined (see `MediaAsset.handle_blocked_file`).
     def self.open!(filelike, max_entries: MAX_ENTRIES, &block)
       file = filelike.respond_to?(:path) ? filelike : File.open(filelike, binmode: true)
       archive = new(file, max_entries:)
@@ -150,6 +152,8 @@ module Danbooru
       ensure
         file.close unless file.equal?(filelike)
       end
+    rescue ExternalCommand::SyscallError
+      raise
     rescue StandardError => e
       raise Error, e
     end
