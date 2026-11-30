@@ -2,6 +2,7 @@ import CurrentUser from './current_user'
 import Utility from './utility'
 import { isMobile } from './utility'
 import Notice from './notice'
+import escape from 'lodash/escape'
 import Cookie from './cookie'
 import Note from './notes'
 import Swipeable from './swipeable'
@@ -149,7 +150,7 @@ Post.initialize_links = function() {
           if (data.status === 404) {
             Notice.error("Error: Invalid destination post");
           } else if (data.responseJSON && data.responseJSON.reason) {
-            Notice.error("Error: " + data.responseJSON.reason);
+            Notice.error("Error: " + escape(data.responseJSON.reason));
           } else {
             Notice.error("There was an error copying notes to <a href='" + other_post_id + "'>post #" + other_post_id + "</a>");
           }

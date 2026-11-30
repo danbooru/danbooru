@@ -6,6 +6,7 @@ import "jquery-ui/themes/base/resizable.css";
 import CurrentUser from './current_user';
 import Utility, { clamp, isTouchscreen } from './utility';
 import Notice from "./notice";
+import escape from "lodash/escape";
 
 class Note {
   static HIDE_DELAY = 250;
@@ -537,7 +538,7 @@ class Note {
         this.display_text(response.sanitized_body);
       } catch (xhr) {
         this.display_text("<em>Preview failed</em>");
-        Notice.error(`Unable to preview note: ${xhr.responseJSON.reasons.join("; ")}`);
+        Notice.error(`Unable to preview note: ${escape(xhr.responseJSON.reasons.join("; "))}`);
       }
 
       this.initialize();
@@ -647,7 +648,7 @@ class Note {
         $dialog.dialog("close");
         $note_box.removeClass("unsaved");
       } catch (xhr) {
-        Notice.error("Error: " + (xhr.responseJSON.reason || xhr.responseJSON.reasons.join("; ")));
+        Notice.error("Error: " + escape(xhr.responseJSON.reason || xhr.responseJSON.reasons.join("; ")));
       }
     }
 
