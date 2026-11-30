@@ -323,7 +323,7 @@ Rails.application.routes.draw do
   get "/artist/show" => redirect { |_params, req| "/artists?name=#{CGI.escape(req.params[:name].to_s)}" }
 
   get "/forum" => redirect { |_params, req| "/forum_topics?page=#{req.params[:page]}" }
-  get "/forum/show/:id" => redirect { |_params, req| "/forum_posts/#{req.params[:id]}?page=#{req.params[:page]}" }
+  get "/forum/show/:id" => redirect { |_params, req| "/forum_posts/#{ERB::Util.url_encode(req.params[:id])}?page=#{CGI.escape(req.params[:page].to_s)}" }
 
   get "/pool/show/:id" => redirect("/pools/%{id}")
 

@@ -21,5 +21,17 @@ class LegacyControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
     end
+
+    context "/forum/show/:id" do
+      should "redirect to the forum post" do
+        get "/forum/show/123"
+        assert_redirected_to "/forum_posts/123?page="
+      end
+
+      should "escape the ID and page" do
+        get "/forum/show/a%20b%5B%C3%A9", params: { page: "a b" }
+        assert_redirected_to "/forum_posts/a%20b%5B%C3%A9?page=a+b"
+      end
+    end
   end
 end

@@ -65,6 +65,11 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 400 for a variant param that's a hash" do
+        get wiki_pages_path(redirect: true, search: { title_normalize: "tagme" }, variant: { x: "y" })
+        assert_response 400
+      end
+
       should respond_to_search.with { [@picasso, @miku, @vocaloid, @deleted, @tagme] }
       should respond_to_search(title: "tagme").with { @tagme }
       should respond_to_search(title: "tagme", order: "post_count").with { @tagme }
@@ -232,6 +237,11 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should "redirect when given a blank title" do
         get show_or_new_wiki_pages_path
         assert_redirected_to new_wiki_page_path
+      end
+
+      should "return 400 for a title param that's a hash" do
+        get show_or_new_wiki_pages_path, params: { title: { x: "y" }}
+        assert_response 400
       end
     end
 
