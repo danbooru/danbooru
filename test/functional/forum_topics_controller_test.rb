@@ -502,6 +502,23 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@mod, @forum_topic.original_post.updater)
       end
 
+      should "not allow users to update deleted topics" do
+        @forum_topic.soft_delete!(updater: @mod)
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { title: "test", original_post_attributes: { id: @forum_topic.original_post.id, body: "test" }}}
+
+        assert_response 403
+        assert_equal("my forum topic", @forum_topic.reload.title)
+        assert_equal("xxx", @forum_topic.original_post.body)
+      end
+
+      should "allow mods to update deleted topics" do
+        @forum_topic.soft_delete!(updater: @mod)
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { title: "test" }}
+
+        assert_redirected_to forum_topic_path(@forum_topic)
+        assert_equal("test", @forum_topic.reload.title)
+      end
+
       should "allow users to update the OP" do
         put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { original_post_attributes: { body: "test", id: @forum_topic.original_post.id }}}
 

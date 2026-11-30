@@ -10,7 +10,7 @@ class ForumTopicPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && show? && (user.is_moderator? || (record.creator_id == user.id && !record.is_locked?))
+    unbanned? && show? && (user.is_moderator? || (record.creator_id == user.id && !record.is_locked? && !record.is_deleted?))
   end
 
   def destroy?
