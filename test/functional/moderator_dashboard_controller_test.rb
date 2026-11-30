@@ -26,6 +26,17 @@ class ModeratorDashboardControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return an error for invalid search params" do
+        get_auth moderator_dashboard_path, @admin, params: { search: { max_level: [20] }}
+        assert_response 400
+
+        get_auth moderator_dashboard_path, @admin, params: { search: { min_date: ["2020-01-01"] }}
+        assert_response 400
+
+        get_auth moderator_dashboard_path, @admin, params: { search: { min_date: "abc" }}
+        assert_response 422
+      end
+
       should "ignore unknown search params" do
         get_auth moderator_dashboard_path, @admin, params: { search: { foo: "x" }}
         assert_response :success
