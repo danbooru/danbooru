@@ -723,8 +723,9 @@ class DText
       current.name = "small" if current.name == "sub"
 
       # Move <small> outside of links, since [tn] is invalid inside links: <a><small>foo</small></a> -> <small><a>foo</a></small>
-      if current.name == "a" && current.children.one? && current.child.name == "small"
-        current.child.replace(current.child.children)
+      small = current.element_children.first if current.name == "a" && current.element_children.one?
+      if small&.name.in?(%w[small sub]) && current.children.all? { |node| node == small || node.blank? }
+        small.replace(small.children)
         current = current.wrap("<small></small>").parent
       end
 

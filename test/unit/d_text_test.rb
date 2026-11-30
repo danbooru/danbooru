@@ -530,6 +530,8 @@ class DTextTest < ActiveSupport::TestCase
         # <small> inside a link should wrap the whole link in [tn], since [tn] is invalid inside link text
         assert_equal('[tn]"fascinating":[https://example.com][/tn]', DText.from_html('<a href="https://example.com"><small>fascinating</small></a>'))
         assert_equal('[tn]prefix "link":[https://example.com] suffix[/tn]', DText.from_html('<p><small>prefix </small><a href="https://example.com"><small>link</small></a><small> suffix</small></p>'))
+        assert_equal('[tn]" fascinating ":[https://example.com][/tn]', DText.from_html("<a href=\"https://example.com\">\n<small>fascinating</small>\n</a>"))
+        assert_equal('[tn]"fascinating":[https://example.com][/tn]', DText.from_html('<a href="https://example.com"><sub>fascinating</sub></a>'))
       end
 
       should "omit redundant nested formatting tags" do
