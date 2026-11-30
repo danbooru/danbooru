@@ -66,13 +66,32 @@ class SearchableTest < ActiveSupport::TestCase
     end
 
     context "for an exact match attribute with a hash value" do
-      should "not raise an error" do
+      should "raise an error" do
         PostPolicy.any_instance.stubs(:searchable_attributes).returns([{ md5: :exact }])
 
-        assert_search_equals([], md5: { a: @p1.md5 })
-        assert_search_equals([], md5_eq: { a: @p1.md5 })
-        assert_search_equals([@p3, @p2, @p1], md5_not_eq: { a: @p1.md5 })
-        assert_search_equals([], md5_array: { a: @p1.md5 })
+        assert_raises(Searchable::SearchError) { Post.search({ md5: { a: @p1.md5 }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ md5_eq: { a: @p1.md5 }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ md5_not_eq: { a: @p1.md5 }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ md5_array: { a: @p1.md5 }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ md5_comma: [@p1.md5] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ md5: [@p1.md5] }, User.anonymous).load }
+      end
+
+      should "allow strings and lists of strings" do
+        PostPolicy.any_instance.stubs(:searchable_attributes).returns([{ md5: :exact }])
+
+        assert_search_equals(@p1, md5: @p1.md5)
+        assert_search_equals(@p1, md5_array: [@p1.md5])
+        assert_search_equals(@p1, md5_comma: @p1.md5)
+      end
+    end
+
+    context "for an exact match attribute that isn't a column" do
+      should "raise an error saying it isn't an attribute" do
+        PostPolicy.any_instance.stubs(:searchable_attributes).returns([{ uploader: :exact }])
+
+        error = assert_raises(ArgumentError) { Post.search({}, User.anonymous) }
+        assert_equal("uploader is not an attribute, so it can't be searched by exact match", error.message)
       end
     end
 

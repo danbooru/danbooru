@@ -462,6 +462,8 @@ module Searchable
     def search_attribute(name, mode = :all)
       if mode == :exact && relation.has_attribute?(name)
         search_exact_attribute(name)
+      elsif mode == :exact
+        raise ArgumentError, "#{name} is not an attribute, so it can't be searched by exact match"
       elsif mode != :all
         raise ArgumentError, "#{name} has an invalid search mode: #{mode}"
       elsif relation.has_attribute?(name)
@@ -513,6 +515,11 @@ module Searchable
 
     # Only allow exact matches, so the attribute can't be discovered one character at a time with wildcard or range searches.
     def search_exact_attribute(attr)
+      %W[#{attr} #{attr}_eq #{attr}_not_eq #{attr}_comma #{attr}_space].each do |key|
+        raise SearchError, "#{key} must be a string" unless params[key].nil? || (params[key] in String | Integer)
+      end
+      raise SearchError, "#{attr}_array must be a list of strings" unless Array.wrap(params[:"#{attr}_array"]).all? { it in String | Integer }
+
       relation = self.relation
       relation = visible(relation, attr).where(attr => params[attr].to_s) if params[attr].present?
       relation = visible(relation, attr).where(attr => params[:"#{attr}_eq"].to_s) if params[:"#{attr}_eq"].present?
