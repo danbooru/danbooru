@@ -116,6 +116,13 @@ class UploadTest < ActiveSupport::TestCase
         assert_equal(false, upload.valid?)
         assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], upload.errors[:base])
       end
+
+      should "not allow files that aren't files" do
+        upload = build(:upload, source: nil, files: { "0" => "foo" })
+
+        assert_equal(false, upload.valid?)
+        assert_equal(["must be a file"], upload.errors[:files])
+      end
     end
   end
 end

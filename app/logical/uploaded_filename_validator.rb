@@ -5,10 +5,12 @@
 # @example validates :files, uploaded_filename: true
 # @see https://guides.rubyonrails.org/active_record_validations.html#custom-validators
 class UploadedFilenameValidator < ActiveModel::EachValidator
-  def validate_each(record, _attr, value)
+  def validate_each(record, attr, value)
     files = value.respond_to?(:each_value) ? value.each_value : Array.wrap(value)
 
     files.each do |file|
+      next record.errors.add(attr, "must be a file") unless file.respond_to?(:original_filename)
+
       filename = String.new(file.original_filename.to_s, encoding: Encoding::UTF_8)
 
       if !filename.valid_encoding?
