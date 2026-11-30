@@ -298,9 +298,13 @@ class ExternalCommandTest < ActiveSupport::TestCase
       ENV.delete("DANBOORU_EXTERNAL_COMMAND_TEST_SECRET")
     end
 
+    # Landlock stops sandboxed commands from reading /proc/<pid>/environ of processes outside the sandbox, even when they can read /proc.
     should "not let commands read the environment of the Rails process" do
       output, status = ExternalCommand.run("cat /proc/#{Process.pid}/environ")
+      assert_equal(false, status.success?)
+      assert_match(/Permission denied/, output)
 
+      output, status = ExternalCommand.run("cat /proc/#{Process.pid}/environ", read: ["/proc"])
       assert_equal(false, status.success?)
       assert_match(/Permission denied/, output)
     end
