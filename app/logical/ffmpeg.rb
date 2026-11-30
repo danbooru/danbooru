@@ -612,10 +612,10 @@ class FFmpeg
     filters = ["null", scale_filter, pad_filter].compact.join(",")
 
     Danbooru::Tempdir.create(["danbooru-ffmpeg-"]) do |tmpdir|
-      input_args = concat_input_args(images.zip(durations), File.join(tmpdir.path, "files.txt"))
+      concat_args = concat_input_args(images.zip(durations), File.join(tmpdir.path, "files.txt"))
 
       # `-xerror` makes ffmpeg fail if an image can't be read, instead of silently stopping at that image.
-      ffmpeg_command = %{ffmpeg -loglevel 99 -xerror #{input_args} -enc_time_base 1/1000 -video_track_timescale 1000 -fps_mode:v vfr -vf "#{filters}" #{codec_args} #{format_args} -pix_fmt #{pix_fmt} -threads #{threads} -an}
+      ffmpeg_command = %{ffmpeg -loglevel 99 -xerror #{concat_args} -enc_time_base 1/1000 -video_track_timescale 1000 -fps_mode:v vfr -vf "#{filters}" #{codec_args} #{format_args} -pix_fmt #{pix_fmt} -threads #{threads} -an}
 
       # ffmpeg reads the images and the playlist, and writes its output and two-pass log files to the temp dir.
       paths = { read: images.map(&:path), write: [tmpdir.path] }
