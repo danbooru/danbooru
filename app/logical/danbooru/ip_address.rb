@@ -71,12 +71,18 @@ module Danbooru
       in?(%w[0.0.0.0/8 ::/128 100.64.0.0/10 192.0.0.0/24 198.18.0.0/15 240.0.0.0/4 255.255.255.255 fec0::/10])
     end
 
+    # @return [Boolean] True if this is an address reserved for use in documentation.
+    def documentation?
+      in?(%w[192.0.2.0/24 198.51.100.0/24 203.0.113.0/24 2001:db8::/32])
+    end
+
     # @return [Boolean] True if this is an IPv4-mapped IPv6 address.
     # @see https://en.wikipedia.org/wiki/IPv6_address#Transition_from_IPv4
     def ipv4_mapped?
       # ::ffff:0:0/96 - IPv4-in-IPv6 mappings (e.g. ::ffff:169.254.169.254, ::ffff:a9fe:a9fe in hex)
+      # ::ffff:0:0:0/96 - IPv4-translated addresses (e.g. ::ffff:0:127.0.0.1)
       # ::/96 - IPv4-compatible addresses, deprecated (e.g. ::7f00:1 = 127.0.0.1)
-      in?(%w[::ffff:0:0/96 ::/96])
+      in?(%w[::ffff:0:0/96 ::ffff:0:0:0/96 ::/96])
     end
 
     # @return [Boolean] True if this is a public IPv6 address that tunnels or translates to an IPv4 address. These are
@@ -92,7 +98,7 @@ module Danbooru
 
     # @return [Boolean] True if outgoing connections to this address should be blocked to prevent SSRF attacks.
     def prohibited_for_outgoing?
-      is_local? || ipv4_tunneled?
+      is_local? || ipv4_tunneled? || documentation?
     end
 
     # If we're being reverse proxied behind Cloudflare, then Tor connections

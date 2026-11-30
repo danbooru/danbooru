@@ -201,6 +201,8 @@ class DanbooruIpAddressTest < ActiveSupport::TestCase
       should "return true for IPv4-mapped IPv6 addresses" do
         assert(Danbooru::IpAddress.parse("::ffff:127.0.0.1").is_local?)
         assert(Danbooru::IpAddress.parse("::7f00:1").is_local?)
+        assert(Danbooru::IpAddress.parse("::ffff:0:127.0.0.1").is_local?)
+        assert(Danbooru::IpAddress.parse("::ffff:0:a9fe:a9fe").is_local?)
       end
 
       should "return false for public IPv6 addresses that tunnel to IPv4 addresses" do
@@ -229,6 +231,14 @@ class DanbooruIpAddressTest < ActiveSupport::TestCase
         assert(Danbooru::IpAddress.parse("127.0.0.1").prohibited_for_outgoing?)
         assert(Danbooru::IpAddress.parse("169.254.169.254").prohibited_for_outgoing?)
         assert(Danbooru::IpAddress.parse("::ffff:127.0.0.1").prohibited_for_outgoing?)
+        assert(Danbooru::IpAddress.parse("::ffff:0:127.0.0.1").prohibited_for_outgoing?)
+      end
+
+      should "return true for documentation addresses" do
+        assert(Danbooru::IpAddress.parse("192.0.2.1").prohibited_for_outgoing?)
+        assert(Danbooru::IpAddress.parse("198.51.100.1").prohibited_for_outgoing?)
+        assert(Danbooru::IpAddress.parse("203.0.113.1").prohibited_for_outgoing?)
+        assert(Danbooru::IpAddress.parse("2001:db8::1").prohibited_for_outgoing?)
       end
 
       should "return true for IPv4-tunneled addresses" do
