@@ -754,7 +754,8 @@ class DText
       in "ol"
         # DText has no ordered lists, so <ol> items become plain numbered lines. Number the items here, all at once,
         # because having each item count the items before it is quadratic.
-        start = (element["start"] || 1).to_i
+        start = element["start"].to_i
+        start = 1 if element["start"].blank? || !start.in?(0..10_000) # Ignore huge starts, which would be repeated on every line
         element.element_children.select { it.name == "li" }.each_with_index { |li, i| li["value"] = start + i }
 
         content = html_to_dtext(element, **options, &block).strip
