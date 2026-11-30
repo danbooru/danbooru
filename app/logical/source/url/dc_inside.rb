@@ -46,7 +46,7 @@ class Source::URL::DcInside < Source::URL
       @post_id = post_id
 
     # https://gall.dcinside.com/idolmaster_new1/6840503 (redirects to /board/view/?id=idolmaster_new1&no=6840503)
-    in "gall", _, board_name, /\A\d+\z/ => post_id
+    in "gall", _, /\A\w+\z/ => board_name, /\A\d+\z/ => post_id unless board_name.in?(%w[board m mini mgallery])
       @board_type = "major"
       @board_name = board_name
       @post_id = post_id

@@ -28,6 +28,11 @@ module Source::Tests::URL
       should_not be_page_url(
         "https://gall.dcinside.com/board/lists",
         "https://gall.dcinside.com/m/projectmx",
+        "https://gall.dcinside.com/board/123",
+        "https://gall.dcinside.com/m/123",
+        "https://gall.dcinside.com/mini/123",
+        "https://gall.dcinside.com/mgallery/123",
+        "https://gall.dcinside.com/foo%23bar/123",
       )
     end
 
