@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
+require "aws-sdk-sqs"
+
 # A wrapper for the Amazon SQS API. Used by the PostArchive and PoolArchive
 # service to record post and pool versions.
 #
 # @see https://docs.aws.amazon.com/sqs/index.html
 # @see https://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/SQS/Client.html
-require "aws-sdk-sqs"
-
 class SqsService
   attr_reader :url
 

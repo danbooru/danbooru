@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "google/cloud/bigquery"
+require "google/cloud/storage"
+
 # Perform a daily database dump to BigQuery and to Google Cloud Storage. This
 # contains all data visible to anonymous users.
 #
@@ -14,9 +17,6 @@
 # @see https://cloud.google.com/bigquery/docs
 # @see https://cloud.google.com/storage/docs
 # @see https://en.wikipedia.org/wiki/JSON_streaming#Line-delimited_JSON
-require "google/cloud/bigquery"
-require "google/cloud/storage"
-
 class BigqueryExportService
   extend Memoist
 
