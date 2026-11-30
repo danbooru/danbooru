@@ -597,6 +597,11 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("artstation #abc123", DText.from_html("artstation #abc123", allowed_shortlinks: ["artstation"]))
         assert_equal("media asset &num;1", DText.from_html("media asset #1", allowed_shortlinks: ["asset"]))
         assert_equal("media asset #1", DText.from_html("media asset #1", allowed_shortlinks: ["media asset"]))
+
+        assert_equal("post &num;1", DText.from_html("post  #1"))
+        assert_equal("post &num;1", DText.from_html("post\n#1"))
+        assert_equal("post &num;1", DText.from_html("post&nbsp;#1"))
+        assert_equal("mod action &num;1", DText.from_html("mod\naction #1"))
       end
 
       should "escape brackets in image URLs" do

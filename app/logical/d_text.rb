@@ -739,7 +739,7 @@ class DText
     children.map do |element|
       case element.name
       in "text"
-        escape(element.content, allowed_shortlinks:).normalize_whitespace.gsub(/ *\n+ */, "\n").gsub(/[ \n]+/, " ")
+        escape(element.content.normalize_whitespace.gsub(/ *\n+ */, "\n").gsub(/[ \n]+/, " "), allowed_shortlinks:)
       in "br" if %w[a h1 h2 h3 h4 h5 h6].any? { |tag| ancestors[tag] > 0 }
         " "
       in "br" if ancestors["li"] > 0 && element.next.present?
