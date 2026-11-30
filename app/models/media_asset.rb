@@ -366,7 +366,7 @@ class MediaAsset < ApplicationRecord
           begin
             media_asset.delete_files!
           rescue StandardError => delete_error
-            Rails.logger.error("Failed to delete the files of media asset ##{media_asset.id} after it was blocked by the sandbox: #{delete_error.message}")
+            DanbooruLogger.log(delete_error, media_asset_id: media_asset.id)
           end
         end
 
@@ -389,6 +389,7 @@ class MediaAsset < ApplicationRecord
         begin
           quarantine_path = media_file&.quarantine!
         rescue StandardError => e
+          DanbooruLogger.log(e, action:, md5: media_file&.md5)
           quarantine_path = "failed to save: #{e.message}"
         end
 
