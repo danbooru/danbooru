@@ -38,9 +38,9 @@ class CaptchaService
     EOS
   end
 
-  # Verify that a request protected by a captcha is allowed. Returns true if the captcha was successfully solved, or
-  # raises an error if not. If the captcha service isn't enabled, or if the API call fails with an unexpected error,
-  # then always returns true to allow all requests through.
+  # Verify that a request protected by a captcha is allowed. Returns true if the captcha was successfully solved on
+  # the same site, or raises an error if not. If the captcha service isn't enabled, or if the API call fails with an
+  # unexpected error, then always returns true to allow all requests through.
   #
   # @param request [ActionDispatch::Request] The HTTP request to verify.
   def verify_request!(request)
@@ -50,6 +50,12 @@ class CaptchaService
     response = request(remoteip: request.remote_ip.to_s, response: token, sitekey: site_key, secret: secret_key)
 
     raise Error, "Missing or invalid captcha (#{response["error-codes"].join("; ")})" if response["success"] == false
+
+    # Cloudflare's test keys always return "example.com" as the hostname.
+    if response["success"] == true && response.dig("metadata", "result_with_testing_key") != true && response["hostname"] != request.host
+      raise Error, "Captcha was solved on a different site (#{response["hostname"]})"
+    end
+
     true
   end
 
