@@ -197,6 +197,8 @@ class ExternalCommand
           # Disable core dumps, otherwise a command that crashes when it hits the memory limit can fill the disk.
           rlimit_as: memory_limit.to_i, rlimit_core: 0, **(file_size_limit ? { rlimit_fsize: file_size_limit.to_i } : {}),
         )
+      rescue SystemCallError => e
+        raise Error, "can't run #{program}: #{e.message}"
       end
 
       output_writer.close

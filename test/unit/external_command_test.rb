@@ -58,6 +58,18 @@ class ExternalCommandTest < ActiveSupport::TestCase
       assert_equal("can't run nosuchprogram: No such file or directory", error.message)
     end
 
+    should "raise an error if setpriv can't be started" do
+      Dir.mktmpdir do |empty_dir|
+        path = ENV.fetch("PATH")
+        ENV["PATH"] = empty_dir
+        error = assert_raises(ExternalCommand::Error) { ExternalCommand.run("echo") }
+
+        assert_equal("can't run echo: No such file or directory - setpriv", error.message)
+      ensure
+        ENV["PATH"] = path
+      end
+    end
+
     should "allow paths in directories that are symlinks" do
       Dir.mktmpdir do |dir|
         FileUtils.mkdir("#{dir}/real")
