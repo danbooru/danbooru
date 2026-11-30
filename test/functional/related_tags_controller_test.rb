@@ -85,6 +85,21 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, response.cache_control[:max_age].to_i)
       end
 
+      should "not cache .js responses for the current user's tags" do
+        user = create(:user, favorite_tags: "touhou")
+
+        get_auth related_tag_path(format: :js), user, params: { user_tags: true }, xhr: true
+        assert_response :success
+        assert_not_equal(true, response.cache_control[:public])
+        assert_equal(0, response.cache_control[:max_age].to_i)
+        assert_match(/frequent-related-tags-column/, response.body)
+
+        get_auth related_tag_path(format: :js), user, params: { user_tags: "" }, xhr: true
+        assert_response :success
+        assert_not_equal(true, response.cache_control[:public])
+        assert_equal(0, response.cache_control[:max_age].to_i)
+      end
+
       should "not cache .html responses" do
         get related_tag_path, params: { query: "touhou" }
 
