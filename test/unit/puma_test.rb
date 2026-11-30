@@ -210,13 +210,10 @@ class PumaTest < ActiveSupport::TestCase
 
   def spawn_server(**env)
     log_file = Danbooru::Tempfile.new("danbooru-puma-test-")
-    dir = Dir.mktmpdir
     port = reserve_port
     uri = "http://localhost:#{port}"
     env = {
       PUMA_PORT: port,
-      PUMA_CONTROL_SOCKET: "#{dir}/control.sock",
-      PUMA_STATE_PATH: "#{dir}/puma.state",
       PUMA_WORKERS: 0,
       **env,
     }.stringify_keys.transform_values(&:to_s)
@@ -237,8 +234,6 @@ class PumaTest < ActiveSupport::TestCase
       Process.kill("TERM", pid)
       Timeout.timeout(5) { Process.wait(pid) }
     end
-
-    FileUtils.rm_rf(dir) if dir
   end
 
   def reserve_port
