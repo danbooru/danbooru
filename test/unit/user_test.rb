@@ -496,6 +496,29 @@ class UserTest < ActiveSupport::TestCase
         should_not allow_value(1).for(:level)
       end
 
+      context "of the time zone" do
+        should allow_value("Pacific Time (US & Canada)").for(:time_zone)
+        should allow_value("America/Chicago").for(:time_zone)
+
+        should "reject unknown and blank time zones" do
+          [nil, "", "Unknown Time Zone"].each do |time_zone|
+            assert_equal(false, @user.update(time_zone: time_zone))
+            assert_includes(@user.errors[:time_zone], "must be a recognized time zone. Choose one from the list.")
+          end
+        end
+
+        should "reject time zones longer than 100 characters" do
+          assert_equal(false, @user.update(time_zone: "x" * 101))
+          assert_includes(@user.errors[:time_zone], "is too long (maximum is 100 characters)")
+        end
+
+        should "allow unrelated updates when the saved time zone is invalid" do
+          @user.update_column(:time_zone, "Unknown Time Zone") # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
+
+          assert_equal(true, @user.update(per_page: 30))
+        end
+      end
+
       context "of posts per page" do
         should allow_value(1).for(:per_page)
         should allow_value(200).for(:per_page)

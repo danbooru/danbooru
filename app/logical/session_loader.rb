@@ -330,7 +330,7 @@ class SessionLoader
   end
 
   def set_time_zone
-    Time.zone = CurrentUser.user.time_zone
+    Time.zone = Time.find_zone(CurrentUser.user.time_zone)
   end
 
   def set_safe_mode

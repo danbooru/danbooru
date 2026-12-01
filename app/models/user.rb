@@ -125,6 +125,8 @@ class User < ApplicationRecord
   validates :name, user_name: true, on: :create
   validates :password, length: { minimum: MIN_PASSWORD_LENGTH }, if: ->(rec) { rec.new_record? || rec.password.present? }
   validates :default_image_size, inclusion: { in: %w[large original] }
+  validates :time_zone, length: { maximum: 100 }, if: -> { new_record? || time_zone_changed? }
+  validate :validate_time_zone, if: -> { new_record? || time_zone_changed? }
   validates :per_page, inclusion: { in: (1..PostSets::Post::MAX_PER_PAGE), message: "must be between 1 and #{PostSets::Post::MAX_PER_PAGE}" }
   validates :password, confirmation: { message: "Passwords don't match" }
   validates :comment_threshold, inclusion: { in: (-100..5), message: "must be between -100 and 5" }
@@ -261,6 +263,12 @@ class User < ApplicationRecord
   end
 
   concerning :ValidationMethods do
+    def validate_time_zone
+      return if errors.include?(:time_zone)
+
+      errors.add(:time_zone, :invalid, message: "must be a recognized time zone. Choose one from the list.") unless Time.find_zone(time_zone)
+    end
+
     def validate_enable_private_favorites
       if enable_private_favorites_was == false && enable_private_favorites == true && !Pundit.policy!(self, self).can_enable_private_favorites?
         errors.add(:enable_private_favorites, "require a Gold account")

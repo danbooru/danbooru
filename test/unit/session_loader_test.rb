@@ -40,6 +40,19 @@ class SessionLoaderTest < ActiveSupport::TestCase
           @user = create(:user)
         end
 
+        should "use the default time zone when the saved time zone is invalid" do
+          @user.update_column(:time_zone, "Unknown Time Zone") # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
+          login_session = create(:login_session, user: @user)
+          @request.stubs(:session).returns({ user_id: @user.id, login_id: login_session.login_id })
+
+          Time.use_zone("UTC") do
+            SessionLoader.new(@request).load
+
+            assert_equal(@user, CurrentUser.user)
+            assert_equal(Time.zone_default, Time.zone)
+          end
+        end
+
         should "update when the session was last seen" do
           login_session = create(:login_session, user: @user, last_seen_at: 2.hours.ago)
           @request.stubs(:session).returns({ user_id: @user.id, login_id: login_session.login_id })
