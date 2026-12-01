@@ -93,6 +93,11 @@ class MediaFile
     [0, 0]
   end
 
+  # @return [Array<(Integer, Integer)>] the raw width and height of the file, before aspect ratio scaling
+  def raw_dimensions
+    dimensions
+  end
+
   # @return [Integer] the width of the file
   def width
     dimensions.first

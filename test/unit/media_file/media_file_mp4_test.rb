@@ -6,6 +6,7 @@ class MediaFileMp4Test < ActiveSupport::TestCase
     should "be generated properly" do
       should_generate_previews(
         "mp4",
+        "test/files/mp4/test-16x16-extreme-aspect.mp4" => [150, 15, "16feb2d719f0fec27d76a7588b74c175"],
         "test/files/mp4/test-16x16-fake-duration.mp4" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/mp4/test-300x200-anamorphic.mp4" => [113, 150, "ac09a593a6dd27da474deb9e49779ab0"],
         "test/files/mp4/test-300x300-3gp5.mp4" => [150, 150, "162690cdec098d03df66d1586817e54d"],
@@ -2344,6 +2345,17 @@ class MediaFileMp4Test < ActiveSupport::TestCase
       assert_equal(141.0, file.duration)
       assert_equal(true, file.is_supported?)
       assert_equal(false, file.is_corrupt?)
+    end
+  end
+
+  context "an MP4 file with an extreme pixel aspect ratio" do
+    # A 16x16 1-frame H.264 video with `-aspect 10:1`.
+    should "not be supported" do
+      file = MediaFile.open("test/files/mp4/test-16x16-extreme-aspect.mp4")
+
+      assert_equal([160, 16], file.dimensions)
+      assert_equal([16, 16], file.raw_dimensions)
+      assert_equal(false, file.is_supported?)
     end
   end
 end

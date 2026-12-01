@@ -121,6 +121,24 @@ class MediaAssetTest < ActiveSupport::TestCase
           assert_equal("WebP image is too large to decode (resolution: #{(image.resolution / 1_000_000.0).round(1)} megapixels (#{image.width}x#{image.height}); max: 0 megapixels)", error.message)
         end
       end
+
+      should "check the resolution limit against the raw dimensions of anamorphic videos" do
+        stub_const(MediaAsset, :MAX_IMAGE_RESOLUTION, 40_000) do
+          video = MediaFile.open("test/files/mp4/test-300x200-anamorphic.mp4")
+
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(video, create(:user)) }
+          assert_equal("Image resolution is too large (resolution: 0.1 megapixels (300x200); max: 0 megapixels)", error.message)
+        end
+      end
+
+      should "check the width limit against the raw dimensions of anamorphic videos" do
+        stub_const(MediaAsset, :MAX_IMAGE_WIDTH, 200) do
+          video = MediaFile.open("test/files/mp4/test-300x200-anamorphic.mp4")
+
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(video, create(:user)) }
+          assert_equal("Image width is too large (width: 300; max width: 200)", error.message)
+        end
+      end
     end
   end
 end

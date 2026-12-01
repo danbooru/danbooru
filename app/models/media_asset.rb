@@ -424,13 +424,19 @@ class MediaAsset < ApplicationRecord
         reads.each(&:value!)
 
         # These are the same limits `bin/image` checks before decoding an image (see `within_limits?`). Change both together.
-        if media_file.resolution > MAX_IMAGE_RESOLUTION
-          raise Error, "Image resolution is too large (resolution: #{(media_file.resolution / 1_000_000.0).round(1)} megapixels (#{media_file.width}x#{media_file.height}); max: #{MAX_IMAGE_RESOLUTION / 1_000_000} megapixels)"
-        elsif media_file.width.to_i > MAX_IMAGE_WIDTH
-          raise Error, "Image width is too large (width: #{media_file.width}; max width: #{MAX_IMAGE_WIDTH})"
-        elsif media_file.height.to_i > MAX_IMAGE_HEIGHT
-          raise Error, "Image height is too large (height: #{media_file.height}; max height: #{MAX_IMAGE_HEIGHT})"
-        elsif media_file.in_memory_size > MAX_IN_MEMORY_SIZE
+        [media_file.dimensions, media_file.raw_dimensions].uniq.each do |width, height|
+          resolution = width.to_i * height.to_i
+
+          if resolution > MAX_IMAGE_RESOLUTION
+            raise Error, "Image resolution is too large (resolution: #{(resolution / 1_000_000.0).round(1)} megapixels (#{width}x#{height}); max: #{MAX_IMAGE_RESOLUTION / 1_000_000} megapixels)"
+          elsif width.to_i > MAX_IMAGE_WIDTH
+            raise Error, "Image width is too large (width: #{width}; max width: #{MAX_IMAGE_WIDTH})"
+          elsif height.to_i > MAX_IMAGE_HEIGHT
+            raise Error, "Image height is too large (height: #{height}; max height: #{MAX_IMAGE_HEIGHT})"
+          end
+        end
+
+        if media_file.in_memory_size > MAX_IN_MEMORY_SIZE
           raise Error, "Image is too large to decode (size: #{media_file.in_memory_size.to_fs(:human_size)}; max size: #{MAX_IN_MEMORY_SIZE.to_fs(:human_size)})"
         elsif media_file.file_ext == :webp && media_file.resolution > MAX_WEBP_RESOLUTION
           raise Error, "WebP image is too large to decode (resolution: #{(media_file.resolution / 1_000_000.0).round(1)} megapixels (#{media_file.width}x#{media_file.height}); max: #{MAX_WEBP_RESOLUTION / 1_000_000} megapixels)"

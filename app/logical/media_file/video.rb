@@ -20,6 +20,11 @@ class MediaFile::Video < MediaFile
     video.display_dimensions || [0, 0]
   end
 
+  # @return [Array<(Integer, Integer)>] The raw width and height of the video, before aspect ratio scaling.
+  def raw_dimensions
+    video.raw_dimensions || [0, 0]
+  end
+
   def metadata
     super.merge({
       "FFmpeg:Error" => error,
@@ -42,8 +47,12 @@ class MediaFile::Video < MediaFile
 
   def is_supported?
     return false if video_streams.size != 1
-    # Don't allow videos with fake dimensions in the container. If no frames could be decoded, the video is corrupt instead.
-    return false if video.display_dimensions.present? && video.display_dimensions != container_display_dimensions
+    # Reject videos whose container claims a different raw size than the decoded frames. If no frames could be decoded, the video is corrupt instead.
+    return false if video.raw_dimensions.present? && video.raw_dimensions != container_raw_dimensions
+    # MP4s also store a display size in pixels (tkhd / ImageWidth); reject if it doesn't match the decoded display size. WebMs can use non-pixel DisplayUnits, so skip them.
+    return false if is_mp4? && video.display_dimensions.present? && video.display_dimensions != [exif_metadata.width, exif_metadata.height]
+    # Reject videos with extreme pixel aspect ratios (stretched or squished more than 4x), which otherwise pass the container and size checks.
+    return false if video.sample_aspect_ratios.any? { |sar| !sar.in?(Rational(1, 4)..Rational(4, 1)) }
     return false if audio_streams.size > 1
     return false if is_webm? && exif_metadata["Matroska:DocType"] != "webm"
     return false if is_webm? && !video_codec.in?(%w[vp8 vp9 av1])
@@ -71,19 +80,24 @@ class MediaFile::Video < MediaFile
     FFmpeg.new(self)
   end
 
-  # The width and height the container says the video is displayed at. Anamorphic WebMs have the coded size in
-  # Track1:ImageWidth and the displayed size in Track1:DisplayWidth. MP4s only have the displayed size, in Track1:ImageWidth.
+  # The raw width and height stored in the container metadata. MP4s store the raw size in Track1:SourceImageWidth
+  # (and the displayed size in Track1:ImageWidth). WebMs store the raw size in Track1:ImageWidth (and the displayed
+  # size in Track1:DisplayWidth, which may be in non-pixel units).
   #
   # @return [Array<(Integer, Integer)>]
-  def container_display_dimensions
-    width = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:DisplayWidth\z/) }&.second || exif_metadata.width
-    height = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:DisplayHeight\z/) }&.second || exif_metadata.height
-    [width, height]
+  def container_raw_dimensions
+    if is_mp4?
+      width = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:SourceImageWidth\z/) }&.second || exif_metadata.width
+      height = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:SourceImageHeight\z/) }&.second || exif_metadata.height
+      [width, height]
+    else
+      [exif_metadata.width, exif_metadata.height]
+    end
   end
 
   def preview_frame
     @preview_frame ||= video.smart_video_preview!
   end
 
-  memoize :video, :dimensions, :metadata, :duration, :has_audio?
+  memoize :video, :dimensions, :raw_dimensions, :metadata, :duration, :has_audio?
 end

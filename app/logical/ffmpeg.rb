@@ -125,12 +125,35 @@ class FFmpeg
     return nil if frames.empty?
 
     widths = frames.map do |frame|
-      num, den = frame[:sample_aspect_ratio].to_s.split(":").map(&:to_i)
-      sar = (num.to_i > 0 && den.to_i > 0) ? Rational(num, den) : 1
-      (frame[:width].to_i * sar).round
+      (frame[:width].to_i * frame_sample_aspect_ratio(frame)).round
     end
 
     [widths.max, frames.map { it[:height].to_i }.max]
+  end
+
+  # The largest raw width and height of the frames in the first video stream, before scaling by the sample aspect ratio.
+  #
+  # This comes from the decoded frames, not the container or stream metadata, because those can be changed to anything
+  # without changing the actual video. It's the largest frame because videos can change resolution partway through.
+  #
+  # @return [Array<(Integer, Integer)>, nil] The width and height, or nil if there are no video frames.
+  def raw_dimensions
+    frames = video_stream[:frames].to_a
+    return nil if frames.empty?
+
+    [frames.map { it[:width].to_i }.max, frames.map { it[:height].to_i }.max]
+  end
+
+  # @return [Array<Rational>] The unique sample aspect ratios of the decoded frames in the first video stream.
+  def sample_aspect_ratios
+    video_stream[:frames].to_a.map { |frame| frame_sample_aspect_ratio(frame) }.uniq
+  end
+
+  # @param frame [Hash] A video frame from ffprobe.
+  # @return [Rational] The frame's sample aspect ratio (width / height of a pixel), or 1 if unset.
+  def frame_sample_aspect_ratio(frame)
+    num, den = frame[:sample_aspect_ratio].to_s.split(":").map(&:to_i)
+    (num.to_i > 0 && den.to_i > 0) ? Rational(num, den) : Rational(1, 1)
   end
 
   def width

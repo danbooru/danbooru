@@ -5,8 +5,12 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "be generated properly" do
       should_generate_previews(
         "webm",
+        "test/files/webm/test-16x16-display-unit.webm" => [150, 86, "a2a175fbcbb1ab51982134432547682c"],
+        "test/files/webm/test-16x16-extreme-aspect.webm" => [150, 15, "16feb2d719f0fec27d76a7588b74c175"],
+        "test/files/webm/test-16x16-fake-dimensions.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/webm/test-16x16-fake-duration.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/webm/test-16x16-one-frame-fake-duration.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
+        "test/files/webm/test-16x16-squished-aspect.webm" => [28, 150, "ef5997ce5e02d70b6d24fe22bb88d42c"],
         "test/files/webm/test-512x512-fake-dimensions.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
         "test/files/webm/test-512x512-anamorphic.webm" => [150, 75, "411563e4f0c5065b011fe2d35c327316"],
         "test/files/webm/test-512x512.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
@@ -584,6 +588,46 @@ class MediaFileWebmTest < ActiveSupport::TestCase
 
       assert_equal([512, 512], file.dimensions)
       assert_equal(false, file.is_supported?)
+    end
+
+    # A 16x16 1-frame VP9 video with pixel-width=8, pixel-height=8, display-width=16, display-height=16.
+    should "not be supported even when DisplayWidth and DisplayHeight match the decoded frames" do
+      file = MediaFile.open("test/files/webm/test-16x16-fake-dimensions.webm")
+
+      assert_equal([16, 16], file.dimensions)
+      assert_equal([16, 16], file.raw_dimensions)
+      assert_equal(false, file.is_supported?)
+    end
+  end
+
+  context "a WebM file with an extreme pixel aspect ratio" do
+    # A 16x16 1-frame VP9 video with `-aspect 10:1`.
+    should "not be supported when stretched beyond 4:1" do
+      file = MediaFile.open("test/files/webm/test-16x16-extreme-aspect.webm")
+
+      assert_equal([160, 16], file.dimensions)
+      assert_equal([16, 16], file.raw_dimensions)
+      assert_equal(false, file.is_supported?)
+    end
+
+    # A 16x16 1-frame VP9 video with `-aspect 1:5`.
+    should "not be supported when squished below 1:4" do
+      file = MediaFile.open("test/files/webm/test-16x16-squished-aspect.webm")
+
+      assert_equal([3, 16], file.dimensions)
+      assert_equal([16, 16], file.raw_dimensions)
+      assert_equal(false, file.is_supported?)
+    end
+  end
+
+  context "a WebM file with a non-pixel DisplayUnit" do
+    # A 16x16 1-frame VP9 video with display-unit=3 (Display Aspect Ratio), display-width=16, display-height=9.
+    should "be supported" do
+      file = MediaFile.open("test/files/webm/test-16x16-display-unit.webm")
+
+      assert_equal([28, 16], file.dimensions)
+      assert_equal([16, 16], file.raw_dimensions)
+      assert_equal(true, file.is_supported?)
     end
   end
 
