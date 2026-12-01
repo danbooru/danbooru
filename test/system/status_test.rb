@@ -10,6 +10,11 @@ class StatusChromeTest < ChromeSystemTestCase
 
       assert_selector "th", text: "browser.userAgent"
       assert_selector "td", text: "Mozilla"
+
+      # These are only available in secure contexts.
+      assert_selector "tr", text: /hardware\.mathFingerprint\s*v1:\h{32}/
+      assert_selector "tr", text: /hardware\.platform\s*Linux/
+      assert_selector "tr", text: /hardware\.deviceMemory\s*\d+/
     end
   end
 end

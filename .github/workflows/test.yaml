@@ -107,7 +107,7 @@ jobs:
       #  but it takes a lot of testing to get it right.
       # playwright:
       #   image: mcr.microsoft.com/playwright:v1.65.1-noble
-      #   command: npx -y playwright@1.65.1 run-server --port 3000 --host 0.0.0.0
+      #   command: npx -y playwright@1.65.1 run-server --port 3000 --host 0.0.0.0 --unsafe
       #   # https://playwright.dev/docs/docker
       #   options: >-
       #     --init

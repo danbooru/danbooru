@@ -4,7 +4,6 @@ class BackupCodesChromeTest < ChromeSystemTestCase
   context "The backup codes page" do
     setup do
       @user = create(:user)
-      stub_clipboard
       record_csp_violations
       fast_signin @user
       visit user_backup_codes_path(@user)
