@@ -186,7 +186,7 @@ Rails.application.routes.draw do
   end
   resources :post_events, only: [:index]
   resources :post_regenerations, only: [:create]
-  resources :post_replacements, only: [:index, :show, :new, :create, :update]
+  resources :post_replacements, only: [:index, :show, :new, :create]
   resources :post_votes, only: [:index, :show, :create, :destroy]
 
   # XXX Use `only: []` to avoid redefining post routes defined at top of file.

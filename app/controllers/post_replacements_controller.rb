@@ -36,11 +36,4 @@ class PostReplacementsController < ApplicationController
       format.html { redirect_to @post_replacement.post }
     end
   end
-
-  def update
-    @post_replacement = authorize PostReplacement.find(params[:id])
-    @post_replacement.update(permitted_attributes(@post_replacement))
-
-    respond_with(@post_replacement)
-  end
 end

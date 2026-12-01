@@ -367,23 +367,17 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    context "update action" do
-      should "update the replacement" do
-        @post_replacement = create(:post_replacement)
+    should "return 404 when a moderator tries to update a replacement" do
+      replacement = create(:post_replacement)
+      path = post_replacement_path(replacement, format: :json)
+      params = { post_replacement: { file_size: 42 }}
+      login_as(create(:moderator_user))
 
-        put_auth post_replacement_path(@post_replacement), create(:moderator_user), params: {
-          format: :json,
-          id: @post_replacement.id,
-          post_replacement: {
-            old_file_size: 23,
-            file_size: 42,
-          },
-        }
+      put path, params: params
+      assert_response 404
 
-        assert_response :success
-        assert_equal(23, @post_replacement.reload.old_file_size)
-        assert_equal(42, @post_replacement.file_size)
-      end
+      patch path, params: params
+      assert_response 404
     end
 
     context "index action" do
