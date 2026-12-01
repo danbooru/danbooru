@@ -63,6 +63,14 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[name='site_credential[credential][user_id]'][value='1234']"
       end
 
+      should "not fill in the entered values for other sites with the same fields" do
+        post_auth site_credentials_path, @admin, params: { site_credential: { site: "Gelbooru", credential: { user_id: "1234" }}}, reauthenticate: true
+        assert_response :success
+
+        assert_select "input[value='1234']", count: 1
+        assert_select "input[value='1234'][x-bind\\:disabled=?]", "site !== 'Gelbooru'"
+      end
+
       should "not allow non-admins to create credentials" do
         post_auth site_credentials_path, @member, params: { site_credential: { site: "Pixiv", credential: { phpsessid: "foo" }}}, reauthenticate: true
         assert_response 403

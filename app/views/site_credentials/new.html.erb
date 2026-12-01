@@ -11,7 +11,7 @@
         <%= f.simple_fields_for :credential do |fa| %>
           <div x-cloak x-show="site === <%= site.name.to_json %>">
             <% site.credentials.each do |credential| %>
-              <%= fa.input credential.name, label: credential.name.to_s.humanize(keep_id_suffix: true), as: :string, required: false, input_html: { "x-bind:disabled": "site !== '#{site.name}'", "x-bind:required": "site === '#{site.name}'", value: @site_credential.credential.try(:dig, credential.name.to_s) } %>
+              <%= fa.input credential.name, label: credential.name.to_s.humanize(keep_id_suffix: true), as: :string, required: false, input_html: { "x-bind:disabled": "site !== '#{site.name}'", "x-bind:required": "site === '#{site.name}'", value: (@site_credential.credential.try(:dig, credential.name.to_s) if site.name == @site_credential.site) } %>
 
               <div class="prose fineprint mb-4">
                 <%= format_text(credential.help) %>
