@@ -28,8 +28,9 @@ class Upload < ApplicationRecord
   normalizes :source, with: ->(url) { Danbooru::URL.parse(url)&.to_normalized_s.presence || url }
   normalizes :error, with: ->(error) { error.truncate_bytes(2000) } # Long errors can't be saved because the column is indexed.
 
-  validate :validate_source, if: -> { source.present? && source_changed? }
-  validates :referer_url, format: { with: %r{\Ahttps?://}i, message: "is not a valid URL" }, length: { maximum: 2000 }, if: -> { referer_url.present? && referer_url_changed? }
+  validate :validate_source, if: :source_changed?
+  validates :referer_url, length: { maximum: 2000 }, allow_nil: true, if: :referer_url_changed?
+  validates :referer_url, format: { with: %r{\Ahttps?://}i, message: "is not a valid URL" }, allow_blank: true, if: :referer_url_changed?
   validates :status, inclusion: { in: %w[pending processing completed error] }
   validate :validate_file_and_source, on: :create
   validate :validate_uploader_is_not_limited, on: :create
@@ -88,9 +89,9 @@ class Upload < ApplicationRecord
 
   concerning :ValidationMethods do
     def validate_source
-      if source.length > 2000
+      if source.to_s.length > 2000
         errors.add(:source, "is too long (maximum is 2000 characters)")
-      elsif !source.match?(%r{\Ahttps?://}i) || Danbooru::URL.parse(source).nil?
+      elsif source.present? && (!source.match?(%r{\Ahttps?://}i) || Danbooru::URL.parse(source).nil?)
         errors.add(:source, "is not a valid URL")
       end
     end

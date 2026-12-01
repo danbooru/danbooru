@@ -100,6 +100,18 @@ class UploadTest < ActiveSupport::TestCase
       should_not allow_value('https://a"><svg/onload=alert(1)>').for(:source)
       should allow_value("https://example.com/image.jpg").for(:source)
 
+      should "limit the length of blank URLs on file uploads" do
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+        upload = build(:upload, source: " " * 2000, referer_url: " " * 2000, files: { "0" => file })
+
+        assert_equal(true, upload.valid?)
+        upload.assign_attributes(source: " " * 2001, referer_url: " " * 2001)
+
+        assert_equal(false, upload.valid?)
+        assert_equal(["is too long (maximum is 2000 characters)"], upload.errors[:source])
+        assert_equal(["is too long (maximum is 2000 characters)"], upload.errors[:referer_url])
+      end
+
       should "not allow files with filenames that aren't valid UTF-8" do
         file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
         upload = build(:upload, source: nil, files: { "0" => file })

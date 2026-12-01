@@ -219,6 +219,17 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["Can't give both a file and a source"], response.parsed_body.dig("errors", "base"))
       end
 
+      should "reject a file upload with an oversized blank source" do
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+
+        assert_no_difference("Upload.count") do
+          post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }, source: " " * 2001 }}
+        end
+
+        assert_response 422
+        assert_equal(["is too long (maximum is 2000 characters)"], response.parsed_body.dig("errors", "source"))
+      end
+
       should "fail if the filename isn't valid UTF-8" do
         assert_no_difference("Upload.count") do
           file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
