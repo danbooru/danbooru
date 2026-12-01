@@ -38,13 +38,27 @@ class ModerationReportTest < ActiveSupport::TestCase
       assert_equal(@mod, mod_action.creator)
     end
 
-    context "when normalizing the reason" do
+    context "normalization" do
       should normalize_attribute(:reason).from(" ").to("")
       should normalize_attribute(:reason).from("  \u200B  ").to("")
       should normalize_attribute(:reason).from(" foo ").to("foo")
       should normalize_attribute(:reason).from("foo\tbar").to("foo bar")
       should normalize_attribute(:reason).from("foo\nbar").to("foo\r\nbar")
       should normalize_attribute(:reason).from("Pokémon".unicode_normalize(:nfd)).to("Pokémon".unicode_normalize(:nfc))
+    end
+
+    context "validation" do
+      subject { @report }
+
+      should validate_length_of(:reason).is_at_most(140)
+      should allow_value("あ" * 140).for(:reason)
+
+      should "allow moderators to handle existing reports with longer reasons" do
+        assert_nothing_raised do
+          @report.update_column(:reason, "a" * 141) # rubocop:disable Rails/SkipsModelValidations -- simulate a report saved before the limit
+          @report.update!(status: :handled, updater: @mod)
+        end
+      end
     end
   end
 end

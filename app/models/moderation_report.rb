@@ -13,6 +13,7 @@ class ModerationReport < ApplicationRecord
 
   before_validation(on: :create) { model.lock! }
   validates :reason, visible_string: true
+  validates :reason, length: { maximum: 140 }, if: :reason_changed?
   validates :model_type, inclusion: { in: MODEL_TYPES }
   validates :creator, uniqueness: { scope: [:model_type, :model_id], message: "have already reported this message." }, on: :create
 
