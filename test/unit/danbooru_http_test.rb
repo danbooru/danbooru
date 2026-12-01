@@ -329,6 +329,69 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_nil(Cache.get("http:timeout-test"))
       end
 
+      should "not cache 4xx responses" do
+        response403 = ::HTTP::Response.new(status: 403, version: "1.1", body: "", request: nil)
+        response429 = ::HTTP::Response.new(status: 429, version: "1.1", body: "", request: nil)
+        response200 = ::HTTP::Response.new(status: 200, version: "1.1", body: "ok", request: nil)
+        HTTP::Client.any_instance.expects(:perform).times(3).returns(response403).then.returns(response429).then.returns(response200)
+        http = Danbooru::Http.cache(1.hour, key: "4xx-test")
+
+        assert_equal(403, http.get(httpbin_url("uuid")).status)
+        assert_equal(429, http.get(httpbin_url("uuid")).status)
+        assert_equal(200, http.get(httpbin_url("uuid")).status)
+        assert_equal(200, http.get(httpbin_url("uuid")).status)
+      end
+
+      should "cache 3xx responses" do
+        response302 = ::HTTP::Response.new(status: 302, version: "1.1", headers: { Location: "https://example.com/" }, body: "", request: nil)
+        HTTP::Client.any_instance.expects(:perform).times(1).returns(response302)
+        http = Danbooru::Http.cache(1.hour, key: "3xx-test")
+
+        assert_equal("https://example.com/", http.redirect_url(httpbin_url("redirect")).to_s)
+        assert_equal("https://example.com/", http.redirect_url(httpbin_url("redirect")).to_s)
+      end
+
+      should "cache POST requests with different bodies separately" do
+        response1 = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
+        response2 = ::HTTP::Response.new(status: 200, version: "1.1", body: "2", request: nil)
+        response3 = ::HTTP::Response.new(status: 200, version: "1.1", body: "3", request: nil)
+        HTTP::Client.any_instance.expects(:perform).times(3).returns(response1).then.returns(response2).then.returns(response3)
+        http = Danbooru::Http.cache(1.hour)
+
+        assert_equal("1", http.post(httpbin_url("post"), form: { id: 1 }).to_s)
+        assert_equal("2", http.post(httpbin_url("post"), form: { id: 2 }).to_s)
+        assert_equal("3", http.post(httpbin_url("post"), json: { id: 1 }).to_s)
+        assert_equal("1", http.post(httpbin_url("post"), form: { id: 1 }).to_s)
+      end
+
+      should "cache POST requests with binary bodies" do
+        response = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
+        HTTP::Client.any_instance.expects(:perform).times(1).returns(response)
+        http = Danbooru::Http.cache(1.hour)
+
+        assert_equal("1", http.post(httpbin_url("post"), body: "\xFF\xFE".b).to_s)
+        assert_equal("1", http.post(httpbin_url("post"), body: "\xFF\xFE".b).to_s)
+      end
+
+      should "not cache requests with multipart bodies" do
+        response1 = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
+        response2 = ::HTTP::Response.new(status: 200, version: "1.1", body: "2", request: nil)
+        HTTP::Client.any_instance.expects(:perform).times(2).returns(response1).then.returns(response2)
+        http = Danbooru::Http.cache(1.hour)
+
+        assert_equal("1", http.post(httpbin_url("post"), form: HTTP::FormData::Multipart.new({ file: HTTP::FormData::Part.new("a") }, boundary: "boundary")).to_s)
+        assert_equal("2", http.post(httpbin_url("post"), form: HTTP::FormData::Multipart.new({ file: HTTP::FormData::Part.new("a") }, boundary: "boundary")).to_s)
+      end
+
+      should "cache 4xx responses if told to" do
+        response404 = ::HTTP::Response.new(status: 404, version: "1.1", body: "", request: nil)
+        HTTP::Client.any_instance.expects(:perform).times(1).returns(response404)
+        http = Danbooru::Http.cache(1.hour, key: "cache-if-test", if: ->(response) { response.status == 404 })
+
+        assert_equal(404, http.get(httpbin_url("uuid")).status)
+        assert_equal(404, http.get(httpbin_url("uuid")).status)
+      end
+
       should "not cache responses that are too large" do
         with_local_server("a" * 10_000, gzip: true) do |url|
           response = Danbooru::Http.max_size(1_000).cache(1.hour, key: "too-large-test").get(url)
