@@ -31,6 +31,22 @@ class DtextEditorChromeTest < ChromeSystemTestCase
   end
 
   context "DText:" do
+    should "count Unicode code points in the moderation report reason" do
+      comment = create(:comment)
+      fast_signin create(:user)
+      visit new_moderation_report_path(moderation_report: { model_type: "Comment", model_id: comment.id })
+
+      reason = find_field("Reason")
+      assert_selector ".dtext-input-counter-text", text: "0/140"
+
+      reason.native.fill("😀" * 140)
+      assert_selector ".dtext-input-counter-text", text: "140/140"
+      assert_no_selector ".dtext-input-counter-text.text-error"
+
+      reason.native.fill("😀" * 141)
+      assert_selector ".dtext-input-counter-text.text-error", text: "141/140"
+    end
+
     context "the full editor" do
       setup do
         @user = create(:user)

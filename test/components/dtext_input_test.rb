@@ -16,8 +16,8 @@ class DtextInputTest < ViewComponent::TestCase
     should "not render a character counter when the model has no length validator" do
       html = nil
 
-      vc_test_view_context.simple_form_for(build(:moderation_report, reason: "xxx"), url: "/moderation_reports") do |form|
-        html = form.input(:reason, as: :dtext, inline: true)
+      vc_test_view_context.simple_form_for(build(:mod_action, description: "xxx"), url: "/mod_actions") do |form|
+        html = form.input(:description, as: :dtext, inline: true)
       end
 
       assert_no_match(/dtext-input-counter-text/, html)

@@ -121,6 +121,11 @@ export default class DTextEditor {
     return this.mode === "preview";
   }
 
+  // Count Unicode code points to match Ruby's String#length.
+  countCharacters(text) {
+    return Array.from(text).length;
+  }
+
   // @returns {Number} The number of media embeds in the editor.
   // @see lib/dtext_rb/ext/dtext/dtext.cpp.rl:247
   get embedCount() {

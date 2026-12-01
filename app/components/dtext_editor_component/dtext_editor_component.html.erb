@@ -17,7 +17,7 @@
       "x-on:keydown.capture": "editor.onKeyDown($event)",
       "x-on:pointerdown": "editor.autocomplete.close()",
       "x-on:paste": "editor.onPaste($event)",
-      "x-on:input": ("length = $event.target.value.length" if max_length.present?),
+      "x-on:input": ("length = editor.countCharacters($event.target.value)" if max_length.present?),
     )) %>
     <div class="dtext-preview prose" x-ref="preview" tabindex="-1" x-show="editor.previewMode" x-cloak>
       <div class="dtext-preview-content whitespace-nowrap thin-scrollbar" x-effect="editor.previewMode && editor.renderInlineHtml($el)"></div>
