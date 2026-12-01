@@ -63,6 +63,34 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         assert_nil(code.redeemer)
       end
 
+      should "return an error for an array of codes" do
+        code = create(:upgrade_code, status: :unredeemed)
+        user = create(:user)
+        post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { code: ["abcd", code.code] }}, xhr: true
+
+        assert_response 400
+        assert_equal(false, user.reload.is_gold?)
+        assert_equal(false, code.reload.redeemed?)
+      end
+
+      should "return an error for a hash code" do
+        code = create(:upgrade_code, status: :unredeemed)
+        user = create(:user)
+        post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { code: { x: code.code }}}, xhr: true
+
+        assert_response 400
+        assert_equal(false, user.reload.is_gold?)
+        assert_equal(false, code.reload.redeemed?)
+      end
+
+      should "return an error for a missing code" do
+        user = create(:user)
+        post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { foo: "abcd" }}, xhr: true
+
+        assert_response 400
+        assert_equal(false, user.reload.is_gold?)
+      end
+
       should "rate limit code attempts" do
         user = create(:user)
         login_as(user)

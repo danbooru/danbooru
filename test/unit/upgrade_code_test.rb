@@ -17,5 +17,16 @@ class UpgradeCodeTest < ActiveSupport::TestCase
         assert_equal(user1, code.reload.redeemer)
       end
     end
+
+    context ".redeem!" do
+      should "not accept an array of codes" do
+        code = create(:upgrade_code, status: :unredeemed)
+        user = create(:user)
+
+        assert_raises(UpgradeCode::InvalidCodeError) { UpgradeCode.redeem!(code: ["abcd", code.code], redeemer: user) }
+        assert_equal(false, user.reload.is_gold?)
+        assert_equal(false, code.reload.redeemed?)
+      end
+    end
   end
 end

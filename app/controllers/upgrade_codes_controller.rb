@@ -13,7 +13,7 @@ class UpgradeCodesController < ApplicationController
   end
 
   def upgrade
-    @upgrade_code = authorize(UpgradeCode).redeem!(code: params.dig(:upgrade_code, :code), redeemer: CurrentUser.user)
+    @upgrade_code = authorize(UpgradeCode).redeem!(code: params.expect(upgrade_code: [:code])[:code], redeemer: CurrentUser.user)
 
     respond_with(@upgrade_code, location: @upgrade_code.user_upgrade)
   end

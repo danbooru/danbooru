@@ -32,6 +32,8 @@ class UpgradeCode < ApplicationRecord
   end
 
   def self.redeem!(code:, redeemer:)
+    raise InvalidCodeError, "This upgrade code is invalid" unless code.is_a?(String)
+
     upgrade_code = UpgradeCode.find_by(code: code)
     raise InvalidCodeError, "This upgrade code is invalid" if upgrade_code.nil?
 
