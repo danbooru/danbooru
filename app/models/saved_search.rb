@@ -137,6 +137,8 @@ class SavedSearch < ApplicationRecord
 
         post_ids = Post.with_timeout(timeout, [], query: query) do
           Post.anon_tag_match(query).limit(QUERY_LIMIT).pluck(:id)
+        rescue PostQuery::Error
+          []
         end
 
         redis.sadd(redis_key, post_ids.presence || [NO_RESULTS])
@@ -195,6 +197,12 @@ class SavedSearch < ApplicationRecord
       errors.add(:query, "can't have more than #{MAX_TAGS} tags")
     elsif user.present? && post_query.term_count > user.tag_query_limit
       errors.add(:query, "can't have more than #{user.tag_query_limit} tags")
+    else
+      begin
+        Post.anon_tag_match(query)
+      rescue PostQuery::Error => e
+        errors.add(:query, e.message)
+      end
     end
   end
 

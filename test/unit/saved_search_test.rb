@@ -127,6 +127,8 @@ class SavedSearchTest < ActiveSupport::TestCase
     should allow_value((["x"] * 150).join(" ")).for(:query)
 
     should_not allow_value("x" * 3001).for(:query)
+    should_not allow_value("random:abc").for(:query).with_message("'random:abc' must be a number")
+    should_not allow_value("order:score order:id").for(:query)
     should_not allow_value((["x"] * 151).join(" ")).for(:query)
 
     should allow_value(["x" * 100]).for(:labels)
@@ -161,6 +163,16 @@ class SavedSearchTest < ActiveSupport::TestCase
       end
       assert_equal(0, @saved_search.cached_size)
       assert_not_nil(@saved_search.refreshed_at)
+    end
+
+    should "cache invalid searches as having no results" do
+      @saved_search.query = "random:abc"
+      @saved_search.save!(validate: false)
+      SavedSearch.populate("random:abc")
+
+      assert_no_enqueued_jobs do
+        assert_equal([], SavedSearch.post_ids_for(@user.id))
+      end
     end
 
     should "not allow users to perform privileged searches" do
