@@ -19,12 +19,6 @@ class PostVersion < ApplicationRecord
     Rails.env.test? || Danbooru.config.aws_sqs_archives_url.present?
   end
 
-  def self.database_url
-    ENV["ARCHIVE_DATABASE_URL"] || ENV["DATABASE_URL"]
-  end
-
-  establish_connection database_url if enabled?
-
   module SearchMethods
     def changed_tags_include_all(tags)
       raise SearchError, "You can't search for more than #{MAX_CHANGED_TAGS} changed tags at once" if tags.size > MAX_CHANGED_TAGS

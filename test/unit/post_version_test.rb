@@ -81,6 +81,19 @@ class PostVersionTest < ActiveSupport::TestCase
       end
     end
 
+    context "that is destroyed in a transaction that's rolled back" do
+      should "keep its versions" do
+        post = create(:post, tag_string: "aaa")
+
+        Post.transaction do
+          post.destroy!
+          raise ActiveRecord::Rollback
+        end
+
+        assert_equal(1, PostVersion.where(post_id: post.id).count)
+      end
+    end
+
     context "that should be merged" do
       setup do
         @parent = create(:post)

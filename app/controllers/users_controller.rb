@@ -4,7 +4,6 @@ class UsersController < ApplicationController
   respond_to :html, :xml, :json
 
   before_action :requires_reauthentication, only: [:deactivate, :destroy, :promote, :demote]
-  around_action :set_timeout, only: [:profile, :show]
   after_action :no_store, except: [:index, :new, :create, :custom_style]
   verify_captcha only: :create
 
@@ -128,13 +127,6 @@ class UsersController < ApplicationController
   end
 
   private
-
-  def set_timeout
-    PostVersion.connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.statement_timeout)}")
-    yield
-  ensure
-    PostVersion.connection.execute("SET statement_timeout = 0")
-  end
 
   def item_matches_params(user)
     if params[:search][:name_matches]

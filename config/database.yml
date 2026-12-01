@@ -45,18 +45,3 @@ development:
 test:
   <<: *default
   database: danbooru_test
-
-archive_production:
-  <<: *default
-  database: archive_production
-  url: <%= ENV["ARCHIVE_DATABASE_URL"] %>
-
-archive_development:
-  <<: *default
-  database: archive_development
-  url: <%= ENV["ARCHIVE_DATABASE_URL"] %>
-
-archive_test:
-  <<: *default
-  database: archive_test
-  url: <%= ENV["ARCHIVE_DATABASE_URL"] %>

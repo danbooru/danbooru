@@ -2,7 +2,6 @@
 
 class PostVersionsController < ApplicationController
   before_action :check_availabililty
-  around_action :set_timeout
   respond_to :html, :xml, :json
   respond_to :js, only: [:undo]
 
@@ -33,13 +32,6 @@ class PostVersionsController < ApplicationController
   end
 
   private
-
-  def set_timeout
-    PostVersion.connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.statement_timeout)}")
-    yield
-  ensure
-    PostVersion.connection.execute("SET statement_timeout = 0")
-  end
 
   def check_availabililty
     return if PostVersion.enabled?
