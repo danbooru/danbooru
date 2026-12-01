@@ -380,6 +380,8 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all_array: ["1", "x"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "x" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: "1 x" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "," }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: ", ," }, User.anonymous).load }
       end
 
       should "raise a search error for invalid durations" do
@@ -771,6 +773,22 @@ class SearchableTest < ActiveSupport::TestCase
       assert_equal([post], Post.where_operator(Post.arel_table[:score], :eq, 42).to_a)
       assert_equal([post], Post.where_operator(Arel.sql("posts.score"), :eq, 42).to_a)
       assert_equal([post], Post.where_array_includes_any(Arel.sql("string_to_array(posts.tag_string, ' ')"), ["foo"]).to_a)
+    end
+
+    should "treat empty arrays as empty sets in array helpers" do
+      favgroup = create(:favorite_group, post_ids: [create(:post).id])
+      post = create(:post, tag_string: "foo")
+
+      assert_equal([], FavoriteGroup.where_array_includes_any(:post_ids, []).to_a)
+      assert_equal([favgroup], FavoriteGroup.where_array_includes_all(:post_ids, []).to_a)
+      assert_equal([favgroup], FavoriteGroup.where_array_includes_none(:post_ids, []).to_a)
+      assert_equal([], Post.where_array_includes_any(Arel.sql("string_to_array(posts.tag_string, ' ')"), []).to_a)
+      assert_equal([post], Post.where(id: post.id).where_array_includes_all(Arel.sql("string_to_array(posts.tag_string, ' ')"), []).to_a)
+
+      artist = create(:artist, other_names: ["Foo"])
+      assert_equal([], Artist.where_array_includes_any_lower(:other_names, []).to_a)
+      assert_equal([artist], Artist.where_array_includes_all_lower(:other_names, []).to_a)
+      assert_equal([artist], Artist.where_array_includes_any_lower(:other_names, ["FOO"]).to_a)
     end
 
     should "accept column names for helpers that build SQL strings" do

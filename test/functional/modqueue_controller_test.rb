@@ -24,6 +24,12 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         assert_select "a.tab[title=Gallery]"
       end
 
+      should "render in list mode when there are no posts" do
+        get_auth modqueue_index_path(mode: "list"), @admin
+
+        assert_response :success
+      end
+
       should "fall back to gallery mode for an unknown mode" do
         create(:pending_post)
         get_auth modqueue_index_path(mode: "foo"), @admin

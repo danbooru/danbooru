@@ -180,11 +180,11 @@ module Searchable
   end
 
   def where_array_includes_any_lower(attr, values)
-    where("lower(#{qualified_column_for(attr)}::text)::text[] && ARRAY[?]", values.map { it.to_s.downcase })
+    where_array_includes_any(Arel.sql("lower(#{qualified_column_for(attr)}::text)::text[]"), values.map { it.to_s.downcase })
   end
 
   def where_array_includes_all_lower(attr, values)
-    where("lower(#{qualified_column_for(attr)}::text)::text[] @> ARRAY[?]", values.map { it.to_s.downcase })
+    where_array_includes_all(Arel.sql("lower(#{qualified_column_for(attr)}::text)::text[]"), values.map { it.to_s.downcase })
   end
 
   # `~<<` is a custom Postgres operator. It's the `~` regex operator with reversed arguments.
@@ -860,6 +860,8 @@ module Searchable
       items = key.end_with?("_array") ? Array.wrap(params[key]) : list_param(key, params[key].to_s.scan(item))
       return items.map(&:to_s) unless type == :integer
 
+      raise SearchError, "#{key} must be a list of integers" if items.empty?
+
       items = items.map { Integer(it.to_s, 10, exception: false) || raise(SearchError, "#{key} must be a list of integers") }
       relation.clamp_to_column_range(items, name)
     end
@@ -1050,11 +1052,16 @@ module Searchable
     end
   end
 
-  # Convert a Ruby array to an SQL array.
+  # Convert a Ruby array to an SQL array. An empty array becomes '{}', an untyped literal that takes the type of the
+  # other side, because `ARRAY[]` needs an explicit type and `ARRAY[NULL]` is a text[].
   #
-  # @param values [Array]
+  # @example Post.sql_array([1, 2]).to_s == "ARRAY[1,2]"
+  # @example Post.sql_array([]).to_s == "'{}'"
+  # @param array [Array]
   # @return Arel::Nodes::SqlLiteral
   def sql_array(array)
+    return Arel.sql("'{}'") if array.empty?
+
     Arel.sql(ActiveRecord::Base.sanitize_sql(["ARRAY[?]", array]))
   end
 
