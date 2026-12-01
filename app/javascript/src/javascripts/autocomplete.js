@@ -3,7 +3,7 @@ import UndoStack from './undo_stack';
 import Utility from './utility';
 
 export default class Autocomplete {
-  static VERSION = 4; // This should be bumped whenever the /autocomplete API changes in order to invalid client caches.
+  static VERSION = 5; // Bump this whenever the autocomplete API changes to invalidate client caches.
   static MAX_RESULTS = 20;
 
   static TAG_SEPARATORS = ' \\t\\r\\n';
@@ -359,7 +359,7 @@ export default class Autocomplete {
       return [];
     }
 
-    let html = await $.get("/autocomplete", {
+    let html = await $.get("/autocomplete.html", {
       "search[query]": query,
       "search[type]": type,
       "version": Autocomplete.VERSION,
