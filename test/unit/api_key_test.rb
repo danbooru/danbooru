@@ -11,6 +11,7 @@ class ApiKeyTest < ActiveSupport::TestCase
 
       context "of permissions" do
         should normalize_attribute(:permissions).from(["posts:index", " "]).to(["posts:index"])
+        should normalize_attribute(:permissions).from(%w[posts:show posts:index posts:show]).to(%w[posts:show posts:index])
 
         should allow_value([]).for(:permissions)
         should allow_value(["posts:index"]).for(:permissions)

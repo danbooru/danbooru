@@ -13,7 +13,7 @@ class ApiKey < ApplicationRecord
   array_attribute :permissions
   array_attribute :permitted_ip_addresses
 
-  normalizes :permissions, with: ->(permissions) { permissions.compact_blank }
+  normalizes :permissions, with: ->(permissions) { permissions.compact_blank.uniq }
   normalizes :permitted_ip_addresses, with: ->(ips) { ips.compact_blank.sort.uniq }
   normalizes :name, with: ->(name) { name.unicode_normalize(:nfc).normalize_whitespace.strip }
 
