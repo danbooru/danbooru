@@ -30,8 +30,8 @@ class Tag < ApplicationRecord
 
   before_create :create_character_tag_for_cosplay_tag, if: :is_cosplay_tag?
   after_save :update_tag_alias_categories, if: :saved_change_to_category?
-  after_save :update_category_cache, if: :saved_change_to_category?
-  after_save :update_tag_category_post_counts_later, if: :saved_change_to_category?
+  after_save_commit :update_category_cache, if: :saved_change_to_category?
+  after_save_commit :update_tag_category_post_counts_later, if: :saved_change_to_category?
 
   versionable :name, :category, :is_deprecated, merge_window: nil, delay_first_version: true
 

@@ -84,6 +84,20 @@ class TagTest < ActiveSupport::TestCase
       assert_equal(Tag.categories.copyright, Cache.get("tag-category:#{Cache.hash(tag.name)}"))
     end
 
+    should "not update the category cache or enqueue post count updates if the transaction rolls back" do
+      tag = create(:artist_tag, post_count: 1)
+      assert_equal(Tag.categories.artist, Cache.get("tag-category:#{Cache.hash(tag.name)}"))
+
+      assert_no_enqueued_jobs(only: UpdateTagCategoryPostCountsJob) do
+        Tag.transaction(requires_new: true) do
+          tag.update!(category: Tag.categories.copyright, updater: create(:user))
+          raise ActiveRecord::Rollback
+        end
+      end
+
+      assert_equal(Tag.categories.artist, Cache.get("tag-category:#{Cache.hash(tag.name)}"))
+    end
+
     context "not be settable to an invalid category" do
       should validate_inclusion_of(:category).in_array(TagCategory.category_ids)
     end
