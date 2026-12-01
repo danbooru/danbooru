@@ -243,6 +243,16 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       end
     end
 
+    should "return nothing for media asset metatags with numbers too large for the column" do
+      post = create(:post, media_asset: build(:media_asset, image_width: 800, image_height: 600, file_size: 1234))
+
+      assert_tag_match([], "width:99999999999999999999")
+      assert_tag_match([], "height:>99999999999999999999")
+      assert_tag_match([post], "filesize:<99999999999999999999")
+      assert_tag_match([], "filesize:99999999999999999999mb")
+      assert_tag_match([post], "width:800,99999999999999999999")
+    end
+
     should "return posts for the id:<N> metatag" do
       posts = create_list(:post, 3)
 

@@ -328,7 +328,7 @@ module Searchable
   def attribute_matches(value, field, type = :integer, exact: false)
     operator, arg = RangeParser.parse(value, type)
     return none if exact && !(operator in :eq | :in)
-    arg = clamp_to_column_range(arg, field) if type == :integer
+    arg = clamp_to_column_range(arg, field) if type in :integer | :filesize
 
     if operator == :union
       # operator = :union, arg = [[:eq, 5], [:gt, 7], [:lt, 3]]
@@ -357,11 +357,17 @@ module Searchable
   # Clamp integers to the range of the column's type, so that numbers that are too large for the column don't raise an
   # error. E.g. `id:99999999999999999999` becomes `id:2147483647` for integer columns.
   def clamp_to_column_range(arg, field)
-    column = columns_hash[field.to_s]
+    # `field` may be a column name (`:id`) or an Arel attribute from another table (`MediaAsset.arel_table[:image_width]`).
+    if field.is_a?(Arel::Attributes::Attribute)
+      column = connection.schema_cache.columns_hash(field.relation.name)[field.name.to_s]
+    else
+      column = columns_hash[field.to_s]
+    end
+
     return arg unless column&.type == :integer
 
     max = (2**((8 * (column.limit || 8)) - 1)) - 1
-    clamp = ->(value) { value.is_a?(Integer) ? value.clamp(-max - 1, max) : value }
+    clamp = ->(value) { value.is_a?(Numeric) ? value.clamp(-max - 1, max) : value }
 
     case arg
     when Range then Range.new(clamp[arg.begin], clamp[arg.end], arg.exclude_end?)
@@ -606,40 +612,50 @@ module Searchable
       end
 
       if params[:"#{key}_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, :eq, comparison_value(:"#{key}_eq", type))
+        relation = visible(relation, attr).where_operator(attr, :eq, comparison_value(:"#{key}_eq", type, attr))
       end
 
       if params[:"#{key}_not_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, :not_eq, comparison_value(:"#{key}_not_eq", type))
+        relation = visible(relation, attr).where_operator(attr, :not_eq, comparison_value(:"#{key}_not_eq", type, attr))
       end
 
       if params[:"#{key}_gt"].present?
-        relation = visible(relation, attr).where_operator(attr, :gt, comparison_value(:"#{key}_gt", type))
+        relation = visible(relation, attr).where_operator(attr, :gt, comparison_value(:"#{key}_gt", type, attr))
       end
 
       if params[:"#{key}_gteq"].present?
-        relation = visible(relation, attr).where_operator(attr, :gteq, comparison_value(:"#{key}_gteq", type))
+        relation = visible(relation, attr).where_operator(attr, :gteq, comparison_value(:"#{key}_gteq", type, attr))
       end
 
       if params[:"#{key}_lt"].present?
-        relation = visible(relation, attr).where_operator(attr, :lt, comparison_value(:"#{key}_lt", type))
+        relation = visible(relation, attr).where_operator(attr, :lt, comparison_value(:"#{key}_lt", type, attr))
       end
 
       if params[:"#{key}_lteq"].present?
-        relation = visible(relation, attr).where_operator(attr, :lteq, comparison_value(:"#{key}_lteq", type))
+        relation = visible(relation, attr).where_operator(attr, :lteq, comparison_value(:"#{key}_lteq", type, attr))
       end
 
       relation
     end
 
-    # Parse the value of a comparison operator like `search[duration_gt]=1d`. Intervals are parsed here because Postgres
-    # raises an error for intervals it can't parse.
-    def comparison_value(key, type)
-      return params[key] unless type == :interval
-
-      DurationParser.parse_duration(params[key].to_s)
+    # Parse the value of a comparison operator like `search[duration_gt]=1d` or `search[id_gt]=1234`. Intervals and
+    # integers are parsed here because Postgres raises an error for intervals it can't parse, and Rails raises an error
+    # for integers too large for the column, or silently casts things like `1e30` to `1`.
+    def comparison_value(key, type, attr)
+      case type
+      when :interval
+        DurationParser.parse_duration(params[key].to_s)
+      when :integer
+        relation.clamp_to_column_range(Integer(params[key].to_s, 10), attr)
+      else
+        params[key]
+      end
     rescue ArgumentError
-      raise SearchError, "#{key} must be a duration, like 1d or 2 weeks"
+      if type == :interval # rubocop:disable Style/GuardClause
+        raise SearchError, "#{key} must be a duration, like 1d or 2 weeks"
+      else
+        raise SearchError, "#{key} must be an integer"
+      end
     end
 
     def search_string_attribute(attr)

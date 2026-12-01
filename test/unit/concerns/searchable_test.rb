@@ -390,11 +390,26 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Ban.search({ duration_lteq: ["1d"] }, User.anonymous).load }
       end
 
+      should "raise a search error for invalid integers" do
+        assert_raises(Searchable::SearchError) { Post.search({ id_eq: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ id_gt: "1e30" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_gt: "99999999999999999999.5" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Tag.search({ post_count_lt: "1e99" }, User.anonymous).load }
+      end
+
       should "return nothing for numbers too large for the column" do
         assert_search_equals([], id: "99999999999999999999")
         assert_search_equals([], id: ">99999999999999999999")
         assert_search_equals([@p3, @p2, @p1], id: "<99999999999999999999")
         assert_search_equals([@p1], id: "#{@p1.id},99999999999999999999")
+
+        assert_search_equals([], id_eq: "99999999999999999999")
+        assert_search_equals([@p3, @p2, @p1], id_not_eq: "99999999999999999999")
+        assert_search_equals([], id_gt: "99999999999999999999")
+        assert_search_equals([], id_gteq: "99999999999999999999")
+        assert_search_equals([@p3, @p2, @p1], id_lt: "99999999999999999999")
+        assert_search_equals([@p3, @p2, @p1], id_lteq: "99999999999999999999")
+        assert_search_equals([@p3, @p2, @p1], id_gt: "-99999999999999999999")
       end
     end
 
