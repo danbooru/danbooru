@@ -23,17 +23,27 @@ class DanbooruHttpTest < ActiveSupport::TestCase
     thread&.join
   end
 
-  # Start a local server where `/redirect?to=<url>` redirects to the given URL, and `/headers` returns the request
-  # headers as JSON. The server is reachable as both 127.0.0.1 and localhost, which are different origins.
+  # Start a local server where `/redirect?to=<url>&status=<code>` redirects to the given URL, `/headers` returns the
+  # request headers as JSON, and `/echo` returns the request method, headers, and body as JSON. The server is reachable
+  # as both 127.0.0.1 and localhost, which are different origins.
   def with_redirect_server
     server = WEBrick::HTTPServer.new(BindAddress: "127.0.0.1", Port: 0, Logger: WEBrick::Log.new(File::NULL), AccessLog: [])
     server.mount_proc("/redirect") do |request, response|
-      response.status = 302
-      response["Location"] = request.query["to"]
+      query = WEBrick::HTTPUtils.parse_query(request.query_string.to_s)
+      response.status = (query["status"] || 302).to_i
+      response["Location"] = query["to"]
     end
     server.mount_proc("/headers") do |request, response|
       response.content_type = "application/json"
       response.body = request.header.transform_values(&:first).to_json
+    end
+    server.mount_proc("/echo") do |request, response|
+      response.content_type = "application/json"
+      response.body = {
+        method: request.request_method,
+        headers: request.header.transform_values(&:first),
+        body: request.body.to_s,
+      }.to_json
     end
     thread = Thread.new { server.start }
 
@@ -281,6 +291,64 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
           assert_equal("localhost:#{port}", headers["host"])
           assert_nil(headers["x-api-key"])
+        end
+      end
+
+      should "convert POST to GET and drop the body on a cross-origin 301 redirect" do
+        with_redirect_server do |port|
+          to = Danbooru::URL.escape("http://localhost:#{port}/echo")
+          http = Danbooru::Http.new.headers("X-Api-Key": "secret")
+          response = http.post("http://127.0.0.1:#{port}/redirect?status=301&to=#{to}", json: { key: "secret" })
+          data = response.parse
+
+          assert_equal(200, response.status)
+          assert_equal("GET", data["method"])
+          assert_equal("", data["body"])
+          assert_nil(data.dig("headers", "x-api-key"))
+          assert_nil(data.dig("headers", "content-type"))
+          assert_nil(data.dig("headers", "content-length"))
+        end
+      end
+
+      should "not follow cross-origin 307 and 308 redirects when the request has a body" do
+        with_redirect_server do |port|
+          [307, 308].each do |status|
+            target = "http://localhost:#{port}/echo"
+            to = Danbooru::URL.escape(target)
+            response = Danbooru::Http.post("http://127.0.0.1:#{port}/redirect?status=#{status}&to=#{to}", json: { key: "secret" })
+
+            assert_equal(status, response.status)
+            assert_equal(target, response.headers["Location"])
+          end
+        end
+      end
+
+      should "follow same-origin 307 and 308 redirects with the request body" do
+        with_redirect_server do |port|
+          [307, 308].each do |status|
+            to = Danbooru::URL.escape("http://127.0.0.1:#{port}/echo")
+            response = Danbooru::Http.post("http://127.0.0.1:#{port}/redirect?status=#{status}&to=#{to}", json: { key: "secret" })
+            data = response.parse
+
+            assert_equal(200, response.status)
+            assert_equal("POST", data["method"])
+            assert_equal('{"key":"secret"}', data["body"])
+          end
+        end
+      end
+
+      should "follow cross-origin 307 and 308 redirects when the request has no body" do
+        with_redirect_server do |port|
+          [307, 308].each do |status|
+            to = Danbooru::URL.escape("http://localhost:#{port}/echo")
+            http = Danbooru::Http.new.headers("X-Api-Key": "secret")
+            response = http.get("http://127.0.0.1:#{port}/redirect?status=#{status}&to=#{to}")
+            data = response.parse
+
+            assert_equal(200, response.status)
+            assert_equal("GET", data["method"])
+            assert_nil(data.dig("headers", "x-api-key"))
+          end
         end
       end
     end

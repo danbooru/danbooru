@@ -7,7 +7,7 @@ module Danbooru
   class Http
     class Redirector < HTTP::Feature
       # The request headers that are kept when a redirect goes to a different origin.
-      CROSS_ORIGIN_HEADERS = %w[host connection user-agent accept accept-encoding accept-language referer content-type content-length].freeze
+      CROSS_ORIGIN_HEADERS = %w[host connection user-agent accept accept-encoding accept-language referer].freeze
 
       attr_reader :max_redirects
 
@@ -28,6 +28,8 @@ module Danbooru
           raise HTTP::Redirector::TooManyRedirectsError if redirects <= 0
 
           request = build_redirect(request, response)
+          break if request.nil?
+
           response = yield request
           redirects -= 1
         end
@@ -40,13 +42,17 @@ module Danbooru
         uri = HTTP::URI.parse(location)
 
         verb = request.verb
-        verb = :get if response.status.in?([302, 303]) && !request.verb.in?([:get, :head])
+        verb = :get if response.status.in?([301, 302, 303]) && !request.verb.in?([:get, :head])
 
         redirect = request.redirect(uri, verb)
 
-        # httprb only removes the Authorization and Cookie headers when redirecting to a different origin. Remove every
-        # header that isn't known to be safe, so custom credential headers like X-Api-Key aren't sent to other hosts.
         if redirect.uri.origin != request.uri.origin
+          # Don't follow cross-origin redirects that preserve the request body (like 307/308), so credentials in a POST
+          # body aren't sent to other hosts.
+          return nil unless redirect.body.empty?
+
+          # httprb only removes the Authorization and Cookie headers when redirecting to a different origin. Remove every
+          # header that isn't known to be safe, so custom credential headers like X-Api-Key aren't sent to other hosts.
           (redirect.headers.keys.map(&:downcase) - CROSS_ORIGIN_HEADERS).each { |name| redirect.headers.delete(name) }
         end
 
