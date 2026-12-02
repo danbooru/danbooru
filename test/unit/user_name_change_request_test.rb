@@ -14,6 +14,14 @@ class UserNameChangeRequestTest < ActiveSupport::TestCase
         assert_equal("abc", @requester.reload.name)
       end
 
+      should "not allow renaming the system user" do
+        req = build(:user_name_change_request, user: User.system, original_name: User.system.name, desired_name: "abc", updater: create(:superadmin_user))
+
+        assert_equal(false, req.save)
+        assert_equal(["The system account can't be renamed"], req.errors.full_messages)
+        assert_equal(Danbooru.config.system_user, User.system.reload.name)
+      end
+
       should "not validate if the desired name already exists" do
         assert_difference("UserNameChangeRequest.count", 0) do
           user = create(:user)

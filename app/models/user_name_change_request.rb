@@ -6,6 +6,7 @@ class UserNameChangeRequest < ApplicationRecord
   attr_accessor :updater, :is_deletion, :skip_dmail
 
   validate :not_limited, on: :create
+  validate :validate_not_system_user, on: :create
   validates :original_name, presence: true
   validates :desired_name, presence: true, user_name: true, on: :create, unless: :is_deletion
 
@@ -29,6 +30,10 @@ class UserNameChangeRequest < ApplicationRecord
 
   def update_name!
     user.update!(name: desired_name)
+  end
+
+  def validate_not_system_user
+    errors.add(:base, "The system account can't be renamed") if user&.is_system?
   end
 
   def not_limited

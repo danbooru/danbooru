@@ -302,6 +302,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.failed_login.exists?(login_session_id: nil))
       end
 
+      should "not allow the system user to login" do
+        Danbooru.config.stubs(:system_user).returns(@user.name)
+        post session_path, params: { session: { name: @user.name, password: "password" }}
+
+        assert_response 401
+        assert_nil(session[:user_id])
+        assert_equal(false, @user.login_sessions.exists?)
+      end
+
       should "not allow IP banned users to login" do
         @ip_ban = create(:ip_ban, category: :full, ip_addr: "1.2.3.4")
         post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }

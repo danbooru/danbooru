@@ -273,6 +273,14 @@ class BanTest < ActiveSupport::TestCase
       end
     end
 
+    should "not allow banning the system user" do
+      ban = build(:ban, user: User.system, banner: create(:superadmin_user))
+
+      assert_equal(false, ban.save)
+      assert_equal(["User is the system account and can't be banned"], ban.errors.full_messages)
+      assert_equal(User::Levels::MODERATOR, User.system.reload.level)
+    end
+
     context "when validating a ban" do
       subject { build(:ban) }
 

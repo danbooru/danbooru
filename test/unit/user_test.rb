@@ -52,6 +52,11 @@ class UserTest < ActiveSupport::TestCase
         assert_not_promoted_to(User::Levels::SUPERADMIN, @user, @admin)
       end
 
+      should "not allow anyone to promote or demote the system user" do
+        assert_not_promoted_to(User::Levels::MEMBER, User.system, @owner)
+        assert_not_promoted_to(User::Levels::ADMIN, User.system, @owner)
+      end
+
       should "allow a superadmin to promote users up to admin level" do
         assert_promoted_to(User::Levels::GOLD, @user, @superadmin)
         assert_promoted_to(User::Levels::PLATINUM, @user, @superadmin)
@@ -156,6 +161,14 @@ class UserTest < ActiveSupport::TestCase
       @user.update!(is_deleted: true)
       BCrypt::Password.any_instance.expects(:==).once.returns(true)
       assert_equal(false, @user.authenticate_password("password"))
+    end
+
+    should "not authenticate the system user" do
+      Danbooru.config.stubs(:system_user).returns(@user.name)
+      api_key = create(:api_key, user: @user)
+
+      assert_equal(false, @user.authenticate_password("password"))
+      assert_equal(false, @user.authenticate_api_key(api_key.key))
     end
 
     should "verify a dummy password against bcrypt and always return false" do
@@ -367,6 +380,13 @@ class UserTest < ActiveSupport::TestCase
         user = build(:user, name: "evazion.json")
         user.save
         assert_equal(["Name can't end with a file extension"], user.errors.full_messages)
+      end
+
+      should "not allow the system user's name" do
+        Danbooru.config.stubs(:system_user).returns("SystemBot")
+        user = build(:user, name: "systembot")
+        user.save
+        assert_equal(["Name is a reserved name and can't be used"], user.errors.full_messages)
       end
 
       should "not be in the same format as a deleted user" do

@@ -502,6 +502,14 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
           assert_response 401
         end
 
+        should "fail for the system user" do
+          Danbooru.config.stubs(:system_user).returns(@user.name)
+          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+          assert_response 401
+          assert_equal(0, @api_key.reload.uses)
+        end
+
         should "succeed for non-GET requests without a CSRF token" do
           assert_changes -> { @user.reload.enable_safe_mode }, from: false, to: true do
             put user_path(@user, login: @user.name, api_key: @api_key.key), params: { user: { enable_safe_mode: "true" }}, as: :json
@@ -621,6 +629,16 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
       should "fail for a deleted user" do
         @user.update!(is_deleted: true)
+
+        get profile_path
+
+        assert_redirected_to login_path(url: "/profile")
+        assert_nil(session[:user_id])
+        assert_equal(true, @user.user_events.exists?(category: :logout))
+      end
+
+      should "fail for the system user" do
+        Danbooru.config.stubs(:system_user).returns(@user.name)
 
         get profile_path
 

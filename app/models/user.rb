@@ -321,7 +321,7 @@ class User < ApplicationRecord
         # returning an error, so the limit doesn't reveal which accounts exist.
         limited = RateLimiter.new("password_resets:email", [cache_key], rate: 1.0 / 10.minutes, burst: 3).limited?
 
-        if can_receive_email?(require_verified_email: false) && !limited
+        if can_receive_email?(require_verified_email: false) && !is_system? && !limited
           UserMailer.with_request(request).password_reset(self).deliver_later
         end
 
@@ -338,6 +338,9 @@ class User < ApplicationRecord
 
         if is_deleted?
           errors.add(:base, "You can't reset the password of a deleted account")
+          false
+        elsif is_system?
+          errors.add(:base, "You can't reset the password of the system account")
           false
         elsif !totp_verified && !has_backup_code?(verification_code)
           UserEvent.create_from_request!(self, :totp_failed_reauthenticate, request)
@@ -399,7 +402,7 @@ class User < ApplicationRecord
 
     # @return [Array<(User, ApiKey)>, Boolean] Return a (User, ApiKey) pair if the API key is correct, or false if it isn't.
     def authenticate_api_key(key)
-      return false if is_deleted?
+      return false if is_deleted? || is_system?
       api_key = api_keys.find_by(key: key)
       api_key.present? && ActiveSupport::SecurityUtils.secure_compare(api_key.key, key) && [self, api_key]
     end
@@ -407,7 +410,7 @@ class User < ApplicationRecord
     # @return [User, Boolean] Return the user if the password is correct, or false if it isn't.
     def authenticate_password(password)
       password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
-      !is_deleted? && password_correct && self
+      !is_deleted? && !is_system? && password_correct && self
     end
   end
 
@@ -599,6 +602,11 @@ class User < ApplicationRecord
       if name != Danbooru.config.system_user && !User.exists?(level: Levels::SUPERADMIN)
         self.level = Levels::SUPERADMIN
       end
+    end
+
+    # @return [Boolean] True if this is the system account used for automated actions. It can't be logged into.
+    def is_system?
+      name == Danbooru.config.system_user
     end
 
     def level_string_was

@@ -48,7 +48,7 @@ class UserNameValidator < ActiveModel::EachValidator
       rec.errors.add(attr, "must contain only basic letters or numbers")
     elsif name =~ /\Auser_\d+\z/i
       rec.errors.add(attr, "can't be the same as a deleted user")
-    elsif name.downcase.in?(RESERVED_NAMES)
+    elsif name.downcase.in?(RESERVED_NAMES) || (name.casecmp?(Danbooru.config.system_user) && !system_account?(current_user))
       rec.errors.add(attr, "is a reserved name and can't be used")
     elsif name =~ Regexp.union(Danbooru.config.user_name_blacklist)
       rec.errors.add(attr, "is not allowed")
@@ -58,6 +58,11 @@ class UserNameValidator < ActiveModel::EachValidator
   # @return [Array<String>] The punctuation characters in the name that aren't allowed.
   def forbidden_characters(name)
     name.delete(ALLOWED_PUNCTUATION).chars.grep(/[[:punct:]]/).uniq
+  end
+
+  # @return [Boolean] True if the user is the existing system account, so its own name isn't reported as invalid.
+  def system_account?(user)
+    user&.persisted? && user.is_system?
   end
 
   # @return [Boolean] True if a moderator is changing another user's name.

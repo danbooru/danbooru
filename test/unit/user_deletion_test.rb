@@ -42,6 +42,15 @@ class UserDeletionTest < ActiveSupport::TestCase
       end
     end
 
+    context "for the system user" do
+      should "fail" do
+        @deletion = UserDeletion.new(user: User.system, deleter: create(:superadmin_user), request: @request)
+        @deletion.delete!
+        assert_includes(@deletion.errors[:base], "The system account can't be deleted")
+        assert_equal(false, User.system.is_deleted)
+      end
+    end
+
     context "for a banned user" do
       should "fail" do
         @user = create(:banned_user)

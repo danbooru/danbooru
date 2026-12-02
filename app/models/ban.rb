@@ -73,6 +73,7 @@ class Ban < ApplicationRecord
   end
 
   def validate_user_is_bannable
+    errors.add(:user, "is the system account and can't be banned") if user&.is_system?
     errors.add(:user, "is already banned") if user&.is_banned? || user&.bans&.active&.exists?
   end
 

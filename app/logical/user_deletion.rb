@@ -113,7 +113,9 @@ class UserDeletion
   end
 
   def validate_deletion
-    if user == deleter
+    if user.is_system?
+      errors.add(:base, "The system account can't be deleted")
+    elsif user == deleter
       if !user.authenticate_password(password)
         errors.add(:base, "Password is incorrect")
       end

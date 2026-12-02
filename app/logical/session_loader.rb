@@ -297,7 +297,7 @@ class SessionLoader
     # The login session was already ended by a logout or a password change, so just remove it from the cookie.
     if login_session.nil?
       cleanup_cookies
-    elsif user.is_deleted?
+    elsif user.is_deleted? || user.is_system?
       logout(user)
     else
       CurrentUser.user = user

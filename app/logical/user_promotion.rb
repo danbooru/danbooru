@@ -44,6 +44,8 @@ class UserPromotion
   def validate!
     if !promoter.is_moderator?
       raise User::PrivilegeError, "You can't promote or demote other users"
+    elsif user.is_system?
+      raise User::PrivilegeError, "You can't promote or demote the system account"
     elsif promoter == user
       raise User::PrivilegeError, "You can't promote or demote yourself"
     elsif user.level >= promoter.level

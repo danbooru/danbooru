@@ -45,6 +45,15 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(5, @user.user_events.password_reset_request.count)
       end
 
+      should "not send a password reset email to the system user" do
+        @user = create(:user, email_address: build(:email_address))
+        Danbooru.config.stubs(:system_user).returns(@user.name)
+        post password_reset_path, params: { user: { name: @user.name }}
+
+        assert_redirected_to password_reset_path
+        assert_no_enqueued_emails
+      end
+
       context "for an account identified by an email address" do
         should "send a password reset email if the account exists and has a verified email address" do
           @user = create(:user, email_address: create(:email_address, address: "Foo.Bar+nospam@Googlemail.com", is_verified: true))
@@ -376,6 +385,21 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
           assert_nil(session[:user_id])
           assert_nil(session[:login_id])
           assert_nil(session[:last_authenticated_at])
+        end
+      end
+
+      context "for the system user" do
+        should "not change the user's password" do
+          @user = create(:user, password: "old_password")
+          Danbooru.config.stubs(:system_user).returns(@user.name)
+          assert_no_changes -> { @user.reload.bcrypt_password_hash } do
+            put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "password", password_confirmation: "password" })
+          end
+
+          assert_response :success
+          assert_nil(session[:user_id])
+          assert_equal(false, @user.user_events.password_reset.exists?)
+          assert_equal(false, @user.login_sessions.exists?)
         end
       end
 
