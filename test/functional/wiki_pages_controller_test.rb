@@ -95,10 +95,16 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(hide_deleted: "true").with { [@picasso, @miku, @vocaloid, @tagme] }
       should respond_to_search(linked_to: "vocaloid").with { @miku }
 
-      should "search by embedded post ID" do
+      should "search by embedded post ID or media asset ID without mixing them up" do
+        asset_wiki = as(@user) { create(:wiki_page, title: "asset_wiki", body: "* !asset ##{@post.id}") }
+
         get wiki_pages_path, params: { search: { embedded_post_id: @post.id.to_s }}, as: :json
         assert_response :success
         assert_equal([@miku.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path, params: { search: { embedded_media_asset_id: @post.id.to_s }}, as: :json
+        assert_response :success
+        assert_equal([asset_wiki.id], response.parsed_body.pluck("id"))
       end
       should respond_to_search(not_linked_to: "vocaloid").with { [@picasso, @vocaloid, @deleted, @tagme] }
 

@@ -53,11 +53,11 @@ class WikiPage < ApplicationRecord
     end
 
     def embedded_post_id_matches(post_id)
-      where(id: DtextLink.wiki_page.embedded_media.where(link_target: post_id).select(:model_id))
+      where(id: DtextLink.wiki_page.embedded_post.where(link_target: post_id).select(:model_id))
     end
 
     def embedded_media_asset_id_matches(media_asset_id)
-      where(id: DtextLink.wiki_page.embedded_media.where(link_target: media_asset_id).select(:model_id))
+      where(id: DtextLink.wiki_page.embedded_media_asset.where(link_target: media_asset_id).select(:model_id))
     end
 
     def other_names_include(names)
