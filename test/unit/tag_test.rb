@@ -177,6 +177,14 @@ class TagTest < ActiveSupport::TestCase
       assert_equal(false, Tag.new(name: "score").metatag?)
     end
 
+    should "not raise an error for a fuzzy search longer than 255 characters" do
+      create(:tag, name: "xxx", post_count: 1)
+      name = "x" * 300
+
+      assert_equal([], Tag.search({ fuzzy_name_matches: name, order: "similarity" }, User.anonymous).to_a)
+      assert_equal([], Tag.autocorrect_matches(name).to_a)
+    end
+
     should "be found when one exists" do
       tag = create(:tag)
       assert_difference("Tag.count", 0) do

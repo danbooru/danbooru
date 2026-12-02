@@ -350,6 +350,8 @@ class Tag < ApplicationRecord
 
     # ref: https://www.postgresql.org/docs/current/static/pgtrgm.html#idm46428634524336
     def fuzzy_name_matches(name)
+      return none if name.size > 255 # levenshtein() raises an error on longer strings
+
       max_distance = [name.size / 4, 3].max.floor.to_i
       where("tags.name % ?", name).where("levenshtein(left(name, 255), ?) < ?", name, max_distance)
     end
