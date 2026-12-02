@@ -28,6 +28,17 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "delete the temp files when searching for a video" do
+        mock_iqdb_matches([{ post_id: @post.id, score: 95.0 }])
+
+        file = Rack::Test::UploadedFile.new(Rails.root.join("test/files/webm/test-silent-audio.webm"))
+        post_auth iqdb_queries_path, @user, params: { search: { file: file }}
+
+        assert_response :success
+        assert_select "#post_#{@post.id}"
+        assert_equal([], Dir.glob("#{Dir.tmpdir}/danbooru-video-preview-0f97e9a5f9493ac52aad4eee1ba28d8c-*"))
+      end
+
       should "be rate limited" do
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         create(:rate_limit, action: "iqdb_queries:show", key: @user.cache_key, limited: true)

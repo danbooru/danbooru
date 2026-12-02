@@ -126,6 +126,7 @@ class IqdbClient
       raise Error, "The file couldn't be processed"
     ensure
       preview&.close
+      media_file&.close
     end
 
     # Add a post to IQDB.
