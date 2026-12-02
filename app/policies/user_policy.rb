@@ -103,6 +103,15 @@ class UserPolicy < ApplicationPolicy
     ]
   end
 
+  def visible_for_search(users, attribute)
+    case attribute
+    in :updated_at if !can_see_last_logged_in_at?
+      users.where(id: user.id)
+    else
+      users
+    end
+  end
+
   def api_attributes
     attributes = %i[
       id created_at name inviter_id level level_string

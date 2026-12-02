@@ -33,6 +33,53 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal(User.count, response.parsed_body.css("urlset url loc").size)
       end
 
+      context "searching by updated_at" do
+        setup do
+          @search = { id: @user.id, updated_at: ">#{1.hour.ago.iso8601}" }
+        end
+
+        should "not find other users for anonymous users" do
+          get users_path, params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+
+        should "not find other users for members" do
+          get_auth users_path, create(:user), params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+
+        should "not find other users through searches of other models" do
+          comment = create(:comment, creator: @user)
+          get comments_path, params: { search: { creator: @search }}, as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body.pluck("id"))
+
+          get_auth comments_path, @mod_user, params: { search: { creator: @search }}, as: :json
+
+          assert_response :success
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find the user themselves" do
+          get_auth users_path, @user, params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([@user.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find other users for moderators" do
+          get_auth users_path, @mod_user, params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([@user.id], response.parsed_body.pluck("id"))
+        end
+      end
+
       context "for the name parameter" do
         should "redirect to the user's profile" do
           get users_path, params: { name: @user.name }
