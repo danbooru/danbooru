@@ -18,29 +18,29 @@
     <% t.column "Original", width: "40%", td: { class: "diff-body break-words" } do |commentary_version| %>
       <% if !commentary_version.unchanged_empty?(:original_title) %>
         <p class="commentary-body-section font-bold">
-          <%= commentary_version_field_diff(commentary_version, params[:type], :original_title) %>
+          <%= diff_body_html(commentary_version, commentary_version.previous, :original_title) %>
         </p>
       <% end %>
       <% if !commentary_version.unchanged_empty?(:original_description) %>
         <p class="commentary-body-section">
-          <%= commentary_version_field_diff(commentary_version, params[:type], :original_description) %>
+          <%= diff_body_html(commentary_version, commentary_version.previous, :original_description) %>
         </p>
       <% end %>
     <% end %>
     <% t.column "Translated", width: "40%", td: { class: "diff-body break-words" } do |commentary_version| %>
       <% if !commentary_version.unchanged_empty?(:translated_title) %>
         <p class="commentary-body-section font-bold">
-          <%= commentary_version_field_diff(commentary_version, params[:type], :translated_title) %>
+          <%= diff_body_html(commentary_version, commentary_version.previous, :translated_title) %>
         </p>
       <% end %>
       <% if !commentary_version.unchanged_empty?(:translated_description) %>
         <p class="commentary-body-section">
-          <%= commentary_version_field_diff(commentary_version, params[:type], :translated_description) %>
+          <%= diff_body_html(commentary_version, commentary_version.previous, :translated_description) %>
         </p>
       <% end %>
     <% end %>
     <% t.column "Changes", width: "3%" do |commentary_version| %>
-      <%= status_diff_html(commentary_version, params[:type]) %>
+      <%= status_diff_html(commentary_version) %>
     <% end %>
     <% t.column "Updated", width: "10%" do |commentary_version| %>
       <%= link_to_user commentary_version.updater %>

@@ -135,10 +135,6 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def set_version_comparison(default_type = "previous")
-    params[:type] = %w[previous current].include?(params[:type]) ? params[:type] : default_type
-  end
-
   def item_matches_params(*)
     true
   end

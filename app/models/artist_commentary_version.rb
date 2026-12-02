@@ -21,11 +21,6 @@ class ArtistCommentaryVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @current ||= ArtistCommentaryVersion.where(post_id: post_id).order(updated_at: :desc).limit(1).to_a
-    @current.first
-  end
-
   def self.status_fields
     {
       original_title: "OrigTitle",

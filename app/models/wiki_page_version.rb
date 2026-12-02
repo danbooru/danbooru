@@ -37,54 +37,33 @@ class WikiPageVersion < ApplicationRecord
   def self.status_fields
     {
       body: "Body",
-      other_names_changed: "OtherNames",
+      other_names_changed?: "OtherNames",
       title: "Renamed",
-      was_deleted: "Deleted",
-      was_undeleted: "Undeleted",
-      was_locked: "Locked",
-      was_unlocked: "Unlocked",
+      was_deleted?: "Deleted",
+      was_undeleted?: "Undeleted",
+      was_locked?: "Locked",
+      was_unlocked?: "Unlocked",
     }
   end
 
-  def other_names_changed(type)
-    other = (type == "current") ? current : previous
-    other_names != other.other_names
+  def other_names_changed?
+    other_names != previous.other_names
   end
 
-  def was_deleted(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      is_deleted && !other.is_deleted
-    else
-      !is_deleted && other.is_deleted
-    end
+  def was_deleted?
+    is_deleted && !previous.is_deleted
   end
 
-  def was_undeleted(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      !is_deleted && other.is_deleted
-    else
-      is_deleted && !other.is_deleted
-    end
+  def was_undeleted?
+    !is_deleted && previous.is_deleted
   end
 
-  def was_locked(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      is_locked && !other.is_locked
-    else
-      !is_locked && other.is_locked
-    end
+  def was_locked?
+    is_locked && !previous.is_locked
   end
 
-  def was_unlocked(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      !is_locked && other.is_locked
-    else
-      is_locked && !other.is_locked
-    end
+  def was_unlocked?
+    !is_locked && previous.is_locked
   end
 
   def self.available_includes

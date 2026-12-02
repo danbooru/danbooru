@@ -39,6 +39,39 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("updater_name must be a string", response.parsed_body["message"])
       end
 
+      should "list edits by other users to a user's uploads for search[uploader_name] and search[updater_id_not]" do
+        uploader = create(:user)
+        other_user = create(:user)
+        post = as(uploader) { create(:post, uploader: uploader, tag_string: "tagme") }
+        as(other_user) { post.update!(tag_string: "tagme other") }
+        as(uploader) { post.update!(tag_string: "tagme other mine") }
+
+        get post_versions_path(search: { uploader_name: uploader.name, updater_id_not: uploader.id }), as: :json
+        assert_response :success
+        assert_equal([post.versions.second.id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { uploader_name: uploader.name }), as: :json
+        assert_response :success
+        assert_equal(post.versions.ids.sort, response.parsed_body.pluck("id").sort)
+
+        get post_versions_path(search: { uploader_name: "nonexistent" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "return 422 for an uploader_name param that isn't a string" do
+        get post_versions_path, params: { search: { uploader_name: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("uploader_name must be a string", response.parsed_body["message"])
+      end
+
+      should "not count the total number of pages for searches" do
+        get post_versions_path(search: { post_id: @post.id }, limit: 3)
+
+        assert_response :success
+        assert_select "a.paginator-next"
+      end
+
       should "list all versions" do
         get_auth post_versions_path, @user
         assert_response :success
@@ -47,12 +80,21 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{@post.versions[2].id}"
       end
 
-      should "mark tags that were changed by a later version as obsolete when comparing to the current version" do
-        get post_versions_path(search: { post_id: @post.id }, type: "current")
+      should "mark tags that were changed by a later version as obsolete" do
+        get post_versions_path(search: { post_id: @post.id })
 
         assert_response :success
         assert_select "#post-version-#{@post.versions[1].id} ins.diff-obsolete", text: "1"
         assert_select "#post-version-#{@post.versions[1].id} ins:not(.diff-obsolete)", text: "2"
+        assert_select "#post-version-#{@post.versions[1].id} del:not(.diff-obsolete)", text: "tagme"
+      end
+
+      should "show the tags added by the first version" do
+        get post_versions_path(search: { post_id: @post.id })
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "tagme"
+        assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "rating:s"
       end
 
       should "show every post when searching for multiple post IDs" do
