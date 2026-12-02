@@ -17,6 +17,11 @@ class UserProfileComponentTest < ViewComponent::TestCase
       assert_text(@user.pretty_name)
     end
 
+    should "link to edits by other users to the user's uploads" do
+      render_user(@user)
+      assert_link("view edits by others", href: Rails.application.routes.url_helpers.post_versions_path(search: { uploader_name: @user.name, updater_id_not: @user.id, is_new: false }))
+    end
+
     should "show maximum slots reached" do
       @user.update!(upload_points: @points_to_max)
       render_user(@user)

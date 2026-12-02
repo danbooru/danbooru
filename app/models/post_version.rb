@@ -46,7 +46,7 @@ class PostVersion < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      parsed = parse_search_params!(params, changed_tags: :string, all_changed_tags: :string, any_changed_tags: :string, tag_matches: :string, updater_name: :string)
+      parsed = parse_search_params!(params, changed_tags: :string, all_changed_tags: :string, any_changed_tags: :string, tag_matches: :string, updater_name: :string, uploader_name: :string)
 
       if parsed[:changed_tags]
         q = q.changed_tags_include_all(parsed[:changed_tags].scan(/[^[:space:]]+/))
@@ -66,6 +66,10 @@ class PostVersion < ApplicationRecord
 
       if parsed[:updater_name]
         q = q.where(updater_id: User.name_to_id(parsed[:updater_name]))
+      end
+
+      if parsed[:uploader_name]
+        q = q.where(post_id: Post.where(uploader_id: User.name_to_id(parsed[:uploader_name])))
       end
 
       if params[:is_new].to_s.truthy?
