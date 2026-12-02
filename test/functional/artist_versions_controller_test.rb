@@ -25,6 +25,24 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "display reordered other names in both comparison modes" do
+        as(@user) { @artist.update!(other_names: %w[alpha beta]) }
+        as(@builder) { @artist.update!(other_names: %w[beta alpha]) }
+        previous, reordered = @artist.versions.order(:id).last(2)
+
+        get artist_versions_path, params: { search: { id: reordered.id }, type: "previous" }
+        assert_response :success
+        assert_select "td.diff-body .diff-list li.unchanged", count: 2 do |names|
+          assert_equal %w[beta alpha], names.map(&:text)
+        end
+
+        get artist_versions_path, params: { search: { id: previous.id }, type: "current" }
+        assert_response :success
+        assert_select "td.diff-body .diff-list li.unchanged", count: 2 do |names|
+          assert_equal %w[beta alpha], names.map(&:text)
+        end
+      end
+
       should "ignore orders with Unicode characters" do
         get artist_versions_path(search: { order: "id_aſc" })
         assert_response :success
