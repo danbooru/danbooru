@@ -310,15 +310,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
-      should "not follow cross-origin 307 and 308 redirects when the request has a body" do
+      should "fail with a 596 error on cross-origin 307 and 308 redirects when the request has a body" do
         with_redirect_server do |port|
           [307, 308].each do |status|
-            target = "http://localhost:#{port}/echo"
-            to = Danbooru::URL.escape(target)
+            to = Danbooru::URL.escape("http://localhost:#{port}/echo")
             response = Danbooru::Http.post("http://127.0.0.1:#{port}/redirect?status=#{status}&to=#{to}", json: { key: "secret" })
 
-            assert_equal(status, response.status)
-            assert_equal(target, response.headers["Location"])
+            assert_equal(596, response.status)
+            assert_equal("", response.body.to_s)
           end
         end
       end

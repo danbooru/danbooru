@@ -55,6 +55,7 @@ module Danbooru
       ValidatingSocket::ProhibitedIpError => 591,
       FileTooLargeError => 595,
       HTTP::Redirector::TooManyRedirectsError => 596,
+      Danbooru::Http::Redirector::CrossOriginRedirectError => 596,
       HTTP::TimeoutError => 597,
       HTTP::ConnectionError => 598,
       Resolv::ResolvError => 598,
