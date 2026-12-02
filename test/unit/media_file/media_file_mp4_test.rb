@@ -8,6 +8,8 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "mp4",
         "test/files/mp4/test-16x16-extreme-aspect.mp4" => [150, 15, "16feb2d719f0fec27d76a7588b74c175"],
         "test/files/mp4/test-16x16-fake-duration.mp4" => [150, 150, "055cb014d1107a31e3f2778802033716"],
+        "test/files/mp4/test-16x16-fractional-aspect.mp4" => [150, 133, "0f220110e25bced554d02d56c4de5972"],
+        "test/files/mp4/test-16x16-near-square-aspect.mp4" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/mp4/test-300x200-anamorphic.mp4" => [113, 150, "ac09a593a6dd27da474deb9e49779ab0"],
         "test/files/mp4/test-300x300-3gp5.mp4" => [150, 150, "162690cdec098d03df66d1586817e54d"],
         "test/files/mp4/test-300x300-av1.mp4" => [150, 150, "c4054e99b114759d1e4ef16d21676432"],
@@ -2356,6 +2358,34 @@ class MediaFileMp4Test < ActiveSupport::TestCase
       assert_equal([160, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(false, file.is_supported?)
+    end
+  end
+
+  context "an anamorphic MP4 whose display width isn't a whole number" do
+    # A 16x16 1-frame H.264 video with `-aspect 32:27` (a 32:27 pixel aspect ratio, used by widescreen DVDs). It displays
+    # 18.96 pixels wide, which ffmpeg rounds to 19, but ExifTool truncates the container's tkhd width to 18.
+    should "be supported" do
+      file = MediaFile.open("test/files/mp4/test-16x16-fractional-aspect.mp4")
+
+      assert_equal([19, 16], file.dimensions)
+      assert_equal([16, 16], file.raw_dimensions)
+      assert_equal(16, file.metadata["Track1:SourceImageWidth"])
+      assert_equal(18, file.metadata["Track1:ImageWidth"])
+      assert_equal(true, file.is_supported?)
+    end
+  end
+
+  context "an MP4 with an almost square pixel aspect ratio" do
+    # A 16x16 1-frame H.264 video with `-aspect 33:32`. Real videos often have ratios like 1799:1800 left over from
+    # cropping. It displays 16.5 pixels wide, which ffmpeg rounds to 17, but ExifTool truncates the tkhd width to 16.
+    should "be supported" do
+      file = MediaFile.open("test/files/mp4/test-16x16-near-square-aspect.mp4")
+
+      assert_equal([17, 16], file.dimensions)
+      assert_equal([16, 16], file.raw_dimensions)
+      assert_equal(16, file.metadata["Track1:SourceImageWidth"])
+      assert_equal(16, file.metadata["Track1:ImageWidth"])
+      assert_equal(true, file.is_supported?)
     end
   end
 end

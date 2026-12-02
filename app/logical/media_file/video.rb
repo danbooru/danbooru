@@ -50,7 +50,8 @@ class MediaFile::Video < MediaFile
     # Reject videos whose container claims a different raw size than the decoded frames. If no frames could be decoded, the video is corrupt instead.
     return false if video.raw_dimensions.present? && video.raw_dimensions != container_raw_dimensions
     # MP4s also store a display size in pixels (tkhd / ImageWidth); reject if it doesn't match the decoded display size. WebMs can use non-pixel DisplayUnits, so skip them.
-    return false if is_mp4? && video.display_dimensions.present? && video.display_dimensions != [exif_metadata.width, exif_metadata.height]
+    # Allow 1 pixel of difference in width, because the decoded display width is rounded but the tkhd width may be truncated (18.96 => 19 vs 18).
+    return false if is_mp4? && video.display_dimensions.present? && ((video.display_dimensions[0] - exif_metadata.width.to_i).abs > 1 || video.display_dimensions[1] != exif_metadata.height)
     # Reject videos with extreme pixel aspect ratios (stretched or squished more than 4x), which otherwise pass the container and size checks.
     return false if video.sample_aspect_ratios.any? { |sar| !sar.in?(Rational(1, 4)..Rational(4, 1)) }
     return false if audio_streams.size > 1
