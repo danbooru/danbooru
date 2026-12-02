@@ -637,7 +637,7 @@ class ArtistTest < ActiveSupport::TestCase
 
       first_version = ArtistVersion.first
       assert_equal(%w[yyy], first_version.other_names)
-      artist.revert_to!(first_version)
+      artist.revert_to!(first_version, attributes: %i[other_names])
 
       assert_equal(%w[yyy], artist.reload.other_names)
     end

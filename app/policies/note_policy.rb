@@ -50,7 +50,7 @@ class NotePolicy < ApplicationPolicy
   end
 
   def permitted_attributes_for_update
-    [:x, :y, :width, :height, :body]
+    [:x, :y, :width, :height, :body, :is_active]
   end
 
   def searchable_attributes

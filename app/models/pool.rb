@@ -130,14 +130,20 @@ class Pool < ApplicationRecord
     category.titleize
   end
 
-  def revert_to!(version)
+  def revert_to(version, attributes:)
     if id != version.pool_id
       raise RevertError, "You cannot revert to a previous version of another pool."
     end
 
-    self.post_ids = version.post_ids
-    self.name = version.name
-    self.description = version.description
+    assign_attributes({
+      post_ids: version.post_ids,
+      name: version.name,
+      description: version.description,
+    }.slice(*attributes))
+  end
+
+  def revert_to!(version, attributes:)
+    revert_to(version, attributes:)
     save!
   end
 

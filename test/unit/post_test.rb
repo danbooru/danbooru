@@ -2506,7 +2506,7 @@ class PostTest < ActiveSupport::TestCase
 
       context "and then reverted to an early version" do
         setup do
-          @post.revert_to(@post.versions[1])
+          @post.revert_to(@post.versions[1], attributes: %i[tag_string rating source parent_id])
         end
 
         should "correctly revert all fields" do
@@ -2516,9 +2516,20 @@ class PostTest < ActiveSupport::TestCase
         end
       end
 
+      context "and then reverted with only some attributes allowed" do
+        setup do
+          @post.revert_to(@post.versions[1], attributes: %i[tag_string])
+        end
+
+        should "only revert the allowed attributes" do
+          assert_equal("aaa bbb ccc ddd", @post.tag_string)
+          assert_equal("http://abc.com", @post.source)
+        end
+      end
+
       context "and then reverted to a later version" do
         setup do
-          @post.revert_to(@post.versions[-2])
+          @post.revert_to(@post.versions[-2], attributes: %i[tag_string rating source parent_id])
         end
 
         should "correctly revert all fields" do

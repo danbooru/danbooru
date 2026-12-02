@@ -162,19 +162,21 @@ class WikiPage < ApplicationRecord
     end
   end
 
-  def revert_to(version)
+  def revert_to(version, attributes:)
     if id != version.wiki_page_id
       raise RevertError, "You cannot revert to a previous version of another wiki page."
     end
 
-    self.title = version.title
-    self.body = version.body
-    self.is_locked = version.is_locked
-    self.other_names = version.other_names
+    assign_attributes({
+      title: version.title,
+      body: version.body,
+      other_names: version.other_names,
+      is_locked: version.is_locked,
+    }.slice(*attributes))
   end
 
-  def revert_to!(version)
-    revert_to(version)
+  def revert_to!(version, attributes:)
+    revert_to(version, attributes:)
     save!
   end
 

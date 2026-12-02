@@ -945,19 +945,21 @@ class Post < ApplicationRecord
       PostVersion.queue(self) if PostVersion.enabled?
     end
 
-    def revert_to(target)
-      if id != target.post_id
+    def revert_to(version, attributes:)
+      if id != version.post_id
         raise RevertError, "You cannot revert to a previous version of another post."
       end
 
-      self.tag_string = target.tags
-      self.rating = target.rating
-      self.source = target.source
-      self.parent_id = target.parent_id
+      assign_attributes({
+        tag_string: version.tags,
+        rating: version.rating,
+        source: version.source,
+        parent_id: version.parent_id,
+      }.slice(*attributes))
     end
 
-    def revert_to!(target)
-      revert_to(target)
+    def revert_to!(version, attributes:)
+      revert_to(version, attributes:)
       save!
     end
   end

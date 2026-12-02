@@ -37,7 +37,7 @@ class ArtistCommentariesController < ApplicationController
   def revert
     @artist_commentary = authorize ArtistCommentary.find_by_post_id!(params[:id])
     @version = @artist_commentary.versions.find(params[:version_id])
-    @artist_commentary.revert_to!(@version)
+    @artist_commentary.revert_to!(@version, attributes: policy(@artist_commentary).permitted_attributes_for_update)
     respond_with(@artist_commentary)
   end
 end

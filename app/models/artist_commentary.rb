@@ -133,19 +133,21 @@ class ArtistCommentary < ApplicationRecord
       )
     end
 
-    def revert_to(version)
+    def revert_to(version, attributes:)
       if post_id != version.post_id
         raise RevertError, "You cannot revert to a previous artist commentary of another post."
       end
 
-      self.original_description = version.original_description
-      self.original_title = version.original_title
-      self.translated_description = version.translated_description
-      self.translated_title = version.translated_title
+      assign_attributes({
+        original_title: version.original_title,
+        original_description: version.original_description,
+        translated_title: version.translated_title,
+        translated_description: version.translated_description,
+      }.slice(*attributes))
     end
 
-    def revert_to!(version)
-      revert_to(version)
+    def revert_to!(version, attributes:)
+      revert_to(version, attributes:)
       save!
     end
   end

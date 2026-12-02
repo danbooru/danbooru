@@ -414,6 +414,47 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_not_equal(@wiki_page.body, @wiki_page2.body)
         assert_response :missing
       end
+
+      should "not lock the page when reverting to a locked version" do
+        @builder = create(:builder_user)
+        as(@builder) { @wiki_page.update!(is_locked: true) }
+        locked_version = @wiki_page.versions.last
+        travel(2.hours)
+        as(@builder) { @wiki_page.update!(is_locked: false, body: "unlocked") }
+
+        put_auth revert_wiki_page_path(@wiki_page), @user, params: { version_id: locked_version.id }
+
+        assert_redirected_to @wiki_page
+        assert_equal(true, locked_version.reload.is_locked)
+        assert_equal("1 2 3", @wiki_page.reload.body)
+        assert_equal(false, @wiki_page.is_locked?)
+      end
+
+      should "unlock the page when a builder reverts to an unlocked version" do
+        @builder = create(:builder_user)
+        version = @wiki_page.versions.first
+        as(@builder) { @wiki_page.update!(is_locked: true) }
+
+        put_auth revert_wiki_page_path(@wiki_page), @builder, params: { version_id: version.id }
+
+        assert_redirected_to @wiki_page
+        assert_equal("1", @wiki_page.reload.body)
+        assert_equal(false, @wiki_page.is_locked?)
+      end
+
+      should "lock the page when a builder reverts to a locked version" do
+        @builder = create(:builder_user)
+        as(@builder) { @wiki_page.update!(is_locked: true) }
+        locked_version = @wiki_page.versions.last
+        travel(2.hours)
+        as(@builder) { @wiki_page.update!(is_locked: false, body: "unlocked") }
+
+        put_auth revert_wiki_page_path(@wiki_page), @builder, params: { version_id: locked_version.id }
+
+        assert_redirected_to @wiki_page
+        assert_equal("1 2 3", @wiki_page.reload.body)
+        assert_equal(true, @wiki_page.is_locked?)
+      end
     end
   end
 end

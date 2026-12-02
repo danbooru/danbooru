@@ -112,6 +112,25 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_not_equal(@other.id, @note.reload.post_id)
       end
+
+      should "delete a note" do
+        put_auth note_path(@note), @user, params: { note: { is_active: false }}
+        assert_redirected_to @note
+        assert_equal(false, @note.reload.is_active?)
+      end
+
+      should "undelete a note" do
+        as(@user) { @note.update!(is_active: false) }
+        put_auth note_path(@note), @user, params: { note: { is_active: true }}
+        assert_redirected_to @note
+        assert_equal(true, @note.reload.is_active?)
+      end
+
+      should "return an error for a blank is_active" do
+        put_auth note_path(@note), @user, params: { note: { is_active: "" }, format: :json }
+        assert_response 422
+        assert_equal(true, @note.reload.is_active?)
+      end
     end
 
     context "destroy action" do
@@ -138,6 +157,17 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         put_auth revert_note_path(@note), @user, params: { version_id: @note.versions.first.id }
         assert_redirected_to @note
         assert_equal("000", @note.reload.body)
+      end
+
+      should "undelete the note when reverting to a version before it was deleted" do
+        travel(3.days) do
+          as(@user) { @note.update!(is_active: false) }
+        end
+
+        put_auth revert_note_path(@note), @user, params: { version_id: @note.versions.first.id }
+        assert_redirected_to @note
+        assert_equal(true, @note.reload.is_active?)
+        assert_equal("000", @note.body)
       end
 
       should "not allow reverting to a previous version of another note" do

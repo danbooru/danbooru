@@ -146,16 +146,22 @@ class Artist < ApplicationRecord
       prev && prev.updater_id == CurrentUser.user.id && prev.updated_at > 1.hour.ago
     end
 
-    def revert_to!(version)
+    def revert_to(version, attributes:)
       if id != version.artist_id
         raise RevertError, "You cannot revert to a previous version of another artist."
       end
 
-      self.name = version.name
-      self.url_string = version.urls.join("\n")
-      self.is_deleted = version.is_deleted
-      self.other_names = version.other_names
-      self.group_name = version.group_name
+      assign_attributes({
+        name: version.name,
+        url_string: version.urls.join("\n"),
+        is_deleted: version.is_deleted,
+        other_names: version.other_names,
+        group_name: version.group_name,
+      }.slice(*attributes))
+    end
+
+    def revert_to!(version, attributes:)
+      revert_to(version, attributes:)
       save
     end
   end

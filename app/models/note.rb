@@ -16,6 +16,7 @@ class Note < ApplicationRecord
   validates :y, presence: true
   validates :width, presence: true
   validates :height, presence: true
+  validates :is_active, inclusion: { in: [true, false] }
   validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
   validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }
   validate :validate_note_within_image
@@ -130,22 +131,23 @@ class Note < ApplicationRecord
     prev && prev.updater_id == updater_id && prev.updated_at > 1.hour.ago
   end
 
-  def revert_to(version)
+  def revert_to(version, attributes:)
     if id != version.note_id
       raise RevertError, "You cannot revert to a previous version of another note."
     end
 
-    self.x = version.x
-    self.y = version.y
-    self.post_id = version.post_id
-    self.body = version.body
-    self.width = version.width
-    self.height = version.height
-    self.is_active = version.is_active
+    assign_attributes({
+      x: version.x,
+      y: version.y,
+      width: version.width,
+      height: version.height,
+      body: version.body,
+      is_active: version.is_active,
+    }.slice(*attributes))
   end
 
-  def revert_to!(version)
-    revert_to(version)
+  def revert_to!(version, attributes:)
+    revert_to(version, attributes:)
     save!
   end
 
