@@ -257,6 +257,7 @@ class SessionLoader
     elsif request.authorization
       authenticate_basic_auth
     elsif params[:login].present? && params[:api_key].present?
+      raise AuthenticationFailure, "Invalid API key" if !params[:login].is_a?(String) || !params[:api_key].is_a?(String)
       authenticate_api_key(params[:login], params[:api_key])
     else
       raise AuthenticationFailure, "Missing `login` or `api_key`"

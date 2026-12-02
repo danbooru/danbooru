@@ -487,6 +487,17 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
           assert_response 401
         end
 
+        should "fail for a login or API key that isn't a string" do
+          get profile_path(login: @user.name, api_key: [@api_key.key]), as: :json
+          assert_response 401
+
+          get profile_path(login: [@user.name], api_key: @api_key.key), as: :json
+          assert_response 401
+
+          get profile_path(login: @user.name, api_key: { a: @api_key.key }), as: :json
+          assert_response 401
+        end
+
         should "fail for a blank API key" do
           get profile_path(login: ""), as: :json
           assert_response 401
