@@ -67,7 +67,7 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
       should "search for posts linked to any of a list of wiki pages" do
         zzz_forum = as(@user) { create(:forum_post, body: "[[zzz]]") }
 
-        get forum_posts_path, params: { search: { linked_to: ["yyy", "zzz"] }}, as: :json
+        get forum_posts_path, params: { search: { linked_to: ["Yyy", "zzz"] }}, as: :json
         assert_response :success
         assert_equal([zzz_forum.id, @bur_forum.id, @linked_forum.id].sort, response.parsed_body.pluck("id").sort)
       end
@@ -94,6 +94,7 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         should forum_posts.search_params(body_matches: "bababa").with { [] }
         should forum_posts.search_params(is_deleted: "true").with { [] }
         should forum_posts.search_params(linked_to: "yyy").with { [@bur_forum, @linked_forum] }
+        should forum_posts.search_params(linked_to: "Yyy").with { [@bur_forum, @linked_forum] }
 
         should forum_posts.search_params(topic: { title_matches: "my forum topic" }).with { @forum_post }
         should forum_posts.search_params(topic: { category_id: 1 }).with { @linked_forum }

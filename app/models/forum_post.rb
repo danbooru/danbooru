@@ -60,8 +60,8 @@ class ForumPost < ApplicationRecord
     end
 
     def wiki_link_matches(titles)
-      titles = Array.wrap(titles)
-      dtext_links = DtextLink.forum_post.wiki_link.where(link_target: titles.map { WikiPage.normalize_title(it) }).select(:model_id)
+      titles = Array.wrap(titles).map { WikiPage.normalize_title(it) }
+      dtext_links = DtextLink.forum_post.wiki_link.where(link_target: titles).select(:model_id)
       bur_links = BulkUpdateRequest.where_array_includes_any(:tags, titles).select(:forum_post_id)
 
       where(id: dtext_links).or(where(id: bur_links))
