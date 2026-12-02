@@ -132,11 +132,6 @@ class PostVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @current ||= PostVersion.where(post_id: post_id).order(version: :desc).limit(1).to_a
-    @current.first
-  end
-
   def visible?
     post&.visible?
   end

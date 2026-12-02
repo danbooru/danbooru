@@ -30,68 +30,41 @@ class ArtistVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @current ||= ArtistVersion.where(artist_id: artist_id).order(created_at: :desc).limit(1).to_a
-    @current.first
-  end
-
   def self.status_fields
     {
       name: "Renamed",
-      urls_changed: "URLs",
-      other_names_changed: "OtherNames",
+      urls_changed?: "URLs",
+      other_names_changed?: "OtherNames",
       group_name: "GroupName",
-      was_deleted: "Deleted",
-      was_undeleted: "Undeleted",
-      was_banned: "Banned",
-      was_unbanned: "Unbanned",
+      was_deleted?: "Deleted",
+      was_undeleted?: "Undeleted",
+      was_banned?: "Banned",
+      was_unbanned?: "Unbanned",
     }
   end
 
-  def other_names_changed(type)
-    other = (type == "current") ? current : previous
-    other_names != other.other_names
+  def other_names_changed?
+    other_names != previous.other_names
   end
 
-  def urls_changed(type)
-    other = (type == "current") ? current : previous
-    ((urls - other.urls) | (other.urls - urls)).length.positive?
+  def urls_changed?
+    ((urls - previous.urls) | (previous.urls - urls)).length.positive?
   end
 
-  def was_deleted(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      is_deleted && !other.is_deleted
-    else
-      !is_deleted && other.is_deleted
-    end
+  def was_deleted?
+    is_deleted && !previous.is_deleted
   end
 
-  def was_undeleted(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      !is_deleted && other.is_deleted
-    else
-      is_deleted && !other.is_deleted
-    end
+  def was_undeleted?
+    !is_deleted && previous.is_deleted
   end
 
-  def was_banned(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      is_banned && !other.is_banned
-    else
-      !is_banned && other.is_banned
-    end
+  def was_banned?
+    is_banned && !previous.is_banned
   end
 
-  def was_unbanned(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      !is_banned && other.is_banned
-    else
-      is_banned && !other.is_banned
-    end
+  def was_unbanned?
+    !is_banned && previous.is_banned
   end
 
   def self.available_includes

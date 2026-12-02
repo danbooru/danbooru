@@ -33,9 +33,8 @@ module ApplicationHelper
   end
 
   def diff_body_html(record, other, field)
-    if record.blank? || other.blank?
-      diff_record = other.presence || record
-      return h(diff_record[field]).gsub(/\r?\n/, '<span class="paragraph-mark">¶</span><br>').html_safe
+    if other.blank?
+      return h(record[field]).gsub(/\r?\n/, '<span class="paragraph-mark">¶</span><br>').html_safe
     end
 
     # Split text into HTML tags, words, spaces, newlines, and single characters. Example:
@@ -44,22 +43,15 @@ module ApplicationHelper
     DiffBuilder.new(record[field], other[field], pattern).build
   end
 
-  def status_diff_html(record, type)
-    other = (type == "current") ? record.current : record.previous
+  def status_diff_html(record)
+    return "New" if record.previous.blank?
 
-    if other.blank?
-      return (type == "previous") ? "New" : ""
+    statuses = record.class.status_fields.filter_map do |field, status|
+      changed = record.has_attribute?(field) ? record[field] != record.previous[field] : record.send(field)
+      status if changed
     end
 
-    changed_fields = record.class.status_fields.select do |field, _status|
-      (record.has_attribute?(field) && record[field] != other[field]) ||
-        (!record.has_attribute?(field) && record.send(field, type))
-    end
-
-    statuses = changed_fields.map { |field, status| status }
-    altered = record.updater_id != other.updater_id
-
-    tag.div(class: "version-statuses", "data-altered": altered) do
+    tag.div(class: "version-statuses") do
       safe_join(statuses, tag.br)
     end
   end
@@ -69,18 +61,6 @@ module ApplicationHelper
   def url_for(options = nil)
     options = options.except(*ActionDispatch::Routing::RouteSet::RESERVED_OPTIONS) if options.is_a?(ActionController::Parameters)
     super
-  end
-
-  def version_type_links(params)
-    html = []
-    %w[previous current].each do |type|
-      if type == params[:type]
-        html << %{<span>#{type}</span>}
-      else
-        html << tag.li(link_to(type, params.except(:controller, :action).merge(type: type).permit!))
-      end
-    end
-    html.join(" | ").html_safe
   end
 
   def current_page_path(**params)
