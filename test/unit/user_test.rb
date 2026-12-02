@@ -376,6 +376,44 @@ class UserTest < ActiveSupport::TestCase
         assert_equal(["Name must contain only basic letters or numbers"], user.errors.full_messages)
       end
 
+      should "not allow Kangxi radicals that look like Han characters" do
+        user = build(:user, name: "⼭田")
+        user.save
+        assert_equal(["Name must be written as '山田'"], user.errors.full_messages)
+      end
+
+      should "not allow halfwidth Katakana" do
+        user = build(:user, name: "ﾊﾝｶｸ")
+        user.save
+        assert_equal(["Name must be written as 'ハンカク'"], user.errors.full_messages)
+      end
+
+      should "not make existing names with halfwidth Katakana invalid" do
+        user = create(:user)
+        user.update!(name: "ﾊﾝｶｸ")
+        assert_equal(false, user.reload.name_invalid?)
+      end
+
+      should "not allow renaming to halfwidth Katakana" do
+        user = create(:user)
+        request = build(:user_name_change_request, user: user, original_name: user.name, desired_name: "ﾊﾝｶｸ")
+        request.save
+        assert_equal(["Desired name must be written as 'ハンカク'"], request.errors.full_messages)
+      end
+
+      should "not allow CJK compatibility ideographs" do
+        user = build(:user, name: "豈a")
+        user.save
+        assert_equal(["Name must be written as '豈a'"], user.errors.full_messages)
+      end
+
+      should "allow normal Han, Hangul, Hiragana, and Katakana characters" do
+        assert(create(:user, name: "山田").valid?)
+        assert(create(:user, name: "한국어").valid?)
+        assert(create(:user, name: "ひらがな").valid?)
+        assert(create(:user, name: "ハンカク").valid?)
+      end
+
       should "not allow names ending in file extensions" do
         user = build(:user, name: "evazion.json")
         user.save

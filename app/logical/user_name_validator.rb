@@ -46,6 +46,10 @@ class UserNameValidator < ActiveModel::EachValidator
       rec.errors.add(attr, "can't contain #{forbidden_characters(name).map { |c| "'#{c}'" }.to_sentence}")
     elsif name !~ /\A([a-zA-Z0-9]|\p{Han}|\p{Hangul}|\p{Hiragana}|\p{Katakana}|[#{ALLOWED_PUNCTUATION}])+\z/o
       rec.errors.add(attr, "must contain only basic letters or numbers")
+    # Kangxi radicals (⼭ => 山), halfwidth Katakana (ﾊﾝｶｸ => ハンカク), and other compatibility forms that look like normal
+    # characters. Only checked for new names, so existing accounts with these names aren't forced to change them.
+    elsif !rec.persisted? && name != name.unicode_normalize(:nfkc)
+      rec.errors.add(attr, "must be written as '#{name.unicode_normalize(:nfkc)}'")
     elsif name =~ /\Auser_\d+\z/i
       rec.errors.add(attr, "can't be the same as a deleted user")
     elsif name.downcase.in?(RESERVED_NAMES) || (name.casecmp?(Danbooru.config.system_user) && !system_account?(current_user))
