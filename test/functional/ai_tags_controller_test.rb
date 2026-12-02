@@ -22,6 +22,15 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 422 for a tag_name param that isn't a string" do
+        get ai_tags_path, params: { search: { tag_name: ["solo", "tagme"] }}, as: :json
+        assert_response 422
+        assert_equal("tag_name must be a string", response.parsed_body["message"])
+
+        get ai_tags_path, params: { search: { tag_name: { a: "solo" }}}, as: :json
+        assert_response 422
+      end
+
       should "render the gallery view for anonymous users" do
         get ai_tags_path
         assert_response :success

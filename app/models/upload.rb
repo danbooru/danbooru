@@ -189,7 +189,7 @@ class Upload < ApplicationRecord
     q = search_attributes(params, current_user: current_user)
 
     if params[:ai_tags_match].present?
-      min_score = params.fetch(:min_score, 50).to_i
+      min_score = parse_search_params!(params, min_score: :integer)[:min_score] || 50
       q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..), current_user: current_user)
     end
 
@@ -199,8 +199,10 @@ class Upload < ApplicationRecord
       q = q.where(id: Upload.where.missing(:posts))
     end
 
-    if params[:any_source_matches].present?
-      q = q.any_source_matches(params[:any_source_matches])
+    parsed = parse_search_params!(params, any_source_matches: :string)
+
+    if parsed[:any_source_matches]
+      q = q.any_source_matches(parsed[:any_source_matches])
     end
 
     case params[:order]

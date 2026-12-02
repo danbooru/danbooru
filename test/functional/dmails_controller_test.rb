@@ -53,6 +53,15 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "return 422 for a message_matches param that isn't a string" do
+        get_auth dmails_path, @user, params: { search: { message_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("message_matches must be a string", response.parsed_body["message"])
+
+        get_auth dmails_path, @user, params: { search: { message_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
       should "not list reported dmails owned by other users to moderators" do
         create(:moderation_report, model: @received_dmail, creator: @user)
 

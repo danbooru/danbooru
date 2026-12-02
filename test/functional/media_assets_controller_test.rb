@@ -13,6 +13,15 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 422 for a min_score param that isn't an integer" do
+        get media_assets_path, params: { search: { ai_tags_match: "solo", min_score: ["1", "2"] }}, as: :json
+        assert_response 422
+        assert_equal("min_score must be an integer", response.parsed_body["message"])
+
+        get media_assets_path, params: { search: { ai_tags_match: "solo", min_score: { a: "1" }}}, as: :json
+        assert_response 422
+      end
+
       context "searching for a media asset the user can't see" do
         setup do
           @post = create(:post, is_banned: true)

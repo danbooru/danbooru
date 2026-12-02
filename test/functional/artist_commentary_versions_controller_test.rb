@@ -26,6 +26,15 @@ class ArtistCommentaryVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 422 for a text_matches param that isn't a string" do
+        get artist_commentary_versions_path, params: { search: { text_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("text_matches must be a string", response.parsed_body["message"])
+
+        get artist_commentary_versions_path, params: { search: { text_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
       should "render when comparing against the current version" do
         get artist_commentary_versions_path, params: { type: "current" }
         assert_response :success

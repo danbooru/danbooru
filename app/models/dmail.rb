@@ -101,7 +101,8 @@ class Dmail < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      q = q.where_text_matches([:title, :body], params[:message_matches])
+      parsed = parse_search_params!(params, message_matches: :string)
+      q = q.where_text_matches([:title, :body], parsed[:message_matches])
 
       q = q.folder_matches(params[:folder])
 

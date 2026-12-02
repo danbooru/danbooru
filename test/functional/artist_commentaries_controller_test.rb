@@ -20,6 +20,15 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 422 for a text_matches param that isn't a string" do
+        get artist_commentaries_path, params: { search: { text_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("text_matches must be a string", response.parsed_body["message"])
+
+        get artist_commentaries_path, params: { search: { text_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
       should "not return more than 200 commentaries per page in HTML, or 1000 in the API" do
         post = @commentary.post
         md5s = Array.new(200) { SecureRandom.hex(16) }

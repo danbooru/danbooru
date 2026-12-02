@@ -79,7 +79,8 @@ class WikiPage < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      q = q.where_text_matches([:title, :body], params[:title_or_body_matches])
+      parsed = parse_search_params!(params, title_or_body_matches: :string, embedded_post_id: :integer, embedded_media_asset_id: :integer)
+      q = q.where_text_matches([:title, :body], parsed[:title_or_body_matches])
 
       if params[:title_normalize].present?
         q = q.where_like(:title, normalize_title(params[:title_normalize]))
@@ -97,12 +98,12 @@ class WikiPage < ApplicationRecord
         q = q.not_linked_to(params[:not_linked_to])
       end
 
-      if params[:embedded_post_id].present?
-        q = q.embedded_post_id_matches(params[:embedded_post_id])
+      if parsed[:embedded_post_id]
+        q = q.embedded_post_id_matches(parsed[:embedded_post_id])
       end
 
-      if params[:embedded_media_asset_id].present?
-        q = q.embedded_media_asset_id_matches(params[:embedded_media_asset_id])
+      if parsed[:embedded_media_asset_id]
+        q = q.embedded_media_asset_id_matches(parsed[:embedded_media_asset_id])
       end
 
       if params[:hide_deleted].to_s.truthy?

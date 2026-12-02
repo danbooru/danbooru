@@ -85,6 +85,15 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 422 for a fuzzy search that isn't a string" do
+        get tags_path, params: { search: { fuzzy_name_matches: ["touhou", "miku"], order: "similarity" }}, as: :json
+        assert_response 422
+        assert_equal("fuzzy_name_matches must be a string", response.parsed_body["message"])
+
+        get tags_path, params: { search: { fuzzy_name_matches: { a: "touhou" }}}, as: :json
+        assert_response 422
+      end
+
       context "searching by name" do
         subject { Tag }
 

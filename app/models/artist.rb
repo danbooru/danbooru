@@ -302,11 +302,11 @@ class Artist < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:any_other_name_like]
-        q = q.any_other_name_like(params[:any_other_name_like])
-      end
+      parsed = parse_search_params!(params, any_other_name_like: :string, any_name_matches: :string, any_name_or_url_matches: :string, url_matches: [:string])
 
-      parsed = parse_search_params!(params, any_name_matches: :string, any_name_or_url_matches: :string, url_matches: [:string])
+      if parsed[:any_other_name_like]
+        q = q.any_other_name_like(parsed[:any_other_name_like])
+      end
 
       if parsed[:any_name_matches]
         q = q.any_name_matches(parsed[:any_name_matches])

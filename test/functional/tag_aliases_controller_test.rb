@@ -17,6 +17,15 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         assert_not_includes(response.parsed_body.pluck("id"), @tag_alias.id)
       end
 
+      should "return 422 for a name_matches param that isn't a string" do
+        get tag_aliases_path, params: { search: { name_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("name_matches must be a string", response.parsed_body["message"])
+
+        get tag_aliases_path, params: { search: { name_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
       should "return 422 for a category param that's a hash" do
         get tag_aliases_path, params: { search: { category: { a: "1" }}}, as: :json
         assert_response 422

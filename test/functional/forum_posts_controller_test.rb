@@ -64,6 +64,23 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         create(:bulk_update_request, forum_post: @bur_forum, script: "alias xxx -> yyy")
       end
 
+      should "search for posts linked to any of a list of wiki pages" do
+        zzz_forum = as(@user) { create(:forum_post, body: "[[zzz]]") }
+
+        get forum_posts_path, params: { search: { linked_to: ["yyy", "zzz"] }}, as: :json
+        assert_response :success
+        assert_equal([zzz_forum.id, @bur_forum.id, @linked_forum.id].sort, response.parsed_body.pluck("id").sort)
+      end
+
+      should "return 422 for a linked_to param that isn't a string or a list of strings" do
+        get forum_posts_path, params: { search: { linked_to: [{ a: "yyy" }] }}, as: :json
+        assert_response 422
+        assert_equal("linked_to must be a list of strings", response.parsed_body["message"])
+
+        get forum_posts_path, params: { search: { linked_to: { a: "yyy" }}}, as: :json
+        assert_response 422
+      end
+
       context "as a user" do
         should "render" do
           get_auth comment_votes_path, @user

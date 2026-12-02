@@ -280,7 +280,7 @@ class MediaAsset < ApplicationRecord
         end
 
         if params[:ai_tags_match].present?
-          min_score = params.fetch(:min_score, 50).to_i
+          min_score = parse_search_params!(params, min_score: :integer)[:min_score] || 50
           q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..), current_user: current_user)
         end
 

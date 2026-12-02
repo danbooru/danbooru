@@ -26,6 +26,23 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 422 for search params with the wrong type" do
+        get wiki_pages_path, params: { search: { title_or_body_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("title_or_body_matches must be a string", response.parsed_body["message"])
+
+        get wiki_pages_path, params: { search: { title_or_body_matches: { a: "b" }}}, as: :json
+        assert_response 422
+
+        get wiki_pages_path, params: { search: { embedded_post_id: { a: "1" }}}, as: :json
+        assert_response 422
+        assert_equal("embedded_post_id must be an integer", response.parsed_body["message"])
+
+        get wiki_pages_path, params: { search: { embedded_media_asset_id: { a: "1" }}}, as: :json
+        assert_response 422
+        assert_equal("embedded_media_asset_id must be an integer", response.parsed_body["message"])
+      end
+
       should "render for a sitemap" do
         get wiki_pages_path(format: :sitemap)
         assert_response :success
@@ -77,6 +94,12 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
       should respond_to_search(hide_deleted: "true").with { [@picasso, @miku, @vocaloid, @tagme] }
       should respond_to_search(linked_to: "vocaloid").with { @miku }
+
+      should "search by embedded post ID" do
+        get wiki_pages_path, params: { search: { embedded_post_id: @post.id.to_s }}, as: :json
+        assert_response :success
+        assert_equal([@miku.id], response.parsed_body.pluck("id"))
+      end
       should respond_to_search(not_linked_to: "vocaloid").with { [@picasso, @vocaloid, @deleted, @tagme] }
 
       should respond_to_search(other_names_match: "初音ミク").with { @miku }

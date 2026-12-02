@@ -168,6 +168,13 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         get artists_path, params: { search: { any_name_or_url_matches: ["a"] }}, as: :json
         assert_response 422
+
+        get artists_path, params: { search: { any_other_name_like: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("any_other_name_like must be a string", response.parsed_body["message"])
+
+        get artists_path, params: { search: { any_other_name_like: { a: "b" }}}, as: :json
+        assert_response 422
       end
 
       should "return 422 for search params with the wrong type" do

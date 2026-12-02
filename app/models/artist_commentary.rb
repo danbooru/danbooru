@@ -45,8 +45,10 @@ class ArtistCommentary < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:text_matches].present?
-        q = q.text_matches(params[:text_matches])
+      parsed = parse_search_params!(params, text_matches: :string)
+
+      if parsed[:text_matches]
+        q = q.text_matches(parsed[:text_matches])
       end
 
       if params[:original_present].to_s.truthy?

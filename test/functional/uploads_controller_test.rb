@@ -48,6 +48,24 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for an any_source_matches param that isn't a string" do
+        get_auth uploads_path, @user, params: { search: { any_source_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("any_source_matches must be a string", response.parsed_body["message"])
+
+        get_auth uploads_path, @user, params: { search: { any_source_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
+      should "return 422 for a min_score param that isn't an integer" do
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: "solo", min_score: ["1", "2"] }}, as: :json
+        assert_response 422
+        assert_equal("min_score must be an integer", response.parsed_body["message"])
+
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: "solo", min_score: { a: "1" }}}, as: :json
+        assert_response 422
+      end
+
       should "render as an anonymous user" do
         create(:completed_source_upload, uploader: @user)
         get uploads_path

@@ -401,9 +401,10 @@ class Tag < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, fuzzy_name_matches: :string)
 
-      if params[:fuzzy_name_matches].present?
-        q = q.fuzzy_name_matches(params[:fuzzy_name_matches])
+      if parsed[:fuzzy_name_matches]
+        q = q.fuzzy_name_matches(parsed[:fuzzy_name_matches])
       end
 
       if params[:name_matches].present?
@@ -436,7 +437,7 @@ class Tag < ApplicationRecord
       when "count"
         q = q.order(post_count: :desc)
       when "similarity"
-        q = q.order_similarity(params[:fuzzy_name_matches]) if params[:fuzzy_name_matches].present?
+        q = q.order_similarity(parsed[:fuzzy_name_matches]) if parsed[:fuzzy_name_matches]
       else
         q = q.apply_default_order(params)
       end

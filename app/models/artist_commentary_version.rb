@@ -11,7 +11,8 @@ class ArtistCommentaryVersion < ApplicationRecord
 
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
-    q = q.where_text_matches(%i[original_title original_description translated_title translated_description], params[:text_matches])
+    parsed = parse_search_params!(params, text_matches: :string)
+    q = q.where_text_matches(%i[original_title original_description translated_title translated_description], parsed[:text_matches])
 
     q.apply_default_order(params)
   end

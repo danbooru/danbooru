@@ -84,8 +84,10 @@ class TagRelationship < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:name_matches].present?
-        q = q.name_matches(params[:name_matches])
+      parsed = parse_search_params!(params, name_matches: :string, category: [:integer])
+
+      if parsed[:name_matches]
+        q = q.name_matches(parsed[:name_matches])
       end
 
       if params[:consequent_name_matches].present?
@@ -99,8 +101,6 @@ class TagRelationship < ApplicationRecord
       if params[:status].present?
         q = q.status_matches(params[:status])
       end
-
-      parsed = parse_search_params!(params, category: [:integer])
 
       if parsed[:category]
         q = q.joins(:consequent_tag).where("tags.category": parsed[:category])
