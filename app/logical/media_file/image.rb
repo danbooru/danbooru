@@ -66,15 +66,16 @@ class MediaFile::Image < MediaFile
   # treated as 0, and anything that isn't an MD5 hash isn't used as the pixel hash.
   #
   # @param result [Hash, nil] The result for one image from `bin/image read`, or nil if bin/image crashed.
-  # @return [Hash] The image's width, height, frame count, frame delays, size in memory, whether it's over the upload
-  #   limits, the error to show users, and pixel hash. The width and height are 0 if the image's header couldn't be read.
+  # @return [Hash] The image's properties, with the width and height set to 0 if its header couldn't be read.
   def self.parse_info(result)
     result = {} unless result.is_a?(Hash)
     width = Integer(result[:width], exception: false).to_i
     height = Integer(result[:height], exception: false).to_i
 
+    unsupported = result[:unsupported] == true
+
     # libvips' own error isn't shown to users.
-    error = "libvips error" if result[:error] || width <= 0 || height <= 0
+    error = "libvips error" if !unsupported && (result[:error] || width <= 0 || height <= 0)
 
     {
       width:,
@@ -83,6 +84,7 @@ class MediaFile::Image < MediaFile
       delay: Array(result[:delay]).map { Integer(it, exception: false).to_i },
       in_memory_size: Integer(result[:in_memory_size], exception: false).to_i,
       too_large: result[:too_large] == true,
+      unsupported:,
       error:,
       pixel_hash: result[:pixel_hash].to_s[/\A\h{32}\z/],
     }
@@ -109,13 +111,13 @@ class MediaFile::Image < MediaFile
     info[:too_large]
   end
 
-  # Images that are too large aren't supported.
+  # Images that are too large, or that bin/image doesn't support, aren't supported.
   def is_supported?
-    return false if is_too_large?
+    return false if is_too_large? || info[:unsupported]
 
     case file_ext
     when :avif
-      !metadata.is_rotated? && !metadata.is_mirrored? && !metadata.is_cropped? && !metadata.is_grid_image? && !metadata.has_auxiliary_image? && !metadata.is_animated_avif?
+      !metadata.is_rotated? && !metadata.is_mirrored? && !metadata.is_cropped? && !metadata.has_auxiliary_image? && !metadata.is_animated_avif?
     else
       true
     end

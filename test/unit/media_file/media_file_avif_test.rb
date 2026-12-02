@@ -10,6 +10,7 @@ class MediaFileAvifTest < ActiveSupport::TestCase
         "test/files/avif/Image grid example.avif" => [150, 150, "e6fb55dca4c477e114e6d4093ee0486a"],
         "test/files/avif/alpha_video.avif" => [150, 113, "c86af5d13170a304d8e67fe4caf0f815"],
         "test/files/avif/fox.profile0.8bpc.yuv420.monochrome.avif" => [150, 100, "c1359432392058b8412f74ee12197a37"],
+        "test/files/avif/grid-primary-item-1.avif" => [150, 150, "e6fb55dca4c477e114e6d4093ee0486a"],
         "test/files/avif/hdr_cosmos01000_cicp9-16-9_yuv420_limited_qp40.avif" => [150, 63, "1e40f1925b880b71f9302075f120bb44"],
         "test/files/avif/hdr_cosmos01000_cicp9-16-9_yuv444_full_qp40.avif" => [150, 63, "6d9e5fd2387a0e9beebdfda5c140d8d9"],
         "test/files/avif/kimono.crop.avif" => [150, 129, "51b38d6a85ad1367bb8f3bbf9fe8a213"],
@@ -238,7 +239,7 @@ class MediaFileAvifTest < ActiveSupport::TestCase
       assert_equal(:avif, file.file_ext)
       assert_equal("image/avif", file.mime_type)
       assert_equal("3e7e1e24f500fa7b9a29d7ea115a27fa", file.md5)
-      assert_equal("8a327310e80d13e1f6ae230fbefa81c6", file.pixel_hash)
+      assert_equal("3e7e1e24f500fa7b9a29d7ea115a27fa", file.pixel_hash)
       assert_equal(false, file.is_corrupt?)
       assert_equal(false, file.is_supported?)
       assert_equal(false, file.is_animated?)
@@ -275,6 +276,67 @@ class MediaFileAvifTest < ActiveSupport::TestCase
         "QuickTime:MediaDataSize" => 5143,
         "QuickTime:MediaDataOffset" => 597,
         "Meta:PrimaryItemReference" => 5,
+        "IFD0:Orientation" => "Horizontal (normal)",
+        "IFD0:XResolution" => 95.986,
+        "IFD0:YResolution" => 95.986,
+        "IFD0:ResolutionUnit" => "inches",
+        "IFD0:Software" => "paint.net 4.2.14",
+        "ExifIFD:ExifVersion" => "0230",
+        "ExifIFD:ColorSpace" => "sRGB",
+        "ExifIFD:ExifImageWidth" => 512,
+        "ExifIFD:ExifImageHeight" => 512,
+      }, file.metadata.to_h)
+    end
+  end
+
+  context "an AVIF grid image whose grid is item 1" do
+    should "be parsed correctly" do
+      file = MediaFile.open("test/files/avif/grid-primary-item-1.avif")
+
+      assert_equal(512, file.width)
+      assert_equal(512, file.height)
+      assert_equal(5740, file.file_size)
+      assert_equal(:avif, file.file_ext)
+      assert_equal("image/avif", file.mime_type)
+      assert_equal("e04887e2cc9a7fb8b6b1bbbd160242c3", file.md5)
+      assert_equal("e04887e2cc9a7fb8b6b1bbbd160242c3", file.pixel_hash)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(false, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_equal(1, file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "AVIF",
+        "File:ExifByteOrder" => "Little-endian (Intel, II)",
+        "File:ImageWidth" => 512,
+        "File:ImageHeight" => 512,
+        "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+        "QuickTime:MinorVersion" => "0.0.0",
+        "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1B"],
+        "QuickTime:HandlerType" => "Picture",
+        "QuickTime:HandlerDescription" => "PDNavif",
+        "QuickTime:PixelAspectRatio" => "1 1",
+        "QuickTime:AV1ConfigurationVersion" => 1,
+        "QuickTime:SeqProfile" => 0,
+        "QuickTime:SeqLevelIdx0" => 0,
+        "QuickTime:SeqTier0" => 0,
+        "QuickTime:HighBitDepth" => 0,
+        "QuickTime:TwelveBit" => 0,
+        "QuickTime:ChromaFormat" => "YUV 4:2:0",
+        "QuickTime:ChromaSamplePosition" => "Unknown",
+        "QuickTime:InitialDelaySamples" => 1,
+        "QuickTime:ImagePixelDepth" => "8 8 8",
+        "QuickTime:ImageSpatialExtent" => "512x512",
+        "QuickTime:ColorProfiles" => "nclx",
+        "QuickTime:ColorPrimaries" => "BT.709",
+        "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+        "QuickTime:MatrixCoefficients" => "BT.709",
+        "QuickTime:VideoFullRangeFlag" => "Full",
+        "QuickTime:MediaDataSize" => 5143,
+        "QuickTime:MediaDataOffset" => 597,
+        "Meta:PrimaryItemReference" => 1,
+        "ExifTool:Warning" => "Item info entries are out of order [x2]",
         "IFD0:Orientation" => "Horizontal (normal)",
         "IFD0:XResolution" => 95.986,
         "IFD0:YResolution" => 95.986,
@@ -1010,7 +1072,7 @@ class MediaFileAvifTest < ActiveSupport::TestCase
       assert_equal("image/avif", file.mime_type)
       assert_equal("98ecf29eb4d26ebc6aef8ecfa8399b36", file.md5)
       assert_equal("98ecf29eb4d26ebc6aef8ecfa8399b36", file.pixel_hash)
-      assert_equal(true, file.is_corrupt?)
+      assert_equal(false, file.is_corrupt?)
       assert_equal(false, file.is_supported?)
       assert_equal(true, file.is_animated?)
       assert_equal(3.962292, file.duration)
@@ -1073,7 +1135,6 @@ class MediaFileAvifTest < ActiveSupport::TestCase
         "Track1:OpColor" => "0 0 0",
         "Track1:OtherFormat" => "av01",
         "Composite:AvgBitrate" => "329 kbps",
-        "Vips:Error" => "libvips error",
       }, file.metadata.to_h)
     end
   end

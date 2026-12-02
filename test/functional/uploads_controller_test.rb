@@ -538,6 +538,11 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_match("File type is not supported", Upload.last.error)
         end
 
+        should "fail for a grid image whose grid is item 1" do
+          create_upload!("test/files/avif/grid-primary-item-1.avif", user: @user)
+          assert_match("File type is not supported", Upload.last.error)
+        end
+
         should "fail for a cropped image" do
           create_upload!("test/files/avif/kimono.crop.avif", user: @user)
           assert_match("File type is not supported", Upload.last.error)

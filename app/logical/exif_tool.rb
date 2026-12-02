@@ -133,14 +133,6 @@ class ExifTool
       file_ext == :avif && metadata["QuickTime:AuxiliaryImageType"].present?
     end
 
-    # AVIF files can be a collection of smaller images combined in a grid to
-    # form a larger image. This is done to reduce memory usage during encoding.
-    #
-    # https://0xc0000054.github.io/pdn-avif/using-image-grids.html
-    def is_grid_image?
-      file_ext == :avif && metadata["Meta:PrimaryItemReference"].to_i > 1 && !is_animated_avif?
-    end
-
     # Some animations technically have a finite loop count, but loop for hundreds
     # or thousands of times. Only count animations with a low loop count as non-repeating.
     def is_non_repeating_animation?
