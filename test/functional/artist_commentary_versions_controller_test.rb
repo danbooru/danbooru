@@ -26,11 +26,6 @@ class ArtistCommentaryVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "render when comparing against the current version" do
-        get artist_commentary_versions_path, params: { type: "current" }
-        assert_response :success
-      end
-
       should "not return more than 200 versions per page in HTML, or 1000 in the API" do
         ArtistCommentaryVersion.insert_all(Array.new(200) { { post_id: @commentary.post_id, updater_id: @user.id, created_at: Time.zone.now, updated_at: Time.zone.now } }) # rubocop:disable Rails/SkipsModelValidations
 

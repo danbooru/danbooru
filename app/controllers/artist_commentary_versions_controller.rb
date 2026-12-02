@@ -4,7 +4,6 @@ class ArtistCommentaryVersionsController < ApplicationController
   respond_to :html, :xml, :json
 
   def index
-    set_version_comparison
     @commentary_versions = authorize ArtistCommentaryVersion.paginated_search(params, max_limit: request.format.html? ? 200 : 1_000)
     @commentary_versions = @commentary_versions.includes(:updater, post: [:uploader, :media_asset]) if request.format.html?
 

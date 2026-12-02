@@ -20,11 +20,6 @@ class WikiPageVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "render when comparing against the current version" do
-        get wiki_page_versions_path, params: { type: "current" }
-        assert_response :success
-      end
-
       should "not return more than 200 versions per page in HTML, or 1000 in the API" do
         WikiPageVersion.insert_all(Array.new(200) { { wiki_page_id: @wiki_page.id, updater_id: @user.id, title: @wiki_page.title, body: "foo", is_locked: false, created_at: Time.zone.now, updated_at: Time.zone.now } }) # rubocop:disable Rails/SkipsModelValidations
 
@@ -82,16 +77,6 @@ class WikiPageVersionsControllerTest < ActionDispatch::IntegrationTest
       should "fail if no version is selected" do
         get diff_wiki_page_versions_path
         assert_redirected_to wiki_pages_path
-      end
-
-      should "only allow comparing against the previous or current version" do
-        version = @wiki_page.versions.last
-
-        assert_no_difference("WikiPageVersion.count") do
-          get diff_wiki_page_versions_path, params: { thispage: version.id, type: "destroy" }
-        end
-
-        assert_response :success
       end
     end
   end

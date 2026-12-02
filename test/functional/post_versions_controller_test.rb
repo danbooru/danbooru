@@ -47,12 +47,21 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{@post.versions[2].id}"
       end
 
-      should "mark tags that were changed by a later version as obsolete when comparing to the current version" do
-        get post_versions_path(search: { post_id: @post.id }, type: "current")
+      should "mark tags that were changed by a later version as obsolete" do
+        get post_versions_path(search: { post_id: @post.id })
 
         assert_response :success
         assert_select "#post-version-#{@post.versions[1].id} ins.diff-obsolete", text: "1"
         assert_select "#post-version-#{@post.versions[1].id} ins:not(.diff-obsolete)", text: "2"
+        assert_select "#post-version-#{@post.versions[1].id} del:not(.diff-obsolete)", text: "tagme"
+      end
+
+      should "show the tags added by the first version" do
+        get post_versions_path(search: { post_id: @post.id })
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "tagme"
+        assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "rating:s"
       end
 
       should "show every post when searching for multiple post IDs" do

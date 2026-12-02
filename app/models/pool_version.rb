@@ -99,63 +99,37 @@ class PoolVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @current ||= PoolVersion.where(pool_id: pool_id).order(version: :desc).limit(1).to_a
-    @current.first
-  end
-
   def self.status_fields
     {
-      posts_changed: "Posts",
+      posts_changed?: "Posts",
       name: "Renamed",
       description: "Description",
       category: "Category",
-      was_deleted: "Deleted",
-      was_undeleted: "Undeleted",
-      was_activated: "Activated",
-      was_deactivated: "Deactivated",
+      was_deleted?: "Deleted",
+      was_undeleted?: "Undeleted",
+      was_activated?: "Activated",
+      was_deactivated?: "Deactivated",
     }
   end
 
-  def posts_changed(type)
-    other = (type == "current") ? current : previous
-    post_ids != other.post_ids
+  def posts_changed?
+    post_ids != previous.post_ids
   end
 
-  def was_deleted(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      is_deleted && !other.is_deleted
-    else
-      !is_deleted && other.is_deleted
-    end
+  def was_deleted?
+    is_deleted && !previous.is_deleted
   end
 
-  def was_undeleted(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      !is_deleted && other.is_deleted
-    else
-      is_deleted && !other.is_deleted
-    end
+  def was_undeleted?
+    !is_deleted && previous.is_deleted
   end
 
-  def was_activated(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      is_active && !other.is_active
-    else
-      !is_active && other.is_active
-    end
+  def was_activated?
+    is_active && !previous.is_active
   end
 
-  def was_deactivated(type)
-    other = (type == "current") ? current : previous
-    if type == "previous"
-      !is_active && other.is_active
-    else
-      is_active && !other.is_active
-    end
+  def was_deactivated?
+    !is_active && previous.is_active
   end
 
   def pretty_name

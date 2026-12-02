@@ -51,11 +51,6 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#pool-version-#{@versions[2].id}"
       end
 
-      should "render when comparing against the current version" do
-        get pool_versions_path, params: { type: "current" }
-        assert_response :success
-      end
-
       should "list all versions that match the search criteria" do
         get pool_versions_path, params: { search: { updater_id: @user2.id }}
         assert_response :success
@@ -81,17 +76,6 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         as(@user) { @pool.update(name: "blah", description: "desc", post_ids: [@post.id]) }
 
         get diff_pool_version_path(@pool.versions.last.id)
-        assert_response :success
-      end
-
-      should "only allow comparing against the previous or current version" do
-        @pool = as(@user) { create(:pool) }
-        as(@user) { @pool.update(name: "blah") }
-
-        assert_no_difference("PoolVersion.count") do
-          get diff_pool_version_path(@pool.versions.last.id), params: { type: "destroy" }
-        end
-
         assert_response :success
       end
     end
