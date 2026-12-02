@@ -123,7 +123,7 @@
             <%= link_to user.post_upload_count, posts_path(tags: "user:#{user.name}"), rel: "nofollow" %>
 
             <% if has_uploads? %>
-              (<%= link_to "tag changes report", post_versions_path(search: { updater_name: user.name, version: 1 }) %>)
+              (<%= link_to "view edits by others", post_versions_path(search: { uploader_name: user.name, updater_id_not: user.id, is_new: false }) %>)
             <% end %>
           </td>
         </tr>

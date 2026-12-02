@@ -6,7 +6,7 @@ class PostVersionsController < ApplicationController
   respond_to :js, only: [:undo]
 
   def index
-    @post_versions = authorize PostVersion.paginated_search(params)
+    @post_versions = authorize PostVersion.paginated_search(params, count_pages: false)
 
     if request.format.html?
       @post_versions = @post_versions.includes(:updater, post: [:uploader, :media_asset, :versions])
