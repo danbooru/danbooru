@@ -397,6 +397,16 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Tag.search({ post_count_lt: "1e99" }, User.anonymous).load }
       end
 
+      should "raise a search error for decimal values in integer comparisons" do
+        assert_raises(Searchable::SearchError) { Post.search({ id_eq: "5.0" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ id_not_eq: "5.0" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_gt: "1.5" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_gteq: "1.0" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_lt: "-1.5" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_lteq: "0.0" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostFlag.search({ status_id_eq: "0.0" }, User.anonymous).load }
+      end
+
       should "return nothing for numbers too large for the column" do
         assert_search_equals([], id: "99999999999999999999")
         assert_search_equals([], id: ">99999999999999999999")
