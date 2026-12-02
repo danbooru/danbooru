@@ -73,6 +73,10 @@ class UserPolicy < ApplicationPolicy
     end
   end
 
+  def rate_limit_for_destroy(**_options)
+    { rate: 1.0 / 5.minutes, burst: 5 }
+  end
+
   def permitted_attributes_for_create
     [:name, :password, :password_confirmation]
   end

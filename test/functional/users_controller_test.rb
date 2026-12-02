@@ -288,6 +288,28 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "rate limit deactivation password attempts per account" do
+        login_as(@user, reauthenticate: true)
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+
+        responses = 5.times.map do |n|
+          delete user_path(@user), params: { user: { password: "wrong#{n}" }}, headers: { REMOTE_ADDR: "1.2.#{n}.1" }
+          response.status
+        end
+
+        assert_equal([302, 302, 302, 302, 302], responses)
+
+        delete user_path(@user), params: { user: { password: "password" }}, headers: { REMOTE_ADDR: "1.2.5.1" }
+        assert_response 429
+        assert_equal(false, @user.reload.is_deleted?)
+
+        travel 10.minutes
+        delete user_path(@user), params: { user: { password: "password" }}, headers: { REMOTE_ADDR: "1.2.6.1" }
+        assert_redirected_to posts_path
+        assert_equal(true, @user.reload.is_deleted?)
+      end
     end
 
     context "custom_style action" do
