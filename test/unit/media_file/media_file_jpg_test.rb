@@ -62,7 +62,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "not json",
         { images: "x" }.to_json,
         { images: [] }.to_json,
-        { images: [{ width: "x", height: [], n_pages: {}, delay: [{}], in_memory_size: true, pixel_hash: "../../etc/passwd" }] }.to_json,
+        { images: [{ status: "ok", width: "x", height: [], n_pages: {}, delay: [{}], in_memory_size: true, pixel_hash: "../../etc/passwd" }] }.to_json,
+        { images: [{ status: "other", width: 500, height: 335 }] }.to_json,
       ]
 
       outputs.each do |output|
@@ -82,8 +83,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
       file = "test/files/jpg/test.jpg"
       limits = { max_resolution: 1_000, max_width: 1_000, max_height: 1_000, max_in_memory_size: 1_000, max_webp_resolution: 1_000 }
 
-      assert_equal(true, MediaFile::Image.run!("read", limits.to_json, "jpg", file, read: [file]).dig(:images, 0, :too_large))
-      assert_equal(false, MediaFile::Image.run!("read", limits.merge(max_resolution: 1_000_000).to_json, "jpg", file, read: [file]).dig(:images, 0, :too_large))
+      assert_nil(MediaFile::Image.run!("read", limits.to_json, "jpg", file, read: [file]).dig(:images, 0, :pixel_hash))
+      assert_not_nil(MediaFile::Image.run!("read", limits.merge(max_resolution: 1_000_000).to_json, "jpg", file, read: [file]).dig(:images, 0, :pixel_hash))
     end
 
     should "return nil for invalid arguments" do
@@ -112,8 +113,6 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         image = MediaFile.open("test/files/jpg/test.jpg")
 
         assert_equal([500, 335], image.dimensions)
-        assert_equal(true, image.is_too_large?)
-        assert_equal(false, image.is_supported?)
         assert_equal(false, image.is_corrupt?)
         assert_equal(image.md5, image.pixel_hash)
       end

@@ -436,10 +436,12 @@ class MediaAsset < ApplicationRecord
           end
         end
 
-        if media_file.in_memory_size > MAX_IN_MEMORY_SIZE
-          raise Error, "Image is too large to decode (size: #{media_file.in_memory_size.to_fs(:human_size)}; max size: #{MAX_IN_MEMORY_SIZE.to_fs(:human_size)})"
+        if media_file.in_memory_size > MAX_IN_MEMORY_SIZE && media_file.is_ugoira?
+          raise Error, "Ugoira is too large to decode"
+        elsif media_file.in_memory_size > MAX_IN_MEMORY_SIZE
+          raise Error, "Image is too large to decode"
         elsif media_file.file_ext == :webp && media_file.resolution > MAX_WEBP_RESOLUTION
-          raise Error, "WebP image is too large to decode (resolution: #{(media_file.resolution / 1_000_000.0).round(1)} megapixels (#{media_file.width}x#{media_file.height}); max: #{MAX_WEBP_RESOLUTION / 1_000_000} megapixels)"
+          raise Error, "Image is too large to decode (resolution: #{(media_file.resolution / 1_000_000.0).round(1)} megapixels (#{media_file.width}x#{media_file.height}); max: #{MAX_WEBP_RESOLUTION / 1_000_000} megapixels)"
         # Check the metadata before `is_supported?`, which needs the metadata to check AVIFs.
         elsif media_file.exif_metadata["Danbooru:ExifToolError"].present?
           raise Error, "File has too much metadata"
@@ -453,7 +455,7 @@ class MediaAsset < ApplicationRecord
         elsif media_file.width < MIN_IMAGE_SIZE || media_file.height < MIN_IMAGE_SIZE
           raise Error, "File dimensions are too small (size: #{media_file.width}x#{media_file.height}; min size: #{MIN_IMAGE_SIZE}x#{MIN_IMAGE_SIZE})"
         elsif media_file.duration.to_i > MAX_VIDEO_DURATION && !uploader.is_admin?
-          raise Error, "Duration must be less than #{MAX_VIDEO_DURATION} seconds"
+          raise Error, "File duration must be less than #{MAX_VIDEO_DURATION} seconds"
         end
       rescue MediaFile::Ugoira::Error, MediaFile::Image::TimeoutError => e
         raise Error, e.message

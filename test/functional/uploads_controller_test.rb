@@ -372,7 +372,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           MediaFile::Image.any_instance.expects(:pixel_hash).never
 
           create_upload!("test/files/png/test-interlaced.png", user: @user)
-          assert_match("Image is too large to decode", Upload.last.error)
+          assert_equal("Image is too large to decode", Upload.last.error)
         end
       end
 
@@ -604,7 +604,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response 201
           assert_equal("error", Upload.last.status)
-          assert_equal("Duration must be less than 1 seconds", Upload.last.error)
+          assert_equal("File duration must be less than 1 seconds", Upload.last.error)
         end
 
         should "work for an admin" do
@@ -622,21 +622,21 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           create_upload!("test/files/webm/test-16x16-fake-duration.webm", user: @user)
 
           assert_response 201
-          assert_match("Duration must be less than", Upload.last.error)
+          assert_match("File duration must be less than", Upload.last.error)
         end
 
         should "fail for a .mp4 file" do
           create_upload!("test/files/mp4/test-16x16-fake-duration.mp4", user: @user)
 
           assert_response 201
-          assert_match("Duration must be less than", Upload.last.error)
+          assert_match("File duration must be less than", Upload.last.error)
         end
 
         should "fail for a .webm file with a single long frame" do
           create_upload!("test/files/webm/test-16x16-one-frame-fake-duration.webm", user: @user)
 
           assert_response 201
-          assert_match("Duration must be less than", Upload.last.error)
+          assert_match("File duration must be less than", Upload.last.error)
         end
       end
 

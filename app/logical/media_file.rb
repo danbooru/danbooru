@@ -179,11 +179,6 @@ class MediaFile
     Mime::Type.lookup_by_extension(file_ext) || Mime::Type.lookup("application/octet-stream")
   end
 
-  # @return [Boolean] True if the file is over the upload limits (see `MediaAsset::MAX_IN_MEMORY_SIZE`).
-  def is_too_large?
-    false
-  end
-
   # @return [Boolean] True if the file is supported by Danbooru. Certain files may be unsupported because they use features we don't support.
   def is_supported?
     true

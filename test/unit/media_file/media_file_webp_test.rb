@@ -349,12 +349,10 @@ class MediaFileWebpTest < ActiveSupport::TestCase
   end
 
   context "a WebP over the max WebP resolution" do
-    should "be too large instead of corrupt, without being decoded" do
+    should "not be decoded or treated as corrupt" do
       stub_const(MediaAsset, :MAX_WEBP_RESOLUTION, 1_000) do
         file = MediaFile.open("test/files/webp/test.webp")
 
-        assert_equal(true, file.is_too_large?)
-        assert_equal(false, file.is_supported?)
         assert_equal(false, file.is_corrupt?)
         assert_equal(file.md5, file.pixel_hash)
       end

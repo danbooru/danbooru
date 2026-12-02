@@ -693,15 +693,16 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
   end
 
   context "a ugoira with a frame that's too large to decode" do
-    should "be rejected as too large, not corrupt, and name the frame that's too large" do
+    should "be rejected as too large" do
       Dir.mktmpdir do |dir|
         image = Vips::Image.black(64, 64)
         image.jpegsave("#{dir}/0.jpg")
         image.jpegsave("#{dir}/1.jpg", interlace: true)
-        ugoira = MediaFile::Ugoira.new(["#{dir}/0.jpg", "#{dir}/1.jpg"], frame_delays: [100, 100])
+        ugoira = MediaFile::Ugoira.create(["#{dir}/0.jpg", "#{dir}/1.jpg"], frame_delays: [100, 100])
 
         stub_const(MediaAsset, :MAX_IN_MEMORY_SIZE, 1) do
-          assert_equal("file '1.jpg' is too large to decode", ugoira.error)
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(ugoira, create(:user)) }
+          assert_equal("Ugoira is too large to decode", error.message)
         end
 
         ugoira.close

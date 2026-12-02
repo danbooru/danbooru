@@ -18,10 +18,9 @@
 # only decoded if every image is within the limits and they're all the same size. The limits make sure an image is never
 # decoded before Rails rejects it, and requiring the same size makes sure a ugoira's frames can't be bigger than its
 # first frame. It takes several images, so a ugoira with many frames only starts one process. It prints
-# {"images": [...]}, with the result of `info` and `analyze` for each image, {"error": "<libvips' error>"} for an
-# image whose header can't be read, or {"unsupported": true} for an image that isn't supported.
-# `too_large` is true for images over the limits, and `error` is libvips' error if an image is corrupt. Images that
-# weren't decoded have no error or pixel hash.
+# {"images": [...]}, with the result of `info` and `analyze` for each image. Each image's `status` is "ok",
+# "unsupported" if it isn't supported, or "corrupt" if it can't be read or decoded. Images that weren't decoded have no
+# pixel hash.
 #
 #   bin/image resize <jpg|png|gif|webp|avif> <file> <width> <height> <jpeg|webp> <quality> <output>
 #
@@ -83,18 +82,15 @@ class ImageCommand
   # @param images [Array<(String, String)>] The extension and path of each image.
   # @return [Hash] The result for each image.
   def self.read(limits, images)
-    infos = images.map { |ext, file| rescue_vips_error(file) { info(ext, file) } }
-    same_size = infos.map { it.values_at(:width, :height) }.uniq.size == 1
-    decode = same_size && infos.zip(images).all? { |info, (ext, _)| within_limits?(info, ext, limits) }
+    infos = images.map do |ext, file|
+      info(ext, file)
+    rescue Vips::Error
+      { status: "corrupt" }
+    end
 
-    infos = infos.zip(images).map do |info, (ext, file)|
-      if info[:error] || info[:unsupported]
-        info
-      elsif decode
-        info.merge(too_large: false, **analyze(ext, file))
-      else
-        info.merge(too_large: !within_limits?(info, ext, limits), error: nil, pixel_hash: nil)
-      end
+    ok = infos.zip(images).all? { |info, (ext, _)| info[:status] == "ok" && within_limits?(info, ext, limits) }
+    if ok && infos.map { it.values_at(:width, :height) }.uniq.one?
+      infos = infos.zip(images).map { |info, (ext, file)| info.merge(analyze(ext, file)) }
     end
 
     { images: infos }
@@ -146,13 +142,15 @@ class ImageCommand
   #
   # @return [Hash] The width and height (after applying the EXIF orientation), the frame count and frame delays of
   #   animated images, and its size in memory (see `in_memory_size`).
+  # @raise [Vips::Error] If the header can't be read.
   def self.info(ext, file)
-    return { unsupported: true } if ext == "avif" && !plain_avif?(file)
+    return { status: "unsupported" } if ext == "avif" && !plain_avif?(file)
 
     image = open_image(ext, file, rotate: false)
     width, height = displayed_size(ext, image)
 
     {
+      status: "ok",
       width:,
       height:,
       n_pages: (image.get("n-pages") if image.get_typeof("n-pages") != 0),
@@ -256,7 +254,7 @@ class ImageCommand
 
   # The same limits are checked by `MediaAsset.validate_media_file!`, which gives the error messages. Change both together.
   #
-  # @return [Boolean] True if the image's header was read, and it's within the limits for decoding it.
+  # @return [Boolean] True if the image is within the limits for decoding it.
   def self.within_limits?(info, ext, limits)
     if ext == "webp"
       max_resolution = [limits[:max_resolution], limits[:max_webp_resolution]].min
@@ -264,7 +262,7 @@ class ImageCommand
       max_resolution = limits[:max_resolution]
     end
 
-    !info[:error] && !info[:unsupported] && info[:width] * info[:height] <= max_resolution && info[:width] <= limits[:max_width] &&
+    info[:width] * info[:height] <= max_resolution && info[:width] <= limits[:max_width] &&
       info[:height] <= limits[:max_height] && info[:in_memory_size] <= limits[:max_in_memory_size]
   end
 
@@ -288,22 +286,28 @@ class ImageCommand
   # Decode the whole image once to hash its pixels, which also checks that it isn't corrupt. If hashing fails, the image
   # is decoded again without converting its colors, because a bad color profile doesn't make the image corrupt.
   #
-  # @return [Hash] The error if the image is corrupt, and the pixel hash, or nil if the pixels couldn't be hashed.
+  # @return [Hash] The status ("corrupt" if the image can't be decoded), and the pixel hash, or nil if the pixels
+  #   couldn't be hashed.
   def self.analyze(ext, file)
-    { error: nil, pixel_hash: pixel_hash(ext, file) }
+    { status: "ok", pixel_hash: pixel_hash(ext, file) }
   rescue Vips::Error
     # Free the image decoded by `pixel_hash` before decoding it again.
     GC.start
-    { error: error(ext, file), pixel_hash: nil }
+
+    if decodes?(ext, file)
+      { status: "ok", pixel_hash: nil }
+    else
+      { status: "corrupt", pixel_hash: nil }
+    end
   end
 
-  # @return [String, nil] libvips' error if it can't decode the image, or nil if it can.
-  def self.error(ext, file)
+  # @return [Boolean] True if libvips can decode the whole image.
+  def self.decodes?(ext, file)
     # Don't rotate the image, because the orientation doesn't matter for checking if it's corrupt.
     open_image(ext, file, fail: true, rotate: false).stats
-    nil
-  rescue Vips::Error => e
-    error_message(e, file)
+    true
+  rescue Vips::Error
+    false
   end
 
   # @return [String] The MD5 hash of the image's pixels, as a PAM file (https://netpbm.sourceforge.net/doc/pam.html). A

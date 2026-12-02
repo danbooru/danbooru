@@ -118,7 +118,7 @@ class MediaAssetTest < ActiveSupport::TestCase
           image = MediaFile.open("test/files/webp/test.webp")
 
           error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(image, create(:user)) }
-          assert_equal("WebP image is too large to decode (resolution: #{(image.resolution / 1_000_000.0).round(1)} megapixels (#{image.width}x#{image.height}); max: 0 megapixels)", error.message)
+          assert_equal("Image is too large to decode (resolution: #{(image.resolution / 1_000_000.0).round(1)} megapixels (#{image.width}x#{image.height}); max: 0 megapixels)", error.message)
         end
       end
 

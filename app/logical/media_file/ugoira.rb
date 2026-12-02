@@ -88,7 +88,6 @@ class MediaFile::Ugoira < MediaFile
 
     frames.each do |frame|
       return "file '#{File.basename(frame.path)}' is animated" if frame.is_animated?
-      return "file '#{File.basename(frame.path)}' is too large to decode" if frame.is_too_large?
       return "file '#{File.basename(frame.path)}' is corrupt" if frame.is_corrupt?
     end
 
@@ -168,6 +167,12 @@ class MediaFile::Ugoira < MediaFile
 
   memoize def dimensions
     frames.first&.dimensions || [0, 0]
+  end
+
+  # @return [Integer] The largest size in memory of any frame (see `MediaFile::Image#in_memory_size`). Frames can have
+  #   different sizes in memory even though they have the same dimensions, e.g. if only some are progressive JPEGs.
+  memoize def in_memory_size
+    frames.map(&:in_memory_size).max.to_i
   end
 
   def duration
