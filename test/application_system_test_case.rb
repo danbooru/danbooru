@@ -98,7 +98,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
     case browser_type
     in :chromium
-      { channel: "chromium", args: ["--unsafely-treat-insecure-origin-as-secure=#{Capybara.app_host}:#{Capybara.server_port}"] }
+      {
+        channel: "chromium",
+        args: [
+          "--unsafely-treat-insecure-origin-as-secure=#{Capybara.app_host}:#{Capybara.server_port}",
+          # Provide a fake camera and microphone, and turn on APIs that are off by default on Linux, for the Permissions-Policy test.
+          "--use-fake-device-for-media-stream",
+          "--enable-blink-features=SensorExtraClasses,WebBluetooth",
+        ],
+      }
     in :firefox
       { firefoxUserPrefs: { "dom.securecontext.allowlist" => URI(Capybara.app_host).host }}
     in :webkit

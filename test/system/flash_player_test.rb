@@ -18,6 +18,15 @@ class FlashPlayerChromeTest < ChromeSystemTestCase
       end
     end
 
+    should "be able to go fullscreen and autoplay" do
+      visit post_path(@post)
+
+      within_frame(find("iframe.flash-player")) do
+        assert_equal(true, evaluate_script("document.featurePolicy.allowsFeature('fullscreen')"))
+        assert_equal(true, evaluate_script("document.featurePolicy.allowsFeature('autoplay')"))
+      end
+    end
+
     should "play the file without violating the Content-Security-Policy" do
       record_csp_violations
       visit post_path(@post)

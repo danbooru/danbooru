@@ -11,6 +11,13 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_equal(200, status)
     end
 
+    should "isolate pages from other sites' windows and turn off unused browser features" do
+      get posts_path
+
+      assert_equal("same-origin", response.headers["Cross-Origin-Opener-Policy"])
+      assert_includes(response.headers["Permissions-Policy"].split(", "), "camera=()")
+    end
+
     should "return 406 Not Acceptable for a bad file extension" do
       get posts_path, params: { format: :jpg }
       assert_response 406

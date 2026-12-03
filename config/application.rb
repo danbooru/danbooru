@@ -137,6 +137,15 @@ module Danbooru
     # In development mode, allow the site to be embedded in an <iframe> so that it can be viewed inside things like VS Code or Github Codespaces.
     config.action_dispatch.default_headers.delete("X-Frame-Options") if Rails.env.local?
 
+    # Don't let other sites keep a reference to windows they open Danbooru in.
+    config.action_dispatch.default_headers["Cross-Origin-Opener-Policy"] = "same-origin"
+
+    # Turn off browser features the site doesn't use. Rails' `permissions_policy` config isn't used because it sends the old
+    # Feature-Policy header. Don't add `fullscreen=(self)` or `autoplay=(self)`; it would block them in the Flash player's iframe.
+    config.action_dispatch.default_headers["Permissions-Policy"] = %w[
+      accelerometer bluetooth camera display-capture geolocation gyroscope hid magnetometer microphone midi payment serial usb
+    ].map { |feature| "#{feature}=()" }.join(", ")
+
     # Disable the origin check to fix `HTTP Origin header didn't match request.base_url` errors when running behind a reverse
     # proxy. This is necessary because some reverse proxies (such as Github Codespaces) set the Origin header incorrectly.
     if ENV["DANBOORU_REVERSE_PROXY"] == "true"
