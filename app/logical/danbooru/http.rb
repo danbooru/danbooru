@@ -8,7 +8,7 @@
 # * Cookies are automatically remembered
 # * Requests can be cached
 # * Rate limited requests can be automatically retried
-# * HTML and XML responses are automatically parsed
+# * HTML and JSON responses are automatically parsed
 # * Sites using Cloudflare Polish are automatically bypassed
 # * SSRF attempts are blocked
 #
@@ -282,7 +282,7 @@ module Danbooru
     #
     # @param method [String] the HTTP method
     # @param url [String] the URL to request
-    # @param format [Symbol] if present, override the response's content type to be this format (:json, :html, or :xml).
+    # @param format [Symbol] if present, override the response's content type to be this format (:json or :html).
     # @param buffer [Boolean] if true, read the full response body upfront so that errors while reading it
     #   (including the body being too large) occur now instead of later. If false, the body can be streamed.
     # @param options [Hash] the URL parameters
@@ -321,7 +321,7 @@ module Danbooru
       end
     end
 
-    # Perform a HTTP request for the given URL and return the parsed JSON, XML, or HTML response.
+    # Perform a HTTP request for the given URL and return the parsed JSON or HTML response.
     # Return nil on error, or if the URL was blank.
     #
     # @param method [String] The HTTP method.
@@ -333,6 +333,8 @@ module Danbooru
       response = request(method, url, **options)
       return nil if response.code != 200
       response.parse
+    rescue HTTP::ParseError
+      nil
     end
   end
 end

@@ -237,15 +237,19 @@ module Source
     # @param cache [ActiveSupport::Duration] The duration to cache the response for. Defaults to 1 minute.
     # @param params [Hash] The query params for the URL.
     # @param headers [Hash] Extra headers to send with this request only.
+    # @param format [Symbol, nil] The format to parse the response as. Defaults to the response's content type. Must be
+    #   :xml for XML responses. Only use :xml for trusted sites.
     # @return [Object, nil] The parsed response. For HTML requests this will be a Nokogiri document; for JSON or XML
-    #   requests it will be a hash or array. If the request fails, returns nil.
-    def parsed_get(url, cache: 1.minute, params: {}, headers: {})
+    #   requests it will be a hash or array. If the request fails or the response can't be parsed, returns nil.
+    def parsed_get(url, cache: 1.minute, params: {}, headers: {}, format: nil)
       return nil if url.blank?
 
       response = http.cache(cache).headers(headers).get(url, params: params)
       update_credentials!(response)
 
-      response.parse if response.status.success?
+      response.parse(format) if response.status.success?
+    rescue HTTP::ParseError
+      nil
     end
 
     # Called after each HTTP request to track whether the credentials succeeded or failed. Extractors can override this

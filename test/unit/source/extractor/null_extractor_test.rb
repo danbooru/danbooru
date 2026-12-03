@@ -48,6 +48,29 @@ module Source::Tests::Extractor
       )
     end
 
+    context "An image with a referer that isn't an HTML page" do
+      should "ignore the referer" do
+        response = HTTP::Response.new(status: 200, version: "1.1", headers: { "Content-Type": "application/json" }, body: "{}", request: nil)
+        Danbooru::Http.any_instance.stubs(:request).returns(response)
+
+        # These look like a Carrd image and a Misskey image on a custom domain.
+        carrd = Source::Extractor.find("https://example.com/assets/images/image02.jpg", "https://example.com/#aboutme")
+        misskey = Source::Extractor.find("https://example.com/files/webpublic-dcab49b3-4ad3-4455-aea0-28aa81ecca48", "https://example.com/notes/995ig09wop")
+
+        assert_equal(["https://example.com/assets/images/image02.jpg"], carrd.image_urls)
+        assert_equal(["https://example.com/files/webpublic-dcab49b3-4ad3-4455-aea0-28aa81ecca48"], misskey.image_urls)
+      end
+    end
+
+    context "An extractor that gets a response it can't parse" do
+      should "return nil from parsed_get" do
+        response = HTTP::Response.new(status: 200, version: "1.1", headers: { "Content-Type": "text/xml" }, body: "<foo/>", request: nil)
+        Danbooru::Http.any_instance.stubs(:request).returns(response)
+
+        assert_nil(Source::Extractor.find("https://example.com/").parsed_get("https://example.com/"))
+      end
+    end
+
     context "A file:// source" do
       strategy_should_work(
         "file://image.jpg",

@@ -100,7 +100,8 @@ module Source
       end
 
       memoize def referer_page
-        http.cache(1.minute).parsed_get(parsed_referer) if parsed_referer.present?
+        response = http.cache(1.minute).get(parsed_referer) if parsed_referer.present?
+        response.parse if response&.status == 200 && response.mime_type == "text/html"
       end
 
       memoize def sub_extractor

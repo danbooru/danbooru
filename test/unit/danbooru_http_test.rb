@@ -164,10 +164,26 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal("Herman Melville - Moby-Dick", response.parse.css("h1").text)
       end
 
-      should "automatically parse xml responses" do
-        response = Danbooru::Http.get(httpbin_url("xml"))
-        assert_equal(200, response.status)
-        assert_equal(true, response.parse[:slideshow].present?)
+      should "only parse xml responses when the caller asks for xml" do
+        with_local_server("<user><name>foo</name></user>", content_type: "text/xml") do |url|
+          response = Danbooru::Http.get(url)
+
+          assert_raises(HTTP::ParseError) { response.parse }
+          assert_equal("foo", response.parse(:xml).dig(:user, :name))
+        end
+
+        with_local_server("<user><name>foo</name></user>", content_type: "application/xml") do |url|
+          response = Danbooru::Http.get(url)
+
+          assert_raises(HTTP::ParseError) { response.parse }
+          assert_equal("foo", response.parse(:xml).dig(:user, :name))
+        end
+      end
+
+      should "return nil from parsed_get if the response can't be parsed" do
+        with_local_server("<user><name>foo</name></user>", content_type: "text/xml") do |url|
+          assert_nil(Danbooru::Http.parsed_get(url))
+        end
       end
 
       should "track cookies between requests" do

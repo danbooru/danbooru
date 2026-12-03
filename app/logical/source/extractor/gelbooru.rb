@@ -76,7 +76,7 @@ module Source
       end
 
       memoize def api_response
-        parsed_get(api_url)&.dig("posts", "post") || {}
+        parsed_get(api_url, format: :xml)&.dig("posts", "post") || {}
       end
 
       def sub_extractor
