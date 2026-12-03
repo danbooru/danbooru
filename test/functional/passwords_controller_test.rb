@@ -51,6 +51,12 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.login_sessions.find_by!(login_id: session[:login_id]).active?)
       end
 
+      should "not work for a logged out user" do
+        put password_path, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+
+        assert_response 403
+      end
+
       should "not allow users to change the password of other users" do
         @superadmin = create(:superadmin_user)
         put_auth user_password_path(@user), @superadmin, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
