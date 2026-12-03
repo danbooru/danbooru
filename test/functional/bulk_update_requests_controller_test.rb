@@ -435,6 +435,34 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, TagAlias.exists?(antecedent_name: "foo", consequent_name: "bar"))
         end
 
+        should "fail when aliasing a small banned artist to a small artist" do
+          create(:tag, name: "art1a", category: Tag.categories.artist, post_count: 10)
+          create(:tag, name: "art1b", category: Tag.categories.artist, post_count: 10)
+          create(:artist, name: "art1a", is_banned: true)
+          artist = create(:artist, name: "art1b")
+
+          assert_approve_fails("alias art1a -> art1b", @builder, "Can't approve create alias [[art1a]] -> [[art1b]] ([[art1a]] is a banned artist; requires Admin)")
+          assert_equal(false, artist.reload.is_banned?)
+        end
+
+        should "fail when renaming a small banned artist to an unused name" do
+          create(:tag, name: "art1a", category: Tag.categories.artist, post_count: 10)
+          artist = create(:artist, name: "art1a", is_banned: true)
+
+          assert_approve_fails("rename art1a -> art1b", @builder, "Can't approve rename [[art1a]] -> [[art1b]] ([[art1a]] is a banned artist; requires Admin)")
+          assert_equal("art1a", artist.reload.name)
+        end
+
+        should "fail when renaming a small artist to a banned artist" do
+          create(:tag, name: "art1a", category: Tag.categories.artist, post_count: 10)
+          create(:tag, name: "art1b", category: Tag.categories.artist, post_count: 10)
+          create(:artist, name: "art1a")
+          artist = create(:artist, name: "art1b", is_banned: true, is_deleted: true)
+
+          assert_approve_fails("rename art1a -> art1b", @builder, "Can't approve rename [[art1a]] -> [[art1b]] ([[art1b]] is a banned artist; requires Admin)")
+          assert_equal(true, artist.reload.is_deleted?)
+        end
+
         should "fail for a large artist move" do
           create(:tag, name: "artist1", category: Tag.categories.artist, post_count: 1000)
 
