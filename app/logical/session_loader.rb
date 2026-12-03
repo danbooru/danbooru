@@ -126,6 +126,9 @@ class SessionLoader
       UserEvent.create_from_request!(user, event_category, request, login_session: login_session)
       user.update!(last_logged_in_at: time, last_ip_addr: request.remote_ip)
 
+      # Don't let a password confirmation from before the login carry over to the new user.
+      session.delete(:last_authenticated_at)
+
       session[:user_id] = user.id
       session[:login_id] = login_session.login_id
 

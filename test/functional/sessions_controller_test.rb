@@ -12,6 +12,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     post session_path, params: { session: { name:, password: }}, headers: { REMOTE_ADDR: ip }
   end
 
+  def api_key_headers(user)
+    { Authorization: ActionController::HttpAuthentication::Basic.encode_credentials(user.name, create(:api_key, user: user).key) }
+  end
+
   context "the sessions controller" do
     setup do
       @user = create(:user, password: "password", email_address_attributes: { address: "Foo.Bar+nospam@Googlemail.com" })
@@ -93,6 +97,18 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(Time.now.utc.inspect, @user.reload.last_logged_in_at.utc.inspect)
         assert_equal("127.0.0.1", @user.last_ip_addr.to_s)
         assert_equal(true, @user.user_events.login.exists?(login_session_id: session[:login_id]))
+      end
+
+      should "not keep a password confirmation from before the login" do
+        SessionLoaderPolicy.any_instance.stubs(:reauthenticate?).returns(true)
+        post reauthenticate_session_path(format: :json), params: { session: { password: "password" }}, headers: api_key_headers(@user)
+        assert_not_nil(session[:last_authenticated_at])
+
+        user = create(:user)
+        post session_path, params: { session: { name: user.name, password: user.password }}
+
+        assert_equal(user.id, session[:user_id])
+        assert_nil(session[:last_authenticated_at])
       end
 
       should "log the user in when given their email address" do
@@ -932,6 +948,12 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "fail for an API key" do
+        get confirm_password_session_path(format: :json), headers: api_key_headers(@user)
+
+        assert_response 403
+      end
+
       should "fail for a user who is not logged in" do
         get confirm_password_session_path
 
@@ -1049,6 +1071,16 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal(true, Time.zone.parse(session[:last_authenticated_at]) < 1.second.ago)
           assert_equal(true, @user.user_events.failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
+        end
+      end
+
+      context "for an API key" do
+        should "fail" do
+          post reauthenticate_session_path(format: :json), params: { session: { password: "password" }}, headers: api_key_headers(@user)
+
+          assert_response 403
+          assert_nil(session[:last_authenticated_at])
+          assert_equal(false, @user.user_events.reauthenticate.exists?)
         end
       end
 

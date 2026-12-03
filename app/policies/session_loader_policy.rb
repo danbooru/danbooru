@@ -11,9 +11,9 @@ class SessionLoaderPolicy < ApplicationPolicy
     true
   end
 
-  # Enter password before sensitive actions
+  # Enter password before sensitive actions. Only for login sessions, since API keys can't be used for these actions.
   def reauthenticate?
-    !user.is_anonymous?
+    !user.is_anonymous? && !record.has_api_authentication?
   end
 
   def rate_limit_for_create(**_options)
