@@ -34,7 +34,14 @@
         <div class="prose" x-show="open" x-cloak>
           <p>If you can't scan the QR code, then you can enter this code into your app instead:</p>
 
-          <code class="block text-center"><%= @totp.secret %></code>
+          <div class="flex items-center justify-center gap-2">
+            <% groups = @totp.secret.scan(/.{1,4}/).map { |group| tag.span(group) } %>
+            <code class="space-x-2 text-center"><%= safe_join(groups.each_slice(groups.size.fdiv(2).ceil).map { |half| safe_join(half) }, tag.wbr) %></code>
+
+            <%= link_to "#", class: "inactive-link p-1", title: "Copy code", "aria-label": "Copy code", "x-on:click.prevent": "$copyToClipboard('#{j @totp.secret}', 'Code copied to clipboard')" do %>
+              <%= copy_icon %>
+            <% end %>
+          </div>
         </div>
       </div>
 
