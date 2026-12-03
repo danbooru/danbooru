@@ -14,7 +14,7 @@ module Danbooru
         # XXX technically should use the charset from the http headers.
         Nokogiri::HTML5.parse(str.force_encoding("utf-8"), max_tree_depth: MAX_TREE_DEPTH)
       rescue ArgumentError => e
-        raise if e.message.exclude?("Document tree depth limit exceeded")
+        raise unless e.message.match?(/Document tree depth limit exceeded|Attributes per element limit exceeded/)
 
         nil
       end

@@ -157,6 +157,12 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "return nil when parsing html with too many attributes on one element" do
+        with_local_server("<p #{(1..401).map { |n| "a#{n}" }.join(" ")}>foo</p>") do |url|
+          assert_nil(Danbooru::Http.get(url).parse)
+        end
+      end
+
       should "automatically parse html responses" do
         response = Danbooru::Http.get(httpbin_url("html"))
         assert_equal(200, response.status)
