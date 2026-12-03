@@ -222,6 +222,29 @@ class NoteSanitizerTest < ActiveSupport::TestCase
       end
     end
 
+    context "when sanitizing class attributes" do
+      should "keep allowed classes" do
+        %w[note-box-attributes level-1 level-5 tn tag-type-0 tag-type-5].each do |name|
+          html = %{<span class="#{name}">test</span>}
+          assert_equal(html, NoteSanitizer.sanitize(html))
+        end
+
+        html = '<div class="note-box-attributes level-2" style="background-color: white;"></div>'
+        assert_equal(html, NoteSanitizer.sanitize(html))
+      end
+
+      should "strip classes used by the rest of the site" do
+        %w[upload-media-asset-loading post-tooltip-disable hidden level-6 TN].each do |name|
+          %w[div p span].each do |tag|
+            assert_equal("<#{tag}>test</#{tag}>", NoteSanitizer.sanitize(%{<#{tag} class="#{name}">test</#{tag}>}))
+          end
+        end
+
+        assert_equal('<p class="tn">test</p>', NoteSanitizer.sanitize(%{<p class=" upload-media-asset-loading\n\ttn  hidden ">test</p>}))
+        assert_equal("<p>test</p>", NoteSanitizer.sanitize('<p class="">test</p>'))
+      end
+    end
+
     context "when sanitizing HTML" do
       should "strip unsafe tags" do
         body = '<p>test</p> <script>alert("owned")</script>'

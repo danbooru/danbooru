@@ -20,6 +20,14 @@ module NoteSanitizer
     "font" => %w[color size],
   }
 
+  # The list of allowed CSS classes. Other classes could trigger the site's own Javascript and CSS.
+  # XXX tn and tag-type-N shouldn't be allowed and shouldn't be used, they're only grandfathered in because a small
+  # number of notes use them.
+  ALLOWED_CLASSES = %w[
+    note-box-attributes level-1 level-2 level-3 level-4 level-5 tn
+    tag-type-0 tag-type-1 tag-type-3 tag-type-4 tag-type-5
+  ]
+
   # Common CSS units and keywords.
   LENGTH_UNITS = %w[px em rem ex ch cap lh rlh vw vh vmin vmax vi vb cm mm q in pt pc]
   ANGLE_UNITS = %w[deg grad rad turn]
@@ -186,6 +194,7 @@ module NoteSanitizer
       },
       transformers: [
         ->(**env) { sanitize_css!(**env, max_css_nesting_depth:) },
+        ->(**env) { sanitize_classes!(**env) },
       ],
     )
   rescue ArgumentError => e
@@ -199,6 +208,16 @@ module NoteSanitizer
   # @param node [Nokogiri::HTML5::DocumentFragment] The HTML element to sanitize.
   def self.sanitize_css!(node:, max_css_nesting_depth:, **_env)
     node["style"] = sanitize_style(node["style"], max_css_nesting_depth:)
+  end
+
+  # Remove disallowed classes from the HTML element's class attribute.
+  #
+  # @param node [Nokogiri::XML::Node] The HTML element to sanitize.
+  def self.sanitize_classes!(node:, **_env)
+    return if node["class"].nil?
+
+    classes = node["class"].split & ALLOWED_CLASSES
+    classes.present? ? node["class"] = classes.join(" ") : node.delete("class")
   end
 
   # @param style [String] The CSS style attribute.
