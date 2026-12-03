@@ -899,6 +899,26 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".post-notice-child", text: /belongs to a parent \(deleted\)/
       end
 
+      should "use singular verbs when one approver disapproved of the post for each reason" do
+        post = create(:pending_post)
+        create(:post_disapproval, post: post, reason: "breaks_rules")
+        create(:post_disapproval, post: post, reason: "poor_quality")
+        get_auth post_path(post), create(:approver_user)
+
+        assert_response :success
+        assert_select ".post-notice-pending p", text: /reviewed by 2 approvers\.\s+1 believes it breaks the rules\.\s+1 believes it has poor quality\./
+      end
+
+      should "use plural verbs when several approvers disapproved of the post for each reason" do
+        post = create(:pending_post)
+        create_list(:post_disapproval, 2, post: post, reason: "breaks_rules")
+        create_list(:post_disapproval, 2, post: post, reason: "poor_quality")
+        get_auth post_path(post), create(:approver_user)
+
+        assert_response :success
+        assert_select ".post-notice-pending p", text: /reviewed by 4 approvers\.\s+2 believe it breaks the rules\.\s+2 believe it has poor quality\./
+      end
+
       should "embed Flash files in a sandboxed iframe" do
         post = create(:post, file_ext: "swf", media_asset: build(:media_asset, file_ext: "swf"))
         get post_path(post)
