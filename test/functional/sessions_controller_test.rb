@@ -16,6 +16,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     { Authorization: ActionController::HttpAuthentication::Basic.encode_credentials(user.name, create(:api_key, user: user).key) }
   end
 
+  def csrf_token
+    css_select("meta[name='csrf-token']").first["content"]
+  end
+
   context "the sessions controller" do
     setup do
       @user = create(:user, password: "password", email_address_attributes: { address: "Foo.Bar+nospam@Googlemail.com" })
@@ -1091,6 +1095,37 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
           assert_nil(session[:user_id])
         end
+      end
+    end
+
+    context "the CSRF token" do
+      setup do
+        ActionController::Base.allow_forgery_protection = true
+      end
+
+      teardown do
+        ActionController::Base.allow_forgery_protection = false
+      end
+
+      should "change when the user logs in or out" do
+        get login_path
+        old_token = csrf_token
+        post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { "X-CSRF-Token": old_token }
+        assert_equal(@user.id, session[:user_id])
+
+        delete session_path, headers: { "X-CSRF-Token": old_token }
+        assert_response 403
+        assert_equal(@user.id, session[:user_id])
+
+        get confirm_password_session_path
+        old_token = csrf_token
+        delete session_path, headers: { "X-CSRF-Token": old_token }
+        assert_redirected_to root_path
+        assert_nil(session[:user_id])
+
+        post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { "X-CSRF-Token": old_token }
+        assert_response 403
+        assert_nil(session[:user_id])
       end
     end
 

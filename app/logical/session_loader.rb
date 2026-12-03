@@ -128,6 +128,7 @@ class SessionLoader
 
       # Don't let a password confirmation from before the login carry over to the new user.
       session.delete(:last_authenticated_at)
+      request.reset_csrf_token
 
       session[:user_id] = user.id
       session[:login_id] = login_session.login_id
@@ -177,6 +178,7 @@ class SessionLoader
       LoginSession.active.where(login_id: session[:login_id]).update_all(status: :logged_out, last_seen_at: Time.now.utc.inspect) if session[:login_id].present?
       UserEvent.create_from_request!(user, :logout, request)
       cleanup_cookies
+      request.reset_csrf_token
     end
   end
 

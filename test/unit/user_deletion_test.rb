@@ -9,6 +9,7 @@ class UserDeletionTest < ActiveSupport::TestCase
     @request.stubs(:query_parameters).returns({})
     @request.stubs(:delete).with(:user_id).returns(nil)
     @request.stubs(:delete).with(:last_authenticatd_at).returns(nil)
+    @request.stubs(:reset_csrf_token)
   end
 
   context "an invalid user deletion" do
