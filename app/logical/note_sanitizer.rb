@@ -172,7 +172,7 @@ module NoteSanitizer
   # @param max_html_nesting_depth [Integer] The maximum nesting depth of HTML elements.
   # @param max_css_nesting_depth [Integer] The maximum nesting depth of CSS functions (e.g. `calc()`).
   # @return [String] The sanitized HTML.
-  # @raise [Error] If the HTML is nested too deeply or can't be parsed.
+  # @raise [Error] If the HTML is nested too deeply, or an element has too many attributes.
   def self.sanitize!(text, max_html_nesting_depth: 40, max_css_nesting_depth: 5)
     Sanitize.clean(
       text,
@@ -198,9 +198,14 @@ module NoteSanitizer
       ],
     )
   rescue ArgumentError => e
-    raise if e.message.exclude?("Document tree depth limit exceeded")
-
-    raise Error, "HTML is nested too deeply (max depth: #{max_html_nesting_depth})"
+    case e.message
+    when /Document tree depth limit exceeded/
+      raise Error, "HTML is nested too deeply (max depth: #{max_html_nesting_depth})"
+    when /Attributes per element limit exceeded/
+      raise Error, "HTML element has too many attributes"
+    else
+      raise
+    end
   end
 
   # Remove disallowed CSS properties from the HTML element's style attribute.

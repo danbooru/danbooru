@@ -47,6 +47,14 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("HTML is nested too deeply (max depth: 400)", error.message)
       end
 
+      should "raise an error for HTML with too many attributes on one element" do
+        html = "<p #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</p>"
+
+        error = assert_raises(DText::Error) { DText.parse_html(html) }
+        assert_equal("HTML element has too many attributes", error.message)
+        assert_equal("", DText.from_html(html))
+      end
+
       should "not raise an error when formatting DText that produces HTML nested too deeply" do
         dtext = DText.new("x")
         dtext.stubs(:to_html).returns("<div>" * 1_000)

@@ -153,5 +153,12 @@ class StringTest < ActiveSupport::TestCase
       assert_instance_of(Nokogiri::HTML5::DocumentFragment, fragment)
       assert_equal("", fragment.text)
     end
+
+    should "return an empty fragment if an element has too many attributes" do
+      fragment = "<p #{(1..401).map { |n| "a#{n}" }.join(" ")}>foo</p>".parse_html
+
+      assert_instance_of(Nokogiri::HTML5::DocumentFragment, fragment)
+      assert_equal("", fragment.text)
+    end
   end
 end

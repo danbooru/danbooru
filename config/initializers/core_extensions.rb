@@ -125,7 +125,8 @@ module Danbooru
         Date.new(year, month, day)
       end
 
-      # Parse a string containing HTML into a HTML object. Returns an empty fragment if the HTML is nested too deeply.
+      # Parse a string containing HTML into a HTML object. Returns an empty fragment if the HTML is nested too
+      # deeply, or an element has too many attributes.
       #
       # @param max_errors [Integer] The max number of parse errors to record, or -1 for no limit.
       # @param max_tree_depth [Integer] The max depth of the HTML tree, or -1 for no limit.
@@ -133,7 +134,7 @@ module Danbooru
       def parse_html(max_errors: -1, max_tree_depth: Nokogiri::Gumbo::DEFAULT_MAX_TREE_DEPTH)
         Nokogiri::HTML5.fragment(self, max_errors:, max_tree_depth:)
       rescue ArgumentError => e
-        raise if e.message.exclude?("Document tree depth limit exceeded")
+        raise unless e.message.match?(/Document tree depth limit exceeded|Attributes per element limit exceeded/)
 
         Nokogiri::HTML5.fragment("")
       end

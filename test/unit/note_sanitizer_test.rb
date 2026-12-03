@@ -262,6 +262,13 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_raises(NoteSanitizer::Error) { NoteSanitizer.sanitize!("<b>" * 11, max_html_nesting_depth: 10) }
       end
 
+      should "return the empty string if an element has too many attributes" do
+        html = "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>"
+
+        assert_equal("", NoteSanitizer.sanitize(html))
+        assert_raises(NoteSanitizer::Error) { NoteSanitizer.sanitize!(html) }
+      end
+
       should "mark links as nofollow" do
         body = '<a href="http://www.google.com">google</a>'
         assert_equal('<a href="http://www.google.com" rel="external noreferrer nofollow">google</a>', NoteSanitizer.sanitize(body))
