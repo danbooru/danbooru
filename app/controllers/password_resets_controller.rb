@@ -21,12 +21,12 @@ class PasswordResetsController < ApplicationController
 
   # Show the change password form.
   def edit
-    @user = authorize User.find_by_token_for!(:password_reset, params.dig(:user, :signed_id)), policy_class: PasswordResetPolicy
+    @user = authorize User.find_by_token_for!(:password_reset, signed_id), policy_class: PasswordResetPolicy
   end
 
   # Send the password reset email.
   def create
-    name_or_email = params.dig(:user, :name)
+    name_or_email = user_params[:name]
     @user = authorize User.find_by_name_or_email(name_or_email), policy_class: PasswordResetPolicy
 
     @user&.request_password_reset!(request)
@@ -42,12 +42,12 @@ class PasswordResetsController < ApplicationController
 
   # Change the user's password.
   def update
-    @user = authorize User.find_by_token_for!(:password_reset, params.dig(:user, :signed_id)), policy_class: PasswordResetPolicy
+    @user = authorize User.find_by_token_for!(:password_reset, signed_id), policy_class: PasswordResetPolicy
 
     success = @user.reset_password(
-      new_password: params.dig(:user, :password),
-      password_confirmation: params.dig(:user, :password_confirmation),
-      verification_code: params.dig(:user, :verification_code),
+      new_password: user_params[:password],
+      password_confirmation: user_params[:password_confirmation],
+      verification_code: user_params[:verification_code],
       request: request,
     )
 
@@ -57,5 +57,18 @@ class PasswordResetsController < ApplicationController
     end
 
     respond_with(@user, notice: notice)
+  end
+
+  private
+
+  def user_params
+    pundit_params_for(User)
+  end
+
+  def signed_id
+    signed_id = user_params[:signed_id]
+    raise ActionController::BadRequest, "signed_id must be a string" unless signed_id.nil? || signed_id.is_a?(String)
+
+    signed_id
   end
 end

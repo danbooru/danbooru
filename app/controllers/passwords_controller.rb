@@ -18,10 +18,10 @@ class PasswordsController < ApplicationController
     @user = authorize user, policy_class: PasswordPolicy
 
     success = @user.change_password(
-      current_password: params.dig(:user, :current_password),
-      new_password: params.dig(:user, :password),
-      password_confirmation: params.dig(:user, :password_confirmation),
-      verification_code: params.dig(:user, :verification_code),
+      current_password: user_params[:current_password],
+      new_password: user_params[:password],
+      password_confirmation: user_params[:password_confirmation],
+      verification_code: user_params[:verification_code],
       request: request,
     )
 
@@ -33,9 +33,13 @@ class PasswordsController < ApplicationController
 
   def user
     if params[:user_id].present?
-      User.find(params[:user_id])
+      User.find(params.expect(:user_id))
     else
       CurrentUser.user
     end
+  end
+
+  def user_params
+    pundit_params_for(User)
   end
 end

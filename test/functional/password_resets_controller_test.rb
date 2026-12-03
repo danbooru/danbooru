@@ -185,6 +185,25 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    should "return an error for invalid user params" do
+      get edit_password_reset_path(user: "foo")
+      assert_response 400
+
+      post password_reset_path, params: { user: "foo" }
+      assert_response 400
+
+      put password_reset_path, params: { user: "foo" }
+      assert_response 400
+    end
+
+    should "return an error for an invalid signed_id param" do
+      get edit_password_reset_path(user: { signed_id: ["x"] })
+      assert_response 400
+
+      put password_reset_path, params: { user: { signed_id: 1 }}, as: :json
+      assert_response 400
+    end
+
     context "update action" do
       context "for a user without 2FA enabled" do
         setup do

@@ -22,6 +22,11 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         get edit_password_path
         assert_redirected_to login_path(url: edit_password_path)
       end
+
+      should "return an error for an invalid user_id param" do
+        get_auth edit_password_path(user_id: [@user.id]), @user
+        assert_response 400
+      end
     end
 
     context "/.well-known/change-password" do
@@ -55,6 +60,12 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put password_path, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 
         assert_response 403
+      end
+
+      should "return an error for invalid user params" do
+        put_auth user_password_path(@user), @user, params: { user: "foo" }
+
+        assert_response 400
       end
 
       should "not allow users to change the password of other users" do
