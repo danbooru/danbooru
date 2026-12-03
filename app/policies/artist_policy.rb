@@ -9,8 +9,17 @@ class ArtistPolicy < ApplicationPolicy
     user.is_admin? && record.is_banned?
   end
 
+  def destroy?
+    update? && can_rename_or_delete?
+  end
+
   def revert?
     unbanned?
+  end
+
+  # Only admins can ban and unban artists, so only admins can rename or delete banned ones.
+  def can_rename_or_delete?
+    user.is_admin? || !record.is_banned?
   end
 
   def can_view_banned?
@@ -42,6 +51,10 @@ class ArtistPolicy < ApplicationPolicy
 
   def permitted_attributes
     [:name, :other_names, :other_names_string, :group_name, :url_string, :is_deleted]
+  end
+
+  def permitted_attributes_for_update
+    can_rename_or_delete? ? permitted_attributes : permitted_attributes - [:name, :is_deleted]
   end
 
   def permitted_attributes_for_new

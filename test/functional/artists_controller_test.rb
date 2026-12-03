@@ -297,6 +297,18 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(artist_path(@artist.id))
         assert_equal(true, @artist.reload.is_deleted)
       end
+
+      should "only allow admins to delete banned artists" do
+        as(@admin) { @artist.update!(is_banned: true) }
+
+        delete_auth artist_path(@artist), create(:moderator_user)
+        assert_response 403
+        assert_equal(false, @artist.reload.is_deleted)
+
+        delete_auth artist_path(@artist), @admin
+        assert_redirected_to @artist
+        assert_equal(true, @artist.reload.is_deleted)
+      end
     end
 
     context "update action" do
@@ -318,6 +330,57 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @artist2
         assert_equal("Potential duplicate of [[artist1]]", flash[:notice])
+      end
+    end
+
+    context "for a banned artist" do
+      setup do
+        @banned = as(@admin) { create(:artist, name: "banned", is_banned: true) }
+      end
+
+      should "only allow admins to rename it" do
+        put_auth artist_path(@banned), create(:moderator_user), params: { artist: { name: "renamed" }}
+        assert_response 403
+        assert_equal("banned", @banned.reload.name)
+
+        put_auth artist_path(@banned), @admin, params: { artist: { name: "renamed" }}
+        assert_redirected_to @banned
+        assert_equal("renamed", @banned.reload.name)
+      end
+
+      should "only allow admins to undelete it" do
+        as(@admin) { @banned.update!(is_deleted: true) }
+
+        put_auth artist_path(@banned), create(:moderator_user), params: { artist: { is_deleted: false }}
+        assert_response 403
+        assert_equal(true, @banned.reload.is_deleted)
+
+        put_auth artist_path(@banned), @admin, params: { artist: { is_deleted: false }}
+        assert_redirected_to @banned
+        assert_equal(false, @banned.reload.is_deleted)
+      end
+
+      should "allow members to edit the other fields" do
+        get_auth edit_artist_path(@banned), @user
+        assert_response :success
+        assert_select "input[name='artist[name]'][disabled]"
+
+        put_auth artist_path(@banned), @user, params: { artist: { group_name: "group" }}
+        assert_redirected_to @banned
+        assert_equal("group", @banned.reload.group_name)
+      end
+
+      should "only revert the name and deleted status for admins" do
+        version = @banned.versions.first
+        as(@admin) { travel(2.hours) { @banned.update!(name: "renamed", group_name: "group", is_deleted: true) } }
+
+        put_auth revert_artist_path(@banned), @user, params: { version_id: version.id }
+        assert_redirected_to @banned
+        assert_equal(["renamed", "", true], [@banned.reload.name, @banned.group_name, @banned.is_deleted])
+
+        put_auth revert_artist_path(@banned), @admin, params: { version_id: version.id }
+        assert_redirected_to @banned
+        assert_equal(["banned", false], [@banned.reload.name, @banned.is_deleted])
       end
     end
 
