@@ -206,6 +206,20 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(session[:last_authenticated_at])
       end
 
+      should "treat accounts with no last login time as inactive" do
+        user = create(:user, password: "password")
+        user.update!(last_logged_in_at: nil)
+
+        Danbooru::IpAddress.any_instance.stubs(:is_proxy?).returns(true)
+        post session_path, params: { session: { name: user.name, password: "password" }}
+        assert_response 401
+        assert_nil(session[:user_id])
+
+        Danbooru::IpAddress.any_instance.stubs(:is_proxy?).returns(false)
+        post session_path, params: { session: { name: user.name, password: "password" }}
+        assert_equal(user.id, session[:user_id])
+      end
+
       should "allow approvers with 2FA enabled to login from a proxy" do
         user = create(:user_with_2fa, password: "password", level: User::Levels::APPROVER)
         Danbooru::IpAddress.any_instance.stubs(:is_proxy?).returns(true)

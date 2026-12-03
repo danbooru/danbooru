@@ -46,7 +46,7 @@ class SessionLoader
 
     if password_valid
       # Don't allow approvers or inactive accounts to login from proxies, unless the user has 2FA enabled.
-      if (user.is_approver? || user.last_logged_in_at < 6.months.ago) && ip_address.is_proxy? && user.totp.nil?
+      if (user.is_approver? || user.last_logged_in_at.nil? || user.last_logged_in_at < 6.months.ago) && ip_address.is_proxy? && user.totp.nil?
         UserEvent.create_from_request!(user, :failed_login, request)
         errors.add(:base, "You cannot login from a proxy unless you have 2FA enabled")
 
