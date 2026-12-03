@@ -3,8 +3,6 @@
 class Artist < ApplicationRecord
   extend Memoist
 
-  class RevertError < StandardError; end
-
   attr_accessor :url_string_changed
 
   deletable
@@ -146,23 +144,19 @@ class Artist < ApplicationRecord
       prev && prev.updater_id == CurrentUser.user.id && prev.updated_at > 1.hour.ago
     end
 
+    # Revert to a previous version.
+    #
+    # @param version [ArtistVersion] The version to revert to.
+    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+    # @return [Boolean] False if the old version is no longer valid.
     def revert_to(version, attributes:)
-      if id != version.artist_id
-        raise RevertError, "You cannot revert to a previous version of another artist."
-      end
-
-      assign_attributes({
+      update({
         name: version.name,
         url_string: version.urls.join("\n"),
         is_deleted: version.is_deleted,
         other_names: version.other_names,
         group_name: version.group_name,
       }.slice(*attributes))
-    end
-
-    def revert_to!(version, attributes:)
-      revert_to(version, attributes:)
-      save
     end
   end
 

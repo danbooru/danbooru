@@ -147,6 +147,13 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("http://blah.com", @post.source)
       end
 
+      should "not allow undoing edits to posts the user can't see" do
+        @post.update!(is_banned: true)
+        put_auth undo_post_version_path(@post.versions.second), create(:user)
+        assert_response 403
+        assert_equal("2 3", @post.reload.tag_string)
+      end
+
       should "not allow non-members to undo edits" do
         put undo_post_version_path(@post.versions.first)
         assert_response 403

@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class Pool < ApplicationRecord
-  class RevertError < StandardError; end
-
   RESERVED_NAMES = %w[none any series collection]
   POOL_ORDER_LIMIT = 1000
   MAX_DESCRIPTION_LENGTH = 20_000
@@ -130,21 +128,17 @@ class Pool < ApplicationRecord
     category.titleize
   end
 
+  # Revert to a previous version.
+  #
+  # @param version [PoolVersion] The version to revert to.
+  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+  # @return [Boolean] False if the old version is no longer valid.
   def revert_to(version, attributes:)
-    if id != version.pool_id
-      raise RevertError, "You cannot revert to a previous version of another pool."
-    end
-
-    assign_attributes({
+    update({
       post_ids: version.post_ids,
       name: version.name,
       description: version.description,
     }.slice(*attributes))
-  end
-
-  def revert_to!(version, attributes:)
-    revert_to(version, attributes:)
-    save!
   end
 
   def contains?(post_id)

@@ -106,10 +106,10 @@ class PostsController < ApplicationController
   def revert
     @post = authorize Post.find(params[:id])
     @version = @post.versions.find(params[:version_id])
-    @post.revert_to!(@version, attributes: policy(@post).permitted_attributes_for_update)
+    @post.revert_to(@version, attributes: policy(@post).permitted_attributes_for_update)
 
     respond_with(@post) do |format|
-      format.js
+      format.html { redirect_to @post }
     end
   end
 

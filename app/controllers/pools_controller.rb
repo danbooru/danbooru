@@ -70,7 +70,7 @@ class PoolsController < ApplicationController
   def revert
     @pool = authorize Pool.find(params[:id])
     @version = @pool.versions.find(params[:version_id])
-    @pool.revert_to!(@version, attributes: policy(@pool).permitted_attributes_for_update)
+    @pool.revert_to(@version, attributes: policy(@pool).permitted_attributes_for_update)
 
     respond_with(@pool, notice: "Pool reverted") do |format|
       format.js

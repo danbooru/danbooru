@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class Note < ApplicationRecord
-  class RevertError < StandardError; end
-
   MAX_NOTES_PER_POST = 1200
   MIN_NOTE_SIZE = 10
 
@@ -131,12 +129,13 @@ class Note < ApplicationRecord
     prev && prev.updater_id == updater_id && prev.updated_at > 1.hour.ago
   end
 
+  # Revert to a previous version.
+  #
+  # @param version [NoteVersion] The version to revert to.
+  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+  # @return [Boolean] False if the old version is no longer valid.
   def revert_to(version, attributes:)
-    if id != version.note_id
-      raise RevertError, "You cannot revert to a previous version of another note."
-    end
-
-    assign_attributes({
+    update({
       x: version.x,
       y: version.y,
       width: version.width,
@@ -144,11 +143,6 @@ class Note < ApplicationRecord
       body: version.body,
       is_active: version.is_active,
     }.slice(*attributes))
-  end
-
-  def revert_to!(version, attributes:)
-    revert_to(version, attributes:)
-    save!
   end
 
   def copy_to(new_post)

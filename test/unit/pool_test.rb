@@ -104,10 +104,10 @@ class PoolTest < ActiveSupport::TestCase
     end
 
     should "update its post_ids" do
-      @pool.revert_to!(@pool.versions[1], attributes: %i[post_ids])
+      @pool.revert_to(@pool.versions[1], attributes: %i[post_ids])
       assert_equal([@p1.id], @pool.post_ids)
 
-      @pool.revert_to!(@pool.versions[0], attributes: %i[post_ids])
+      @pool.revert_to(@pool.versions[0], attributes: %i[post_ids])
       assert_equal([], @pool.reload.post_ids)
     end
   end

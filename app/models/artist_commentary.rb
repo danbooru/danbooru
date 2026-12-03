@@ -10,8 +10,6 @@ class ArtistCommentary < ApplicationRecord
     "untranslatable_commentary",
   ]
 
-  class RevertError < StandardError; end
-
   dtext_attribute :original_title, disable_mentions: true, inline: true
   dtext_attribute :translated_title, disable_mentions: true, inline: true
   dtext_attribute :original_description, disable_mentions: true
@@ -133,22 +131,18 @@ class ArtistCommentary < ApplicationRecord
       )
     end
 
+    # Revert to a previous version.
+    #
+    # @param version [ArtistCommentaryVersion] The version to revert to.
+    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+    # @return [Boolean] False if the old version is no longer valid.
     def revert_to(version, attributes:)
-      if post_id != version.post_id
-        raise RevertError, "You cannot revert to a previous artist commentary of another post."
-      end
-
-      assign_attributes({
+      update({
         original_title: version.original_title,
         original_description: version.original_description,
         translated_title: version.translated_title,
         translated_description: version.translated_description,
       }.slice(*attributes))
-    end
-
-    def revert_to!(version, attributes:)
-      revert_to(version, attributes:)
-      save!
     end
   end
 

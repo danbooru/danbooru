@@ -155,7 +155,7 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
 
       should "revert to a previous version" do
         put_auth revert_note_path(@note), @user, params: { version_id: @note.versions.first.id }
-        assert_redirected_to @note
+        assert_redirected_to post_path(@note.post, anchor: "note-#{@note.id}")
         assert_equal("000", @note.reload.body)
       end
 
@@ -165,9 +165,25 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         end
 
         put_auth revert_note_path(@note), @user, params: { version_id: @note.versions.first.id }
-        assert_redirected_to @note
+        assert_redirected_to post_path(@note.post, anchor: "note-#{@note.id}")
         assert_equal(true, @note.reload.is_active?)
         assert_equal("000", @note.body)
+      end
+
+      should "show an error if the old version is invalid" do
+        version = @note.versions.first
+        version.update_columns(body: "x" * 5001)
+
+        put_auth revert_note_path(@note), @user, params: { version_id: version.id }
+        assert_redirected_to post_path(@note.post, anchor: "note-#{@note.id}")
+        assert_match(/Body is too long/, flash[:notice])
+        assert_equal("222", @note.reload.body)
+
+        put_auth revert_note_path(@note), @user, params: { version_id: version.id, format: :js }
+        assert_match(/Notice\.error\(.*Body is too long/, response.body)
+
+        put_auth revert_note_path(@note), @user, params: { version_id: version.id, format: :json }
+        assert_response 422
       end
 
       should "not allow reverting to a previous version of another note" do

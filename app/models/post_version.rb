@@ -8,7 +8,6 @@ class PostVersion < ApplicationRecord
   # The maximum number of tags that can be searched for at once with `search[changed_tags]`, `search[all_changed_tags]`, or `search[any_changed_tags]`.
   MAX_CHANGED_TAGS = 100
 
-  class RevertError < StandardError; end
   class SearchError < StandardError; end
   extend Memoist
 
@@ -236,8 +235,6 @@ class PostVersion < ApplicationRecord
   end
 
   def undo!
-    raise RevertError unless post.visible?
-
     added = changes[:added_tags] - changes[:obsolete_added_tags]
     removed = changes[:removed_tags] - changes[:obsolete_removed_tags]
 
@@ -260,6 +257,7 @@ class PostVersion < ApplicationRecord
       end
     end
 
+    # XXX This should set validation errors instead of raising, which returns a 500 error.
     post.save!
   end
 

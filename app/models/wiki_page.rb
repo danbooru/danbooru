@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class WikiPage < ApplicationRecord
-  class RevertError < StandardError; end
-
   META_WIKIS = ["list_of_", "tag_group:", "pool_group:", "howto:", "about:", "help:", "template:", "api:"]
   MAX_WIKI_LENGTH = 80_000
 
@@ -162,22 +160,18 @@ class WikiPage < ApplicationRecord
     end
   end
 
+  # Revert to a previous version.
+  #
+  # @param version [WikiPageVersion] The version to revert to.
+  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+  # @return [Boolean] False if the old version is no longer valid.
   def revert_to(version, attributes:)
-    if id != version.wiki_page_id
-      raise RevertError, "You cannot revert to a previous version of another wiki page."
-    end
-
-    assign_attributes({
+    update({
       title: version.title,
       body: version.body,
       other_names: version.other_names,
       is_locked: version.is_locked,
     }.slice(*attributes))
-  end
-
-  def revert_to!(version, attributes:)
-    revert_to(version, attributes:)
-    save!
   end
 
   def self.normalize_title(title)

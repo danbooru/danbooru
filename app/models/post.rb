@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class Post < ApplicationRecord
-  class RevertError < StandardError; end
   class DeletionError < StandardError; end
 
   # The maximum number of tags a post can have.
@@ -945,22 +944,18 @@ class Post < ApplicationRecord
       PostVersion.queue(self) if PostVersion.enabled?
     end
 
+    # Revert to a previous version.
+    #
+    # @param version [PostVersion] The version to revert to.
+    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+    # @return [Boolean] False if the old version is no longer valid.
     def revert_to(version, attributes:)
-      if id != version.post_id
-        raise RevertError, "You cannot revert to a previous version of another post."
-      end
-
-      assign_attributes({
+      update({
         tag_string: version.tags,
         rating: version.rating,
         source: version.source,
         parent_id: version.parent_id,
       }.slice(*attributes))
-    end
-
-    def revert_to!(version, attributes:)
-      revert_to(version, attributes:)
-      save!
     end
   end
 

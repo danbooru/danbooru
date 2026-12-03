@@ -135,6 +135,21 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(original_title, @commentary.reload.original_title)
       end
 
+      should "show an error if the old version is invalid" do
+        version = @commentary.versions.first
+        version.update_columns(original_title: "x" * 601)
+
+        put_auth revert_artist_commentary_path(@commentary.post_id, version_id: version.id), @user
+        assert_redirected_to @commentary.post
+        assert_match(/Original title is too long/, flash[:notice])
+
+        put_auth revert_artist_commentary_path(@commentary.post_id, version_id: version.id, format: "js"), @user
+        assert_match(/Notice\.error\(.*Original title is too long/, response.body)
+
+        put_auth revert_artist_commentary_path(@commentary.post_id, version_id: version.id, format: "json"), @user
+        assert_response 422
+      end
+
       should "return 404 when trying to revert a nonexistent commentary" do
         put_auth revert_artist_commentary_path(-1, version_id: -1, format: "js"), @user
         assert_response 404

@@ -1620,6 +1620,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("aaaa", @post.tag_string)
       end
 
+      should "show an error if the old version is invalid" do
+        version = @post.versions.first
+        version.update_columns(source: "x" * 1201)
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id }
+        assert_redirected_to @post
+        assert_match(/Source is too long/, flash[:notice])
+        assert_equal("zzz", @post.reload.tag_string)
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id, format: :js }
+        assert_match(/Notice\.error\(.*Source is too long/, response.body)
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id, format: :json }
+        assert_response 422
+      end
+
       should "not allow reverting to a previous version of another post" do
         @post2 = as(@user) { create(:post, uploader_id: @user.id, tag_string: "herp") }
 

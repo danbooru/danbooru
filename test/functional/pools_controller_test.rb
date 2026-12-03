@@ -161,6 +161,23 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Pool reverted", flash[:notice])
       end
 
+      should "show an error if the old name is taken" do
+        version = @pool.versions.first
+        as(@mod) { @pool.update!(name: "new_name") }
+        as(@user) { create(:pool, name: version.name) }
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id }
+        assert_response :success
+        assert_match(/Name has already been taken/, response.body)
+        assert_equal("new_name", @pool.reload.name)
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id, format: :js }
+        assert_match(/Notice\.error\(.*Name has already been taken/, response.body)
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id, format: :json }
+        assert_response 422
+      end
+
       should "not allow reverting to a previous version of another pool" do
         @pool2 = as(@user) { create(:pool) }
         put_auth revert_pool_path(@pool), @user, params: { version_id: @pool2.versions.first.id }

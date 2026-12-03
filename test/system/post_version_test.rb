@@ -18,6 +18,18 @@ class PostVersionSystemChromeTest < ChromeSystemTestCase
       visit post_versions_path(search: { post_id: @post.id })
     end
 
+    context "clicking the revert link" do
+      should "show an error if the old version is invalid" do
+        version = @post.versions.first
+        version.update_columns(source: "x" * 1201)
+
+        find("a[href='#{revert_post_path(@post, version_id: version.id)}']", visible: :all).click
+        assert_notice "Source is too long (maximum is 1200 characters)"
+
+        assert_equal("bkub touhou", @post.reload.tag_string)
+      end
+    end
+
     context "clicking the undo selected button" do
       should "undo all selected post versions" do
         check id: "post-version-select-all-checkbox"

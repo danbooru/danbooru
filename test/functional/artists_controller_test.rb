@@ -336,9 +336,21 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
       should "not allow reverting to a previous version of another artist" do
         @artist2 = as(@user) { create(:artist) }
-        put_auth artist_path(@artist.id), @user, params: { version_id: @artist2.versions.first.id }
-        assert_redirected_to(artist_path(@artist.id))
+        put_auth revert_artist_path(@artist.id), @user, params: { version_id: @artist2.versions.first.id }
+        assert_response 404
         assert_not_equal(@artist.reload.name, @artist2.name)
+      end
+
+      should "show an error if the old name is taken" do
+        version = @artist.versions.first
+        as(@user) { travel(2.hours) { @artist.update!(name: "new_name", url_string: "https://www.example.com") } }
+        as(@user) { create(:artist, name: version.name) }
+
+        put_auth revert_artist_path(@artist.id), @user, params: { version_id: version.id }
+        assert_response :success
+        assert_match(/Name has already been taken/, response.body)
+        assert_equal("new_name", @artist.reload.name)
+        assert_equal(["https://www.example.com"], @artist.url_array)
       end
     end
 

@@ -71,7 +71,7 @@ class WikiPagesController < ApplicationController
     authorize @wiki_page
 
     @version = @wiki_page.versions.find(params[:version_id])
-    @wiki_page.revert_to!(@version, attributes: policy(@wiki_page).permitted_attributes_for_update)
+    @wiki_page.revert_to(@version, attributes: policy(@wiki_page).permitted_attributes_for_update)
 
     respond_with(@wiki_page, notice: "Page was reverted")
   end

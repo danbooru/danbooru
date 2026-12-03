@@ -405,6 +405,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("1", @wiki_page.body)
       end
 
+      should "show an error if the old title is taken" do
+        version = @wiki_page.versions.first
+        as(@user) { @wiki_page.update!(title: "new_title") }
+        as(@user) { create(:wiki_page, title: version.title) }
+
+        put_auth revert_wiki_page_path(@wiki_page), @user, params: { version_id: version.id }
+        assert_response :success
+        assert_match(/Title has already been taken/, response.body)
+        assert_equal("new_title", @wiki_page.reload.title)
+      end
+
       should "not allow reverting to a previous version of another wiki page" do
         @wiki_page2 = as(@user) { create(:wiki_page) }
 

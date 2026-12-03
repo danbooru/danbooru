@@ -33,7 +33,7 @@ class WikiPageTest < ActiveSupport::TestCase
           as(@user) { @wiki_page.update!(title: "yyy") }
         end
 
-        as(@user) { @wiki_page.revert_to!(@wiki_page.versions.first, attributes: %i[title body other_names]) }
+        as(@user) { @wiki_page.revert_to(@wiki_page.versions.first, attributes: %i[title body other_names]) }
 
         assert_equal("hot_potato", @wiki_page.reload.title)
       end
