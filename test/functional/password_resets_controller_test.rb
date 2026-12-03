@@ -45,6 +45,18 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(5, @user.user_events.password_reset_request.count)
       end
 
+      should "include the request ID in the email, but not the request URL" do
+        @user = create(:user, email_address: build(:email_address))
+
+        perform_enqueued_jobs do
+          post password_reset_path(foo: "hunter2"), params: { user: { name: @user.name }}
+        end
+
+        mail = ActionMailer::Base.deliveries.last
+        assert_equal(response.headers["X-Request-Id"], mail.header["X-Request-Id"].value)
+        assert_not_includes(mail.to_s, "hunter2")
+      end
+
       should "not send a password reset email to the system user" do
         @user = create(:user, email_address: build(:email_address))
         Danbooru.config.stubs(:system_user).returns(@user.name)
