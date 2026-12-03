@@ -249,5 +249,15 @@ class UserDeletionTest < ActiveSupport::TestCase
       assert_equal(@deletion.deleter, ModAction.last.creator)
       assert_equal(@user, ModAction.last.subject)
     end
+
+    should "not work without a new password" do
+      @user = create(:user, name: "fumimi")
+      @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user))
+      @user.update!(is_deleted: true)
+
+      assert_raises(ActiveRecord::RecordInvalid) { @deletion.undelete! }
+      assert_equal(true, @user.reload.is_deleted)
+      assert_equal(0, ModAction.user_undelete.count)
+    end
   end
 end

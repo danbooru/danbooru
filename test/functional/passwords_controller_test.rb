@@ -80,6 +80,38 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @user.user_events.password_change.exists?)
       end
 
+      should "not update the password when the new password is blank" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "", password_confirmation: "" }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
+      should "not update the password when the new password is missing" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678" }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
+      should "not update the password when the new password is an array" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: ["a"] * 8, password_confirmation: ["a"] * 8 }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
+      should "not update the password when the password confirmation is missing" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh" }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
       context "for a user with 2FA enabled" do
         setup do
           @user = create(:user_with_2fa, password: "12345678")

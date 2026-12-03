@@ -231,6 +231,42 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
           assert_nil(session[:last_authenticated_at])
         end
 
+        should "not change the user's password when the new password is blank" do
+          put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "", password_confirmation: "" })
+
+          assert_response :success
+          assert_nil(session[:user_id])
+          assert_equal(@user, @user.reload.authenticate_password("old_password"))
+          assert_equal(false, @user.user_events.password_reset.exists?)
+        end
+
+        should "not change the user's password when the new password is missing" do
+          put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset) })
+
+          assert_response :success
+          assert_nil(session[:user_id])
+          assert_equal(@user, @user.reload.authenticate_password("old_password"))
+          assert_equal(false, @user.user_events.password_reset.exists?)
+        end
+
+        should "not change the user's password when the new password is an array" do
+          put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: ["a"] * 8, password_confirmation: ["a"] * 8 })
+
+          assert_response :success
+          assert_nil(session[:user_id])
+          assert_equal(@user, @user.reload.authenticate_password("old_password"))
+          assert_equal(false, @user.user_events.password_reset.exists?)
+        end
+
+        should "not change the user's password when the password confirmation is missing" do
+          put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "password" })
+
+          assert_response :success
+          assert_nil(session[:user_id])
+          assert_equal(@user, @user.reload.authenticate_password("old_password"))
+          assert_equal(false, @user.user_events.password_reset.exists?)
+        end
+
         should "not change the user's password when not given a signed_id" do
           put password_reset_path(user: { password: "password", password_confirmation: "password" })
 

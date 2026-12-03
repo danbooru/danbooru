@@ -638,6 +638,13 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_nil(User.find_by_name("xxx").email_address)
       end
 
+      should "not create a user when the password confirmation is missing" do
+        assert_no_difference("User.count") do
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1" }}
+          assert_response :success
+        end
+      end
+
       should "create a user" do
         freeze_time
         post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}

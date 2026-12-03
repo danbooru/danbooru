@@ -123,7 +123,7 @@ class User < ApplicationRecord
   validates :favorite_tags, visible_string: { allow_empty: true }, length: { maximum: 10_000 }, if: :favorite_tags_changed?
   validates :custom_style, visible_string: { allow_empty: true }, length: { maximum: 40_000 }, if: :custom_style_changed?
   validates :name, user_name: true, on: :create
-  validates :password, length: { minimum: MIN_PASSWORD_LENGTH }, if: ->(rec) { rec.new_record? || rec.password.present? }
+  validates :password, length: { minimum: MIN_PASSWORD_LENGTH }, if: -> { new_record? || bcrypt_password_hash_changed? }
   validates :default_image_size, inclusion: { in: %w[large original] }
   validates :time_zone, length: { maximum: 100 }, if: -> { new_record? || time_zone_changed? }
   validate :validate_time_zone, if: -> { new_record? || time_zone_changed? }
@@ -346,7 +346,7 @@ class User < ApplicationRecord
           UserEvent.create_from_request!(self, :totp_failed_reauthenticate, request)
           errors.add(:verification_code, "is incorrect")
           false
-        elsif update(password: new_password, password_confirmation: password_confirmation)
+        elsif update(password: new_password, password_confirmation: password_confirmation.to_s)
           UserEvent.create_from_request!(self, :password_reset, request)
           login_sessions.active.find_each(&:revoke!)
           verify_backup_code!(verification_code) unless totp_verified
@@ -371,7 +371,7 @@ class User < ApplicationRecord
         false
       else
         with_lock do
-          success = update(password: new_password, password_confirmation: password_confirmation)
+          success = update(password: new_password, password_confirmation: password_confirmation.to_s)
           UserEvent.create_from_request!(self, :password_change, request) if success
           login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!) if success
           success

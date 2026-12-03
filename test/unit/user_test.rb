@@ -187,6 +187,14 @@ class UserTest < ActiveSupport::TestCase
         assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
       end
 
+      should "not be blank when changed" do
+        @user.password = "   "
+        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
+
+        @user.password = nil
+        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
+      end
+
       should "not be revalidated for existing users with short passwords" do
         @user.update_columns(bcrypt_password_hash: BCrypt::Password.create(@user.hash_password("12345"))) # rubocop:disable Rails/SkipsModelValidations
         @user.reload
