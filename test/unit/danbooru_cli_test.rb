@@ -866,7 +866,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         _, stderr, success = booructl("db", "restore", "backup.pg_dump", "--force", "--dry-run")
 
         assert_equal(true, success)
-        assert_match(/^\$ dropdb .* -- #{database}\n\$ createdb .* -- #{database}\n\$ pg_restore .* -- backup.pg_dump$/, stderr)
+        assert_match(/^\$ dropdb .* -- #{database}\n\$ createdb .* -- #{database}\n\$ pg_restore .* --no-comments .* -- backup.pg_dump$/, stderr)
         assert_no_match(/db:schema:load/, stderr)
         assert_equal(true, ActiveRecord::Base.connection.tables.any?)
       end

@@ -55,6 +55,9 @@ class Danbooru::CLI::DbCommand < Danbooru::CLI::Command
     Old backups made with pg_dumpall are plain SQL files and won't work. Restore them with
     `bin/rails dbconsole -p < danbooru-database.pg_dump` instead.
 
+    Old backups that include the pgstattuple extension have to be restored by a Postgres superuser. Restore them with
+    `pg_restore -U postgres -d danbooru danbooru-database.pg_dump` instead.
+
     Example: bin/booructl db restore danbooru-database.pg_dump
   EOS
   option :force, type: :boolean, default: false, desc: "Delete the database before restoring it, if it isn't empty"
@@ -65,7 +68,7 @@ class Danbooru::CLI::DbCommand < Danbooru::CLI::Command
       raise Thor::Error, "Database #{database} isn't empty. Use --force to delete it first."
     end
 
-    run_command(["pg_restore", *connection_args, "--dbname=#{database}", "--no-owner", "--no-acl", "--exit-on-error", *file_args(file)], env: pg_env, error: "Restore failed. Database #{database} is incomplete.")
+    run_command(["pg_restore", *connection_args, "--dbname=#{database}", "--no-owner", "--no-acl", "--no-comments", "--exit-on-error", *file_args(file)], env: pg_env, error: "Restore failed. Database #{database} is incomplete.")
     return if options[:dry_run]
 
     tables, rows, indexes, size = ActiveRecord::Base.connection.select_rows(<<~SQL.squish).first
