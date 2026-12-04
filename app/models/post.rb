@@ -3,6 +3,9 @@
 class Post < ApplicationRecord
   class DeletionError < StandardError; end
 
+  # XXX Not used until the column is backfilled. Replaces is_pending, is_flagged, and is_deleted.
+  self.ignored_columns += [:status]
+
   # The maximum number of tags a post can have.
   MAX_TAG_COUNT = 1250
 
