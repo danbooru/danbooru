@@ -3,11 +3,11 @@
     It has been reviewed by <%= pluralize disapprovals.length, "approver" %>.
 
     <% if disapprovals.map(&:reason).grep("breaks_rules").count > 0 %>
-      <%= disapprovals.map(&:reason).grep("breaks_rules").count %> believe it breaks the rules.
+      <%= pluralize(disapprovals.map(&:reason).grep("breaks_rules").count, "believes", plural: "believe") %> it breaks the rules.
     <% end %>
 
     <% if disapprovals.map(&:reason).grep("poor_quality").count > 0 %>
-      <%= disapprovals.map(&:reason).grep("poor_quality").count %> believe it has poor quality.
+      <%= pluralize(disapprovals.map(&:reason).grep("poor_quality").count, "believes", plural: "believe") %> it has poor quality.
     <% end %>
 
     <% if disapprovals.map(&:message).any?(&:present?) %>
