@@ -88,6 +88,7 @@ class ServerStatus
 
     def http_headers
       headers = request.headers.env.select { |key| key.starts_with?("HTTP_") }
+      headers = headers.reject { |key, _value| key.match?(/\AHTTP_(FORWARDED|X_FORWARDED_.*|X_ORIGINAL_FORWARDED_FOR|X_REAL_IP|X_REQUEST_START|TRACEPARENT)\z/) } # Added by the proxies; they show internal addresses.
       headers = headers.transform_keys { |key| key.delete_prefix("HTTP_").tr("_", "-").startcase }
       headers = headers.except("Cookie") # Authorization is kept: it's the requester's own header, and the page isn't cached.
       headers = headers.transform_values { |v| v.encode("UTF-8", invalid: :replace, undef: :replace) }

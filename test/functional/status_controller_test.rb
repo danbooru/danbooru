@@ -27,6 +27,14 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
     end
 
+    should "not show the headers added by the proxies" do
+      get status_path(format: :json), headers: { "X-Forwarded-For": "1.2.3.4, 10.42.0.1", "X-Real-IP": "1.2.3.4", "Traceparent": "00-0-0-00", "User-Agent": "test" }
+
+      assert_response :success
+      assert_equal("test", response.parsed_body.dig("headers", "User-Agent"))
+      assert_not(response.parsed_body["headers"].keys.any? { |key| key.match?(/forwarded|real|traceparent/i) })
+    end
+
     should "work when the parent process isn't visible" do
       Process.stubs(:ppid).returns(0)
       get status_path(format: :json)
