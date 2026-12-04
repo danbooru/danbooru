@@ -2306,7 +2306,8 @@ CREATE TABLE public.users (
     upload_points integer NOT NULL,
     is_deleted boolean DEFAULT false NOT NULL,
     totp_secret character varying,
-    backup_codes integer[]
+    backup_codes integer[],
+    totp_last_used_at timestamp(6) without time zone
 );
 
 
@@ -7332,6 +7333,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261127120000'),
 ('20261127000000'),
 ('20261125052017'),
 ('20261121120001'),
