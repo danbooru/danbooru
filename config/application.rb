@@ -61,6 +61,10 @@ module Danbooru
     config.load_defaults 8.0
     config.active_record.schema_format = :sql
 
+    # Leave out comments on extensions, since only the extension's owner can set them when loading the schema. This also
+    # leaves out comments on tables and columns.
+    ActiveRecord::Tasks::DatabaseTasks.structure_dump_flags = ["--no-comments"]
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
