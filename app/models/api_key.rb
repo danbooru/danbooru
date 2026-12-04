@@ -132,7 +132,7 @@ class ApiKey < ApplicationRecord
     end
 
     class_methods do
-      # @return [Array<String>] Every API endpoint, as "controller:action" permissions.
+      # @return [Array<String>] Every API endpoint that API keys can use, as "controller:action" permissions.
       def permissions_list
         routes_by_permission.keys.sort
       end
@@ -140,10 +140,10 @@ class ApiKey < ApplicationRecord
       # @return [Array<String>] The permissions for endpoints that only read data. These are GET endpoints, except for
       #   HTML form pages and account pages that show private data or change state.
       def read_permissions
-        # GET actions that are HTML forms (e.g. /posts/new, /users/:id/deactivate), or that change state (logout, verify, redeem).
-        non_read_actions = %w[new edit settings deactivate promote demote logout verify redeem confirm_password confirm_recover confirm_move_favorites]
-        # Pages that show the user's own private account data, like their API keys, backup codes, emails, or purchases.
-        account_controllers = %w[api_keys backup_codes emails password_resets site_credentials upgrade_codes user_upgrades maintenance/user/email_notifications]
+        # GET actions that are HTML forms (e.g. /posts/new, /users/:id/settings), or that change state (logout, verify, redeem).
+        non_read_actions = %w[new edit settings logout verify redeem confirm_password confirm_move_favorites]
+        # Pages that show the user's own private account data, like their emails or purchases.
+        account_controllers = %w[emails password_resets upgrade_codes user_upgrades maintenance/user/email_notifications]
 
         routes_by_permission.select do |permission, routes|
           controller, action = permission.split(":")
@@ -164,7 +164,9 @@ class ApiKey < ApplicationRecord
 
       def routes_by_permission
         routes = Rails.application.routes.routes.select do |route|
-          route.defaults[:controller].present? && !route.internal
+          controller = route.defaults[:controller]
+          # Leave out actions that need the user to reenter their password, which can't be done with an API key.
+          controller.present? && !route.internal && !"#{controller}_controller".camelize.safe_constantize.try(:requires_reauthentication?, route.defaults[:action])
         end
 
         routes.group_by { |route| "#{route.defaults[:controller]}:#{route.defaults[:action]}" }

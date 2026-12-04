@@ -20,6 +20,7 @@ class ApiKeyTest < ActiveSupport::TestCase
         should_not allow_value(["blah"]).for(:permissions)
         should_not allow_value(["posts:blah"]).for(:permissions)
         should_not allow_value(["blah:index"]).for(:permissions)
+        should_not allow_value(["api_keys:create"]).for(:permissions)
       end
 
       context "of IP addresses" do
