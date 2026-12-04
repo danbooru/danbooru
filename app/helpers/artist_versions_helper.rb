@@ -10,11 +10,9 @@ module ArtistVersionsHelper
       other_names = []
     end
 
-    if type == "previous"
-      diff_list_html(this_names, other_names, show_unchanged: show_unchanged)
-    else
-      diff_list_html(other_names, this_names, show_unchanged: show_unchanged)
-    end
+    this_names, other_names = other_names, this_names unless type == "previous"
+    reordered = this_names != other_names && this_names.tally == other_names.tally
+    diff_list_html(this_names, other_names, show_unchanged: show_unchanged || reordered)
   end
 
   def artist_version_urls_diff(artist_version, type, show_unchanged: false)
