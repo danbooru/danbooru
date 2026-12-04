@@ -288,8 +288,11 @@ class SessionLoader
   def authenticate_api_key(name, key)
     user, api_key = User.find_by_name(name)&.authenticate_api_key(key)
     raise AuthenticationFailure, "Invalid API key" if user.blank?
-    update_api_key(api_key)
+    # Check these before recording the use, so refused requests don't count as uses. Otherwise a leaked unused key could
+    # be kept from expiring by using it from a forbidden IP.
+    raise AuthenticationFailure, "API key has expired" if api_key.expired?
     raise User::PrivilegeError if !api_key.has_permission?(request.remote_ip, request.params[:controller], request.params[:action])
+    update_api_key(api_key)
     CurrentUser.user = user
   end
 

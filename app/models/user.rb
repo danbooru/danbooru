@@ -407,9 +407,7 @@ class User < ApplicationRecord
     # @return [Array<(User, ApiKey)>, Boolean] Return a (User, ApiKey) pair if the API key is correct, or false if it isn't.
     def authenticate_api_key(key)
       return false if is_deleted? || is_system?
-      # XXX The second lookup finds keys stored before they were encrypted. It uses raw SQL so the key isn't encrypted
-      # before it's compared. Remove it once script/fixes/145_encrypt_api_keys.rb has run.
-      api_key = api_keys.find_by(key: key) || api_keys.find_by("api_keys.key = ?", key)
+      api_key = api_keys.find_by(key: key)
       api_key.present? && ActiveSupport::SecurityUtils.secure_compare(api_key.key, key) && [self, api_key]
     end
 
