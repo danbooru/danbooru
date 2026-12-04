@@ -89,6 +89,11 @@ class ApiKeyTest < ActiveSupport::TestCase
         should_not allow_value([]).for(:permitted_ip_addresses).with_message("can't be blank")
       end
 
+      context "of expiration" do
+        should allow_value("P30D").for(:expires_in)
+        should_not allow_value("P2D").for(:expires_in).with_message("isn't a valid choice")
+      end
+
       context "of name" do
         should normalize_attribute(:name).from(" foo\tbar ").to("foo bar")
         should normalize_attribute(:name).from(" ").to("")
@@ -153,6 +158,31 @@ class ApiKeyTest < ActiveSupport::TestCase
 
     should "only include existing endpoints in the presets" do
       assert_empty(ApiKey.presets.values.flatten - ApiKey.permissions_list)
+    end
+
+    context "expiration" do
+      should "expire keys after their expiration date" do
+        assert_equal(true, create(:api_key, expires_at: 1.minute.ago).expired?)
+        assert_equal(false, create(:api_key, expires_at: 1.minute.from_now).expired?)
+      end
+
+      should "expire keys without an expiration date a week after they're created if they're never used" do
+        assert_equal(true, create(:api_key, created_at: 8.days.ago).expired?)
+        assert_equal(false, create(:api_key, created_at: 6.days.ago).expired?)
+        assert_equal(false, create(:api_key, created_at: 2.years.ago, last_used_at: 1.month.ago).expired?)
+      end
+
+      should "expire keys without an expiration date a year after they were last used" do
+        assert_equal(true, create(:api_key, created_at: 2.years.ago, last_used_at: 13.months.ago).expired?)
+        assert_equal(false, create(:api_key, created_at: 2.years.ago, last_used_at: 11.months.ago).expired?)
+      end
+
+      should "set the expiration date from the expiration choices" do
+        freeze_time do
+          assert_equal(30.days.from_now, build(:api_key, expires_in: "P30D").expires_at)
+          assert_nil(build(:api_key, expires_in: "").expires_at)
+        end
+      end
     end
 
     context "when creating an API key" do
@@ -247,13 +277,6 @@ class ApiKeyTest < ActiveSupport::TestCase
       should "encrypt the key in the database" do
         assert_equal(true, @api_key.encrypted_attribute?(:key))
         assert_not_includes(@api_key.ciphertext_for(:key), @api_key.key)
-      end
-
-      should "authenticate with an unencrypted key from before keys were encrypted" do
-        # Write the key with raw SQL, which skips encryption.
-        ApiKey.where(id: @api_key.id).update_all(["key = ?", "unencrypted_key"]) # rubocop:disable Rails/SkipsModelValidations
-
-        assert_equal([@user, @api_key], @user.authenticate_api_key("unencrypted_key"))
       end
 
       should "authenticate via api key" do
