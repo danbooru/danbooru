@@ -75,6 +75,10 @@ class User < ApplicationRecord
   # The number of digits in each backup code.
   BACKUP_CODE_LENGTH = 8
 
+  # Ignored until the column has been added to the database, so that adding it doesn't break queries in running
+  # processes. See db/migrate/20261127120000_add_totp_last_used_at_to_users.rb.
+  self.ignored_columns += [:totp_last_used_at]
+
   attribute :id
   attribute :created_at
   attribute :updated_at
