@@ -33,15 +33,16 @@ class DText
   # @param [Array<String>] a list of DText strings
   # @return [Hash<Symbol, Hash>] The referenced wiki pages, tags, artists, posts, media assets, and tag requests, indexed by title, name, or id.
   def self.preprocess(dtext_messages)
-    references = Array.wrap(dtext_messages).map { |message| parse_dtext_references(message) }
-    references = references.reduce({}) { |all, hash| all.merge(hash) { |_key, left, right| left + right } }
+    references = Hash.new { |hash, key| hash[key] = [] }
+    Array.wrap(dtext_messages).each do |message|
+      parse_dtext_references(message).each { |key, values| references[key].concat(values) }
+    end
     references.transform_values!(&:uniq)
 
     tag_aliases = TagAlias.where(id: references[:tag_aliases]&.first(MAX_TAG_REQUEST_EMBEDS)).to_a
     tag_implications = TagImplication.where(id: references[:tag_implications]&.first(MAX_TAG_REQUEST_EMBEDS)).to_a
     bulk_update_requests = BulkUpdateRequest.includes(:approver).where(id: references[:bulk_update_requests]&.first(MAX_TAG_REQUEST_EMBEDS)).to_a
 
-    references[:wiki_pages] ||= []
     references[:wiki_pages] += tag_aliases.pluck(:antecedent_name, :consequent_name).flatten
     references[:wiki_pages] += tag_implications.pluck(:antecedent_name, :consequent_name).flatten
     references[:wiki_pages] += bulk_update_requests.pluck(:tags).flatten
@@ -111,23 +112,23 @@ class DText
       true
     end.any?
 
-    fragment.css("media-embed").each do |node|
+    fragment.xpath("descendant::media-embed").each do |node|
       replace_media_embed!(node, posts: references[:posts], media_assets: references[:media_assets], current_user:)
     end
 
     seen = Set.new
     references[:tag_request_embeds] ||= 0
-    fragment.css("tag-request-embed").each do |node|
+    fragment.xpath("descendant::tag-request-embed").each do |node|
       expand = references[:tag_request_embeds] < MAX_TAG_REQUEST_EMBEDS && seen.add?([node["data-type"], node["data-id"].to_i])
       references[:tag_request_embeds] += 1 if expand
       replace_tag_request_embed!(node, tag_aliases: references[:tag_aliases], tag_implications: references[:tag_implications], bulk_update_requests: references[:bulk_update_requests], expand:)
     end
 
-    fragment.css("a.dtext-wiki-link").each do |node|
+    fragment.xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link", prefix: "descendant::").first).each do |node|
       replace_wiki_link!(node, wiki_pages: references[:wiki_pages], tags: references[:tags], artists: references[:artists])
     end
 
-    fragment.css("emoji").each do |node|
+    fragment.xpath("descendant::emoji").each do |node|
       replace_emoji!(node)
     end
 
@@ -320,7 +321,7 @@ class DText
   #
   # @return [Array<String>] The list of mentioned user names.
   memoize def mentions
-    nodes = parsed_html.css("a.dtext-user-mention-link").select do |mention|
+    nodes = parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-user-mention-link", prefix: "descendant::").first).select do |mention|
       mention.ancestors.none? { |ancestor| ancestor.name == "blockquote" }
     end
 
@@ -332,7 +333,7 @@ class DText
   # @param text [String] the string of DText
   # @return [Array<String>] the list of wiki page names
   memoize def wiki_titles
-    DText.parse_html(format_text).css("a.dtext-wiki-link").pluck("href").map do |href|
+    DText.parse_html(format_text).xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link", prefix: "descendant::").first).pluck("href").map do |href|
       title = href[%r{(?:/wiki_pages/|/artists/show_or_new\?name=)(.*)\z}i, 1]
       title = CGI.unescape(title)
       title = WikiPage.normalize_title(title)
@@ -342,7 +343,7 @@ class DText
 
   # @return [Array<Nokogiri::HTML5::Node>] The list of media embeds in this DText.
   memoize def embedded_media
-    parsed_html.css("media-embed")
+    parsed_html.xpath("descendant::media-embed")
   end
 
   # @return [Array<Integer>] The list of post IDs used by media embeds in this DText.
@@ -367,17 +368,17 @@ class DText
 
   # @return [Array<String>] The list of emoji names used by this DText (normalized to lowercase).
   memoize def emoji_names
-    parsed_html.css("emoji").pluck("data-name")
+    parsed_html.xpath("descendant::emoji").pluck("data-name")
   end
 
   # @return [Array<String>] The list of block (large) emojis used by this DText.
   memoize def block_emoji_names
-    parsed_html.css("emoji").select { |node| node["data-mode"] == "block" }.pluck("data-name")
+    parsed_html.xpath("descendant::emoji").select { |node| node["data-mode"] == "block" }.pluck("data-name")
   end
 
   # @return [Array<String>] The list of inline (small) emojis used by this DText.
   memoize def inline_emoji_names
-    parsed_html.css("emoji").select { |node| node["data-mode"] == "inline" }.pluck("data-name")
+    parsed_html.xpath("descendant::emoji").select { |node| node["data-mode"] == "inline" }.pluck("data-name")
   end
 
   # Return a hash of the wiki pages, posts, media assets, aliases, implications, and BURs referenced by a string of DText.
@@ -390,7 +391,7 @@ class DText
 
     # Use one XPath query because `DocumentFragment#css` runs a separate query for each top-level node, which is slow
     # for messages with thousands of paragraphs.
-    nodes = fragment.xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link, media-embed, tag-request-embed", prefix: ".//").join(" | "))
+    nodes = fragment.xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link, media-embed, tag-request-embed", prefix: "descendant::").join(" | "))
     embed_ids = ->(name, type) { nodes.select { |node| node.name == name && node["data-type"] == type }.pluck("data-id").map(&:to_i).uniq }
 
     wiki_pages = nodes.select { |node| node.name == "a" }.map do |node|
@@ -418,7 +419,7 @@ class DText
   # @param text [String] the string of DText
   # @return [Array<String>] the list of external URLs
   memoize def external_links
-    parsed_html.css("a.dtext-external-link").pluck("href").uniq
+    parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-external-link", prefix: "descendant::").first).pluck("href").uniq
   end
 
   # Return whether the two pieces of DText have the same set of links and media embeds.

@@ -256,6 +256,14 @@ class DTextTest < ActiveSupport::TestCase
       should "add tag types to wiki links" do
         create(:tag, name: "bkub", category: Tag.categories.artist, post_count: 42)
         assert_match(/tag-type-#{Tag.categories.artist}/, format_text("[[bkub]]"))
+        assert_match(/tag-type-#{Tag.categories.artist}/, DText.format_inline("[[bkub]]"))
+      end
+
+      should "find mentions, external links, and emoji in inline DText" do
+        dtext = DText.new("@bob https://a.test :smile:", inline: true)
+        assert_equal(["bob"], dtext.mentions)
+        assert_equal(["https://a.test"], dtext.external_links)
+        assert_equal(["smile"], dtext.emoji_names)
       end
 
       should "parse wiki links correctly when using an absolute base_url" do
