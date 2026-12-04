@@ -13,6 +13,11 @@ class ApiKey < ApplicationRecord
   # Hide the key in `inspect` and exception messages. It isn't caught by config.filter_parameters because it's not named `api_key`.
   self.filter_attributes += [:key]
 
+  # Encrypt keys so they can't be used if the database leaks. Deterministic encryption lets us look keys up with
+  # `find_by(key:)`. Unencrypted keys from before this are still readable until script/fixes/145_encrypt_api_keys.rb
+  # encrypts them.
+  encrypts :key, deterministic: true, support_unencrypted_data: true
+
   array_attribute :permissions
   array_attribute :permitted_ip_addresses
 
