@@ -95,6 +95,21 @@ class SearchableTest < ActiveSupport::TestCase
       end
     end
 
+    context "for a datetime attribute" do
+      should "treat dates without a time as whole days" do
+        post1 = create(:post, created_at: Time.zone.parse("2026-11-01 00:00"))
+        post2 = create(:post, created_at: Time.zone.parse("2026-11-21 23:59:59"))
+        post3 = create(:post, created_at: Time.zone.parse("2026-11-22 00:00"))
+
+        assert_search_equals([post2, post1], created_at: "2026-11-01..2026-11-21")
+        assert_search_equals(post2, created_at: "2026-11-21..2026-11-21")
+        assert_search_equals(post2, created_at: "2026-11-21")
+        assert_search_equals([post2, post1], created_at: "<=2026-11-21")
+        assert_search_equals([post3, @p3, @p2, @p1], created_at: ">2026-11-21")
+        assert_search_equals(post1, created_at: "2026-11-01..2026-11-21T12:00")
+      end
+    end
+
     context "for a numeric attribute" do
       should "support basic operators" do
         assert_search_equals(@p1, score_eq: 1)

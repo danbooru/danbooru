@@ -222,6 +222,44 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "a", text: "All Time", count: 0
         end
+
+        context "for a user in another time zone" do
+          setup do
+            Post.delete_all
+            @user.update!(time_zone: "Tokyo")
+
+            create(:post, created_at: Time.utc(2026, 10, 31, 14, 59)) # 2026-10-31 23:59 JST
+            create(:post, created_at: Time.utc(2026, 10, 31, 15, 0))  # 2026-11-01 00:00 JST
+            create(:post, created_at: Time.utc(2026, 10, 31, 16, 0))  # 2026-11-01 01:00 JST
+            create(:post, created_at: Time.utc(2026, 11, 21, 14, 59)) # 2026-11-21 23:59 JST
+            create(:post, created_at: Time.utc(2026, 11, 21, 15, 0))  # 2026-11-22 00:00 JST
+          end
+
+          should "count whole days in the user's time zone" do
+            get_auth report_path("posts", format: :json, search: { from: "2026-11-01", to: "2026-11-21" }), @user
+
+            assert_response :success
+            assert_equal([3], response.parsed_body.pluck("posts"))
+          end
+
+          should "count the same posts as a date: search" do
+            get_auth posts_counts_path(format: :json, tags: "date:2026-11-01..2026-11-21"), @user
+
+            assert_response :success
+            assert_equal(3, response.parsed_body.dig("counts", "posts"))
+          end
+
+          should "group days in the user's time zone" do
+            get_auth report_path("posts", format: :json, search: { from: "2026-11-01", to: "2026-11-21", period: "day" }), @user
+
+            assert_response :success
+            rows = response.parsed_body.index_by { |row| row["date"] }
+            assert_equal(21, rows.size)
+            assert_equal(2, rows["2026-11-01"]["posts"])
+            assert_equal(1, rows["2026-11-21"]["posts"])
+            assert_equal(3, rows.values.pluck("posts").sum)
+          end
+        end
       end
 
       context "post approvals report" do

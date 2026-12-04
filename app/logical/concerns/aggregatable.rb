@@ -11,25 +11,28 @@ module Aggregatable
 
   # @param columns [Hash{Symbol => Symbol, Array, Arel::Nodes::Node}] The aggregate columns to select, e.g. `{ posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
   # @param groups [Array<String>] The columns or associations to group by, e.g. `["uploader", "uploader.level", "rating"]`.
-  def timeseries(period: "day", date_column: :created_at, from: first[date_column], to: Time.now.utc, groups: [], group_limit: 10, columns: { count: :count })
+  # @param time_zone [String, ActiveSupport::TimeZone] The time zone that days, weeks, and months are counted in, e.g. "Tokyo".
+  def timeseries(time_zone:, period: "day", date_column: :created_at, from: first&.read_attribute(date_column), to: Time.now.utc, groups: [], group_limit: 10, columns: { count: :count })
     raise Error, "The period must be one of: #{PERIODS.join(", ")}." if !period.in?(PERIODS)
     raise Error, "The group limit can't be more than #{MAX_GROUP_LIMIT}." if !group_limit.to_i.in?(0..MAX_GROUP_LIMIT)
+    from ||= to
     raise ArgumentError if all.group_values.present?
 
     if (to.to_time - from.to_time).abs > MAX_TIMESERIES_BUCKETS.send(period.pluralize)
       raise Error, "The date range can't be longer than #{MAX_TIMESERIES_BUCKETS} #{period.pluralize}. Choose a longer period or a shorter date range."
     end
 
-    date_range = date_range(from, to)
-    from = from.to_date
-    to = to.to_date
+    zone = Time.find_zone!(time_zone)
+    from = from.in_time_zone(zone).to_date
+    date_range = date_range(from, to, zone)
+    to = to.in_time_zone(zone).to_date
 
     group_fields = groups.map { |name| reflections[name.to_s]&.foreign_key || name.to_s }
     dates_table = Arel::Table.new("dates")
     subquery_table = Arel::Table.new("subquery")
 
-    # SELECT date_trunc('day', posts.created_at) AS date FROM posts WHERE created_at >= from AND created_at < to + 1 day GROUP BY date
-    subquery = select(date_trunc(period, date_column).as("date")).where(date_column => date_range).group(Arel.sql("date")).reorder(nil)
+    # SELECT date_trunc('day', timezone('Asia/Tokyo', timezone('UTC', posts.created_at))) AS date FROM posts WHERE created_at >= from AND created_at < to + 1 day GROUP BY date
+    subquery = select(date_trunc(period, local_time(date_column, zone)).as("date")).where(date_column => date_range).group(Arel.sql("date")).reorder(nil)
 
     group_fields.each do |name|
       subquery = join_group_association(subquery, name)
@@ -106,12 +109,13 @@ module Aggregatable
 
   # @param columns [Hash{Symbol => Symbol, Array, Arel::Nodes::Node}] The aggregate columns to select, e.g. `{ posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
   # @param groups [Array<String>] The columns or associations to group by, e.g. `["uploader", "uploader.level", "rating"]`.
-  def aggregate(date_column: :created_at, from: first[date_column], to: Time.now.utc, groups: [], limit: 50, columns: { count: :count }, order: aggregate_function(columns.first.second).desc)
+  # @param time_zone [String, ActiveSupport::TimeZone] The time zone that dates in `from` and `to` are counted in, e.g. "Tokyo".
+  def aggregate(time_zone:, date_column: :created_at, from: first&.read_attribute(date_column), to: Time.now.utc, groups: [], limit: 50, columns: { count: :count }, order: aggregate_function(columns.first.second).desc)
     raise Error, "The group limit can't be more than #{MAX_GROUP_LIMIT}." if !limit.to_i.in?(0..MAX_GROUP_LIMIT)
 
     group_fields = groups.map { |name| reflections[name.to_s]&.foreign_key || name.to_s }
 
-    query = where(date_column => date_range(from, to)).reorder(order).limit(limit)
+    query = where(date_column => date_range(from, to, Time.find_zone!(time_zone))).reorder(order).limit(limit)
 
     group_fields.each do |name|
       column = group_column(name)
@@ -189,9 +193,17 @@ module Aggregatable
     end
   end
 
-  # @return [Range] The range from `from` to `to`. If `to` is a date, the range includes the whole day, not only midnight.
-  def date_range(from, to)
-    to.instance_of?(Date) ? (from...to.next_day) : (from..to)
+  # @return [Range] The range from `from` to `to`. Dates are whole days in the time zone: a `from` date starts at
+  #   midnight, and a `to` date includes the whole day, not only midnight.
+  def date_range(from, to, zone)
+    from = from.in_time_zone(zone) if from.instance_of?(Date)
+    to.instance_of?(Date) ? (from...to.next_day.in_time_zone(zone)) : (from..to)
+  end
+
+  # @return [Arel::Nodes::NamedFunction] `timezone('Asia/Tokyo', timezone('UTC', posts.created_at))`, the column's UTC
+  #   timestamp as the local time in the zone.
+  def local_time(column, zone)
+    sql_function(:timezone, zone.tzinfo.name, sql_function(:timezone, "UTC", column))
   end
 
   # Join the association for a group like "uploader.level", aliased by the association's name (e.g. "INNER JOIN users uploader ...").

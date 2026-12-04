@@ -19,6 +19,11 @@
 #   RangeParser.parse("any")    => [:not_eq, nil]
 #   RangeParser.parse("none")   => [:eq, nil]
 #
+#   # Dates without a time include the whole day.
+#   RangeParser.parse("2026-11-01..2026-11-21", :date)       => [:between, (2026-11-01 00:00...2026-11-22 00:00)]
+#   RangeParser.parse("<=2026-11-21", :date)                 => [:lt, 2026-11-22 00:00]
+#   RangeParser.parse("2026-11-01..2026-11-21T12:00", :date) => [:between, (2026-11-01 00:00..2026-11-21 12:00)]
+#
 class RangeParser
   class ParseError < StandardError; end
 
@@ -54,16 +59,19 @@ class RangeParser
       lo, hi = [parse_value($1), parse_value($2)].sort
       [:between, (lo...hi)]
     in /\A(.+?)\.\.(.+)/ # A..B
-      lo, hi = [parse_value($1), parse_value($2)].sort
-      [:between, (lo..hi)]
+      lo, hi = $1, $2
+      lo, hi = hi, lo if parse_value(lo) >= end_value(hi)
+      whole_day?(hi) ? [:between, (parse_value(lo)...end_value(hi))] : [:between, (parse_value(lo)..end_value(hi))]
     in /\A<=(.+)/ | /\A\.\.(.+)/ # <=A, ..A
-      [:lteq, parse_value($1)]
+      value = end_value($1)
+      whole_day?($1) ? [:lt, value] : [:lteq, value]
     in /\A<(.+)/ # <A
       [:lt, parse_value($1)]
     in /\A>=(.+)/ | /\A(.+)\.\.\z/ # >=A, A..
       [:gteq, parse_value($1)]
     in /\A>(.+)/ # >A
-      [:gt, parse_value($1)]
+      value = end_value($1)
+      whole_day?($1) ? [:gteq, value] : [:gt, value]
     in "any"
       [:not_eq, nil]
     in "none"
@@ -77,6 +85,9 @@ class RangeParser
     in _ if type in :date | :age
       value = parse_value(string)
       [:between, value.all_day]
+    in _ if type == :datetime
+      value = parse_value(string)
+      whole_day?(string) ? [:between, value.all_day] : [:eq, value]
     else
       [:eq, parse_value(string)]
     end
@@ -104,6 +115,24 @@ class RangeParser
     else
       range
     end
+  end
+
+  # Whether the value is a date without a time, which means the whole day in ranges. `..2026-11-21` ends at the end of
+  # Nov 21, while `..2026-11-21T12:00` ends at noon.
+  #
+  # @param string [String] A value that has already been parsed successfully with `parse_value`.
+  # @return [Boolean]
+  def whole_day?(string)
+    type.in?([:date, :datetime]) && !Date._parse(string).key?(:hour)
+  end
+
+  # The end of a value: the next midnight for a date without a time, or the value itself otherwise.
+  #
+  # @param string [String] the value to parse
+  # @return [Object] the parsed value
+  def end_value(string)
+    value = parse_value(string)
+    whole_day?(string) ? value.tomorrow.beginning_of_day : value
   end
 
   # Parse a simple string value into a Ruby type.
