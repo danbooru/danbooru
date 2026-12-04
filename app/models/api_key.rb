@@ -21,7 +21,7 @@ class ApiKey < ApplicationRecord
 
   validate :validate_max_api_keys, on: :create
   validate :validate_permissions, if: :permissions_changed?
-  validate :validate_ip_addresses, if: :permitted_ip_addresses_changed?
+  validate :validate_ip_addresses, if: -> { new_record? || permitted_ip_addresses_changed? }
   validates :key, uniqueness: true, if: :key_changed?
   validates :name, length: { maximum: 100 }, if: :name_changed?
   validates :name, visible_string: { allow_empty: true }, if: :name_changed?
@@ -43,7 +43,13 @@ class ApiKey < ApplicationRecord
     end
   end
 
+  # Moderator API keys can read IPs, emails, and other private user data through any endpoint (e.g. with
+  # `only=uploader[last_ip_addr]`), so they must be bound to IP addresses in case they're leaked.
   def validate_ip_addresses
+    if missing_required_ip_restriction?
+      errors.add(:permitted_ip_addresses, "can't be blank")
+    end
+
     permitted_ip_addresses.each do |ip_addr|
       if ip_addr.broad_subnet?
         errors.add(:permitted_ip_addresses, "can't include IP address ranges larger than /24 for IPv4 or /48 for IPv6 (#{ip_addr})")
@@ -81,8 +87,18 @@ class ApiKey < ApplicationRecord
     end
 
     def ip_permitted?(ip)
-      return true if permitted_ip_addresses.empty?
+      return !ip_restriction_required? if permitted_ip_addresses.empty?
       permitted_ip_addresses.any? { |permitted_ip| ip.in?(permitted_ip) }
+    end
+
+    # @return [Boolean] True if the key can't be used unless it's restricted to certain IP addresses.
+    def ip_restriction_required?
+      user.is_moderator?
+    end
+
+    # @return [Boolean] True if the key is unusable because it's a moderator key without any IP addresses.
+    def missing_required_ip_restriction?
+      ip_restriction_required? && permitted_ip_addresses.empty?
     end
 
     def action_permitted?(controller, action)

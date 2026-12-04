@@ -48,7 +48,11 @@
         <% end %>
 
         <% t.column "IPs", td: { class: "col-expand" } do |api_key| %>
-          <%= safe_join(api_key.permitted_ip_addresses, "<br>".html_safe).presence || "All" %>
+          <% if api_key.missing_required_ip_restriction? %>
+            <div class="text-danger">Disabled. Edit the key to add IPs.</div>
+          <% else %>
+            <%= safe_join(api_key.permitted_ip_addresses, "<br>".html_safe).presence || "All" %>
+          <% end %>
 
           <% if api_key.permitted_ip_addresses.any?(&:broad_subnet?) %>
             <div class="text-warning">Ranges larger than /24 for IPv4 or /48 for IPv6 are deprecated. Edit the key to narrow them.</div>

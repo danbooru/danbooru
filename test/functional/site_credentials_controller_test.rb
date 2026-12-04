@@ -107,7 +107,8 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not be viewable with an API key" do
-        api_key = create(:api_key, user: @admin)
+        api_key = create(:api_key, user: @admin, permitted_ip_addresses: ["1.2.3.4"])
+        ActionDispatch::Request.any_instance.stubs(:remote_ip).returns("1.2.3.4")
         get site_credentials_path(login: @admin.name, api_key: api_key.key), as: :json
 
         assert_redirected_to confirm_password_session_path(url: site_credentials_path(login: @admin.name, api_key: api_key.key))

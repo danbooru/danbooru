@@ -57,6 +57,12 @@ class ApiKeyTest < ActiveSupport::TestCase
         # should_not allow_value(["1.2.3.4/64"]).for(:permitted_ip_addresses)
       end
 
+      context "of IP addresses for moderators" do
+        subject { build(:api_key, user: build(:moderator_user)) }
+
+        should_not allow_value([]).for(:permitted_ip_addresses).with_message("can't be blank")
+      end
+
       context "of name" do
         should normalize_attribute(:name).from(" foo\tbar ").to("foo bar")
         should normalize_attribute(:name).from(" ").to("")

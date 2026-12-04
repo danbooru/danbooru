@@ -26,6 +26,16 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_select "#api-key-#{@api_key.id} .text-warning", count: 0
       end
 
+      should "show moderator API keys without IPs as disabled" do
+        moderator = create(:moderator_user)
+        api_key = build(:api_key, user: moderator)
+        api_key.save!(validate: false)
+        get_auth user_api_keys_path(moderator.id), moderator, reauthenticate: true
+
+        assert_response :success
+        assert_select "#api-key-#{api_key.id} .text-danger", text: /Disabled/
+      end
+
       should "not let a user see API keys belonging to other users" do
         get_auth user_api_keys_path(@user.id), create(:user), reauthenticate: true
 
