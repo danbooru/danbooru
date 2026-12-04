@@ -36,9 +36,7 @@
       </div>
     <% end %>
 
-    <% if params[:user_id].present? && !@api_keys.present? %>
-      <%= link_to "Create API key", new_user_api_key_path(CurrentUser.user.id) %>
-    <% else %>
+    <% if @api_keys.present? %>
       <%= table_for @api_keys, width: "100%", class: "striped autofit" do |t| %>
         <% t.column :name %>
         <% t.column :key %>
