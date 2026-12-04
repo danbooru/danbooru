@@ -5,7 +5,7 @@ require "cgi"
 require "benchmark"
 require "minitest/autorun"
 
-class DTextTest < Minitest::Test
+class DTextParserTest < Minitest::Test
   def parse(*args, **options)
     DText.parse(*args, **options)
   end
@@ -2180,7 +2180,7 @@ class DTextTest < Minitest::Test
       "gameplay mechanics", "grimoire_of_marisa", "grimoire_of_usami", "lotus eaters", "parody",
     ]
 
-    assert_wiki_pages(touhou_tags, File.read("test/files/touhou-wiki.txt"))
+    assert_wiki_pages(touhou_tags, File.read(File.join(__dir__, "files/touhou-wiki.txt")))
   end
 
   def test_null_bytes
