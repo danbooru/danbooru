@@ -200,6 +200,18 @@ class SavedSearchTest < ActiveSupport::TestCase
       assert_equal([], SavedSearch.post_ids_for(@user.id))
     end
 
+    should "not leave cached posts without an expiry if the connection drops before it can be set" do
+      @mock_redis.stubs(:expire).raises(Redis::ConnectionError)
+
+      begin
+        SavedSearch.populate("bkub")
+      rescue Redis::ConnectionError
+        nil
+      end
+
+      assert_not_equal(-1, @mock_redis.ttl("search:bkub"))
+    end
+
     should "cache searches that return no posts" do
       @saved_search.update!(query: "does_not_exist")
       SavedSearch.populate("does_not_exist")

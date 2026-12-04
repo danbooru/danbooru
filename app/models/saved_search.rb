@@ -153,8 +153,10 @@ class SavedSearch < ApplicationRecord
           []
         end
 
-        redis.sadd(redis_key, post_ids.presence || [NO_RESULTS])
-        redis.expire(redis_key, REDIS_EXPIRY.to_i)
+        redis.multi do |transaction|
+          transaction.sadd(redis_key, post_ids.presence || [NO_RESULTS])
+          transaction.expire(redis_key, REDIS_EXPIRY.to_i)
+        end
       end
     end
   end
