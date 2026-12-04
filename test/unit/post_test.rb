@@ -244,6 +244,18 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(p1.id, p2.reload.parent_id)
       end
 
+      should "keep a parent changed by someone else when the parent wasn't changed in the form" do
+        old_parent = create(:post)
+        new_parent = create(:post)
+        post = create(:post, parent: old_parent)
+        post.update!(parent: new_parent)
+
+        post = Post.find(post.id)
+        post.update(parent_id: old_parent.id.to_s, old_parent_id: old_parent.id.to_s)
+
+        assert_equal(new_parent.id, post.reload.parent_id)
+      end
+
       should "not allow parent-child relationships more than 4 levels deep" do
         p1 = create(:post, parent: nil)
         p2 = create(:post, parent: p1)
