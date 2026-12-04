@@ -256,6 +256,26 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(new_parent.id, post.reload.parent_id)
       end
 
+      should "not allow setting a parent whose ancestors form a loop" do
+        p1 = create(:post)
+        p2 = create(:post)
+        p3 = create(:post)
+
+        p1.update_column(:parent_id, p2.id) # rubocop:disable Rails/SkipsModelValidations
+        p2.update_column(:parent_id, p1.id) # rubocop:disable Rails/SkipsModelValidations
+        p3.update(parent: p1)
+
+        assert_equal(["Post cannot have a parent-child chain more than 4 levels deep"], p3.errors[:base])
+        assert_nil(p3.reload.parent_id)
+      end
+
+      should "not load more than 4 ancestors" do
+        posts = create_list(:post, 6)
+        posts.each_cons(2) { |child, parent| child.update_column(:parent_id, parent.id) } # rubocop:disable Rails/SkipsModelValidations
+
+        assert_equal(posts[1..4], posts.first.reload.ancestors)
+      end
+
       should "not allow parent-child relationships more than 4 levels deep" do
         p1 = create(:post, parent: nil)
         p2 = create(:post, parent: p1)

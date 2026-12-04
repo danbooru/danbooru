@@ -772,12 +772,14 @@ class Post < ApplicationRecord
       end
     end
 
-    # @return [Array<Post>] The list of this post's ancestors (its parent, grandparent, great-grandparent, etc).
+    # @return [Array<Post>] The list of this post's ancestors (its parent, grandparent, great-grandparent, etc). Stops
+    #   after MAX_PARENT_DEPTH posts, since longer chains aren't allowed. If the chain loops, the posts in the loop
+    #   repeat until the limit, so the chain counts as too deep.
     def ancestors
       ancestors = []
       parent = self.parent
 
-      while parent.present? && !in?(ancestors)
+      while parent.present? && ancestors.size < MAX_PARENT_DEPTH
         ancestors << parent
         parent = parent.parent
       end
