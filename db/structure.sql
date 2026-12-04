@@ -1801,7 +1801,7 @@ WITH (fillfactor='50');
 -- Name: rate_limits_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
-CREATE SEQUENCE public.rate_limits_id_seq
+CREATE UNLOGGED SEQUENCE public.rate_limits_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -7326,6 +7326,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261204190000'),
 ('20261204180000'),
 ('20261128103000'),
 ('20261127000000'),
