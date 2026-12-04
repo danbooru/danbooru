@@ -60,6 +60,6 @@
     "stylelint-all": "npx stylelint --cache --cache-strategy content --cache-location tmp/ 'app/javascript/src/styles/**/*'"
   },
   "browserslist": [
-    "since 2021"
+    "since 2022"
   ]
 }
