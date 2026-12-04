@@ -1060,6 +1060,58 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_match(/media asset ##{@asset.id}/, stdout)
       end
 
+      should "only regenerate assets made by code committed before --before-commit-date" do
+        @asset.media_metadata.update!(metadata: { "Danbooru:CommitDate" => "2025-12-31T23:59:59Z" })
+        @new_asset = create(:post_with_file, filename: "png/test.png").media_asset
+        @new_asset.media_metadata.update!(metadata: { "Danbooru:CommitDate" => "2026-01-01T00:00:00Z" })
+        @undated_asset = create(:post_with_file, filename: "gif/test.gif").media_asset
+        @undated_asset.media_metadata.update!(metadata: {})
+        Rails.application.config.x.stubs(:git_date).returns("2026-12-04T12:34:56Z")
+        _, _, success = booructl("media", "regenerate", "--before-commit-date", "2026-01-01", "--no-files", "--no-ai-tags")
+
+        assert_equal(true, success)
+        assert_equal("2026-12-04T12:34:56Z", @asset.reload.metadata["Danbooru:CommitDate"])
+        assert_equal("2026-12-04T12:34:56Z", @undated_asset.reload.metadata["Danbooru:CommitDate"])
+        assert_equal({ "Danbooru:CommitDate" => "2026-01-01T00:00:00Z" }, @new_asset.reload.metadata.to_h)
+      end
+
+      should "only regenerate assets made by code committed on or after --after-commit-date" do
+        @asset.media_metadata.update!(metadata: { "Danbooru:CommitDate" => "2025-12-31T23:59:59Z" })
+        @new_asset = create(:post_with_file, filename: "png/test.png").media_asset
+        @new_asset.media_metadata.update!(metadata: { "Danbooru:CommitDate" => "2026-01-01T00:00:00Z" })
+        @undated_asset = create(:post_with_file, filename: "gif/test.gif").media_asset
+        @undated_asset.media_metadata.update!(metadata: {})
+        Rails.application.config.x.stubs(:git_date).returns("2026-12-04T12:34:56Z")
+        _, _, success = booructl("media", "regenerate", "--after-commit-date", "2026-01-01", "--no-files", "--no-ai-tags")
+
+        assert_equal(true, success)
+        assert_equal("2026-12-04T12:34:56Z", @new_asset.reload.metadata["Danbooru:CommitDate"])
+        assert_equal({ "Danbooru:CommitDate" => "2025-12-31T23:59:59Z" }, @asset.reload.metadata.to_h)
+        assert_equal({}, @undated_asset.reload.metadata.to_h)
+      end
+
+      should "only regenerate assets made by code committed between --after-commit-date and --before-commit-date" do
+        @asset.media_metadata.update!(metadata: { "Danbooru:CommitDate" => "2026-01-01T00:00:00Z" })
+        @old_asset = create(:post_with_file, filename: "png/test.png").media_asset
+        @old_asset.media_metadata.update!(metadata: { "Danbooru:CommitDate" => "2025-12-31T23:59:59Z" })
+        @new_asset = create(:post_with_file, filename: "gif/test.gif").media_asset
+        @new_asset.media_metadata.update!(metadata: { "Danbooru:CommitDate" => "2026-02-01T00:00:00Z" })
+        Rails.application.config.x.stubs(:git_date).returns("2026-12-04T12:34:56Z")
+        _, _, success = booructl("media", "regenerate", "--after-commit-date", "2026-01-01", "--before-commit-date", "2026-02-01", "--no-files", "--no-ai-tags")
+
+        assert_equal(true, success)
+        assert_equal("2026-12-04T12:34:56Z", @asset.reload.metadata["Danbooru:CommitDate"])
+        assert_equal({ "Danbooru:CommitDate" => "2025-12-31T23:59:59Z" }, @old_asset.reload.metadata.to_h)
+        assert_equal({ "Danbooru:CommitDate" => "2026-02-01T00:00:00Z" }, @new_asset.reload.metadata.to_h)
+      end
+
+      should "fail if --before-commit-date is invalid" do
+        _, stderr, success = booructl("media", "regenerate", "--before-commit-date", "yesterday", "--no-ai-tags")
+
+        assert_equal(false, success)
+        assert_match(/is not a valid date/, stderr)
+      end
+
       should "report failures and exit with an error" do
         @asset.variant(:original).delete_file!
         _, stderr, success = booructl("media", "regenerate", "--no-ai-tags")
