@@ -180,7 +180,11 @@ class PostsController < ApplicationController
       end
 
       format.json do
-        render json: post.to_json
+        if post.errors.any?
+          render json: { errors: post.errors }, status: 422
+        else
+          render json: post.to_json
+        end
       end
     end
   end
