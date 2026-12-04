@@ -100,6 +100,34 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_equal([:between, (Time.zone.parse("2026-11-20")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-21..2026-11-20", :date))
     end
 
+    should "include the whole day for each date in a list" do
+      days = [[:between, Time.zone.parse("2026-11-01").all_day], [:between, Time.zone.parse("2026-11-21").all_day]]
+
+      assert_equal([:union, days], RangeParser.parse("2026-11-01,2026-11-21", :date))
+      assert_equal([:union, days], RangeParser.parse("2026-11-01,2026-11-21", :datetime))
+      assert_equal([:union, [days.first, [:eq, Time.zone.parse("2026-11-21 15:00")]]], RangeParser.parse("2026-11-01,2026-11-21T15:00", :datetime))
+    end
+
+    should "include the whole day for each age in a list" do
+      travel_to(Time.zone.parse("2026-11-21 12:00")) do
+        days = [[:between, Time.zone.parse("2026-11-20").all_day], [:between, Time.zone.parse("2026-11-19").all_day]]
+
+        assert_equal([:union, days], RangeParser.parse("1d,2d", :age))
+      end
+    end
+
+    should "parse a date and time separated by a space as one value" do
+      assert_equal([:eq, Time.zone.parse("2026-11-01 15:00")], RangeParser.parse("2026-11-01 15:00", :datetime))
+      assert_equal([:gt, Time.zone.parse("2026-11-01 09:00")], RangeParser.parse(">2026-11-01 9:00", :datetime))
+      assert_equal([:union, [[:eq, Time.zone.parse("2026-11-01 15:00")], [:between, Time.zone.parse("2026-11-21").all_day]]], RangeParser.parse("2026-11-01 15:00 2026-11-21", :datetime))
+    end
+
+    should "match nothing for an empty list" do
+      assert_equal([:in, []], RangeParser.parse(",", :date))
+      assert_equal([:in, []], RangeParser.parse(",", :datetime))
+      assert_equal([:in, []], RangeParser.parse(",", :age))
+    end
+
     should "use whole days for type :datetime" do
       assert_equal([:between, (Time.zone.parse("2026-11-01")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-01..2026-11-21", :datetime))
       assert_equal([:lt, Time.zone.parse("2026-11-22")], RangeParser.parse("<=2026-11-21", :datetime))

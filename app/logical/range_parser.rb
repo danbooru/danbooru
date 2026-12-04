@@ -43,6 +43,7 @@ class RangeParser
     @string = string.to_s
     @type = type
     @max_items = max_items
+    @string = @string.gsub(/(\d{4}-\d{1,2}-\d{1,2}) +(?=\d{1,2}:\d)/, '\1T') if type.in?([:date, :datetime]) # "2026-11-01 15:00" => "2026-11-01T15:00", so it isn't parsed as a list
   end
 
   # Parse a string expression into an operator and value.
@@ -51,7 +52,7 @@ class RangeParser
     range = case string
     in _ if type == :enum
       [:in, items.map { |x| parse_value(x) }]
-    in /[, ]/ if string.match?(/<|>|\.\./) # >A,<B,C..D
+    in /[, ]/ if string.match?(/<|>|\.\./) || (type.in?([:date, :datetime, :age]) && items.present?) # >A,<B,C..D, or a list of dates or ages
       [:union, items.map { |x| RangeParser.parse(x, type) }]
     in /[, ]/ # A,B,C
       [:in, items.map { |x| parse_value(x) }]
