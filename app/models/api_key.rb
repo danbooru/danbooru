@@ -4,6 +4,9 @@ class ApiKey < ApplicationRecord
   # Set to the current HTTP request when creating, updating, or destroying the API key.
   attr_accessor :request
 
+  # XXX Not used until the column is added in production.
+  self.ignored_columns += [:expires_at]
+
   attribute :permitted_ip_addresses, :ip_address, array: true
   attribute :last_ip_address, :ip_address
   attribute :key, default: -> { ApiKey.generate_key }
