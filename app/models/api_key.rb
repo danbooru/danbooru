@@ -45,6 +45,10 @@ class ApiKey < ApplicationRecord
 
   def validate_ip_addresses
     permitted_ip_addresses.each do |ip_addr|
+      if ip_addr.broad_subnet?
+        errors.add(:permitted_ip_addresses, "can't include IP address ranges larger than /24 for IPv4 or /48 for IPv6 (#{ip_addr})")
+      end
+
       if ip_addr.is_local?
         errors.add(:permitted_ip_addresses, "can't include private IP address '#{ip_addr}'")
       end

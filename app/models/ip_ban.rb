@@ -61,12 +61,10 @@ class IpBan < ApplicationRecord
       errors.add(:ip_addr, "is invalid")
     elsif ip_addr.is_local?
       errors.add(:ip_addr, "must be a public address")
-    elsif full_ban? && ip_addr.ipv4? && ip_addr.prefix < 24
-      errors.add(:ip_addr, "may not have a subnet bigger than /24")
+    elsif full_ban? && ip_addr.broad_subnet?
+      errors.add(:ip_addr, "may not have a subnet bigger than /24 for IPv4 or /48 for IPv6")
     elsif partial_ban? && ip_addr.ipv4? && ip_addr.prefix < 8
       errors.add(:ip_addr, "may not have a subnet bigger than /8")
-    elsif full_ban? && ip_addr.ipv6? && ip_addr.prefix < 48
-      errors.add(:ip_addr, "may not have a subnet bigger than /48")
     elsif partial_ban? && ip_addr.ipv6? && ip_addr.prefix < 20
       errors.add(:ip_addr, "may not have a subnet bigger than /20")
     elsif new_record? && IpBan.active.where(category: category).ip_matches(ip_addr).exists?

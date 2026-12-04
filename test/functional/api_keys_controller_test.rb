@@ -16,6 +16,16 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_select "#api-key-#{@api_key.id}", count: 1
       end
 
+      should "warn about API keys with IP ranges that are too broad" do
+        api_key = build(:api_key, user: @user, permitted_ip_addresses: ["1.0.0.0/8"])
+        api_key.save!(validate: false)
+        get_auth user_api_keys_path(@user.id), @user, reauthenticate: true
+
+        assert_response :success
+        assert_select "#api-key-#{api_key.id} .text-warning", text: /are deprecated/
+        assert_select "#api-key-#{@api_key.id} .text-warning", count: 0
+      end
+
       should "not let a user see API keys belonging to other users" do
         get_auth user_api_keys_path(@user.id), create(:user), reauthenticate: true
 
