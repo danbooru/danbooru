@@ -22,7 +22,7 @@ class MediaMetadata < ApplicationRecord
   end
 
   def file=(file_or_path)
-    self.metadata = MediaFile.open(file_or_path).metadata
+    self.metadata = MediaFile.open(file_or_path).metadata.merge(danbooru_commit)
   end
 
   def metadata
@@ -35,5 +35,16 @@ class MediaMetadata < ApplicationRecord
 
   def self.available_includes
     [:media_asset]
+  end
+
+  private
+
+  # @return [Hash] The Danbooru commit that read the file, and its date, so that files can be found and regenerated
+  #   when the code or the programs it uses change.
+  def danbooru_commit
+    {
+      "Danbooru:Commit" => Rails.application.config.x.git_hash,
+      "Danbooru:CommitDate" => Rails.application.config.x.git_date,
+    }.compact
   end
 end

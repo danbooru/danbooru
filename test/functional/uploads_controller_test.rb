@@ -845,10 +845,14 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_match("Autotagger failed", Upload.last.error)
       end
 
-      should "save the EXIF metadata" do
+      should "save the EXIF metadata and the Danbooru commit that read it" do
+        Rails.application.config.x.stubs(:git_date).returns("2026-12-04T12:34:56Z")
         upload = assert_successful_upload("test/files/jpg/test.jpg")
 
-        assert_equal(true, upload.media_assets.first.media_metadata.present?)
+        metadata = upload.media_assets.first.metadata
+        assert_equal("JPEG", metadata["File:FileType"])
+        assert_equal(Rails.application.config.x.git_hash, metadata["Danbooru:Commit"])
+        assert_equal("2026-12-04T12:34:56Z", metadata["Danbooru:CommitDate"])
       end
 
       context "uploading an AVIF file" do
