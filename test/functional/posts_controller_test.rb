@@ -1641,6 +1641,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("bbb", @post.reload.tag_string)
       end
 
+      should "return a 422 error if the update fails in the API" do
+        put_auth post_path(@post, format: :json), @user, params: { post: { rating: "z" }}
+
+        assert_response 422
+        assert_equal(["must be G, S, Q, or E"], response.parsed_body.dig("errors", "rating"))
+        assert_not_equal("z", @post.reload.rating)
+      end
+
       should "redraw the post preview with the size and show_votes params" do
         put_auth post_path(@post, format: :js), @user, xhr: true, params: { mode: "tag-script", size: 225, show_votes: true, post: { old_tag_string: "", tag_string: "bbb" }}
 
