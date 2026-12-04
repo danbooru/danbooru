@@ -1,7 +1,5 @@
 class ResyncSchemaWithProduction < ActiveRecord::Migration[6.1]
   def change
-    enable_extension :pgstattuple
-
     add_index :schema_migrations, :version, name: "unique_schema_migrations", unique: true, if_not_exists: true
 
     reversible do |dir|
