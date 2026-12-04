@@ -63,6 +63,17 @@ class DanbooruIpAddressTest < ActiveSupport::TestCase
       end
     end
 
+    context "#broad_subnet?" do
+      should "return true for subnets bigger than a /24 or /48" do
+        assert_equal(false, Danbooru::IpAddress.parse("1.2.3.4").broad_subnet?)
+        assert_equal(false, Danbooru::IpAddress.parse("1.2.3.0/24").broad_subnet?)
+        assert_equal(true, Danbooru::IpAddress.parse("1.2.2.0/23").broad_subnet?)
+        assert_equal(false, Danbooru::IpAddress.parse("2600::1").broad_subnet?)
+        assert_equal(false, Danbooru::IpAddress.parse("2600::/48").broad_subnet?)
+        assert_equal(true, Danbooru::IpAddress.parse("2600::/47").broad_subnet?)
+      end
+    end
+
     context "#ipv4? and #ipv6?" do
       should "return the address family" do
         assert(Danbooru::IpAddress.parse("1.2.3.4").ipv4?)
