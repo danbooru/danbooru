@@ -302,6 +302,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "return no posts for a search:all search when Redis is down" do
+          create(:saved_search, user: @user, query: "aaa")
+          create(:post, tag_string: "aaa")
+          SavedSearch.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+          get_auth posts_path(tags: "search:all"), @user
+
+          assert_response :success
+          assert_select ".post-preview", count: 0
+        end
+
         should "show the wiki excerpt for a wiki page without a tag" do
           as(@user) { create(:wiki_page, title: "no_tag") }
           get posts_path(tags: "no_tag")

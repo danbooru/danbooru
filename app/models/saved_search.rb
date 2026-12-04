@@ -31,7 +31,10 @@ class SavedSearch < ApplicationRecord
       extend Memoist
 
       memoize def redis
-        ::Redis.new(url: Danbooru.config.redis_url) if Danbooru.config.redis_url.present?
+        return nil if Danbooru.config.redis_url.blank?
+
+        # After two connection errors within 5 seconds, fail immediately for the next 5 seconds instead of waiting for more timeouts.
+        ::Redis.new(url: Danbooru.config.redis_url, circuit_breaker: { error_threshold: 2, error_timeout: 5 })
       end
 
       def post_ids_for(user_id, label: nil)
@@ -49,6 +52,9 @@ class SavedSearch < ApplicationRecord
           end
         end
         post_ids.to_a.sort.last(QUERY_LIMIT)
+      rescue ::Redis::BaseError => e
+        DanbooruLogger.log(e)
+        []
       end
     end
 
@@ -58,6 +64,9 @@ class SavedSearch < ApplicationRecord
       ttl = SavedSearch.redis.ttl("search:#{normalized_query}")
       return nil if ttl < 0
       (REDIS_EXPIRY.to_i - ttl).seconds.ago
+    rescue ::Redis::BaseError => e
+      DanbooruLogger.log(e)
+      nil
     end
     memoize :refreshed_at
 
@@ -68,6 +77,9 @@ class SavedSearch < ApplicationRecord
       return 0 if SavedSearch.redis.sismember(redis_key, NO_RESULTS)
 
       SavedSearch.redis.scard(redis_key)
+    rescue ::Redis::BaseError => e
+      DanbooruLogger.log(e)
+      0
     end
     memoize :cached_size
   end

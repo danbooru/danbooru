@@ -22,6 +22,14 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#saved-search-#{@saved_search.id}"
       end
+
+      should "render when Redis is down" do
+        SavedSearch.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+        get_auth saved_searches_path, @user
+
+        assert_response :success
+        assert_select "#saved-search-#{@saved_search.id}"
+      end
     end
 
     context "create action" do

@@ -101,6 +101,52 @@ class SavedSearchTest < ActiveSupport::TestCase
     end
   end
 
+  context "when Redis is down" do
+    setup do
+      SavedSearch.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+      @saved_search = create(:saved_search, query: "a", labels: ["blah"], user: @user)
+    end
+
+    should "return no post ids" do
+      assert_equal([], SavedSearch.post_ids_for(@user.id))
+      assert_equal([], SavedSearch.post_ids_for(@user.id, label: "blah"))
+    end
+
+    should "not queue a job to populate the search" do
+      assert_no_enqueued_jobs { SavedSearch.post_ids_for(@user.id) }
+    end
+
+    should "return nil for refreshed_at" do
+      assert_nil(@saved_search.refreshed_at)
+    end
+
+    should "return 0 for cached_size" do
+      assert_equal(0, @saved_search.cached_size)
+    end
+  end
+
+  context "when Redis is loading its dataset after a restart" do
+    setup do
+      error = Redis::CommandError.new("LOADING Redis is loading the dataset in memory")
+      @mock_redis.stubs(:exists?).raises(error)
+      @mock_redis.stubs(:ttl).raises(error)
+      @mock_redis.stubs(:sismember).raises(error)
+      @saved_search = create(:saved_search, query: "a", labels: ["blah"], user: @user)
+    end
+
+    should "return no post ids" do
+      assert_equal([], SavedSearch.post_ids_for(@user.id))
+    end
+
+    should "return nil for refreshed_at" do
+      assert_nil(@saved_search.refreshed_at)
+    end
+
+    should "return 0 for cached_size" do
+      assert_equal(0, @saved_search.cached_size)
+    end
+  end
+
   context "The #normalize_labels method" do
     subject { build(:saved_search) }
 
