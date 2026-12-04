@@ -50,10 +50,12 @@ jobs:
         env:
           KUBECONFIG_YAML: ${{secrets.KUBECONFIG_YAML}}
 
+      # Betabooru runs the betabooru branch's image, so it may not get the latest version if that branch isn't done building yet.
       - name: Deploy
         run: |
-          kubectl rollout restart deploy/downbooru deploy/danbooru-cron deploy/danbooru-jobs deploy/danbooru
+          kubectl rollout restart deploy/downbooru deploy/danbooru-cron deploy/danbooru-jobs deploy/betabooru deploy/danbooru
           kubectl rollout status deploy/downbooru
           kubectl rollout status deploy/danbooru-cron
           kubectl rollout status deploy/danbooru-jobs
+          kubectl rollout status deploy/betabooru
           kubectl rollout status deploy/danbooru
