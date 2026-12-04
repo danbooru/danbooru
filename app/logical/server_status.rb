@@ -283,7 +283,7 @@ class ServerStatus
     end
 
     def redis_up?
-      redis_version.present?
+      redis_version.present? && redis_info["loading"] == "0"
     end
   end
 

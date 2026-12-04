@@ -55,6 +55,15 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 503
       end
+
+      should "return 503 if Redis is still loading its dataset" do
+        redis = MockRedis.new
+        redis.stubs(:info).returns({ "redis_version" => "8.0.0", "loading" => "1" })
+        Rails.cache.stubs(:redis).returns(redis)
+        get "/up/redis"
+
+        assert_response 503
+      end
     end
   end
 end
