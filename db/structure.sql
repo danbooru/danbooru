@@ -151,7 +151,8 @@ CREATE TABLE public.api_keys (
     permitted_ip_addresses inet[] DEFAULT '{}'::inet[] NOT NULL,
     uses integer DEFAULT 0 NOT NULL,
     last_used_at timestamp without time zone,
-    last_ip_address inet
+    last_ip_address inet,
+    expires_at timestamp(6) without time zone
 );
 
 
@@ -7340,6 +7341,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261204000000'),
 ('20261128103000'),
 ('20261127000000'),
 ('20261125052017'),
