@@ -5,7 +5,6 @@ class HelpTooltipComponent {
     createTooltip("help-tooltip", {
       target: "a.help-tooltip-link",
       trigger: "click",
-      touch: "hold",
       duration: 50,
       content(element) {
         let $content = $(element).next(".help-tooltip-content");

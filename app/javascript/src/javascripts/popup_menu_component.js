@@ -6,7 +6,6 @@ class PopupMenuComponent {
       target: "a.popup-menu-button",
       placement: "bottom-start",
       trigger: "click",
-      touch: "hold",
       appendTo: "parent",
       animation: null,
       content: PopupMenuComponent.content,
