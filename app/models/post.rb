@@ -390,12 +390,8 @@ class Post < ApplicationRecord
     end
 
     def merge_old_changes
-      if old_parent_id == ""
-        old_parent_id = nil
-      else
-        old_parent_id = old_parent_id.to_i
-      end
-      if old_parent_id == parent_id
+      # The edit form sends the parent ID the user saw ("" for none). If they didn't change it, keep the current parent.
+      if !old_parent_id.nil? && old_parent_id.to_s.presence&.to_i == parent_id
         self.parent_id = parent_id_before_last_save || parent_id_was
       end
 
