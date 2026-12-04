@@ -1036,6 +1036,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth edit_user_path(@user), @user
         assert_response :success
+        assert_select "a[href='#{user_api_keys_path(@user)}']", text: "View"
       end
 
       should "link to the 2FA settings for a user with 2FA" do

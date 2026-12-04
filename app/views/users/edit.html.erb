@@ -146,6 +146,17 @@
 
           <div class="flex justify-between gap-4">
             <div>
+              <span class="font-bold leading-normal">API keys</span>
+              <p class="fineprint max-w-360px">Give programs access to your account through the <%= link_to_wiki "API", "help:api" %>.</p>
+            </div>
+
+            <div>
+              <%= link_to "View", user_api_keys_path(@user), class: "button-primary" %>
+            </div>
+          </div>
+
+          <div class="flex justify-between gap-4">
+            <div>
               <span class="font-bold leading-normal">Account history</span>
 
               <div class="fineprint max-w-360px">

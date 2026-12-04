@@ -33,7 +33,6 @@ class UserProfileComponentTest < ViewComponent::TestCase
       render_user(@user, viewer: @user)
 
       assert_css("th", text: "Votes")
-      assert_css("th", text: "API Key")
       assert_css(".user-email-address")
       assert_no_css("th", text: "Last Seen")
       assert_no_css("th", text: "Last IP")
@@ -43,7 +42,6 @@ class UserProfileComponentTest < ViewComponent::TestCase
       render_user(@user, viewer: create(:user))
 
       assert_no_css("th", text: "Votes")
-      assert_no_css("th", text: "API Key")
       assert_no_css(".user-email-address")
       assert_no_css("th", text: "Last Seen")
       assert_no_css("th", text: "Last IP")
@@ -62,7 +60,6 @@ class UserProfileComponentTest < ViewComponent::TestCase
       render_user(@user, viewer: admin)
 
       assert_css("th", text: "Votes")
-      assert_no_css("th", text: "API Key")
       assert_css(".user-email-address")
       assert_css("th", text: "Last Seen")
       assert_css("th", text: "Last IP")
