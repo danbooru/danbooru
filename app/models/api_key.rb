@@ -27,15 +27,19 @@ class ApiKey < ApplicationRecord
   validates :name, visible_string: { allow_empty: true }, if: :name_changed?
   validates :permitted_ip_addresses, length: { maximum: 20 }, if: :permitted_ip_addresses_changed?
 
+  after_initialize :generate_key, if: :new_record?
   after_destroy :create_user_event
   after_save :create_user_event
   after_create_commit :send_creation_dmail
 
-  has_secure_token :key
-
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
     q.apply_default_order(params)
+  end
+
+  # Start keys with "dbru_" so secret scanners can recognize leaked keys. Keys made before this don't have the prefix.
+  def generate_key
+    self.key ||= "dbru_#{SecureRandom.base58(32)}"
   end
 
   def validate_max_api_keys

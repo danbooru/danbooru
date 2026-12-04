@@ -146,7 +146,7 @@ class ApiKeyTest < ActiveSupport::TestCase
       end
 
       should "generate a unique key" do
-        assert_not_nil(@api_key.key)
+        assert_match(/\Adbru_[1-9A-HJ-NP-Za-km-z]{32}\z/, @api_key.key)
       end
 
       should "authenticate via api key" do
