@@ -130,6 +130,21 @@ class ApiKeyTest < ActiveSupport::TestCase
         assert_equal(true, @user.user_events.api_key_delete.exists?)
       end
 
+      should "send a dmail to the user" do
+        dmail = @user.dmails.first
+
+        assert_equal(1, @user.dmails.count)
+        assert_equal(User.system, dmail.from)
+        assert_equal("New API key created", dmail.title)
+        assert_equal(<<~EOS.chomp, dmail.body)
+          A new API key was created for your account.
+
+          If this was you, you can safely ignore this message.
+
+          If this wasn't you, someone else may have access to your account. Delete the key from "your API keys":/users/#{@user.id}/api_keys, "change your password":/users/#{@user.id}/password/edit, and check "your account history":/users/#{@user.id}/events for other activity.
+        EOS
+      end
+
       should "generate a unique key" do
         assert_not_nil(@api_key.key)
       end

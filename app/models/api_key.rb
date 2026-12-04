@@ -29,6 +29,7 @@ class ApiKey < ApplicationRecord
 
   after_destroy :create_user_event
   after_save :create_user_event
+  after_create_commit :send_creation_dmail
 
   has_secure_token :key
 
@@ -66,6 +67,17 @@ class ApiKey < ApplicationRecord
         end
       end
     end
+  end
+
+  # Tell the user when a key is created, so they notice if someone else got into their account and made one.
+  def send_creation_dmail
+    Dmail.create_automated(to: user, title: "New API key created", body: <<~EOS)
+      A new API key was created for your account.
+
+      If this was you, you can safely ignore this message.
+
+      If this wasn't you, someone else may have access to your account. Delete the key from "your API keys":#{Routes.user_api_keys_path(user)}, "change your password":#{Routes.edit_user_password_path(user_id: user.id)}, and check "your account history":#{Routes.user_user_events_path(user)} for other activity.
+    EOS
   end
 
   def create_user_event
