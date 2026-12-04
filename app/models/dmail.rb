@@ -4,7 +4,7 @@ class Dmail < ApplicationRecord
   attr_accessor :disable_email_notifications
 
   # defines :dtext_body
-  dtext_attribute :body, media_embeds: { max_embeds: 5, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
+  dtext_attribute :body, media_embeds: { max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
 
   normalizes :title, :body, with: ->(text) { text.to_s.unicode_normalize(:nfc).normalize_whitespace.strip }
 

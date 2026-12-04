@@ -14,8 +14,8 @@ class DText
   DEFAULT_EMOJI_MAP = Danbooru.config.dtext_emojis
   DEFAULT_EMOJI_LIST = DEFAULT_EMOJI_MAP.keys.map(&:downcase)
 
-  # Maximum number of [ta:N], [ti:N], and [bur:N] embeds expanded per page.
-  MAX_TAG_REQUEST_EMBEDS = 20
+  # Maximum number of [ta:N], [ti:N], and [bur:N] embeds expanded per message.
+  MAX_TAG_REQUEST_EMBEDS = 3
 
   # post #1234, pixiv #1234, etc. The canonical list is in lib/dtext_rb/ext/dtext/dtext.cpp.rl.
   SHORTLINKS = %w[
@@ -39,9 +39,9 @@ class DText
     end
     references.transform_values!(&:uniq)
 
-    tag_aliases = TagAlias.where(id: references[:tag_aliases]&.first(MAX_TAG_REQUEST_EMBEDS)).to_a
-    tag_implications = TagImplication.where(id: references[:tag_implications]&.first(MAX_TAG_REQUEST_EMBEDS)).to_a
-    bulk_update_requests = BulkUpdateRequest.includes(:approver).where(id: references[:bulk_update_requests]&.first(MAX_TAG_REQUEST_EMBEDS)).to_a
+    tag_aliases = TagAlias.where(id: references[:tag_aliases]).to_a
+    tag_implications = TagImplication.where(id: references[:tag_implications]).to_a
+    bulk_update_requests = BulkUpdateRequest.includes(:approver).where(id: references[:bulk_update_requests]).to_a
 
     references[:wiki_pages] += tag_aliases.pluck(:antecedent_name, :consequent_name).flatten
     references[:wiki_pages] += tag_implications.pluck(:antecedent_name, :consequent_name).flatten
@@ -117,10 +117,8 @@ class DText
     end
 
     seen = Set.new
-    references[:tag_request_embeds] ||= 0
     fragment.xpath("descendant::tag-request-embed").each do |node|
-      expand = references[:tag_request_embeds] < MAX_TAG_REQUEST_EMBEDS && seen.add?([node["data-type"], node["data-id"].to_i])
-      references[:tag_request_embeds] += 1 if expand
+      expand = seen.size < MAX_TAG_REQUEST_EMBEDS && seen.add?([node["data-type"], node["data-id"].to_i])
       replace_tag_request_embed!(node, tag_aliases: references[:tag_aliases], tag_implications: references[:tag_implications], bulk_update_requests: references[:bulk_update_requests], expand:)
     end
 
@@ -346,6 +344,16 @@ class DText
     parsed_html.xpath("descendant::media-embed")
   end
 
+  # @return [Array<Nokogiri::HTML5::Node>] The list of tag request embeds in this DText.
+  memoize def embedded_tag_requests
+    parsed_html.xpath("descendant::tag-request-embed")
+  end
+
+  # @return [Array<Integer>] The list of bulk update request IDs used by tag request embeds in this DText.
+  memoize def embedded_bur_ids
+    embedded_tag_requests.select { |node| node["data-type"] == "bulk-update-request" }.pluck("data-id").map(&:to_i).uniq
+  end
+
   # @return [Array<Integer>] The list of post IDs used by media embeds in this DText.
   memoize def embedded_post_ids
     embedded_media.select { |node| node["data-type"] == "post" }.pluck("data-id").map(&:to_i).uniq
@@ -401,13 +409,15 @@ class DText
       title
     end
 
-    # <media-embed data-type="post data-id="1234"></media-embed>
-    # <tag-request-embed data-type="bulk-update-request data-id="1234"></tag-request-embed>
+    # <media-embed data-type="post" data-id="1234"></media-embed>
+    # <tag-request-embed data-type="bulk-update-request" data-id="1234"></tag-request-embed>
     posts = embed_ids["media-embed", "post"]
     media_assets = embed_ids["media-embed", "asset"]
-    tag_aliases = embed_ids["tag-request-embed", "tag-alias"].first(MAX_TAG_REQUEST_EMBEDS)
-    tag_implications = embed_ids["tag-request-embed", "tag-implication"].first(MAX_TAG_REQUEST_EMBEDS)
-    bulk_update_requests = embed_ids["tag-request-embed", "bulk-update-request"].first(MAX_TAG_REQUEST_EMBEDS)
+
+    tag_request_embeds = nodes.select { |node| node.name == "tag-request-embed" }.map { |node| [node["data-type"], node["data-id"].to_i] }.uniq.first(MAX_TAG_REQUEST_EMBEDS)
+    tag_aliases = tag_request_embeds.filter_map { |type, id| id if type == "tag-alias" }
+    tag_implications = tag_request_embeds.filter_map { |type, id| id if type == "tag-implication" }
+    bulk_update_requests = tag_request_embeds.filter_map { |type, id| id if type == "bulk-update-request" }
 
     { wiki_pages:, posts:, media_assets:, tag_aliases:, tag_implications:, bulk_update_requests: }
   rescue DText::Error

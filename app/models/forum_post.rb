@@ -10,7 +10,7 @@ class ForumPost < ApplicationRecord
 
   # attr_readonly :topic_id # XXX broken by accepts_nested_attributes_for in ForumTopic
   # defines :dtext_body
-  dtext_attribute :body, max_lines: MAX_VISIBLE_LINES, max_total_lines: MAX_TOTAL_LINES, media_embeds: { max_embeds: 5, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
+  dtext_attribute :body, max_lines: MAX_VISIBLE_LINES, max_total_lines: MAX_TOTAL_LINES, media_embeds: { max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
 
   belongs_to :creator, class_name: "User"
   belongs_to :updater, class_name: "User", default: -> { creator }
@@ -100,9 +100,9 @@ class ForumPost < ApplicationRecord
     # posts from before BURs were embedded with [bur:id] don't contain it, so only check posts that already contain it.
     if bulk_update_request.present?
       bur_id = bulk_update_request.id
-      had_bur = bur_id.in?(DText.parse_dtext_references(body_was.to_s)[:bulk_update_requests])
+      had_bur = bur_id.in?(dtext_body_was.embedded_bur_ids)
 
-      if had_bur && !bur_id.in?(DText.parse_dtext_references(body)[:bulk_update_requests])
+      if had_bur && !bur_id.in?(dtext_body.embedded_bur_ids)
         errors.add(:body, "must contain [bur:#{bulk_update_request.id}]")
       end
     end

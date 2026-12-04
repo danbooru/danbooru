@@ -280,6 +280,28 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_equal(true, forum_post.valid?)
       end
 
+      should "check for the BUR even if the post had many other BUR embeds before its own" do
+        bur = create(:bulk_update_request)
+        forum_post = bur.forum_post
+        many_burs = (1..25).map { |n| "[bur:#{n + bur.id}]" }.join("\n")
+        forum_post.update_columns(body: "#{many_burs}\n[bur:#{bur.id}]")
+
+        forum_post.body = "no bur here"
+        assert_equal(false, forum_post.valid?)
+        assert_includes(forum_post.errors[:body], "must contain [bur:#{bur.id}]")
+
+        forum_post.body = "[bur:#{bur.id}]\n\ncleaned up"
+        assert_equal(true, forum_post.valid?)
+      end
+
+      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
+        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
+        assert_equal(true, build(:forum_post, body: valid_body).valid?)
+
+        invalid_post = build(:forum_post, body: "#{valid_body}\n[bur:4]").tap(&:validate)
+        assert_includes(invalid_post.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
+      end
+
       should "not allow posts with more than 500 lines" do
         forum_post = build(:forum_post, body: "a\n" * 501).tap(&:validate)
 

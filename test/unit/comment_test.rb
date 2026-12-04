@@ -329,6 +329,14 @@ class CommentTest < ActiveSupport::TestCase
       should allow_value("a\n" * 500).for(:body)
       should_not allow_value("[expand]#{"a\n" * 1001}[/expand]").for(:body)
 
+      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
+        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
+        assert_equal(true, build(:comment, body: valid_body).valid?)
+
+        invalid_comment = build(:comment, body: "#{valid_body}\n[bur:4]").tap(&:validate)
+        assert_includes(invalid_comment.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
+      end
+
       should "not allow comments with more than 500 lines" do
         comment = build(:comment, body: "a\n" * 501).tap(&:validate)
 

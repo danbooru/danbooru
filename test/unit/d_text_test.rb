@@ -208,16 +208,32 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal({ bur.id => bur }, references[:bulk_update_requests])
       end
 
-      should "limit the number of tag request embeds loaded per page" do
+      should "limit the number of tag request embeds loaded per message" do
         burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2)
         message = burs.map { |bur| "[bur:#{bur.id}]" }.join("\n")
 
         references = DText.preprocess([message])
         assert_equal(burs.first(DText::MAX_TAG_REQUEST_EMBEDS).map(&:id).sort, references[:bulk_update_requests].keys.sort)
 
-        # The limit applies across all messages preprocessed together.
+        # The limit is shared across [ta:], [ti:], and [bur:] embeds in a message.
+        tas = create_list(:tag_alias, DText::MAX_TAG_REQUEST_EMBEDS)
+        mixed_message = (tas.map { |ta| "[ta:#{ta.id}]" } + ["[bur:#{burs.first.id}]"]).join("\n")
+        mixed_references = DText.preprocess([mixed_message])
+        assert_equal(tas.map(&:id).sort, mixed_references[:tag_aliases].keys.sort)
+        assert_empty(mixed_references[:bulk_update_requests])
+
+        # Each message gets its own limit, so embeds across separate messages are all loaded.
         batch_references = DText.preprocess(burs.map { |bur| "[bur:#{bur.id}]" })
-        assert_equal(burs.first(DText::MAX_TAG_REQUEST_EMBEDS).map(&:id).sort, batch_references[:bulk_update_requests].keys.sort)
+        assert_equal(burs.map(&:id).sort, batch_references[:bulk_update_requests].keys.sort)
+      end
+    end
+
+    context "#embedded_bur_ids" do
+      should "return all embedded BUR IDs without truncating" do
+        ids = (1..(DText::MAX_TAG_REQUEST_EMBEDS + 5)).to_a
+        message = ids.map { |id| "[bur:#{id}]" }.join("\n")
+
+        assert_equal(ids, DText.new(message).embedded_bur_ids)
       end
     end
 
@@ -374,14 +390,31 @@ class DTextTest < ActiveSupport::TestCase
         end
       end
 
-      should "limit the number of tag request embeds expanded across messages sharing references" do
-        bur = create(:bulk_update_request, script: "alias foo -> bar")
-        messages = Array.new(DText::MAX_TAG_REQUEST_EMBEDS + 2, "[bur:#{bur.id}]")
+      should "not limit tag request embeds across separate messages sharing references" do
+        burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2, script: "alias foo -> bar")
+        first_message = burs.map { |bur| "[bur:#{bur.id}]" }.join("\n")
+        messages = [first_message, *burs.map { |bur| "[bur:#{bur.id}]" }]
         references = DText.preprocess(messages)
 
         htmls = messages.map { |message| DText.new(message).format_text(references:) }
-        assert_equal(DText::MAX_TAG_REQUEST_EMBEDS, htmls.count { |html| html.include?("is pending approval.") })
-        assert_equal(2, htmls.count { |html| html == %{<p><a class="dtext-link dtext-id-link dtext-bulk-update-request-id-link" href="/bulk_update_requests/#{bur.id}">BUR ##{bur.id}</a></p>} })
+        assert_equal(DText::MAX_TAG_REQUEST_EMBEDS, htmls.first.scan("is pending approval.").size)
+        htmls.drop(1).each do |html|
+          assert_includes(html, "is pending approval.")
+          assert_no_match(/does not exist/, html)
+        end
+      end
+
+      should "not render a later message's embed as nonexistent when an earlier message is truncated by max_lines" do
+        burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2, script: "alias foo -> bar")
+        truncated_message = ("a\n\n" * 5) + burs.first(DText::MAX_TAG_REQUEST_EMBEDS + 1).map { |bur| "[bur:#{bur.id}]" }.join("\n")
+        later_message = "[bur:#{burs.last.id}]"
+        references = DText.preprocess([truncated_message, later_message])
+
+        DText.new(truncated_message, max_lines: 3).format_text(references:)
+        later_html = DText.new(later_message, max_lines: 3).format_text(references:)
+
+        assert_includes(later_html, "is pending approval.")
+        assert_no_match(/does not exist/, later_html)
       end
 
       should "link artist tags to the artist page instead of the wiki page" do

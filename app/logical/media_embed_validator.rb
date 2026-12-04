@@ -1,17 +1,20 @@
 # frozen_string_literal: true
 
 # A custom validator that validates which media embeds are allowed in DText attributes.
+# TODO: rename this to EmbedValidator or DtextEmbedValidator,
+# because it's been checking more than just media embeds for a while.
 #
 # @example
 #   validates :body, media_embed: true
 #
 # @see https://guides.rubyonrails.org/active_record_validations.html#custom-validators
 class MediaEmbedValidator < ActiveModel::EachValidator
-  attr_reader :max_embeds, :max_video_size, :max_large_emojis, :max_small_emojis, :sfw_only
+  attr_reader :max_embeds, :max_tag_request_embeds, :max_video_size, :max_large_emojis, :max_small_emojis, :sfw_only
 
   def initialize(options)
     super
     @max_embeds = options[:max_embeds]
+    @max_tag_request_embeds = options[:max_tag_request_embeds]
     @max_video_size = options[:max_video_size]
     @max_large_emojis = options[:max_large_emojis]
     @max_small_emojis = options[:max_small_emojis]
@@ -30,6 +33,10 @@ class MediaEmbedValidator < ActiveModel::EachValidator
 
     if max_small_emojis.present? && dtext.inline_emoji_names.count > max_small_emojis
       model.errors.add(attribute, "can't include more than #{max_small_emojis} #{"emoji".pluralize(max_small_emojis)}")
+    end
+
+    if max_tag_request_embeds.present? && dtext.embedded_tag_requests.count > max_tag_request_embeds
+      model.errors.add(attribute, "can't include more than #{max_tag_request_embeds} [bur], [ta], or [ti] #{"embed".pluralize(max_tag_request_embeds)}")
     end
 
     if max_embeds.present? && dtext.embedded_media.count > max_embeds

@@ -121,6 +121,14 @@ class DmailTest < ActiveSupport::TestCase
       should_not allow_value(nil).for(:owner)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
 
+      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
+        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
+        assert_equal(true, build(:dmail, body: valid_body).valid?)
+
+        invalid_dmail = build(:dmail, body: "#{valid_body}\n[bur:4]").tap(&:validate)
+        assert_includes(invalid_dmail.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
+      end
+
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")
         dmail = build(:dmail, body: "!post ##{post.id}").tap(&:validate)

@@ -386,6 +386,15 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       assert_equal(user, bur.forum_post.updater)
     end
 
+    should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS - 1} tag request embeds in the reason" do
+      bur = build(:bulk_update_request, reason: "[bur:1]\n[ta:2]", script: "create alias aaa -> bbb")
+      assert_equal(true, bur.save)
+
+      invalid_bur = build(:bulk_update_request, reason: "[bur:1]\n[ta:2]\n[ti:3]", script: "create alias ccc -> ddd")
+      assert_equal(false, invalid_bur.save)
+      assert_includes(invalid_bur.errors[:reason], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS - 1} [bur], [ta], or [ti] embeds")
+    end
+
     context "with an associated forum topic" do
       setup do
         @topic = create(:forum_topic, title: "[bulk] hoge", creator: @admin)
