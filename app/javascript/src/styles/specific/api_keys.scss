@@ -1,0 +1,24 @@
+#c-api-keys .api-key-permissions {
+  height: min(50vh, 40rem);
+  resize: vertical;
+
+  summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  details:not([open]) > summary > .chevron-down-icon {
+    rotate: -90deg;
+  }
+
+  // Keep the Endpoint / Read / Write headers visible while scrolling.
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--body-background-color);
+  }
+}

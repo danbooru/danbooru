@@ -117,6 +117,8 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "input[name='api_key[name]'][value='MyApp']"
+        assert_select "input[type=checkbox][value='posts:index'][data-access=read][checked]"
+        assert_select "input[type=checkbox][value='posts:create'][data-access=write]:not([checked])"
       end
 
       should "fail for an Anonymous user" do

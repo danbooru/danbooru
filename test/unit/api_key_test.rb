@@ -82,6 +82,30 @@ class ApiKeyTest < ActiveSupport::TestCase
       end
     end
 
+    context "read_permissions" do
+      should "include GET endpoints that read data" do
+        assert_includes(ApiKey.read_permissions, "posts:index")
+        assert_includes(ApiKey.read_permissions, "posts:show")
+        assert_includes(ApiKey.read_permissions, "users:show")
+      end
+
+      should "not include endpoints that write data, form pages, or account pages" do
+        assert_not_includes(ApiKey.read_permissions, "posts:create")
+        assert_not_includes(ApiKey.read_permissions, "posts:update")
+        assert_not_includes(ApiKey.read_permissions, "posts:new")
+        assert_not_includes(ApiKey.read_permissions, "posts:edit")
+        assert_not_includes(ApiKey.read_permissions, "users:deactivate")
+        assert_not_includes(ApiKey.read_permissions, "sessions:logout")
+        assert_not_includes(ApiKey.read_permissions, "backup_codes:index")
+        assert_not_includes(ApiKey.read_permissions, "api_keys:index")
+        assert_not_includes(ApiKey.read_permissions, "emails:show")
+      end
+    end
+
+    should "only include existing endpoints in the presets" do
+      assert_empty(ApiKey.presets.values.flatten - ApiKey.permissions_list)
+    end
+
     context "when creating an API key" do
       setup do
         @user = create(:user)

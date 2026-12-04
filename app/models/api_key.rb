@@ -116,14 +116,42 @@ class ApiKey < ApplicationRecord
     end
 
     class_methods do
+      # @return [Array<String>] Every API endpoint, as "controller:action" permissions.
       def permissions_list
+        routes_by_permission.keys.sort
+      end
+
+      # @return [Array<String>] The permissions for endpoints that only read data. These are GET endpoints, except for
+      #   HTML form pages and account pages that show private data or change state.
+      def read_permissions
+        # GET actions that are HTML forms (e.g. /posts/new, /users/:id/deactivate), or that change state (logout, verify, redeem).
+        non_read_actions = %w[new edit settings deactivate promote demote logout verify redeem confirm_password confirm_recover confirm_move_favorites]
+        # Pages that show the user's own private account data, like their API keys, backup codes, emails, or purchases.
+        account_controllers = %w[api_keys backup_codes emails password_resets site_credentials upgrade_codes user_upgrades maintenance/user/email_notifications]
+
+        routes_by_permission.select do |permission, routes|
+          controller, action = permission.split(":")
+          routes.all? { |route| route.verb == "GET" } && !action.in?(non_read_actions) && !controller.in?(account_controllers)
+        end.keys
+      end
+
+      # @return [Hash<String, Array<String>>] The permission presets for the buttons in the API key form, by name.
+      def presets
+        {
+          "Read-only" => read_permissions,
+          # Everything needed to upload, search, and tag posts, including through upload apps with tag autocomplete.
+          "Upload" => %w[uploads:create uploads:index uploads:show upload_media_assets:index upload_media_assets:show media_assets:index media_assets:show iqdb_queries:create iqdb_queries:show sources:show ai_tags:index artists:index artists:show artists:create posts:index posts:show posts:create posts:update tags:index autocomplete:index related_tags:show],
+        }
+      end
+
+      private
+
+      def routes_by_permission
         routes = Rails.application.routes.routes.select do |route|
           route.defaults[:controller].present? && !route.internal
         end
 
-        routes.map do |route|
-          "#{route.defaults[:controller]}:#{route.defaults[:action]}"
-        end.uniq.sort
+        routes.group_by { |route| "#{route.defaults[:controller]}:#{route.defaults[:action]}" }
       end
     end
   end
