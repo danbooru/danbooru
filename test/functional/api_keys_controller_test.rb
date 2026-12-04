@@ -14,6 +14,8 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#api-key-#{@api_key.id}", count: 1
+        assert_select "#api-key-#{@api_key.id} code", text: "dbru_…#{@api_key.key.last(4)}"
+        assert_not_includes(response.body, @api_key.key)
       end
 
       should "warn about API keys with IP ranges that are too broad" do
@@ -128,12 +130,32 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#create action" do
-      should "create a new API key" do
+      should "create a new API key and show the full key once" do
         post_auth user_api_keys_path(@user.id), @user, params: { api_key: { name: "blah" }}, reauthenticate: true
 
-        assert_redirected_to user_api_keys_path(@user.id)
+        assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
+        assert_select "pre", text: @user.api_keys.last.key
         assert_equal("blah", @user.api_keys.last.name)
         assert_equal(true, @user.user_events.api_key_create.exists?(login_session_id: @user.login_sessions.last.login_id))
+      end
+
+      should "show the form with the errors and no key when the key is invalid" do
+        moderator = create(:moderator_user)
+        post_auth user_api_keys_path(moderator.id), moderator, params: { api_key: { name: "blah", permitted_ip_addresses: "" }}, reauthenticate: true
+
+        assert_response :success
+        assert_select "#a-new"
+        assert_select ".error", text: /can't be blank/
+        assert_select "pre", count: 0
+        assert_equal(0, moderator.api_keys.count)
+      end
+
+      should "not create a new API key through the API" do
+        post_auth user_api_keys_path(@user.id), @user, params: { api_key: { name: "blah" }}, as: :json, reauthenticate: true
+
+        assert_response 406
+        assert_equal(false, @user.api_keys.exists?(name: "blah"))
       end
 
       should "not create a new API key using the user's API key with another user's recently authenticated session" do

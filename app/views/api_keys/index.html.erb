@@ -24,11 +24,7 @@
 
         <p>Example usage:
           <code>
-            <% if @api_keys.present? %>
-              <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: @api_keys.first.key) %>
-            <% else %>
-              <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: "your_api_key_goes_here") %>
-            <% end %>
+            <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: "your_api_key_goes_here") %>
           </code>
         </p>
 
@@ -39,7 +35,10 @@
     <% if @api_keys.present? %>
       <%= table_for @api_keys, width: "100%", class: "striped autofit" do |t| %>
         <% t.column :name %>
-        <% t.column :key %>
+
+        <% t.column "Key" do |api_key| %>
+          <code><%= api_key.masked_key %></code>
+        <% end %>
 
         <% t.column :permissions do |api_key| %>
           <%= safe_join(api_key.permissions, "<br>".html_safe).presence || "All" %>

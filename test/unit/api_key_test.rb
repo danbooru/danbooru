@@ -146,6 +146,11 @@ class ApiKeyTest < ActiveSupport::TestCase
         EOS
       end
 
+      should "mask all but the prefix and the last 4 characters of the key" do
+        assert_equal("dbru_…#{@api_key.key.last(4)}", @api_key.masked_key)
+        assert_equal("…abcd", build(:api_key, key: "0123456789abcd").masked_key)
+      end
+
       should "generate a unique key" do
         assert_match(/\Adbru_[1-9A-HJ-NP-Za-km-z]{32}\z/, @api_key.key)
       end

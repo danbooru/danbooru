@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class ApiKey < ApplicationRecord
+  # Start keys with this so secret scanners can recognize leaked keys. Keys made before this don't have the prefix.
+  KEY_PREFIX = "dbru_"
+
   # Set to the current HTTP request when creating, updating, or destroying the API key.
   attr_accessor :request
 
@@ -37,9 +40,14 @@ class ApiKey < ApplicationRecord
     q.apply_default_order(params)
   end
 
-  # Start keys with "dbru_" so secret scanners can recognize leaked keys. Keys made before this don't have the prefix.
   def generate_key
-    self.key ||= "dbru_#{SecureRandom.base58(32)}"
+    self.key ||= "#{KEY_PREFIX}#{SecureRandom.base58(32)}"
+  end
+
+  # @return [String] The key with everything but the prefix and the last 4 characters hidden, e.g. "dbru_…a1B2". This
+  #   lets users tell which key leaked, so they can revoke it, without showing the full key again after it's created.
+  def masked_key
+    "#{KEY_PREFIX if key.start_with?(KEY_PREFIX)}…#{key.last(4)}"
   end
 
   def validate_max_api_keys
