@@ -130,12 +130,16 @@ module Danbooru
     config.active_record.async_query_executor = :global_thread_pool
     config.active_record.global_executor_concurrency = Danbooru.config.max_concurrency.to_i
 
+    # The commit date is in UTC, like "2026-12-04T12:34:56Z", so dates can be compared as strings.
     if ENV["DOCKER_IMAGE_REVISION"].present?
       config.x.git_hash = ENV["DOCKER_IMAGE_REVISION"]
+      config.x.git_date = ENV["DOCKER_IMAGE_COMMIT_DATE"].presence
     elsif system("type git > /dev/null && git rev-parse --show-toplevel > /dev/null")
       config.x.git_hash = `git rev-parse HEAD`.strip
+      config.x.git_date = `TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD`.strip
     else
       config.x.git_hash = nil
+      config.x.git_date = nil
     end
 
     # In development mode, allow the site to be embedded in an <iframe> so that it can be viewed inside things like VS Code or Github Codespaces.

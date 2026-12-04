@@ -161,6 +161,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # The commit date in UTC, like "2026-12-04T12:34:56Z" (see `config.x.git_date` in config/application.rb).
+      - name: Get commit date
+        if: steps.existing.outputs.exists != 'true'
+        id: commit
+        run: echo "date=$(TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)" >> "$GITHUB_OUTPUT"
+
       # https://github.com/docker/build-push-action
       - name: Build image
         if: steps.existing.outputs.exists != 'true'
@@ -191,6 +197,7 @@ jobs:
             JOBS=4
             DOCKER_IMAGE_REVISION=${{ github.sha }}
             DOCKER_IMAGE_BUILD_DATE=${{ fromJSON(steps.metadata.outputs.json).labels['org.opencontainers.image.created'] }}
+            DOCKER_IMAGE_COMMIT_DATE=${{ steps.commit.outputs.date }}
 
       # https://github.com/marketplace/actions/debugging-with-ssh
       - name: Setup tmate session
