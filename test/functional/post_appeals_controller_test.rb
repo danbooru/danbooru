@@ -35,7 +35,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
           @post_appeal = create(:post_appeal, post: @post, creator: @user)
           @unrelated_appeal = create(:post_appeal, reason: "Good.")
           @resolved_appeal = create(:post_appeal)
-          @resolved_appeal.post.update(is_deleted: false)
+          @resolved_appeal.post.update(status: :active)
         end
       end
 

@@ -140,5 +140,30 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         assert_equal("", node.to_s)
       end
     end
+
+    context "for an appealed post" do
+      should "count as deleted for the purpose of posts visible by default" do
+        @post = create(:post_appeal).post
+        node = render_preview(@post, current_user: User.anonymous)
+
+        assert_equal("", node.to_s)
+      end
+
+      should "have the appealed and deleted statuses in its flags for blacklists" do
+        @post = create(:post_appeal).post
+        node = render_preview(@post, current_user: User.anonymous, show_deleted: true)
+
+        assert_equal("appealed deleted", node.css("article").attr("data-flags").value)
+      end
+    end
+
+    context "for a deleted and banned post" do
+      should "have the deleted and banned statuses in its flags for blacklists" do
+        @post = create(:deleted_post, is_banned: true)
+        node = render_preview(@post, current_user: create(:moderator_user), show_deleted: true)
+
+        assert_equal("deleted banned", node.css("article").attr("data-flags").value)
+      end
+    end
   end
 end
