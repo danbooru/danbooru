@@ -128,7 +128,7 @@
 
           <% if policy(comment).reportable? %>
             <% menu.with_item do %>
-              <%= link_to new_moderation_report_path(moderation_report: { model_type: "Comment", model_id: comment.id }), remote: true do %>
+              <%= link_to new_moderation_report_path(moderation_report: { model_type: "Comment", model_id: comment.id }), data: { dialog: "report" } do %>
                 <%= flag_icon %> Report
               <% end %>
             <% end %>
