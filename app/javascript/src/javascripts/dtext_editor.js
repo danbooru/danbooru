@@ -19,9 +19,8 @@ export default class DTextEditor {
   }
 
   // The key bindings that only work in the full editor. Block tags need newlines, which the inline editor's <input>
-  // can't hold, and the inline editor handles Ctrl+P on its root element so it can focus the preview.
+  // can't hold. Ctrl+P is handled on the editor's root element instead, so it works in preview mode too.
   static BLOCK_KEYS = {
-    "p": (editor) => editor.toggleMode(),
     "q": (editor) => editor.toggleQuote(),
     "e": (editor) => editor.toggleExpand(),
     "m": (editor) => editor.toggleCode(),
@@ -98,10 +97,10 @@ export default class DTextEditor {
     this.mode = this.mode === "edit" ? "preview" : "edit";
   }
 
-  // Toggle the inline editor between edit and preview modes, then focus the input or the preview.
+  // Toggle between edit and preview modes, then focus the input or the preview, so that Ctrl+P can switch back.
   //
   // @param {HTMLElement} preview - The preview element.
-  async toggleInlineMode(preview) {
+  async toggleModeAndFocus(preview) {
     this.toggleMode();
     await Alpine.nextTick();
     if (this.editMode) {

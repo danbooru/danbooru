@@ -220,6 +220,29 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           assert_visible @full_editor_selector
           assert_equal "[[1girl]]", @full_editor_field.value
         end
+
+        should "switch modes with Ctrl+P, and focus the preview in preview mode and the input in edit mode" do
+          @full_editor_field.set("[[1girl]]")
+          @full_editor_field.send_keys([:control, "p"])
+
+          assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
+
+          send_global_key("Control+p")
+
+          assert_selector "#{@full_editor_selector}:focus"
+          assert_equal "[[1girl]]", @full_editor_field.value
+        end
+      end
+
+      context "Ctrl+P outside the editor" do
+        should "not switch the editor to preview mode" do
+          @full_editor_field.set("[[1girl]]")
+          page.execute_script("document.activeElement.blur()")
+
+          send_global_key("Control+p")
+
+          assert_visible @full_editor_selector
+        end
       end
 
       context "when the preview request times out" do
