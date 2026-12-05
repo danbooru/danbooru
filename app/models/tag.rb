@@ -40,19 +40,6 @@ class Tag < ApplicationRecord
   scope :deprecated, -> { where(is_deprecated: true) }
   scope :undeprecated, -> { where(is_deprecated: false) }
 
-  module ApiMethods
-    def to_legacy_json
-      {
-        name: name,
-        id: id,
-        created_at: created_at.try(:strftime, "%Y-%m-%d %H:%M"),
-        count: post_count,
-        type: category,
-        ambiguous: false,
-      }.to_json
-    end
-  end
-
   class CategoryMapping
     TagCategory.reverse_mapping.each do |value, category|
       define_method(category) do
@@ -532,6 +519,5 @@ class Tag < ApplicationRecord
     [:wiki_page, :artist, :antecedent_alias, :consequent_aliases, :antecedent_implications, :consequent_implications, :dtext_links]
   end
 
-  include ApiMethods
   extend SearchMethods
 end
