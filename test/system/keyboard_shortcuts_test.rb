@@ -63,6 +63,21 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_selector "span.paginator-current", text: "1"
     end
 
+    should "trigger shortcuts while a checkbox is focused" do
+      create_list(:post, 2)
+      visit_with_shortcuts posts_path(limit: 1)
+      page.execute_script(<<~JS)
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        document.body.append(checkbox);
+        checkbox.focus();
+      JS
+
+      send_global_key("d")
+
+      assert_selector "span.paginator-current", text: "2"
+    end
+
     should "work with caps lock on" do
       create_list(:post, 2)
       visit_with_shortcuts posts_path(limit: 1)

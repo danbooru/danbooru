@@ -27,6 +27,11 @@ export default class Shortcuts {
     ArrowDown: "down",
   };
 
+  // Input types that don't take typed text. Every other type, including unknown ones (which browsers treat as text),
+  // takes text, so keys typed in it aren't shortcuts. Radio buttons and range sliders aren't listed, because they use
+  // the arrow keys.
+  static NON_TEXT_INPUT_TYPES = ["button", "checkbox", "color", "file", "image", "reset", "submit"];
+
   static initialize() {
     Utility.keydown("s", "scroll_down", Shortcuts.nav_scroll_down);
     Utility.keydown("w", "scroll_up", Shortcuts.nav_scroll_up);
@@ -167,10 +172,35 @@ export default class Shortcuts {
       && event.metaKey === modifiers.includes("meta");
   }
 
+  // @param {Element} element - The element that has focus.
+  // @returns {Boolean} True if keys pressed in the element are typed into it, like in a text field.
+  static isEditable(element) {
+    return element.isContentEditable
+      || element instanceof HTMLTextAreaElement
+      || element instanceof HTMLSelectElement
+      || (element instanceof HTMLInputElement && !Shortcuts.NON_TEXT_INPUT_TYPES.includes(element.type));
+  }
+
+  // @param {KeyboardEvent} event - The native keydown event.
+  // @param {Array<String>} shortcuts - Lowercase shortcuts, like ["a", "left"], ["?"], or ["ctrl+shift+z"].
+  // @param {Element|Document} element - The element the shortcuts are bound to.
+  // @returns {String|undefined} The shortcut that was pressed, or undefined if none were, or if the key should be
+  //   ignored. Keys are ignored when:
+  //   * They're typed into a text field or another editable element, unless the shortcuts are bound to that element.
+  static matchShortcut(event, shortcuts, element) {
+    const target = event.target;
+    const inEditable = element !== target && target instanceof Element && Shortcuts.isEditable(target);
+
+    if (inEditable) {
+      return undefined;
+    }
+
+    return shortcuts.find(shortcut => Shortcuts.isShortcut(event, shortcut));
+  }
+
   // Wrap keydown handlers whose event data is a space-separated list of shortcuts, like "a left", "?", "esc",
-  // "shift+d", or "ctrl+shift+z", so they only run when one of the shortcuts is pressed. The handler gets the shortcut
-  // that was pressed in `event.shortcut`. Keys typed in form fields are ignored, unless the handler is bound to the
-  // field itself.
+  // "shift+d", or "ctrl+shift+z", so they only run when `matchShortcut` matches. The handler gets the shortcut that
+  // was pressed in `event.shortcut`.
   //
   // @param {Object} handleObj - jQuery's record of the handler being bound.
   static wrapHandler(handleObj) {
@@ -182,13 +212,7 @@ export default class Shortcuts {
     const handler = handleObj.handler;
 
     handleObj.handler = function(event, ...args) {
-      const target = event.target;
-      const inFormField = this !== target && ($(target).is("input, textarea, select") || target.isContentEditable);
-      if (inFormField) {
-        return undefined;
-      }
-
-      event.shortcut = shortcuts.find(shortcut => Shortcuts.isShortcut(event, shortcut));
+      event.shortcut = Shortcuts.matchShortcut(event.originalEvent ?? event, shortcuts, this);
       if (event.shortcut === undefined) {
         return undefined;
       }
