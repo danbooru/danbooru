@@ -117,6 +117,26 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#image[data-muted='true']"
     end
 
+    should "add the post to a favorite group with the number keys instead of seeking while the favorite group dialog is open" do
+      favgroup = create(:favorite_group, creator: @user)
+      fast_signin @user
+      visit post_path(@post)
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+      send_global_key("0")
+
+      click_link "Add to fav group"
+      assert_link favgroup.pretty_name
+      assert_selector ".ui-widget-overlay"
+      page.driver.with_playwright_page { |playwright_page| playwright_page.mouse.click(5, 5) } # Click outside the dialog.
+      send_global_key("1")
+
+      assert_selector "#notice", text: "Added post to favorite group #{favgroup.pretty_name}"
+      assert_equal [@post.id], favgroup.reload.post_ids
+      assert_equal 0, main_video.find(".video-slider", visible: :all).value.to_f
+    end
+
     should "show the keyboard shortcuts popup when hovering the help button" do
       assert_no_selector "#image .shortcuts-popup", visible: true
 
