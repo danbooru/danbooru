@@ -242,6 +242,18 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(["Post cannot have itself as a parent"], p3.errors[:base])
       end
 
+      should "check the parent's current parent, not one loaded before the edit" do
+        p1 = create(:post)
+        p2 = create(:post)
+        p1.parent_id = p2.id
+
+        # Simulate another edit setting p2's parent to p1 after this edit loaded p2, but before it was saved (see issue #6324).
+        Post.find(p2.id).update_column(:parent_id, p1.id) # rubocop:disable Rails/SkipsModelValidations
+
+        assert_equal(false, p1.save)
+        assert_nil(p1.reload.parent_id)
+      end
+
       should "not raise a stack error when editing a post whose parent-child relationship already forms a cycle" do
         p1 = create(:post)
         p2 = create(:post)
