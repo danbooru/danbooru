@@ -8,8 +8,6 @@ function importAll(r) {
 import "core-js";
 
 import jQuery from 'jquery';
-
-require('jquery-hotkeys');
 import Alpine from '@alpinejs/csp';
 import morph from '@alpinejs/morph';
 import persist from '@alpinejs/persist'

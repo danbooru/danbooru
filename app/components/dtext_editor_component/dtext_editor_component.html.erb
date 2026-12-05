@@ -9,7 +9,7 @@
   <div class="dtext-editor dtext-editor-inline"
        x-data="dtextEditorComponent($root)"
        x-init="editor.initialize(<%= { inline: true, domains: domains.join(","), previewTimeout: PREVIEW_TIMEOUT_MS }.to_json %>)"
-       x-on:keydown.ctrl.p.prevent="$refs.toggle.click()"
+       x-on:keydown="editor.onRootKeyDown($event, $refs.preview)"
        spellcheck="true">
     <%= form.text_field(input_name, input_html.except(:maxlength).merge(
       "x-model.fill": "editor.dtext",
@@ -23,20 +23,18 @@
       <div class="dtext-preview-content whitespace-nowrap thin-scrollbar" x-effect="editor.previewMode && editor.renderInlineHtml($el)"></div>
     </div>
 
-    <a class="dtext-inline-toggle inactive-link"
-       x-ref="toggle"
-       x-on:mousedown.prevent
-       x-on:click="editor.toggleInlineMode($refs.preview)"
-       x-bind:title="editor.editMode ? 'Preview (Ctrl+P)' : 'Edit (Ctrl+P)'"
-       title="Preview (Ctrl+P)">
-      <%= eye_icon(class: "text-sm", "x-show": "editor.editMode") %>
-      <%= edit_icon(class: "text-sm", "x-show": "editor.previewMode", "x-cloak": true) %>
+    <a class="dtext-inline-toggle inactive-link" x-show="editor.editMode" x-on:mousedown.prevent x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Preview (Ctrl+P)" data-mac-title="Preview (⌘P)">
+      <%= eye_icon(class: "text-sm") %>
+    </a>
+    <a class="dtext-inline-toggle inactive-link" x-show="editor.previewMode" x-on:mousedown.prevent x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Edit (Ctrl+P)" data-mac-title="Edit (⌘P)" x-cloak>
+      <%= edit_icon(class: "text-sm") %>
     </a>
   </div>
 <% else %>
   <div class="dtext-editor relative w-fit <%= editor_html[:class] %>"
        x-bind:class="{ 'dtext-editor-loading inert': editor.loading }"
        x-data="dtextEditorComponent($root)"
+       x-on:keydown="editor.onRootKeyDown($event, $refs.preview)"
        x-init="editor.initialize(<%= { inline: inline?, mediaEmbeds: media_embeds?, domains: domains.join(","), previewTimeout: PREVIEW_TIMEOUT_MS }.to_json %>)"
        <% if media_embeds? %>
         x-on:dragover.prevent="true"
@@ -45,8 +43,8 @@
        spellcheck="true">
     <div class="dtext-editor-menu flex justify-between border-t border-x rounded-t w-full">
       <div class="flex items-center">
-        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.editMode" x-on:click="editor.toggleMode()" title="Preview (Ctrl+P)"><%= eye_icon(class: "text-sm") %> Preview</a>
-        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.previewMode" x-on:click="editor.toggleMode()" data-shortcut="ctrl+p" title="Edit (Ctrl+P)" x-cloak><%= edit_icon(class: "text-sm") %> Edit</a>
+        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.editMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Preview (Ctrl+P)" data-mac-title="Preview (⌘P)"><%= eye_icon(class: "text-sm") %> Preview</a>
+        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.previewMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Edit (Ctrl+P)" data-mac-title="Edit (⌘P)" x-cloak><%= edit_icon(class: "text-sm") %> Edit</a>
 
         <% if input_html[:maxlength].present? %>
           <span class="dtext-input-counter-text ml-4 text-xs pointer-events-none select-none"
@@ -66,9 +64,9 @@
       </div>
 
       <div class="flex items-center" x-show="editor.editMode">
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleBold()" title="Bold (Ctrl+B)"><%= bold_icon %></a>
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleItalic()" title="Italics (Ctrl+I)"><%= italic_icon %></a>
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleWikiLink()" title="Wiki link (Ctrl+K)"><%= double_brackets_icon %></a>
+        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleBold()" title="Bold (Ctrl+B)" data-mac-title="Bold (⌘B)"><%= bold_icon %></a>
+        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleItalic()" title="Italics (Ctrl+I)" data-mac-title="Italics (⌘I)"><%= italic_icon %></a>
+        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleWikiLink()" title="Wiki link (Ctrl+K)" data-mac-title="Wiki link (⌘K)"><%= double_brackets_icon %></a>
 
         <span class="mx-2 py-2 border-l"></span>
 
@@ -132,12 +130,12 @@
 
         <%= render PopupMenuComponent.new(button_html: { tabindex: -1 }) do |menu| %>
           <% menu.with_item do %>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleStrikethrough()" title="Strikethrough (Ctrl+S)"><%= strikethrough_icon %>Strikethrough</a>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleUnderline()" title="Underline (Ctrl+U)"><%= underline_icon %>Underline</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleStrikethrough()" title="Strikethrough (Ctrl+S)" data-mac-title="Strikethrough (⌘S)"><%= strikethrough_icon %>Strikethrough</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleUnderline()" title="Underline (Ctrl+U)" data-mac-title="Underline (⌘U)"><%= underline_icon %>Underline</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleNamedLink()" title="External link (Ctrl+L)"><%= link_icon %>External link</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSearchLink()" title="Search link (Ctrl+{)"><%= search_icon %>Search link</a>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSpoiler()" title="Spoiler (Ctrl+/)"><%= exclamation_icon %>Spoiler</a>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleExpand()" title="Expand (Ctrl+E)"><%= folder_open_icon %>Expand</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSpoiler()" title="Spoiler (Ctrl+/)" data-mac-title="Spoiler (⌘/)"><%= exclamation_icon %>Spoiler</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleExpand()" title="Expand (Ctrl+E)" data-mac-title="Expand (⌘E)"><%= folder_open_icon %>Expand</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleQuote()" title="Quote (Ctrl+Q)"><%= quote_icon %>Quote</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleCode()" title="Code (Ctrl+M)"><%= code_icon %>Code</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.insertRule()" title="Horizontal rule"><%= horizontal_line_icon %>Horizontal rule</a>
@@ -162,7 +160,7 @@
       ) %>
       <div class="dtext-mirror absolute top-0 w-full h-full p-1 border overflow-auto thin-scrollbar whitespace-pre-wrap border pointer-events-none select-none invisible" x-text="editor.dtext"></div>
 
-      <div class="dtext-preview prose w-full h-full p-1 border overflow-auto thin-scrollbar" x-show="editor.previewMode" x-effect="editor.renderHtml($el)" x-cloak></div>
+      <div class="dtext-preview prose w-full h-full p-1 border overflow-auto thin-scrollbar" x-ref="preview" tabindex="-1" x-show="editor.previewMode" x-effect="editor.renderHtml($el)" x-cloak></div>
       <div class="dtext-loading absolute inset-0 flex items-center justify-center" x-show="editor.loading" x-cloak>
         <%= spinner_icon(class: "text-xxl") %>
       </div>
