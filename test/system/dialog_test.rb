@@ -205,6 +205,18 @@ class DialogSystemTest < ApplicationSystemTestCase
 
       assert_selector "dialog .hint", text: "⌘Return to submit"
     end
+
+    should "close the popup menu it was opened from" do
+      comment = create(:comment, post: @post)
+      visit post_path(@post)
+
+      find("#comment_#{comment.id} .popup-menu-button").click
+      assert_selector ".popup-menu-content", visible: :visible
+      click_link "Report"
+
+      assert_selector "dialog .dialog-title", text: "Report comment ##{comment.id}"
+      assert_no_selector ".popup-menu-content", visible: :visible
+    end
   end
 end
 
