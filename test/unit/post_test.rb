@@ -291,6 +291,19 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(posts[1..4], posts.first.reload.ancestors)
       end
 
+      should "not allow swapping with a child post the user can't edit" do
+        parent = create(:post)
+        child = create(:post, parent: parent, is_banned: true)
+
+        as(create(:member_user)) do
+          parent.update(parent: child)
+        end
+
+        assert_equal(["Could not set post ##{child.id} as parent (you don't have permission to edit post ##{child.id})"], parent.errors[:base])
+        assert_nil(parent.reload.parent_id)
+        assert_equal(parent.id, child.reload.parent_id)
+      end
+
       should "not allow parent-child relationships more than 4 levels deep" do
         p1 = create(:post, parent: nil)
         p2 = create(:post, parent: p1)
