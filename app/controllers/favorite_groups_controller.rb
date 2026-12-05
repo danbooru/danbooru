@@ -20,6 +20,7 @@ class FavoriteGroupsController < ApplicationController
 
   def new
     @favorite_group = authorize FavoriteGroup.new(creator: CurrentUser.user)
+    @post = Post.visible(CurrentUser.user).find(params.expect(:post_id)) if params[:post_id].present? || request.format.js?
     respond_with(@favorite_group)
   end
 

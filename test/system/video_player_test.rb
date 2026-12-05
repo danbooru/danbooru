@@ -126,8 +126,6 @@ class VideoComponentChromeTest < ChromeSystemTestCase
 
       click_link "Add to fav group"
       assert_link favgroup.pretty_name
-      assert_selector ".ui-widget-overlay"
-      page.driver.with_playwright_page { |playwright_page| playwright_page.mouse.click(5, 5) } # Click outside the dialog.
       send_global_key("1")
 
       assert_selector "#notice", text: "Added post to favorite group #{favgroup.pretty_name}"
