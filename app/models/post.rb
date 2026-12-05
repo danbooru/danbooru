@@ -597,8 +597,9 @@ class Post < ApplicationRecord
             post.update!(parent_id: nil)
           end
 
+        # Only allow post IDs, like `1` or `1,2,3`, not `any`, `>1`, or `1..5`, which match arbitrary posts.
         in "child", ids
-          next if ids.blank?
+          next unless ids.match?(/\A\d+(,\d+)*\z/)
 
           Post.where_numeric_matches(:id, ids).where.not(id: [id, parent_id].compact).limit(10).select { |post| Pundit.policy!(CurrentUser.user, post).update? }.each do |post|
             post.update!(parent_id: id)
