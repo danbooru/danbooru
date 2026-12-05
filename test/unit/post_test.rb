@@ -318,6 +318,15 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(true, p2.has_children?)
       end
 
+      should "update the has_children flag on a parent that fails validation" do
+        parent = create(:post)
+        parent.update_column(:source, "x" * 1201) # rubocop:disable Rails/SkipsModelValidations
+        create(:post, parent: parent)
+
+        assert_equal(true, parent.reload.has_children?)
+        assert_equal(true, parent.has_active_children?)
+      end
+
       should "swap the parent and child when setting the parent to the child" do
         parent = create(:post)
         child = create(:post, parent: parent)
