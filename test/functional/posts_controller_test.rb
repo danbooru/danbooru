@@ -1242,8 +1242,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "re-render the upload page if the parent ID is invalid" do
-        @post = create_post!(tag_string: "test parent:999999999")
+        assert_no_difference("Post.count") do
+          create_post!(tag_string: "test parent:999999999")
+        end
+
         assert_response :success
+        assert_equal("Could not set post #999999999 as parent (post does not exist)", flash[:notice])
       end
 
       should "merge the tags and redirect to the original post if the upload is a duplicate of an existing post" do
@@ -1518,12 +1522,68 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("bbb", @post.reload.tag_string)
       end
 
+      should "skip an invalid parent with a warning in the HTML form" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "bbb parent:999999999" }}
+
+        assert_redirected_to post_path(@post)
+        assert_match(/Could not set post #999999999 as parent \(post does not exist\)/, flash[:notice])
+        assert_equal("bbb", @post.reload.tag_string)
+        assert_nil(@post.parent_id)
+      end
+
       should "return a 422 error if the update fails in the API" do
         put_auth post_path(@post, format: :json), @user, params: { post: { rating: "z" }}
 
         assert_response 422
         assert_equal(["must be G, S, Q, or E"], response.parsed_body.dig("errors", "rating"))
         assert_not_equal("z", @post.reload.rating)
+      end
+
+      should "return a 422 error for an invalid parent in the API" do
+        put_auth post_path(@post, format: :json), @user, params: { post: { tag_string: "bbb", parent_id: 999_999_999 }}
+
+        assert_response 422
+        assert_equal(["Could not set post #999999999 as parent (post does not exist)"], response.parsed_body.dig("errors", "base"))
+        assert_not_equal("bbb", @post.reload.tag_string)
+        assert_nil(@post.parent_id)
+      end
+
+      should "return a 422 error for an invalid child: in the API" do
+        put_auth post_path(@post, format: :json), @user, params: { post: { tag_string: "bbb child:#{@post.id}" }}
+
+        assert_response 422
+        assert_equal(["A post cannot be its own child"], response.parsed_body.dig("errors", "base"))
+      end
+
+      should "return the updated parent in the API when swapping with child:<parent>" do
+        parent = create(:post)
+        @post.update!(parent: parent)
+
+        put_auth post_path(@post, format: :json), @user, params: { post: { tag_string: "bbb child:#{parent.id}" }}
+
+        assert_response :success
+        assert_nil(response.parsed_body["parent_id"])
+        assert_equal(true, response.parsed_body["has_children"])
+        assert_equal(@post.id, parent.reload.parent_id)
+      end
+
+      should "show an error for an invalid parent in the tag script" do
+        put_auth post_path(@post, format: :js), @user, xhr: true, params: { mode: "tag-script", post: { old_tag_string: "", tag_string: "parent:999999999" }}
+
+        assert_response :success
+        assert_match(/Could not set post #999999999 as parent/, response.body)
+        assert_nil(@post.reload.parent_id)
+      end
+
+      should "show an error in the tag script for a child that can't be saved" do
+        child = create(:post)
+        child.update_column(:source, "x" * 1201) # rubocop:disable Rails/SkipsModelValidations
+
+        put_auth post_path(@post, format: :js), @user, xhr: true, params: { mode: "tag-script", post: { old_tag_string: "", tag_string: "child:#{child.id}" }}
+
+        assert_response :success
+        assert_match(/Could not update child post ##{child.id}/, response.body)
+        assert_nil(child.reload.parent_id)
       end
 
       should "redraw the post preview with the size and show_votes params" do

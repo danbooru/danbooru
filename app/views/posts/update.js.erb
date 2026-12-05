@@ -1,4 +1,4 @@
-<% if @post.valid? %>
+<% if @post.errors.none? %>
   var $postElement = $("#post_<%= @post.id %>");
   var postElement = $postElement.get(0);
   var html = "<%= j post_preview(@post, fit: :compact, show_deleted: true, show_votes: show_votes?, size: preview_size) %>";
