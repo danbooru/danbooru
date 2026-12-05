@@ -23,8 +23,7 @@
       <%= i + 1 %>.
       <%= link_to favgroup.pretty_name,
         favorite_group_path(favgroup),
-        id: "add-to-favgroup-#{i + 1}", class: "add-to-favgroup", "data-favgroup-id": favgroup.id,
-        "data-shortcut": i > 9 ? nil : (i + 1) % 10, "data-shortcut-when": i > 9 ? nil : ":visible"
+        id: "add-to-favgroup-#{i + 1}", class: "add-to-favgroup", "data-favgroup-id": favgroup.id
       %>
     </div>
   <% end %>

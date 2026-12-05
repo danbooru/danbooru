@@ -192,8 +192,7 @@ export default class Shortcuts {
   // @returns {String|undefined} The shortcut that was pressed, or undefined if none were, or if the key should be
   //   ignored. Keys are ignored when:
   //   * They're typed into a text field or another editable element, unless the shortcuts are bound to that element.
-  //   * They're pressed in a modal dialog, unless the shortcuts are bound inside that dialog, since the page behind it
-  //     is inactive. Non-modal dialogs, like the add to favorite group dialog, can still use page shortcuts.
+  //   * They're pressed in a dialog, unless the shortcuts are bound inside that dialog.
   //   * Something else already handled them and called `preventDefault`, like the video player or another shortcut.
   //   * They're pressed while typing with an IME (Japanese, Chinese), like the Enter that confirms the text. Safari
   //     sends keyCode 229 instead of setting isComposing.
@@ -201,10 +200,10 @@ export default class Shortcuts {
     const target = event.target;
     const inEditable = element !== target && target instanceof Element && Shortcuts.isEditable(target);
     const dialog = target instanceof Element ? target.closest(".ui-dialog") : null;
-    const inModalDialog = dialog !== null && $(".ui-widget-overlay").length > 0 && !dialog.contains(element);
+    const inDialog = dialog !== null && !dialog.contains(element);
     const isComposing = event.isComposing || event.keyCode === 229;
 
-    if (inEditable || inModalDialog || isComposing || event.defaultPrevented) {
+    if (inEditable || inDialog || isComposing || event.defaultPrevented) {
       return undefined;
     }
 
