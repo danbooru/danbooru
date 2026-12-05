@@ -175,11 +175,11 @@
       <% end %>
 
       <% if policy(PostReplacement).create? %>
-        <li id="post-option-replace-image"><%= link_to "Replace image", new_post_replacement_path(post_id: @post.id), data: { dialog: "replace image" } %></li>
+        <li id="post-option-replace-image"><%= link_to "Replace file", new_post_replacement_path(post_id: @post.id), data: { dialog: "replace file" } %></li>
       <% end %>
 
       <% if policy(@post).regenerate? %>
-        <li id="post-option-regenerate-preview"><%= link_to "Regenerate image", post_regenerations_path(post_id: @post.id, category: "resizes"), method: :post, "data-confirm": "This will regenerate the posts's thumbnail images. Are you sure?" %></li>
+        <li id="post-option-regenerate-preview"><%= link_to "Regenerate file", post_regenerations_path(post_id: @post.id, category: "resizes"), method: :post, "data-confirm": "This will regenerate the posts's thumbnail images. Are you sure?" %></li>
       <% end %>
     </ul>
   </section>
