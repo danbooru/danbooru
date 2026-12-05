@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PostRegenerationsController < ApplicationController
-  respond_to :xml, :json, :html
+  respond_to :json, :html
 
   def create
     @post = authorize Post.find(params.expect(:post_id)), :regenerate?

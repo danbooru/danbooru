@@ -3,7 +3,7 @@
 class SiteCredentialsController < ApplicationController
   before_action :requires_reauthentication
   after_action :no_store
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @site_credentials = authorize SiteCredential.visible(CurrentUser.user).paginated_search(params, count_pages: true)

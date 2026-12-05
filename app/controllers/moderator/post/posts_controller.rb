@@ -3,7 +3,7 @@
 module Moderator
   module Post
     class PostsController < ApplicationController
-      respond_to :html, :json, :xml, :js
+      respond_to :html, :json, :js
 
       def confirm_move_favorites
         @post = authorize ::Post.find(params[:id])

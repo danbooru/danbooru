@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class RelatedTagsController < ApplicationController
-  respond_to :json, :xml, :js, :html
+  respond_to :json, :js, :html
 
   def show
     # XXX allow bare search params for backwards compatibility.

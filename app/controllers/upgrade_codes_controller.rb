@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class UpgradeCodesController < ApplicationController
-  respond_to :js, :html, :json, :xml
+  respond_to :js, :html, :json
 
   def index
     @upgrade_codes = authorize UpgradeCode.visible(CurrentUser.user).paginated_search(params, count_pages: true)

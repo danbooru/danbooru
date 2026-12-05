@@ -595,11 +595,10 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "strip '?' from attributes" do
-        get_auth user_path(@user), @user, params: { format: :xml }
-        xml = Hash.from_xml(response.body)
+        get_auth user_path(@user), @user, params: { format: :json }
 
         assert_response :success
-        assert_equal(false, xml["user"]["enable_safe_mode"])
+        assert_equal(false, response.parsed_body["enable_safe_mode"])
       end
 
       context "for a user with an email address" do

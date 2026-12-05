@@ -131,7 +131,7 @@ Rails.application.routes.draw do
   end
   resources :forum_topic_visits, only: [:index]
   resources :ip_bans, only: [:index, :show, :new, :create, :update]
-  resources :ip_addresses, only: [:show], id: /.+?(?=\.json|\.xml|\.html)|.+/
+  resources :ip_addresses, only: [:show], id: /.+?(?=\.json|\.html)|.+/
   resources :ip_geolocations, only: [:index]
   resource :iqdb_queries, only: [:show, :create] do
     collection do
@@ -298,7 +298,7 @@ Rails.application.routes.draw do
   resources :webhooks, only: [] do
     post :receive, on: :collection
   end
-  resources :wiki_pages, id: /.+?(?=\.json|\.xml|\.html)|.+/ do
+  resources :wiki_pages, id: /.+?(?=\.json|\.html)|.+/ do
     put :revert, on: :member
     get :show_or_new, on: :collection
   end
@@ -311,12 +311,6 @@ Rails.application.routes.draw do
     get :template
   end
 
-  # Legacy Danbooru 1 API endpoints
-  get "/tag/index.xml", controller: "legacy", action: "tags", format: "xml"
-  get "/tag/index.json", controller: "legacy", action: "tags", format: "json"
-  get "/post/index.xml", controller: "legacy", action: "posts", format: "xml"
-  get "/post/index.json", controller: "legacy", action: "posts", format: "json"
-
   # Legacy Danbooru 1 redirects.
   get "/artist" => redirect { |_params, req| "/artists?page=#{req.params[:page]}&search[name]=#{CGI.escape(req.params[:name].to_s)}" }
   get "/artist/show/:id" => redirect("/artists/%{id}")
@@ -327,13 +321,13 @@ Rails.application.routes.draw do
 
   get "/pool/show/:id" => redirect("/pools/%{id}")
 
-  get "/post/index" => redirect { |_params, req| "/posts?tags=#{CGI.escape(req.params[:tags].to_s)}&page=#{req.params[:page]}" }
+  get "/post/index" => redirect { |_params, req| "/posts?tags=#{CGI.escape(req.params[:tags].to_s)}&page=#{req.params[:page]}" }, format: false
   get "/post/atom" => redirect { |_params, req| "/posts.atom?tags=#{CGI.escape(req.params[:tags].to_s)}" }
   get "/post/show/:id/:tag_title" => redirect("/posts/%{id}")
   get "/post/show/:id" => redirect("/posts/%{id}")
 
   get "/tag" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}&search[category]=#{req.params[:type]}" }
-  get "/tag/index" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}" }
+  get "/tag/index" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}" }, format: false
 
   get "/user/show/:id" => redirect("/users/%{id}")
 

@@ -498,15 +498,13 @@ class UserTest < ActiveSupport::TestCase
       end
     end
 
-    context "when serializing to JSON/XML" do
-      should "not include private information in the JSON or XML representations" do
+    context "when serializing to JSON" do
+      should "not include private information in the JSON representation" do
         @user = create(:user)
 
         as(@user) do
           assert_no_match(/addr/, @user.to_json)
           assert_no_match(/password/, @user.to_json)
-          assert_no_match(/addr/, @user.to_xml)
-          assert_no_match(/password/, @user.to_xml)
         end
       end
     end

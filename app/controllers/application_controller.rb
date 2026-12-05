@@ -23,6 +23,7 @@ class ApplicationController < ActionController::Base
   before_action :check_pagination_params
   before_action :check_model_params
   before_action :check_null_bytes
+  before_action :check_xml_format
   before_action :reset_current_user
   before_action :delete_host_only_session_cookie
   before_action :set_current_user
@@ -65,7 +66,7 @@ class ApplicationController < ActionController::Base
 
   private
 
-  # Responds to a request and returns either an HTML, JS, JSON, or XML response, depending on the requested response format.
+  # Responds to a request and returns either an HTML, JS, or JSON response, depending on the requested response format.
   #
   # If the model has errors, an error notice will be shown for HTML or JS responses.
   #
@@ -79,7 +80,7 @@ class ApplicationController < ActionController::Base
     end
 
     # Preload the associations included with `only=` and hide the included records the user can't see.
-    if params[:only].present? && (request.format.json? || request.format.xml?)
+    if params[:only].present? && request.format.json?
       records = subject.is_a?(ActiveRecord::Relation) ? subject.load.to_a : Array.wrap(subject)
 
       if records.present? && records.all?(ApplicationRecord)
@@ -216,7 +217,7 @@ class ApplicationController < ActionController::Base
       @expected = status < 500
       @message = message.to_s.encode("utf-8", invalid: :replace, undef: :replace)
       @backtrace = Rails.backtrace_cleaner.clean(@exception.backtrace) if @exception
-      format = :html unless format.in?(%i[html json xml js atom])
+      format = :html unless format.in?(%i[html json js atom])
 
       @api_response = { success: false, error: @exception.class.to_s, message: @message, backtrace: @backtrace }
 
@@ -333,6 +334,12 @@ class ApplicationController < ActionController::Base
 
     # Fix `request.format.html?` returning false when the request is made with `Accept: */*`
     request.format = :html if request.format == Mime::ALL
+  end
+
+  # Return 406 Not Acceptable for .xml requests. `respond_to :sitemap` matches them too, because :sitemap is an alias
+  # for application/xml, so without this /posts.xml returns the sitemap.
+  def check_xml_format
+    raise ActionController::UnknownFormat if request.format.symbol == :xml
   end
 
   # Reject GET requests with a request body. Sometimes users write scripts that accidentally send the params in the body

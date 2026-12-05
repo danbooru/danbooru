@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class UserActionsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def index
     if (user_id = params[:user_id] || params.dig(:search, :user_id))
