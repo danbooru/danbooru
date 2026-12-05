@@ -160,6 +160,7 @@ Rails.application.routes.draw do
     put :revert, on: :member
     get :preview, on: :collection
     post :preview, on: :collection
+    get :edit, on: :collection
   end
   resources :note_versions, only: [:index, :show]
   resource :password_reset, only: [:create, :show, :edit, :update]

@@ -17,6 +17,15 @@ class NotesController < ApplicationController
     end
   end
 
+  def edit
+    respond_to do |format|
+      format.js do
+        @post = Post.find(params.expect(:post_id))
+        @note = authorize Note.new(post: @post)
+      end
+    end
+  end
+
   def create
     @note = authorize Note.new(permitted_attributes(Note))
     @note.save
