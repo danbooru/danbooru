@@ -94,6 +94,15 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#image[data-muted='false']"
     end
 
+    should "mute with the M key on non-Latin keyboard layouts" do
+      assert_selector "#image[data-muted='false']"
+
+      # On a Russian keyboard, the M key types "ь".
+      send_keydown(key: "ь", code: "KeyM")
+
+      assert_selector "#image[data-muted='true']"
+    end
+
     should "show the keyboard shortcuts popup when hovering the help button" do
       assert_no_selector "#image .shortcuts-popup", visible: true
 
