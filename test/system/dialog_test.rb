@@ -165,7 +165,7 @@ class DialogSystemTest < ApplicationSystemTestCase
         end)
 
         click_link "Flag"
-        assert_notice "Error loading flag dialog."
+        assert_notice "Error loading the flag dialog."
         assert_no_selector "dialog"
       end
     end
@@ -184,7 +184,7 @@ class DialogSystemTest < ApplicationSystemTestCase
         end)
 
         click_link "Flag"
-        assert_notice "Error loading flag dialog."
+        assert_notice "Error loading the flag dialog."
         assert_no_selector "dialog"
 
         page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 3000")
