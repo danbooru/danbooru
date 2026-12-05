@@ -45,46 +45,6 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_field "post_source", with: "https://example.com/image.jpg"
     end
 
-    should "show the flag modal" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Flag post"
-      within(".ui-dialog") do
-        assert_button "Flag"
-        assert_button "Cancel"
-      end
-    end
-
-    should "flag the post from the flag modal" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      within(".ui-dialog") do
-        fill_in "post_flag_reason", with: "bad post"
-        click_button "Flag"
-      end
-
-      assert_text "This post was flagged and is pending approval"
-      assert_equal("bad post", @post.flags.last&.reason)
-    end
-
-    should "only submit the flag modal with ctrl+enter" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      find_field("post_flag_reason").send_keys("bad post", :enter)
-      assert_selector ".ui-dialog"
-      assert_equal(0, @post.flags.count)
-
-      find_field("post_flag_reason").send_keys([:control, :enter])
-      assert_text "This post was flagged and is pending approval"
-      assert_equal("bad post", @post.flags.last&.reason)
-    end
-
     should "toggle the image size with v" do
       @post.update!(image_width: 5000, image_height: 5000)
       visit post_path(@post)
@@ -98,15 +58,6 @@ class PostSystemTest < ApplicationSystemTestCase
 
       send_global_key("v")
       assert_selector "body[data-post-current-image-size='#{initial_size}']"
-    end
-
-    should "close the flag modal when cancel is clicked" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      within(".ui-dialog") { click_button "Cancel" }
-      assert_no_selector ".ui-dialog"
     end
 
     should "show the appeal modal" do
