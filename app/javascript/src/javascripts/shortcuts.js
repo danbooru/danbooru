@@ -38,7 +38,7 @@ export default class Shortcuts {
 
   static initialize() {
     Shortcuts.showMacLabels(document.body);
-    $(document).on("dialogcreate.danbooru dialog:create.danbooru", event => Shortcuts.showMacLabels(event.target));
+    $(document).on("dialog:create.danbooru", event => Shortcuts.showMacLabels(event.target));
 
     Utility.keydown("s", "scroll_down", Shortcuts.nav_scroll_down);
     Utility.keydown("w", "scroll_up", Shortcuts.nav_scroll_up);
