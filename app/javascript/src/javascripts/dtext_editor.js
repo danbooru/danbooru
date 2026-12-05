@@ -68,6 +68,7 @@ export default class DTextEditor {
   // @param {HTMLElement} root - The root <div class="dtext-editor"> element of the DText editor.
   constructor(root) {
     this.root = root;
+    Shortcuts.showMacLabels(root);
     this.input = root.querySelector("input.dtext, textarea.dtext");
     this.mirror = root.querySelector(".dtext-mirror");
     this.mirrorRange = document.createRange();
