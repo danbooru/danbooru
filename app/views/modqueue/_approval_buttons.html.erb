@@ -18,7 +18,11 @@
     <% end %>
 
     <% menu.with_item do %>
-      <%= link_to "Detailed Rejection", "#", "data-post-id": post.id, "data-reason": disapproval&.reason, "data-message": disapproval&.message, class: "detailed-rejection-link" %>
+      <% if disapproval.present? %>
+        <%= link_to "Detailed Rejection", edit_post_disapproval_path(disapproval), data: { dialog: "rejection" } %>
+      <% else %>
+        <%= link_to "Detailed Rejection", new_post_disapproval_path(post_disapproval: { post_id: post.id }), data: { dialog: "rejection" } %>
+      <% end %>
     <% end %>
   <% end %>
 </div>

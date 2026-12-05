@@ -1,0 +1,1 @@
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Edit rejection for post ##{@post_disapproval.post_id}")) { render "post_disapprovals/form", post_disapproval: @post_disapproval, inline: true } %>", "<%= j request.fullpath %>");

@@ -228,7 +228,6 @@
       <% if CurrentUser.user.is_approver? %>
         <div class="mt-1">
           <%= render "modqueue/approval_buttons", post: @post %>
-          <%= render "post_disapprovals/detailed_rejection_dialog" %>
         </div>
       <% end %>
     </div>
