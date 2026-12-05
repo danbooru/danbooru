@@ -598,7 +598,7 @@ class Note {
           "ui-dialog": "note-edit-dialog",
         },
         open: () => {
-          Utility.keydown("ctrl+return", "save_note", () => this.save($dialog, note), ".note-edit-dialog textarea");
+          Utility.keydown("ctrl+return meta+return", "save_note", () => this.save($dialog, note), ".note-edit-dialog textarea");
           $(".note-edit-dialog textarea").on("input.danbooru", (e) => this.on_input(note));
           $(".note-box").addClass("editing");
         },

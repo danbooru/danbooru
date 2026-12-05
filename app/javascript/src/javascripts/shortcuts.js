@@ -39,6 +39,9 @@ export default class Shortcuts {
   static keyboard_shortcuts_dialog = null;
 
   static initialize() {
+    Shortcuts.showMacLabels(document.body);
+    $(document).on("dialogcreate.danbooru", event => Shortcuts.showMacLabels(event.target));
+
     Utility.keydown("s", "scroll_down", Shortcuts.nav_scroll_down);
     Utility.keydown("w", "scroll_up", Shortcuts.nav_scroll_up);
     $(document).on("keydown.danbooru.submit_form", 'input[type="text"], textarea', "ctrl+return meta+return", Shortcuts.submit_form);
@@ -185,8 +188,8 @@ export default class Shortcuts {
       && event.metaKey === metaKey;
   }
 
-  // On macOS, show the Mac versions of the shortcuts in elements with a `data-mac-title` attribute, like
-  // `<a title="Bold (Ctrl+B)" data-mac-title="Bold (⌘B)">`.
+  // On macOS, show the Mac versions of the shortcuts in elements with a `data-mac-title` or `data-mac-text` attribute,
+  // like `<a title="Bold (Ctrl+B)" data-mac-title="Bold (⌘B)">`.
   //
   // @param {Element} root - The element to update. HTML added to the page later needs its own call.
   static showMacLabels(root) {
@@ -196,6 +199,10 @@ export default class Shortcuts {
 
     for (const element of root.querySelectorAll("[data-mac-title]")) {
       element.title = element.dataset.macTitle;
+    }
+
+    for (const element of root.querySelectorAll("[data-mac-text]")) {
+      element.textContent = element.dataset.macText;
     }
   }
 
