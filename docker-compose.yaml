@@ -105,12 +105,6 @@ x-base-template: &base-template
   read_only: true
   restart: unless-stopped
 
-  healthcheck:
-    test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
-    start_period: 120s
-    interval: 10s
-    retries: 1
-
   environment:
     <<: *sqs-env
     # The public URL of your site. You can set this if you have a domain name for your site.
@@ -167,6 +161,11 @@ services:
       migrations:
         condition: service_completed_successfully
     command: ["bin/rails", "server", "-b", "0.0.0.0"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/up"]
+      start_period: 120s
+      interval: 10s
+      retries: 1
 
   cron:
     <<: *base-template
