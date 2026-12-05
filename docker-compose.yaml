@@ -33,7 +33,7 @@
 #
 #  # Upgrade the instance to the latest version of Danbooru.
 #  docker compose pull
-#  docker compose restart
+#  docker compose up -d
 #
 #  # Backup the database and images. If the app isn't running, run `docker compose up -d --wait postgres`,
 #  # then use `run --rm --no-deps` instead of `exec`.
