@@ -103,22 +103,22 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_equal true, page.evaluate_script("window.submitted")
     end
 
-    should "show Cmd+Enter in the hints for submitting forms on macOS" do
+    should "show Cmd+Return in the hints for submitting forms on macOS" do
       emulate_mac
       fast_signin create(:user)
       visit_with_shortcuts post_path(create(:post))
       click_link "post-edit-link"
 
-      assert_selector ".hint", text: "⌘Enter to submit"
+      assert_selector ".hint", text: "⌘Return to submit"
     end
 
-    should "show Cmd+Enter in the hints for submitting forms in dialogs on macOS" do
+    should "show Cmd+Return in the hints for submitting forms in dialogs on macOS" do
       emulate_mac
       fast_signin create(:user, created_at: 1.month.ago)
       visit_with_shortcuts post_path(create(:post))
       click_link "Flag"
 
-      assert_selector ".ui-dialog .hint", text: "⌘Enter to submit"
+      assert_selector ".ui-dialog .hint", text: "⌘Return to submit"
     end
 
     should "work with caps lock on" do
