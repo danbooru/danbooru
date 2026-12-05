@@ -152,6 +152,16 @@ class DialogSystemTest < ApplicationSystemTestCase
       assert_equal 0, requests
     end
 
+    should "open a second dialog when a different link is clicked" do
+      open_flag_dialog
+      find(".new-comment .expand-comment-response").click
+      find(".new-comment .dtext-editor a[href='/static/dtext_help']").click
+
+      assert_selector "dialog", count: 2
+      assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
+      assert_selector "dialog .dialog-title", text: "DText Help"
+    end
+
     should "move when its title bar is dragged" do
       open_flag_dialog
       box = dialog_box
