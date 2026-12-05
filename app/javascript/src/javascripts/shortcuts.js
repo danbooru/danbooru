@@ -185,6 +185,20 @@ export default class Shortcuts {
       && event.metaKey === metaKey;
   }
 
+  // On macOS, show the Mac versions of the shortcuts in elements with a `data-mac-title` attribute, like
+  // `<a title="Bold (Ctrl+B)" data-mac-title="Bold (⌘B)">`.
+  //
+  // @param {Element} root - The element to update. HTML added to the page later needs its own call.
+  static showMacLabels(root) {
+    if (!Shortcuts.isMac) {
+      return;
+    }
+
+    for (const element of root.querySelectorAll("[data-mac-title]")) {
+      element.title = element.dataset.macTitle;
+    }
+  }
+
   // @param {Element} element - The element that has focus.
   // @returns {Boolean} True if keys pressed in the element are typed into it, like in a text field.
   static isEditable(element) {

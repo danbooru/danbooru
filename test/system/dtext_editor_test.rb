@@ -213,6 +213,11 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
           assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
         end
+
+        should "show the Mac shortcuts in the toolbar tooltips" do
+          assert_selector ".new-comment a[title='Bold (⌘B)']"
+          assert_selector ".new-comment a[title='Quote (Ctrl+Q)']", visible: :all
+        end
       end
 
       should "focus the emoji search box when the emoji menu is opened" do
