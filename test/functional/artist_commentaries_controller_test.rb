@@ -68,6 +68,38 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "edit action" do
+      should "render for html and js" do
+        post = create(:post)
+        get_auth edit_post_artist_commentary_path(post), @user
+        assert_response :success
+
+        get_auth edit_post_artist_commentary_path(post), @user, xhr: true, as: :js
+        assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
+      end
+
+      should "not allow anonymous, banned users, or banned posts" do
+        post = create(:post)
+        get edit_post_artist_commentary_path(post)
+        assert_response 403
+
+        get_auth edit_post_artist_commentary_path(post), create(:banned_user)
+        assert_response 403
+
+        get_auth edit_post_artist_commentary_path(create(:post, is_banned: true)), @user
+        assert_response 403
+      end
+
+      should "return 404 for a nonexistent post and 406 for json" do
+        get_auth edit_post_artist_commentary_path(0), @user
+        assert_response 404
+
+        get_auth edit_post_artist_commentary_path(create(:post)), @user, as: :json
+        assert_response 406
+      end
+    end
+
     context "create_or_update action" do
       should "return 404 for a missing or nonexistent post" do
         put_auth create_or_update_artist_commentaries_path(format: :json), @user
