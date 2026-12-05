@@ -235,6 +235,8 @@ div#note-preview {
   box-sizing: content-box;
 }
 
-div.note-edit-dialog {
-  font-size: 0.8em;
+@media (width > 660px) {
+  dialog.note-edit-dialog:not(.dialog-moved) {
+    margin-right: 1.25rem;
+  }
 }

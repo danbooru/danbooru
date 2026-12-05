@@ -53,6 +53,17 @@ class NotesSystemTest < ApplicationSystemTestCase
       fast_signin @user
     end
 
+    should "keep the translation mode notice when preloading the note edit dialog fails" do
+      stub_browser_request("**/notes/edit*", times: 1, status: 500, contentType: "text/javascript", body: 'Danbooru.Notice.error("Server error");')
+      visit post_path(@post)
+      click_link "Add note"
+      draw_note(x: 50, y: 50, width: 100, height: 80)
+      open_note_edit_dialog
+
+      assert_selector "dialog.note-edit-dialog .dialog-title", text: "Creating new note"
+      assert_notice(/\ATranslation mode is on\./)
+    end
+
     context "creating a note" do
       setup do
         visit post_path(@post)
@@ -62,7 +73,8 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
 
       should "show the note edit dialog" do
-        assert_selector ".note-edit-dialog", text: "Creating new note"
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Creating new note"
+        assert_no_selector "dialog.note-edit-dialog a", text: "History"
       end
 
       should "preview the note" do
@@ -304,7 +316,31 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
 
       should "show the note edit dialog" do
-        assert_selector ".note-edit-dialog", text: "Editing note ##{@note.id}"
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{@note.id}"
+        assert_selector "dialog.note-edit-dialog a[href='#{note_versions_path(search: { note_id: @note.id })}']", text: "History"
+      end
+
+      should "edit another note after canceling" do
+        other_note = as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Second note") }
+        visit post_path(@post)
+
+        all(".note-box")[0].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{@note.id}"
+        within("dialog.note-edit-dialog") { click_button "Cancel" }
+        assert_no_selector "dialog.note-edit-dialog"
+
+        all(".note-box")[1].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{other_note.id}"
+        assert_equal "Second note", find("dialog.note-edit-dialog textarea").value
+
+        find("dialog.note-edit-dialog textarea").set("Updated second note")
+        within("dialog.note-edit-dialog") { click_button "Save" }
+
+        assert_no_selector "dialog.note-edit-dialog"
+        assert_equal "Existing note", @note.reload.body
+        assert_equal "Updated second note", other_note.reload.body
       end
 
       should "save changes to the note" do
@@ -572,6 +608,27 @@ class NotesMobileSystemTest < ApplicationSystemTestCase
       assert_operator x, :>, 10
       assert_operator y, :>, 10
       assert_equal [40, 40], [w, h]
+    end
+
+    should "open the note edit dialog without horizontal overflow" do
+      as(@user) { create(:note, post: @post, x: 10, y: 10, width: 40, height: 40, body: "Existing note") }
+      visit post_path(@post)
+      find(".note-box").click
+      find(".note-body").click
+
+      assert_selector "dialog.note-edit-dialog"
+      overflow = page.evaluate_script(<<~JS)
+        (() => {
+          const content = document.querySelector("dialog.note-edit-dialog .dialog-content");
+          return {
+            page: [document.documentElement.scrollWidth, document.documentElement.clientWidth],
+            content: [content.scrollWidth, content.clientWidth],
+          };
+        })()
+      JS
+
+      assert_operator overflow["page"][0], :<=, overflow["page"][1], "Page overflowed horizontally: #{overflow["page"]}"
+      assert_operator overflow["content"][0], :<=, overflow["content"][1], "Dialog content overflowed horizontally: #{overflow["content"]}"
     end
 
     should "not go to the previous post when dragging sideways on the image in translation mode" do

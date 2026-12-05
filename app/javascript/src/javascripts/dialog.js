@@ -1,8 +1,7 @@
 import { hideAll } from "tippy.js";
-import Rails from "@rails/ujs";
 import Draggable from "./draggable";
 import Notice from "./notice";
-import { clamp, isModifiedClick } from "./utility";
+import Utility, { clamp, isModifiedClick } from "./utility";
 
 // A dialog box that can be moved by dragging its title bar, and resized by dragging its bottom right corner. It doesn't
 // block the rest of the page.
@@ -25,8 +24,11 @@ export default class Dialog {
   // The open dialogs opened with `Dialog.open`, by the path and query string of the URL they were loaded from.
   static opened = new Map();
 
-  // URL keys currently being fetched by `Dialog.load`, so repeated presses don't fire duplicate requests.
-  static loading = new Set();
+  // In-flight `Dialog.load` requests, keyed by `Dialog.urlKey(url)`.
+  static loading = new Map();
+
+  // Cached HTML for dialogs loaded with `cache: true`, keyed by `Dialog.urlKey(url)`.
+  static preloaded = new Map();
 
   static initialize() {
     // Open links marked with `data-dialog` via `Dialog.load`, so clicking them while loading or open doesn't send
@@ -102,8 +104,20 @@ export default class Dialog {
   // @returns {Dialog} The new dialog.
   static open(html, url) {
     const key = Dialog.urlKey(url);
+    const pending = Dialog.loading.get(key);
+    if (pending?.cache) {
+      Dialog.preloaded.set(key, html);
+    }
+
+    if (pending && !pending.show) {
+      pending.resolve(null);
+      return null;
+    }
+
     if (Dialog.opened.get(key)?.dialog.open) {
-      return Dialog.opened.get(key).bringToFront(); // Two clicks before the first response arrived.
+      const dialog = Dialog.opened.get(key).bringToFront(); // Two clicks before the first response arrived.
+      pending?.resolve(dialog);
+      return dialog;
     }
 
     const dialog = new Dialog($(html).filter("dialog"));
@@ -118,6 +132,7 @@ export default class Dialog {
     });
 
     dialog.open();
+    pending?.resolve(dialog);
     return dialog;
   }
 
@@ -126,35 +141,67 @@ export default class Dialog {
   // @param url [String] The URL of the .js.erb page.
   // @param options [Object]
   // @param options.method [String] The HTTP method to use (default "GET").
-  // @param options.name [String] Dialog name for the error notice (e.g. "flag" -> "Error loading flag dialog.").
-  static load(url, { method = "GET", name = null } = {}) {
+  // @param options.name [String] Dialog name for the error notice (e.g. "flag" -> "Error loading the flag dialog.").
+  // @param options.show [Boolean] Whether to open the dialog once loaded (default true). Pass false to preload silently.
+  // @param options.cache [Boolean] Cache the dialog's HTML so reopening it doesn't make another request (default false).
+  // @returns {Promise<Dialog | null>} Resolves with the opened Dialog, or null if preloaded silently or loading failed.
+  static load(url, { method = "GET", name = null, show = true, cache = false } = {}) {
     const key = Dialog.urlKey(url);
-    const dialog = Dialog.opened.get(key);
 
-    if (dialog?.dialog.open) {
-      dialog.bringToFront();
-    } else if (!Dialog.loading.has(key)) {
-      Dialog.loading.add(key);
-
-      // Rails.ajax runs JS responses even on HTTP errors (showing server notices); show a fallback notice for network
-      // failures or non-JS error pages.
-      Rails.ajax({
-        url,
-        type: method,
-        dataType: "script",
-        beforeSend: xhr => {
-          xhr.timeout = Dialog.LOAD_TIMEOUT;
-          return true;
-        },
-        complete: () => Dialog.loading.delete(key),
-        error: (_response, _statusText, xhr) => {
-          const contentType = xhr.getResponseHeader("Content-Type") || "";
-          if (!contentType.match(/\b(?:java|ecma)script\b/)) {
-            Notice.error(name ? `Error loading the ${name} dialog.` : "Error loading dialog.");
-          }
-        },
-      });
+    const opened = Dialog.opened.get(key);
+    if (opened?.dialog.open) {
+      return Promise.resolve(show ? opened.bringToFront() : opened);
     }
+
+    if (Dialog.preloaded.has(key)) {
+      return Promise.resolve(show ? Dialog.open(Dialog.preloaded.get(key), url) : null);
+    }
+
+    const pending = Dialog.loading.get(key);
+    if (pending) {
+      // If a silent preload is in flight and the user now wants to open it, upgrade the pending request to show.
+      if (show) {
+        pending.show = true;
+        pending.name ??= name;
+      }
+      pending.cache ||= cache;
+      return pending.promise;
+    }
+
+    return Dialog.fetch(url, key, { method, name, show, cache });
+  }
+
+  // Send a .js.erb request for a dialog and track it in `Dialog.loading` until `Dialog.open` or completion resolves it.
+  static fetch(url, key, { method, name, show, cache }) {
+    let resolve = null;
+    const promise = new Promise(r => { resolve = r; });
+    const request = { show, cache, name, promise, resolve };
+    Dialog.loading.set(key, request);
+
+    const run = script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+
+    $.ajax({ url, type: method, dataType: "text", accepts: { text: "text/javascript" }, timeout: Dialog.LOAD_TIMEOUT })
+      .done(run)
+      .fail(xhr => {
+        // Don't show errors for silent preloads. Error pages are JS that shows the server's notice; show a fallback
+        // notice for network failures or non-JS error pages.
+        if (!request.show) {
+          return;
+        }
+
+        const contentType = xhr.getResponseHeader("Content-Type") || "";
+        if (contentType.match(/\b(?:java|ecma)script\b/)) {
+          run(xhr.responseText);
+        } else {
+          Notice.error(request.name ? `Error loading the ${request.name} dialog.` : "Error loading dialog.");
+        }
+      })
+      .always(() => {
+        Dialog.loading.delete(key);
+        request.resolve(null);
+      });
+
+    return promise;
   }
 
   // @param url [String] A full or relative URL.
