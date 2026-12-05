@@ -138,6 +138,20 @@ class DialogSystemTest < ApplicationSystemTestCase
       assert_equal 0, requests
     end
 
+    should "not navigate when a link with data-method is clicked while its dialog is open" do
+      fast_signin create(:approver_user)
+      visit post_path(@post)
+      click_link "Delete"
+      assert_selector "dialog .dialog-title", text: "Delete post ##{@post.id}"
+
+      count_requests
+      click_link "Delete"
+
+      assert_current_path post_path(@post)
+      assert_selector "dialog", count: 1
+      assert_equal 0, requests
+    end
+
     should "move when its title bar is dragged" do
       open_flag_dialog
       box = dialog_box
