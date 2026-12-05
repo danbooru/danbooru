@@ -9,11 +9,40 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
     end
 
     should "return 404 for actions that don't exist" do
-      get_auth "/saved_searches/new", @user
-      assert_response 404
-
       get_auth "/saved_searches/#{@saved_search.id}", @user
       assert_response 404
+    end
+
+    context "new action" do
+      should "render for html and js" do
+        get_auth new_saved_search_path(saved_search: { query: "touhou" }), @user
+        assert_response :success
+
+        get_auth new_saved_search_path(saved_search: { query: "touhou" }), @user, xhr: true, as: :js
+        assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
+      end
+
+      should "not allow anonymous users" do
+        get new_saved_search_path
+        assert_response 403
+      end
+    end
+
+    context "edit action" do
+      should "render for html and js" do
+        get_auth edit_saved_search_path(@saved_search), @user
+        assert_response :success
+
+        get_auth edit_saved_search_path(@saved_search), @user, xhr: true, as: :js
+        assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
+      end
+
+      should "not allow editing another user's saved search" do
+        get_auth edit_saved_search_path(@saved_search), create(:user)
+        assert_response 403
+      end
     end
 
     context "index action" do

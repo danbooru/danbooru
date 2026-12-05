@@ -30,8 +30,10 @@
     <section id="options-box">
       <h2>Options</h2>
       <ul>
-        <% if policy(SavedSearch).create? %>
-          <li><%= button_tag(bookmark_icon + (saved_search ? " Edit saved search" : " Save search"), id: "save-search") %></li>
+        <% if saved_search %>
+          <li><%= button_tag(bookmark_icon + " Edit saved search", id: "save-search", "data-edit-url": edit_saved_search_path(saved_search)) %></li>
+        <% elsif policy(SavedSearch).create? %>
+          <li><%= button_tag(bookmark_icon + " Save search", id: "save-search") %></li>
         <% end %>
       </ul>
     </section>
@@ -230,10 +232,6 @@
     <% end %>
   </div>
 <% end %>
-
-<div id="saved-searches-nav">
-  <%= render "saved_searches/interface", saved_search: saved_search %>
-</div>
 
 <% if params[:tags] =~ /search:/ %>
   <%= render "saved_searches/secondary_links" %>
