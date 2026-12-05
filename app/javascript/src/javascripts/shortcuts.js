@@ -187,11 +187,14 @@ export default class Shortcuts {
   // @returns {String|undefined} The shortcut that was pressed, or undefined if none were, or if the key should be
   //   ignored. Keys are ignored when:
   //   * They're typed into a text field or another editable element, unless the shortcuts are bound to that element.
+  //   * They're pressed while typing with an IME (Japanese, Chinese), like the Enter that confirms the text. Safari
+  //     sends keyCode 229 instead of setting isComposing.
   static matchShortcut(event, shortcuts, element) {
     const target = event.target;
     const inEditable = element !== target && target instanceof Element && Shortcuts.isEditable(target);
+    const isComposing = event.isComposing || event.keyCode === 229;
 
-    if (inEditable) {
+    if (inEditable || isComposing) {
       return undefined;
     }
 
