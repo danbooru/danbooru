@@ -7,29 +7,31 @@ import { computePosition, autoPlacement, inline, shift } from "@floating-ui/dom"
 
 // @see app/components/dtext_editor_component.rb
 export default class DTextEditor {
-  // The key bindings for inline markup. These work in both the full editor and the single-line inline editor.
+  // The key bindings for inline markup. These work in both the full editor and the single-line inline editor. "mod" is
+  // Cmd on macOS and Ctrl elsewhere. The ones that use Ctrl everywhere would be Cmd+L, Cmd+Shift+[, Cmd+Q, and Cmd+M on
+  // macOS, which the browser or macOS keeps for itself.
   static INLINE_KEYS = {
-    "ctrl+b": (editor) => editor.toggleBold(),
-    "ctrl+i": (editor) => editor.toggleItalic(),
-    "ctrl+u": (editor) => editor.toggleUnderline(),
-    "ctrl+s": (editor) => editor.toggleStrikethrough(),
-    "ctrl+k": (editor) => editor.toggleWikiLink(),
+    "mod+b": (editor) => editor.toggleBold(),
+    "mod+i": (editor) => editor.toggleItalic(),
+    "mod+u": (editor) => editor.toggleUnderline(),
+    "mod+s": (editor) => editor.toggleStrikethrough(),
+    "mod+k": (editor) => editor.toggleWikiLink(),
     "ctrl+l": (editor) => editor.toggleNamedLink(),
     "ctrl+{": (editor) => editor.toggleSearchLink(),
-    "ctrl+/": (editor) => editor.toggleSpoiler(),
+    "mod+/": (editor) => editor.toggleSpoiler(),
   }
 
   // The key bindings that only work in the full editor. Block tags need newlines, which the inline editor's <input>
   // can't hold.
   static BLOCK_KEYS = {
     "ctrl+q": (editor) => editor.toggleQuote(),
-    "ctrl+e": (editor) => editor.toggleExpand(),
+    "mod+e": (editor) => editor.toggleExpand(),
     "ctrl+m": (editor) => editor.toggleCode(),
   }
 
   // The key binding for switching between edit and preview mode. It's handled on the editor's root element instead of
   // the input, so it works in preview mode too.
-  static PREVIEW_KEY = "ctrl+p";
+  static PREVIEW_KEY = "mod+p";
 
   // The list of URLs that will be converted to DText links when pasted into the editor.
   static SHORTLINKS = new Map([
@@ -232,7 +234,7 @@ export default class DTextEditor {
     }
   }
 
-  // Switch between edit and preview mode with Ctrl+P anywhere in the editor.
+  // Switch between edit and preview mode with Ctrl+P, or Cmd+P on macOS, anywhere in the editor.
   //
   // @param {KeyboardEvent} event - The keydown event on the editor's root element.
   // @param {HTMLElement} preview - The preview element.

@@ -171,6 +171,50 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
         end
       end
 
+      context "on a Mac" do
+        setup do
+          emulate_mac
+          visit post_path(@post)
+          find(".new-comment .expand-comment-response").click
+          @full_editor_field = find(@full_editor_selector)
+        end
+
+        should "use Cmd for the formatting shortcuts, and Ctrl for the ones macOS reserves for itself" do
+          {
+            [:meta, "b"] => "hello [b]world[/b]",
+            [:meta, "k"] => "hello [[world]]",
+            [:meta, "e"] => "hello \n[expand]\nworld\n[/expand]\n",
+            [:control, "q"] => "hello \n[quote]\nworld\n[/quote]\n",
+            [:control, "m"] => "hello \n[code]\nworld\n[/code]\n",
+            [:control, "l"] => 'hello "world":[https://www.example.com]',
+            [:control, :shift, "{"] => "hello {{world}}",
+          }.each do |keys, expected_markup|
+            @full_editor_field.set("hello world")
+            select_dtext(6, 11, selector: @full_editor_selector)
+
+            @full_editor_field.send_keys(keys)
+
+            assert_equal expected_markup, @full_editor_field.value, "#{keys.inspect} should wrap the selected word in #{expected_markup.inspect}"
+          end
+        end
+
+        should "leave Ctrl+B to the text field" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, "b"])
+
+          assert_equal "hello world", @full_editor_field.value
+        end
+
+        should "switch to preview mode with Cmd+P" do
+          @full_editor_field.set("[[1girl]]")
+          @full_editor_field.send_keys([:meta, "p"])
+
+          assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
+        end
+      end
+
       should "focus the emoji search box when the emoji menu is opened" do
         find(".new-comment a[title='Insert emoji']").click
 
