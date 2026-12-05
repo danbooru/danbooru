@@ -64,6 +64,7 @@ dialog.dialog-component {
 
   .dialog-content {
     min-height: 0; /* Let the content scroll when the dialog is taller than the screen. */
+    padding-right: 0.75rem; /* Override .thin-scrollbar so .dialog-buttons's negative margin doesn't overflow horizontally. */
   }
 
   /* Keep the button bar at the bottom of the dialog. */
