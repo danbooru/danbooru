@@ -61,8 +61,8 @@ class PostChromeTest < ChromeSystemTestCase
       visit post_path(@post)
       click_link "Delete"
 
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Delete Post"
-      within(".ui-dialog") do
+      assert_selector "dialog .dialog-title", text: "Delete post ##{@post.id}"
+      within("dialog") do
         assert_button "Delete"
         assert_button "Cancel"
       end
