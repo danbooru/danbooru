@@ -209,7 +209,7 @@ Rails.application.routes.draw do
   resources :post_appeals, except: [:destroy]
   resources :post_flags, except: [:destroy]
   resources :post_approvals, only: [:create, :index, :show]
-  resources :post_disapprovals, except: [:new, :destroy]
+  resources :post_disapprovals, except: [:destroy]
   resources :post_versions, only: [:index] do
     member do
       put :undo
