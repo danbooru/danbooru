@@ -191,6 +191,13 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
 
         assert_equal ["open-favgroup-dialog-link"], clicked_links
       end
+
+      should "trigger a shortcut once when several elements have it" do
+        # The Edit link and the tag field both have the "e" shortcut.
+        send_global_key("e")
+
+        assert_equal ["post-edit-link"], clicked_links
+      end
     end
 
     should "close notices with esc" do
