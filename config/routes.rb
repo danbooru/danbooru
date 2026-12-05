@@ -232,7 +232,7 @@ Rails.application.routes.draw do
   resource :related_tag, only: [:show]
   resources :reports, only: [:index, :show]
   resources :robots, only: [:index]
-  resources :saved_searches, except: [:show, :new]
+  resources :saved_searches, except: [:show]
   resource :session, only: [:new, :create, :destroy] do
     post :verify_totp, on: :collection
     post :reauthenticate, on: :collection
