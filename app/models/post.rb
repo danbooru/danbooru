@@ -55,6 +55,7 @@ class Post < ApplicationRecord
   validate :uploader_is_not_limited, on: :create
   validate :post_is_not_allowed, on: :create
   validate :validate_parent_metatags
+  validate :lock_parent_chain
   validate :validate_parent_swap_permission
   validate :validate_no_parent_cycles
   validate :validate_parent_depth
@@ -1891,6 +1892,16 @@ class Post < ApplicationRecord
 
         errors.add(:base, "Could not update parent (#{term} is not a valid post ID)")
       end
+    end
+
+    # Locks the post, its old parent, and its new parent chain, so that concurrent parent changes to the same posts
+    # wait for each other instead of both passing the checks below (see #6324). Reloads the parent, so the checks see
+    # its current parent, not the one loaded before the edit.
+    def lock_parent_chain
+      return unless parent_id_changed? && parent.present?
+
+      Post.where(id: [id, parent_id_was, *ancestors.map(&:id)].compact).order(:id).lock.pluck(:id)
+      parent.reload unless parent.parent_id_changed? # a child being swapped with this post has a pending change
     end
 
     # Setting a child post as the parent swaps them, which also changes the child, so the user must be able to edit it.
