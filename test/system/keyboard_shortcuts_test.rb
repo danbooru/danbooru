@@ -140,6 +140,28 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_selector "span.paginator-current", text: "1"
     end
 
+    should "open the keyboard shortcuts help only once when ? is pressed twice" do
+      visit_with_shortcuts posts_path
+      send_global_key("Shift+Slash")
+      send_global_key("Shift+Slash")
+      assert_selector ".ui-dialog"
+      page.evaluate_async_script("const done = arguments[0]; const check = () => $.active ? setTimeout(check, 50) : done(); check();")
+
+      assert_selector ".ui-dialog", count: 1
+    end
+
+    should "reopen the keyboard shortcuts help after closing it" do
+      visit_with_shortcuts posts_path
+      send_global_key("Shift+Slash")
+      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
+      send_global_key("Escape")
+      assert_no_selector ".ui-dialog", text: "Keyboard Shortcuts"
+
+      send_global_key("Shift+Slash")
+
+      assert_selector ".ui-dialog", text: "Keyboard Shortcuts", count: 1
+    end
+
     context "on a post page" do
       setup do
         @user = create(:user)

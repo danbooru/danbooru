@@ -32,6 +32,9 @@ export default class Shortcuts {
   // the arrow keys.
   static NON_TEXT_INPUT_TYPES = ["button", "checkbox", "color", "file", "image", "reset", "submit"];
 
+  // A promise for the keyboard shortcuts help dialog, once it starts loading.
+  static keyboard_shortcuts_dialog = null;
+
   static initialize() {
     Utility.keydown("s", "scroll_down", Shortcuts.nav_scroll_down);
     Utility.keydown("w", "scroll_up", Shortcuts.nav_scroll_up);
@@ -128,18 +131,18 @@ export default class Shortcuts {
     hideAll({ duration: 0 });
   }
 
+  // Load the help once, and reuse the dialog afterwards. Pressing ? again while it loads or while it's open reuses the
+  // same dialog instead of opening another one.
   static keyboard_shortcuts() {
-    $.get("/static/keyboard_shortcuts", function(html) {
-      let content = $(html).find("#a-keyboard-shortcuts");
-      $("<div>").append(content.children()).dialog({
-        title: "Keyboard Shortcuts",
-        width: 800,
-        modal: true,
-        close: function() {
-          $(this).dialog("destroy");
-        },
-      });
+    Shortcuts.keyboard_shortcuts_dialog ??= $.get("/static/keyboard_shortcuts").then(html => {
+      const content = $(html).find("#a-keyboard-shortcuts").children();
+      return $("<div>").append(content).dialog({ title: "Keyboard Shortcuts", width: 800, modal: true, autoOpen: false });
     });
+
+    Shortcuts.keyboard_shortcuts_dialog.then(
+      dialog => dialog.dialog("open"),
+      () => { Shortcuts.keyboard_shortcuts_dialog = null; },
+    );
   }
 
   // @param {KeyboardEvent} event - The keydown event.
