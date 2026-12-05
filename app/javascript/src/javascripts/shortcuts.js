@@ -27,6 +27,9 @@ export default class Shortcuts {
     ArrowDown: "down",
   };
 
+  // True on macOS, and on iPads and iPhones, which use Cmd for shortcuts when they have a keyboard.
+  static isMac = /Macintosh|iPhone|iPad/.test(navigator.userAgent);
+
   // Input types that don't take typed text. Every other type, including unknown ones (which browsers treat as text),
   // takes text, so keys typed in it aren't shortcuts. Radio buttons and range sliders aren't listed, because they use
   // the arrow keys.
@@ -146,7 +149,8 @@ export default class Shortcuts {
   }
 
   // @param {KeyboardEvent} event - The keydown event.
-  // @param {String} shortcut - A lowercase shortcut, like "a", "?", "esc", or "ctrl+shift+z".
+  // @param {String} shortcut - A lowercase shortcut, like "a", "?", "esc", or "ctrl+shift+z". "mod" is Cmd on macOS
+  //   and Ctrl elsewhere, so "mod+b" is Cmd+B on macOS and Ctrl+B elsewhere.
   // @returns {Boolean} True if the event is the given shortcut.
   static isShortcut(event, shortcut) {
     // Chrome sends keydown events without a key when autofilling forms.
@@ -170,11 +174,15 @@ export default class Shortcuts {
     // character typed, so "?" is "?" whichever keys the layout uses to type it.
     const shiftKey = event.shiftKey && (isNamedKey || isLetter);
 
+    const isMod = modifiers.includes("mod");
+    const ctrlKey = modifiers.includes("ctrl") || (isMod && !Shortcuts.isMac);
+    const metaKey = modifiers.includes("meta") || (isMod && Shortcuts.isMac);
+
     return key === eventKey
       && shiftKey === modifiers.includes("shift")
-      && event.ctrlKey === modifiers.includes("ctrl")
+      && event.ctrlKey === ctrlKey
       && event.altKey === modifiers.includes("alt")
-      && event.metaKey === modifiers.includes("meta");
+      && event.metaKey === metaKey;
   }
 
   // @param {Element} element - The element that has focus.
