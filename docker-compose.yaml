@@ -8,7 +8,7 @@
 #
 # Run `docker compose down` to stop the instance.
 #
-# Run `docker volume rm danbooru-data danbooru-images iqdb-data` to delete all
+# Run `docker volume rm danbooru-data danbooru-images danbooru-iqdb-data` to delete all
 # your data if you no longer need it.
 #
 # See below for more commands for running your instance.
@@ -43,16 +43,17 @@
 #
 #  # Restore the database and images from backup.
 #  docker compose down
-#  docker volume rm danbooru-data danbooru-images iqdb-data
+#  docker volume rm danbooru-data danbooru-images danbooru-iqdb-data
 #  docker compose up -d --wait postgres
 #  docker compose exec postgres psql -U postgres danbooru -c "CREATE EXTENSION pgstattuple" # Only needed for old backups
 #  docker compose exec -T postgres pg_restore -U danbooru -d danbooru --no-owner --no-acl --no-comments --single-transaction < danbooru-database.pg_dump
 #  docker compose run --rm -T danbooru bin/rails danbooru:images:restore < danbooru-images.tar
+#  docker compose create iqdb
 #  docker compose cp ./iqdb.sqlite iqdb:/iqdb/data/iqdb.sqlite
 #
 #  # Delete all the data for the instance.
 #  docker compose down
-#  docker volume rm danbooru-data danbooru-images iqdb-data
+#  docker volume rm danbooru-data danbooru-images danbooru-iqdb-data
 #
 #  # Start a Bash shell inside the instance (for debugging). Add `--no-deps` after `run` if the migrations are failing.
 #  docker compose run --rm danbooru bash
