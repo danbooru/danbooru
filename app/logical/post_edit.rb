@@ -160,6 +160,13 @@ class PostEdit
       end.uniq
     end
 
+    # @return [Array<Metatag>] The `parent:` and `-parent:` metatags that aren't post IDs. `parent:none` and empty values are allowed.
+    def invalid_parent_metatags
+      metatag_terms.select do |term|
+        term.name.in?(%w[parent -parent]) && term.value.present? && !term.value.match?(/\A\d+\z/) && term.to_s != "parent:none"
+      end
+    end
+
     # @return [Array<String>] Valid edit metatags in the edit that failed to parse because of an unclosed quote (e.g. `pool:"foo`).
     def unclosed_metatags
       tag_terms.filter_map do |tag|

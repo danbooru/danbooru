@@ -54,6 +54,7 @@ class Post < ApplicationRecord
   before_validation :normalize_tags
   validate :uploader_is_not_limited, on: :create
   validate :post_is_not_allowed, on: :create
+  validate :validate_parent_metatags
   validate :validate_no_parent_cycles
   validate :validate_parent_depth
   validate :validate_child_count
@@ -628,12 +629,12 @@ class Post < ApplicationRecord
         in "parent", ("none" | "0")
           self.parent_id = nil
 
-        in "-parent", /^\d+$/ => new_parent_id
+        in "-parent", /\A\d+\z/ => new_parent_id
           if parent_id == new_parent_id.to_i
             self.parent_id = nil
           end
 
-        in "parent", new_parent_id
+        in "parent", /\A\d+\z/ => new_parent_id
           self.parent_id = new_parent_id
 
         in "rating", /\A([#{RATINGS.keys.join}])/o
@@ -1849,6 +1850,12 @@ class Post < ApplicationRecord
   end
 
   concerning :ValidationMethods do
+    def validate_parent_metatags
+      post_edit.invalid_parent_metatags.each do |metatag|
+        errors.add(:base, "Could not update parent (#{metatag} is not a valid post ID)")
+      end
+    end
+
     def validate_no_parent_cycles
       return unless parent_id_changed?
 

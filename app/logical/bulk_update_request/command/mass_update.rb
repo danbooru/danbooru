@@ -102,6 +102,10 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       end
     end
 
+    tag_edit.invalid_parent_metatags.each do |metatag|
+      errors.add(:base, "Can't #{to_dtext} (#{metatag} is not a valid post ID)")
+    end
+
     # Changing the pool while searching it would make the next batch fail with "was modified after approval".
     if searched_pools.intersect?(edited_pools)
       errors.add(:base, "Can't #{to_dtext} (can't change the pool being searched; use convert instead to move a pool to a tag)")

@@ -208,6 +208,30 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(["post does not exist"], post.errors[:parent])
       end
 
+      should "not allow parent: values that aren't post IDs" do
+        parent = create(:post)
+        other = create(:post)
+        post = create(:post, parent: parent, tag_string: "aaa")
+
+        post.update(tag_string: "bbb parent:#{other.id}abc")
+        assert_equal(["Could not update parent (parent:#{other.id}abc is not a valid post ID)"], post.errors[:base])
+
+        post.update(tag_string: "bbb parent:abc -parent:def")
+        assert_equal(["Could not update parent (parent:abc is not a valid post ID)", "Could not update parent (-parent:def is not a valid post ID)"], post.errors[:base])
+
+        assert_equal(parent.id, post.reload.parent_id)
+        assert_equal("aaa", post.tag_string)
+      end
+
+      should "ignore an empty parent: metatag" do
+        parent = create(:post)
+        post = create(:post, parent: parent, tag_string: "aaa")
+
+        assert_equal(true, post.update(tag_string: "bbb parent:"))
+        assert_equal("bbb", post.reload.tag_string)
+        assert_equal(parent.id, post.parent_id)
+      end
+
       should "not allow a post to be its own parent" do
         post = create(:post)
         post.update(parent_id: post.id)

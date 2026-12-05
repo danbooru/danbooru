@@ -157,6 +157,18 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "not allow parent: values that aren't post IDs in mass update destinations" do
+        assert_invalid_bur(
+          script: "update xyz -> parent:123abc",
+          errors: ["Can't mass update [[xyz]] -> {{parent:123abc}} (parent:123abc is not a valid post ID)"],
+        )
+        assert_invalid_bur(
+          script: "update xyz -> -parent:none",
+          errors: ["Can't mass update [[xyz]] -> {{-parent:none}} (-parent:none is not a valid post ID)"],
+        )
+        assert_equal(true, build(:bulk_update_request, script: "update xyz -> parent:none").valid?)
+      end
+
       should "allow searches for pools and favgroups that exist" do
         pool = create(:pool, name: "Cute_Pool")
         favgroup = create(:favorite_group)
