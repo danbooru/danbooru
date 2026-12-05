@@ -60,7 +60,7 @@ class NotesChromeTest < ChromeSystemTestCase
         assert_equal "This is a note", @post.notes.last.body
       end
 
-      should "save the note with Cmd+Enter" do
+      should "save the note with Cmd+Return" do
         find(".note-edit-dialog textarea").set("This is a note")
         find(".note-edit-dialog textarea").send_keys([:meta, :enter])
 
