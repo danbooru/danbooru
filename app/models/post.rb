@@ -1452,7 +1452,7 @@ class Post < ApplicationRecord
       def commentary_matches(query, quoted = false)
         case query.downcase
         in "none" | "false" unless quoted
-          where.not(artist_commentary: ArtistCommentary.all).or(where(artist_commentary: ArtistCommentary.deleted))
+          where(ArtistCommentary.undeleted.where("artist_commentaries.post_id = posts.id").arel.exists.not)
         in "any" | "true" unless quoted
           where(artist_commentary: ArtistCommentary.undeleted)
         in "translated" unless quoted
