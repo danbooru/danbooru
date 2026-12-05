@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class CommentsController < ApplicationController
-  respond_to :html, :xml, :json, :atom
+  respond_to :html, :json, :atom
   respond_to :js, only: [:new, :edit, :update, :destroy, :undelete]
 
   before_action if: -> { request.format.html? && !Danbooru.config.comments_enabled?.to_s.truthy? } do

@@ -12,11 +12,6 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
     end
 
-    should "work for an xml response" do
-      get status_path(format: :xml)
-      assert_response :success
-    end
-
     should "work for a header containing UTF-8 characters" do
       get status_path, headers: { "User-Agent": "Portimão".dup.force_encoding("ASCII-8BIT") }
       assert_response :success

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class TagVersionsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def index
     tag_id = params[:tag_id] || params[:search][:tag_id]

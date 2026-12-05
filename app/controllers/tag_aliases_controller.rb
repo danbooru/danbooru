@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class TagAliasesController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @tag_aliases = authorize TagAlias.paginated_search(params, count_pages: true)

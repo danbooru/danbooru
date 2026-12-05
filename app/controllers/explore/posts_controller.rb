@@ -2,7 +2,7 @@
 
 module Explore
   class PostsController < ApplicationController
-    respond_to :html, :xml, :json
+    respond_to :html, :json
 
     def popular
       @date, @scale, @min_date, @max_date = parse_date(params)
