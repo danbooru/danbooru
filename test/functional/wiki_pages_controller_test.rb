@@ -182,9 +182,6 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         get wiki_page_path("....json")
         assert_response :success
-
-        get wiki_page_path("....xml")
-        assert_response :success
       end
 
       should "work for a title containing a file extension" do
@@ -198,10 +195,6 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get wiki_page_path("rnd.jpg.json")
         assert_response :success
         assert_equal("application/json", response.media_type)
-
-        get wiki_page_path("rnd.jpg.xml")
-        assert_response :success
-        assert_equal("application/xml", response.media_type)
 
         get wiki_page_path("rnd.jpg.html")
         assert_response :success

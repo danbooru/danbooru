@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 class StaticController < ApplicationController
-  respond_to :html, :json, :xml
+  respond_to :html, :json
   skip_forgery_protection only: :not_found, if: -> { request.format.js? }
 
+  skip_before_action :check_xml_format # for sitemaps and OpenSearch
   after_action :skip_authorization
 
   def privacy_policy

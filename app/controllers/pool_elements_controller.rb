@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PoolElementsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def create
     @pool = params[:pool_name].present? ? Pool.find_by_name(params.expect(:pool_name)) : Pool.find_by_id(params.expect(:pool_id))

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class StatusController < ApplicationController
-  respond_to :html, :json, :xml
+  respond_to :html, :json
 
   # Don't try to load current user if database is down.
   anonymous_only if: -> { !postgres_up? }

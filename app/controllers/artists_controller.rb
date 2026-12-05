@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class ArtistsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
+  respond_to :sitemap, only: :index
 
   def index
     # XXX

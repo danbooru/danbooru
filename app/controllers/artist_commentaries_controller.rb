@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ArtistCommentariesController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @commentaries = authorize ArtistCommentary.paginated_search(params, max_limit: request.format.html? ? 200 : 1_000)

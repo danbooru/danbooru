@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ForumTopicVisitsController < ApplicationController
-  respond_to :xml, :json
+  respond_to :json
 
   def index
     @forum_topic_visits = authorize ForumTopicVisit.visible(CurrentUser.user).paginated_search(params)

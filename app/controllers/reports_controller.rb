@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ReportsController < ApplicationController
-  respond_to :html, :json, :xml
+  respond_to :html, :json
 
   def index
     authorize nil, policy_class: ReportPolicy

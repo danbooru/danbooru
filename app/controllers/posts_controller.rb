@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class PostsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
+  respond_to :sitemap, only: :index
   layout "sidebar"
 
   before_action :log_search_query, only: :index

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PasswordResetsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
   after_action :no_store
 
   verify_captcha only: :create

@@ -254,8 +254,8 @@ class SessionLoader
   def load_session_for_api
     # Don't allow API keys in HTML requests. Otherwise an attacker could send someone a link that logs them in as the
     # attacker, and turn self-XSS in the attacker's own account into XSS against the victim.
-    if !request.format.symbol.in?([:json, :xml, :atom])
-      raise AuthenticationFailure, "API keys can only be used in JSON, XML, or Atom requests"
+    if !request.format.symbol.in?([:json, :atom])
+      raise AuthenticationFailure, "API keys can only be used in JSON or Atom requests"
     # Don't mix API keys with login sessions. API keys are for scripts, session cookies are for humans in the browser.
     elsif session[:user_id].present?
       raise AuthenticationFailure, "Requests can't include both an API key and a login cookie."

@@ -3,7 +3,7 @@
 class EmailsController < ApplicationController
   before_action :requires_reauthentication, only: [:edit, :update, :destroy]
   after_action :no_store
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def index
     @email_addresses = authorize EmailAddress.visible(CurrentUser.user).paginated_search(params, count_pages: true)

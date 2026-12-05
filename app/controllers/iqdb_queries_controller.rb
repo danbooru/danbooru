@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class IqdbQueriesController < ApplicationController
-  respond_to :html, :json, :xml, :js
+  respond_to :html, :json, :js
 
   def show
     # XXX allow bare search params for backwards compatibility.

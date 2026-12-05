@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class FavoriteGroupOrdersController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def edit
     @favorite_group = authorize FavoriteGroup.find(params[:favorite_group_id])

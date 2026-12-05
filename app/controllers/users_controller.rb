@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class UsersController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
+  respond_to :sitemap, only: :index
 
   before_action :requires_reauthentication, only: [:deactivate, :destroy, :promote, :demote]
   after_action :no_store, except: [:index, :new, :create, :custom_style]
@@ -56,7 +57,7 @@ class UsersController < ApplicationController
   def profile
     @user = authorize CurrentUser.user
 
-    if !@user.is_anonymous? || request.format.json? || request.format.xml?
+    if !@user.is_anonymous? || request.format.json?
       params[:action] = "show"
       respond_with(@user, methods: policy(@user).full_api_attributes, template: "users/show")
     else

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ArtistVersionsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def index
     set_version_comparison
