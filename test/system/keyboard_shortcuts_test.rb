@@ -128,6 +128,22 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_selector "span.paginator-current", text: "1"
     end
 
+    context "on a post page" do
+      setup do
+        @user = create(:user)
+        @post = create(:post)
+        fast_signin(@user)
+        visit_with_shortcuts post_path(@post)
+        record_clicks
+      end
+
+      should "add the post to a favorite group with shift+g" do
+        send_global_key("Shift+KeyG")
+
+        assert_equal ["open-favgroup-dialog-link"], clicked_links
+      end
+    end
+
     should "close notices with esc" do
       visit_with_shortcuts posts_path
       page.execute_script("Danbooru.notice('hello')")
