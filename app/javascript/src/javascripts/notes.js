@@ -622,7 +622,8 @@ class Note {
           "ui-dialog": "note-edit-dialog",
         },
         open: () => {
-          Utility.keydown("ctrl+return meta+return", "save_note", () => this.save($dialog, note), ".note-edit-dialog textarea");
+          // Click the Save button instead of saving directly, so the shortcut does nothing while the button is disabled.
+          Utility.keydown("ctrl+return meta+return", "save_note", () => $dialog.dialog("widget").find(".note-save-button").get(0).click(), $textarea);
           $(".note-edit-dialog textarea").on("input.danbooru", (e) => this.on_input(note));
           $(".note-box").addClass("editing");
         },
@@ -630,7 +631,7 @@ class Note {
           $(".note-box").removeClass("editing");
         },
         buttons: {
-          "Save": () => Note.Edit.save($dialog, note),
+          "Save": { text: "Save", class: "note-save-button", click: () => Note.Edit.save($dialog, note) },
           "Preview": () => Note.Edit.preview($dialog, note),
           "Cancel": () => Note.Edit.cancel($dialog, note),
           "Delete": () => Note.Edit.destroy($dialog, note),
@@ -647,6 +648,7 @@ class Note {
 
     static async save($dialog, note) {
       let $note_box = note.box.$note_box;
+      let $save_button = $dialog.dialog("widget").find(".note-save-button");
       let text = $dialog.find("textarea").val();
 
       let params = {
@@ -660,19 +662,26 @@ class Note {
       note.original_body = text;
       note.body.preview_text(text);
 
+      // Disable the Save button until the note is saved, so that clicking it twice doesn't create the note twice.
+      $save_button.prop("disabled", true);
+
       try {
         if (note.is_new()) {
           params.post_id = note.post_id;
-          let response = await $.ajax("/notes.json", { type: "POST", data: { note: params }});
+          let response = await $.ajax("/notes.json", { type: "POST", data: { note: params } });
           note.id = response.id;
         } else {
-          await $.ajax(`/notes/${note.id}.json`, { type: "PUT", data: { note: params }});
+          await $.ajax(`/notes/${note.id}.json`, { type: "PUT", data: { note: params } });
         }
 
         $dialog.dialog("close");
         $note_box.removeClass("unsaved");
       } catch (xhr) {
-        Notice.error("Error: " + escape(xhr.responseJSON.reason || xhr.responseJSON.reasons.join("; ")));
+        // Network errors and server errors don't have a JSON error message.
+        let reason = xhr.responseJSON?.reason || xhr.responseJSON?.reasons?.join("; ") || "Couldn't save the note. Try again.";
+        Notice.error("Error: " + escape(reason));
+      } finally {
+        $save_button.prop("disabled", false);
       }
     }
 

@@ -84,6 +84,15 @@ class NotesChromeTest < ChromeSystemTestCase
         assert_equal "This is a note", @post.notes.last.body
       end
 
+      should "only create one note when Save is double clicked" do
+        find(".note-edit-dialog textarea").set("This is a note")
+        within(".note-edit-dialog") { find("button", text: "Save").double_click }
+
+        assert_no_selector ".note-edit-dialog"
+        assert_no_selector ".note-box.unsaved"
+        assert_equal 1, @post.notes.count
+      end
+
       should "save the note with Cmd+Return" do
         find(".note-edit-dialog textarea").set("This is a note")
         find(".note-edit-dialog textarea").send_keys([:meta, :enter])
@@ -100,8 +109,25 @@ class NotesChromeTest < ChromeSystemTestCase
           assert_notice(/Post can't have more than 0 notes/)
           assert_selector ".note-edit-dialog"
           assert_selector ".note-box.unsaved"
+          assert_selector ".note-edit-dialog button:not([disabled])", text: "Save"
           assert_equal 0, @post.notes.count
         end
+      end
+
+      should "show an error and let the note be saved again if the request fails" do
+        find(".note-edit-dialog textarea").set("This is a note")
+
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/notes.json", ->(route, _request) { route.abort })
+          within(".note-edit-dialog") { click_button "Save" }
+          assert_notice(/Couldn't save the note/)
+          playwright_page.unroute("**/notes.json")
+        end
+
+        within(".note-edit-dialog") { click_button "Save" }
+
+        assert_no_selector ".note-edit-dialog"
+        assert_equal 1, @post.notes.count
       end
     end
 
