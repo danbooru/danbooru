@@ -117,7 +117,7 @@
     justify-content: center;
     align-items: center;
     text-align: center;
-    position: absolute !important;
+    position: absolute;
     border: 1px solid var(--note-box-border-color);
     min-width: 5px;
     min-height: 5px;
@@ -181,7 +181,7 @@
       &:not(:hover).level-4 { z-index: 104; }
       &:not(:hover).level-5 { z-index: 105; }
 
-      &:not(:hover) div.ui-resizable-handle {
+      &:not(:hover) div.note-resize-handle {
         display: none !important;
       }
     }
@@ -190,8 +190,41 @@
       outline: 1px solid var(--note-highlight-color);
     }
 
-    div.ui-resizable-handle {
+    div.note-resize-handle {
       position: absolute;
+      width: 9px;
+      height: 9px;
+    }
+
+    div.note-resize-handle-nw {
+      top: -5px;
+      left: -5px;
+      cursor: nw-resize;
+    }
+
+    div.note-resize-handle-se {
+      right: 1px;
+      bottom: 1px;
+      cursor: se-resize;
+      background: linear-gradient(135deg, transparent 50%, var(--note-box-border-color) 50%);
+    }
+
+    /* Bigger handles for fingers, centered on the corners so they don't cover small notes. */
+    @media (pointer: coarse) {
+      div.note-resize-handle {
+        width: 20px;
+        height: 20px;
+      }
+
+      div.note-resize-handle-nw {
+        top: -10px;
+        left: -10px;
+      }
+
+      div.note-resize-handle-se {
+        right: -10px;
+        bottom: -10px;
+      }
     }
   }
 }
