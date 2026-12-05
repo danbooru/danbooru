@@ -1,0 +1,192 @@
+import { hideAll } from "tippy.js";
+import Draggable from "./draggable";
+import { clamp } from "./utility";
+
+// A dialog box that can be moved by dragging its title bar, and resized by dragging its bottom right corner. It doesn't
+// block the rest of the page.
+export default class Dialog {
+  // The smallest size in pixels the dialog can be resized to, unless the screen is smaller. Wide enough for a form's
+  // buttons, and tall enough for a few lines of text.
+  static MIN_WIDTH = 300;
+  static MIN_HEIGHT = 200;
+
+  // The open dialogs opened with `Dialog.open`, by the path and query string of the URL they were loaded from.
+  static opened = new Map();
+
+  // @param element [Element, jQuery, String] A `<dialog>` rendered by DialogComponent, or a selector for one.
+  constructor(element) {
+    // Move it out of the page's layout, so that its position isn't affected by the elements around it.
+    this.$dialog = $(element).appendTo(document.body);
+
+    this.$dialog.on("click.danbooru", ".dialog-close-button", () => this.close());
+    this.$dialog.on("keydown.danbooru", e => this.onKeydown(e));
+    this.$dialog.on("submit.danbooru", "form", () => this.close());
+
+    this.initializeMoving();
+    this.initializeResizing();
+
+    // Lets other code update the new dialog's HTML, like showing Mac shortcuts in its hints.
+    this.$dialog.trigger("dialog:create");
+  }
+
+  // Open a dialog for a .js.erb response. It's removed when it's closed, so that closed dialogs don't pile up on the
+  // page, with their forms' duplicate IDs.
+  //
+  // Clicking the link again while the dialog is open brings it to the front instead of loading it again, so that
+  // clicking Flag twice doesn't open two flag dialogs or lose what was typed (see the `ajax:before` handler below).
+  //
+  // @param html [String] The dialog's HTML, rendered by DialogComponent.
+  // @param url [String] The URL of the request that returned the dialog.
+  // @returns {Dialog} The new dialog.
+  static open(html, url) {
+    const key = Dialog.urlKey(url);
+    if (Dialog.opened.has(key)) {
+      return Dialog.opened.get(key).bringToFront(); // Two clicks before the first response arrived.
+    }
+
+    const dialog = new Dialog($(html).filter("dialog"));
+    Dialog.opened.set(key, dialog);
+
+    // Remove it later, so that a form that's being submitted isn't removed from the page before it's sent.
+    dialog.$dialog.on("close.danbooru", () => {
+      // The close event fires after a delay, so the link may have been clicked again and reopened the dialog already.
+      if (dialog.dialog.open) {
+        return;
+      }
+
+      Dialog.opened.delete(key);
+      setTimeout(() => dialog.$dialog.remove());
+    });
+
+    dialog.open();
+    return dialog;
+  }
+
+  // @param url [String] A full or relative URL.
+  // @returns {String} The URL's path and query string, to tell which link a dialog was loaded from.
+  static urlKey(url) {
+    const { pathname, search } = new URL(url, window.location.href);
+    return pathname + search;
+  }
+
+  // Close the dialog containing the given element.
+  //
+  // @param element [Element, jQuery] An element inside the dialog.
+  static close(element) {
+    $(element).closest("dialog.dialog-component").get(0)?.close();
+  }
+
+  get dialog() {
+    return this.$dialog.get(0);
+  }
+
+  // The smallest height the dialog can be resized to, tall enough to show the title bar and the buttons.
+  get minHeight() {
+    const height = this.$dialog.find(".dialog-titlebar").outerHeight() + (this.$dialog.find(".dialog-buttons").outerHeight() ?? 0);
+    return Math.max(Dialog.MIN_HEIGHT, height + 50);
+  }
+
+  set title(title) {
+    this.$dialog.find(".dialog-title").text(title);
+  }
+
+  open() {
+    // Close popup menus, like the one with the Report button that opened this dialog.
+    hideAll({ duration: 0 });
+
+    this.dialog.show();
+
+    // Put the cursor at the end of a pre-filled field, instead of at the start (e.g. when editing a flag reason).
+    this.$dialog.find("[autofocus]").selectEnd();
+
+    // Focus the dialog so keys pressed in it, like Escape, go to the dialog instead of the page.
+    if (!this.dialog.contains(document.activeElement)) {
+      this.dialog.focus();
+    }
+  }
+
+  // Move the dialog in front of other dialogs, and focus it.
+  //
+  // @returns {Dialog} This dialog.
+  bringToFront() {
+    this.$dialog.appendTo(document.body);
+    this.open();
+    return this;
+  }
+
+  close() {
+    this.dialog.close();
+  }
+
+  onKeydown(event) {
+    if (event.key === "Escape" && !event.isDefaultPrevented()) {
+      this.close();
+      event.preventDefault();
+    }
+  }
+
+  // Move the dialog when its title bar is dragged, without letting it leave the screen.
+  initializeMoving() {
+    const $titlebar = this.$dialog.find(".dialog-titlebar");
+    let start = null;
+
+    new Draggable($titlebar, { canDrag: e => !$(e.target).closest("button").length });
+
+    $titlebar.on("drag:start.danbooru", () => {
+      start = this.dialog.getBoundingClientRect();
+    });
+
+    $titlebar.on("drag:move.danbooru", (event, moveEvent, { x, y }) => {
+      this.$dialog.addClass("dialog-moved").css({
+        left: clamp(start.left + x, 0, window.innerWidth - start.width),
+        top: clamp(start.top + y, 0, window.innerHeight - start.height),
+      });
+    });
+  }
+
+  // Resize the dialog when its bottom right corner is dragged, without letting it leave the screen.
+  initializeResizing() {
+    const $handle = this.$dialog.find(".dialog-resize-handle");
+    let start = null;
+
+    new Draggable($handle);
+
+    // Keep the top left corner in place while resizing, instead of resizing around the center. Move it back on the
+    // screen first if it's partly off the screen, like after a phone is rotated.
+    $handle.on("drag:start.danbooru", () => {
+      const { left, top, width, height } = this.dialog.getBoundingClientRect();
+      start = { left: Math.max(left, 0), top: Math.max(top, 0), width, height };
+      this.$dialog.addClass("dialog-moved").css({ left: start.left, top: start.top });
+    });
+
+    $handle.on("drag:move.danbooru", (event, moveEvent, { x, y }) => {
+      this.$dialog.css({
+        // Dialogs that start out smaller than the minimum size can't be shrunk, but don't jump to the minimum size either.
+        // The edge of the screen wins over the minimum size on small screens.
+        width: Math.min(Math.max(start.width + x, Math.min(Dialog.MIN_WIDTH, start.width)), window.innerWidth - start.left),
+        height: Math.min(Math.max(start.height + y, Math.min(this.minHeight, start.height)), window.innerHeight - start.top),
+      });
+    });
+  }
+}
+
+$(function() {
+  // Don't load a dialog again when the link that opened it is clicked again while it's still open.
+  $(document).on("ajax:before.danbooru", "a[data-remote]", event => {
+    const dialog = Dialog.opened.get(Dialog.urlKey(event.currentTarget.href));
+
+    if (dialog) {
+      dialog.bringToFront();
+      event.preventDefault();
+    }
+  });
+
+  $(document).on("click.danbooru", "dialog.dialog-component button[name=cancel]", event => Dialog.close(event.currentTarget));
+
+  // Don't submit forms in dialogs when Enter is pressed in a text field. Ctrl+Enter submits them instead.
+  $(document).on("keydown.danbooru", "dialog.dialog-component form input[type=text]", event => {
+    if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+    }
+  });
+});

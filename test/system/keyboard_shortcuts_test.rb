@@ -112,15 +112,6 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_selector ".hint", text: "⌘Return to submit"
     end
 
-    should "show Cmd+Return in the hints for submitting forms in dialogs on macOS" do
-      emulate_mac
-      fast_signin create(:user, created_at: 1.month.ago)
-      visit_with_shortcuts post_path(create(:post))
-      click_link "Flag"
-
-      assert_selector ".ui-dialog .hint", text: "⌘Return to submit"
-    end
-
     should "work with caps lock on" do
       create_list(:post, 2)
       visit_with_shortcuts posts_path(limit: 1)

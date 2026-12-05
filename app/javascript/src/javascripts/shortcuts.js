@@ -40,7 +40,7 @@ export default class Shortcuts {
 
   static initialize() {
     Shortcuts.showMacLabels(document.body);
-    $(document).on("dialogcreate.danbooru", event => Shortcuts.showMacLabels(event.target));
+    $(document).on("dialogcreate.danbooru dialog:create.danbooru", event => Shortcuts.showMacLabels(event.target));
 
     Utility.keydown("s", "scroll_down", Shortcuts.nav_scroll_down);
     Utility.keydown("w", "scroll_up", Shortcuts.nav_scroll_up);
@@ -228,7 +228,7 @@ export default class Shortcuts {
   static matchShortcut(event, shortcuts, element) {
     const target = event.target;
     const inEditable = element !== target && target instanceof Element && Shortcuts.isEditable(target);
-    const dialog = target instanceof Element ? target.closest(".ui-dialog") : null;
+    const dialog = target instanceof Element ? target.closest("dialog, .ui-dialog") : null;
     const inDialog = dialog !== null && !dialog.contains(element);
     const isComposing = event.isComposing || event.keyCode === 229;
 
