@@ -136,7 +136,7 @@ export default class Shortcuts {
   }
 
   static keyboard_shortcuts() {
-    Dialog.load("/static/keyboard_shortcuts");
+    Dialog.load("/static/keyboard_shortcuts", { name: "keyboard shortcuts" });
   }
 
   // @param {KeyboardEvent} event - The keydown event.

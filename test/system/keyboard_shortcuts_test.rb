@@ -169,7 +169,7 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
         end)
 
         send_global_key("Shift+Slash")
-        assert_notice "Error loading dialog."
+        assert_notice "Error loading keyboard shortcuts dialog."
         assert_no_selector "dialog"
 
         send_global_key("Shift+Slash")

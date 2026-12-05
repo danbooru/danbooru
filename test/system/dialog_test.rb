@@ -14,9 +14,19 @@ module DialogTestHelper
     find(selector).with_playwright_element_handle(&:bounding_box)
   end
 
-  # Count the requests made by remote links and forms from now on. Read the count with `requests`.
+  # Count the XHR requests made from now on. Read the count with `requests`.
   def count_requests
-    page.execute_script("window.requests = 0; $(document).on('ajax:send', () => window.requests++)")
+    page.execute_script(<<~JS)
+      window.requests = 0;
+      if (!window._countingRequests) {
+        window._countingRequests = true;
+        const send = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function(...args) {
+          window.requests++;
+          return send.apply(this, args);
+        };
+      }
+    JS
   end
 
   # @return [Integer] the number of requests made since `count_requests` was called.
@@ -134,6 +144,51 @@ class DialogChromeTest < ChromeSystemTestCase
       assert_field "post_flag_reason", with: "bad post"
       assert_equal "post_flag_reason", page.evaluate_script("document.activeElement.id")
       assert_equal 0, requests
+    end
+
+    should "only send one request when its link is clicked repeatedly while loading" do
+      count_requests
+      click_link "Flag"
+      click_link "Flag"
+      click_link "Flag"
+
+      assert_selector "dialog", count: 1
+      assert_equal 1, requests
+    end
+
+    should "show an error notice when loading a dialog fails" do
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/post_flags/new*", lambda do |route, _request|
+          route.fulfill(status: 500, contentType: "text/html", body: "Server error")
+        end)
+
+        click_link "Flag"
+        assert_notice "Error loading flag dialog."
+        assert_no_selector "dialog"
+      end
+    end
+
+    should "time out and show an error notice when loading a dialog hangs" do
+      page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 100")
+
+      page.driver.with_playwright_page do |playwright_page|
+        hung_once = false
+        playwright_page.route("**/post_flags/new*", lambda do |route, _request|
+          if hung_once
+            route.continue
+          else
+            hung_once = true
+          end
+        end)
+
+        click_link "Flag"
+        assert_notice "Error loading flag dialog."
+        assert_no_selector "dialog"
+
+        page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 3000")
+        click_link "Flag"
+        assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
+      end
     end
 
     should "not navigate when a link with data-method is clicked while its dialog is open" do

@@ -12,6 +12,10 @@ export default class Dialog {
   static MIN_WIDTH = 300;
   static MIN_HEIGHT = 200;
 
+  // How long to wait for a dialog request before giving up (3s: long enough for normal responses, short enough not to
+  // leave a link stuck in `loading`).
+  static LOAD_TIMEOUT = 3_000;
+
   // The open dialogs opened with `Dialog.open`, by the path and query string of the URL they were loaded from.
   static opened = new Map();
 
@@ -70,7 +74,10 @@ export default class Dialog {
   // Load a dialog from a .js.erb page, or bring it to the front if it's already open.
   //
   // @param url [String] The URL of the .js.erb page.
-  static load(url) {
+  // @param options [Object]
+  // @param options.method [String] The HTTP method to use (default "GET").
+  // @param options.name [String] Dialog name for the error notice (e.g. "flag" -> "Error loading flag dialog.").
+  static load(url, { method = "GET", name = null } = {}) {
     const key = Dialog.urlKey(url);
     const dialog = Dialog.opened.get(key);
 
@@ -83,13 +90,17 @@ export default class Dialog {
       // failures or non-JS error pages.
       Rails.ajax({
         url,
-        type: "GET",
+        type: method,
         dataType: "script",
+        beforeSend: xhr => {
+          xhr.timeout = Dialog.LOAD_TIMEOUT;
+          return true;
+        },
         complete: () => Dialog.loading.delete(key),
         error: (_response, _statusText, xhr) => {
           const contentType = xhr.getResponseHeader("Content-Type") || "";
           if (!contentType.match(/\b(?:java|ecma)script\b/)) {
-            Notice.error("Error loading dialog.");
+            Notice.error(name ? `Error loading ${name} dialog.` : "Error loading dialog.");
           }
         },
       });
@@ -205,25 +216,22 @@ export default class Dialog {
 }
 
 $(function() {
-  // Don't load a dialog again when the link that opened it is clicked again while it's still open. Use capture so we
-  // run before rails-ujs; cancelling `ajax:before` only stops `handleRemote`, not `handleMethod`, which would submit a
-  // non-AJAX form for links with `data-method` (like Delete post or DText help).
+  // Open links marked with `data-dialog` via `Dialog.load`, so clicking them while loading or open doesn't send
+  // duplicate requests or navigate away (even on links with `data-method`, like Delete post).
   document.addEventListener("click", event => {
     if ((event.button && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
 
-    const link = event.target instanceof Element ? event.target.closest("a[data-remote]") : null;
-    if (!link || link.getAttribute("data-remote") === "false") {
+    const link = event.target instanceof Element ? event.target.closest("a[data-dialog]") : null;
+    if (!link) {
       return;
     }
 
-    const dialog = Dialog.opened.get(Dialog.urlKey(link.href));
-    if (dialog) {
-      dialog.bringToFront();
-      event.preventDefault();
-      event.stopPropagation();
-    }
+    const name = link.dataset.dialog === "true" || !link.dataset.dialog ? null : link.dataset.dialog;
+    Dialog.load(link.href, { method: link.dataset.method || "GET", name });
+    event.preventDefault();
+    event.stopPropagation();
   }, true);
 
   $(document).on("click.danbooru", "dialog.dialog-component button[name=cancel]", event => Dialog.close(event.currentTarget));

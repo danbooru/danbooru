@@ -63,7 +63,7 @@
 
         <% if policy(forum_post).reportable? %>
           <% menu.with_item do %>
-            <%= link_to new_moderation_report_path(moderation_report: { model_type: "ForumPost", model_id: forum_post.id }), remote: true do %>
+            <%= link_to new_moderation_report_path(moderation_report: { model_type: "ForumPost", model_id: forum_post.id }), data: { dialog: "report" } do %>
               <%= flag_icon %> Report
             <% end %>
           <% end %>
