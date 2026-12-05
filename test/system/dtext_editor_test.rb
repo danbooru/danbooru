@@ -60,6 +60,13 @@ class DtextEditorChromeTest < ChromeSystemTestCase
         @full_editor_field = find(@full_editor_selector)
       end
 
+      should "open the DText help in a dialog" do
+        find(".new-comment .dtext-editor a[href='/static/dtext_help']").click
+
+        assert_selector "dialog .dialog-title", text: "DText Help"
+        assert_selector "dialog #dtext-help"
+      end
+
       should "wrap the selected word in the right markup when clicking each toolbar button" do
         {
           "Bold (Ctrl+B)" => "hello [b]world[/b]",
