@@ -569,6 +569,23 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
           assert_not_nil(@api_key.reload.last_used_at)
         end
 
+        should "not allow moderator API keys without IP restrictions to be used" do
+          user = create(:user)
+          @api_key = create(:api_key, user: user)
+          user.update!(level: User::Levels::MODERATOR)
+
+          get posts_path(login: user.name, api_key: @api_key.key), as: :json
+          assert_response 403
+        end
+
+        should "allow moderator API keys with IP restrictions to be used from the permitted IPs" do
+          @api_key = create(:api_key, user: create(:moderator_user), permitted_ip_addresses: ["1.2.3.4"])
+
+          ActionDispatch::Request.any_instance.stubs(:remote_ip).returns("1.2.3.4")
+          get posts_path(login: @api_key.user.name, api_key: @api_key.key), as: :json
+          assert_response :success
+        end
+
         should "restrict requests to the permitted endpoints" do
           @post = create(:post)
           @api_key = create(:api_key, permissions: ["posts:index", "posts:show"])

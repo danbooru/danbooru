@@ -20,6 +20,7 @@ class ApiKeyTest < ActiveSupport::TestCase
         should_not allow_value(["blah"]).for(:permissions)
         should_not allow_value(["posts:blah"]).for(:permissions)
         should_not allow_value(["blah:index"]).for(:permissions)
+        should_not allow_value(["api_keys:create"]).for(:permissions)
       end
 
       context "of IP addresses" do
@@ -33,21 +34,34 @@ class ApiKeyTest < ActiveSupport::TestCase
         should allow_value([]).for(:permitted_ip_addresses)
         should allow_value(["1.2.3.4"]).for(:permitted_ip_addresses)
         should allow_value(["1.2.3.4/24"]).for(:permitted_ip_addresses)
-        should allow_value(["0.0.0.0/0"]).for(:permitted_ip_addresses)
+        should allow_value(["2600::1"]).for(:permitted_ip_addresses)
         should allow_value(["2600::1/64"]).for(:permitted_ip_addresses)
+        should allow_value(["2600::/48"]).for(:permitted_ip_addresses)
+        should allow_value(["1.2.3.4", "2600::/64"]).for(:permitted_ip_addresses)
         should allow_value(["1.2.3.4/24 5.6.7.8/24"]).for(:permitted_ip_addresses)
         should allow_value(20.times.map { |n| "1.2.3.#{n}" }).for(:permitted_ip_addresses)
 
         should_not allow_value(["127.0.0.1"]).for(:permitted_ip_addresses)
-        should_not allow_value(["192.168.0.0/16"]).for(:permitted_ip_addresses)
-        should_not allow_value(["10.0.0.0/8"]).for(:permitted_ip_addresses)
-        should_not allow_value(["1.2.0.0/16", "1.2.3.0/24"]).for(:permitted_ip_addresses)
+        should_not allow_value(["192.168.0.0/24"]).for(:permitted_ip_addresses)
+        should_not allow_value(["10.0.0.0/24"]).for(:permitted_ip_addresses)
+        should_not allow_value(["1.2.3.0/24", "1.2.3.4"]).for(:permitted_ip_addresses)
+        should_not allow_value(["1.2.2.0/23"]).for(:permitted_ip_addresses).with_message("can't include IP address ranges larger than /24 for IPv4 or /48 for IPv6 (1.2.2.0/23)")
+        should_not allow_value(["0.0.0.0/0"]).for(:permitted_ip_addresses)
+        should_not allow_value(["2600::/47"]).for(:permitted_ip_addresses)
+        should_not allow_value(["::/0"]).for(:permitted_ip_addresses)
+        should_not allow_value(["1.2.3.4", "5.6.0.0/16"]).for(:permitted_ip_addresses)
         should_not allow_value(["0.0.0.0"]).for(:permitted_ip_addresses)
         should_not allow_value(["::"]).for(:permitted_ip_addresses)
         should_not allow_value(21.times.map { |n| "1.2.3.#{n}" }).for(:permitted_ip_addresses)
 
         # should_not allow_value(["blah"]).for(:permitted_ip_addresses)
         # should_not allow_value(["1.2.3.4/64"]).for(:permitted_ip_addresses)
+      end
+
+      context "of IP addresses for moderators" do
+        subject { build(:api_key, user: build(:moderator_user)) }
+
+        should_not allow_value([]).for(:permitted_ip_addresses).with_message("can't be blank")
       end
 
       context "of name" do
@@ -67,6 +81,30 @@ class ApiKeyTest < ActiveSupport::TestCase
         assert_equal(false, api_key.valid?)
         assert_includes(api_key.errors[:base], "You can't have more than 20 API keys.")
       end
+    end
+
+    context "read_permissions" do
+      should "include GET endpoints that read data" do
+        assert_includes(ApiKey.read_permissions, "posts:index")
+        assert_includes(ApiKey.read_permissions, "posts:show")
+        assert_includes(ApiKey.read_permissions, "users:show")
+      end
+
+      should "not include endpoints that write data, form pages, or account pages" do
+        assert_not_includes(ApiKey.read_permissions, "posts:create")
+        assert_not_includes(ApiKey.read_permissions, "posts:update")
+        assert_not_includes(ApiKey.read_permissions, "posts:new")
+        assert_not_includes(ApiKey.read_permissions, "posts:edit")
+        assert_not_includes(ApiKey.read_permissions, "users:deactivate")
+        assert_not_includes(ApiKey.read_permissions, "sessions:logout")
+        assert_not_includes(ApiKey.read_permissions, "backup_codes:index")
+        assert_not_includes(ApiKey.read_permissions, "api_keys:index")
+        assert_not_includes(ApiKey.read_permissions, "emails:show")
+      end
+    end
+
+    should "only include existing endpoints in the presets" do
+      assert_empty(ApiKey.presets.values.flatten - ApiKey.permissions_list)
     end
 
     context "when creating an API key" do
@@ -93,8 +131,28 @@ class ApiKeyTest < ActiveSupport::TestCase
         assert_equal(true, @user.user_events.api_key_delete.exists?)
       end
 
+      should "send a dmail to the user" do
+        dmail = @user.dmails.first
+
+        assert_equal(1, @user.dmails.count)
+        assert_equal(User.system, dmail.from)
+        assert_equal("New API key created", dmail.title)
+        assert_equal(<<~EOS.chomp, dmail.body)
+          A new API key was created for your account.
+
+          If this was you, you can safely ignore this message.
+
+          If this wasn't you, someone else may have access to your account. Delete the key from "your API keys":/users/#{@user.id}/api_keys, "change your password":/users/#{@user.id}/password/edit, and check "your account history":/users/#{@user.id}/events for other activity.
+        EOS
+      end
+
+      should "mask all but the prefix and the last 4 characters of the key" do
+        assert_equal("dbru_…#{@api_key.key.last(4)}", @api_key.masked_key)
+        assert_equal("…abcd", build(:api_key, key: "0123456789abcd").masked_key)
+      end
+
       should "generate a unique key" do
-        assert_not_nil(@api_key.key)
+        assert_match(/\Adbru_[1-9A-HJ-NP-Za-km-z]{32}\z/, @api_key.key)
       end
 
       should "authenticate via api key" do

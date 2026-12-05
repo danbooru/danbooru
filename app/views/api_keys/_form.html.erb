@@ -1,6 +1,56 @@
 <%= edit_form_for(api_key, html: { class: "stacked-hints" }, formatted_errors: true) do |f| %>
   <%= f.input :name, as: :string, hint: "An optional name to help you remember what this key is for." %>
-  <%= f.input :permitted_ip_addresses, label: "IP Addresses", as: :string, hint: "An optional list of IPs allowed to use this key. Space separated, subnets allowed. Leave blank to allow all IPs." %>
-  <%= f.input :permissions, as: :select, collection: ApiKey.permissions_list, hint: "An optional list of API endpoints this key is allowed to use. Ctrl+click to select multiple endpoints. Leave blank to allow all API endpoints.", input_html: { multiple: true } %>
+  <%= f.input :permitted_ip_addresses, label: "IP Addresses", as: :string, hint: "#{"Optional. " unless api_key.ip_restriction_required?}The IPs allowed to use this key. Space separated. Subnets up to /24 for IPv4 or /48 for IPv6 allowed." %>
+  <%= f.input :permissions, hint: "Optional. The API endpoints this key is allowed to use. Click an endpoint to pick individual actions. Leave blank to allow all endpoints." do %>
+    <%
+      read_permissions = ApiKey.read_permissions
+      permission_groups = ApiKey.permissions_list.group_by { |permission| permission.split(":").first }
+      # Put posts first, since that's what most API keys are for.
+      permission_groups = permission_groups.slice("posts").merge(permission_groups)
+    %>
+
+    <div x-data="apiKeyPermissions" @change="update($event)">
+      <%= hidden_field_tag "api_key[permissions][]", "", id: nil %>
+
+      <div class="flex gap-2 mb-2">
+        <% ApiKey.presets.each do |name, permissions| %>
+          <button type="button" class="button-outline-primary button-sm" @click="selectPermissions($event)" data-permissions="<%= permissions.join(" ") %>"><%= name %></button>
+        <% end %>
+        <button type="button" class="button-outline-primary button-sm" @click="clear">Clear</button>
+      </div>
+
+      <div class="api-key-permissions w-fit max-w-full overflow-auto thin-scrollbar">
+        <%= table_for permission_groups.to_a, class: "striped autofit" do |t| %>
+          <% t.column "Endpoint" do |(controller, permissions)| %>
+            <details>
+              <summary class="flex items-center gap-1 cursor-pointer select-none">
+                <%= chevron_down_icon(class: "w-3 h-3 text-muted transition-transform") %>
+                <%= controller %>
+              </summary>
+
+              <% permissions.each do |permission| %>
+                <label class="flex items-center gap-2 ml-4 font-normal">
+                  <%= check_box_tag "api_key[permissions][]", permission, permission.in?(api_key.permissions), id: nil, class: "toggle-switch", "data-access": permission.in?(read_permissions) ? "read" : "write" %>
+                  <%= permission.split(":").last %>
+                </label>
+              <% end %>
+            </details>
+          <% end %>
+
+          <% t.column "Read", width: "1%" do |(controller, permissions)| %>
+            <% if permissions.intersect?(read_permissions) %>
+              <input type="checkbox" class="toggle-switch" data-toggle-access="read" aria-label="Read <%= controller %>">
+            <% end %>
+          <% end %>
+
+          <% t.column "Write", width: "1%" do |(controller, permissions)| %>
+            <% if (permissions - read_permissions).present? %>
+              <input type="checkbox" class="toggle-switch" data-toggle-access="write" aria-label="Write <%= controller %>">
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
   <%= f.submit_button %>
 <% end %>
