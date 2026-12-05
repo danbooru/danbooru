@@ -137,7 +137,7 @@
       <% end %>
 
       <% if policy(FavoriteGroup).create? %>
-        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", "#", id: "open-favgroup-dialog-link", "data-shortcut": "shift+g" %></li>
+        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", new_favorite_group_path(post_id: @post.id), id: "open-favgroup-dialog-link", "data-shortcut": "shift+g", data: { dialog: "favorite group" } %></li>
       <% end %>
 
       <% if policy(@post).visible? && @post.is_active? && policy(PostFlag).create? %>
@@ -354,12 +354,6 @@
       <%= render "posts/partials/show/edit", :post => @post %>
     </section>
   <% end %>
-<% end %>
-
-<% if policy(FavoriteGroup).create? %>
-  <div id="add-to-favgroup-dialog" title="Add to favorite group" style="display: none;">
-    <%= render "favorite_groups/add_to_favgroup_dialog", :post => @post %>
-  </div>
 <% end %>
 
 <% content_for(:html_header) do %>
