@@ -1,0 +1,2 @@
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Add post ##{@post.id} to a pool", id: "add-to-pool-dialog", classes: "w-320px")) { render "pool_elements/new", inline: true } %>", "<%= j request.fullpath %>");
+new Danbooru.Autocomplete($("#pool_element_pool_name"), "pool");

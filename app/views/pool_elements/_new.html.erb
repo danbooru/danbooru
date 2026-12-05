@@ -1,8 +1,8 @@
-<%= edit_form_for(:pool_element, url: pool_element_path(format: :js), remote: true) do |f| %>
+<%= edit_form_for(:pool_element, url: pool_element_path(format: (:js if local_assigns[:inline])), remote: local_assigns[:inline]) do |f| %>
   <%= hidden_field_tag "post_id", @post.id %>
-  <%= f.input :pool_name, hint: submit_shortcut_hint, label: "Pool Name", input_html: { name: "pool_name", value: "", "data-autocomplete": "pool", class: "w-full max-w-360px" } %>
+  <%= f.input :pool_name, hint: submit_shortcut_hint, label: "Pool Name", input_html: { name: "pool_name", value: "", "data-autocomplete": "pool", class: "w-full max-w-360px", autofocus: true } %>
   <div class="dialog-buttons">
     <%= f.submit_button "Add" %>
-    <%= f.cancel_button %>
+    <%= f.cancel_button if local_assigns[:inline] %>
   </div>
 <% end %>

@@ -68,6 +68,22 @@ class PostChromeTest < ChromeSystemTestCase
       end
     end
 
+    should "add the post to a pool from the add to pool dialog" do
+      pool = as(@user) { create(:pool) }
+      fast_signin @user
+      visit post_path(@post)
+
+      click_link "Add to pool"
+      within("dialog") do
+        fill_in "Pool Name", with: pool.name
+        click_button "Add"
+      end
+
+      assert_no_selector "dialog"
+      assert_text pool.pretty_name
+      assert_equal [@post.id], pool.reload.post_ids
+    end
+
     should "save a search from the save search dialog" do
       create(:tag, name: "touhou", post_count: 1)
       fast_signin @user
