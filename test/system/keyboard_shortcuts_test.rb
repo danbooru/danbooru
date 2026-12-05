@@ -112,6 +112,22 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_selector "span.paginator-current", text: "2"
     end
 
+    should "ignore keys that were already handled by something else" do
+      create_list(:post, 2)
+      visit_with_shortcuts posts_path(limit: 1)
+      page.execute_script(<<~JS)
+        const widget = document.createElement("div");
+        widget.tabIndex = 0;
+        widget.addEventListener("keydown", event => event.preventDefault());
+        document.body.append(widget);
+        widget.focus();
+      JS
+
+      send_global_key("d")
+
+      assert_selector "span.paginator-current", text: "1"
+    end
+
     should "close notices with esc" do
       visit_with_shortcuts posts_path
       page.execute_script("Danbooru.notice('hello')")
