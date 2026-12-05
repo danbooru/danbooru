@@ -43,31 +43,33 @@ export default class Shortcuts {
     Shortcuts.initialize_data_shortcuts();
   }
 
+  // Go to another page with g, then a key from NAV_KEYS. This listens in the capture phase, so it sees the key after
+  // g before anything else does, and stops the page's own shortcut for the key, like `f` favoriting the post in `g f`.
   static initialize_nav_shortcuts() {
-    let gPressed = false;
+    const shortcuts = ["g", ...Object.keys(Shortcuts.NAV_KEYS)];
+    let prefixPressed = false;
     let timer = null;
 
-    $(document).on("keydown.danbooru.nav_prefix", function(event) {
-      if ($(event.target).is('input, textarea, select')) return;
+    document.addEventListener("keydown", event => {
+      const shortcut = Shortcuts.matchShortcut(event, shortcuts, document);
 
-      if (!gPressed) {
-        if (event.key === "g" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
-          gPressed = true;
-          timer = setTimeout(() => { gPressed = false; }, 1000);
-          event.preventDefault();
-        }
-      } else {
-        gPressed = false;
+      if (prefixPressed) {
+        // Any key ends the prefix, so g, x, p doesn't go to posts. g g doesn't go anywhere.
+        prefixPressed = false;
         clearTimeout(timer);
 
-        const id = Shortcuts.NAV_KEYS[event.key];
-        if (id) {
-          const link = document.getElementById(id);
-          if (link) link.click();
+        const id = Shortcuts.NAV_KEYS[shortcut];
+        const link = id && document.getElementById(id);
+        if (link) {
+          link.click();
           event.preventDefault();
         }
+      } else if (shortcut === "g") {
+        prefixPressed = true;
+        timer = setTimeout(() => { prefixPressed = false; }, 1000);
+        event.preventDefault();
       }
-    });
+    }, { capture: true });
   }
 
   // Bind keyboard shortcuts to links that have a `data-shortcut="..."` attribute. If multiple links have the
