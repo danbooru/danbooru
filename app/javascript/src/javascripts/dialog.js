@@ -33,7 +33,7 @@ export default class Dialog {
   // page, with their forms' duplicate IDs.
   //
   // Clicking the link again while the dialog is open brings it to the front instead of loading it again, so that
-  // clicking Flag twice doesn't open two flag dialogs or lose what was typed (see the `ajax:before` handler below).
+  // clicking Flag twice doesn't open two flag dialogs or lose what was typed (see the click handler below).
   //
   // @param html [String] The dialog's HTML, rendered by DialogComponent.
   // @param url [String] The URL of the request that returned the dialog.
@@ -171,15 +171,26 @@ export default class Dialog {
 }
 
 $(function() {
-  // Don't load a dialog again when the link that opened it is clicked again while it's still open.
-  $(document).on("ajax:before.danbooru", "a[data-remote]", event => {
-    const dialog = Dialog.opened.get(Dialog.urlKey(event.currentTarget.href));
+  // Don't load a dialog again when the link that opened it is clicked again while it's still open. Use capture so we
+  // run before rails-ujs; cancelling `ajax:before` only stops `handleRemote`, not `handleMethod`, which would submit a
+  // non-AJAX form for links with `data-method` (like Delete post or DText help).
+  document.addEventListener("click", event => {
+    if ((event.button && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
 
+    const link = event.target instanceof Element ? event.target.closest("a[data-remote]") : null;
+    if (!link || link.getAttribute("data-remote") === "false") {
+      return;
+    }
+
+    const dialog = Dialog.opened.get(Dialog.urlKey(link.href));
     if (dialog) {
       dialog.bringToFront();
       event.preventDefault();
+      event.stopPropagation();
     }
-  });
+  }, true);
 
   $(document).on("click.danbooru", "dialog.dialog-component button[name=cancel]", event => Dialog.close(event.currentTarget));
 
