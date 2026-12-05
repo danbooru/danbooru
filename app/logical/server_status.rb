@@ -45,6 +45,8 @@ class ServerStatus
       postgres: {
         up: postgres_up?,
         active_connections: postgres_active_connections,
+        pending_migrations: pending_migrations,
+        unknown_migrations: unknown_migrations,
       },
       redis: {
         up: redis_up?,
@@ -312,6 +314,28 @@ class ServerStatus
       return nil unless postgres_up?
 
       ApplicationRecord.connection.select_value("SELECT COUNT(*) FROM pg_stat_activity WHERE state = 'active'")
+    rescue ActiveRecord::ActiveRecordError
+      nil
+    end
+
+    # @return [Array<Hash>, nil] The migrations in this instance's code that haven't run on the database yet.
+    def pending_migrations
+      return nil unless postgres_up?
+
+      ApplicationRecord.connection_pool.migration_context.open.pending_migrations.map do |migration|
+        { version: migration.version, name: migration.name }
+      end
+    rescue ActiveRecord::ActiveRecordError
+      nil
+    end
+
+    # @return [Array<Integer>, nil] The versions of the migrations that have run on the database but aren't in this
+    #   instance's code, as when the database was migrated by newer code.
+    def unknown_migrations
+      return nil unless postgres_up?
+
+      migration_context = ApplicationRecord.connection_pool.migration_context
+      migration_context.get_all_versions - migration_context.migrations.map(&:version)
     rescue ActiveRecord::ActiveRecordError
       nil
     end

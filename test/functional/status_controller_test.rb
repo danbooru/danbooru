@@ -71,12 +71,57 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "for migrations" do
+      setup do
+        @schema_migration = ApplicationRecord.connection_pool.schema_migration
+        @last_migration = ApplicationRecord.connection_pool.migration_context.migrations.last
+
+        # Remove migrations from other branches that a local test database may have.
+        file_versions = ApplicationRecord.connection_pool.migration_context.migrations.map { |migration| migration.version.to_s }
+        (@schema_migration.versions - file_versions).each { |version| @schema_migration.delete_version(version) }
+      end
+
+      should "show no migrations when the database matches the code" do
+        get status_path(format: :json)
+
+        assert_response :success
+        assert_equal([], response.parsed_body.dig("postgres", "pending_migrations"))
+        assert_equal([], response.parsed_body.dig("postgres", "unknown_migrations"))
+      end
+
+      should "show the migrations that haven't run yet" do
+        @schema_migration.delete_version(@last_migration.version.to_s)
+        get status_path(format: :json)
+
+        assert_response :success
+        assert_equal([{ "version" => @last_migration.version, "name" => @last_migration.name }], response.parsed_body.dig("postgres", "pending_migrations"))
+      end
+
+      should "show the migrations that have run but aren't in the code" do
+        @schema_migration.create_version("29991231000000")
+        get status_path(format: :json)
+
+        assert_response :success
+        assert_equal([29_991_231_000_000], response.parsed_body.dig("postgres", "unknown_migrations"))
+      end
+
+      should "show no migrations when the database is down" do
+        without_database do
+          get status_path(format: :json)
+
+          assert_response :success
+          assert_nil(response.parsed_body.dig("postgres", "pending_migrations"))
+          assert_nil(response.parsed_body.dig("postgres", "unknown_migrations"))
+        end
+      end
+    end
+
     should "hide sensitive details from non-superadmins" do
       get_auth status_path(format: :json), create(:admin_user)
 
       assert_response :success
       assert_equal(%w[docker_image_build_date danbooru_version], response.parsed_body["version"].keys)
-      assert_equal(%w[up active_connections], response.parsed_body["postgres"].keys)
+      assert_equal(%w[up active_connections pending_migrations unknown_migrations], response.parsed_body["postgres"].keys)
       assert_equal(%w[up used_memory], response.parsed_body["redis"].keys)
       assert_not(response.parsed_body["server"].key?("kernel_version"))
     end
