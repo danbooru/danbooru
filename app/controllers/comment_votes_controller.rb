@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class CommentVotesController < ApplicationController
-  respond_to :js, :json, :xml, :html
+  respond_to :js, :json, :html
 
   def index
     @comment_votes = authorize CommentVote.visible(CurrentUser.user).paginated_search(params, count_pages: true)

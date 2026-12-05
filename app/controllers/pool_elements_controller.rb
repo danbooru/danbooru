@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PoolElementsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def new
     authorize(Pool, :create?)

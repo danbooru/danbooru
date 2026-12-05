@@ -21,11 +21,6 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "render for xml" do
-        get posts_counts_path(format: :xml)
-        assert_response :success
-      end
-
       should "return a 422 error for searches with too many tags" do
         get posts_counts_path(format: :json, tags: "a b c d")
         assert_response 422

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class IpGeolocationsController < ApplicationController
-  respond_to :html, :json, :xml
+  respond_to :html, :json
 
   def index
     @ip_geolocations = authorize IpGeolocation.visible(CurrentUser.user).paginated_search(params, count_pages: true)

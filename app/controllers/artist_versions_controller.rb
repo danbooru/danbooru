@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ArtistVersionsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def index
     @artist_versions = authorize ArtistVersion.visible(CurrentUser.user).paginated_search(params)

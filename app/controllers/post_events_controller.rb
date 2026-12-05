@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PostEventsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def index
     if (post_id = params[:post_id] || params.dig(:search, :post_id))

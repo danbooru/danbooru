@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class BulkUpdateRequestsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @bulk_update_requests = authorize BulkUpdateRequest.visible(CurrentUser.user).paginated_search(params, count_pages: true)

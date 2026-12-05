@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class IpAddressesController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   # Allow the embedded Bing map.
   content_security_policy only: :show do |policy|

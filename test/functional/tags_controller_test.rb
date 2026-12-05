@@ -150,9 +150,8 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(tag.id, response.parsed_body["id"])
       end
 
-      should "find a tag with a name containing .json, .xml, or .html before the end" do
+      should "find a tag with a name containing .json or .html before the end" do
         tag = create(:tag, name: "foo.html5")
-        create(:tag, name: "foo.xml_bar")
 
         get tag_path("foo.html5")
         assert_response :success
@@ -162,10 +161,6 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("application/json", response.media_type)
         assert_equal(tag.id, response.parsed_body["id"])
-
-        get tag_path("foo.xml_bar")
-        assert_response :success
-        assert_equal("text/html", response.media_type)
       end
 
       should "find a tag with a numeric name by name when prefixed with ~" do

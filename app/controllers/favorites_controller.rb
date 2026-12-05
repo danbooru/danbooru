@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class FavoritesController < ApplicationController
-  respond_to :js, :json, :html, :xml
+  respond_to :js, :json, :html
 
   def index
     post_id = params[:post_id] || params[:search][:post_id]

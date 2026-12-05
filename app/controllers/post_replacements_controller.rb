@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PostReplacementsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     params[:search][:post_id] = params.delete(:post_id) if params.key?(:post_id)

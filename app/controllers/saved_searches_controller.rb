@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class SavedSearchesController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @saved_searches = authorize SavedSearch.visible(CurrentUser.user).paginated_search(params, count_pages: true)

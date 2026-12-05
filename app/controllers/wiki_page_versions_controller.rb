@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class WikiPageVersionsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
   layout "sidebar"
 
   def index

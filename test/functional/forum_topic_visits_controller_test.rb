@@ -143,13 +143,6 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
       assert_equal("Topic unignored", flash[:notice])
     end
 
-    should "work for xml requests" do
-      put_auth forum_topic_visit_path(@topic, format: :xml), @user, params: { forum_topic_visit: { status: "ignored" }}
-
-      assert_response :success
-      assert_equal("ignored", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status)
-    end
-
     should "return an error for an unknown format" do
       put_auth forum_topic_visit_path(@topic, format: :foo), @user, params: { forum_topic_visit: { status: "ignored" }}
 

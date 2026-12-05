@@ -43,7 +43,6 @@ class AutocompleteService
   # display in the autocomplete menu and `value` is the actual string to insert.
   class Result < Struct.new(:type, :label, :value, :category, :post_count, :id, :level, :antecedent, :tag, keyword_init: true)
     include ActiveModel::Serializers::JSON
-    include ActiveModel::Serializers::Xml
 
     def serializable_hash(...)
       to_h.compact_blank

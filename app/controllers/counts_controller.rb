@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class CountsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def posts
     post_query = PostQuery.normalize(params[:tags], current_user: CurrentUser.user, tag_limit: CurrentUser.user.tag_query_limit)
@@ -13,10 +13,6 @@ class CountsController < ApplicationController
     skip_cache = can_use_exact_counts && params.fetch(:skip_cache, "false").truthy?
     @count = post_query.fast_count(timeout: CurrentUser.statement_timeout, estimate_count: estimate_count, skip_cache: skip_cache)
 
-    if request.format.xml?
-      respond_with({ posts: @count }, root: "counts")
-    else
-      respond_with({ counts: { posts: @count }})
-    end
+    respond_with({ counts: { posts: @count }})
   end
 end

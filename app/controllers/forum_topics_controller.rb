@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class ForumTopicsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
+  respond_to :sitemap, only: :index
   respond_to :atom, only: [:index, :show]
 
   before_action :normalize_search, only: :index

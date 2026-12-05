@@ -864,6 +864,46 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "with the .xml format" do
+        should "render" do
+          get posts_path(format: :xml)
+
+          assert_response :success
+          assert_equal("application/xml", response.media_type)
+          assert_equal(Post.count, response.parsed_body.xpath("posts/post").size)
+        end
+
+        should "return the correct root element when there are no posts" do
+          get posts_path(format: :xml), params: { tags: "does_not_exist" }
+
+          assert_response :success
+          assert_equal("posts", response.parsed_body.root.name)
+          assert_equal(0, response.parsed_body.root.element_children.size)
+        end
+
+        should "support the only param" do
+          get posts_path(format: :xml), params: { only: "id,uploader[name]" }
+
+          assert_response :success
+          assert_equal(Post.order(id: :desc).map { |post| post.uploader.name }, response.parsed_body.xpath("posts/post/uploader/name").map(&:text))
+        end
+
+        should "work with an API key" do
+          api_key = create(:api_key, user: @user)
+          get posts_path(format: :xml), params: { login: @user.name, api_key: api_key.key }
+
+          assert_response :success
+        end
+
+        should "return errors as XML" do
+          get posts_path(format: :xml), params: { tags: "a b c d e f g h i j k l m" }
+
+          assert_response 422
+          assert_equal("application/xml", response.media_type)
+          assert_equal("false", response.parsed_body.xpath("result/success").text)
+        end
+      end
+
       context "with deleted posts" do
         setup do
           @post.update!(is_deleted: true)

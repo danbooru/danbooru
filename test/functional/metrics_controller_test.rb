@@ -50,12 +50,6 @@ class MetricsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "work for xml format" do
-        get metrics_path(format: :json)
-
-        assert_response :success
-      end
-
       should "work for html format" do
         get statistics_path
 
