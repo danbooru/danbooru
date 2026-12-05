@@ -1,5 +1,7 @@
 import { hideAll } from "tippy.js";
+import Rails from "@rails/ujs";
 import Draggable from "./draggable";
+import Notice from "./notice";
 import { clamp } from "./utility";
 
 // A dialog box that can be moved by dragging its title bar, and resized by dragging its bottom right corner. It doesn't
@@ -12,6 +14,9 @@ export default class Dialog {
 
   // The open dialogs opened with `Dialog.open`, by the path and query string of the URL they were loaded from.
   static opened = new Map();
+
+  // URL keys currently being fetched by `Dialog.load`, so repeated presses don't fire duplicate requests.
+  static loading = new Set();
 
   // @param element [Element, jQuery, String] A `<dialog>` rendered by DialogComponent, or a selector for one.
   constructor(element) {
@@ -60,6 +65,35 @@ export default class Dialog {
 
     dialog.open();
     return dialog;
+  }
+
+  // Load a dialog from a .js.erb page, or bring it to the front if it's already open.
+  //
+  // @param url [String] The URL of the .js.erb page.
+  static load(url) {
+    const key = Dialog.urlKey(url);
+    const dialog = Dialog.opened.get(key);
+
+    if (dialog) {
+      dialog.bringToFront();
+    } else if (!Dialog.loading.has(key)) {
+      Dialog.loading.add(key);
+
+      // Rails.ajax runs JS responses even on HTTP errors (showing server notices); show a fallback notice for network
+      // failures or non-JS error pages.
+      Rails.ajax({
+        url,
+        type: "GET",
+        dataType: "script",
+        complete: () => Dialog.loading.delete(key),
+        error: (_response, _statusText, xhr) => {
+          const contentType = xhr.getResponseHeader("Content-Type") || "";
+          if (!contentType.match(/\b(?:java|ecma)script\b/)) {
+            Notice.error("Error loading dialog.");
+          }
+        },
+      });
+    }
   }
 
   // @param url [String] A full or relative URL.
