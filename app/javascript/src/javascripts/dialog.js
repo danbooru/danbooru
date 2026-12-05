@@ -100,7 +100,7 @@ export default class Dialog {
         error: (_response, _statusText, xhr) => {
           const contentType = xhr.getResponseHeader("Content-Type") || "";
           if (!contentType.match(/\b(?:java|ecma)script\b/)) {
-            Notice.error(name ? `Error loading ${name} dialog.` : "Error loading dialog.");
+            Notice.error(name ? `Error loading the ${name} dialog.` : "Error loading dialog.");
           }
         },
       });
