@@ -77,12 +77,14 @@ export default class Swipeable {
     return distanceX >= Swipeable.THRESHOLD && speed >= Swipeable.VELOCITY && distanceX > 2 * distanceY;
   }
 
-  // Don't treat a touch as a swipe if the user is panning around a zoomed-in page, selecting text, or typing in a form.
+  // Don't treat a touch as a swipe if the user is panning around a zoomed-in page, selecting text, typing in a form,
+  // or drawing or moving a note.
   canSwipeFrom(element) {
     const isSelectingText = !window.getSelection().isCollapsed;
     const isInForm = element.closest("input, textarea, select, [contenteditable], .ui-dialog");
+    const isDrawingNote = element.closest(".mode-translation .note-container");
 
-    return !this.isZoomedIn() && !isSelectingText && !isInForm;
+    return !this.isZoomedIn() && !isSelectingText && !isInForm && !isDrawingNote;
   }
 
   isZoomedIn() {

@@ -1,53 +1,78 @@
+// Triggers `drag:start`, `drag:move`, and `drag:stop` events on an element when it's dragged with a mouse, finger, or pen.
 export default class Draggable {
-  constructor(element) {
+  // How far in pixels the pointer has to move before pressing on the element starts dragging it. This keeps small
+  // movements while clicking or tapping from counting as drags.
+  static THRESHOLD = 3;
+
+  // @param element [Element, jQuery] the element to drag.
+  // @param canDrag [Function] called with the pointerdown event. Return false to not start a drag.
+  constructor(element, { canDrag = () => true } = {}) {
     this.element = element instanceof jQuery ? element.get(0) : element;
-    this.initialize();
+    this.canDrag = canDrag;
+    this.startEvent = null; // The pointerdown event, or null if the pointer isn't pressed.
+    this.dragging = false; // True once the pointer has moved far enough to count as a drag.
+
+    $(this.element).on("pointerdown.danbooru", event => this.onPointerDown(event));
   }
 
-  initialize() {
-    $(this.element).on("pointerdown.danbooru", (startEvent) => {
-      if (startEvent.button !== 0 || !startEvent.originalEvent.isPrimary) {
-        return; // Ignore right-clicks and multi-touch gestures.
-      }
+  onPointerDown(startEvent) {
+    if (startEvent.button !== 0 || !startEvent.originalEvent.isPrimary || !this.canDrag(startEvent)) {
+      return; // Ignore right-clicks, multi-touch gestures, and drags the caller doesn't want.
+    }
 
-      let active = true;
-      let target = this.element;
-      let pointerId = startEvent.pointerId;
-      let namespace = `drag-${pointerId}`;
+    this.startEvent = startEvent;
+    this.dragging = false;
+    this.element.setPointerCapture(startEvent.pointerId);
+    startEvent.preventDefault();
 
-      target.setPointerCapture(pointerId);
-      $(target).addClass("dragging");
-      $(target).trigger("drag:start", [startEvent, this]);
-      startEvent.preventDefault();
+    let namespace = `drag-${startEvent.pointerId}`;
+    $(document.body).on(`pointermove.${namespace}`, event => requestAnimationFrame(() => this.onPointerMove(event)));
+    $(document.body).on(`pointerup.${namespace} pointercancel.${namespace}`, event => this.onPointerUp(event));
+  }
 
-      $(document.body).on(`pointermove.${namespace}`, (moveEvent) => {
-        requestAnimationFrame(() => {
-          if (moveEvent.pointerId !== pointerId || !active) {
-            return; // Ignore multi-touch gestures and pointermove events after pointerup has already been fired.
-          }
+  onPointerMove(moveEvent) {
+    if (this.startEvent === null || moveEvent.pointerId !== this.startEvent.pointerId) {
+      return; // Ignore multi-touch gestures and pointermove events after pointerup has already been fired.
+    }
 
-          let movement = {
-            x: moveEvent.clientX - startEvent.clientX,
-            y: moveEvent.clientY - startEvent.clientY,
-          };
+    let movement = {
+      x: moveEvent.clientX - this.startEvent.clientX,
+      y: moveEvent.clientY - this.startEvent.clientY,
+    };
 
-          $(target).trigger("drag:move", [moveEvent, movement, this]);
-          moveEvent.preventDefault();
-        });
-      });
+    if (!this.dragging && Math.hypot(movement.x, movement.y) < Draggable.THRESHOLD) {
+      return;
+    } else if (!this.dragging) {
+      this.dragging = true;
+      $(this.element).addClass("dragging");
+      $(this.element).trigger("drag:start", [this.startEvent, this]);
+    }
 
-      $(document.body).on(`pointerup.${namespace} pointercancel.${namespace}`, (endEvent) => {
-        if (endEvent.pointerId !== pointerId) {
-          return; // Ignore multi-touch gestures.
-        }
+    $(this.element).trigger("drag:move", [moveEvent, movement, this]);
+    moveEvent.preventDefault();
+  }
 
-        active = false;
-        $(target).removeClass("dragging");
-        $(document.body).off(`pointerup.${namespace} pointercancel.${namespace} pointermove.${namespace}`);
+  onPointerUp(endEvent) {
+    if (endEvent.pointerId !== this.startEvent.pointerId) {
+      return; // Ignore multi-touch gestures.
+    }
 
-        $(target).trigger("drag:stop", [endEvent, this]);
-        endEvent.preventDefault();
-      });
-    });
+    $(document.body).off(`.drag-${endEvent.pointerId}`);
+    this.startEvent = null;
+
+    if (this.dragging) {
+      this.dragging = false;
+      $(this.element).removeClass("dragging");
+      $(this.element).trigger("drag:stop", [endEvent, this]);
+      endEvent.preventDefault();
+      this.ignoreNextClick();
+    }
+  }
+
+  // The browser sends a click when a drag ends. Ignore it, so that dragging something doesn't also click it.
+  ignoreNextClick() {
+    const ignoreClick = (event) => event.stopPropagation();
+    window.addEventListener("click", ignoreClick, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener("click", ignoreClick, { capture: true }));
   }
 }
