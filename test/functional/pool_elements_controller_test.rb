@@ -11,6 +11,35 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "new action" do
+      should "render for html and js" do
+        get_auth new_pool_element_path(post_id: @post.id), @user
+        assert_response :success
+        assert_select "form[action=?]", pool_element_path do
+          assert_select "input[type=hidden][name=post_id][value=?]", @post.id.to_s
+          assert_select "input[name=pool_name]"
+          assert_select "input.button-primary[type=submit][value=Add]"
+        end
+
+        get_auth new_pool_element_path(post_id: @post.id), @user, xhr: true, as: :js
+        assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
+      end
+
+      should "not allow anonymous or banned users" do
+        get new_pool_element_path(post_id: @post.id)
+        assert_response 403
+
+        get_auth new_pool_element_path(post_id: @post.id), create(:banned_user)
+        assert_response 403
+      end
+
+      should "not serialize the post for json requests" do
+        get_auth new_pool_element_path(post_id: @post.id), @user, as: :json
+        assert_response 406
+      end
+    end
+
     context "create action" do
       should "return 400 for a post_id param that isn't a string or integer" do
         post_auth pool_element_path, @user, params: { pool_id: @pool.id, post_id: [@post.id] }, as: :json
