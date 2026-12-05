@@ -52,11 +52,14 @@ class Danbooru::CLI::DbCommand < Danbooru::CLI::Command
     Restore the database from a backup made by `bin/booructl db backup`. Reads from stdin if FILE isn't given. The
     database must be empty, unless --force is given.
 
-    Old backups made with pg_dumpall are plain SQL files and won't work. Restore them with
-    `bin/rails dbconsole -p < danbooru-database.pg_dump` instead.
+    Old backups made with pg_dumpall are plain SQL files and won't work. Restore them with:
 
-    Old backups that include the pgstattuple extension have to be restored by a Postgres superuser. Restore them with
-    `pg_restore -U postgres -d danbooru danbooru-database.pg_dump` instead.
+        bin/rails dbconsole -p < danbooru-database.pg_dump
+
+    Old backups that include the pgstattuple extension need a Postgres superuser to create it first. Run this in an empty
+    database, then restore the backup without --force:
+
+        docker compose exec postgres psql -U postgres danbooru -c "CREATE EXTENSION pgstattuple"
 
     Example: bin/booructl db restore danbooru-database.pg_dump
   EOS
