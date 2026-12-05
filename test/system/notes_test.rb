@@ -60,6 +60,14 @@ class NotesChromeTest < ChromeSystemTestCase
         assert_equal "This is a note", @post.notes.last.body
       end
 
+      should "save the note with Cmd+Enter" do
+        find(".note-edit-dialog textarea").set("This is a note")
+        find(".note-edit-dialog textarea").send_keys([:meta, :enter])
+
+        assert_no_selector ".note-edit-dialog"
+        assert_equal "This is a note", @post.notes.last&.body
+      end
+
       should "show an error if the post has too many notes" do
         stub_const(Note, :MAX_NOTES_PER_POST, 0) do
           find(".note-edit-dialog textarea").set("This is a note")
