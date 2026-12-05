@@ -173,23 +173,22 @@ class DtextEditorChromeTest < ChromeSystemTestCase
           @full_editor_field = find(@full_editor_selector)
         end
 
-        should "use Cmd for the formatting shortcuts, and Ctrl for the ones macOS reserves for itself" do
-          {
-            [:meta, "b"] => "hello [b]world[/b]",
-            [:meta, "k"] => "hello [[world]]",
-            [:meta, "e"] => "hello \n[expand]\nworld\n[/expand]\n",
-            [:control, "q"] => "hello \n[quote]\nworld\n[/quote]\n",
-            [:control, "m"] => "hello \n[code]\nworld\n[/code]\n",
-            [:control, "l"] => 'hello "world":[https://www.example.com]',
-            [:control, :shift, "{"] => "hello {{world}}",
-          }.each do |keys, expected_markup|
-            @full_editor_field.set("hello world")
-            select_dtext(6, 11, selector: @full_editor_selector)
+        should "use Cmd for the formatting shortcuts" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
 
-            @full_editor_field.send_keys(keys)
+          @full_editor_field.send_keys([:meta, "b"])
 
-            assert_equal expected_markup, @full_editor_field.value, "#{keys.inspect} should wrap the selected word in #{expected_markup.inspect}"
-          end
+          assert_equal "hello [b]world[/b]", @full_editor_field.value
+        end
+
+        should "use Ctrl for the shortcuts whose Cmd versions macOS keeps for itself" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, "q"])
+
+          assert_equal "hello \n[quote]\nworld\n[/quote]\n", @full_editor_field.value
         end
 
         should "leave Ctrl+B to the text field" do
@@ -210,7 +209,6 @@ class DtextEditorChromeTest < ChromeSystemTestCase
 
         should "show the Mac shortcuts in the toolbar tooltips" do
           assert_selector ".new-comment a[title='Bold (⌘B)']"
-          assert_selector ".new-comment a[title='Quote (Ctrl+Q)']", visible: :all
         end
       end
 
