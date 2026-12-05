@@ -78,6 +78,31 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_selector "span.paginator-current", text: "2"
     end
 
+    should "not submit forms with ctrl+enter while an IME is composing text" do
+      visit_with_shortcuts posts_path
+      page.execute_script(<<~JS)
+        window.submitted = false;
+        document.addEventListener("submit", event => { window.submitted = true; event.preventDefault(); }, true);
+      JS
+      find_field("tags").click
+
+      # Type Japanese with an IME through Chrome's DevTools protocol, which sends the same events as a real IME.
+      page.driver.with_playwright_page do |playwright_page|
+        cdp = playwright_page.context.new_cdp_session(playwright_page)
+        ctrl_enter = { type: "rawKeyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, modifiers: 2 }
+
+        cdp.send_message("Input.imeSetComposition", params: { text: "にほん", selectionStart: 3, selectionEnd: 3 })
+        cdp.send_message("Input.dispatchKeyEvent", params: ctrl_enter)
+        assert_equal false, page.evaluate_script("window.submitted")
+
+        cdp.send_message("Input.insertText", params: { text: "日本" })
+        cdp.send_message("Input.dispatchKeyEvent", params: ctrl_enter)
+      end
+
+      assert_equal "日本", find_field("tags").value
+      assert_equal true, page.evaluate_script("window.submitted")
+    end
+
     should "work with caps lock on" do
       create_list(:post, 2)
       visit_with_shortcuts posts_path(limit: 1)
@@ -106,6 +131,29 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
 
       assert_notice "Favorite group deleted"
       assert_nil FavoriteGroup.find_by(id: favgroup.id)
+    end
+  end
+end
+
+class KeyboardShortcutsWebkitTest < WebkitSystemTestCase
+  context "Keyboard shortcuts" do
+    should "not submit forms with ctrl+enter while an IME is composing text" do
+      visit posts_path
+      assert_selector "[data-shortcut][title^='Shortcut is']", visible: :all
+      page.execute_script(<<~JS)
+        window.submitted = false;
+        document.addEventListener("submit", event => { window.submitted = true; event.preventDefault(); }, true);
+      JS
+
+      # Safari sends keyCode 229 for the Enter that confirms IME text, without setting isComposing. Playwright can't
+      # type with an IME in WebKit, so fake the event.
+      page.execute_script(<<~JS, find_field("tags"))
+        const event = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", ctrlKey: true, bubbles: true, cancelable: true });
+        Object.defineProperty(event, "keyCode", { value: 229 });
+        arguments[0].dispatchEvent(event);
+      JS
+
+      assert_equal false, page.evaluate_script("window.submitted")
     end
   end
 end
