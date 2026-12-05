@@ -1763,6 +1763,26 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_not_equal("blah", @post.reload.tag_string)
       end
 
+      should "not allow unprivileged users to swap a post with a restricted child post" do
+        banned_child = create(:post, is_banned: true, parent: @post)
+
+        put_auth post_path(@post, format: :json), @user, params: { post: { parent_id: banned_child.id }}
+
+        assert_response 422
+        assert_nil(@post.reload.parent_id)
+        assert_equal(@post.id, banned_child.reload.parent_id)
+      end
+
+      should "allow approvers to swap a post with a restricted child post" do
+        banned_child = create(:post, is_banned: true, parent: @post)
+
+        put_auth post_path(@post, format: :json), create(:approver), params: { post: { parent_id: banned_child.id }}
+
+        assert_response :success
+        assert_equal(banned_child.id, @post.reload.parent_id)
+        assert_nil(banned_child.reload.parent_id)
+      end
+
       should "not allow unprivileged users to change the parent of restricted posts with the child: metatag" do
         banned_post = create(:post, is_banned: true)
         banned_child = create(:post, is_banned: true, parent: @post)
