@@ -198,6 +198,19 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_selector "#notice", text: "Added post to favorite group #{@favgroup.pretty_name}"
       assert_equal [@post.id], @favgroup.reload.post_ids
     end
+
+    should "add the post to a favgroup with the number keys while the favgroup dialog is open" do
+      @favgroup = create(:favorite_group, creator: @user)
+      fast_signin @user
+      visit post_path(@post)
+
+      click_link "Add to fav group"
+      assert_link @favgroup.pretty_name, href: favorite_group_path(@favgroup)
+
+      send_global_key("1")
+      assert_selector "#notice", text: "Added post to favorite group #{@favgroup.pretty_name}"
+      assert_equal [@post.id], @favgroup.reload.post_ids
+    end
   end
 end
 

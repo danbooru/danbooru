@@ -128,6 +128,18 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
       assert_selector "span.paginator-current", text: "1"
     end
 
+    should "ignore page shortcuts pressed inside a modal dialog" do
+      create_list(:post, 2)
+      visit_with_shortcuts posts_path(limit: 1)
+      send_global_key("Shift+Slash")
+      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
+
+      send_global_key("d")
+
+      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
+      assert_selector "span.paginator-current", text: "1"
+    end
+
     context "on a post page" do
       setup do
         @user = create(:user)
