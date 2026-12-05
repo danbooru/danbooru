@@ -133,9 +133,9 @@ class PostChromeTest < ChromeSystemTestCase
       visit post_path(@post)
 
       click_link "Add commentary"
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Add artist commentary"
+      assert_selector "dialog .dialog-title", text: "Add artist commentary for post ##{@post.id}"
 
-      within(".ui-dialog") do
+      within("dialog") do
         assert_button "Fetch"
         assert_button "Create"
         assert_button "Cancel"
@@ -148,7 +148,7 @@ class PostChromeTest < ChromeSystemTestCase
       visit post_path(@post)
 
       click_link "Add commentary"
-      within(".ui-dialog") do
+      within("dialog") do
         assert_field "artist_commentary_original_title", with: "orig title"
         assert_field "artist_commentary_original_description", with: "orig desc"
         assert_field "artist_commentary_translated_title", with: "trans title"
@@ -168,7 +168,7 @@ class PostChromeTest < ChromeSystemTestCase
         visit post_path(@post)
 
         click_link "Add commentary"
-        within(".ui-dialog") do
+        within("dialog") do
           select "Post", from: "commentary_source_type"
           fill_in "commentary_post_id", with: @other_post.id
           click_button "Fetch"
@@ -184,7 +184,7 @@ class PostChromeTest < ChromeSystemTestCase
         visit post_path(@post)
 
         click_link "Add commentary"
-        within(".ui-dialog") do
+        within("dialog") do
           select "Post", from: "commentary_source_type"
           fill_in "commentary_post_id", with: @other_post.id
           click_button "Fetch"
