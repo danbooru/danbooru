@@ -1,11 +1,7 @@
-import "jquery-ui/ui/widgets/draggable";
-import "jquery-ui/ui/widgets/resizable";
-import "jquery-ui/themes/base/draggable.css";
-import "jquery-ui/themes/base/resizable.css";
-
 import CurrentUser from './current_user';
 import Utility, { clamp, isTouchscreen } from './utility';
 import Notice from "./notice";
+import Draggable from "./draggable";
 import escape from "lodash/escape";
 
 class Note {
@@ -13,7 +9,7 @@ class Note {
   static NORMALIZE_ATTRIBUTES = ['letter-spacing', 'line-height', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom'];
   static COPY_ATTRIBUTES = ['background-color', 'border-radius', 'transform', 'justify-content', 'align-items'];
   static BOX_LEVEL_CLASSES = Array.from({length: 5}, (_, i) => 'level-' + (i + 1));
-  static RESIZE_HANDLES = "se, nw";
+  static RESIZE_HANDLES = ["se", "nw"];
 
   // Notes must be at least 10x10 in size so they're big enough to drag and resize.
   static MIN_NOTE_SIZE = 10;
@@ -56,22 +52,19 @@ class Note {
         this.$note_box.addClass("unsaved");
       }
 
-      this.$note_box.draggable({
-        containment: this.note.$note_container,
-      });
+      for (const handle of Note.RESIZE_HANDLES) {
+        this.$note_box.append(`<div class="note-resize-handle note-resize-handle-${handle}" data-handle="${handle}"></div>`);
+      }
 
-      this.$note_box.resizable({
-        containment: this.note.$note_container,
-        handles: Note.RESIZE_HANDLES,
-        minWidth: Note.MIN_NOTE_SIZE,
-        minHeight: Note.MIN_NOTE_SIZE,
-      });
+      // On touchscreens, only drag notes in translation mode, so that touching a note doesn't stop the page from scrolling.
+      new Draggable(this.$note_box, { canDrag: e => e.pointerType === "mouse" || Note.TranslationMode.is_active() });
 
+      this.$note_box.on("drag:start.danbooru", this.on_dragstart.bind(this));
+      this.$note_box.on("drag:move.danbooru", this.on_dragmove.bind(this));
+      this.$note_box.on("drag:stop.danbooru", this.on_dragstop.bind(this));
       this.$note_box.on("click.danbooru", this.on_click.bind(this));
       this.$note_box.on("mouseenter.danbooru", this.on_mouseenter.bind(this));
       this.$note_box.on("mouseleave.danbooru", this.on_mouseleave.bind(this));
-      this.$note_box.on("dragstart.danbooru resizestart.danbooru", this.on_dragstart.bind(this));
-      this.$note_box.on("dragstop.danbooru resizestop.danbooru", this.on_dragstop.bind(this));
     }
 
     on_click() {
@@ -98,10 +91,41 @@ class Note {
       this.note.body.hide();
     }
 
-    on_dragstart() {
+    // Remember where the note was when the drag started. Dragging a corner resizes the note, and dragging anywhere else moves it.
+    on_dragstart(event, startEvent) {
+      this.drag = {
+        handle: $(startEvent.target).closest(".note-resize-handle").data("handle"),
+        ...this.$note_box.position(),
+        width: this.$note_box.width(),
+        height: this.$note_box.height(),
+        max_width: this.note.$note_container.width() - (this.$note_box.outerWidth() - this.$note_box.width()),
+        max_height: this.note.$note_container.height() - (this.$note_box.outerHeight() - this.$note_box.height()),
+      };
+
       this.$note_box.addClass("unsaved");
       Note.Body.hide_all();
       Note.dragging = true;
+    }
+
+    on_dragmove(event, moveEvent, { x: dx, y: dy }) {
+      let { handle, left, top, width, height, max_width, max_height } = this.drag;
+
+      // Keep the note inside the image. When resizing, keep the opposite corner in place.
+      if (handle === "se") {
+        this.$note_box.css({
+          width: clamp(width + dx, Note.MIN_NOTE_SIZE, max_width - left),
+          height: clamp(height + dy, Note.MIN_NOTE_SIZE, max_height - top),
+        });
+      } else if (handle === "nw") {
+        const new_left = clamp(left + dx, 0, left + width - Note.MIN_NOTE_SIZE);
+        const new_top = clamp(top + dy, 0, top + height - Note.MIN_NOTE_SIZE);
+        this.$note_box.css({ left: new_left, top: new_top, width: left + width - new_left, height: top + height - new_top });
+      } else {
+        this.$note_box.css({
+          left: clamp(left + dx, 0, max_width - width),
+          top: clamp(top + dy, 0, max_height - height),
+        });
+      }
     }
 
     // Reset the note box placement after the box is dragged or resized. Dragging the note
@@ -687,8 +711,12 @@ class Note {
   }
 
   static TranslationMode = class {
+    static is_active() {
+      return $("body").hasClass("mode-translation");
+    }
+
     static toggle() {
-      if ($("body").hasClass("mode-translation")) {
+      if (Note.TranslationMode.is_active()) {
         Note.TranslationMode.stop();
       } else {
         Note.TranslationMode.start();
@@ -697,8 +725,6 @@ class Note {
 
     static start() {
       $(document.body).addClass("mode-translation");
-      $("#image").off("click.danbooru", Note.Box.toggle_all);
-      $("#image").on("mousedown.danbooru.note", Note.TranslationMode.Drag.start);
 
       Notice.info('Translation mode is on. Drag on the image to create notes. <a href="#" class="translation-mode-off" x-on:click.prevent>Turn translation mode off</a> (shortcut is <span class="key">n</span>).');
       $(document).on("click.danbooru", "a.translation-mode-off", Note.TranslationMode.stop);
@@ -706,10 +732,6 @@ class Note {
 
     static stop() {
       $("#note-preview").hide();
-      $("#image").on("click.danbooru", Note.Box.toggle_all);
-      $("#image").off("mousedown.danbooru.note", Note.TranslationMode.Drag.start);
-      $(document).off("mouseup.danbooru", Note.TranslationMode.Drag.stop);
-      $(document).off("mousemove.danbooru", Note.TranslationMode.Drag.drag);
       $(document.body).removeClass("mode-translation");
       Notice.notice.close();
     }
@@ -718,20 +740,21 @@ class Note {
       static dragStartX = 0;
       static dragStartY = 0;
 
-      static start(e) {
-        if (e.which !== 1) {
-          return;
-        }
+      // Drag on the image in translation mode to create a new note.
+      static initialize() {
+        new Draggable($("#image"), { canDrag: () => Note.TranslationMode.is_active() });
+        $("#image").on("drag:start.danbooru", Note.TranslationMode.Drag.start);
+        $("#image").on("drag:move.danbooru", Note.TranslationMode.Drag.drag);
+        $("#image").on("drag:stop.danbooru", Note.TranslationMode.Drag.stop);
+      }
 
-        e.preventDefault(); /* don't drag the image */
-        $(document).on("mousemove.danbooru", Note.TranslationMode.Drag.drag);
-        $(document).on("mouseup.danbooru", Note.TranslationMode.Drag.stop);
-        Note.TranslationMode.Drag.dragStartX = e.pageX;
-        Note.TranslationMode.Drag.dragStartY = e.pageY;
+      static start(event, startEvent) {
+        Note.TranslationMode.Drag.dragStartX = startEvent.pageX;
+        Note.TranslationMode.Drag.dragStartY = startEvent.pageY;
         Note.dragging = true;
       }
 
-      static drag(e) {
+      static drag(event, e) {
         var $image = $("#image");
         var offset = $image.offset();
 
@@ -760,8 +783,6 @@ class Note {
 
       static stop() {
         Note.dragging = false;
-        $(document).off("mousemove.danbooru", Note.TranslationMode.Drag.drag);
-        $(document).off("mouseup.danbooru", Note.TranslationMode.Drag.stop);
 
         if ($("#note-preview").is(":visible")) {
           let scale_factor = $(".note-container").width() / parseInt($(".note-container").attr("data-width"));
@@ -919,6 +940,7 @@ class Note {
 
     $(window).on("resize.danbooru.note_scale", Note.Box.scale_all);
     $("#image").on("click.danbooru", Note.Box.toggle_all);
+    Note.TranslationMode.Drag.initialize();
   }
 
   static initialize_highlight() {
