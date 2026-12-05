@@ -114,6 +114,18 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           end
         end
 
+        should "work on non-Latin keyboard layouts" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          # On a Russian keyboard, the B key types "и".
+          page.execute_script(<<~JS, @full_editor_field)
+            arguments[0].dispatchEvent(new KeyboardEvent("keydown", { key: "и", code: "KeyB", ctrlKey: true, bubbles: true, cancelable: true }));
+          JS
+
+          assert_equal "hello [b]world[/b]", @full_editor_field.value
+        end
+
         should "make a search link with Ctrl+Shift+{" do
           @full_editor_field.set("hello world")
           select_dtext(6, 11, selector: @full_editor_selector)

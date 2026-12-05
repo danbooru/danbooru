@@ -1,5 +1,6 @@
 import Autocomplete from "./autocomplete";
 import Notice from "./notice";
+import Shortcuts from "./shortcuts";
 import { emojiMatches, uploadFilesOrURL } from "./utility";
 import Alpine from "@alpinejs/csp";
 import { computePosition, autoPlacement, inline, shift } from "@floating-ui/dom";
@@ -8,23 +9,27 @@ import { computePosition, autoPlacement, inline, shift } from "@floating-ui/dom"
 export default class DTextEditor {
   // The key bindings for inline markup. These work in both the full editor and the single-line inline editor.
   static INLINE_KEYS = {
-    "b": (editor) => editor.toggleBold(),
-    "i": (editor) => editor.toggleItalic(),
-    "u": (editor) => editor.toggleUnderline(),
-    "s": (editor) => editor.toggleStrikethrough(),
-    "k": (editor) => editor.toggleWikiLink(),
-    "l": (editor) => editor.toggleNamedLink(),
-    "{": (editor) => editor.toggleSearchLink(),
-    "/": (editor) => editor.toggleSpoiler(),
+    "ctrl+b": (editor) => editor.toggleBold(),
+    "ctrl+i": (editor) => editor.toggleItalic(),
+    "ctrl+u": (editor) => editor.toggleUnderline(),
+    "ctrl+s": (editor) => editor.toggleStrikethrough(),
+    "ctrl+k": (editor) => editor.toggleWikiLink(),
+    "ctrl+l": (editor) => editor.toggleNamedLink(),
+    "ctrl+{": (editor) => editor.toggleSearchLink(),
+    "ctrl+/": (editor) => editor.toggleSpoiler(),
   }
 
   // The key bindings that only work in the full editor. Block tags need newlines, which the inline editor's <input>
-  // can't hold. Ctrl+P is handled on the editor's root element instead, so it works in preview mode too.
+  // can't hold.
   static BLOCK_KEYS = {
-    "q": (editor) => editor.toggleQuote(),
-    "e": (editor) => editor.toggleExpand(),
-    "m": (editor) => editor.toggleCode(),
+    "ctrl+q": (editor) => editor.toggleQuote(),
+    "ctrl+e": (editor) => editor.toggleExpand(),
+    "ctrl+m": (editor) => editor.toggleCode(),
   }
+
+  // The key binding for switching between edit and preview mode. It's handled on the editor's root element instead of
+  // the input, so it works in preview mode too.
+  static PREVIEW_KEY = "ctrl+p";
 
   // The list of URLs that will be converted to DText links when pasted into the editor.
   static SHORTLINKS = new Map([
@@ -212,13 +217,11 @@ export default class DTextEditor {
 
   // Handle keyboard shortcuts.
   onKeyDown(event) {
-    let key = event.key.toLowerCase();
-    let handler = DTextEditor.INLINE_KEYS[key] || (!this.inline && DTextEditor.BLOCK_KEYS[key]);
+    let shortcut = Object.keys(this.keyBindings).find(key => Shortcuts.isShortcut(event, key));
     let noModifiers = !event.ctrlKey && !event.altKey && !event.metaKey;
 
-    // Allow Shift for "{", which needs Shift on most layouts.
-    if (event.ctrlKey && (!event.shiftKey || key === "{") && !event.altKey && !event.metaKey && handler) {
-      handler(this);
+    if (shortcut) {
+      this.keyBindings[shortcut](this);
       event.preventDefault();
     } else if (event.key === '"' && noModifiers && !event.isComposing && this.selectedText.trim().length > 0) {
       this.insertMarkup('"', '"');
@@ -226,6 +229,26 @@ export default class DTextEditor {
     } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
       // XXX Hack to prevent the autocomplete menu from popping up when the user is navigating with the keyboard.
       event.stopPropagation();
+    }
+  }
+
+  // Switch between edit and preview mode with Ctrl+P anywhere in the editor.
+  //
+  // @param {KeyboardEvent} event - The keydown event on the editor's root element.
+  // @param {HTMLElement} preview - The preview element.
+  onRootKeyDown(event, preview) {
+    if (Shortcuts.isShortcut(event, DTextEditor.PREVIEW_KEY)) {
+      event.preventDefault();
+      this.toggleModeAndFocus(preview);
+    }
+  }
+
+  // @returns {Object} The key bindings for this editor. The inline editor doesn't have the block ones.
+  get keyBindings() {
+    if (this.inline) {
+      return DTextEditor.INLINE_KEYS;
+    } else {
+      return { ...DTextEditor.INLINE_KEYS, ...DTextEditor.BLOCK_KEYS };
     }
   }
 
