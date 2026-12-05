@@ -804,8 +804,19 @@ class Post < ApplicationRecord
       end
     end
 
+    # Recompute the flags from the children in SQL, and only write them if they changed. Skips validations and
+    # callbacks, so posts with old invalid data still get updated.
     def update_has_children_flag
-      update(has_children: children.exists?, has_active_children: children.undeleted.exists?)
+      posts = Post.arel_table
+      has_children = Post.where(parent_id: id).select(:id).arel.exists
+      has_active_children = Post.where(parent_id: id, is_deleted: false).select(:id).arel.exists
+
+      Post.where(id: id)
+          .where(posts[:has_children].is_distinct_from(has_children).or(posts[:has_active_children].is_distinct_from(has_active_children)))
+          .update_all(has_children: has_children, has_active_children: has_active_children, updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+
+      self.has_children, self.has_active_children = Post.where(id: id).pick(:has_children, :has_active_children)
+      clear_attribute_changes(%i[has_children has_active_children])
     end
 
     def update_parent_on_destroy
