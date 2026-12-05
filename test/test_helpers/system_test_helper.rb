@@ -117,6 +117,23 @@ module SystemTestHelper
     page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press(key) }
   end
 
+  # Record the IDs of clicked links instead of following them. Read them with `clicked_links`.
+  def record_clicks
+    page.execute_script(<<~JS)
+      window.clicked = [];
+      window.addEventListener("click", event => {
+        window.clicked.push(event.target.closest("a")?.id);
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+    JS
+  end
+
+  # @return [Array<String, nil>] the IDs of the links clicked since `record_clicks`.
+  def clicked_links
+    page.evaluate_script("window.clicked")
+  end
+
   # Send a keydown event to the page, to simulate key presses the browser can't make itself, like on other keyboard
   # layouts.
   # @param event [Hash] the event's properties, e.g. `key: "в", code: "KeyD"` for the D key on a Russian keyboard.
