@@ -186,12 +186,14 @@ services:
   # https://hub.docker.com/repository/docker/evazion/iqdb
   iqdb:
     image: evazion/iqdb
+    restart: unless-stopped
     volumes:
       - "iqdb-data:/iqdb/data"
     command: ["http", "0.0.0.0", "5588", "/iqdb/data/iqdb.sqlite"]
 
   redis:
     image: redis:8.10.3
+    restart: unless-stopped
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -221,6 +223,7 @@ services:
 
   postgres:
     image: ghcr.io/danbooru/postgres:18.6
+    restart: unless-stopped
     depends_on:
       postgres-upgrade:
         condition: service_completed_successfully
@@ -244,6 +247,7 @@ services:
 
   nginx:
     image: ${DANBOORU_IMAGE:-ghcr.io/danbooru/danbooru:production}
+    restart: unless-stopped
     command: ["openresty", "-e", "/dev/stderr"]
     environment:
       # The external port to listen on. You can set this to 80 if you have nothing else listening on port 80.
@@ -269,6 +273,7 @@ services:
 
   autotagger:
     image: ghcr.io/danbooru/autotagger:latest
+    restart: unless-stopped
 
   sqs:
     image: softwaremill/elasticmq-native
