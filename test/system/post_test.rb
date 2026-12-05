@@ -49,8 +49,8 @@ class PostChromeTest < ChromeSystemTestCase
       @post = create(:deleted_post)
       visit post_path(@post)
       click_link "Appeal"
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Appeal post"
-      within(".ui-dialog") do
+      assert_selector "dialog .dialog-title", text: "Appeal post ##{@post.id}"
+      within("dialog") do
         assert_button "Appeal"
         assert_button "Cancel"
       end
