@@ -1,0 +1,4 @@
+var $content = $("#comment_<%= @comment.id %> > .content");
+$content.children("form.edit_comment").remove();
+$content.append("<%= j render "comments/form", comment: @comment, hidden: true %>");
+$content.children("form.edit_comment").show();

@@ -1,3 +1,5 @@
+import Utility from "./utility.js";
+
 class CommentComponent {
   static initialize() {
     if ($("#c-posts #a-show, #c-comments").length) {
@@ -16,8 +18,9 @@ class CommentComponent {
     e.preventDefault();
   }
 
+  // The edit form is loaded on demand, since rendering one for every comment makes the page huge.
   static showEditCommentForm(e) {
-    $(this).closest("article.comment").find(".edit_comment").show();
+    $.get(`${this.pathname}.js`).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }));
     e.preventDefault();
   }
 

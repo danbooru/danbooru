@@ -289,6 +289,22 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "render the edit form for an xhr request" do
+        @comment = create(:comment, body: "the original comment")
+        get_auth edit_comment_path(@comment.id), @comment.creator, xhr: true
+
+        assert_response :success
+        assert_equal "text/javascript", response.media_type
+        assert_includes response.body, "the original comment"
+      end
+
+      should "not render the edit form for an xhr request from anyone else" do
+        @comment = create(:comment)
+        get_auth edit_comment_path(@comment.id), create(:user), xhr: true
+
+        assert_response 403
+      end
     end
 
     context "update action" do
