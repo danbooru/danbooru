@@ -10,17 +10,17 @@
   </div>
 </form>
 
-<%= edit_form_for(artist_commentary, url: create_or_update_post_artist_commentary_path(post_id: post.id, format: :js), remote: true, method: :put, html: { id: "edit-commentary" }) do |f| %>
-  <%= f.input :original_title, as: :string, input_html: { value: artist_commentary.try(:original_title) } %>
-  <%= f.input :original_description, input_html: { value: artist_commentary.try(:original_description) } %>
+<%= edit_form_for(artist_commentary, url: create_or_update_post_artist_commentary_path(post_id: post.id, format: (:js if local_assigns[:inline])), remote: local_assigns[:inline], method: :put, html: { id: "edit-commentary" }) do |f| %>
+  <%= f.input :original_title, as: :string, input_html: { value: artist_commentary.try(:original_title), class: "w-full !max-w-full" } %>
+  <%= f.input :original_description, input_html: { value: artist_commentary.try(:original_description), class: "!max-w-full" } %>
 
-  <%= f.input :translated_title, as: :string, input_html: { value: artist_commentary.try(:translated_title) } %>
-  <%= f.input :translated_description, input_html: { value: artist_commentary.try(:translated_description) } %>
+  <%= f.input :translated_title, as: :string, input_html: { value: artist_commentary.try(:translated_title), class: "w-full !max-w-full" } %>
+  <%= f.input :translated_description, input_html: { value: artist_commentary.try(:translated_description), class: "!max-w-full" } %>
 
-  <%= f.input :commentary_tags, label: false, wrapper_html: { class: "radio-button-group thin-x-scrollbar text-xs m-auto w-fit" }, collection: ArtistCommentary::COMMENTARY_TAGS.map { [it.titleize, it] } + [["None", "none"]], as: :radio_buttons, boolean_style: :inline %>
+  <%= f.input :commentary_tags, label: false, wrapper_html: { class: "radio-button-group thin-x-scrollbar text-xs mx-auto max-w-full w-fit" }, collection: ArtistCommentary::COMMENTARY_TAGS.map { [it.titleize, it] } + [["None", "none"]], as: :radio_buttons, boolean_style: :inline %>
 
   <div class="dialog-buttons">
     <%= f.submit_button %>
-    <%= f.cancel_button %>
+    <%= f.cancel_button if local_assigns[:inline] %>
   </div>
 <% end %>

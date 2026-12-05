@@ -22,6 +22,16 @@ class ArtistCommentariesController < ApplicationController
     end
   end
 
+  def edit
+    @post = Post.visible(CurrentUser.user).find(params.expect(:post_id))
+    @artist_commentary = @post.artist_commentary || ArtistCommentary.new(post: @post)
+    authorize(@artist_commentary, :create_or_update?)
+    respond_to do |format|
+      format.html
+      format.js
+    end
+  end
+
   def create_or_update
     post_id = params[:artist_commentary]&.delete(:post_id) || params[:post_id]
     raise ActionController::BadRequest, "post_id parameter must be a string or an integer" unless post_id.nil? || post_id.is_a?(String) || post_id.is_a?(Integer)

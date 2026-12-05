@@ -133,7 +133,7 @@
           <li id="post-option-copy-notes"><%= link_to "Copy notes", "#", id: "copy-notes" %></li>
         <% end %>
 
-        <li id="post-option-add-commentary"><%= link_to "Add commentary", "#", id: "add-commentary", "data-shortcut": "c" %></li>
+        <li id="post-option-add-commentary"><%= link_to "Add commentary", edit_post_artist_commentary_path(@post), id: "add-commentary", "data-shortcut": "c", data: { dialog: "artist commentary" } %></li>
       <% end %>
 
       <% if policy(FavoriteGroup).create? %>
@@ -354,13 +354,6 @@
       <%= render "posts/partials/show/edit", :post => @post %>
     </section>
   <% end %>
-<% end %>
-
-<% artist_commentary = @post.artist_commentary || ArtistCommentary.new(post: @post) %>
-<% if policy(artist_commentary).create_or_update? %>
-  <div id="add-commentary-dialog" title="Add artist commentary" style="display: none;">
-    <%= render "artist_commentaries/form", post: @post, artist_commentary: artist_commentary %>
-  </div>
 <% end %>
 
 <% if policy(FavoriteGroup).create? %>
