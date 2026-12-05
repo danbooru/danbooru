@@ -55,6 +55,7 @@ class Post < ApplicationRecord
   validate :uploader_is_not_limited, on: :create
   validate :post_is_not_allowed, on: :create
   validate :validate_parent_metatags
+  validate :validate_parent_swap_permission
   validate :validate_no_parent_cycles
   validate :validate_parent_depth
   validate :validate_child_count
@@ -1862,6 +1863,14 @@ class Post < ApplicationRecord
 
         errors.add(:base, "Could not update parent (#{term} is not a valid post ID)")
       end
+    end
+
+    # Setting a child post as the parent swaps them, which also changes the child, so the user must be able to edit it.
+    def validate_parent_swap_permission
+      return unless parent_id_changed? && parent&.parent_id_changed? && CurrentUser.user.present?
+      return if Pundit.policy!(CurrentUser.user, parent).update?
+
+      errors.add(:base, "Could not set post ##{parent.id} as parent (you don't have permission to edit post ##{parent.id})")
     end
 
     def validate_no_parent_cycles
