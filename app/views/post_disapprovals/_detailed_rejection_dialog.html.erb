@@ -1,4 +1,4 @@
-<div id="detailed-rejection-dialog" title="Detailed Rejection" style="display: none;">
+<%= render DialogComponent.new(title: "Detailed Rejection", id: "detailed-rejection-dialog") do %>
   <p>You can supply a short message to the uploader explaining why you rejected this upload.</p>
 
   <%= edit_form_for(PostDisapproval.new, remote: true, html: { id: "detailed-rejection-form" }) do |f| %>
@@ -10,4 +10,4 @@
       <%= f.cancel_button %>
     </div>
   <% end %>
-</div>
+<% end %>
