@@ -137,6 +137,13 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
       get keyboard_shortcuts_path
       assert_response :success
     end
+
+    should "return a dialog for a .js request" do
+      get keyboard_shortcuts_path, xhr: true, as: :js
+
+      assert_response :success
+      assert_includes response.body, "Danbooru.Dialog.open("
+    end
   end
 
   context "opensearch action" do

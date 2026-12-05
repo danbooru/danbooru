@@ -1,4 +1,5 @@
 import Utility, { splitWords } from './utility'
+import Dialog from './dialog'
 import { hideAll } from 'tippy.js';
 
 // Site-wide keyboard shortcuts, and shortcuts for links with a `data-shortcut` attribute. Exposed to userscripts as
@@ -34,9 +35,6 @@ export default class Shortcuts {
   // takes text, so keys typed in it aren't shortcuts. Radio buttons and range sliders aren't listed, because they use
   // the arrow keys.
   static NON_TEXT_INPUT_TYPES = ["button", "checkbox", "color", "file", "image", "reset", "submit"];
-
-  // A promise for the keyboard shortcuts help dialog, once it starts loading.
-  static keyboard_shortcuts_dialog = null;
 
   static initialize() {
     Shortcuts.showMacLabels(document.body);
@@ -137,18 +135,8 @@ export default class Shortcuts {
     hideAll({ duration: 0 });
   }
 
-  // Load the help once, and reuse the dialog afterwards. Pressing ? again while it loads or while it's open reuses the
-  // same dialog instead of opening another one.
   static keyboard_shortcuts() {
-    Shortcuts.keyboard_shortcuts_dialog ??= $.get("/static/keyboard_shortcuts").then(html => {
-      const content = $(html).find("#a-keyboard-shortcuts").children();
-      return $("<div>").append(content).dialog({ title: "Keyboard Shortcuts", width: 800, modal: true, autoOpen: false });
-    });
-
-    Shortcuts.keyboard_shortcuts_dialog.then(
-      dialog => dialog.dialog("open"),
-      () => { Shortcuts.keyboard_shortcuts_dialog = null; },
-    );
+    Dialog.load("/static/keyboard_shortcuts");
   }
 
   // @param {KeyboardEvent} event - The keydown event.
