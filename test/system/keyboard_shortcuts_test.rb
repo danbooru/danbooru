@@ -137,6 +137,21 @@ class KeyboardShortcutsTest < ChromeSystemTestCase
         record_clicks
       end
 
+      should "go to a page with g and a key, without triggering the post's shortcut for the key" do
+        send_global_key("g")
+        send_global_key("f")
+
+        assert_equal ["nav-forum"], clicked_links
+      end
+
+      should "go to a page with g and a key on non-Latin keyboard layouts" do
+        # On a Russian keyboard, the G and F keys type "п" and "а".
+        send_keydown(key: "п", code: "KeyG")
+        send_keydown(key: "а", code: "KeyF")
+
+        assert_equal ["nav-forum"], clicked_links
+      end
+
       should "add the post to a favorite group with shift+g" do
         send_global_key("Shift+KeyG")
 
