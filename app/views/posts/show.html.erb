@@ -121,7 +121,7 @@
 
       <% if policy(@post).update? %>
         <li id="post-option-edit"><%= link_to "Edit", "#edit", id: "side-edit-link" %></li>
-        <li id="post-option-add-to-pool"><%= link_to "Add to pool", "#", id: "pool", "data-shortcut": "p" %></li>
+        <li id="post-option-add-to-pool"><%= link_to "Add to pool", new_pool_element_path(post_id: @post.id), id: "pool", "data-shortcut": "p", data: { dialog: "add to pool" } %></li>
 
         <% if @post.can_have_notes? %>
           <li id="post-option-add-note">
@@ -354,12 +354,6 @@
       <%= render "posts/partials/show/edit", :post => @post %>
     </section>
   <% end %>
-<% end %>
-
-<% if policy(Pool).create? %>
-  <div id="add-to-pool-dialog" title="Add to pool" style="display: none;">
-    <%= render "pool_elements/new" %>
-  </div>
 <% end %>
 
 <% artist_commentary = @post.artist_commentary || ArtistCommentary.new(post: @post) %>
