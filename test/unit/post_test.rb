@@ -1304,7 +1304,7 @@ class PostTest < ActiveSupport::TestCase
         context "for a child" do
           should "add children with child:ids" do
             @children = create_list(:post, 3, parent: nil)
-            @post.update(tag_string: "aaa child:#{@children.first.id}..#{@children.last.id}")
+            @post.update(tag_string: "aaa child:#{@children.map(&:id).join(",")}")
 
             assert_equal(true, @post.reload.has_children?)
             assert_equal(@post.id, @children[0].reload.parent_id)
@@ -1317,6 +1317,14 @@ class PostTest < ActiveSupport::TestCase
             @post.update(tag_string: "aaa parent:#{@other.id} child:#{@other.id}")
 
             assert_equal(@other.id, @post.reload.parent_id)
+            assert_nil(@other.reload.parent_id)
+          end
+
+          should "not add children with child:any or ranges" do
+            @other = create(:post)
+            @post.update(tag_string: "aaa child:any child:>0 child:#{@other.id}.. child:#{@other.id}..#{@other.id}")
+
+            assert_equal(false, @post.reload.has_children?)
             assert_nil(@other.reload.parent_id)
           end
 
