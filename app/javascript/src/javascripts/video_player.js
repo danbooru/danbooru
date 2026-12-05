@@ -52,7 +52,9 @@ export default class VideoPlayer {
     this.$container.get(0).videoPlayer = this;
 
     $(document).on("visibilitychange", event => this.onVisibilityChange(event));
-    $(document).on("keydown", null, this.SHORTCUTS, event => this.onKeypress(event));
+    // Bound to <html> instead of the document, so the video handles keys before the page's shortcuts on the document,
+    // like the paginator's arrow keys on pages with embedded videos.
+    $(document.documentElement).on("keydown", null, this.SHORTCUTS, event => this.onKeypress(event));
     this.$container.on("fullscreenchange", event => this.fullscreen = document.fullscreenElement !== null);
     this.$container.find("canvas, video").on("click", event => this.togglePlaying());
     this.$container.find("canvas, video").on("dblclick", event => this.toggleFullscreen(event));

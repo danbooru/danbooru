@@ -92,6 +92,20 @@ class VideoComponentChromeTest < ChromeSystemTestCase
       assert_selector "#image[data-muted='false']"
     end
 
+    should "seek a hovered embedded video with the arrow keys instead of going to the next page" do
+      visit comments_path(group_by: "comment", limit: 1)
+      embed = find(".dtext-media-embed .video-component")
+      assert_selector ".dtext-media-embed .video-component[data-paused='false']"
+      hover_and_wait(embed)
+      send_global_key("0")
+      record_clicks
+
+      send_global_key("ArrowRight")
+
+      embed.assert_selector(".video-slider") { |slider| slider.value.to_f > 0 }
+      assert_equal [], clicked_links
+    end
+
     should "mute with the M key on non-Latin keyboard layouts" do
       assert_selector "#image[data-muted='false']"
 
