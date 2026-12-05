@@ -593,7 +593,15 @@ class Note {
   }
 
   static Edit = class {
+    static dialog = null;
+    static note = null;
+
     static async show(note) {
+      if (this.dialog?.dialog?.open) {
+        this.switchNote(note);
+        return;
+      }
+
       if ($(".note-box").hasClass("editing")) {
         return;
       }
@@ -606,24 +614,62 @@ class Note {
         $(".note-box").removeClass("editing");
         return;
       }
+
+      this.dialog = dialog;
+      this.populate(dialog, note);
+      this.bind(dialog);
+    }
+
+    static switchNote(note) {
+      if (this.note === note) {
+        this.dialog.bringToFront();
+        return;
+      }
+
+      // Don't switch notes while a save is in flight.
+      if (this.dialog.$dialog.find(".note-save-button").prop("disabled")) {
+        return;
+      }
+
+      const hasUnsavedText = this.dialog.$dialog.find("textarea").val() !== (this.note?.original_body ?? "");
+      if (hasUnsavedText && !confirm("Discard unsaved changes to this note?")) {
+        return;
+      }
+
+      this.populate(this.dialog, note);
+      this.dialog.bringToFront();
+    }
+
+    static bind(dialog) {
       const $dialog = dialog.$dialog;
       const $textarea = $dialog.find("textarea");
 
-      dialog.title = note.is_new() ? "Creating new note" : `Editing note #${note.id}`;
-      $textarea.val(note.original_body ?? "").selectEnd();
-      $dialog.find(".note-history-button")
-        .attr("href", note.is_new() ? "#" : `/note_versions?${new URLSearchParams({ "search[note_id]": note.id })}`)
-        .toggle(!note.is_new());
-
-      $dialog.on("close.danbooru", () => $(".note-box").removeClass("editing"));
-      $textarea.on("input.danbooru", () => note.box.$note_box.addClass("unsaved"));
+      $dialog.on("close.danbooru", () => {
+        $(".note-box").removeClass("editing");
+        if (this.dialog === dialog) {
+          this.dialog = null;
+          this.note = null;
+        }
+      });
+      $textarea.on("input.danbooru", () => this.note?.box.$note_box.addClass("unsaved"));
 
       // Click the Save button instead of saving directly, so the shortcut does nothing while the button is disabled.
       Utility.keydown("ctrl+return meta+return", "save_note", () => $dialog.find(".note-save-button").get(0).click(), $textarea);
 
-      $dialog.on("click.danbooru", ".note-save-button", () => this.save($dialog, note));
-      $dialog.on("click.danbooru", ".note-preview-button", () => this.preview($dialog, note));
-      $dialog.on("click.danbooru", ".note-delete-button", () => this.destroy($dialog, note));
+      $dialog.on("click.danbooru", ".note-save-button", () => this.save($dialog, this.note));
+      $dialog.on("click.danbooru", ".note-preview-button", () => this.preview($dialog, this.note));
+      $dialog.on("click.danbooru", ".note-delete-button", () => this.destroy($dialog, this.note));
+    }
+
+    static populate(dialog, note) {
+      this.note = note;
+      const $dialog = dialog.$dialog;
+
+      dialog.title = note.is_new() ? "Creating new note" : `Editing note #${note.id}`;
+      $dialog.find("textarea").val(note.original_body ?? "").selectEnd();
+      $dialog.find(".note-history-button")
+        .attr("href", note.is_new() ? "#" : `/note_versions?${new URLSearchParams({ "search[note_id]": note.id })}`)
+        .toggle(!note.is_new());
     }
 
     static async save($dialog, note) {

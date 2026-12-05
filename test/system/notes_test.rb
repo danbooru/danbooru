@@ -311,6 +311,52 @@ class NotesSystemTest < ApplicationSystemTestCase
         assert_selector "dialog.note-edit-dialog a[href='#{note_versions_path(search: { note_id: @note.id })}']", text: "History"
       end
 
+      should "switch to another note when there are no unsaved changes" do
+        other_note = as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Second note") }
+        visit post_path(@post)
+
+        all(".note-box")[0].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{@note.id}"
+
+        all(".note-box")[1].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{other_note.id}"
+        assert_equal "Second note", find("dialog.note-edit-dialog textarea").value
+
+        find("dialog.note-edit-dialog textarea").set("Updated second note")
+        within("dialog.note-edit-dialog") { click_button "Save" }
+
+        assert_no_selector "dialog.note-edit-dialog"
+        assert_equal "Existing note", @note.reload.body
+        assert_equal "Updated second note", other_note.reload.body
+      end
+
+      should "confirm before discarding unsaved changes when switching to another note" do
+        other_note = as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Second note") }
+        visit post_path(@post)
+
+        all(".note-box")[0].hover
+        find(".note-body").click
+        find("dialog.note-edit-dialog textarea").set("Unsaved edit")
+
+        all(".note-box")[1].hover
+        dismiss_confirm("Discard unsaved changes to this note?") do
+          find(".note-body").click
+        end
+
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{@note.id}"
+        assert_equal "Unsaved edit", find("dialog.note-edit-dialog textarea").value
+
+        all(".note-box")[1].hover
+        accept_confirm("Discard unsaved changes to this note?") do
+          find(".note-body").click
+        end
+
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{other_note.id}"
+        assert_equal "Second note", find("dialog.note-edit-dialog textarea").value
+      end
+
       should "edit another note after canceling" do
         other_note = as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Second note") }
         visit post_path(@post)
