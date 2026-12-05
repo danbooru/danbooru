@@ -68,6 +68,50 @@ class PostChromeTest < ChromeSystemTestCase
       end
     end
 
+    should "save a search from the save search dialog" do
+      create(:tag, name: "touhou", post_count: 1)
+      fast_signin @user
+      visit posts_path(tags: "touhou")
+
+      click_button "Save search"
+      within("dialog") do
+        assert_field "saved_search_query", with: "touhou"
+        fill_in "Labels", with: "fav"
+        click_button "Create"
+      end
+
+      assert_notice "Search 'touhou' was saved"
+      assert_no_selector "dialog"
+      assert_equal ["fav"], @user.saved_searches.last.labels
+    end
+
+    should "show autocomplete results inside the save search dialog" do
+      create(:tag, name: "touhou", post_count: 1)
+      fast_signin @user
+      visit posts_path
+
+      click_button "Save search"
+      assert_clicked_autocomplete_equals("touhou ", "tou", selector: "#saved_search_query")
+    end
+
+    should "edit a saved search in a dialog from the saved searches index" do
+      saved_search = create(:saved_search, user: @user, query: "touhou", labels: ["old"])
+      fast_signin @user
+      visit saved_searches_path
+
+      within("#saved-search-#{saved_search.id}") { click_link "edit" }
+      within("dialog") do
+        assert_selector ".dialog-title", text: "Edit saved search"
+        assert_field "saved_search_query", with: "touhou"
+        fill_in "Labels", with: "new"
+        click_button "Update"
+      end
+
+      assert_no_selector "dialog"
+      assert_text "new"
+      assert_equal ["new"], saved_search.reload.labels
+    end
+
     should "show the artist commentary modal with the commentary buttons" do
       fast_signin @user
       visit post_path(@post)
