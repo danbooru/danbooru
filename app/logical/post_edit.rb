@@ -25,9 +25,12 @@ class PostEdit
   PRE_METATAGS = %w[parent -parent rating source status] + CATEGORIZATION_METATAGS
 
   # Post-metatags rely on the post's ID, so they must be applied after the post is saved to ensure the ID has been created.
-  POST_METATAGS = %w[newpool newfavgroup pool -pool favgroup -favgroup fav -fav child -child upvote downvote -upvote -downvote disapproved status -status]
+  POST_METATAGS = %w[newpool newfavgroup pool -pool favgroup -favgroup fav -fav upvote downvote -upvote -downvote disapproved status -status]
 
-  METATAGS = PRE_METATAGS + POST_METATAGS
+  # Child metatags are applied after the post is saved, as one change validated by PostRelationshipEdit.
+  CHILD_METATAGS = %w[child -child]
+
+  METATAGS = PRE_METATAGS + POST_METATAGS + CHILD_METATAGS
 
   # Matches a metatag name, like `rating:` or `-pool:`, with an optional leading '-'. Don't use /i, because that matches Unicode characters.
   METATAG_NAME_REGEX = /-?[a-zA-Z0-9_]+:/
@@ -80,6 +83,11 @@ class PostEdit
     # @return [Array<Metatag>] The list of post-save metatags in the edit (metatags that are applied after the post is saved).
     def post_metatag_terms
       metatag_terms.select { |term| term.name.in?(POST_METATAGS) }
+    end
+
+    # @return [Array<Metatag>] The list of `child:` and `-child:` metatags in the edit.
+    def child_metatag_terms
+      metatag_terms.select { |term| term.name.in?(CHILD_METATAGS) }
     end
 
     # @return [Array<Metatag>] The list of tags with a category prefix (e.g. `artist:bkub`).

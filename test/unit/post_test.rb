@@ -205,14 +205,31 @@ class PostTest < ActiveSupport::TestCase
         post = create(:post)
         post.update(parent_id: 999_999_999)
 
-        assert_equal(["post does not exist"], post.errors[:parent])
+        assert_equal(["Could not set post #999999999 as parent (post does not exist)"], post.errors[:base])
+        assert_nil(post.reload.parent_id)
+      end
+
+      should "not allow parent: values that aren't post IDs" do
+        parent = create(:post)
+        other = create(:post)
+        post = create(:post, parent: parent, tag_string: "aaa")
+
+        post.update(tag_string: "bbb parent:#{other.id}abc")
+        assert_equal(["Could not update parent (parent:#{other.id}abc is not a valid post ID)"], post.errors[:base])
+
+        post.update(tag_string: "bbb parent:abc -parent:def")
+        assert_equal(["Could not update parent (parent:abc is not a valid post ID)", "Could not update parent (-parent:def is not a valid post ID)"], post.errors[:base])
+
+        assert_equal(parent.id, post.reload.parent_id)
+        assert_equal("aaa", post.tag_string)
       end
 
       should "not allow a post to be its own parent" do
         post = create(:post)
         post.update(parent_id: post.id)
 
-        assert_equal(["Post cannot have itself as a parent"], post.errors[:base])
+        assert_equal(["A post cannot be its own parent"], post.errors[:base])
+        assert_nil(post.reload.parent_id)
       end
 
       should "not allow a post to be its own great-grandparent" do
@@ -224,7 +241,20 @@ class PostTest < ActiveSupport::TestCase
         p2.update(parent: p3)
         p3.update(parent: p1)
 
-        assert_equal(["Post cannot have itself as a parent"], p3.errors[:base])
+        assert_equal(["Could not set post ##{p1.id} as parent (would create a parent-child loop)"], p3.errors[:base])
+        assert_nil(p3.reload.parent_id)
+      end
+
+      should "check the parent's current parent, not one loaded before the edit" do
+        p1 = create(:post)
+        p2 = create(:post)
+        p1.parent_id = p2.id
+
+        # Simulate another edit setting p2's parent to p1 after this edit loaded p2, but before it was saved (see issue #6324).
+        Post.find(p2.id).update_column(:parent_id, p1.id) # rubocop:disable Rails/SkipsModelValidations
+
+        assert_equal(false, p1.save)
+        assert_nil(p1.reload.parent_id)
       end
 
       should "not raise a stack error when editing a post whose parent-child relationship already forms a cycle" do
@@ -244,6 +274,62 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(p1.id, p2.reload.parent_id)
       end
 
+      should "keep a parent changed by someone else when the parent wasn't changed in the form" do
+        old_parent = create(:post)
+        new_parent = create(:post)
+        post = create(:post, parent: old_parent)
+        post.update!(parent: new_parent)
+
+        post = Post.find(post.id)
+        post.update(parent_id: old_parent.id.to_s, old_parent_id: old_parent.id.to_s)
+
+        assert_equal(new_parent.id, post.reload.parent_id)
+      end
+
+      should "not allow setting a parent whose ancestors form a loop" do
+        p1 = create(:post)
+        p2 = create(:post)
+        p3 = create(:post)
+
+        p1.update_column(:parent_id, p2.id) # rubocop:disable Rails/SkipsModelValidations
+        p2.update_column(:parent_id, p1.id) # rubocop:disable Rails/SkipsModelValidations
+        p3.update(parent: p1)
+
+        assert_equal(["Could not set post ##{p1.id} as parent (parent-child chain cannot be more than 4 levels deep)"], p3.errors[:base])
+        assert_nil(p3.reload.parent_id)
+      end
+
+      should "not load more than 4 ancestors" do
+        posts = create_list(:post, 6)
+        posts.each_cons(2) { |child, parent| child.update_column(:parent_id, parent.id) } # rubocop:disable Rails/SkipsModelValidations
+
+        assert_equal(posts[1..4], posts.first.reload.ancestors)
+      end
+
+      should "skip an invalid parent with a warning if warn_on_invalid_relationships is set" do
+        post = create(:post, tag_string: "aaa")
+        post.warn_on_invalid_relationships = true
+        post.update(parent_id: 999_999_999, tag_string: "bbb")
+
+        assert_empty(post.errors)
+        assert_equal(["Could not set post #999999999 as parent (post does not exist)"], post.warnings[:base].grep(/parent/))
+        assert_nil(post.reload.parent_id)
+        assert_equal("bbb", post.tag_string)
+      end
+
+      should "not allow swapping with a child post the user can't edit" do
+        parent = create(:post)
+        child = create(:post, parent: parent, is_banned: true)
+
+        as(create(:member_user)) do
+          parent.update(parent: child)
+        end
+
+        assert_equal(["Could not set post ##{child.id} as parent (you don't have permission to edit it)"], parent.errors[:base])
+        assert_nil(parent.reload.parent_id)
+        assert_equal(parent.id, child.reload.parent_id)
+      end
+
       should "not allow parent-child relationships more than 4 levels deep" do
         p1 = create(:post, parent: nil)
         p2 = create(:post, parent: p1)
@@ -253,7 +339,8 @@ class PostTest < ActiveSupport::TestCase
 
         p3.update(parent: p2)
 
-        assert_equal(["Post cannot have a parent-child chain more than 4 levels deep"], p3.errors[:base])
+        assert_equal(["Could not set post ##{p2.id} as parent (parent-child chain cannot be more than 4 levels deep)"], p3.errors[:base])
+        assert_nil(p3.reload.parent_id)
       end
 
       should "not allow a post to have too many children" do
@@ -263,7 +350,8 @@ class PostTest < ActiveSupport::TestCase
 
         p2.update(parent: p1)
 
-        assert_equal(["post ##{p1.id} cannot have more than 30 child posts"], p2.errors[:base])
+        assert_equal(["Could not set post ##{p1.id} as parent (it already has the maximum of 30 child posts)"], p2.errors[:base])
+        assert_nil(p2.reload.parent_id)
       end
 
       should "update the has_children flag on the parent" do
@@ -284,6 +372,15 @@ class PostTest < ActiveSupport::TestCase
         p2.reload
         assert_equal(false, p1.has_children?)
         assert_equal(true, p2.has_children?)
+      end
+
+      should "update the has_children flag on a parent that fails validation" do
+        parent = create(:post)
+        parent.update_column(:source, "x" * 1201) # rubocop:disable Rails/SkipsModelValidations
+        create(:post, parent: parent)
+
+        assert_equal(true, parent.reload.has_children?)
+        assert_equal(true, parent.has_active_children?)
       end
 
       should "swap the parent and child when setting the parent to the child" do
@@ -828,6 +925,7 @@ class PostTest < ActiveSupport::TestCase
         context "for a parent" do
           setup do
             @parent = create(:post)
+            @post.warn_on_invalid_relationships = true
           end
 
           should "update the parent relationships for both posts" do
@@ -838,9 +936,58 @@ class PostTest < ActiveSupport::TestCase
             assert(@parent.has_children?)
           end
 
+          should "swap the parent and child with parent:id without losing the rest of the tree" do
+            @grandparent = create(:post)
+            @sibling = create(:post, parent: @grandparent)
+            @post.update!(parent: @grandparent)
+            @child1 = create(:post, parent: @post)
+            @child2 = create(:post, parent: @post)
+            @post.update(tag_string: "aaa parent:#{@child1.id}")
+
+            assert_equal(@child1.id, @post.reload.parent_id)
+            assert_nil(@child1.reload.parent_id)
+            assert_equal(@post.id, @child2.reload.parent_id)
+            assert_equal(@grandparent.id, @sibling.reload.parent_id)
+            assert_equal(true, @post.has_children?)
+            assert_equal(true, @child1.has_children?)
+            assert_equal(true, @grandparent.reload.has_children?)
+          end
+
+          should "swap the parent and child with parent:id when the child already has a deep subtree" do
+            @child = create(:post, parent: @post)
+            @grandchild = create(:post, parent: @child)
+            @greatgrandchild = create(:post, parent: @grandchild)
+
+            @post.update(tag_string: "aaa parent:#{@child.id}")
+
+            assert_empty(@post.errors)
+            assert_equal(@child.id, @post.reload.parent_id)
+            assert_nil(@child.reload.parent_id)
+            assert_equal(@child.id, @grandchild.reload.parent_id)
+            assert_equal(@grandchild.id, @greatgrandchild.reload.parent_id)
+          end
+
+          should "not allow swapping with parent:id when it would create a chain more than 4 levels deep" do
+            @child1 = create(:post, parent: @post)
+            @child2 = create(:post, parent: @post)
+            @grandchild = create(:post, parent: @child2)
+            @greatgrandchild = create(:post, parent: @grandchild)
+
+            @post.update(tag_string: "aaa parent:#{@child1.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@child1.id} as parent (parent-child chain cannot be more than 4 levels deep)")
+            assert_nil(@post.reload.parent_id)
+            assert_equal(@post.id, @child1.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
           should "not allow self-parenting" do
-            @post.update(tag_string: "parent:#{@post.id}")
-            assert_equal(["Post cannot have itself as a parent"], @post.errors[:base])
+            @post.update(tag_string: "aaa parent:#{@post.id}")
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "A post cannot be its own parent")
+            assert_nil(@post.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
           end
 
           should "not allow parent IDs that don't exist" do
@@ -848,9 +995,24 @@ class PostTest < ActiveSupport::TestCase
             assert_equal(@parent.id, @post.parent_id)
 
             @post.update(tag_string: "test parent:999999999")
-            assert_equal(["post does not exist"], @post.errors[:parent])
-            assert_equal("tag1 tag2", @post.reload.tag_string)
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post #999999999 as parent (post does not exist)")
+            assert_equal("test", @post.reload.tag_string)
             assert_equal(@parent.id, @post.parent_id)
+          end
+
+          should "not set the parent with parent:<id>abc or clear it with parent:abc" do
+            @post.update!(parent: @parent)
+            @other = create(:post)
+
+            @post.update(tag_string: "bbb parent:#{@other.id}abc")
+            assert_includes(@post.warnings[:base], "Could not update parent (parent:#{@other.id}abc is not a valid post ID)")
+            assert_equal(@parent.id, @post.reload.parent_id)
+
+            @post.update(tag_string: "bbb parent:abc")
+            assert_includes(@post.warnings[:base], "Could not update parent (parent:abc is not a valid post ID)")
+            assert_equal(@parent.id, @post.reload.parent_id)
+            assert_equal("bbb", @post.tag_string)
           end
 
           should "clear the parent with parent:none" do
@@ -1221,9 +1383,13 @@ class PostTest < ActiveSupport::TestCase
         end
 
         context "for a child" do
+          setup do
+            @post.warn_on_invalid_relationships = true
+          end
+
           should "add children with child:ids" do
             @children = create_list(:post, 3, parent: nil)
-            @post.update(tag_string: "aaa child:#{@children.first.id}..#{@children.last.id}")
+            @post.update(tag_string: "aaa child:#{@children.map(&:id).join(",")}")
 
             assert_equal(true, @post.reload.has_children?)
             assert_equal(@post.id, @children[0].reload.parent_id)
@@ -1231,11 +1397,479 @@ class PostTest < ActiveSupport::TestCase
             assert_equal(@post.id, @children[2].reload.parent_id)
           end
 
-          should "not make the post's parent a child with parent:id child:id" do
+          should "not allow making the same post the parent and a child with parent:id child:id" do
             @other = create(:post)
             @post.update(tag_string: "aaa parent:#{@other.id} child:#{@other.id}")
 
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@other.id} as child (cannot be both the parent and a child of this post)")
             assert_equal(@other.id, @post.reload.parent_id)
+            assert_nil(@other.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
+          should "not allow making the current parent a child with parent:id child:id" do
+            @parent = create(:post)
+            @post.update!(parent: @parent)
+            @post.update(tag_string: "aaa parent:#{@parent.id} child:#{@parent.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@parent.id} as child (cannot be both the parent and a child of this post)")
+            assert_equal(@parent.id, @post.reload.parent_id)
+            assert_nil(@parent.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
+          should "not allow setting parent_id and child:id to the same post" do
+            @other = create(:post)
+            @post.update(parent_id: @other.id, tag_string: "aaa child:#{@other.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@other.id} as child (cannot be both the parent and a child of this post)")
+            assert_equal(@other.id, @post.reload.parent_id)
+            assert_nil(@other.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
+          should "not allow creating a loop with child:id" do
+            @grandparent = create(:post)
+            @parent = create(:post, parent: @grandparent)
+            @post.update!(parent: @parent)
+            @post.update(tag_string: "aaa child:#{@grandparent.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@grandparent.id} as child (already an ancestor of this post)")
+            assert_equal(@parent.id, @post.reload.parent_id)
+            assert_equal(@grandparent.id, @parent.reload.parent_id)
+            assert_nil(@grandparent.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
+          should "not partially apply valid children when another child in the same edit is invalid" do
+            @grandparent = create(:post)
+            @parent = create(:post, parent: @grandparent)
+            @post.update!(parent: @parent)
+            @other = create(:post)
+
+            @post.update(tag_string: "aaa child:#{@other.id},#{@grandparent.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@grandparent.id} as child (already an ancestor of this post)")
+            assert_nil(@other.reload.parent_id)
+            assert_nil(@grandparent.reload.parent_id)
+            assert_equal("aaa", @post.reload.tag_string)
+          end
+
+          should "not duplicate errors for repeated or overlapping child: metatags" do
+            @grandparent = create(:post)
+            @parent = create(:post, parent: @grandparent)
+            @post.update!(parent: @parent)
+            @child = create(:post, parent: @post)
+            @post.update(tag_string: "aaa parent:#{@parent.id} child:#{@grandparent.id} child:#{@grandparent.id},#{@parent.id}")
+
+            assert_empty(@post.errors)
+            assert_equal(["Could not set post ##{@grandparent.id} as child (already an ancestor of this post)", "Could not set post ##{@parent.id} as child (cannot be both the parent and a child of this post)"], @post.warnings[:base].grep(/as child/))
+            assert_equal(@parent.id, @post.reload.parent_id)
+            assert_nil(@grandparent.reload.parent_id)
+          end
+
+          should "not leak hidden ancestors with child:id" do
+            @grandparent = create(:post, is_banned: true)
+            @parent = create(:post, parent: @grandparent)
+            @post.update!(parent: @parent)
+
+            as(create(:member_user)) do
+              @post.update(tag_string: "aaa child:#{@grandparent.id}")
+            end
+
+            assert_empty(@post.errors)
+            assert_not_includes(@post.warnings[:base], "Could not set post ##{@grandparent.id} as child (already an ancestor of this post)")
+            assert_nil(@grandparent.reload.parent_id)
+          end
+
+          should "swap the parent and child with child:id without losing the rest of the tree" do
+            @grandparent = create(:post)
+            @parent = create(:post, parent: @grandparent)
+            @sibling = create(:post, parent: @parent)
+            @post.update!(parent: @parent)
+            @child1 = create(:post, parent: @post)
+            @child2 = create(:post, parent: @post)
+            @post.update(tag_string: "aaa child:#{@parent.id}")
+
+            assert_nil(@post.reload.parent_id)
+            assert_equal(@post.id, @parent.reload.parent_id)
+            assert_equal(@parent.id, @sibling.reload.parent_id)
+            assert_equal(@post.id, @child1.reload.parent_id)
+            assert_equal(@post.id, @child2.reload.parent_id)
+            assert_equal(true, @post.has_children?)
+            assert_equal(true, @parent.has_children?)
+            assert_equal(false, @grandparent.reload.has_children?)
+          end
+
+          should "swap the parent and child with child:id when the child already has a deep subtree" do
+            @parent = create(:post)
+            @post.update!(parent: @parent)
+            @child = create(:post, parent: @post)
+            @grandchild = create(:post, parent: @child)
+            @post.update(tag_string: "aaa child:#{@parent.id}")
+
+            assert_empty(@post.errors)
+            assert_nil(@post.reload.parent_id)
+            assert_equal(@post.id, @parent.reload.parent_id)
+            assert_equal(@post.id, @child.reload.parent_id)
+            assert_equal(@child.id, @grandchild.reload.parent_id)
+          end
+
+          should "allow detaching from the parent and making it a child with parent:none child:id" do
+            @parent = create(:post)
+            @post.update!(parent: @parent)
+            @child = create(:post, parent: @post)
+            @grandchild = create(:post, parent: @child)
+            @post.update(tag_string: "aaa parent:none child:#{@parent.id}")
+
+            assert_empty(@post.errors)
+            assert_nil(@post.reload.parent_id)
+            assert_equal(@post.id, @parent.reload.parent_id)
+            assert_equal(@post.id, @child.reload.parent_id)
+            assert_equal(@child.id, @grandchild.reload.parent_id)
+          end
+
+          should "allow swapping with child:id and adding another child in the same edit" do
+            @grandparent = create(:post)
+            @parent = create(:post, parent: @grandparent)
+            @post.update!(parent: @parent)
+            @other = create(:post)
+            @other_child = create(:post, parent: @other)
+
+            @post.update(tag_string: "aaa child:#{@other.id} child:#{@parent.id}")
+
+            assert_empty(@post.errors)
+            assert_nil(@post.reload.parent_id)
+            assert_equal(@post.id, @parent.reload.parent_id)
+            assert_equal(@post.id, @other.reload.parent_id)
+            assert_equal(@other.id, @other_child.reload.parent_id)
+          end
+
+          should "not allow child:id to create a parent-child chain more than 4 levels deep" do
+            @p1 = create(:post)
+            @p2 = create(:post, parent: @p1)
+            @post.update!(parent: @p2)
+            @c1 = create(:post)
+            @c2 = create(:post, parent: @c1)
+
+            @post.update(tag_string: "aaa child:#{@c1.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@c1.id} as child (parent-child chain cannot be more than 4 levels deep)")
+            assert_nil(@c1.reload.parent_id)
+            assert_equal("aaa", @post.reload.tag_string)
+          end
+
+          should "not allow swapping with child:id when it would create a chain more than 4 levels deep" do
+            @parent = create(:post)
+            @post.update!(parent: @parent)
+            @s1 = create(:post, parent: @parent)
+            @s2 = create(:post, parent: @s1)
+            @s3 = create(:post, parent: @s2)
+
+            @post.update(tag_string: "aaa child:#{@parent.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@parent.id} as child (parent-child chain cannot be more than 4 levels deep)")
+            assert_equal(@parent.id, @post.reload.parent_id)
+            assert_nil(@parent.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
+          should "not allow child:id to exceed the maximum number of child posts" do
+            @existing_children = create_list(:post, Post::MAX_CHILD_POSTS, parent: @post)
+            @other = create(:post)
+
+            @post.update(tag_string: "aaa child:#{@other.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not update child posts (a post cannot have more than 30 child posts)")
+            assert_nil(@other.reload.parent_id)
+            assert_equal("aaa", @post.reload.tag_string)
+          end
+
+          should "allow replacing a child with -child:id child:id when at the maximum number of child posts" do
+            @existing_children = create_list(:post, Post::MAX_CHILD_POSTS, parent: @post)
+            @other = create(:post)
+
+            @post.update(tag_string: "aaa -child:#{@existing_children.first.id} child:#{@other.id}")
+
+            assert_empty(@post.errors)
+            assert_nil(@existing_children.first.reload.parent_id)
+            assert_equal(@post.id, @other.reload.parent_id)
+          end
+
+          should "allow replacing a child with child:id -child:id when at the maximum number of child posts" do
+            @existing_children = create_list(:post, Post::MAX_CHILD_POSTS, parent: @post)
+            @other = create(:post)
+
+            @post.update(tag_string: "aaa child:#{@other.id} -child:#{@existing_children.first.id}")
+
+            assert_empty(@post.errors)
+            assert_nil(@existing_children.first.reload.parent_id)
+            assert_equal(@post.id, @other.reload.parent_id)
+          end
+
+          should "allow replacing children with child:none child:id when at the maximum number of child posts" do
+            @existing_children = create_list(:post, Post::MAX_CHILD_POSTS, parent: @post)
+            @other = create(:post)
+
+            @post.update(tag_string: "aaa child:none child:#{@other.id}")
+
+            assert_empty(@post.errors)
+            assert_nil(@existing_children.first.reload.parent_id)
+            assert_equal(@post.id, @other.reload.parent_id)
+          end
+
+          should "not add children when child:id is followed by child:none" do
+            @existing_child = create(:post, parent: @post)
+            @other = create(:post)
+
+            @post.update(tag_string: "aaa child:#{@other.id} child:none")
+
+            assert_empty(@post.errors)
+            assert_nil(@existing_child.reload.parent_id)
+            assert_nil(@other.reload.parent_id)
+          end
+
+          should "cancel child:id when followed by -child:id in the same edit" do
+            @other = create(:post)
+
+            @post.update(tag_string: "aaa child:#{@other.id} -child:#{@other.id}")
+
+            assert_empty(@post.errors)
+            assert_nil(@other.reload.parent_id)
+          end
+
+          should "not allow parent:id child:id to create a loop through an ancestor of the new parent" do
+            @grandparent = create(:post)
+            @parent = create(:post, parent: @grandparent)
+
+            @post.update(tag_string: "aaa parent:#{@parent.id} child:#{@grandparent.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not set post ##{@grandparent.id} as child (already an ancestor of this post)")
+            assert_equal(@parent.id, @post.reload.parent_id)
+            assert_nil(@grandparent.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
+          should "warn about malformed child: and -child: metatags" do
+            @child = create(:post, parent: @post)
+
+            @post.update(tag_string: "bbb child:abc -child:def")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not update child posts (child:abc is not a valid list of post IDs)")
+            assert_includes(@post.warnings[:base], "Could not update child posts (-child:def is not a valid list of post IDs)")
+            assert_equal(@post.id, @child.reload.parent_id)
+            assert_equal("bbb", @post.reload.tag_string)
+          end
+
+          should "not allow child:any or ranges" do
+            @other = create(:post)
+
+            @post.update(tag_string: "bbb child:any child:>0 child:#{@other.id}..#{@other.id}")
+
+            assert_includes(@post.warnings[:base], "Could not update child posts (child:any is not a valid list of post IDs)")
+            assert_includes(@post.warnings[:base], "Could not update child posts (child:>0 is not a valid list of post IDs)")
+            assert_includes(@post.warnings[:base], "Could not update child posts (child:#{@other.id}..#{@other.id} is not a valid list of post IDs)")
+            assert_equal(false, @post.reload.has_children?)
+          end
+
+          should "allow -child:any to remove all children" do
+            @child = create(:post, parent: @post)
+
+            @post.update(tag_string: "bbb -child:any")
+
+            assert_empty(@post.warnings[:base].grep(/child/))
+            assert_nil(@child.reload.parent_id)
+          end
+
+          should "not allow child:<self>" do
+            @post.update(tag_string: "bbb child:#{@post.id}")
+
+            assert_equal(["A post cannot be its own child"], @post.warnings[:base].grep(/child/))
+            assert_nil(@post.reload.parent_id)
+          end
+
+          should "not allow more than 30 child: metatags" do
+            @others = create_list(:post, 2)
+            terms = Array.new(Post::MAX_CHILD_POSTS + 1) { |i| "child:#{@others[i % 2].id}" }.join(" ")
+
+            @post.update(tag_string: "bbb #{terms}")
+
+            assert_equal(["Could not update child posts (can't use more than 30 child: metatags at once)"], @post.warnings[:base].grep(/child/))
+            assert_nil(@others.first.reload.parent_id)
+          end
+
+          should "not allow more than 30 post IDs in one child: metatag" do
+            @others = create_list(:post, 2)
+            ids = Array.new(Post::MAX_CHILD_POSTS + 1) { |i| @others[i % 2].id }.join(",")
+
+            @post.update(tag_string: "bbb child:#{ids}")
+
+            assert_equal(["Could not update child posts (can't add more than 30 child posts at once)"], @post.warnings[:base].grep(/child/))
+            assert_nil(@others.first.reload.parent_id)
+          end
+
+          should "not count a child's descendants that are also being added when checking the depth" do
+            @parent = create(:post)
+            @post.update!(parent: @parent)
+            @c1 = create(:post)
+            @c2 = create(:post, parent: @c1)
+            @c3 = create(:post, parent: @c2)
+
+            @post.update(tag_string: "bbb child:#{@c1.id},#{@c2.id}")
+
+            assert_empty(@post.warnings[:base].grep(/child/))
+            assert_equal(@post.id, @c1.reload.parent_id)
+            assert_equal(@post.id, @c2.reload.parent_id)
+            assert_equal(@c2.id, @c3.reload.parent_id)
+          end
+
+          should "fail the edit without removing the parent if swapping with child:<parent> fails" do
+            @parent = create(:post)
+            @post.update!(parent: @parent, tag_string: "aaa")
+            @parent.update_column(:source, "x" * 1201) # rubocop:disable Rails/SkipsModelValidations
+
+            @post.update(tag_string: "bbb child:#{@parent.id}")
+
+            assert_equal(["Could not update child post ##{@parent.id} (Source is too long (maximum is 1200 characters))"], @post.errors[:base])
+            assert_equal(@parent.id, @post.reload.parent_id)
+            assert_nil(@parent.reload.parent_id)
+            assert_equal("aaa", @post.tag_string)
+          end
+
+          should "not allow child:id to exceed the maximum number of child posts when creating a post" do
+            @others = create_list(:post, Post::MAX_CHILD_POSTS + 1)
+            @new_post = build(:post, tag_string: "aaa child:#{@others[..-2].map(&:id).join(",")} child:#{@others.last.id}")
+
+            @new_post.save
+
+            assert_equal(["Could not update child posts (a post cannot have more than 30 child posts)"], @new_post.errors[:base])
+            assert_equal(false, @new_post.persisted?)
+            assert_nil(@others.first.reload.parent_id)
+          end
+
+          should "add children when creating a post" do
+            @other = create(:post)
+            @new_post = create(:post, tag_string: "aaa child:#{@other.id}")
+
+            assert_equal(@new_post.id, @other.reload.parent_id)
+            assert_equal(true, @new_post.has_children?)
+          end
+
+          should "apply child: even if another metatag in the edit fails" do
+            @other = create(:post)
+
+            @post.update(tag_string: "bbb favgroup:does_not_exist child:#{@other.id}")
+
+            assert_equal(@post.id, @other.reload.parent_id)
+          end
+
+          should "update the post in memory when swapping with child:<parent>" do
+            @parent = create(:post)
+            @post.update!(parent: @parent)
+
+            @post.update(tag_string: "bbb child:#{@parent.id}")
+
+            assert_nil(@post.parent_id)
+            assert_equal(true, @post.has_children?)
+            assert_equal(@post.id, JSON.parse(@post.to_json)["id"])
+            assert_nil(JSON.parse(@post.to_json)["parent_id"])
+          end
+
+          should "make the old parent a child with parent:id child:<old parent>" do
+            @old_parent = create(:post)
+            @new_parent = create(:post)
+            @post.update!(parent: @old_parent)
+
+            @post.update(tag_string: "bbb parent:#{@new_parent.id} child:#{@old_parent.id}")
+
+            assert_empty(@post.warnings[:base].grep(/parent|child/))
+            assert_equal(@new_parent.id, @post.reload.parent_id)
+            assert_equal(@post.id, @old_parent.reload.parent_id)
+          end
+
+          should "not change any children if one of them can't be saved" do
+            @old_child = create(:post, parent: @post)
+            @bad_child = create(:post)
+            @bad_child.update_column(:source, "x" * 1201) # rubocop:disable Rails/SkipsModelValidations
+
+            @post.update(tag_string: "bbb child:none child:#{@bad_child.id}")
+
+            assert_empty(@post.errors)
+            assert_includes(@post.warnings[:base], "Could not update child post ##{@bad_child.id} (Source is too long (maximum is 1200 characters))")
+            assert_equal(@post.id, @old_child.reload.parent_id)
+            assert_nil(@bad_child.reload.parent_id)
+            assert_equal("bbb", @post.reload.tag_string)
+          end
+
+          should "allow child:none on a post with ancestors" do
+            @grandparent = create(:post)
+            @parent = create(:post, parent: @grandparent)
+            @post.update!(parent: @parent)
+            @child = create(:post, parent: @post)
+
+            @post.update(tag_string: "aaa child:none")
+
+            assert_empty(@post.errors)
+            assert_nil(@child.reload.parent_id)
+            assert_equal(@parent.id, @post.reload.parent_id)
+          end
+
+          context "without warn_on_invalid_relationships" do
+            setup do
+              @post.warn_on_invalid_relationships = false
+            end
+
+            should "fail the edit for an invalid child:" do
+              @grandparent = create(:post)
+              @parent = create(:post, parent: @grandparent)
+              @post.update!(parent: @parent, tag_string: "aaa")
+
+              @post.update(tag_string: "bbb child:#{@grandparent.id}")
+
+              assert_equal(["Could not set post ##{@grandparent.id} as child (already an ancestor of this post)"], @post.errors[:base])
+              assert_equal("aaa", @post.reload.tag_string)
+              assert_nil(@grandparent.reload.parent_id)
+            end
+
+            should "fail the edit for an invalid parent:" do
+              @post.update(tag_string: "bbb parent:999999999")
+
+              assert_equal(["Could not set post #999999999 as parent (post does not exist)"], @post.errors[:base])
+              assert_not_equal("bbb", @post.reload.tag_string)
+            end
+
+            should "fail the edit without changing anything if a child can't be saved" do
+              @post.update!(tag_string: "aaa")
+              @old_child = create(:post, parent: @post)
+              @bad_child = create(:post)
+              @bad_child.update_column(:source, "x" * 1201) # rubocop:disable Rails/SkipsModelValidations
+
+              assert_raises(ActiveRecord::RecordInvalid) do
+                @post.update!(tag_string: "bbb child:none child:#{@bad_child.id}")
+              end
+
+              assert_equal(["Could not update child post ##{@bad_child.id} (Source is too long (maximum is 1200 characters))"], @post.errors[:base])
+              assert_equal(@post.id, @old_child.reload.parent_id)
+              assert_nil(@bad_child.reload.parent_id)
+              assert_equal("aaa", @post.reload.tag_string)
+            end
+          end
+
+          should "not add children with child:any or ranges" do
+            @other = create(:post)
+            @post.update(tag_string: "aaa child:any child:>0 child:#{@other.id}.. child:#{@other.id}..#{@other.id}")
+
+            assert_equal(false, @post.reload.has_children?)
             assert_nil(@other.reload.parent_id)
           end
 
