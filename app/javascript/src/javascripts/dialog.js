@@ -26,6 +26,9 @@ export default class Dialog {
   constructor(element) {
     // Move it out of the page's layout, so that its position isn't affected by the elements around it.
     this.$dialog = $(element).appendTo(document.body);
+    if (!this.$dialog.length) {
+      return;
+    }
 
     this.$dialog.on("click.danbooru", ".dialog-close-button", () => this.close());
     this.$dialog.on("keydown.danbooru", e => this.onKeydown(e));
@@ -136,9 +139,15 @@ export default class Dialog {
   }
 
   open() {
+    if (!this.dialog) {
+      return;
+    }
+
     // Close popup menus, like the one with the Report button that opened this dialog.
     hideAll({ duration: 0 });
 
+    // Move in front of any other open dialogs.
+    this.$dialog.appendTo(document.body);
     this.dialog.show();
 
     // Put the cursor at the end of a pre-filled field, instead of at the start (e.g. when editing a flag reason).
@@ -154,13 +163,12 @@ export default class Dialog {
   //
   // @returns {Dialog} This dialog.
   bringToFront() {
-    this.$dialog.appendTo(document.body);
     this.open();
     return this;
   }
 
   close() {
-    this.dialog.close();
+    this.dialog?.close();
   }
 
   onKeydown(event) {
@@ -236,8 +244,9 @@ $(function() {
 
   $(document).on("click.danbooru", "dialog.dialog-component button[name=cancel]", event => Dialog.close(event.currentTarget));
 
-  // Don't submit forms in dialogs when Enter is pressed in a text field. Ctrl+Enter submits them instead.
-  $(document).on("keydown.danbooru", "dialog.dialog-component form input[type=text]", event => {
+  // Don't submit forms in dialogs when Enter is pressed in a text field. Ctrl+Enter submits them instead. The tag edit
+  // dialog is still a jQuery UI dialog.
+  $(document).on("keydown.danbooru", "dialog.dialog-component form input[type=text], .ui-dialog-content form input[type=text]", event => {
     if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
     }
