@@ -72,6 +72,24 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "render the add to favorite group dialog for a post" do
+        post = create(:post)
+        get_auth new_favorite_group_path(post_id: post.id), @user
+        assert_response :success
+
+        get_auth new_favorite_group_path(post_id: post.id), @user, xhr: true, as: :js
+        assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
+      end
+
+      should "return 404 for a nonexistent post and 400 for js without post_id" do
+        get_auth new_favorite_group_path(post_id: 0), @user
+        assert_response 404
+
+        get_auth new_favorite_group_path, @user, xhr: true, as: :js
+        assert_response 400
+      end
+
       should "not allow banned or restricted users" do
         get_auth new_favorite_group_path, create(:banned_user)
         assert_response 403

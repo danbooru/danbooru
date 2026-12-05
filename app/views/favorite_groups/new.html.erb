@@ -1,8 +1,14 @@
 <div id="c-favorite-groups">
-  <div id="a-new">
-    <h1>New Favorite Group</h1>
+  <div id="a-new" class="<%= "fixed-width-container" if @post.present? %>">
+    <% if @post.present? %>
+      <h1>Add <%= link_to "Post ##{@post.id}", @post %> to a Favorite Group</h1>
 
-    <%= render "form" %>
+      <%= render "favorite_groups/add_to_favgroup_dialog", post: @post %>
+    <% else %>
+      <h1>New Favorite Group</h1>
+
+      <%= render "form" %>
+    <% end %>
   </div>
 </div>
 

@@ -23,7 +23,7 @@
       <%= i + 1 %>.
       <%= link_to favgroup.pretty_name,
         favorite_group_path(favgroup),
-        id: "add-to-favgroup-#{i + 1}", class: "add-to-favgroup", "data-favgroup-id": favgroup.id
+        id: "add-to-favgroup-#{i + 1}", class: "add-to-favgroup", "data-favgroup-id": favgroup.id, "data-post-id": post.id
       %>
     </div>
   <% end %>
