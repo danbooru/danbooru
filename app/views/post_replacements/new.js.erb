@@ -1,2 +1,2 @@
-Danbooru.Utility.dialog("Replace image", "<%= j render "post_replacements/new", post_replacement: @post_replacement, inline: true %>");
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Replace file for post ##{@post_replacement.post_id}")) { render "post_replacements/new", post_replacement: @post_replacement, inline: true } %>", "<%= j request.fullpath %>");
 new Danbooru.Autocomplete($("#post_replacement_tags"), "tag_query");
