@@ -105,7 +105,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: ["bin/rails", "db:prepare", "db:test:prepare"]
+    # revoke-danbooru-superuser.sql stops `danbooru` from being the Postgres superuser, if it's an older database where it still is.
+    command: ["bash", "-c", "psql -q -h postgres -U danbooru -f db/revoke-danbooru-superuser.sql; bin/rails db:prepare db:test:prepare"]
 
   danbooru:
     <<: *base-template
@@ -178,6 +179,9 @@ services:
   #
   # After upgrading, it reindexes all databases, which can take a long time for a large database.
   #
+  # POSTGRES_USER must be the name of the old database's superuser. That's `danbooru` for databases older than Postgres 18,
+  # but `postgres` for Postgres 18 databases that have been switched by `migrations`, or were created after that was added.
+  #
   # https://github.com/pgautoupgrade/docker-pgautoupgrade
   postgres-upgrade:
     image: pgautoupgrade/pgautoupgrade:18.6-trixie
@@ -197,10 +201,16 @@ services:
         condition: service_completed_successfully
     shm_size: 1gb
     environment:
-      POSTGRES_USER: danbooru
+      POSTGRES_USER: postgres
       POSTGRES_HOST_AUTH_METHOD: trust
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    configs:
+      - source: postgres_hba
+        target: /etc/postgresql/pg_hba.conf
+      - source: postgres_init
+        target: /docker-entrypoint-initdb.d/danbooru.sql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "danbooru"]
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "danbooru"]
       start_period: 30s
       interval: 1s
       retries: 1
@@ -258,8 +268,8 @@ services:
     depends_on:
       sqs:
         condition: service_started
-      postgres:
-        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
     image: ghcr.io/danbooru/archives:latest
     environment:
       <<: *sqs-env
@@ -295,6 +305,18 @@ services:
 configs:
   nginx:
     file: config/nginx.conf
+
+  # Controls who can connect to Postgres. There are no passwords, so only let other containers log in as `danbooru`.
+  postgres_hba:
+    content: |
+      local all all trust
+      host all danbooru all trust
+
+  # Creates the `danbooru` user and database. The Postgres image only runs this when it creates a new database volume.
+  postgres_init:
+    content: |
+      CREATE ROLE danbooru LOGIN CREATEDB;
+      CREATE DATABASE danbooru OWNER danbooru;
 
 volumes:
   danbooru-images:

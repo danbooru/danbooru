@@ -53,7 +53,7 @@ sudo docker version
 sudo docker compose version
 ```
 
-Make sure you have at least Docker Compose v2.21.0.
+Make sure you have at least Docker Compose v2.23.1.
 
 # Running Danbooru
 
@@ -299,8 +299,8 @@ Use `bin/booructl` to manage your instance from the command line: create users, 
 regenerate thumbnails, and so on. It runs inside the `danbooru` container, so it's easiest to make an alias for it:
 
 ```bash
-alias booructl="sudo docker compose run --rm danbooru bin/booructl" # In production mode
-alias booructl="bin/dev run --rm danbooru bin/booructl"             # In development mode
+alias booructl="sudo docker compose exec danbooru bin/booructl" # In production mode
+alias booructl="bin/dev exec danbooru bin/booructl"             # In development mode
 ```
 
 Run `booructl help` to list all commands, and `booructl user help create` (for example) to show help for a command.
@@ -357,11 +357,11 @@ booructl iqdb reindex                              # Rebuild the IQDB index
 Add `--dry-run` to any backup, check, restore, or reset command to see the commands it would run without running
 them.
 
-When reading from or writing to a file with `<` or `>`, add `-T` after `run` to make sure Docker doesn't attach a
-terminal, which can corrupt the file. For example:
+When reading from or writing to a file with `<` or `>`, add `-T` after `exec` or `run` to make sure Docker doesn't
+attach a terminal, which can corrupt the file. For example:
 
 ```bash
-sudo docker compose run --rm -T danbooru bin/booructl db backup > danbooru-database.pg_dump
+sudo docker compose exec -T danbooru bin/booructl db backup > danbooru-database.pg_dump
 ```
 
 ## Backing up and restoring
@@ -369,28 +369,40 @@ sudo docker compose run --rm -T danbooru bin/booructl db backup > danbooru-datab
 To back up your instance:
 
 ```bash
-sudo docker compose run --rm -T danbooru bin/booructl db backup > danbooru-database.pg_dump
-sudo docker compose run --rm -T danbooru bin/booructl images backup > danbooru-images.tar
+sudo docker compose exec -T danbooru bin/booructl db backup > danbooru-database.pg_dump
+sudo docker compose exec -T danbooru bin/booructl images backup > danbooru-images.tar
 sudo docker compose cp iqdb:/iqdb/data/iqdb.sqlite ./
 ```
+
+If the app isn't running, start Postgres with `sudo docker compose up -d --wait postgres`, then use `run --rm --no-deps`
+instead of `exec`.
 
 Or, to back up the database and images to a directory:
 
 ```bash
-sudo docker compose run --rm -v "$PWD/backup:/backup" danbooru bin/booructl instance backup /backup
-sudo docker compose run --rm -v "$PWD/backup:/backup" danbooru bin/booructl instance check /backup
+sudo docker compose up -d --wait postgres
+sudo docker compose run --rm --no-deps -v "$PWD/backup:/backup" danbooru bin/booructl instance backup /backup
+sudo docker compose run --rm --no-deps -v "$PWD/backup:/backup" danbooru bin/booructl instance check /backup
 ```
 
 To restore your instance:
 
 ```bash
-sudo docker compose run --rm -T danbooru bin/booructl db restore --force < danbooru-database.pg_dump
+sudo docker compose exec danbooru bin/booructl db reset --empty --yes
+sudo docker compose exec -T postgres pg_restore -U danbooru -d danbooru --no-owner --no-acl --no-comments --single-transaction < danbooru-database.pg_dump
 sudo docker compose run --rm -T danbooru bin/booructl images restore < danbooru-images.tar
 sudo docker compose cp ./iqdb.sqlite iqdb:/iqdb/data/iqdb.sqlite
 ```
 
-`--force` deletes the current database before restoring the backup. If you don't have a backup of the IQDB database,
-rebuild it with `booructl iqdb reindex` instead.
+`db reset --empty` deletes the current database before restoring the backup. If you don't have a backup of the IQDB
+database, rebuild it with `booructl iqdb reindex` instead.
+
+If `pg_restore` says `permission denied to create extension "pgstattuple"`, it's an old backup. Create the extension
+as the Postgres superuser, then run `pg_restore` again:
+
+```bash
+sudo docker compose exec postgres psql -U postgres danbooru -c "CREATE EXTENSION pgstattuple"
+```
 
 # Development tips
 
