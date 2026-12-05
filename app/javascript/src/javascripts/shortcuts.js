@@ -1,4 +1,4 @@
-import Utility from './utility'
+import Utility, { splitWords } from './utility'
 import { hideAll } from 'tippy.js';
 
 // Site-wide keyboard shortcuts, and shortcuts for links with a `data-shortcut` attribute. Exposed to userscripts as
@@ -16,12 +16,23 @@ export default class Shortcuts {
     m: "nav-my-account",
   };
 
+  // Names used in shortcuts for keys whose `event.key` isn't the lowercase name. Other keys use `event.key`, lowercased.
+  static KEY_NAMES = {
+    Escape: "esc",
+    Enter: "return",
+    " ": "space",
+    ArrowLeft: "left",
+    ArrowRight: "right",
+    ArrowUp: "up",
+    ArrowDown: "down",
+  };
+
   static initialize() {
     Utility.keydown("s", "scroll_down", Shortcuts.nav_scroll_down);
     Utility.keydown("w", "scroll_up", Shortcuts.nav_scroll_up);
     $(document).on("keydown.danbooru.submit_form", 'input[type="text"], textarea', "ctrl+return meta+return", Shortcuts.submit_form);
     Utility.keydown("esc", "hide_tooltips", Shortcuts.hide_tooltips);
-    Utility.keydown("shift+/", "keyboard_shortcuts", Shortcuts.keyboard_shortcuts);
+    Utility.keydown("?", "keyboard_shortcuts", Shortcuts.keyboard_shortcuts);
 
     Shortcuts.initialize_nav_shortcuts();
     Shortcuts.initialize_data_shortcuts();
@@ -123,7 +134,72 @@ export default class Shortcuts {
       });
     });
   }
+
+  // @param {KeyboardEvent} event - The keydown event.
+  // @param {String} shortcut - A lowercase shortcut, like "a", "?", "esc", or "ctrl+shift+z".
+  // @returns {Boolean} True if the event is the given shortcut.
+  static isShortcut(event, shortcut) {
+    // Chrome sends keydown events without a key when autofilling forms.
+    if (typeof event.key !== "string") {
+      return false;
+    }
+
+    const modifiers = shortcut.split("+");
+    const key = modifiers.pop();
+
+    const isNamedKey = event.key.length > 1;
+    const isLetter = !isNamedKey && event.key.toLowerCase() !== event.key.toUpperCase();
+
+    // Match the character the user's keyboard layout types, so "?" works wherever "?" is. For non-Latin letters, like
+    // Russian, fall back to the key's position: the D key ("в") counts as "d".
+    const positionKey = event.code?.match(/^Key([A-Z])$/)?.[1];
+    const typedKey = (isLetter && event.key.charCodeAt(0) > 0x7e && positionKey) || event.key;
+    const eventKey = Shortcuts.KEY_NAMES[typedKey] ?? typedKey.toLowerCase();
+
+    // Shift is a modifier for letters and named keys (shift+d, shift+left), but for other keys it's part of the
+    // character typed, so "?" is "?" whichever keys the layout uses to type it.
+    const shiftKey = event.shiftKey && (isNamedKey || isLetter);
+
+    return key === eventKey
+      && shiftKey === modifiers.includes("shift")
+      && event.ctrlKey === modifiers.includes("ctrl")
+      && event.altKey === modifiers.includes("alt")
+      && event.metaKey === modifiers.includes("meta");
+  }
+
+  // Wrap keydown handlers whose event data is a space-separated list of shortcuts, like "a left", "?", "esc",
+  // "shift+d", or "ctrl+shift+z", so they only run when one of the shortcuts is pressed. The handler gets the shortcut
+  // that was pressed in `event.shortcut`. Keys typed in form fields are ignored, unless the handler is bound to the
+  // field itself.
+  //
+  // @param {Object} handleObj - jQuery's record of the handler being bound.
+  static wrapHandler(handleObj) {
+    if (typeof handleObj.data !== "string") {
+      return;
+    }
+
+    const shortcuts = splitWords(handleObj.data.toLowerCase());
+    const handler = handleObj.handler;
+
+    handleObj.handler = function(event, ...args) {
+      const target = event.target;
+      const inFormField = this !== target && ($(target).is("input, textarea, select") || target.isContentEditable);
+      if (inFormField) {
+        return undefined;
+      }
+
+      event.shortcut = shortcuts.find(shortcut => Shortcuts.isShortcut(event, shortcut));
+      if (event.shortcut === undefined) {
+        return undefined;
+      }
+
+      return handler.call(this, event, ...args);
+    };
+  }
 }
+
+// Bind keyboard shortcuts with `$(element).on("keydown", selector, "a left", handler)`. See `Shortcuts.wrapHandler`.
+$.event.special.keydown = { add: Shortcuts.wrapHandler };
 
 $(document).ready(function() {
   Shortcuts.initialize();

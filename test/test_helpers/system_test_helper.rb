@@ -117,6 +117,16 @@ module SystemTestHelper
     page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press(key) }
   end
 
+  # Send a keydown event to the page, to simulate key presses the browser can't make itself, like on other keyboard
+  # layouts.
+  # @param event [Hash] the event's properties, e.g. `key: "в", code: "KeyD"` for the D key on a Russian keyboard.
+  def send_keydown(**event)
+    page.execute_script(<<~JS, event)
+      const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...arguments[0] });
+      document.body.dispatchEvent(event);
+    JS
+  end
+
   # @param element [Capybara::Node::Element] the element to click, e.g. from `find`.
   # @param message [String, nil] the expected confirm message, or nil to accept any.
   def click_and_accept_confirm(element, message = nil)
