@@ -586,6 +586,8 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "not be supported" do
       file = MediaFile.open("test/files/webm/test-512x512-fake-dimensions.webm")
 
+      assert_equal("afc0311c78858332e733053f8b51cff9", file.md5)
+      assert_equal("afc0311c78858332e733053f8b51cff9", file.pixel_hash)
       assert_equal([512, 512], file.dimensions)
       assert_equal(false, file.is_supported?)
     end
@@ -594,6 +596,8 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "not be supported even when DisplayWidth and DisplayHeight match the decoded frames" do
       file = MediaFile.open("test/files/webm/test-16x16-fake-dimensions.webm")
 
+      assert_equal("0ffe2540b8faa9ff2201ffa44a897ae8", file.md5)
+      assert_equal("0ffe2540b8faa9ff2201ffa44a897ae8", file.pixel_hash)
       assert_equal([16, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(false, file.is_supported?)
@@ -605,6 +609,8 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "not be supported when stretched beyond 4:1" do
       file = MediaFile.open("test/files/webm/test-16x16-extreme-aspect.webm")
 
+      assert_equal("926153bd0510187ea0a9be215a43abe3", file.md5)
+      assert_equal("926153bd0510187ea0a9be215a43abe3", file.pixel_hash)
       assert_equal([160, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(false, file.is_supported?)
@@ -614,6 +620,8 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "not be supported when squished below 1:4" do
       file = MediaFile.open("test/files/webm/test-16x16-squished-aspect.webm")
 
+      assert_equal("ede61f597cbeb658271bc8da4e3cdf0d", file.md5)
+      assert_equal("ede61f597cbeb658271bc8da4e3cdf0d", file.pixel_hash)
       assert_equal([3, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(false, file.is_supported?)
@@ -625,6 +633,8 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "be supported" do
       file = MediaFile.open("test/files/webm/test-16x16-display-unit.webm")
 
+      assert_equal("33b9f0aa2a1efa1b23d50fe869867fd9", file.md5)
+      assert_equal("33b9f0aa2a1efa1b23d50fe869867fd9", file.pixel_hash)
       assert_equal([28, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(true, file.is_supported?)
@@ -698,6 +708,8 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "read the real duration from the packets" do
       file = MediaFile.open("test/files/webm/test-16x16-fake-duration.webm")
 
+      assert_equal("b089d855caa755f3cd3d13f453d6645d", file.md5)
+      assert_equal("b089d855caa755f3cd3d13f453d6645d", file.pixel_hash)
       assert_equal(1.0, FFmpeg.new(file).container_duration)
       assert_equal(141.0, file.duration)
       assert_equal(true, file.is_supported?)
@@ -710,6 +722,8 @@ class MediaFileWebmTest < ActiveSupport::TestCase
     should "read the real duration from the packets" do
       file = MediaFile.open("test/files/webm/test-16x16-one-frame-fake-duration.webm")
 
+      assert_equal("ec4fe8eb29fae4d94278082704f149a0", file.md5)
+      assert_equal("ec4fe8eb29fae4d94278082704f149a0", file.pixel_hash)
       assert_equal(1.0, FFmpeg.new(file).container_duration)
       assert_equal(141.0, file.duration)
       assert_equal(1, file.frame_count)

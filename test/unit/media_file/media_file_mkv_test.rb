@@ -73,7 +73,11 @@ class MediaFileMkvTest < ActiveSupport::TestCase
   # Three copies of the 10-frame video stream from test-512x512.webm, made with `ffmpeg -i test-512x512.webm -map 0:v -map 0:v -map 0:v -c copy`.
   context "an MKV file with multiple video streams" do
     should "count the packets in all streams" do
-      assert_equal(30, FFmpeg.new(MediaFile.open("test/files/mkv/test-512x512-3-video-streams.mkv")).packet_count)
+      file = MediaFile.open("test/files/mkv/test-512x512-3-video-streams.mkv")
+
+      assert_equal("5493c0428dbf4a8b2322495884be313e", file.md5)
+      assert_equal("5493c0428dbf4a8b2322495884be313e", file.pixel_hash)
+      assert_equal(30, FFmpeg.new(file).packet_count)
     end
   end
 end

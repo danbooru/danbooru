@@ -2343,6 +2343,8 @@ class MediaFileMp4Test < ActiveSupport::TestCase
     should "read the real duration from the packets" do
       file = MediaFile.open("test/files/mp4/test-16x16-fake-duration.mp4")
 
+      assert_equal("21a89c7851694965061cdeb8bf461508", file.md5)
+      assert_equal("21a89c7851694965061cdeb8bf461508", file.pixel_hash)
       assert_operator(FFmpeg.new(file).container_duration, :<, 1.0)
       assert_equal(141.0, file.duration)
       assert_equal(true, file.is_supported?)
@@ -2355,6 +2357,8 @@ class MediaFileMp4Test < ActiveSupport::TestCase
     should "not be supported" do
       file = MediaFile.open("test/files/mp4/test-16x16-extreme-aspect.mp4")
 
+      assert_equal("e3a6cd185698ab3270bb45079d1529e0", file.md5)
+      assert_equal("e3a6cd185698ab3270bb45079d1529e0", file.pixel_hash)
       assert_equal([160, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(false, file.is_supported?)
@@ -2367,6 +2371,8 @@ class MediaFileMp4Test < ActiveSupport::TestCase
     should "be supported" do
       file = MediaFile.open("test/files/mp4/test-16x16-fractional-aspect.mp4")
 
+      assert_equal("44b4a10c2208e97cd896581df5452894", file.md5)
+      assert_equal("44b4a10c2208e97cd896581df5452894", file.pixel_hash)
       assert_equal([19, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(16, file.metadata["Track1:SourceImageWidth"])
@@ -2381,6 +2387,8 @@ class MediaFileMp4Test < ActiveSupport::TestCase
     should "be supported" do
       file = MediaFile.open("test/files/mp4/test-16x16-near-square-aspect.mp4")
 
+      assert_equal("eb8e7f6d97537d5282d92ec55a1fff26", file.md5)
+      assert_equal("eb8e7f6d97537d5282d92ec55a1fff26", file.pixel_hash)
       assert_equal([17, 16], file.dimensions)
       assert_equal([16, 16], file.raw_dimensions)
       assert_equal(16, file.metadata["Track1:SourceImageWidth"])
