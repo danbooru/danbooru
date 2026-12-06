@@ -6,6 +6,9 @@ class HealthController < ApplicationController
   # Don't load current user in order to avoid making any database calls during health checks.
   anonymous_only
 
+  # The responses have no body, so they don't need a Content-Security-Policy.
+  content_security_policy false
+
   after_action :skip_authorization
 
   # /up

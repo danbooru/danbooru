@@ -7,6 +7,7 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
         get rails_health_check_path
 
         assert_response 204
+        assert_nil(response.headers["Content-Security-Policy"])
       end
     end
 

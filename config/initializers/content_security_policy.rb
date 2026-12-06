@@ -7,8 +7,15 @@
 Rails.application.configure do
   # The origin of the image server (e.g. "https://cdn.donmai.us"), or nil if images are served from a relative URL.
   # Procs are evaluated on each request.
-  storage_host = -> { Danbooru::URL.parse(Danbooru.config.storage_manager.base_url)&.site }
-  reportbooru_host = -> { Danbooru::URL.parse(Danbooru.config.reportbooru_server)&.site }
+  # URI is faster than Danbooru::URL, but can't parse some valid URLs, like ones with Unicode hostnames.
+  origin = lambda do |url|
+    URI.parse(url.to_s).try(:origin)
+  rescue URI::InvalidURIError
+    Danbooru::URL.parse(url)&.site
+  end
+
+  storage_host = -> { origin.call(Danbooru.config.storage_manager.base_url) }
+  reportbooru_host = -> { origin.call(Danbooru.config.reportbooru_server) }
 
   # The webpack dev server's live reload websocket. It connects to ws://<current hostname>:3035/ws, so allow any host.
   # This also allows wss:// when the site is served over HTTPS.

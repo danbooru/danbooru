@@ -804,6 +804,18 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["ip/127.0.0.1", "session/#{session.id}"], JSON.parse(response.headers["X-Rate-Limit"])["limits"].keys.sort)
       end
     end
+
+    context "the Content-Security-Policy header" do
+      should "allow image and Reportbooru servers with Unicode hostnames" do
+        Danbooru.config.stubs(:storage_manager).returns(StorageManager::Local.new(base_url: "https://例え.jp/data", base_dir: "/nonexistent"))
+        Danbooru.config.stubs(:reportbooru_server).returns("https://レポート.jp")
+        get privacy_policy_path
+
+        assert_response :success
+        assert_match(%r{img-src [^;]*https://xn--r8jz45g\.jp}, response.headers["Content-Security-Policy"])
+        assert_match(%r{connect-src [^;]*https://xn--fdkyb3b9c\.jp}, response.headers["Content-Security-Policy"])
+      end
+    end
   end
 
   context "all index methods" do
