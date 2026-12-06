@@ -13,8 +13,6 @@ let Post = {};
 Post.pending_update_count = 0;
 Post.update_errors = []; // The HTML error messages for the posts that failed in the current batch of updates.
 Post.MAX_UPDATE_ERRORS = 5;
-Post.EDIT_DIALOG_WIDTH = 640;
-Post.EDIT_DIALOG_MIN_HEIGHT = 320;
 
 Post.initialize_all = function() {
 
@@ -51,8 +49,24 @@ Post.initialize_edit_dialog = function() {
 }
 
 Post.open_edit_dialog = function() {
-  if ($("#edit-dialog").length === 1) {
+  if (Post.editDialog?.dialog?.open) {
+    Post.editDialog.bringToFront();
+    TagEditor.find().focus();
     return;
+  }
+
+  if (!Post.editDialog) {
+    Post.editDialog = new Dialog("#edit-dialog");
+    if (!Post.editDialog.dialog) {
+      Post.editDialog = null;
+      return;
+    }
+
+    Post.editDialog.$dialog.on("close.danbooru", () => {
+      if (!Post.editDialog.dialog.open) {
+        Post.close_edit_dialog();
+      }
+    });
   }
 
   $(document).trigger("danbooru:open-post-edit-dialog");
@@ -65,63 +79,26 @@ Post.open_edit_dialog = function() {
   $(".upload-container").css("display", "block");
   $(".upload-container .docking-menu-tab").hide();
 
-  let editor = TagEditor.find();
-
-  var dialog = $("<div/>").attr("id", "edit-dialog");
-  $("#form").appendTo(dialog);
-  dialog.dialog({
-    title: "Edit tags",
-    width: Post.EDIT_DIALOG_WIDTH,
-    height: Math.max($(window).height() * 0.50, Post.EDIT_DIALOG_MIN_HEIGHT),
-    position: {
-      my: "right top",
-      at: "right-20 top+20",
-      of: window
-    },
-    drag: function(e, ui) {
-      editor.closeAutocomplete();
-    },
-    close: Post.close_edit_dialog
-  });
-  dialog.dialog("widget").draggable("option", "containment", "none");
-
-  var pin_button = $("<button/>").button({ icon: "ui-icon-pin-w", label: "pin", showLabel: false });
-  dialog.parent().find(".ui-dialog-titlebar-close").before(pin_button);
-  pin_button.on("click.danbooru", function(e) {
-    var dialog_widget = $('.ui-dialog:has(#edit-dialog)');
-    var pos = dialog_widget.offset();
-
-    if (dialog_widget.css("position") === "absolute") {
-      pos.left -= $(window).scrollLeft();
-      pos.top -= $(window).scrollTop();
-      dialog_widget.offset(pos).css({ position: "fixed" });
-      dialog.dialog("option", "resize", function() { dialog_widget.css({ position: "fixed" }); });
-
-      pin_button.button("option", "icon", "ui-icon-pin-s");
-    } else {
-      pos.left += $(window).scrollLeft();
-      pos.top += $(window).scrollTop();
-      dialog_widget.offset(pos).css({ position: "absolute" });
-      dialog.dialog("option", "resize", function() { /* do nothing */ });
-
-      pin_button.button("option", "icon", "ui-icon-pin-w");
-    }
-  });
-
-  dialog.parent().mouseout(function(e) {
-    dialog.parent().css({"opacity": 0.6, "transition": "opacity .4s ease"});
-  }).mouseover(function(e) {
-    dialog.parent().css({"opacity": 1, "transition": "opacity .2s ease"});
-  });
-
-  editor.focus();
+  $("#form").appendTo(Post.editDialog.$dialog.find(".dialog-content"));
+  if ($("#post_tag_string").autocomplete("instance")) {
+    $("#post_tag_string").autocomplete("option", "appendTo", Post.editDialog.$dialog);
+  }
+  Post.editDialog.open();
+  TagEditor.find().focus();
 }
 
-Post.close_edit_dialog = function(e, ui) {
+Post.close_edit_dialog = function() {
+  if (Post.editDialog?.dialog?.open) {
+    Post.editDialog.close();
+    return;
+  }
+
   $("#form").appendTo($("#c-posts #edit, .upload-edit-container"));
+  if ($("#post_tag_string").autocomplete("instance")) {
+    $("#post_tag_string").autocomplete("option", "appendTo", null);
+  }
   $(".upload-container").css("display", "");
   $(".upload-container .docking-menu-tab").show();
-  $("#edit-dialog").remove();
   $(document).trigger("danbooru:close-post-edit-dialog");
 }
 
