@@ -5,7 +5,7 @@ class ApplicationComponent < ViewComponent::Base
   delegate :edit_icon, :delete_icon, :undelete_icon, :flag_icon, :upvote_icon, :downvote_icon, :link_icon, :sticky_icon,
            :unsticky_icon, :hashtag_icon, :caret_down_icon, :image_icon, :spinner_icon, :help_icon, :ban_icon,
            :check_square_icon, :rotate_icon, :dock_right_icon, :dock_bottom_icon, :dock_left_icon, :search_icon,
-           :download_icon, :external_link_icon, :external_site_icon, to: :helpers
+           :download_icon, :external_link_icon, :external_site_icon, :lock_icon, to: :helpers
 
   def initialize(*args, **options)
   end

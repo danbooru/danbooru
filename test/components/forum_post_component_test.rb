@@ -26,6 +26,38 @@ class ForumPostComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for the original post of a topic" do
+      setup do
+        @original_post = @forum_post.topic.original_post
+      end
+
+      should "show the topic actions to moderators" do
+        render_forum_post(@original_post, original_forum_post_id: @original_post.id, current_user: create(:moderator_user))
+
+        assert_css("a", text: "Delete")
+        assert_css("a", text: "Lock")
+        assert_css("a", text: "Sticky")
+      end
+
+      should "not show the topic actions to the topic creator" do
+        render_forum_post(@original_post, original_forum_post_id: @original_post.id, current_user: @original_post.creator)
+
+        assert_css("a", text: "Edit")
+        assert_no_css("a", text: "Delete")
+        assert_no_css("a", text: "Lock")
+        assert_no_css("a", text: "Sticky")
+      end
+
+      should "not show the topic actions on replies" do
+        @reply = as(create(:user)) { create(:forum_post, topic: @forum_post.topic) }
+        render_forum_post(@reply, original_forum_post_id: @original_post.id, current_user: create(:moderator_user))
+
+        assert_no_css("a[href='/forum_topics/#{@forum_post.topic_id}'][data-method='delete']")
+        assert_no_css("a", text: "Lock")
+        assert_no_css("a", text: "Sticky")
+      end
+    end
+
     context "for a forum post deleted by a moderator" do
       setup do
         @forum_post = as(create(:user)) { create(:forum_post) }

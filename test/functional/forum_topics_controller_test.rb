@@ -541,6 +541,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @forum_topic.forum_posts.all? { |post| post.updater == @mod })
         assert(ModAction.exists?(category: "forum_topic_delete", subject: @forum_topic, creator: @mod))
       end
+
+      should "not allow deleting a topic that is already deleted" do
+        @forum_topic.update!(is_deleted: true, updater: create(:moderator_user))
+        delete_auth forum_topic_path(@forum_topic), @mod
+
+        assert_response 403
+        assert_equal(false, ModAction.exists?(category: "forum_topic_delete", subject: @forum_topic, creator: @mod))
+      end
     end
 
     context "undelete action" do
@@ -554,6 +562,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @forum_topic.forum_posts.all?(&:is_deleted?))
         assert_equal(true, @forum_topic.forum_posts.all? { |post| post.updater == @mod })
         assert(ModAction.exists?(category: "forum_topic_undelete", subject: @forum_topic, creator: @mod))
+      end
+
+      should "not allow undeleting a topic that is not deleted" do
+        post_auth undelete_forum_topic_path(@forum_topic), @mod
+
+        assert_response 403
+        assert_equal(false, ModAction.exists?(category: "forum_topic_undelete", subject: @forum_topic, creator: @mod))
       end
     end
   end

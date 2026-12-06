@@ -121,19 +121,28 @@ class ForumTopicsChromeTest < ChromeSystemTestCase
       end
 
       should "ask for confirmation before locking the topic" do
-        click_and_accept_confirm(find("#subnav-lock"), "Are you sure you want to lock this forum topic?")
+        within "#forum_post_#{@topic.original_post.id}" do
+          find(".popup-menu-button").click
+          click_and_accept_confirm(find_link("Lock"), "Are you sure you want to lock this forum topic?")
+        end
 
         assert_selector ".notice", text: "This topic has been locked."
       end
 
       should "ask for confirmation before stickying the topic" do
-        click_and_accept_confirm(find("#subnav-sticky"), "Are you sure you want to sticky this forum topic?")
+        within "#forum_post_#{@topic.original_post.id}" do
+          find(".popup-menu-button").click
+          click_and_accept_confirm(find_link("Sticky"), "Are you sure you want to sticky this forum topic?")
+        end
 
-        assert_selector "#subnav-unsticky"
+        assert_selector "a", text: "Unsticky", visible: :all
       end
 
       should "ask for confirmation before deleting the topic" do
-        click_and_accept_confirm(find("#subnav-delete"), "Are you sure you want to delete this forum topic?")
+        within "#forum_post_#{@topic.original_post.id}" do
+          find(".popup-menu-button").click
+          click_and_accept_confirm(find_link("Delete"), "Are you sure you want to delete this forum topic?")
+        end
 
         assert_selector "h1 .locked-topic", text: "(deleted)"
       end

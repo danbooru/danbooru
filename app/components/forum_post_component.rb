@@ -38,6 +38,10 @@ class ForumPostComponent < ApplicationComponent
     !forum_post.is_deleted? || policy(forum_post).show_deleted?
   end
 
+  def original_post?
+    forum_post.is_original_post?(original_forum_post_id)
+  end
+
   def reported?
     policy(ModerationReport).can_see_moderation_reports? && forum_post.pending_moderation_reports.present?
   end

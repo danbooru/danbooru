@@ -33,7 +33,7 @@
       <%= render PopupMenuComponent.new do |menu| %>
         <% if policy(forum_post).update? %>
           <% menu.with_item do %>
-            <% if forum_post.is_original_post?(original_forum_post_id) %>
+            <% if original_post? %>
               <%= link_to edit_forum_topic_path(forum_post.topic), id: "edit_forum_topic_link_#{forum_post.topic_id}", class: "edit_forum_topic_link" do %>
                 <%= edit_icon %> Edit
               <% end %>
@@ -45,7 +45,49 @@
           <% end %>
         <% end %>
 
-        <% if forum_post.is_deleted? && policy(forum_post).undelete? && !forum_post.is_original_post?(original_forum_post_id) %>
+        <% if original_post? && policy(forum_post.topic).undelete? %>
+          <% menu.with_item do %>
+            <%= link_to undelete_forum_topic_path(forum_post.topic), method: :post do %>
+              <%= undelete_icon %> Undelete
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <% if original_post? && policy(forum_post.topic).destroy? %>
+          <% menu.with_item do %>
+            <%= link_to forum_topic_path(forum_post.topic), method: :delete, "data-shortcut": "shift+d", "data-confirm": "Are you sure you want to delete this forum topic?" do %>
+              <%= delete_icon %> Delete
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <% if original_post? && policy(forum_post.topic).moderate? %>
+          <% menu.with_item do %>
+            <% if forum_post.topic.is_locked? %>
+              <%= link_to forum_topic_path(forum_post.topic, forum_topic: { is_locked: false }), method: :put do %>
+                <%= lock_icon %> Unlock
+              <% end %>
+            <% else %>
+              <%= link_to forum_topic_path(forum_post.topic, forum_topic: { is_locked: true }), method: :put, "data-confirm": "Are you sure you want to lock this forum topic?" do %>
+                <%= lock_icon %> Lock
+              <% end %>
+            <% end %>
+          <% end %>
+
+          <% menu.with_item do %>
+            <% if forum_post.topic.is_sticky? %>
+              <%= link_to forum_topic_path(forum_post.topic, forum_topic: { is_sticky: false }), method: :put do %>
+                <%= unsticky_icon %> Unsticky
+              <% end %>
+            <% else %>
+              <%= link_to forum_topic_path(forum_post.topic, forum_topic: { is_sticky: true }), method: :put, "data-confirm": "Are you sure you want to sticky this forum topic?" do %>
+                <%= sticky_icon %> Sticky
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <% if !original_post? && policy(forum_post).undelete? %>
           <% menu.with_item do %>
             <%= link_to undelete_forum_post_path(forum_post.id), method: :post, remote: true do %>
               <%= undelete_icon %> Undelete
@@ -53,7 +95,7 @@
           <% end %>
         <% end %>
 
-        <% if !forum_post.is_deleted? && policy(forum_post).destroy? && !forum_post.is_original_post?(original_forum_post_id) %>
+        <% if !original_post? && policy(forum_post).destroy? %>
           <% menu.with_item do %>
             <%= link_to forum_post_path(forum_post.id), "data-confirm": "Are you sure you want to delete this forum post?", method: :delete, remote: true do %>
               <%= delete_icon %> Delete
@@ -128,7 +170,7 @@
     </div>
 
     <% if policy(forum_post).update? %>
-      <% if forum_post.is_original_post?(original_forum_post_id) %>
+      <% if original_post? %>
         <%= render "forum_topics/form", forum_topic: forum_post.topic, inline: true %>
       <% else %>
         <%= render "forum_posts/partials/edit/form", forum_post: forum_post, inline: true %>
