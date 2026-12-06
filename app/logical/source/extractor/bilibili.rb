@@ -251,9 +251,29 @@ module Source
           if node["type"] == 2 && node["biz_id"].to_i > 0
             %{<a href="https://space.bilibili.com/#{node["biz_id"].to_i}/dynamic">@#{text}</a>}
           else
-            text.gsub("\n", "<br>")
+            linkify_video_ids(text).gsub("\n", "<br>")
           end
         end.join
+      end
+
+      # Auto-link bare video and article IDs (e.g. `BV1aa4y1u7Ct`, `av33103026`, `cv7360489`, `sm33965071`),
+      # leaving URLs untouched.
+      def linkify_video_ids(text)
+        url = %r{https?://\S+}
+        id = %r{(?<![\w/])(?:BV[0-9a-zA-Z]{10}|av\d+|cv\d+|sm\d+)(?!\w)}
+
+        text.gsub(Regexp.union(url, id)) do |match|
+          case match
+          when /\A(?:BV|av)/
+            %{<a href="https://www.bilibili.com/video/#{match}/">#{match}</a>}
+          when /\Acv/
+            %{<a href="https://www.bilibili.com/read/#{match}/">#{match}</a>}
+          when /\Asm/
+            %{<a href="https://www.nicovideo.jp/watch/#{match}">#{match}</a>}
+          else
+            match
+          end
+        end
       end
 
       def dtext_artist_commentary_desc

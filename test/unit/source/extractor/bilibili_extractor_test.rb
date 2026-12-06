@@ -503,6 +503,60 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A www.bilibili.com/video/BV:id post with a video ID in the commentary" do
+      strategy_should_work(
+        "https://www.bilibili.com/video/BV1yH4y1s7wH/",
+        image_urls: [],
+        page_url: "https://www.bilibili.com/video/BV1yH4y1s7wH/",
+        profile_url: "https://space.bilibili.com/594120",
+        profile_urls: %w[https://space.bilibili.com/594120],
+        display_name: "一KErubY一",
+        username: nil,
+        published_at: Time.parse("2024-03-17T09:30:00.000000Z"),
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "c&c部的兔子洞【完整版/蔚蓝档案】",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          终于做完惹！
+          超超超超超超兔女郎！！！！！！
+          本家：https://youtu.be/kw7D7Il13_k
+          https://twitter.com/i/status/1755177189879021939
+          原曲：DECO*27 - ラビットホール feat. 初音ミク "BV1aa4y1u7Ct":[https://www.bilibili.com/video/BV1aa4y1u7Ct/]
+          美术："@小生蠢非":[https://space.bilibili.com/149268864/dynamic] 、"@季年Kinen":[https://space.bilibili.com/2958894/dynamic] 、"@小pipo哦":[https://space.bilibili.com/92990158/dynamic] 、"@辑辑Logical":[https://space.bilibili.com/449483072/dynamic]
+          视频：一KErubY一
+          技术协力："@侠夹夹夹客":[https://space.bilibili.com/391987/dynamic] 、"@折eeeeeeeeee花":[https://space.bilibili.com/283846372/dynamic]
+          原作者：channel
+          原曲：ラビットホール（兔子洞）
+        EOS
+      )
+    end
+
+    context "Auto-linking IDs in video commentaries" do
+      should "auto-link bare BV, av, cv, and sm IDs" do
+        extractor = Source::Extractor::Bilibili.new("https://www.bilibili.com/video/BV1yH4y1s7wH/")
+        extractor.stubs(:video_json).returns({
+          "desc" => "原曲BV1aa4y1u7Ct，旧稿av33103026，专栏cv7360489，本家sm33965071",
+        })
+
+        assert_equal(
+          '原曲"BV1aa4y1u7Ct":[https://www.bilibili.com/video/BV1aa4y1u7Ct/]，旧稿"av33103026":[https://www.bilibili.com/video/av33103026/]，专栏"cv7360489":[https://www.bilibili.com/read/cv7360489/]，本家"sm33965071":[https://www.nicovideo.jp/watch/sm33965071]',
+          extractor.dtext_artist_commentary_desc,
+        )
+      end
+
+      should "not link IDs inside URLs or other words" do
+        extractor = Source::Extractor::Bilibili.new("https://www.bilibili.com/video/BV1yH4y1s7wH/")
+        extractor.stubs(:video_json).returns({
+          "desc" => "https://www.bilibili.com/video/BV1aa4y1u7Ct/ https://example.com/?aid=av33103026 AV1 SM58 CV1 fooav33103026",
+        })
+
+        assert_equal(
+          "https://www.bilibili.com/video/BV1aa4y1u7Ct/ https://example.com/?aid=av33103026 AV1 SM58 CV1 fooav33103026",
+          extractor.dtext_artist_commentary_desc,
+        )
+      end
+    end
+
     context "A nonexistent www.bilibili.com/video/:id post" do
       strategy_should_work(
         "https://www.bilibili.com/video/BV1aaaaaaaaa/",
