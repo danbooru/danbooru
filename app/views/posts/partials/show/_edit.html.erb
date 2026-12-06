@@ -39,3 +39,5 @@
 
   <%= render "related_tags/container", media_asset: post.media_asset %>
 <% end %>
+
+<%= render DialogComponent.new(title: "Edit tags", id: "edit-dialog", translucent: true) %>

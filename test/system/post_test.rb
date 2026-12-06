@@ -43,6 +43,51 @@ class PostChromeTest < ChromeSystemTestCase
       assert_field "post_source", with: "https://example.com/image.jpg"
     end
 
+    should "open, close, and submit the tag edit dialog" do
+      fast_signin @user
+      visit post_path(@post)
+      find("#post-edit-link").click
+      find("#open-edit-dialog").click
+
+      assert_selector "dialog#edit-dialog .dialog-title", text: "Edit tags"
+      assert_selector "dialog#edit-dialog #form"
+      assert_equal "post_tag_string", page.evaluate_script("document.activeElement.id")
+      assert_no_selector "dialog#edit-dialog #post_source", visible: :visible
+      assert_no_selector "dialog#edit-dialog #post_parent_id", visible: :visible
+
+      # Closing moves the form back to the edit section without losing edits.
+      fill_in "post_tag_string", with: "1girl solo blue_eyes"
+      send_global_key("Escape")
+      assert_no_selector "dialog#edit-dialog"
+      assert_selector "#edit #form"
+      assert_visible "#post_source"
+      assert_field "post_tag_string", with: "1girl solo blue_eyes"
+
+      # Reopening and submitting updates the post.
+      find("#open-edit-dialog").click
+      assert_selector "dialog#edit-dialog #form"
+      within("dialog#edit-dialog") { click_button "Update" }
+
+      assert_no_selector "dialog#edit-dialog"
+      assert_text "blue_eyes"
+      assert_equal "1girl blue_eyes solo", @post.reload.tag_string
+    end
+
+    should "show autocomplete results above the tag edit dialog even with another dialog open" do
+      create(:tag, name: "touhou", post_count: 1)
+      fast_signin @user
+      visit post_path(@post)
+
+      click_link "Flag"
+      assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
+
+      find("#post-edit-link").click
+      find("#open-edit-dialog").click
+      assert_selector "dialog#edit-dialog"
+
+      assert_clicked_autocomplete_equals("touhou ", "tou", selector: "#post_tag_string")
+    end
+
     should "show the appeal modal" do
       fast_signin @user
 
