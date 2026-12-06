@@ -1072,7 +1072,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
     context "iqdb reindex command" do
       setup do
         @post = create(:post_with_file)
-        @deleted_post = create(:post_with_file, filename: "png/test.png", is_deleted: true)
+        @deleted_post = create(:post_with_file, filename: "png/test.png", status: :deleted)
       end
 
       should "fail if IQDB isn't enabled" do

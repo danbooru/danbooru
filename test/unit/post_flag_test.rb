@@ -78,6 +78,14 @@ class PostFlagTest < ActiveSupport::TestCase
         assert_equal(["Post is deleted and cannot be flagged"], @post_flag.errors.full_messages)
       end
 
+      should "not be able to flag an appealed post" do
+        @post = create(:appealed_post)
+        @post_flag = build(:post_flag, post: @post)
+
+        assert_equal(false, @post_flag.valid?)
+        assert_equal(["Post is appealed and cannot be flagged"], @post_flag.errors.full_messages)
+      end
+
       should "not be able to flag a pending post" do
         @post = create(:pending_post)
         @flag = build(:post_flag, post: @post)
