@@ -144,6 +144,18 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
       get opensearch_path, as: :xml
       assert_response :success
     end
+
+    should "be publicly cached without setting the session cookie" do
+      get login_path
+      assert_not_nil(cookies[Danbooru.config.session_cookie_name])
+
+      get opensearch_path(format: :xml)
+
+      assert_response :success
+      assert_match(/public/, response.headers["Cache-Control"])
+      assert_match(/max-age=86400/, response.headers["Cache-Control"])
+      assert_nil(response.headers["Set-Cookie"].to_s[/#{Danbooru.config.session_cookie_name}=/])
+    end
   end
 
   context "colors action" do

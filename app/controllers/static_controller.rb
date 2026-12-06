@@ -4,6 +4,8 @@ class StaticController < ApplicationController
   respond_to :html, :json, :xml
   skip_forgery_protection only: :not_found, if: -> { request.format.js? }
 
+  # The opensearch file is cached and the same for every user.
+  anonymous_only only: :opensearch
   after_action :skip_authorization
 
   def privacy_policy
@@ -33,6 +35,7 @@ class StaticController < ApplicationController
   end
 
   def opensearch
+    expires_in 1.day, public: true
   end
 
   def site_map
