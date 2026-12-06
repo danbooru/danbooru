@@ -1,6 +1,32 @@
 require "test_helper"
 
 class MediaFileDupesTest < ActiveSupport::TestCase
+  context "Previews" do
+    should "be generated properly" do
+      should_generate_previews(
+        "dupes",
+        "test/files/dupes/black-100x200.png" => [75, 150, "0aba6db1792096f3427a330b540fa8f1"],
+        "test/files/dupes/black-200x100.png" => [150, 75, "4920e2cf365d7abcfcf41dde3eec0941"],
+        "test/files/dupes/countergirl-adobergb.jpg" => [45, 100, "0579f5205d8f0d3e27cff83f2144c49f"],
+        "test/files/dupes/countergirl-baseline.jpg" => [45, 100, "605dc442e70d50eff5e21f0c2b44eb2f"],
+        "test/files/dupes/countergirl-grey-srgb.png" => [45, 100, "ddf2a3526c54f95f80696f2eba3fd738"],
+        "test/files/dupes/countergirl-grey.png" => [45, 100, "ddf2a3526c54f95f80696f2eba3fd738"],
+        "test/files/dupes/countergirl-no-exif.jpg" => [45, 100, "605dc442e70d50eff5e21f0c2b44eb2f"],
+        "test/files/dupes/countergirl-no-exif.png" => [45, 100, "d451c596076f0b788b69456c2396b7ab"],
+        "test/files/dupes/countergirl-p3.jpg" => [45, 100, "cd8db2b3e729391023577c44172097c6"],
+        "test/files/dupes/countergirl-progressive.jpg" => [45, 100, "605dc442e70d50eff5e21f0c2b44eb2f"],
+        "test/files/dupes/countergirl-prophoto.jpg" => [45, 100, "d81d0bbac9ddabfa30fd85a7f794d881"],
+        "test/files/dupes/countergirl-rgb-gray.jpg" => [45, 100, "605dc442e70d50eff5e21f0c2b44eb2f"],
+        "test/files/dupes/countergirl-srgb.jpg" => [45, 100, "6f16a13cba49d2cfd27915d9b52ba688"],
+        "test/files/dupes/countergirl-whitebg-alpha.png" => [45, 100, "d451c596076f0b788b69456c2396b7ab"],
+        "test/files/dupes/countergirl-whitebg-noalpha.gif" => [45, 100, "d451c596076f0b788b69456c2396b7ab"],
+        "test/files/dupes/countergirl-whitebg-noalpha.png" => [45, 100, "d451c596076f0b788b69456c2396b7ab"],
+        "test/files/dupes/countergirl.gif" => [45, 100, "d451c596076f0b788b69456c2396b7ab"],
+        "test/files/dupes/countergirl.png" => [45, 100, "d451c596076f0b788b69456c2396b7ab"],
+      )
+    end
+  end
+
   context "#pixel_hash" do
     should "compute the same pixel hash for images with different EXIF metadata" do
       assert_equal("1839af48fab8688cf72653d6ac4b52ab", MediaFile.md5("test/files/dupes/countergirl-baseline.jpg"))
