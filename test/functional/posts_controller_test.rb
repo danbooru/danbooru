@@ -659,6 +659,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "entry title", text: "cirno (touhou) drawn by bkub"
         end
 
+        should "include the post's rating in each entry" do
+          post = create(:post, tag_string: "1girl solo", rating: "e")
+          get posts_path(format: :atom), params: { tags: "id:#{post.id}" }
+
+          assert_response :success
+          assert_select "entry category[term='rating:explicit'][label='Explicit']"
+          assert_select "entry summary", text: "1girl solo rating:explicit"
+          assert_equal(["1girl solo", "rating:explicit"], response.parsed_body.css("atom|entry atom|content xhtml|p", atom: "http://www.w3.org/2005/Atom", xhtml: "http://www.w3.org/1999/xhtml").map(&:text))
+        end
+
         should "return a 429 error when the user is rate limited" do
           user = create(:user)
           Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
