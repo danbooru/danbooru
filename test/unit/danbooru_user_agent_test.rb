@@ -1,6 +1,6 @@
 require "test_helper"
 
-class UserAgentTest < ActiveSupport::TestCase
+class DanbooruUserAgentTest < ActiveSupport::TestCase
   def assert_product_equals(product, user_agent)
     assert_equal(product, Danbooru::UserAgent.new(user_agent).product)
   end

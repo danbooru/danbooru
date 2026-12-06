@@ -1,6 +1,6 @@
 require "test_helper"
 
-class MediaFileFlashTest < ActiveSupport::TestCase
+class MediaFileSwfTest < ActiveSupport::TestCase
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(

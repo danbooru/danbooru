@@ -1,7 +1,7 @@
 require "test_helper"
 
 module Source::Tests::URL
-  class NullTest < ActiveSupport::TestCase
+  class NullUrlTest < ActiveSupport::TestCase
     context "determining the site name" do
       should "work" do
         assert_equal("Foo", Source::URL.parse("https://foo.com.").site_name)

@@ -1,6 +1,6 @@
 require "test_helper"
 
-class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
+class UpgradeCodesControllerTest < ActionDispatch::IntegrationTest
   context "The upgrade codes controller" do
     should "return 404 for actions that don't exist" do
       post_auth "/upgrade_codes", create(:superadmin_user)

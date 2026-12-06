@@ -1,6 +1,6 @@
 require "test_helper"
 
-class UploadsMediaAssetsControllerTest < ActionDispatch::IntegrationTest
+class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
   context "The uploads media assets controller" do
     context "index action" do
       should "work" do
