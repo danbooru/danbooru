@@ -60,7 +60,7 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         autocomplete("#post_tag_string", "so")
         assert_selector "ul.ui-autocomplete li[data-autocomplete-value='solo']"
 
-        find("#edit-dialog").ancestor(".ui-dialog").find(".ui-dialog-titlebar").drag_to(find("#image"))
+        find("#edit-dialog .dialog-titlebar").drag_to(find("#image"))
         assert_no_selector "ul.ui-autocomplete li[data-autocomplete-value='solo']"
       end
 
