@@ -13,6 +13,9 @@ class CSPReportsController < ApplicationController
   # cookie if it finished last.
   anonymous_only
 
+  # Allow IP-banned users to still submit CSP reports.
+  skip_before_action :ip_ban_check
+
   def create
     authorize nil, policy_class: CSPReportPolicy
 
