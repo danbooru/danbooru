@@ -5,8 +5,24 @@ class DmcaRequestPolicy < ApplicationPolicy
     user.is_superadmin?
   end
 
+  def create?
+    true
+  end
+
+  def template?
+    true
+  end
+
   def update?
     user.is_superadmin?
+  end
+
+  def rate_limit_for_create(**_options)
+    { rate: 1.0 / 15.minutes, burst: 3 }
+  end
+
+  def permitted_attributes_for_create
+    [:name, :email, :address, :infringing_urls, :original_urls, :proof, :signature]
   end
 
   def permitted_attributes_for_update
