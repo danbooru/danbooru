@@ -442,7 +442,9 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: <<~EOS.chomp,
           スマートフォンの普及で、誰もが日常的に使うようになった「カメラ」。SNSに写真を投稿したり、思い出を記録したり、ちょっとしたメモがわりにしたりなど、もはや生活必需品です。"『アッと驚く英語の語源』":[https://amzn.to/3ElWDQS]は、この言葉の意外な歴史を紐解いています。
 
-          "[image]":[https://amzn.to/3ElWDQS]『アッと驚く英語の語源』
+          "[image]":[https://amzn.to/3ElWDQS]
+
+          『アッと驚く英語の語源』
 
           h2. camera［カメラ］／丸天井
 

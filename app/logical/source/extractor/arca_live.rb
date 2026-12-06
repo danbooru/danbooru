@@ -72,7 +72,7 @@ module Source
           else
             nil
           end
-        end.gsub(/\n\n+/, "\n\n").strip
+        end
       end
 
       def post_id

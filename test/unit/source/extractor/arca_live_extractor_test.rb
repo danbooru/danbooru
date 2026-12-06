@@ -185,7 +185,7 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: <<~EOS.chomp,
           [video]
 
-          https://www.youtube.com/embed/E2BCCqPFvjs?start=92
+          <https://www.youtube.com/embed/E2BCCqPFvjs?start=92>
 
           그 집이 내 집이였어야 해~
 

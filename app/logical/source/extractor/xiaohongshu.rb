@@ -54,7 +54,7 @@ class Source::Extractor::Xiaohongshu < Source::Extractor
   end
 
   def dtext_artist_commentary_desc
-    DText.from_html(artist_commentary_desc)&.strip
+    DText.from_html(artist_commentary_desc)
   end
 
   def post_id

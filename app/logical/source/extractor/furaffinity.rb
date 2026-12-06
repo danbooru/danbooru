@@ -51,7 +51,7 @@ class Source::Extractor
     end
 
     def dtext_artist_commentary_desc
-      DText.from_html(artist_commentary_desc, base_url: "https://www.furaffinity.net")&.strip
+      DText.from_html(artist_commentary_desc, base_url: "https://www.furaffinity.net")
     end
 
     memoize def html_response

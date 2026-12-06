@@ -76,15 +76,10 @@ module Source
                 end
               end
             in "EmbedModule"
-              DText.from_html(mod[:originalEmbed], base_url: "https://www.behance.net") do |element|
-                if element.name == "iframe"
-                  element.name = "p"
-                  element.inner_html = %{<a href="#{element["src"]}">#{element["src"]}</a>}
-                end
-              end
+              DText.from_html(mod[:originalEmbed], base_url: "https://www.behance.net")
             in "ImageModule" | "MediaCollectionModule"
               image_urls_from_module(mod).map do |url|
-                %{"[image]":[#{url}]}
+                DText.build_link(url, title: "[image]")
               end.join("\n")
             else
               ""

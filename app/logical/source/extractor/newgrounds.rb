@@ -88,7 +88,7 @@ module Source
       end
 
       def dtext_artist_commentary_desc
-        DText.from_html(artist_commentary_desc, base_url: "https://www.newgrounds.com").strip
+        DText.from_html(artist_commentary_desc, base_url: "https://www.newgrounds.com")
       end
 
       def illust_title

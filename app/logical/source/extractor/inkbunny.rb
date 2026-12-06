@@ -49,7 +49,7 @@ class Source::Extractor::Inkbunny < Source::Extractor
           element.content = mention.content
         end
       end
-    end&.strip
+    end
   end
 
   def tags

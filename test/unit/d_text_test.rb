@@ -717,7 +717,23 @@ class DTextTest < ActiveSupport::TestCase
       end
 
       should "convert <iframe> tags to DText" do
-        assert_equal("https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj", DText.from_html(%{ <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj">fallback</iframe>}))
+        assert_equal("<https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj>", DText.from_html(%{ <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj">fallback</iframe>}))
+        assert_equal("<https://www.youtube.com/embed/dQw4w9WgXcQ>", DText.from_html(%{<iframe src="//www.youtube.com/embed/dQw4w9WgXcQ"></iframe>}, base_url: "https://example.com"))
+        assert_equal("<https://example.com/embed/123>", DText.from_html(%{<iframe src="/embed/123"></iframe>}, base_url: "https://example.com"))
+        assert_equal("", DText.from_html(%{<iframe src="/embed/123"></iframe>}))
+        assert_equal("", DText.from_html(%{<iframe src="javascript:alert(1)"></iframe>}))
+        assert_equal("", DText.from_html(%{<iframe src="about:blank"></iframe>}))
+        assert_equal("", DText.from_html(%{<iframe>fallback</iframe>}))
+      end
+
+      should "convert <figure> and <figcaption> tags to DText" do
+        assert_equal("foo\n\nbar\n\nbaz", DText.from_html("foo<figure>bar</figure><figure>baz</figure>"))
+        assert_equal("foo\n\ncaption", DText.from_html("<figure>foo<figcaption>caption</figcaption></figure>"))
+      end
+
+      should "strip <button> tags" do
+        assert_equal("foo bar", DText.from_html("<p>foo<button>click me</button> bar</p>"))
+        assert_equal("foo", DText.from_html("<p>foo</p><button><span>See more</span></button>"))
       end
     end
 

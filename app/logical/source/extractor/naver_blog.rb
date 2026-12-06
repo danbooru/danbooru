@@ -88,10 +88,6 @@ class Source::Extractor::NaverBlog < Source::Extractor
       in "table"
         element.name = "blockquote"
 
-      # Remove buttons under image slider. Example: https://blog.naver.com/sjhsh352/223378243886
-      in "button"
-        element.content = nil
-
       else
         nil
       end

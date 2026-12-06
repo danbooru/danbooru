@@ -52,30 +52,13 @@ class Source::Extractor::Tistory < Source::Extractor
 
   def dtext_artist_commentary_desc
     DText.from_html(artist_commentary_desc, base_url: profile_url) do |element|
-      case element.name
-      in "img"
+      if element.name == "img"
         element[:alt] = "[image]"
         element[:src] = Source::URL.parse(element[:src]).try(:full_image_url) || element[:src]
 
         # Strip URL signature since it expires in a couple days anyway, and it breaks tests and could potentially leak our IP
         # https://blog.kakaocdn.net/dna/k1Tgn/dJMcacoErBB/AAAAAAAAAAAAAAAAAAAAAJZMrwZnj8dl5BfeDlxnBFYH2SHlqBsg0DCgs3o0EmGZ/img.png?credential=XXX&expires=1772290799&allow_ip=&allow_referer=&signature=XXX
         element[:src] = element[:src].gsub(/\?.*$/, "") if element[:src].starts_with?("https://blog.kakaocdn.net/dna/")
-
-      in "figcaption"
-        element.name = "p"
-
-      # Replace Youtube embeds.
-      in "iframe"
-        url = element[:src]
-        element.name = "p"
-        element.inner_html = %{<a href="#{url}">#{url}</a>}
-
-      # Ignore "See more" button (Ex: https://stella-krysmas.tistory.com/3)
-      in "button"
-        element.content = nil
-
-      else
-        nil
       end
     end
   end

@@ -53,7 +53,7 @@ class Source::Extractor::Note < Source::Extractor
       if api_response["pictures"]&.many? && api_response["pictures"].any? { it["caption"].present? }
         api_response["pictures"].to_a.map do |picture|
           <<~EOS.chomp
-            "[image]":[#{picture["url"]}]
+            #{DText.build_link(picture["url"].to_s, title: "[image]")}
 
             #{DText.from_plaintext(picture["caption"])}
           EOS
@@ -69,8 +69,6 @@ class Source::Extractor::Note < Source::Extractor
         in "figure" if element["embedded-service"].present? && element["data-src"].present?
           element.name = "p"
           element.inner_html = %{<a href="#{element["data-src"]}">#{element["data-src"]}</a>}
-        in "figure"
-          element.name = "p"
         else
           nil
         end

@@ -760,7 +760,7 @@ class DText
         "\n"
       in "hr"
         "\n\n[hr]\n\n"
-      in ("p" | "ul")
+      in ("p" | "ul" | "figure" | "figcaption")
         content = html_to_dtext(element, **options, &block).strip
         "\n\n#{content}\n\n"
       in "ol"
@@ -815,8 +815,10 @@ class DText
         title = html_to_dtext(element, **options, &block).strip
         "\n\n#{hn}. #{title}\n\n" if title.present?
       in "iframe"
-        src = element["src"]
-        "\n\n#{src}\n\n" if src.present?
+        src = element["src"].to_s
+        normalized_url = Danbooru::URL.normalize(src, base_url:) || src
+
+        "\n\n#{build_link(normalized_url)}\n\n" if normalized_url.match?(%r{\Ahttps?://}i)
       in "a"
         title = html_to_dtext(element, **options, inline: true, &block).squeeze(" ")
         url = element["href"].to_s
@@ -865,7 +867,7 @@ class DText
         elsif content.present?
           "[expand]\n#{content}\n[/expand]\n\n"
         end
-      in "comment" | "script" | "summary"
+      in "comment" | "script" | "summary" | "button"
         element.content = nil
       else
         html_to_dtext(element, **options, &block)

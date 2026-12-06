@@ -245,11 +245,6 @@ module Source
           in "img"
             element["alt"] = "[image]"
 
-          # An embedded Youtube video.
-          in "iframe"
-            element.name = "p"
-            element.inner_html = %{<a href="#{element["src"]}">#{element["src"]}</a>}
-
           # Ignore random commas outside of paragraphs. These are only present when using api_metadata["description"]
           # to get the commentary.
           in "text" if element.parent&.attr("class") == "daeditor-fluid"

@@ -56,9 +56,6 @@ class Source::Extractor::Postype < Source::Extractor
 
     DText.from_html(artist_commentary_desc, base_url: "https://www.postype.com") do |element|
       case element.name
-      in "figure"
-        element.name = "p"
-
       # <a target="_blank" href="https://d2ufj6gm1gtdrc.cloudfront.net/2024/02/24/03/14/b74199027c683bb5b66e8a1bb1d5b7b1.png?w=1200&amp;q=90" data-width="751" data-height="553" data-caption="" class="photo" data-full-path="https://d2ufj6gm1gtdrc.cloudfront.net/2024/02/24/03/14/b74199027c683bb5b66e8a1bb1d5b7b1.png?w=1200&amp;q=90" style="width: 700px; height: 515.446px; margin-left: 0px;"><img src="https://d2ufj6gm1gtdrc.cloudfront.net/2024/02/24/03/14/b74199027c683bb5b66e8a1bb1d5b7b1.png?w=1200&amp;q=90" alt=""></a>
       in "a" if element.children.any? { it.name == "img" } && element.next&.name == "a" && element.next.children.any? { it.name == "img" }
         element.after("<br>")
