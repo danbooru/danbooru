@@ -7383,6 +7383,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206120001'),
 ('20261206120000'),
 ('20261204190000'),
 ('20261204180000'),
