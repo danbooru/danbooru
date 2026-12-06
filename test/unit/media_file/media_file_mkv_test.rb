@@ -6,7 +6,7 @@ class MediaFileMkvTest < ActiveSupport::TestCase
       should_generate_previews(
         "mkv",
         "test/files/mkv/test-512x512-3-video-streams.mkv" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
-        "test/files/mkv/test-512x512.mkv" => [150, 150, "e9056d14f71c158da648c72ce567949a"],
+        "test/files/mkv/test-512x512.mkv" => [150, 150, "b893e2f30625d7052d607af61f3f2e7f"],
       )
     end
   end

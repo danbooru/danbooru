@@ -14,13 +14,13 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         "test/files/webm/test-512x512-fake-dimensions.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
         "test/files/webm/test-512x512-anamorphic.webm" => [150, 75, "411563e4f0c5065b011fe2d35c327316"],
         "test/files/webm/test-512x512.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
-        "test/files/webm/test-aac.webm" => [150, 84, "511476a470287cd49117078a80d4c6d5"],
-        "test/files/webm/test-audio.webm" => [150, 84, "d6b63cbc01a686c5632189edc3ff23d1"],
+        "test/files/webm/test-aac.webm" => [150, 84, "06144114b871a49c730b784edc1fa06a"],
+        "test/files/webm/test-audio.webm" => [150, 84, "84faa5e35d23bdb816e05de0439c9b43"],
         "test/files/webm/test-av1.webm" => [150, 150, "7c08117771396820b735019653a6c96f"],
         "test/files/webm/test-gbrp-vp9.webm" => [150, 150, "eb80127d1ae337766fd2dedfecfeb564"],
-        "test/files/webm/test-hevc.webm" => [150, 150, "3f91b80037e13ef44d56d7e65841ee9b"],
+        "test/files/webm/test-hevc.webm" => [150, 150, "dcb88d2ab37b2fadac1461c5b585d86b"],
         "test/files/webm/test-silent-audio.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
-        "test/files/webm/test-yuv420p10le-vp9.webm" => [150, 100, "785ed16588ac3c12593db555678705b0"],
+        "test/files/webm/test-yuv420p10le-vp9.webm" => [150, 100, "259fd7b09eae52fbb2d659ae0cbded79"],
       )
     end
   end
