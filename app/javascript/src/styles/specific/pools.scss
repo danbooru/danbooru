@@ -14,24 +14,6 @@ a.pool-category-collection, .pool-category-collection a {
   }
 }
 
-div#c-pool-orders, div#c-favorite-group-orders {
-  div#a-edit {
-    ul.ui-sortable li {
-      display: inline-block;
-      min-width: 150px;
-
-      &, .post-preview a {
-        cursor: move;
-      }
-
-      &.ui-state-placeholder {
-        border: none;
-        background: none;
-      }
-    }
-  }
-}
-
 div#c-pool-versions {
   del a, ins a {
     margin-right: 0.25em;
