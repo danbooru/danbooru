@@ -16,6 +16,7 @@ module Source::Tests::URL
 
       should parse_url("https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png").into(
         full_image_url: "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png",
+        image_hash: "w8euiu",
       )
 
       should be_page_url(
