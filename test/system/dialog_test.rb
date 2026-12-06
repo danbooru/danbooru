@@ -92,6 +92,15 @@ class DialogSystemTest < ApplicationSystemTestCase
       assert_no_selector "dialog"
     end
 
+    should "close when Escape is pressed after clicking the title bar" do
+      open_flag_dialog
+      find("#tags").click
+      find("dialog .dialog-title").click
+      send_global_key("Escape")
+
+      assert_no_selector "dialog"
+    end
+
     should "close without submitting the form when the cancel button is clicked" do
       open_flag_dialog
       fill_in "post_flag_reason", with: "bad post"
@@ -215,6 +224,34 @@ class DialogSystemTest < ApplicationSystemTestCase
       assert_selector "dialog", count: 2
       assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
       assert_selector "dialog .dialog-title", text: "DText Help"
+    end
+
+    should "bring a dialog in front of other dialogs when clicked" do
+      open_flag_dialog
+      mouse_drag("dialog .dialog-title", dx: -100, dy: -80)
+
+      find(".new-comment .expand-comment-response").click
+      find(".new-comment .dtext-editor a[href='/static/dtext_help']").click
+      assert_selector "dialog .dialog-title", text: "DText Help"
+
+      flag_box = dialog_box("dialog:has(.dialog-title:text('Flag post'))")
+      dtext_box = dialog_box("dialog:has(.dialog-title:text('DText Help'))")
+      overlap_x = [flag_box["x"], dtext_box["x"]].max + 50
+      overlap_y = [flag_box["y"], dtext_box["y"]].max + 50
+
+      top_dialog_title = -> { page.evaluate_script("document.elementFromPoint(#{overlap_x}, #{overlap_y})?.closest('dialog')?.querySelector('.dialog-title')?.textContent") }
+
+      assert_equal "DText Help", top_dialog_title.call
+
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.mouse.click(flag_box["x"] + 20, flag_box["y"] + 15)
+      end
+      assert_equal "Flag post ##{@post.id}", top_dialog_title.call
+
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.mouse.click(dtext_box["x"] + 20, dtext_box["y"] + 15)
+      end
+      assert_equal "DText Help", top_dialog_title.call
     end
 
     should "move when its title bar is dragged" do

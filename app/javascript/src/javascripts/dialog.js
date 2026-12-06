@@ -16,6 +16,12 @@ export default class Dialog {
   // leave a link stuck in `loading`).
   static LOAD_TIMEOUT = 3_000;
 
+  // Base z-index for open dialogs (matches dialog_component.scss; above notes, below notices and popups at 9999).
+  static BASE_Z_INDEX = 999;
+
+  // Open dialogs in back-to-front stacking order.
+  static stack = [];
+
   // The open dialogs opened with `Dialog.open`, by the path and query string of the URL they were loaded from.
   static opened = new Map();
 
@@ -33,6 +39,20 @@ export default class Dialog {
     this.$dialog.on("click.danbooru", ".dialog-close-button", () => this.close());
     this.$dialog.on("keydown.danbooru", e => this.onKeydown(e));
     this.$dialog.on("submit.danbooru", "form", () => this.close());
+    this.$dialog.on("pointerdown.danbooru", event => {
+      this.raise();
+      // Draggable calls preventDefault() on pointerdown, which prevents the browser from focusing the dialog when its
+      // title bar or resize handle is clicked. Focus it manually so Escape closes it.
+      if (event.isDefaultPrevented() && !this.dialog.contains(document.activeElement)) {
+        this.dialog.focus({ preventScroll: true });
+      }
+    });
+    this.$dialog.on("focusin.danbooru", () => this.raise());
+    this.$dialog.on("close.danbooru", () => {
+      if (!this.dialog.open) {
+        Dialog.stack = Dialog.stack.filter(dialog => dialog !== this);
+      }
+    });
 
     this.initializeMoving();
     this.initializeResizing();
@@ -52,7 +72,7 @@ export default class Dialog {
   // @returns {Dialog} The new dialog.
   static open(html, url) {
     const key = Dialog.urlKey(url);
-    if (Dialog.opened.has(key)) {
+    if (Dialog.opened.get(key)?.dialog.open) {
       return Dialog.opened.get(key).bringToFront(); // Two clicks before the first response arrived.
     }
 
@@ -61,12 +81,9 @@ export default class Dialog {
 
     // Remove it later, so that a form that's being submitted isn't removed from the page before it's sent.
     dialog.$dialog.on("close.danbooru", () => {
-      // The close event fires after a delay, so the link may have been clicked again and reopened the dialog already.
-      if (dialog.dialog.open) {
-        return;
+      if (Dialog.opened.get(key) === dialog) {
+        Dialog.opened.delete(key);
       }
-
-      Dialog.opened.delete(key);
       setTimeout(() => dialog.$dialog.remove());
     });
 
@@ -84,7 +101,7 @@ export default class Dialog {
     const key = Dialog.urlKey(url);
     const dialog = Dialog.opened.get(key);
 
-    if (dialog) {
+    if (dialog?.dialog.open) {
       dialog.bringToFront();
     } else if (!Dialog.loading.has(key)) {
       Dialog.loading.add(key);
@@ -146,9 +163,8 @@ export default class Dialog {
     // Close popup menus, like the one with the Report button that opened this dialog.
     hideAll({ duration: 0 });
 
-    // Move in front of any other open dialogs.
-    this.$dialog.appendTo(document.body);
     this.dialog.show();
+    this.raise();
 
     // Put the cursor at the end of a pre-filled field, instead of at the start (e.g. when editing a flag reason).
     this.$dialog.find("[autofocus]").selectEnd();
@@ -157,6 +173,19 @@ export default class Dialog {
     if (!this.dialog.contains(document.activeElement)) {
       this.dialog.focus();
     }
+  }
+
+  // Move this dialog above other open dialogs without changing DOM order (which would reset scroll positions).
+  raise() {
+    if (!this.dialog?.open || Dialog.stack.at(-1) === this) {
+      return;
+    }
+
+    Dialog.stack = Dialog.stack.filter(dialog => dialog !== this && dialog.dialog.open);
+    Dialog.stack.push(this);
+    Dialog.stack.forEach((dialog, index) => {
+      dialog.$dialog.css("z-index", Dialog.BASE_Z_INDEX + index);
+    });
   }
 
   // Move the dialog in front of other dialogs, and focus it.
