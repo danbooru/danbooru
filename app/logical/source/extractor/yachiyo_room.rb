@@ -22,7 +22,7 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
   end
 
   def profile_url
-    "https://yachiyo-room.com/gallery?name=#{display_name}" if display_name.present?
+    "https://yachiyo-room.com/gallery?name=#{Danbooru::URL.escape(display_name).gsub(" ", "%20")}" if display_name.present?
   end
 
   def artist_commentary_title

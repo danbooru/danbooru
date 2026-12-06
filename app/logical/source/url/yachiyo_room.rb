@@ -35,7 +35,7 @@ class Source::URL::YachiyoRoom < Source::URL
   end
 
   def full_image_url
-    "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/#{timestamp}-#{image_hash}.png" if image_url?
+    "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/#{@filename}" if image_url?
   end
 
   def page_url
@@ -43,7 +43,7 @@ class Source::URL::YachiyoRoom < Source::URL
   end
 
   def profile_url
-    "https://yachiyo-room.com/gallery?name=#{artist_name}" if @artist_name.present?
+    "https://yachiyo-room.com/gallery?name=#{Danbooru::URL.escape(artist_name).gsub(" ", "%20")}" if @artist_name.present?
   end
 
   def image_url?
@@ -62,6 +62,7 @@ class Source::URL::YachiyoRoom < Source::URL
 
   # "1774796101015-w8euiu.png" => timestamp 1774796101015, image_hash "w8euiu"
   def parse_filename(filename)
+    @filename = filename
     timestamp, @image_hash = filename.delete_suffix(".png").split("-", 2)
     @timestamp = timestamp.to_i
   end

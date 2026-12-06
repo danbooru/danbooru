@@ -88,6 +88,23 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A gallery URL for a name with an ampersand" do
+      strategy_should_work(
+        "https://yachiyo-room.com/gallery?name=Me%20%26Nekomarumaru",
+        image_urls: [],
+        page_url: nil,
+        profile_url: "https://yachiyo-room.com/gallery?name=Me%20%26Nekomarumaru",
+        profile_urls: ["https://yachiyo-room.com/gallery?name=Me%20%26Nekomarumaru"],
+        display_name: "Me &Nekomarumaru",
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "An image URL" do
       strategy_should_work(
         "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png",
