@@ -5,6 +5,7 @@
 # @see https://guides.rubyonrails.org/debugging_rails_applications.html#the-logger
 class DanbooruLogger
   HEADERS = %w[referer sec-fetch-dest sec-fetch-mode sec-fetch-site sec-fetch-user]
+  PARAMETER_FILTER = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 
   attr_reader :logger, :default_level
 
@@ -102,7 +103,7 @@ class DanbooruLogger
   end
 
   def self.add_attributes(prefix, hash)
-    hash = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters).filter(hash)
+    hash = PARAMETER_FILTER.filter(hash)
     attributes = flatten_hash(hash).transform_keys { |key| "#{prefix}.#{key}" }
     log_attributes(attributes)
   end
