@@ -13,6 +13,9 @@ module Source::Tests::URL
         "https://www.instagram.com/reel/CV7mHEwgbeF/?utm_medium=copy_link",
         "https://www.instagram.com/tv/CMjUD1epVWW/",
         "https://www.instagram.com/peachmomoko60/p/CyyRYaBxp25/",
+        "https://www.instagram.com/stories/artgerm/4020743644683831577",
+        "https://www.instagram.com/stories/artgerm/4020743644683831577/",
+        "https://www.instagram.com/stories/highlights/17895485201104054/",
         "https://instagr.am/p/CJVuiRZjrB9/",
       )
 
@@ -21,6 +24,18 @@ module Source::Tests::URL
         "https://www.instagram.com/stories/itomugi/",
         "https://instagr.am/Zurasuta",
         "https://www.instagram.com/uid/25025320",
+      )
+
+      should_not be_profile_url(
+        "https://www.instagram.com/stories/",
+        "https://www.instagram.com/stories/highlights/",
+        "https://www.instagram.com/stories/highlights/17895485201104054/",
+        "https://www.instagram.com/stories/artgerm/4020743644683831577",
+      )
+
+      should_not be_bad_source(
+        "https://www.instagram.com/stories/artgerm/4020743644683831577",
+        "https://www.instagram.com/stories/highlights/17895485201104054/",
       )
 
       should be_secondary_url(
@@ -35,5 +50,42 @@ module Source::Tests::URL
     end
 
     should parse_url("https://scontent-lga3-1.cdninstagram.com/v/t51.2885-15/sh0.08/e35/s640x640/202831473_394388808595845_6890631933098833028_n.jpg?_nc_ht=scontent-lga3-1.cdninstagram.com&_nc_cat=109&_nc_ohc=Fcle68OyC80AX8VTGxs&edm=AABBvjUBAAAA&ccb=7-4&oh=00_AT_DYX0zhyNR9vo6ZFKfXjzEWqwFLLfEd3qcpAds5KIvnA&oe=6216DDB5&_nc_sid=83d603").into(site_name: "Instagram")
+
+    should parse_url("https://www.instagram.com/stories/artgerm/4020743644683831577").into(
+      username: "artgerm",
+      story_id: "4020743644683831577",
+      page_url: "https://www.instagram.com/stories/artgerm/4020743644683831577/",
+      profile_url: "https://www.instagram.com/artgerm/",
+    )
+
+    should parse_url("https://www.instagram.com/stories/itomugi/").into(
+      username: "itomugi",
+      story_id: nil,
+      page_url: nil,
+      profile_url: "https://www.instagram.com/itomugi/",
+    )
+
+    should parse_url("https://www.instagram.com/stories/highlights/17895485201104054/").into(
+      username: nil,
+      story_id: nil,
+      highlight_id: "17895485201104054",
+      page_url: "https://www.instagram.com/stories/highlights/17895485201104054/",
+      profile_url: nil,
+    )
+
+    should parse_url("https://www.instagram.com/stories/highlights/").into(
+      username: nil,
+      story_id: nil,
+      highlight_id: nil,
+      page_url: nil,
+      profile_url: nil,
+    )
+
+    should parse_url("https://www.instagram.com/stories/").into(
+      username: nil,
+      story_id: nil,
+      page_url: nil,
+      profile_url: nil,
+    )
   end
 end
