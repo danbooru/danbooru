@@ -1,4 +1,3 @@
-import CurrentUser from './current_user'
 import Utility from './utility'
 import { isMobile } from './utility'
 import Notice from './notice'
@@ -399,18 +398,7 @@ Post.initialize_saved_searches = function() {
   $("#save-search").on("click.danbooru", function(e) {
     $("#save-search-dialog #saved_search_query").val($("#tags").val());
 
-    if (CurrentUser.data("disable-categorized-saved-searches") === false) {
-      $("#save-search-dialog").dialog("open");
-    } else {
-      $.post(
-        "/saved_searches.js",
-        {
-          "saved_search": {
-            "query": $("#tags").val()
-          }
-        }
-      ).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }));
-    }
+    $("#save-search-dialog").dialog("open");
 
     e.preventDefault();
   });

@@ -46,12 +46,6 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to SavedSearch.last
       end
 
-      should "disable labels when the disable_labels param is given" do
-        post_auth saved_searches_path, @user, params: { saved_search: { query: "bkub", disable_labels: "1" }}
-        assert_redirected_to SavedSearch.last
-        assert_equal(true, @user.reload.disable_categorized_saved_searches)
-      end
-
       should "escape HTML in the query in the notice" do
         post_auth saved_searches_path(format: :js), @user, params: { saved_search: { query: "<img src=x onerror=alert(1)>" }}
 

@@ -8,8 +8,6 @@ class SavedSearch < ApplicationRecord
   # Cached in place of the post IDs for searches with no results, because Redis can't store empty sets.
   NO_RESULTS = 0
 
-  attr_reader :disable_labels
-
   belongs_to :user
 
   normalizes :query, with: ->(query) { SavedSearch.normalize_query(query) }
@@ -230,9 +228,5 @@ class SavedSearch < ApplicationRecord
     if user.saved_searches.count >= user.max_saved_searches
       errors.add(:user, "can only have up to #{user.max_saved_searches} " + "saved search".pluralize(user.max_saved_searches))
     end
-  end
-
-  def disable_labels=(value)
-    user.update(disable_categorized_saved_searches: true) if value.to_s.truthy?
   end
 end

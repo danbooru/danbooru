@@ -44,7 +44,7 @@ class User < ApplicationRecord
     _unused_has_saved_searches
     _unused_can_approve_posts
     _unused_can_upload_free
-    disable_categorized_saved_searches
+    _unused_disable_categorized_saved_searches
     _unused_is_super_voter
     disable_tagged_filenames
     _unused_enable_recent_searches
