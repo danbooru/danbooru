@@ -41,7 +41,11 @@ export default class Dialog {
 
     this.$dialog.on("click.danbooru", ".dialog-close-button", () => this.close());
     this.$dialog.on("keydown.danbooru", e => this.onKeydown(e));
-    this.$dialog.on("submit.danbooru", "form", () => this.close());
+    this.$dialog.on("submit.danbooru", "form", event => {
+      if (!event.isDefaultPrevented()) {
+        this.close();
+      }
+    });
     this.$dialog.on("pointerdown.danbooru", event => {
       this.raise();
       // Draggable calls preventDefault() on pointerdown, which prevents the browser from focusing the dialog when its
@@ -51,6 +55,9 @@ export default class Dialog {
       }
     });
     this.$dialog.on("focusin.danbooru", () => this.raise());
+    this.$dialog.on("drag:start.danbooru", () => {
+      this.$dialog.find(".ui-autocomplete-input").each((_, input) => $(input).autocomplete("instance")?.close());
+    });
     this.$dialog.on("close.danbooru", () => {
       if (!this.dialog.open) {
         Dialog.stack = Dialog.stack.filter(dialog => dialog !== this);

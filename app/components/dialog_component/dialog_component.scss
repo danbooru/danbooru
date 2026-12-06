@@ -30,6 +30,18 @@ dialog.dialog-component {
     margin: 0;
   }
 
+  &.dialog-translucent {
+    @media (hover: hover) {
+      opacity: 0.6;
+      transition: opacity 0.4s ease;
+
+      &:hover {
+        opacity: 1;
+        transition: opacity 0.2s ease;
+      }
+    }
+  }
+
   .dialog-titlebar {
     padding: 0.375rem 0.375rem 0.375rem 0.75rem;
     cursor: move;
