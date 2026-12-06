@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "diff/lcs/array" # diff-lcs gem
+require "diff/lcs" # diff-lcs gem
 
 # Builds an HTML diff between two pieces of text.
 class DiffBuilder
@@ -17,7 +17,7 @@ class DiffBuilder
     otharr = that_text.scan(pattern)
 
     cbo = Diff::LCS::ContextDiffCallbacks.new
-    diffs = otharr.diff(thisarr, cbo)
+    diffs = Diff::LCS.diff(otharr, thisarr, cbo)
 
     escape_html = ->(str) { str.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;") }
 
