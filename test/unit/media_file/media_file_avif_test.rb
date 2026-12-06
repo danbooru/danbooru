@@ -368,10 +368,10 @@ class MediaFileAvifTest < ActiveSupport::TestCase
       assert_equal(48, file.frame_count)
       assert_equal(25.0, file.frame_rate)
       assert_equal({
-        "File:FileType" => "MP4",
+        "File:FileType" => "AVIF",
         "File:ImageWidth" => 640,
         "File:ImageHeight" => 480,
-        "QuickTime:MajorBrand" => "Unknown (avis)",
+        "QuickTime:MajorBrand" => "AV1 Image Sequence (.AVIF)",
         "QuickTime:MinorVersion" => "0.0.0",
         "QuickTime:CompatibleBrands" => ["mif1", "avif", "iso4", "av01", "avis", "msf1", "miaf", "MA1B"],
         "QuickTime:HandlerType" => "Picture",
@@ -974,10 +974,10 @@ class MediaFileAvifTest < ActiveSupport::TestCase
       assert_equal(48, file.frame_count)
       assert_equal(25.0, file.frame_rate)
       assert_equal({
-        "File:FileType" => "MP4",
+        "File:FileType" => "AVIF",
         "File:ImageWidth" => 640,
         "File:ImageHeight" => 480,
-        "QuickTime:MajorBrand" => "Unknown (avis)",
+        "QuickTime:MajorBrand" => "AV1 Image Sequence (.AVIF)",
         "QuickTime:MinorVersion" => "0.0.0",
         "QuickTime:CompatibleBrands" => ["mif1", "avif", "iso4", "av01", "avis", "msf1", "miaf", "MA1B"],
         "QuickTime:HandlerType" => "Picture",
@@ -1079,8 +1079,8 @@ class MediaFileAvifTest < ActiveSupport::TestCase
       assert_equal(95, file.frame_count)
       assert_equal(23.976021959007564, file.frame_rate)
       assert_equal({
-        "File:FileType" => "MP4",
-        "QuickTime:MajorBrand" => "Unknown (avis)",
+        "File:FileType" => "AVIF",
+        "QuickTime:MajorBrand" => "AV1 Image Sequence (.AVIF)",
         "QuickTime:MinorVersion" => "0.0.0",
         "QuickTime:CompatibleBrands" => ["avis", "msf1", "miaf", "MA1B"],
         "QuickTime:HandlerType" => "Picture",
@@ -1157,10 +1157,10 @@ class MediaFileAvifTest < ActiveSupport::TestCase
       assert_equal(5, file.frame_count)
       assert_equal(10.0, file.frame_rate)
       assert_equal({
-        "File:FileType" => "MP4",
+        "File:FileType" => "AVIF",
         "File:ImageWidth" => 159,
         "File:ImageHeight" => 159,
-        "QuickTime:MajorBrand" => "Unknown (avis)",
+        "QuickTime:MajorBrand" => "AV1 Image Sequence (.AVIF)",
         "QuickTime:MinorVersion" => "0.0.0",
         "QuickTime:CompatibleBrands" => ["avis", "msf1", "miaf", "MA1B"],
         "QuickTime:HandlerType" => "Picture",
