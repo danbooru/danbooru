@@ -99,6 +99,25 @@ class UploadsSystemTest < ApplicationSystemTestCase
         assert_selector ".upload-container[data-dock='left']"
       end
 
+      should "open and close the tag edit dialog and keep it open if rating is missing on submit" do
+        find(".popup-menu:has(#open-edit-dialog) .popup-menu-button").click
+        click_link "Open window"
+
+        assert_selector "dialog#edit-dialog .dialog-title", text: "Edit tags"
+        assert_selector "dialog#edit-dialog #form"
+        assert_hidden "dialog#edit-dialog .docking-menu-tab"
+
+        fill_in "post_tag_string", with: "tagme"
+        within("dialog#edit-dialog") { click_button "Post" }
+        assert_notice "Rating not selected"
+        assert_selector "dialog#edit-dialog #form"
+
+        find("dialog#edit-dialog .dialog-close-button").click
+        assert_no_selector "dialog#edit-dialog"
+        assert_selector ".upload-edit-container #form"
+        assert_visible ".upload-container .docking-menu-tab"
+      end
+
       should "show the rating help when the help icon is clicked" do
         assert_no_navigation { find(".help-tooltip-link").click }
 
