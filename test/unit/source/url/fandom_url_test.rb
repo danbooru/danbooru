@@ -7,6 +7,8 @@ module Source::Tests::URL
         "https://vignette.wikia.nocookie.net/valkyriecrusade/images/c/c5/Crimson_Hatsune_H.png/revision/latest?cb=20180702031954",
         "https://static.wikia.nocookie.net/74a9f058-f816-4856-8aad-c398aa8a4c81/thumbnail/width/400/height/400",
         "https://static.wikia.nocookie.net/74a9f058-f816-4856-8aad-c398aa8a4c81",
+        "http://images.wikia.com/typemoon/images/8/80/Joan_i.png",
+        "http://images1.wikia.com/disgaea/en/images/1/15/DD2_Publicity_02.jpg",
       )
 
       should be_page_url(
@@ -21,11 +23,17 @@ module Source::Tests::URL
         "https://genshin-impact.fandom.com/Ningguang/Gallery",
         "https://genshin-impact.fandom.com/ja/wiki/凝光/ギャラリー",
         "https://genshin-impact.fandom.com/ja/凝光/ギャラリー",
+        "http://typemoon.wikia.com/wiki/File:Memories_of_Trifas.png",
+        "http://typemoon.wikia.com/wiki/Tamamo-no-Mae?file=Caster_Extra_Takeuchi_design_1.png",
+        "http://fr.typemoon.wikia.com/wiki/File:Aozaki_Aoko_Blue.png",
+        "http://kancolle.wikia.com/wiki/Isokaze/Gallery",
       )
 
       should be_profile_url(
         "https://typemoon.fandom.com",
         "https://genshin-impact.fandom.com/pt-br",
+        "http://monstergirlencyclopedia.wikia.com",
+        "http://fr.typemoon.wikia.com",
       )
 
       should be_bad_source(
@@ -33,12 +41,18 @@ module Source::Tests::URL
         "https://typemoon.fandom.com/wiki/User:Lemostr00",
         "https://typemoon.fandom.com/f/p/4400000000000077950",
         "https://genshin-impact.fandom.com/wiki/Ningguang/Gallery",
+        "http://monstergirlencyclopedia.wikia.com",
+        "http://kancolle.wikia.com/wiki/Isokaze/Gallery",
       )
 
       should_not be_bad_source(
         "https://vignette.wikia.nocookie.net/valkyriecrusade/images/c/c5/Crimson_Hatsune_H.png/revision/latest?cb=20180702031954",
         "https://typemoon.fandom.com/wiki/Tamamo-no-Mae?file=Caster_Extra_Takeuchi_design_1.png",
         "https://typemoon.fandom.com/wiki/File:Memories_of_Trifas.png",
+        "http://images.wikia.com/typemoon/images/8/80/Joan_i.png",
+        "http://typemoon.wikia.com/wiki/File:Memories_of_Trifas.png",
+        "http://typemoon.wikia.com/wiki/Tamamo-no-Mae?file=Caster_Extra_Takeuchi_design_1.png",
+        "http://fr.typemoon.wikia.com/wiki/File:Aozaki_Aoko_Blue.png",
       )
 
       should_not be_page_url(
@@ -101,6 +115,56 @@ module Source::Tests::URL
 
       should parse_url("https://static.wikia.nocookie.net/p__/protagonist/images/3/3f/Yukiko_Amagi_(BlazBlue_Cross_Tag_Battle%2C_Character_Select_Artwork).png").into(
         page_url: "https://hero.fandom.com/wiki/File:Yukiko_Amagi_(BlazBlue_Cross_Tag_Battle,_Character_Select_Artwork).png",
+      )
+
+      should parse_url("http://images.wikia.com/typemoon/images/8/80/Joan_i.png").into(
+        full_image_url: "https://static.wikia.nocookie.net/typemoon/images/8/80/Joan_i.png?format=original",
+        page_url: "https://typemoon.fandom.com/wiki/File:Joan_i.png",
+      )
+
+      should parse_url("http://images.wikia.com/capcomdatabase/images/0/0d/CannonSpikeBBHood.png").into(
+        full_image_url: "https://static.wikia.nocookie.net/capcomdatabase/images/0/0d/CannonSpikeBBHood.png?format=original",
+        page_url: "https://capcom.fandom.com/wiki/File:CannonSpikeBBHood.png",
+      )
+
+      should parse_url("http://images.wikia.com/nintendo/en/images/8/83/DinOoS.jpg").into(
+        full_image_url: "https://static.wikia.nocookie.net/nintendo/en/images/8/83/DinOoS.jpg?format=original",
+        page_url: "https://nintendo.fandom.com/wiki/File:DinOoS.jpg",
+      )
+
+      should parse_url("http://images.wikia.com/popnmusic/images/0/0d/Mimi_%28Eva%29.gif").into(
+        full_image_url: "https://static.wikia.nocookie.net/popnmusic/images/0/0d/Mimi_(Eva).gif?format=original",
+        page_url: "https://popnmusic.fandom.com/wiki/File:Mimi_(Eva).gif",
+      )
+
+      should parse_url("http://typemoon.wikia.com/wiki/File:Memories_of_Trifas.png").into(
+        page_url: "https://typemoon.fandom.com/wiki/File:Memories_of_Trifas.png",
+        profile_url: "https://typemoon.fandom.com",
+      )
+
+      should parse_url("http://typemoon.wikia.com/wiki/Tamamo-no-Mae?file=Caster_Extra_Takeuchi_design_1.png").into(
+        page_url: "https://typemoon.fandom.com/wiki/Tamamo-no-Mae?file=Caster_Extra_Takeuchi_design_1.png",
+        profile_url: "https://typemoon.fandom.com",
+      )
+
+      should parse_url("http://fr.typemoon.wikia.com/wiki/File:Aozaki_Aoko_Blue.png").into(
+        page_url: "https://typemoon.fandom.com/fr/wiki/File:Aozaki_Aoko_Blue.png",
+        profile_url: "https://typemoon.fandom.com/fr",
+      )
+
+      should parse_url("http://en.typemoon.wikia.com/wiki/File:Memories_of_Trifas.png").into(
+        page_url: "https://typemoon.fandom.com/wiki/File:Memories_of_Trifas.png",
+        profile_url: "https://typemoon.fandom.com",
+      )
+
+      should parse_url("https://www.wikia.com").into(
+        page_url: nil,
+        profile_url: nil,
+      )
+
+      should parse_url("https://www.typemoon.wikia.com/wiki/File:Memories_of_Trifas.png").into(
+        page_url: nil,
+        profile_url: nil,
       )
     end
 
