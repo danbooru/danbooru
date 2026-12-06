@@ -327,9 +327,8 @@ $(function() {
 
   $(document).on("click.danbooru", "dialog.dialog-component button[name=cancel]", event => Dialog.close(event.currentTarget));
 
-  // Don't submit forms in dialogs when Enter is pressed in a text field. Ctrl+Enter submits them instead. The tag edit
-  // dialog is still a jQuery UI dialog.
-  $(document).on("keydown.danbooru", "dialog.dialog-component form input[type=text], .ui-dialog-content form input[type=text]", event => {
+  // Don't submit forms in dialogs when Enter is pressed in a text field. Ctrl+Enter submits them instead.
+  $(document).on("keydown.danbooru", "dialog.dialog-component form input[type=text]", event => {
     if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
     }
