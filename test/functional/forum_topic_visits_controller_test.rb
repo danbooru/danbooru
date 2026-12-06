@@ -30,4 +30,81 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
       assert_equal([@mod_visit.id, @visit.id], response.parsed_body.pluck("id"))
     end
   end
+
+  context "update action" do
+    setup do
+      @topic = create(:forum_topic, updated_at: 2.days.ago)
+    end
+
+    should "mark a topic as unread and return to the forum" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "unread" }}
+
+      assert_redirected_to(forum_topics_path)
+      assert_equal("unread", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status)
+    end
+
+    should "ignore a topic and return to the topic" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "ignored" }}
+
+      assert_redirected_to(forum_topic_path(@topic))
+      assert_equal("ignored", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status)
+    end
+
+    should "unignore a topic" do
+      visit = create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 3.days.ago, status: :ignored)
+
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "normal" }}
+
+      assert_redirected_to(forum_topic_path(@topic))
+      assert_equal("normal", visit.reload.status)
+      assert_equal(@topic.updated_at.to_i, visit.last_read_at.to_i)
+    end
+
+    should "work for json requests" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "ignored" }}, as: :json
+
+      assert_response :success
+      assert_equal("ignored", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status)
+    end
+
+    should "not allow anonymous users to change visits" do
+      put forum_topic_visit_path(@topic), params: { forum_topic_visit: { status: "ignored" }}
+
+      assert_response 403
+      assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+
+    should "not allow users to change visits for topics they can't see" do
+      @topic.update!(min_level: User::Levels::MODERATOR, updater: @mod_user)
+
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "ignored" }}
+
+      assert_response 404
+      assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+
+    should "return an error for an invalid status" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "foo" }}, as: :json
+
+      assert_response 422
+      assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+
+    should "return an error for an invalid status for html requests" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "foo" }}
+
+      assert_redirected_to(forum_topic_path(@topic))
+      assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+
+    should "reject a status that is an array or a hash" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: ["ignored"] }}, as: :json
+      assert_response 403
+
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: { x: "ignored" }}}, as: :json
+      assert_response 403
+
+      assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+  end
 end

@@ -56,10 +56,11 @@ class ForumTopic < ApplicationRecord
     def read_by_user(user)
       last_forum_read_at = user.last_forum_read_at || Time.zone.parse("2000-01-01")
 
-      read_topics = user.visited_forum_topics.where("forum_topic_visits.last_read_at >= forum_topics.updated_at")
-      old_topics = where("? >= forum_topics.updated_at", last_forum_read_at)
+      ignored_topics = user.forum_topic_visits.ignored.select(:forum_topic_id)
+      read_topics = user.visited_forum_topics.merge(ForumTopicVisit.normal).where("forum_topic_visits.last_read_at >= forum_topics.updated_at")
+      old_topics = where("? >= forum_topics.updated_at", last_forum_read_at).where.not(id: user.forum_topic_visits.unread.select(:forum_topic_id))
 
-      where(id: read_topics).or(where(id: old_topics))
+      where(id: ignored_topics).or(where(id: read_topics)).or(where(id: old_topics))
     end
 
     def unread_by_user(user)
@@ -98,6 +99,13 @@ class ForumTopic < ApplicationRecord
         q = q.unread_by_user(current_user)
       end
 
+      ignored_topics = current_user.forum_topic_visits.ignored.select(:forum_topic_id)
+      if params[:is_ignored].to_s.truthy?
+        q = q.where(id: ignored_topics)
+      elsif params[:is_ignored].to_s.falsy?
+        q = q.where.not(id: ignored_topics)
+      end
+
       case params[:order]
       when "sticky"
         q = q.sticky_first
@@ -116,7 +124,7 @@ class ForumTopic < ApplicationRecord
       return if user.is_anonymous?
 
       visit = ForumTopicVisit.find_or_create_by!(user_id: user.id, forum_topic_id: id) { |new_visit| new_visit.last_read_at = updated_at }
-      visit.update!(last_read_at: updated_at)
+      visit.update!(last_read_at: updated_at, status: (visit.ignored? ? :ignored : :normal))
 
       unread_topics = ForumTopic.visible(user).active.unread_by_user(user)
 
@@ -142,6 +150,9 @@ class ForumTopic < ApplicationRecord
   def is_read?
     return true if CurrentUser.is_anonymous?
     return true if new_record?
+
+    return true if forum_topic_visit_by_current_user&.ignored?
+    return false if forum_topic_visit_by_current_user&.unread?
 
     topic_last_read_at = forum_topic_visit_by_current_user&.last_read_at || Time.zone.parse("2000-01-01")
     forum_last_read_at = CurrentUser.last_forum_read_at || Time.zone.parse("2000-01-01")

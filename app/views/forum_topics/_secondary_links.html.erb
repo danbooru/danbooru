@@ -31,5 +31,11 @@
   <% if !CurrentUser.user.is_anonymous? && @forum_topic && !@forum_topic.new_record? %>
     <%= subnav_divider %>
     <%= subnav_link_to "Reply", new_forum_post_path(:topic_id => @forum_topic.id) %>
+    <% if @forum_topic.forum_topic_visit_by_current_user&.ignored? %>
+      <%= subnav_link_to "Unignore", forum_topic_visit_path(@forum_topic, forum_topic_visit: { status: "normal" }), method: :put %>
+    <% else %>
+      <%= subnav_link_to "Mark as unread", forum_topic_visit_path(@forum_topic, forum_topic_visit: { status: "unread" }), method: :put %>
+      <%= subnav_link_to "Ignore", forum_topic_visit_path(@forum_topic, forum_topic_visit: { status: "ignored" }), method: :put, "data-confirm": "Are you sure you want to ignore this topic? It will never show as unread." %>
+    <% end %>
   <% end %>
 <% end %>

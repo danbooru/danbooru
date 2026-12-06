@@ -725,7 +725,7 @@ class User < ApplicationRecord
   module ForumMethods
     def has_forum_been_updated?
       return false unless is_gold?
-      max_updated_at = ForumTopic.visible(self).active.maximum(:updated_at)
+      max_updated_at = ForumTopic.visible(self).active.where.not(id: forum_topic_visits.ignored.select(:forum_topic_id)).maximum(:updated_at)
       return false if max_updated_at.nil?
       return true if last_forum_read_at.nil?
       max_updated_at > last_forum_read_at

@@ -60,6 +60,45 @@ class ForumTopicTest < ActiveSupport::TestCase
           assert_equal(@topic.updated_at.to_i, visit.reload.last_read_at.to_i)
         end
       end
+
+      should "mark a topic marked as unread as read again" do
+        create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 1.day.ago, status: :unread)
+
+        @topic.mark_as_read!(@user)
+
+        assert_equal(true, as(@user) { @topic.reload.is_read? })
+      end
+
+      should "keep an ignored topic ignored" do
+        visit = create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 1.day.ago, status: :ignored)
+
+        @topic.mark_as_read!(@user)
+
+        assert_equal("ignored", visit.reload.status)
+      end
+    end
+
+    context "read status" do
+      setup do
+        @old_topic = create(:forum_topic, updated_at: 2.days.ago)
+        @user.update!(last_forum_read_at: 1.day.ago)
+      end
+
+      should "count a topic marked as unread as unread, even if the forum was read after the topic was updated" do
+        create(:forum_topic_visit, user: @user, forum_topic: @old_topic, last_read_at: @old_topic.updated_at, status: :unread)
+
+        assert_equal(false, as(@user) { @old_topic.reload.is_read? })
+        assert_includes(ForumTopic.unread_by_user(@user), @old_topic)
+        assert_not_includes(ForumTopic.read_by_user(@user), @old_topic)
+      end
+
+      should "count an ignored topic as read, even after it's updated" do
+        create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 2.days.ago, status: :ignored)
+
+        assert_equal(true, as(@user) { @topic.reload.is_read? })
+        assert_includes(ForumTopic.read_by_user(@user), @topic)
+        assert_not_includes(ForumTopic.unread_by_user(@user), @topic)
+      end
     end
 
     context "constructed with nested attributes for its original post" do
