@@ -105,6 +105,8 @@ class SourceURLTest < ActiveSupport::TestCase
       should "work" do
         assert_equal("fate%2Fstay_night", Source::URL.escape("fate/stay_night"))
         assert_equal("大丈夫%3Fおっぱい揉む%3F", Source::URL.escape("大丈夫?おっぱい揉む?"))
+        assert_equal("%23ef%20-%20a%20tale%23", Source::URL.escape("#ef - a tale#"))
+        assert_equal("a%09b%0Ac%0Dd%00e", Source::URL.escape("a\tb\nc\rd\0e"))
         assert_equal("", Source::URL.escape(nil))
       end
     end

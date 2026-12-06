@@ -43,7 +43,7 @@ class Source::URL::YachiyoRoom < Source::URL
   end
 
   def profile_url
-    "https://yachiyo-room.com/gallery?name=#{Danbooru::URL.escape(artist_name).gsub(" ", "%20")}" if @artist_name.present?
+    "https://yachiyo-room.com/gallery?name=#{Danbooru::URL.escape(artist_name)}" if @artist_name.present?
   end
 
   def image_url?

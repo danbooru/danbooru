@@ -79,7 +79,7 @@ module Source::Tests::Extractor
         tag_name: "haruhisky",
         other_names: ["haruhisky"],
         tags: [
-          ["Sailor Moon", "https://www.patreon.com/haruhisky/posts?filters[tag]=Sailor Moon"],
+          ["Sailor Moon", "https://www.patreon.com/haruhisky/posts?filters[tag]=Sailor%20Moon"],
         ],
         dtext_artist_commentary_title: "#sailormoonredraw",
         dtext_artist_commentary_desc: "",
@@ -352,7 +352,7 @@ module Source::Tests::Extractor
         tag_name: "kurzgesagt",
         other_names: ["Kurzgesagt – In a Nutshell", "Kurzgesagt"],
         tags: [
-          ["thank you!", "https://www.patreon.com/Kurzgesagt/posts?filters[tag]=thank you!"],
+          ["thank you!", "https://www.patreon.com/Kurzgesagt/posts?filters[tag]=thank%20you!"],
         ],
         dtext_artist_commentary_title: "Happy Holidays – See you in 12,024!",
         dtext_artist_commentary_desc: <<~EOS.chomp,

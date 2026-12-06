@@ -301,5 +301,17 @@ module Source::Tests::Extractor
         EOS
       )
     end
+
+    context "A Weibo post with spaces in a hashtag" do
+      should "percent-encode spaces in hashtag links and tags" do
+        extractor = Source::Extractor.find("https://www.weibo.com/3116497481/4061368380835454")
+        extractor.stubs(:page_json).returns({
+          text: '<a href="https://m.weibo.cn/search?containerid=231522type%3D1%26t%3D10%26q%3D%23ef+-+a+tale%23"><span class="surl-text">#ef - a tale#</span></a>',
+        })
+
+        assert_equal([["ef - a tale", "https://s.weibo.com/weibo?q=%23ef%20-%20a%20tale%23"]], extractor.tags)
+        assert_equal('"#ef - a tale#":[https://s.weibo.com/weibo?q=%23ef%20-%20a%20tale%23]', extractor.dtext_artist_commentary_desc)
+      end
+    end
   end
 end

@@ -98,10 +98,11 @@ module Danbooru
     # @example
     #   Danbooru::URL.escape("fate/stay_night") # => "fate%2Fstay_night"
     #   Danbooru::URL.escape("大丈夫?おっぱい揉む?") # => "大丈夫%3Fおっぱい揉む%3F"
+    #   Danbooru::URL.escape("#ef - a tale#") # => "%23ef%20-%20a%20tale%23"
     #
     # @return [String] The escaped string
     def self.escape(string)
-      Addressable::URI.encode_component(string.to_s, %r{[/?#&+%]}).force_encoding("UTF-8")
+      Addressable::URI.encode_component(string.to_s, %r{[/?#&+%[:space:][:cntrl:]]}).force_encoding("UTF-8")
     end
 
     # Unescape percent-encoded characters in a string.

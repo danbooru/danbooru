@@ -48,7 +48,7 @@ module Source::Tests::Extractor
         username: "ycsawampfp",
         tags: [
           ["RainyDay2023", "https://dotpict.net/search/works/tag/RainyDay2023"],
-          ["YCSAWAMPFP's Art", "https://dotpict.net/search/works/tag/YCSAWAMPFP's Art"],
+          ["YCSAWAMPFP's Art", "https://dotpict.net/search/works/tag/YCSAWAMPFP's%20Art"],
         ],
         dtext_artist_commentary_title: "Rainy Day",
         dtext_artist_commentary_desc: <<~EOS.chomp,

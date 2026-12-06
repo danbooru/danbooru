@@ -266,7 +266,7 @@ module Source::Tests::Extractor
           ["레디언트리펄서", "https://m.blog.naver.com/BlogTagView.naver?tagName=레디언트리펄서"],
           ["슈페리얼랜서", "https://m.blog.naver.com/BlogTagView.naver?tagName=슈페리얼랜서"],
           ["클라인라이터", "https://m.blog.naver.com/BlogTagView.naver?tagName=클라인라이터"],
-          ["메카관련 일러스트", "https://blog.naver.com/PostList.naver?blogId=mazingcaizer&categoryName=메카관련 일러스트"],
+          ["메카관련 일러스트", "https://blog.naver.com/PostList.naver?blogId=mazingcaizer&categoryName=메카관련%20일러스트"],
         ],
         dtext_artist_commentary_title: "모바일게임 <라인제타> 메이첸 아머",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -317,7 +317,7 @@ module Source::Tests::Extractor
         other_names: ["쥬더", "juderland"],
         tags: [
           ["만화·애니", "https://m.blog.naver.com/BlogTagView.naver?tagName=만화·애니"],
-          ["일러스트 ", "https://blog.naver.com/PostList.naver?blogId=juderland&categoryName=일러스트 "],
+          ["일러스트 ", "https://blog.naver.com/PostList.naver?blogId=juderland&categoryName=일러스트%20"],
         ],
         dtext_artist_commentary_title: "[불멸의레지스&심연의카발리어]디포르 마그나세티아~",
         dtext_artist_commentary_desc: <<~EOS.chomp,
