@@ -1,12 +1,12 @@
 require "test_helper"
 
-class MediaFileWebmTest < ActiveSupport::TestCase
+class MediaFileMkvTest < ActiveSupport::TestCase
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(
         "mkv",
         "test/files/mkv/test-512x512-3-video-streams.mkv" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
-        "test/files/mkv/test-512x512.mkv" => [150, 150, "136b63fc719803c2525c74ed5067b6d4"],
+        "test/files/mkv/test-512x512.mkv" => [150, 150, "e9056d14f71c158da648c72ce567949a"],
       )
     end
   end
