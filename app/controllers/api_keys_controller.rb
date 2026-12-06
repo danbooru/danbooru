@@ -23,10 +23,19 @@ class ApiKeysController < ApplicationController
   end
 
   def create
-    @api_key = authorize ApiKey.new(user: CurrentUser.user, request: request, **permitted_attributes(ApiKey))
-    @api_key.save
+    # The key is only shown once, on the page rendered by this request. The API never returns it, so a key created
+    # through the API couldn't be used.
+    raise ActionController::UnknownFormat unless request.format.html?
 
-    respond_with(@api_key, location: user_api_keys_path(CurrentUser.user.id))
+    @api_key = authorize ApiKey.new(user: CurrentUser.user, request: request, **permitted_attributes(ApiKey))
+
+    # Render the form explicitly when saving fails. `respond_with` would render the create template, which shows the
+    # unsaved key.
+    if @api_key.save
+      render :create
+    else
+      render :new
+    end
   end
 
   def update

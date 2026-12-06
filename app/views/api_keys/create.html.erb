@@ -1,0 +1,23 @@
+<%= render "secondary_links" %>
+
+<div id="c-api-keys">
+  <div id="a-create">
+    <div class="card mt-8 p-4 max-w-540px mx-auto flex flex-col gap-4 items-center">
+      <h1>API Key Created</h1>
+
+      <div class="prose">
+        <p>Copy your new API key now. You won't be able to see it again.</p>
+
+        <pre class="block text-center"><%= @api_key.key %></pre>
+
+        <div class="flex justify-center gap-4" x-data>
+          <%= tag.button class: "button-outline-primary", "x-on:click": "$copyToClipboard('#{j @api_key.key}')" do %>
+            <%= copy_icon %> Copy
+          <% end %>
+
+          <%= link_to "Done", user_api_keys_path(CurrentUser.user.id), class: "button-primary" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

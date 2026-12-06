@@ -1,7 +1,7 @@
 <%= render "secondary_links" %>
 
 <div id="c-api-keys">
-  <div id="a-index" class="fixed-width-container">
+  <div id="a-index">
     <div class="page-heading">
       <h1>API Keys</h1>
 
@@ -11,7 +11,7 @@
     </div>
 
     <% if params[:user_id].present? %>
-      <div class="prose">
+      <div class="prose fixed-width-container">
         <p>An API key is used to give programs access to your <%= Danbooru.config.canonical_app_name %> account.</p>
 
         <p>If you're a developer, you can use an API key to access the
@@ -24,11 +24,7 @@
 
         <p>Example usage:
           <code>
-            <% if @api_keys.present? %>
-              <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: @api_keys.first.key) %>
-            <% else %>
-              <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: "your_api_key_goes_here") %>
-            <% end %>
+            <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: "your_api_key_goes_here") %>
           </code>
         </p>
 
@@ -36,19 +32,28 @@
       </div>
     <% end %>
 
-    <% if params[:user_id].present? && !@api_keys.present? %>
-      <%= link_to "Create API key", new_user_api_key_path(CurrentUser.user.id) %>
-    <% else %>
+    <% if @api_keys.present? %>
       <%= table_for @api_keys, width: "100%", class: "striped autofit" do |t| %>
         <% t.column :name %>
-        <% t.column :key, td: { class: "col-expand" } %>
+
+        <% t.column "Key" do |api_key| %>
+          <code><%= api_key.masked_key %></code>
+        <% end %>
 
         <% t.column :permissions do |api_key| %>
           <%= safe_join(api_key.permissions, "<br>".html_safe).presence || "All" %>
         <% end %>
 
-        <% t.column "IPs" do |api_key| %>
-          <%= safe_join(api_key.permitted_ip_addresses, "<br>".html_safe).presence || "All" %>
+        <% t.column "IPs", td: { class: "col-expand" } do |api_key| %>
+          <% if api_key.missing_required_ip_restriction? %>
+            <div class="text-danger">Disabled. Edit the key to add IPs.</div>
+          <% else %>
+            <%= safe_join(api_key.permitted_ip_addresses, "<br>".html_safe).presence || "All" %>
+          <% end %>
+
+          <% if api_key.permitted_ip_addresses.any?(&:broad_subnet?) %>
+            <div class="text-warning">Ranges larger than /24 for IPv4 or /48 for IPv6 are deprecated. Edit the key to narrow them.</div>
+          <% end %>
         <% end %>
 
         <% t.column :uses %>

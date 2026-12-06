@@ -17,6 +17,19 @@ class ApplicationController < ActionController::Base
 
   self.responder = ApplicationResponder
 
+  # @param action [String] The action's name.
+  # @return [Boolean] True if the user has to reenter their password before the action (with `before_action
+  #   :requires_reauthentication`). This needs a login session, so API keys can't use these actions.
+  def self.requires_reauthentication?(action)
+    controller = new.tap { |c| c.action_name = action.to_s }
+
+    # Rails has no public way to read a callback's `only:` or `except:` actions, so check its conditions directly.
+    _process_action_callbacks.select { |callback| callback.filter == :requires_reauthentication }.any? do |callback|
+      callback.instance_variable_get(:@if).all? { |condition| condition.match?(controller) } &&
+        callback.instance_variable_get(:@unless).none? { |condition| condition.match?(controller) }
+    end
+  end
+
   skip_forgery_protection if: -> { SessionLoader.new(request).has_api_authentication? }
   before_action :check_get_body
   before_action :check_oversized_get_params

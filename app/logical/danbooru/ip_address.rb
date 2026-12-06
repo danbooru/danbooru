@@ -118,6 +118,12 @@ module Danbooru
       2**((ipv4? ? 32 : 128) - prefix)
     end
 
+    # @return [Boolean] True if this is a subnet bigger than a /24 for IPv4 or a /48 for IPv6, the biggest range a single
+    #   network usually has.
+    def broad_subnet?
+      prefix < (ipv4? ? 24 : 48)
+    end
+
     # Convert the IP to a /24 or /64 subnet, unless it's a local IP, a Tor IP, or already a subnet.
     def subnet
       if is_local? || is_tor? || size > 1
