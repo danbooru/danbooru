@@ -115,12 +115,8 @@ class ForumTopic < ApplicationRecord
     def mark_as_read!(user = CurrentUser.user)
       return if user.is_anonymous?
 
-      visit = ForumTopicVisit.find_by(user_id: user.id, forum_topic_id: id)
-      if visit
-        visit.update!(last_read_at: updated_at)
-      else
-        ForumTopicVisit.create(user_id: user.id, forum_topic_id: id, last_read_at: updated_at)
-      end
+      visit = ForumTopicVisit.find_or_create_by!(user_id: user.id, forum_topic_id: id) { |new_visit| new_visit.last_read_at = updated_at }
+      visit.update!(last_read_at: updated_at)
 
       unread_topics = ForumTopic.visible(user).active.unread_by_user(user)
 

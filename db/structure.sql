@@ -769,7 +769,8 @@ CREATE TABLE public.forum_topic_visits (
     forum_topic_id integer NOT NULL,
     last_read_at timestamp without time zone NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    status integer DEFAULT 0 NOT NULL
 );
 
 
@@ -4490,10 +4491,17 @@ CREATE INDEX index_forum_topic_visits_on_last_read_at ON public.forum_topic_visi
 
 
 --
--- Name: index_forum_topic_visits_on_user_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_forum_topic_visits_on_user_id_and_forum_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_forum_topic_visits_on_user_id ON public.forum_topic_visits USING btree (user_id);
+CREATE UNIQUE INDEX index_forum_topic_visits_on_user_id_and_forum_topic_id ON public.forum_topic_visits USING btree (user_id, forum_topic_id);
+
+
+--
+-- Name: index_forum_topic_visits_on_user_id_where_ignored; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_forum_topic_visits_on_user_id_where_ignored ON public.forum_topic_visits USING btree (user_id) WHERE (status = 200);
 
 
 --
@@ -7395,6 +7403,8 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261207190000'),
+('20261206164801'),
+('20261206164800'),
 ('20261206120001'),
 ('20261206120000'),
 ('20261204190000'),
