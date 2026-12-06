@@ -22,14 +22,20 @@ class Source::URL::YachiyoRoom < Source::URL
       @artist_name = params["name"]
 
     # https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png
-    in "d3icawwrjcmhat", "cloudfront.net", "prod", "oekaki", filename
-      m = filename.match(/^(\d+)-(.+)\.png$/)
-      @timestamp = m[1].to_i
-      @hash = m[2]
+    in "d3icawwrjcmhat", "cloudfront.net", "prod", "oekaki", /\A\d+-[a-zA-Z0-9]+\.png\z/ => filename
+      parse_filename(filename)
+
+    # https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png
+    in _, "yachiyo-room.com", "img", "prod", "oekaki", /\A\d+-[a-zA-Z0-9]+\.png\z/ => filename
+      parse_filename(filename)
 
     else
       nil
     end
+  end
+
+  def full_image_url
+    "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/#{timestamp}-#{hash}.png" if image_url?
   end
 
   def page_url
@@ -50,5 +56,13 @@ class Source::URL::YachiyoRoom < Source::URL
 
   def profile_url?
     @artist_name.present?
+  end
+
+  private
+
+  # "1774796101015-w8euiu.png" => timestamp 1774796101015, hash "w8euiu"
+  def parse_filename(filename)
+    timestamp, @hash = filename.delete_suffix(".png").split("-", 2)
+    @timestamp = timestamp.to_i
   end
 end

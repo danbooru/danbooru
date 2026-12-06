@@ -6,6 +6,16 @@ module Source::Tests::URL
       should be_image_url(
         "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png",
         "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1775314224027-0ql3na.png",
+        "https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png",
+      )
+
+      should_not be_image_url(
+        "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/not-a-timestamp.png",
+        "https://yachiyo-room.com/img/prod/oekaki/1774796101015.png",
+      )
+
+      should parse_url("https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png").into(
+        full_image_url: "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png",
       )
 
       should be_page_url(
