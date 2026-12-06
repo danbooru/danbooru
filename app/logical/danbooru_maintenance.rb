@@ -16,7 +16,6 @@ module DanbooruMaintenance
     queue PrunePostDisapprovalsJob
     queue PruneBulkUpdateRequestsJob
     queue BigqueryExportAllJob
-    queue VacuumDatabaseJob
   end
 
   def weekly
