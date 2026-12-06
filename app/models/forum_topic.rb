@@ -90,9 +90,9 @@ class ForumTopic < ApplicationRecord
       end
 
       if params[:is_read].to_s.truthy?
-        q = q.read_by_user(CurrentUser.user)
+        q = q.read_by_user(current_user)
       elsif params[:is_read].to_s.falsy?
-        q = q.unread_by_user(CurrentUser.user)
+        q = q.unread_by_user(current_user)
       end
 
       case params[:order]

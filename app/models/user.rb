@@ -959,8 +959,8 @@ class User < ApplicationRecord
         end
       end
 
-      if params[:current_user_first].to_s.truthy? && !CurrentUser.is_anonymous?
-        q = q.order(Arel.sql("users.id = ? DESC", CurrentUser.id))
+      if params[:current_user_first].to_s.truthy? && !current_user.is_anonymous?
+        q = q.order(Arel.sql("users.id = ? DESC", current_user.id))
       end
 
       case params[:order]
