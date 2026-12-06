@@ -88,7 +88,7 @@ class UserPolicy < ApplicationPolicy
       receive_email_notifications
       new_post_navigation_layout enable_private_favorites
       show_deleted_posts show_deleted_children
-      disable_categorized_saved_searches disable_tagged_filenames
+      disable_tagged_filenames
       disable_mobile_gestures enable_safe_mode
       enable_desktop_mode disable_post_tooltips
     ].compact

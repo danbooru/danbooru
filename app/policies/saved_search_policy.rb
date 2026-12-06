@@ -22,7 +22,7 @@ class SavedSearchPolicy < ApplicationPolicy
   end
 
   def permitted_attributes
-    [:query, :label_string, :disable_labels]
+    [:query, :label_string]
   end
 
   def visible(relation)

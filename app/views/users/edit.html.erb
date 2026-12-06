@@ -74,7 +74,6 @@
             <%= f.input :new_post_navigation_layout, :as => :select, :label => "Navigation bar position", :include_blank => false, :collection => [["Below", "true"], ["Above", "false"]], :hint => "When browsing pools or posts, place navigation links above or below the image" %>
             <%= f.input :show_deleted_posts, as: :boolean, wrapper: "stacked-toggle-switch", hint: "Show deleted posts in searches" %>
             <%= f.input :show_deleted_children, as: :boolean, wrapper: "stacked-toggle-switch", hint: "Show thumbnail borders on parent posts even if the children are deleted" %>
-            <%= f.input :disable_categorized_saved_searches, as: :boolean, wrapper: "stacked-toggle-switch", hint: "Don't show dialog box when creating a new saved search" %>
             <% if policy(@user).can_enable_private_favorites? %>
               <%= f.input :enable_private_favorites, label: "Private favorites and votes", as: :boolean, wrapper: "stacked-toggle-switch", hint: "Make your favorites and upvotes private" %>
             <% elsif @user.enable_private_favorites? %>
