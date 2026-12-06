@@ -15,7 +15,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2026-03-29T14:55:01.000000+00:00"),
         updated_at: nil,
         tags: [
-          ["ヤチヨ", "https://yachiyo-room//gallery?tag=1"],
+          ["ヤチヨ", "https://yachiyo-room.com/gallery?tag=1"],
         ],
         dtext_artist_commentary_title: "お花見ヤチヨ",
         dtext_artist_commentary_desc: "レイヤー機能実装につき能力解放",

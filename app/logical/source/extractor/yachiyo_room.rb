@@ -43,7 +43,7 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
       return page&.search("a[href^='/gallery?tag=']").to_a.map do |a|
         [
           a.text.strip,
-          "https://yachiyo-room/#{a[:href]}",
+          "https://yachiyo-room.com#{a[:href]}",
         ]
       end
     end
