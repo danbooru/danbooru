@@ -121,7 +121,7 @@
 
       <% if policy(@post).update? %>
         <li id="post-option-edit"><%= link_to "Edit", "#edit", id: "side-edit-link" %></li>
-        <li id="post-option-add-to-pool"><%= link_to "Add to pool", "#", id: "pool", "data-shortcut": "p" %></li>
+        <li id="post-option-add-to-pool"><%= link_to "Add to pool", new_pool_element_path(post_id: @post.id), id: "pool", "data-shortcut": "p", data: { dialog: "add to pool" } %></li>
 
         <% if @post.can_have_notes? %>
           <li id="post-option-add-note">
@@ -133,17 +133,17 @@
           <li id="post-option-copy-notes"><%= link_to "Copy notes", "#", id: "copy-notes" %></li>
         <% end %>
 
-        <li id="post-option-add-commentary"><%= link_to "Add commentary", "#", id: "add-commentary", "data-shortcut": "c" %></li>
+        <li id="post-option-add-commentary"><%= link_to "Add commentary", edit_post_artist_commentary_path(@post), id: "add-commentary", "data-shortcut": "c", data: { dialog: "artist commentary" } %></li>
       <% end %>
 
       <% if policy(FavoriteGroup).create? %>
-        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", "#", id: "open-favgroup-dialog-link", "data-shortcut": "shift+g" %></li>
+        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", new_favorite_group_path(post_id: @post.id), id: "open-favgroup-dialog-link", "data-shortcut": "shift+g", data: { dialog: "favorite group" } %></li>
       <% end %>
 
       <% if policy(@post).visible? && @post.is_active? && policy(PostFlag).create? %>
-        <li id="post-option-flag"><%= link_to "Flag", new_post_flag_path(post_flag: { post_id: @post.id }), remote: true %></li>
+        <li id="post-option-flag"><%= link_to "Flag", new_post_flag_path(post_flag: { post_id: @post.id }), data: { dialog: "flag" } %></li>
       <% elsif policy(@post).visible? && @post.is_appealable? && policy(PostAppeal).create? %>
-        <li id="post-option-appeal"><%= link_to "Appeal", new_post_appeal_path(post_appeal: { post_id: @post.id }), remote: true %></li>
+        <li id="post-option-appeal"><%= link_to "Appeal", new_post_appeal_path(post_appeal: { post_id: @post.id }), data: { dialog: "appeal" } %></li>
       <% end %>
 
       <% if policy(PostApproval).create? %>
@@ -160,7 +160,7 @@
         <% end %>
 
         <% if !@post.is_deleted? && policy(@post).delete? %>
-          <li id="post-option-delete"><%= link_to "Delete", @post, method: :delete, remote: true %></li>
+          <li id="post-option-delete"><%= link_to "Delete", @post, method: :delete, data: { dialog: "delete" } %></li>
         <% end %>
 
         <% if policy(@post).unban? %>
@@ -175,11 +175,11 @@
       <% end %>
 
       <% if policy(PostReplacement).create? %>
-        <li id="post-option-replace-image"><%= link_to "Replace image", new_post_replacement_path(post_id: @post.id), remote: true %></li>
+        <li id="post-option-replace-image"><%= link_to "Replace file", new_post_replacement_path(post_id: @post.id), data: { dialog: "replace file" } %></li>
       <% end %>
 
       <% if policy(@post).regenerate? %>
-        <li id="post-option-regenerate-preview"><%= link_to "Regenerate image", post_regenerations_path(post_id: @post.id, category: "resizes"), method: :post, "data-confirm": "This will regenerate the posts's thumbnail images. Are you sure?" %></li>
+        <li id="post-option-regenerate-preview"><%= link_to "Regenerate file", post_regenerations_path(post_id: @post.id, category: "resizes"), method: :post, "data-confirm": "This will regenerate the posts's thumbnail images. Are you sure?" %></li>
       <% end %>
     </ul>
   </section>
@@ -228,7 +228,6 @@
       <% if CurrentUser.user.is_approver? %>
         <div class="mt-1">
           <%= render "modqueue/approval_buttons", post: @post %>
-          <%= render "post_disapprovals/detailed_rejection_dialog" %>
         </div>
       <% end %>
     </div>
@@ -355,25 +354,6 @@
       <%= render "posts/partials/show/edit", :post => @post %>
     </section>
   <% end %>
-<% end %>
-
-<% if policy(Pool).create? %>
-  <div id="add-to-pool-dialog" title="Add to pool" style="display: none;">
-    <%= render "pool_elements/new" %>
-  </div>
-<% end %>
-
-<% artist_commentary = @post.artist_commentary || ArtistCommentary.new(post: @post) %>
-<% if policy(artist_commentary).create_or_update? %>
-  <div id="add-commentary-dialog" title="Add artist commentary" style="display: none;">
-    <%= render "artist_commentaries/form", post: @post, artist_commentary: artist_commentary %>
-  </div>
-<% end %>
-
-<% if policy(FavoriteGroup).create? %>
-  <div id="add-to-favgroup-dialog" title="Add to favorite group" style="display: none;">
-    <%= render "favorite_groups/add_to_favgroup_dialog", :post => @post %>
-  </div>
 <% end %>
 
 <% content_for(:html_header) do %>

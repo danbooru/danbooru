@@ -937,15 +937,10 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "iframe.flash-player[sandbox=allow-scripts][srcdoc*=?]", post.media_asset.variant(:original).file_url
       end
 
-      should "render the add to pool form" do
+      should "render the add to pool link" do
         get_auth post_path(@post), @user
         assert_response :success
-        assert_select "#add-to-pool-dialog form[action=?]", "/pool_element.js" do
-          assert_select "input[type=hidden][name=post_id][value=?]", @post.id.to_s
-          assert_select "input[name=pool_name]"
-          assert_select "input.button-primary[type=submit][value=Add]"
-          assert_select "button[name=cancel]", text: "Cancel"
-        end
+        assert_select "#post-option-add-to-pool a[href=?][data-dialog='add to pool']", new_pool_element_path(post_id: @post.id)
       end
 
       should "render the mark as translated form" do

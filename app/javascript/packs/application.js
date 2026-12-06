@@ -36,6 +36,7 @@ import CommentVotesTooltipComponent from "../src/javascripts/comment_votes_toolt
 import Cookie from "../src/javascripts/cookie.js";
 import CurrentUser from "../src/javascripts/current_user.js";
 import Device from "../src/javascripts/device.js";
+import Dialog from "../src/javascripts/dialog.js";
 import Draggable from "../src/javascripts/draggable.js";
 import DTextEditor from "../src/javascripts/dtext_editor.js";
 import FavoritesTooltipComponent from "../src/javascripts/favorites_tooltip_component.js";
@@ -75,6 +76,7 @@ Danbooru.CommentVotesTooltipComponent = CommentVotesTooltipComponent;
 Danbooru.Cookie = Cookie;
 Danbooru.CurrentUser = CurrentUser;
 Danbooru.Device = Device;
+Danbooru.Dialog = Dialog;
 Danbooru.Draggable = Draggable;
 Danbooru.DTextEditor = DTextEditor;
 Danbooru.FavoritesTooltipComponent = FavoritesTooltipComponent;

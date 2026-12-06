@@ -1,0 +1,9 @@
+<%= edit_form_for(saved_search, format: (:js if local_assigns[:inline]), remote: local_assigns[:inline]) do |f| %>
+  <%= f.input :query, as: :string, input_html: { data: { autocomplete: "tag-query" }, autofocus: true } %>
+  <%= f.input :label_string, label: "Labels", hint: "A list of tags to help categorize this search. Space delimited.", input_html: { "data-autocomplete": "saved-search-label" } %>
+  <%= f.input :disable_labels, label: "Don't show this dialog again", as: :boolean if saved_search.new_record? %>
+  <div class="dialog-buttons">
+    <%= f.submit_button %>
+    <%= f.cancel_button if local_assigns[:inline] %>
+  </div>
+<% end %>

@@ -37,8 +37,8 @@
         <%= time_ago_in_words_tagged ss.created_at %>
       <% end %>
       <% t.column column: "control" do |ss| %>
-        <%= link_to "edit", edit_saved_search_path(ss) %>
-          | <%= link_to "delete", saved_search_path(ss), :method => :delete, :remote => true %>
+        <%= link_to "edit", edit_saved_search_path(ss), data: { dialog: "edit saved search" } %>
+        | <%= link_to "delete", saved_search_path(ss), method: :delete, remote: true, "data-confirm": "Are you sure you want to delete this saved search?" %>
       <% end %>
     <% end %>
 

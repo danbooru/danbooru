@@ -81,7 +81,7 @@ export default class Swipeable {
   // or drawing or moving a note.
   canSwipeFrom(element) {
     const isSelectingText = !window.getSelection().isCollapsed;
-    const isInForm = element.closest("input, textarea, select, [contenteditable], .ui-dialog");
+    const isInForm = element.closest("input, textarea, select, [contenteditable], dialog, .ui-dialog");
     const isDrawingNote = element.closest(".mode-translation .note-container");
 
     return !this.isZoomedIn() && !isSelectingText && !isInForm && !isDrawingNote;
