@@ -65,7 +65,25 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
 
       should "return 503 if Redis is still loading its dataset" do
         redis = MockRedis.new
-        redis.stubs(:info).returns({ "redis_version" => "8.0.0", "loading" => "1" })
+        redis.stubs(:info).with("all").returns({ "redis_version" => "8.0.0", "loading" => "1" })
+        Rails.cache.stubs(:redis).returns(redis)
+        get "/up/redis"
+
+        assert_response 503
+      end
+
+      should "return 204 if Dragonfly is up" do
+        redis = MockRedis.new
+        redis.stubs(:info).with("all").returns({ "redis_version" => "7.4.0", "dragonfly_version" => "df-v2.1", "loading" => "0" })
+        Rails.cache.stubs(:redis).returns(redis)
+        get "/up/redis"
+
+        assert_response 204
+      end
+
+      should "return 503 if Dragonfly is still loading its dataset" do
+        redis = MockRedis.new
+        redis.stubs(:info).with("all").returns({ "redis_version" => "7.4.0", "dragonfly_version" => "df-v2.1", "loading" => "1" })
         Rails.cache.stubs(:redis).returns(redis)
         get "/up/redis"
 

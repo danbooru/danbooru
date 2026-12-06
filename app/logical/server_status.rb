@@ -271,7 +271,7 @@ class ServerStatus
   concerning :RedisMethods do
     def redis_info
       return {} if Rails.cache.try(:redis).nil?
-      Rails.cache.redis.with(&:info)
+      Rails.cache.redis.with { |redis| redis.info("all") }
     rescue ::Redis::BaseError, ConnectionPool::TimeoutError => e
       DanbooruLogger.log(e, expected: true)
       {}
