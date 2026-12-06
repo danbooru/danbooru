@@ -1,0 +1,7 @@
+<%= tag.ul(class: ["sortable-component flex flex-wrap items-start gap-2 mb-4", classes], **html) do %>
+  <% items.each do |item| %>
+    <li class="sortable-item">
+      <%= item %>
+    </li>
+  <% end %>
+<% end %>

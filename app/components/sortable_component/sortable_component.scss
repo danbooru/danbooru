@@ -1,0 +1,40 @@
+.sortable-hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .sortable-hint-mouse {
+    display: none;
+  }
+
+  .sortable-hint-touch {
+    display: block;
+  }
+}
+
+ul.sortable-component {
+  li.sortable-item, li.sortable-placeholder {
+    min-width: 150px;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  li.sortable-item {
+    &, .post-preview a {
+      cursor: move;
+    }
+
+    &.sortable-dragging {
+      position: fixed;
+      z-index: 999;
+      opacity: 0.85;
+      box-shadow: var(--shadow-lg);
+      border-radius: 0.25rem;
+    }
+  }
+
+  li.sortable-placeholder {
+    border: 1px dashed var(--muted-text-color);
+    border-radius: 0.25rem;
+  }
+}
