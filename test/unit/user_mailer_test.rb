@@ -96,29 +96,49 @@ class UserMailerTest < ActionMailer::TestCase
       end
     end
 
-    context "dmail_complaint method" do
-      should "work" do
-        dmca = {
-          name: "John Doe",
-          email: "test@example.com",
-          address: "123 Fake Street",
-          infringing_urls: "https://example.com/1.html\nhttps://example.com/2.html",
-          original_urls: "https://google.com/1.html\nhttps://google.com/2.html",
-          proof: "source: me",
-          signature: "John Doe",
-        }
+    context "dmca_complaint method" do
+      should "send the whole request to the DMCA address with a link to it" do
+        Danbooru.config.stubs(:dmca_email).returns("dmca@danbooru.example.com")
+        dmca = create(:dmca_request, address: "123 Fake Street\nApt 4", infringing_urls: "Please remove https://example.com/1.html\nhttps://example.com/2.html")
 
-        mail = UserMailer.with(dmca: dmca).dmca_complaint(to: dmca[:email])
+        mail = UserMailer.with(dmca: dmca, request_id: "req-123").dmca_complaint
+        assert_equal(["dmca@danbooru.example.com"], mail.to)
+        assert_equal("DMCA request ##{dmca.id}", mail.subject)
+        assert_equal("req-123", mail.header["X-Request-Id"].to_s)
+        assert_includes(mail.body.decoded, Routes.dmca_request_url(dmca))
+        assert_includes(mail.body.decoded, "123 Fake Street\nApt 4")
+        assert_includes(mail.body.decoded, "Please remove https://example.com/1.html\nhttps://example.com/2.html")
+        assert_emails(1) { mail.deliver_now }
+      end
+    end
+
+    context "dmca_confirmation method" do
+      should "send a confirmation without the request's contents to the submitter" do
+        Danbooru::EmailAddress.any_instance.stubs(:undeliverable?).returns(false)
+        dmca = create(:dmca_request, name: "John Doe", email: "test@gmail.com", address: "123 Fake Street", proof: "source: me", signature: "John Sig")
+
+        mail = UserMailer.with(dmca: dmca, request_id: "req-123").dmca_confirmation
+        assert_equal(["test@gmail.com"], mail.to)
+        assert_equal("req-123", mail.header["X-Request-Id"].to_s)
+        assert_no_match(%r{John Doe|John Sig|123 Fake Street|source: me|example\.com/1\.html|google\.com/1\.html|#{dmca.id}}, mail.body.decoded)
         assert_emails(1) { mail.deliver_now }
       end
 
+      should "not send the confirmation to undeliverable addresses" do
+        Danbooru::EmailAddress.any_instance.stubs(:undeliverable?).returns(true)
+        mail = UserMailer.with(dmca: create(:dmca_request)).dmca_confirmation
+
+        assert_emails(0) { mail.deliver_now }
+      end
+
       should "not allow line breaks in the address to add headers" do
-        dmca = { name: "John Doe", email: "test@example.com\r\nBcc: victim@example.com" }
-        mail = UserMailer.with(dmca: dmca).dmca_complaint(to: dmca[:email])
+        dmca = DmcaRequest.new(email: "test@example.com\r\nBcc: victim@example.com")
+        mail = UserMailer.with(dmca: dmca).dmca_confirmation
 
         headers = mail.encoded.split("\r\n\r\n", 2).first
         assert_no_match(/^Bcc:/i, headers)
         assert_nil(mail.bcc)
+        assert_emails(0) { mail.deliver_now }
       end
     end
   end

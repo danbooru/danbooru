@@ -307,8 +307,12 @@ Rails.application.routes.draw do
       get :diff
     end
   end
-  resource :dmca, only: [:create, :show] do
-    get :template
+  get "dmca", to: "dmca_requests#new", as: :dmca, format: false
+  post "dmca", to: "dmca_requests#create", format: false
+  get "dmca/template", to: "dmca_requests#template", as: :template_dmca, format: false
+  # Under /admin so the admin pages can be restricted by path in Cloudflare.
+  scope path: "admin" do
+    resources :dmca_requests, only: [:index, :show, :update]
   end
 
   # Legacy Danbooru 1 redirects.
