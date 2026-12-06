@@ -9,6 +9,12 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
         assert_response 204
         assert_nil(response.headers["Content-Security-Policy"])
       end
+
+      should "work when the request has no remote address" do
+        get rails_health_check_path, env: { "REMOTE_ADDR" => "" }
+
+        assert_response 204
+      end
     end
 
     context "/up/postgres action" do

@@ -35,6 +35,22 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       assert_not(response.parsed_body["headers"].keys.any? { |key| key.match?(/forwarded|real|traceparent/i) })
     end
 
+    should "use the rightmost IP in X-Forwarded-For that isn't a trusted proxy" do
+      get status_path(format: :json), headers: { "X-Forwarded-For": "1.2.3.4, 10.42.0.1" }
+      assert_equal("1.2.3.4", response.parsed_body["ip"])
+
+      get status_path(format: :json), headers: { "X-Forwarded-For": "5.6.7.8, 1.2.3.4, 192.168.0.1" }
+      assert_equal("1.2.3.4", response.parsed_body["ip"])
+
+      get status_path(format: :json), headers: { "X-Forwarded-For": "2001:db8::1, fd00::1" }
+      assert_equal("2001:db8::1", response.parsed_body["ip"])
+    end
+
+    should "use the leftmost IP in X-Forwarded-For if every IP is a trusted proxy" do
+      get status_path(format: :json), headers: { "X-Forwarded-For": "10.0.0.1, 172.16.0.1" }
+      assert_equal("10.0.0.1", response.parsed_body["ip"])
+    end
+
     should "work when the parent process isn't visible" do
       Process.stubs(:ppid).returns(0)
       get status_path(format: :json)

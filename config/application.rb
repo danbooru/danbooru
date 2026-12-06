@@ -103,6 +103,12 @@ module Danbooru
       ]
     end
 
+    # Trust the same proxies as Rails' default list, but parse each IP once instead of once per trusted IP range.
+    config.action_dispatch.trusted_proxies = [lambda do |ip|
+      addr = IPAddr.new(ip) if ip.is_a?(String)
+      !addr.nil? && ActionDispatch::RemoteIp::TRUSTED_PROXIES.any? { |proxy| proxy.include?(addr) }
+    end]
+
     raise "Danbooru.config.secret_key_base not configured" if Danbooru.config.secret_key_base.blank?
     config.secret_key_base = Danbooru.config.secret_key_base
 
