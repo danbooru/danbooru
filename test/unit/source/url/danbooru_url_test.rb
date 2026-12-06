@@ -8,6 +8,7 @@ module Source::Tests::URL
         "https://cdn.donmai.us/original/8d/81/8d819da4871c3ca39f428999df8220ce.jpg",
         "https://cdn.donmai.us/8d/81/8d819da4871c3ca39f428999df8220ce.jpg",
         "https://danbooru.donmai.us/data/8d/81/8d819da4871c3ca39f428999df8220ce.jpg",
+        "https://cdn.donmai.us/8d819da4871c3ca39f428999df8220ce.jpg",
       )
 
       should be_page_url(
@@ -24,5 +25,6 @@ module Source::Tests::URL
     end
 
     should parse_url("https://cdn.donmai.us/sample/8d/81/__sonetto_reverse_1999_drawn_by_beishang_yutou__sample-8d819da4871c3ca39f428999df8220ce.jpg").into(site_name: "Danbooru")
+    should parse_url("https://cdn.donmai.us/8d819da4871c3ca39f428999df8220ce.jpg").into(md5: "8d819da4871c3ca39f428999df8220ce", full_image_url: "https://cdn.donmai.us/original/8d/81/8d819da4871c3ca39f428999df8220ce.jpg")
   end
 end
