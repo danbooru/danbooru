@@ -76,7 +76,8 @@ class Source::Extractor::Piapro < Source::Extractor
 
   def tags
     page&.css(".contents_taglist .tag a").to_a.map do |tag|
-      [tag.text, "https://piapro.jp/content_list/?view=image&tag=#{Danbooru::URL.escape(tag.text)}"]
+      name = tag.text.strip.delete_prefix("#")
+      [name, "https://piapro.jp/content_list/?view=image&tag=#{Danbooru::URL.escape(name)}"]
     end
   end
 

@@ -19,7 +19,7 @@ module Source::Tests::Extractor
         published_at: nil,
         updated_at: nil,
         tags: [
-          ["#初音ミク", "https://piapro.jp/content_list/?view=image&tag=%23初音ミク"],
+          ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
         ],
         dtext_artist_commentary_title: "涙",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -42,7 +42,7 @@ module Source::Tests::Extractor
         tag_name: "akechannogohan",
         other_names: ["みんなのごはん", "Akechannogohan"],
         tags: [
-          ["#初音ミク", "https://piapro.jp/content_list/?view=image&tag=%23初音ミク"],
+          ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
         ],
         dtext_artist_commentary_title: "涙",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -65,8 +65,8 @@ module Source::Tests::Extractor
         tag_name: "senra_spiral",
         other_names: ["senra_spiral"],
         tags: [
-          ["#初音ミク", "https://piapro.jp/content_list/?view=image&tag=%23初音ミク"],
-          ["#ＳＧイラスト", "https://piapro.jp/content_list/?view=image&tag=%23ＳＧイラスト"],
+          ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
+          ["ＳＧイラスト", "https://piapro.jp/content_list/?view=image&tag=ＳＧイラスト"],
         ],
         dtext_artist_commentary_title: "miku-002",
         dtext_artist_commentary_desc: "ＳＧイラスト",
@@ -86,9 +86,9 @@ module Source::Tests::Extractor
         tag_name: "urushizawa",
         other_names: ["漆沢貴之", "urushizawa"],
         tags: [
-          ["#巡音ルカ", "https://piapro.jp/content_list/?view=image&tag=%23巡音ルカ"],
-          ["#おっぱい", "https://piapro.jp/content_list/?view=image&tag=%23おっぱい"],
-          ["#セウト", "https://piapro.jp/content_list/?view=image&tag=%23セウト"],
+          ["巡音ルカ", "https://piapro.jp/content_list/?view=image&tag=巡音ルカ"],
+          ["おっぱい", "https://piapro.jp/content_list/?view=image&tag=おっぱい"],
+          ["セウト", "https://piapro.jp/content_list/?view=image&tag=セウト"],
         ],
         dtext_artist_commentary_title: "おっぱいの日だったらしい",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -110,8 +110,8 @@ module Source::Tests::Extractor
         tag_name: "to_you_no",
         other_names: ["ツユノサクラ", "to_you_no"],
         tags: [
-          ["#可不", "https://piapro.jp/content_list/?view=image&tag=%23可不"],
-          ["#オリジナル曲", "https://piapro.jp/content_list/?view=image&tag=%23オリジナル曲"],
+          ["可不", "https://piapro.jp/content_list/?view=image&tag=可不"],
+          ["オリジナル曲", "https://piapro.jp/content_list/?view=image&tag=オリジナル曲"],
         ],
         dtext_artist_commentary_title: "ふたりぼっち - ツユノサクラ (off vocal)",
         dtext_artist_commentary_desc: "Youtube→<https://youtu.be/5vhznF6fR4w>",
@@ -130,7 +130,7 @@ module Source::Tests::Extractor
         tag_name: "mkuk210403",
         other_names: ["雨輝", "mkuk210403"],
         tags: [
-          ["#応募用", "https://piapro.jp/content_list/?view=image&tag=%23応募用"],
+          ["応募用", "https://piapro.jp/content_list/?view=image&tag=応募用"],
         ],
         dtext_artist_commentary_title: "御伽彼方",
         dtext_artist_commentary_desc: "応募用",
@@ -150,8 +150,8 @@ module Source::Tests::Extractor
         tag_name: "muuubu",
         other_names: ["む～ぶ", "muuubu"],
         tags: [
-          ["#初音ミク", "https://piapro.jp/content_list/?view=image&tag=%23初音ミク"],
-          ["#ＭＭＤ", "https://piapro.jp/content_list/?view=image&tag=%23ＭＭＤ"],
+          ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
+          ["ＭＭＤ", "https://piapro.jp/content_list/?view=image&tag=ＭＭＤ"],
         ],
         dtext_artist_commentary_title: "初音ミク＠む～ぶVer23",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -178,8 +178,8 @@ module Source::Tests::Extractor
         tag_name: "daysaodayo",
         other_names: ["DAY", "DAYsaodayo"],
         tags: [
-          ["#初音ミク", "https://piapro.jp/content_list/?view=image&tag=%23初音ミク"],
-          ["#２０２５年雪ミク衣装", "https://piapro.jp/content_list/?view=image&tag=%23２０２５年雪ミク衣装"],
+          ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
+          ["２０２５年雪ミク衣装", "https://piapro.jp/content_list/?view=image&tag=２０２５年雪ミク衣装"],
         ],
         dtext_artist_commentary_title: "CosmeticMIKU",
         dtext_artist_commentary_desc: <<~EOS.chomp,
