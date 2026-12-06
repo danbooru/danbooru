@@ -752,7 +752,7 @@ module Source::Tests::Extractor
       )
     end
 
-    context "A tweet with cashtags" do
+    context "A tweet with cashtags in the hashtags" do
       strategy_should_work(
         "https://x.com/FilthyAlanAnima/status/1885757085742440642",
         image_urls: %w[https://pbs.twimg.com/media/GiuNuRVbMAA6czB.jpg:orig],
