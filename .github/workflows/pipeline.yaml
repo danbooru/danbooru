@@ -75,7 +75,6 @@ jobs:
     if: github.ref == 'refs/heads/master'
     permissions: read-all
     uses: ./.github/workflows/test.yaml
-    secrets: inherit
 
   # Tag the commit on the production branch.
   tag:
