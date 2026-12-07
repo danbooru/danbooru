@@ -10,6 +10,7 @@ class BetaFeatureChromeTest < ChromeSystemTestCase
 
       assert_selector "body:not([data-beta-features])"
       assert_equal(false, page.evaluate_script("Danbooru.BetaFeature.enabled('test_feature')"))
+      assert_equal(false, page.evaluate_script("Danbooru.BetaFeature.enabled('')"))
     end
   end
 end

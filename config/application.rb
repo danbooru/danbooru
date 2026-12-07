@@ -172,6 +172,12 @@ module Danbooru
         port: canonical_url.port,
       }
     end
+
+    config.after_initialize do
+      unless Danbooru.config.release_stage.to_s.in?(BetaFeature::STAGES)
+        Rails.logger.warn("Unknown Danbooru.config.release_stage: #{Danbooru.config.release_stage.inspect}, falling back to production")
+      end
+    end
   end
 
   I18n.enforce_available_locales = false

@@ -117,60 +117,66 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "list the enabled beta features on the body" do
-          BetaFeature.stubs(:features).returns([BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")])
-          cookies[:beta_feature_test_feature] = "true"
-          get posts_path
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            cookies[:beta_feature_test_feature] = "true"
+            get posts_path
 
-          assert_response :success
-          assert_select "body[data-beta-features='test_feature']"
+            assert_response :success
+            assert_select "body[data-beta-features='test_feature']"
+          end
         end
 
         should "not list beta features that aren't enabled" do
-          BetaFeature.stubs(:features).returns([BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")])
-          cookies[:beta_feature_test_feature] = "false"
-          cookies[:beta_feature_nonexistent_feature] = "true"
-          get posts_path
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            cookies[:beta_feature_test_feature] = "false"
+            cookies[:beta_feature_nonexistent_feature] = "true"
+            get posts_path
 
-          assert_response :success
-          assert_select "body[data-beta-features='']"
+            assert_response :success
+            assert_select "body[data-beta-features='']"
+          end
         end
 
         should "enable beta features by default on betabooru" do
           Danbooru.config.stubs(:release_stage).returns("betabooru")
-          BetaFeature.stubs(:features).returns([BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "betabooru")])
-          get posts_path
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "betabooru")]) do
+            get posts_path
 
-          assert_response :success
-          assert_select "body[data-beta-features='test_feature']"
+            assert_response :success
+            assert_select "body[data-beta-features='test_feature']"
+          end
         end
 
         should "not enable beta features that aren't released to this site, even with the cookie" do
           Danbooru.config.stubs(:release_stage).returns("production")
-          BetaFeature.stubs(:features).returns([BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")])
-          cookies[:beta_feature_test_feature] = "true"
-          get posts_path
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")]) do
+            cookies[:beta_feature_test_feature] = "true"
+            get posts_path
 
-          assert_response :success
-          assert_select "body[data-beta-features='']"
+            assert_response :success
+            assert_select "body[data-beta-features='']"
+          end
         end
 
         should "delete the cookies of beta features that don't exist on this site" do
           Danbooru.config.stubs(:release_stage).returns("production")
-          BetaFeature.stubs(:features).returns([
+          features = [
             BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production"),
             BetaFeature.new(name: "testbooru_feature", label: "Testbooru feature", description: "A feature for testing.", released_to: "testbooru"),
-          ])
-          cookies[:beta_feature_test_feature] = "false"
-          cookies[:beta_feature_testbooru_feature] = "true"
-          cookies[:beta_feature_removed_feature] = "true"
-          cookies[:post_preview_size] = "225"
-          get posts_path
+          ]
+          stub_const(BetaFeature, :FEATURES, features) do
+            cookies[:beta_feature_test_feature] = "false"
+            cookies[:beta_feature_testbooru_feature] = "true"
+            cookies[:beta_feature_removed_feature] = "true"
+            cookies[:post_preview_size] = "225"
+            get posts_path
 
-          assert_response :success
-          assert_equal("false", cookies[:beta_feature_test_feature])
-          assert_equal("", cookies[:beta_feature_testbooru_feature].to_s)
-          assert_equal("", cookies[:beta_feature_removed_feature].to_s)
-          assert_equal("225", cookies[:post_preview_size])
+            assert_response :success
+            assert_equal("false", cookies[:beta_feature_test_feature])
+            assert_equal("", cookies[:beta_feature_testbooru_feature].to_s)
+            assert_equal("", cookies[:beta_feature_removed_feature].to_s)
+            assert_equal("225", cookies[:post_preview_size])
+          end
         end
 
         should "ignore beta feature cookies with names we can't have set" do
@@ -180,13 +186,23 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_no_match(/beta_feature/, response.headers["Set-Cookie"].to_s)
         end
 
-        should "not send any cookies when there aren't any stale beta feature cookies" do
-          BetaFeature.stubs(:features).returns([BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")])
-          cookies[:beta_feature_test_feature] = "true"
-          get posts_path
+        should "not crash when a beta feature cookie has an invalid UTF-8 value" do
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            get posts_path, headers: { "Cookie" => "beta_feature_test_feature=%FF" }
 
-          assert_response :success
-          assert_no_match(/beta_feature/, response.headers["Set-Cookie"].to_s)
+            assert_response :success
+            assert_select "body[data-beta-features='']"
+          end
+        end
+
+        should "not send any cookies when there aren't any stale beta feature cookies" do
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            cookies[:beta_feature_test_feature] = "true"
+            get posts_path
+
+            assert_response :success
+            assert_no_match(/beta_feature/, response.headers["Set-Cookie"].to_s)
+          end
         end
 
         should "use the size and show_votes cookies" do
