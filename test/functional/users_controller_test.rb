@@ -402,6 +402,18 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("max-age=#{10.years.to_i}, private", response.headers["Cache-Control"])
       end
+
+      should "be linked unless the css param is false" do
+        @user.update!(custom_style: "span { color: red; }")
+
+        get_auth "#{posts_path}?css", @user
+        assert_response :success
+        assert_select "link[href^='/users/custom_style.css']"
+
+        get_auth posts_path(css: "false"), @user
+        assert_response :success
+        assert_select "link[href^='/users/custom_style.css']", count: 0
+      end
     end
 
     context "show action" do

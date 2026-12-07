@@ -20,7 +20,7 @@
   <%= javascript_pack_tag "application", defer: false %>
 
   <%= stylesheet_pack_tag "application" %>
-  <% if CurrentUser.user.custom_style.present? && params.fetch(:css, "true").truthy?  %>
+  <% if CurrentUser.user.custom_style.present? && !params[:css].to_s.falsy? %>
     <%= stylesheet_link_tag main_app.custom_style_users_path(md5: Digest::MD5.hexdigest(CurrentUser.user.custom_style)) %>
   <% end %>
 
