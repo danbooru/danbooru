@@ -34,15 +34,15 @@ module Source::Tests::URL
       )
 
       should be_secondary_url(
-        "https://www.weibo.com/endlessnsmt",
-        "https://www.weibo.com/4ubergine/photos",
+        "https://www.weibo.com/u/5501756072",
+        "https://www.weibo.com/5501756072",
         "https://www.weibo.com/p/1005055399876326",
-        "https://www.weibo.com/n/小小男爵不要坑",
       )
 
       should_not be_secondary_url(
-        "https://www.weibo.com/u/5501756072",
-        "https://www.weibo.com/5501756072",
+        "https://www.weibo.com/endlessnsmt",
+        "https://www.weibo.com/4ubergine/photos",
+        "https://www.weibo.com/n/小小男爵不要坑",
       )
 
       should_not be_profile_url(

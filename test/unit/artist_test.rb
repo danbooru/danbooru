@@ -48,6 +48,31 @@ class ArtistTest < ActiveSupport::TestCase
       ], @artist.sorted_urls.map(&:to_s))
     end
 
+    should "group urls by site name and put primary urls before secondary urls" do
+      urls = %w[
+        https://www.pixiv.net/fanbox/creator/51865721
+        https://charge.fanbox.cc
+        https://huajia.163.com/main/profile/1By7xWDr
+        https://space.bilibili.com/346661111
+        https://www.mihuashi.com/profiles/2139022
+        https://www.mihuashi.com/users/ChargePro
+        https://www.weibo.com/u/9164869844
+        https://www.weibo.com/n/ChargePro
+      ]
+      @artist = create(:artist, url_string: urls.join("\n"))
+
+      assert_equal(%w[
+        https://space.bilibili.com/346661111
+        https://charge.fanbox.cc
+        https://www.pixiv.net/fanbox/creator/51865721
+        https://huajia.163.com/main/profile/1By7xWDr
+        https://www.mihuashi.com/users/ChargePro
+        https://www.mihuashi.com/profiles/2139022
+        https://www.weibo.com/n/ChargePro
+        https://www.weibo.com/u/9164869844
+      ], @artist.sorted_urls.map(&:to_s))
+    end
+
     should "parse inactive urls" do
       @artist = create(:artist, name: "blah", url_string: "-http://monet.com")
       assert_equal(["-http://monet.com"], @artist.urls.map(&:to_s))

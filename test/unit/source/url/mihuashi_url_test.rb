@@ -32,11 +32,11 @@ module Source::Tests::URL
       )
 
       should be_secondary_url(
-        "https://www.mihuashi.com/users/spirtie",
+        "https://www.mihuashi.com/profiles/29105",
       )
 
       should_not be_secondary_url(
-        "https://www.mihuashi.com/profiles/29105",
+        "https://www.mihuashi.com/users/spirtie",
       )
 
       context "when extracting attributes" do
