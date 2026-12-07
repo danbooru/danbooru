@@ -161,7 +161,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
         ],
       }
     in :firefox
-      { firefoxUserPrefs: { "dom.securecontext.allowlist" => URI(Capybara.app_host).host }}
+      {
+        firefoxUserPrefs: {
+          "dom.securecontext.allowlist" => URI(Capybara.app_host).host,
+          # Otherwise Firefox thinks forms on the now-secure page are submitted to an insecure `http://` URL, and blocks
+          # the page with a warning dialog that Playwright can't see or dismiss.
+          "security.warn_submit_secure_to_insecure" => false,
+        },
+      }
     in :webkit
       {}
     end
