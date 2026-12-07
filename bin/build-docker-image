@@ -37,8 +37,8 @@ IMAGE="${1:-danbooru}"
 PLATFORM="${2:-$CURRENT_PLATFORM}"
 
 DOCKER_IMAGE_REVISION=$(git rev-parse HEAD)
-DOCKER_IMAGE_BUILD_DATE="$(TZ=UTC git show --no-patch --date=format-local:"%Y-%m-%dT%H:%M:%SZ" --format="%cd" $DOCKER_IMAGE_REVISION)"
-SOURCE_DATE_EPOCH=$(git show --no-patch --format=%ct $DOCKER_IMAGE_REVISION)
+DOCKER_IMAGE_BUILD_DATE="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+DOCKER_IMAGE_COMMIT_DATE="$(TZ=UTC git show --no-patch --date=format-local:"%Y-%m-%dT%H:%M:%SZ" --format="%cd" $DOCKER_IMAGE_REVISION)"
 
 docker buildx create --use --name nonparallel-builder --config buildkitd.toml 2> /dev/null || true;
 
@@ -63,9 +63,9 @@ build() {
   git archive HEAD | docker buildx build - --platform "$PLATFORM" \
     --build-arg DOCKER_IMAGE_REVISION="$DOCKER_IMAGE_REVISION" \
     --build-arg DOCKER_IMAGE_BUILD_DATE="$DOCKER_IMAGE_BUILD_DATE" \
-    --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
+    --build-arg DOCKER_IMAGE_COMMIT_DATE="$DOCKER_IMAGE_COMMIT_DATE" \
     --build-arg JOBS="$JOBS" \
-    --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag},rewrite-timestamp=true"
+    --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag}"
 }
 
 build development

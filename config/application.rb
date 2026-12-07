@@ -144,6 +144,16 @@ module Danbooru
       config.x.git_hash = nil
     end
 
+    config.x.git_date = begin
+      if ENV["DOCKER_IMAGE_COMMIT_DATE"].present?
+        Time.iso8601(ENV["DOCKER_IMAGE_COMMIT_DATE"]).utc
+      elsif system("type git > /dev/null && git rev-parse --show-toplevel > /dev/null")
+        Time.at(Integer(`git show --no-patch --format=%ct HEAD`, 10)).utc
+      end
+    rescue ArgumentError
+      nil
+    end
+
     # In development mode, allow the site to be embedded in an <iframe> so that it can be viewed inside things like VS Code or Github Codespaces.
     config.action_dispatch.default_headers.delete("X-Frame-Options") if Rails.env.local?
 
