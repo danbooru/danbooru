@@ -19,8 +19,10 @@
   <%= f.input :source %>
 
   <div class="input fixed-width-container">
-    <%= render TagEditorComponent.new(form: f, value: post.presenter.split_tag_list_text + " ", input_html: { "data-shortcut": "e" }) do %>
-      <%= link_to external_link_icon(class: "text-xxs"), "#", id: "open-edit-dialog", "data-shortcut": "shift+e" %>
+    <%= render TagEditorComponent.new(form: f, value: post.presenter.split_tag_list_text + " ", input_html: { "data-shortcut": "e" }) do |editor| %>
+      <% editor.with_header do %>
+        <%= link_to external_link_icon(class: "text-xxs"), "#", id: "open-edit-dialog", "data-shortcut": "shift+e" %>
+      <% end %>
     <% end %>
   </div>
 

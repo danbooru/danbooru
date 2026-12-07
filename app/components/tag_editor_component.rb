@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
-# The tag box used to edit a post's tags, with a label and a tag counter above it. Any content passed in a block is
-# shown next to the label.
+# The tag box used to edit a post's tags, with a label and a tag counter above it.
 class TagEditorComponent < ApplicationComponent
   attr_reader :form, :value, :input_html
+
+  renders_one :header
 
   # @param form [SimpleForm::FormBuilder] The post's form.
   # @param value [String] The text in the tag box.

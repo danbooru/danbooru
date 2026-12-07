@@ -19,9 +19,9 @@ class TagEditorComponentTest < ViewComponent::TestCase
       end
     end
 
-    should "render the block next to the label" do
+    should "render the header next to the label" do
       vc_test_view_context.simple_form_for(build(:post), url: "/posts") do |form|
-        render_inline(TagEditorComponent.new(form: form)) { "<a id='open-edit-dialog'></a>".html_safe }
+        render_inline(TagEditorComponent.new(form: form)) { |editor| editor.with_header { "<a id='open-edit-dialog'></a>".html_safe } }
 
         assert_css(".tag-editor label + #open-edit-dialog")
       end
