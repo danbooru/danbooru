@@ -44,7 +44,9 @@
           <li><%= link_to "Viewed", viewed_explore_posts_path %></li>
         <% end %>
 
-        <li><%= link_to "Deleted", posts_path(tags: "#{params[:tags]} status:deleted"), rel: "nofollow" %></li>
+        <% unless @post_set.has_deleted_metatag? %>
+          <li><%= link_to "Deleted", posts_path(tags: "#{params[:tags].to_s.strip} status:deleted".strip), rel: "nofollow" %></li>
+        <% end %>
         <li><%= link_to "Random", random_posts_path(tags: params[:tags]), id: "random-post", "data-shortcut": "r", rel: "nofollow" %></li>
         <% if @post_set.post_query.has_single_tag? %>
           <li><%= link_to "History", post_versions_path(search: { changed_tags: @post_set.post_query.tag_name }), rel: "nofollow" %></li>

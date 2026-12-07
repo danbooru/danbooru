@@ -152,6 +152,13 @@ module PostSets
       end
     end
 
+    # @return [Boolean] True if the search already includes a `status:deleted` or `is:deleted` metatag.
+    def has_deleted_metatag?
+      post_query.select_metatags("is", "status").any? do |metatag|
+        metatag.value.downcase == "deleted"
+      end
+    end
+
     # @return [Boolean] True if the search is for a banned artist that the user isn't allowed to search for.
     def banned_artist?
       artist.present? && artist.is_banned? && !Pundit.policy!(current_user, artist).can_search_banned?

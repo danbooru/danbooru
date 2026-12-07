@@ -47,6 +47,32 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#quick-edit-form button.button-outline-primary[type=button][name=cancel]", text: "Cancel"
       end
 
+      context "the deleted sidebar link" do
+        should "append status:deleted to searches without a deleted metatag" do
+          get posts_path
+          assert_response :success
+          assert_select "#related-list a[href=?]", posts_path(tags: "status:deleted"), text: "Deleted"
+
+          get posts_path(tags: "aaaa")
+          assert_response :success
+          assert_select "#related-list a[href=?]", posts_path(tags: "aaaa status:deleted"), text: "Deleted"
+        end
+
+        should "not be shown when the search already includes status:deleted or is:deleted" do
+          get posts_path(tags: "status:deleted")
+          assert_response :success
+          assert_select "#related-list a", text: "Deleted", count: 0
+
+          get posts_path(tags: "aaaa is:deleted")
+          assert_response :success
+          assert_select "#related-list a", text: "Deleted", count: 0
+
+          get posts_path(tags: "aaaa -status:deleted")
+          assert_response :success
+          assert_select "#related-list a", text: "Deleted", count: 0
+        end
+      end
+
       context "the limit param" do
         setup do
           @user = create(:user, per_page: 2)
