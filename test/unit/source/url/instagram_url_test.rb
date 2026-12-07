@@ -90,5 +90,7 @@ module Source::Tests::URL
 
     should parse_url("https://www.instagram.com/p/a.b/").into(page_url: nil)
     should parse_url("https://www.instagram.com/uid/abc").into(profile_url: nil)
+
+    should parse_url("https://www.instagram.com/reels/CV7mHEwgbeF/").into(page_url: "https://www.instagram.com/p/CV7mHEwgbeF/")
   end
 end

@@ -56,5 +56,8 @@ module Source::Tests::URL
 
     should parse_url("https://www.newgrounds.com/art/view/evil.com%5C/foo").into(username: nil, profile_url: nil)
     should parse_url("https://art.ngfiles.com/images/1254000/1254722_evil.com%5C_pandora.jpg").into(username: nil, profile_url: nil)
+
+    should parse_url("https://newgrounds.com/art/view/puddbytes/costanza-at-bat").into(page_url: "https://www.newgrounds.com/art/view/puddbytes/costanza-at-bat")
+    should parse_url("https://www.newgrounds.com/portal/view/abc%3Fx").into(page_url: nil)
   end
 end

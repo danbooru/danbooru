@@ -48,8 +48,10 @@ class Source::URL::Youtube < Source::URL
     in _, "youtube.com", "watch" if params[:v].to_s.match?(/\A[\w-]+\z/)
       @video_id = params[:v]
 
+    # https://www.youtube.com/live/so1hAOvpmh0
+    # https://www.youtube.com/live/lLtCCfiYIYY?si=Q1YD0Mxhs9Z1hEOl
     # https://www.youtube.com/shorts/GSR2ghvoTDY
-    in _, "youtube.com", "shorts", /\A[\w-]+\z/ => video_id
+    in _, "youtube.com", ("shorts" | "live"), /\A[\w-]+\z/ => video_id
       @video_id = video_id
 
     # https://www.youtube.com/embed/dQw4w9WgXcQ?si=Ui3IIE9NqhdTgJMx

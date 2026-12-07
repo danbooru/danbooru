@@ -123,6 +123,10 @@ module Source
       in _, ("pixiv.net" | "phixiv.net"), "member_illust.php" if params[:illust_id].to_s.match?(/\A\d+\z/)
         @work_id = params[:illust_id]
 
+      # https://www.pixiv.net/member_illust.php?id=39474427
+      in _, "pixiv.net", "member_illust.php" if params[:id].to_s.match?(/\A\d+\z/)
+        @user_id = params[:id]
+
       # https://www.pixiv.net/member.php?id=339253
       # http://www.pixiv.net/novel/member.php?id=76567
       in _, "pixiv.net", *, "member.php" if params[:id].to_s.match?(/\A\d+\z/)

@@ -287,5 +287,7 @@ module Source::Tests::URL
     should parse_url("https://www.pixiv.net/member.php?id=%FF").into(user_id: nil, profile_url: nil)
 
     should parse_url("http://p.tl/m/abc").into(profile_url: nil)
+
+    should parse_url("https://www.pixiv.net/member_illust.php?id=339253").into(profile_url: "https://www.pixiv.net/users/339253")
   end
 end

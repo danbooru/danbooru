@@ -24,9 +24,17 @@ class Source::URL::Furaffinity < Source::URL
     in _, _, ("view" | "full"), /^\d+$/ => work_id
       @work_id = work_id
 
-    # https://d.furaffinity.net/art/iwbitu/1650222955/1650222955.iwbitu_yubi.jpg
     # https://t.furaffinity.net/46821705@800-1650222955.jpg
+    in "t", "furaffinity.net", /\A(\d+)@\d+-\d+\.\w+\z/ => filename
+      @work_id = $1
+      @filename = filename
+
     # https://a.furaffinity.net/1550854991/iwbitu.gif
+    in "a", "furaffinity.net", /\A\d+\z/, /\A([\w.~-]*[\w~-])\.\w+\z/ => filename
+      @username = $1
+      @filename = filename
+
+    # https://d.furaffinity.net/art/iwbitu/1650222955/1650222955.iwbitu_yubi.jpg
     in _, "furaffinity.net", "art", username, subdir, filename
       @username = username
       @filename = filename

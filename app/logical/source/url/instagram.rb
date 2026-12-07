@@ -22,7 +22,8 @@ class Source::URL::Instagram < Source::URL
     # https://www.instagram.com/p/CbDW9mVuEnn/
     # https://www.instagram.com/reel/CV7mHEwgbeF/?utm_medium=copy_link
     # https://www.instagram.com/tv/CMjUD1epVWW/
-    in "instagram.com", ("p" | "reel" | "tv"), /\A[\w-]+\z/ => work_id
+    # https://www.instagram.com/reels/DdbSvdbNXaX/
+    in "instagram.com", ("p" | "reel" | "reels" | "tv"), /\A[\w-]+\z/ => work_id
       @work_id = work_id
 
     # https://www.instagram.com/peachmomoko60/p/CyyRYaBxp25/
