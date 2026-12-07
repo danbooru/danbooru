@@ -31,6 +31,7 @@ This file provides guidance for coding agents working in this repository. It's m
 - Use the debugger instead of guessing at the source of a problem.
 - Don't remove tests if the test is failing and you can't fix it.
 - Place temporary files in `/tmp`. Delete them when you're done.
+- Place persistent untracked files (e.g. artifacts, plans, scratch outputs that the user needs to review) in `.agents/artifacts/`. It is gitignored and preserved across devcontainer rebuilds.
 - See `docs/` or look for `README.md` files in each folder if you need more information.
 - Propose updates to AGENTS.md, CONTRIBUTING.md, skills, or other documentation if you think it would be helpful for future agents.
 
@@ -55,7 +56,7 @@ This file provides guidance for coding agents working in this repository. It's m
 - Ruby, Rails, and the other tools run in the devcontainer, where the repo is mounted at `/danbooru`. If you're on the host (your working directory isn't under `/danbooru`), prefix commands with `bin/dev-exec`, e.g. `bin/dev-exec bin/rails test test/unit/post_test.rb`. Use it instead of `docker exec` or `bin/dev exec devcontainer`.
 - `bin/dev-exec` works from worktrees inside the repo. If the worktree's branch doesn't have it yet, run the main checkout's `bin/dev-exec` from inside the worktree.
 - Git records each worktree's absolute path, which differs between the host (e.g. `~/src/danbooru/...`) and the devcontainer (`/danbooru/...`). Run git commands for a worktree on the same side it was created on. If you work from the host, create worktrees inside the repo folder so they're visible in the devcontainer and `bin/dev-exec` can find them.
-- `tmp/` in the devcontainer is a tmpfs, separate from `tmp/` on the host. Files written there from the devcontainer aren't visible on the host.
+- `tmp/` in the devcontainer is a tmpfs, separate from `tmp/` on the host. Files written there from the devcontainer aren't visible on the host; use `.agents/artifacts/` instead for untracked files that need to persist or be shared with the user.
 - Put a `timeout` on commands that wait for something, like the server starting. The site is served at `http://localhost:3000`, on both the host and in the devcontainer.
 
 ## Contributing guidelines
