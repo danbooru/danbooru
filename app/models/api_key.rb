@@ -28,9 +28,9 @@ class ApiKey < ApplicationRecord
   validates :name, visible_string: { allow_empty: true }, if: :name_changed?
   validates :permitted_ip_addresses, length: { maximum: 20 }, if: :permitted_ip_addresses_changed?
 
+  after_create :send_creation_dmail
   after_destroy :create_user_event
   after_save :create_user_event
-  after_create_commit :send_creation_dmail
 
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)

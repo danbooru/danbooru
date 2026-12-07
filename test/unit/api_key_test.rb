@@ -195,6 +195,13 @@ class ApiKeyTest < ActiveSupport::TestCase
         EOS
       end
 
+      should "not create the key if sending the dmail raises an error" do
+        Dmail.stubs(:create_automated).raises(ActiveRecord::StatementInvalid)
+
+        assert_raises(ActiveRecord::StatementInvalid) { create(:api_key, user: @user, request: @request) }
+        assert_equal([@api_key], @user.api_keys.reload)
+      end
+
       should "mask all but the last 4 characters of the key" do
         assert_equal("…#{@api_key.key.last(4)}", @api_key.masked_key)
         assert_equal("…abcd", build(:api_key, key: "0123456789abcd").masked_key)
