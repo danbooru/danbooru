@@ -101,7 +101,11 @@ RUN <<EOS
     Acquire::Retries "5";
 EOF
 
-  apt-get install --update -y --no-install-recommends ca-certificates
+  # The snapshot server needs HTTPS, so install ca-certificates first. Install it from the release pocket only, which
+  # never changes, instead of resolute-updates, which would install newer packages than the snapshot has.
+  grep -v '^#' /etc/apt/sources.list.d/ubuntu.sources | awk -v RS= 'NR == 1' | sed -e "s/^Suites: .*/Suites: $(. /etc/os-release && echo $VERSION_CODENAME)/" -e 's/^Components: .*/Components: main/' > /tmp/release.sources
+  apt-get install --update -y --no-install-recommends -o Dir::Etc::SourceParts=/nonexistent -o Dir::Etc::SourceList=/tmp/release.sources ca-certificates
+  rm /tmp/release.sources
 
   cat > /etc/apt/apt.conf.d/50snapshot <<EOF
     APT::Snapshot "$UBUNTU_SNAPSHOT";
@@ -109,8 +113,11 @@ EOF
 EOF
 
   rm -rf /var/lib/apt/lists/*
+  apt-get update
+  apt-get upgrade -y
+
   # libheif-plugin-libde265 (HEIC) is left out on purpose. We only accept AVIF, and libde265 has a history of security bugs.
-  apt-get install --update -y --no-install-recommends \
+  apt-get install -y --no-install-recommends \
     postgresql-client mkvtoolnix rclone openssl perl perl-modules-5.40 libpq5 libpcre2-8-0 libsodium23 \
     libgmpxx4ldbl zlib1g libfftw3-bin libwebp7 libwebpmux3 libwebpdemux2 liborc-0.4-0t64 liblcms2-2 libpng16-16t64 libexpat1 \
     libglib2.0-0t64 libgif7 libexif12 libheif1 libheif-plugin-dav1d libx264-165 libx265-215 libsvtav1enc2 \
