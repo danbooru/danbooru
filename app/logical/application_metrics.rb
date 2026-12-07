@@ -126,7 +126,7 @@ class ApplicationMetrics
     # Don't include other software versions. They're only shown to the owner on /status.
     versions = {
       danbooru_version: status.danbooru_version,
-      docker_image_build_date: status.docker_image_build_date.utc.to_s,
+      docker_image_build_date: status.docker_image_build_date&.utc.to_s,
     }
     metrics[:danbooru_info][versions].set(1)
 
