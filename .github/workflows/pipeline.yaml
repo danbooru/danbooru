@@ -73,7 +73,12 @@ jobs:
     name: 3. Tests
     needs: development
     if: github.ref == 'refs/heads/master'
-    permissions: read-all
+    # id-token is only for test.yaml's codecov job, which gets an OIDC token to upload to Codecov.
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      id-token: write
     uses: ./.github/workflows/test.yaml
 
   # Tag the commit on the production branch.
