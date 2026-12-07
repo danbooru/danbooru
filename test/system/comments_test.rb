@@ -46,6 +46,7 @@ class CommentsChromeTest < ChromeSystemTestCase
 
         assert_visible "#comment_#{@comment.id} .edit_comment"
         assert_equal @comment.body, find("#comment_#{@comment.id} .edit_comment textarea.dtext").value
+        assert_no_selector ".popup-menu-content"
       end
 
       should "update the comment without navigating to a separate page" do
@@ -59,6 +60,45 @@ class CommentsChromeTest < ChromeSystemTestCase
 
         assert_current_path post_path(@post)
         assert_text "the edited comment"
+      end
+
+      should "keep an unsaved edit when the edit form is reopened" do
+        within "#comment_#{@comment.id}" do
+          find(".popup-menu-button").click
+          click_link "Edit"
+          find(".edit_comment textarea.dtext").set("an unsaved edit")
+          click_button "Cancel"
+
+          find(".popup-menu-button").click
+          click_link "Edit"
+        end
+
+        assert_selector "#comment_#{@comment.id} .edit_comment", count: 1
+        assert_equal "an unsaved edit", find("#comment_#{@comment.id} .edit_comment textarea.dtext").value
+      end
+
+      should "open the edit page in a new tab when Edit is ctrl+clicked" do
+        within "#comment_#{@comment.id}" do
+          find(".popup-menu-button").click
+          new_window = window_opened_by { find_link("Edit").click(:control) }
+          within_window(new_window) { assert_current_path edit_comment_path(@comment.id) }
+        end
+
+        assert_no_selector "#comment_#{@comment.id} .edit_comment"
+      end
+
+      should "show an error if the comment can't be edited anymore" do
+        @comment.update!(is_deleted: true)
+
+        assert_no_navigation do
+          within "#comment_#{@comment.id}" do
+            find(".popup-menu-button").click
+            click_link "Edit"
+          end
+        end
+
+        assert_notice "Access denied"
+        assert_no_selector "#comment_#{@comment.id} .edit_comment"
       end
     end
 

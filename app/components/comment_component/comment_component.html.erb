@@ -94,7 +94,7 @@
         <%= render PopupMenuComponent.new do |menu| %>
           <% if policy(comment).update? %>
             <% menu.with_item do %>
-              <%= link_to edit_comment_path(comment.id), id: "edit_comment_link_#{comment.id}", class: "edit_comment_link" do %>
+              <%= link_to edit_comment_path(comment.id), remote: true, id: "edit_comment_link_#{comment.id}", class: "edit_comment_link" do %>
                 <%= edit_icon %> Edit
               <% end %>
             <% end %>
@@ -156,9 +156,5 @@
         <% end %>
       <% end %>
     </div>
-
-    <% if policy(comment).update? %>
-      <%= render "comments/form", comment: comment, hidden: true %>
-    <% end %>
   </div>
 </article>
