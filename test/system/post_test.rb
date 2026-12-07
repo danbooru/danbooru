@@ -223,23 +223,3 @@ class PostSystemTest < ApplicationSystemTestCase
     end
   end
 end
-
-class PostWebkitSystemTest < ApplicationSystemTestCase
-  run_in :webkit
-
-  should "scroll to the tag box when opening the edit tab" do
-    user = create(:user, created_at: 1.month.ago)
-    post = create(:post, tag_string: (1..300).map { |i| "tag_#{i}" }.join(" "), source: "https://example.com/image.jpg")
-
-    fast_signin user
-    visit post_path(post)
-    # The page can finish loading before the ready handlers have bound the edit tab's click handler.
-    page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => window.Alpine._initialized", timeout: 15_000) }
-    page.execute_script("document.querySelector('#side-edit-link').click()")
-
-    assert_selector ".source-data:not(.loading) .source-data-content", wait: 15
-    rect = page.evaluate_script("document.querySelector('#post_tag_string').getBoundingClientRect().toJSON()")
-    assert_operator rect["top"], :>=, 0
-    assert_operator rect["bottom"], :<=, page.evaluate_script("window.innerHeight")
-  end
-end

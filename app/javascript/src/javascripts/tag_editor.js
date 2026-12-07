@@ -7,9 +7,9 @@ export default class TagEditor {
   // The tag counter shows how close a post is to this many tags, since posts with fewer are probably undertagged.
   static TAG_COUNT_GOAL = 20;
 
-  // @returns {TagEditor} The tag editor on the page.
+  // @returns {TagEditor|undefined} The tag editor on the page, if there is one.
   static find() {
-    return document.querySelector(".tag-editor").tagEditor;
+    return document.querySelector(".tag-editor")?.tagEditor;
   }
 
   // @param {HTMLElement} root - The `.tag-editor` element.
@@ -41,7 +41,15 @@ export default class TagEditor {
   // Focus the tag box with the caret at the end, and scroll it into view.
   focus() {
     $(this.textarea).selectEnd();
+    this.scrollIntoView();
+  }
+
+  scrollIntoView() {
     this.textarea.scrollIntoView({ block: "nearest" });
+  }
+
+  get focused() {
+    return document.activeElement === this.textarea;
   }
 
   closeAutocomplete() {
