@@ -58,7 +58,7 @@ import PreviewSizeMenuComponent from "../src/javascripts/preview_size_menu_compo
 import RelatedTag from "../src/javascripts/related_tag.js";
 import Shortcuts from "../src/javascripts/shortcuts.js";
 import Swipeable from "../src/javascripts/swipeable.js";
-import TagCounter from "../src/javascripts/tag_counter.js";
+import TagEditor from "../src/javascripts/tag_editor.js";
 import TimeSeriesComponent from "../src/javascripts/time_series_component.js";
 import UploadPostComponent from "../src/javascripts/upload_post_component.js";
 import UploadMediaAsset from "../src/javascripts/upload_media_assets.js";
@@ -98,7 +98,7 @@ Danbooru.PreviewSizeMenuComponent = PreviewSizeMenuComponent;
 Danbooru.RelatedTag = RelatedTag;
 Danbooru.Shortcuts = Shortcuts;
 Danbooru.Swipeable = Swipeable;
-Danbooru.TagCounter = TagCounter;
+Danbooru.TagEditor = TagEditor;
 Danbooru.TimeSeriesComponent = TimeSeriesComponent;
 Danbooru.UploadPostComponent = UploadPostComponent;
 Danbooru.UploadMediaAsset = UploadMediaAsset;

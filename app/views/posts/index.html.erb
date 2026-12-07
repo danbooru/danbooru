@@ -108,7 +108,7 @@
 
     <%= edit_form_for(:post, html: { id: "quick-edit-form" }) do |f| %>
       <%= f.input :old_tag_string, as: :hidden %>
-      <%= f.input :tag_string, label: "Tags", as: :text, input_html: { class: "text-sm", "data-autocomplete": "tag-edit" } %>
+      <%= render TagEditorComponent.new(form: f) %>
       <%= f.submit_button "Update", data: { disable_with: false } %>
       <%= f.cancel_button %>
     <% end %>

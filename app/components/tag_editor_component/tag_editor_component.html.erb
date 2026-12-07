@@ -1,0 +1,17 @@
+<div class="tag-editor" x-data="tagEditorComponent($root)" x-init="editor.initialize()">
+  <div class="flex justify-between">
+    <span class="inline-flex gap-1 items-center">
+      <%= form.label :tag_string, "Tags" %>
+      <%= content %>
+    </span>
+
+    <span class="tag-count text-muted text-sm" x-text="editor.tagCountText"></span>
+  </div>
+
+  <%= form.input :tag_string, as: :text, label: false, hint: helpers.submit_shortcut_hint, input_html: {
+    class: "text-sm",
+    value: value,
+    "data-autocomplete": "tag-edit",
+    **input_html,
+  } %>
+</div>

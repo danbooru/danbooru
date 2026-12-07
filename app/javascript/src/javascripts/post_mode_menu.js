@@ -135,7 +135,7 @@ PostModeMenu.open_edit = function(post_id) {
   $("#quick-edit-div").slideDown("fast");
   $("#quick-edit-form").attr("data-post-id", post_id);
   $('#post_old_tag_string').val($post.data("tags"));
-  $("#post_tag_string").val($post.data("tags") + " ").focus().selectEnd();
+  $("#post_tag_string").val($post.data("tags") + " ").trigger("danbooru:update-tag-counter").focus().selectEnd();
 }
 
 PostModeMenu.click = function(e) {

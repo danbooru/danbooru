@@ -135,15 +135,7 @@
                           selected: post.rating,
                           error: false %>
               <div>
-                <div class="flex justify-between">
-                  <%= f.label :tag_string, "Tags" %>
-
-                  <span data-tag-counter data-for="#post_tag_string" class="text-muted text-sm">
-                    <span class="tag-count"></span>
-                  </span>
-                </div>
-
-                <%= f.input :tag_string, label: false, hint: helpers.submit_shortcut_hint, input_html: { class: "text-sm", "data-autocomplete": "tag-edit", "data-shortcut": "e", value: post.tag_string } %>
+                <%= render TagEditorComponent.new(form: f, value: post.tag_string, input_html: { "data-shortcut": "e" }) %>
 
                 <div class="mb-4 flex items-center gap-2">
                   <%= f.submit_button "Post" %>
