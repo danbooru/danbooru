@@ -6,6 +6,6 @@ class MediaMetadataPolicy < ApplicationPolicy
   end
 
   def searchable_attributes
-    %i[id created_at updated_at media_asset metadata]
+    %i[id created_at updated_at media_asset metadata commit_hash committed_at]
   end
 end

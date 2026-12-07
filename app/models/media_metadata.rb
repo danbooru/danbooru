@@ -8,13 +8,14 @@
 # @see https://exiftool.org/TagNames/index.html
 class MediaMetadata < ApplicationRecord
   self.table_name = "media_metadata"
-  self.ignored_columns += [:commit_hash, :committed_at]
 
   attribute :id
   attribute :created_at
   attribute :updated_at
   attribute :media_asset_id
   attribute :metadata
+  attribute :commit_hash
+  attribute :committed_at
   belongs_to :media_asset
 
   def self.search(params, current_user)
@@ -24,6 +25,8 @@ class MediaMetadata < ApplicationRecord
 
   def file=(file_or_path)
     self.metadata = MediaFile.open(file_or_path).metadata
+    self.commit_hash = Rails.application.config.x.git_hash
+    self.committed_at = Rails.application.config.x.git_date
   end
 
   def metadata
