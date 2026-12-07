@@ -12,7 +12,7 @@ class ApiKeysChromeTest < ChromeSystemTestCase
       find("input[aria-label='Read posts']").click
       click_button "Create"
 
-      assert_current_path user_api_keys_path(@user)
+      assert_text "API Key Created"
       assert_equal(%w[posts:index posts:random posts:show posts:show_seq], @user.api_keys.last.permissions.sort)
     end
 
@@ -20,7 +20,7 @@ class ApiKeysChromeTest < ChromeSystemTestCase
       click_button "Read-only"
       click_button "Create"
 
-      assert_current_path user_api_keys_path(@user)
+      assert_text "API Key Created"
       assert_equal(ApiKey.read_permissions.sort, @user.api_keys.last.permissions.sort)
     end
 
@@ -28,7 +28,7 @@ class ApiKeysChromeTest < ChromeSystemTestCase
       click_button "Upload"
       click_button "Create"
 
-      assert_current_path user_api_keys_path(@user)
+      assert_text "API Key Created"
       assert_equal(ApiKey.presets["Upload"].sort, @user.api_keys.last.permissions.sort)
     end
   end
