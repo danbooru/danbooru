@@ -42,12 +42,31 @@ SOURCE_DATE_EPOCH=$(git show --no-patch --format=%ct $DOCKER_IMAGE_REVISION)
 
 docker buildx create --use --name nonparallel-builder --config buildkitd.toml 2> /dev/null || true;
 
+# If we're building for a different platform, and it's not a multi-platform image, then name the image after the platform so it doesn't conflict with images for the native platform.
 if [[ $PLATFORM != $CURRENT_PLATFORM && $PLATFORM != *,* ]]; then
-  # If we're building for a different platform, and it's not a multi-platform image, then name the image after the platform so it doesn't conflict with images for the native platform.
   TARGET_ARCH="${PLATFORM#*/}" # linux/arm64 -> arm64
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target development --file Dockerfile --output type=docker,name=$IMAGE:development-$TARGET_ARCH,rewrite-timestamp=true
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target production  --file Dockerfile --output type=docker,name=$IMAGE:$TARGET_ARCH,rewrite-timestamp=true
 else
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target development --file Dockerfile --output type=docker,name=$IMAGE:development,rewrite-timestamp=true
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target production  --file Dockerfile --output type=docker,name=$IMAGE,rewrite-timestamp=true
+  TARGET_ARCH=""
 fi
+
+# Build the development or production target. The images are tagged `development` and `latest`, or
+# `development-arm64` and `arm64` when building for another platform.
+#
+# Usage: build <development|production>
+build() {
+  local target="$1"
+  local tag="$TARGET_ARCH"
+  if [[ $target == development ]]; then
+    tag="development${TARGET_ARCH:+-$TARGET_ARCH}"
+  fi
+
+  git archive HEAD | docker buildx build - --platform "$PLATFORM" \
+    --build-arg DOCKER_IMAGE_REVISION="$DOCKER_IMAGE_REVISION" \
+    --build-arg DOCKER_IMAGE_BUILD_DATE="$DOCKER_IMAGE_BUILD_DATE" \
+    --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
+    --build-arg JOBS="$JOBS" \
+    --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag},rewrite-timestamp=true"
+}
+
+build development
+build production
