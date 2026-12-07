@@ -3,6 +3,10 @@
 # Called by pipeline.yaml after the development image is built (only on master),
 # or started by hand from the Actions tab.
 #
+# Pull requests run the `test-pr` job instead, without secrets or write access.
+# They build their own development image from master's public build cache to
+# run the tests in it.
+#
 # Test locally:
 #
 #     # https://github.com/settings/tokens
@@ -19,6 +23,10 @@ permissions: read-all
 on:
   # https://docs.github.com/en/actions/sharing-automations/reusing-workflows
   workflow_call:
+
+  # Not pull_request_target, so that fork PRs get a read-only token and no secrets.
+  pull_request:
+    branches: [master]
 
   workflow_dispatch:
     inputs:
@@ -40,10 +48,6 @@ on:
         required: false
         default: false
 
-defaults:
-  run:
-    working-directory: /danbooru
-
 # Don't run the test suite multiple times for the same branch.
 concurrency:
   group: "test-${{ github.ref_name }}"
@@ -52,22 +56,26 @@ concurrency:
 jobs:
   test:
     name: Run Tests
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: /danbooru
 
     container:
       # The development image of the commit that is tested.
       image: ghcr.io/${{ github.repository }}:development-${{ github.sha }}
       options: --user root -v /var/run/docker.sock:/var/run/docker.sock
 
-    env:
+    # Shared with test-pr, so don't add secrets here.
+    env: &test-env
       HOME: /root
       RAILS_ENV: test
       PARALLEL_WORKERS: 8 # number of parallel tests to run
       RUBYOPT: -W0 # silence ruby warnings
       VIPS_WARNING: 0 # silence libvips warnings
-
-      COVERAGE: "1"
 
       DATABASE_URL: postgresql://danbooru:danbooru@postgres/danbooru
       DANBOORU_SECRET_KEY_BASE: fake-test-key
@@ -77,7 +85,7 @@ jobs:
       DANBOORU_AWS_SQS_ENABLED: false
       DANBOORU_SKIP_EXTRACTOR_TESTS: true
 
-    services:
+    services: &test-services
       postgres:
         image: ghcr.io/danbooru/postgres:18.6
         env:
@@ -116,6 +124,7 @@ jobs:
       - name: Run tests
         env:
           TEST_SUITE: ${{ inputs.test_suite || 'all' }}
+          COVERAGE: "1"
         run: |
           case "$TEST_SUITE" in
             all)                 bin/rails test ;;
@@ -174,3 +183,63 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           bin/github-print-test-results /tmp/junit-test-results/TEST-*.xml
+
+  # Build the development image here with master's build cache, and run the tests in it.
+  test-pr:
+    name: Run Tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+
+    services: *test-services
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        timeout-minutes: 60
+        with:
+          context: .
+          target: development
+          load: true
+          tags: danbooru:test
+          cache-from: |
+            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache
+            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache-development
+          build-args: |
+            JOBS=4
+
+      # Each step runs a new container, so mount /tmp from the runner to keep tmp/ (which points to /tmp)
+      # between steps. The env is only set here, because its HOME=/root would break the other steps on the host.
+      - name: Prepare database
+        env: *test-env
+        run: |
+          env | grep -E '^(RAILS_ENV|DATABASE_URL|PARALLEL_WORKERS|RUBYOPT|VIPS_WARNING|DANBOORU_)' > "$RUNNER_TEMP/test.env"
+          mkdir "$RUNNER_TEMP/tmp"
+          docker run --rm --user root --network "${{ job.services.postgres.network }}" \
+            --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
+            danbooru:test bin/rails db:test:prepare
+
+      - name: Run tests
+        run: |
+          docker run --rm --user root --network "${{ job.services.postgres.network }}" \
+            --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
+            danbooru:test bin/rails test
+
+      - name: Publish test results
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm --user root --network "${{ job.services.postgres.network }}" \
+            --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
+            -e GITHUB_REPOSITORY -e GITHUB_SHA \
+            -e GITHUB_STEP_SUMMARY=/summary.md -v "$GITHUB_STEP_SUMMARY:/summary.md" \
+            danbooru:test bash -c 'bin/github-print-test-results /tmp/junit-test-results/TEST-*.xml'
