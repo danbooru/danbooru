@@ -53,5 +53,8 @@ module Source::Tests::URL
         https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.webp?f1702161372
       ],
     )
+
+    should parse_url("https://www.newgrounds.com/art/view/evil.com%5C/foo").into(username: nil, profile_url: nil)
+    should parse_url("https://art.ngfiles.com/images/1254000/1254722_evil.com%5C_pandora.jpg").into(username: nil, profile_url: nil)
   end
 end

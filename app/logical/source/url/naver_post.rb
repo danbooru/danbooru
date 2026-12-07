@@ -28,7 +28,8 @@ class Source::URL::NaverPost < Source::URL
 
     # https://post.naver.com/viewer/image.nhn?src=https://post-phinf.pstatic.net/MjAxODEyMjZfMiAg/MDAxNTQ1NzgzMzAwMDkz.uFFOHZ8HeFnn-9_qpr3kl4QAt4pvMBi1O1evmSIp8Y4g.PMJ-2dLbfuqMxzEg62Bc84vUn7v0Cjttfaxd8HaY9TIg.JPEG/%25EA%25B0%259C%25EC%259D%25B8%25EC%259E%2591_%25EB%25B8%2594%25EC%2586%258C%25EB%25A6%25B0%25EC%25A1%25B1.jpg
     in _, "naver.com", "viewer", ("image.nhn" | "image.naver") if params[:src].present?
-      @full_image_url = Source::URL.parse(params[:src]).try(:full_image_url)
+      url = Source::URL.parse(params[:src])
+      @full_image_url = url.full_image_url if url.is_a?(Source::URL::NaverPost)
 
     # https://m.post.naver.com/viewer/postView.naver?volumeNo=33304944&memberNo=7662880
     # https://post.naver.com/viewer/postView.nhn?volumeNo=33304944&memberNo=7662880

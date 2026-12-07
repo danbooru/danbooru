@@ -27,11 +27,13 @@ class Source::URL::NaverCafe < Source::URL
 
     # https://m.cafe.naver.com/ImageView.nhn?imageUrl=https://cafeptthumb-phinf.pstatic.net/MjAyMDEwMjFfMjIz/MDAxNjAzMjc1MTg3NjM5.waVrxNtSEW261INoEfGXuebgU4-q-IcNCg2oE7PfQ2Ug.vzDeHTJOcain0rNrITE80ulrN21UjiSEeU3X22qAEuUg.GIF/5sopu.gif
     in _, "naver.com", "ImageView.nhn" if params[:imageUrl].present?
-      @full_image_url = Source::URL.parse(params[:imageUrl]).try(:full_image_url)
+      url = Source::URL.parse(params[:imageUrl])
+      @full_image_url = url.full_image_url if url.is_a?(Source::URL::NaverCafe)
 
     # https://cafe.naver.com/common/storyphoto/viewer.html?src=https%3A%2F%2Fcafeptthumb-phinf.pstatic.net%2FMjAyMzA3MDZfMzIg%2FMDAxNjg4NjM3NzcyNDg3.CrtekTl5XiXEJCFy9532vabMKo0CaWwryTMM0Up77Jgg.8ppf2Q3uiVWUlIP6jckYwYSe5Ys-erSsd7yf8XoHECIg.PNG%2F%25EC%259C%25A0%25EC%259A%25B0%25EC%25B9%25B4_%25EC%2597%2585%25EB%25A1%259C%25EB%2593%259C%25EC%259A%25A9.png
     in _, "naver.com", "common", "storyphoto", "viewer.html" if params[:src].present?
-      @full_image_url = Source::URL.parse(params[:src]).try(:full_image_url)
+      url = Source::URL.parse(params[:src])
+      @full_image_url = url.full_image_url if url.is_a?(Source::URL::NaverCafe)
 
     # https://cafe.naver.com/ca-fe/cafes/29767250/articles/785
     # https://cafe.naver.com/f-e/cafes/30487825/articles/787181

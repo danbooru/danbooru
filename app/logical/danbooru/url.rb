@@ -60,8 +60,14 @@ module Danbooru
 
         @url.authority = @url.normalized_authority
 
+        # Treat backslashes as slashes, like browsers do.
+        @url.path = @url.path.tr("\\", "/") if @url.normalized_scheme.in?(%w[http https])
+
         # Decode percent-encoded paths. Leave percent-encoded if characters are invalid UTF-8 or nonprintable (spaces, control characters).
-        @url.path = Danbooru::URL.unescape(@url.path, "/%?#")
+        @url.path = Danbooru::URL.unescape(@url.path, "/%?#\\")
+
+        # Resolve `.` and `..` segments, like browsers do. "/a/../b/./c" => "/b/c"
+        @url.path = Addressable::URI.normalize_path(@url.path)
         @url.path = @url.path.gsub(/[^[:graph:]]/) { |c| "%%%02X" % c.ord }
         @url.path = nil if @url.path == "/"
       end
@@ -103,7 +109,7 @@ module Danbooru
     #
     # @return [String] The escaped string
     def self.escape(string)
-      Addressable::URI.encode_component(string.to_s, %r{[/?#&+[:space:][:cntrl:]]|%(?![89A-F][0-9A-F])}).force_encoding("UTF-8")
+      Addressable::URI.encode_component(string.to_s, %r{[/\\?#&+[:space:][:cntrl:]]|%(?![89A-F][0-9A-F])}).force_encoding("UTF-8")
     end
 
     # Unescape percent-encoded characters in a string. Bytes that aren't valid UTF-8, like in Shift_JIS or EUC-KR URLs,

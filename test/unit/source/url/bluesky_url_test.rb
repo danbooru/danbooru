@@ -35,5 +35,7 @@ module Source::Tests::URL
     should parse_url("https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:abc%26cid%3Devil%23&cid=bafk").into(full_image_url: nil, profile_url: nil)
     should parse_url("https://cdn.bsky.app/img/feed_fullsize/plain/notadid/bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4@jpeg").into(profile_url: nil)
     should parse_url("https://bsky.app/profile/ixy.bsky.social").into(full_image_url: nil)
+
+    should parse_url("https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:3jogsxcisdcdzwjobhxbav2w/a%3Fb%26c@jpeg").into(full_image_url: nil)
   end
 end

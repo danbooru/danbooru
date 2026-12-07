@@ -27,5 +27,6 @@ module Source::Tests::URL
 
     should parse_url("https://about.me/login").into(username: nil, profile_url: nil)
     should_not parse_url("https://about.me/Login").into(username: "Login")
+    should parse_url("https://about.me/cdn-cgi/image/q=40,w=120/https://evil.com/x/wokada156_1411467603_49.jpg").into(full_image_url: nil, username: nil)
   end
 end

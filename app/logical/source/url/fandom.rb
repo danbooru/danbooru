@@ -202,6 +202,6 @@ class Source::URL::Fandom < Source::URL
   end
 
   def wiki
-    @wiki || WIKI_NAMES[[lang, wiki_db_name]] || wiki_db_name
+    @wiki || WIKI_NAMES[[lang, wiki_db_name]] || (wiki_db_name if wiki_db_name&.match?(/\A[a-zA-Z0-9-]+\z/))
   end
 end

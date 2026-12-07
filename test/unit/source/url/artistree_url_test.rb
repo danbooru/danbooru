@@ -31,5 +31,7 @@ module Source::Tests::URL
     should parse_url("https://dwxo6p939as9l.cloudfront.net/seraexecfia&x=1/Anime").into(username: nil)
 
     should parse_url("https://artistree.io/", "https://artistree.io/faq").into(page_url: nil)
+
+    should parse_url("https://artistree.io/request/..").into(username: nil, profile_url: nil)
   end
 end

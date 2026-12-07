@@ -41,5 +41,6 @@ module Source::Tests::URL
     should parse_url("https://postype.com/@fruitsnoir/post/5316533").into(blogname: "fruitsnoir", post_id: "5316533", page_url: "https://www.postype.com/@fruitsnoir/post/5316533")
     should parse_url("https://postype.com/@fruitsnoir").into(blogname: "fruitsnoir", profile_url: "https://www.postype.com/@fruitsnoir")
     should parse_url("https://postype.com/profile/@ep58bc").into(username: "ep58bc", profile_url: "https://www.postype.com/profile/@ep58bc")
+    should parse_url("https://www.postype.com/_next/image?url=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png&w=3840&q=75").into(full_image_url: nil)
   end
 end

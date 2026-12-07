@@ -29,5 +29,6 @@ module Source::Tests::URL
     should parse_url("https://post.naver.com/my/followerList.naver?followNo=1%3Fx").into(profile_url: nil)
 
     should parse_url("https://post.naver.com/search/post.nhn?keyword=x").into(username: nil, profile_url: nil)
+    should parse_url("https://post.naver.com/viewer/image.nhn?src=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png").into(full_image_url: nil)
   end
 end

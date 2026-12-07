@@ -34,7 +34,8 @@ module Source
 
         # https://www.reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fds05uzmtd6d61.jpg
         in _, "reddit.com", "media" if params[:url].present?
-          @full_image_url = Source::URL.parse(params[:url]).try(:full_image_url)
+          url = Source::URL.parse(params[:url])
+          @full_image_url = url.full_image_url if url.is_a?(Source::URL::Reddit)
 
         # https://external-preview.redd.it/92G2gkb545UNlA-PywJqM_F-4TT0xngvmf_gb9sFDqk.jpg?auto=webp&s=0f1e3d0603dbaabe1ead7352202d0de1653d76f6
         # https://external-preview.redd.it/VlT1G4JoqAmP_7DG5UKRCJP8eTRef7dCrRvu2ABm_Xg.png?width=1080&crop=smart&auto=webp&s=d074e9cbfcb2780e6ec0d948daff3cadc91c2a50

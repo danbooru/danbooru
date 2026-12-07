@@ -39,5 +39,10 @@ module Source::Tests::URL
 
     should parse_url("https://www.lofter.com/mentionredirect.do?blogId=%FF").into(user_id: nil, profile_url: nil)
     should parse_url("https://uls.lofter.com/?h5url=%FF").into(page_url: nil)
+
+    should parse_url("https://www.lofter.com/front/blog/home-page/evil.com%5C").into(username: nil, profile_url: nil)
+    should parse_url("http://www.lofter.com/blog/evil.com%5C").into(username: nil, profile_url: nil)
+
+    should parse_url("https://uls.lofter.com/?h5url=https%3A%2F%2Fevil.gumroad.com").into(username: nil, profile_url: nil)
   end
 end
