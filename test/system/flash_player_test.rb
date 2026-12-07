@@ -24,7 +24,7 @@ class FlashPlayerSystemTest < ApplicationSystemTestCase
       visit post_path(@post)
 
       within_frame(find("iframe.flash-player")) do
-        assert_equal(true, evaluate_script("document.featurePolicy.allowsFeature('fullscreen')"))
+        assert_equal(true, evaluate_script("document.fullscreenEnabled"))
         assert_equal(true, evaluate_script("document.featurePolicy.allowsFeature('autoplay')"))
       end
     end
