@@ -13,6 +13,8 @@ class PopupMenuComponent {
     });
 
     $(document).on("click.danbooru", ".popup-menu-content", PopupMenuComponent.onMenuItemClicked);
+    // rails-ujs stops the click event on `remote: true` links before it reaches the handler above.
+    $(document).on("ajax:before.danbooru", ".popup-menu-content", PopupMenuComponent.onMenuItemClicked);
     $(document).on("keydown.danbooru", ".popup-menu-content", PopupMenuComponent.onKeyDown);
   }
 
