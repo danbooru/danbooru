@@ -18,7 +18,6 @@
     "@rails/ujs": "^7.1.600",
     "@ruffle-rs/ruffle": "^0.8.0",
     "@sableclient/twemoji-font": "^1.1.1",
-    "@types/webpack": "5.28.5",
     "babel-loader": "^10.1.1",
     "babel-plugin-polyfill-corejs3": "^1.0.0",
     "compression-webpack-plugin": "^12.0.0",
