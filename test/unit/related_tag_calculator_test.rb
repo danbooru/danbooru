@@ -55,6 +55,19 @@ class RelatedTagCalculatorTest < ActiveSupport::TestCase
     end
 
     context "#similar_tags_for_search" do
+      should "calculate the similar tags when the search's count is lower than the sample size" do
+        create(:post, tag_string: "aaa bbb")
+        create(:post, tag_string: "aaa ccc")
+        create(:post, tag_string: "aaa bbb")
+        PostQuery.any_instance.stubs(:fast_count).returns(0)
+
+        assert_equal(%w[aaa bbb ccc], similar_tags_for_search("aaa", @user))
+
+        PostQuery.any_instance.stubs(:fast_count).returns(1)
+
+        assert_equal(%w[aaa bbb ccc], similar_tags_for_search("aaa", @user))
+      end
+
       should "calculate the most similar tags for a search" do
         create(:post, tag_string: "1girl solo", rating: "s", score: 1)
         create(:post, tag_string: "1girl solo", rating: "q", score: 2)

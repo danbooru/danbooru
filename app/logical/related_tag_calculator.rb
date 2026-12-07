@@ -97,6 +97,9 @@ class RelatedTagCalculator
   def frequent_tags_for_post_relation(posts, search_count)
     return [] if search_count.nil?
 
+    # The search's count may be cached and out of date, so it may be lower than the number of posts actually sampled.
+    search_count = [search_count, Post.from(posts).count].max if search_count < search_sample_size
+
     tag_counts = Post.from(posts).with_unflattened_tags.group("tag").select("tag, COUNT(*) AS overlap_count")
 
     tags = Tag.from(tag_counts).joins("JOIN tags ON tags.name = tag")
