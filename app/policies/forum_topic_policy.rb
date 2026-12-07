@@ -9,8 +9,16 @@ class ForumTopicPolicy < ApplicationPolicy
     user.level >= record.min_level_id
   end
 
+  def create?
+    unbanned? && (moderate? || !record.is_a?(ForumTopic) || record.category != "Contests")
+  end
+
   def update?
-    unbanned? && show? && (user.is_moderator? || (record.creator_id == user.id && !record.is_locked? && !record.is_deleted?))
+    return false unless unbanned? && show?
+    return true if user.is_moderator?
+    return false if record.category_changed? && (record.category == "Contests" || record.category_was == "Contests")
+
+    record.creator_id == user.id && !record.is_locked? && !record.is_deleted?
   end
 
   def destroy?
@@ -47,6 +55,16 @@ class ForumTopicPolicy < ApplicationPolicy
       { action: "forum_topics:create", rate: 1.0 / 1.minute, burst: 2 }
     else
       { action: "forum_topics:create", rate: 1.0 / 3.minutes, burst: 1 }
+    end
+  end
+
+  def permitted_categories
+    if moderate?
+      ForumTopic.categories.keys
+    elsif record.category_in_database == "Contests"
+      ["Contests"]
+    else
+      ForumTopic.categories.keys - ["Contests"]
     end
   end
 

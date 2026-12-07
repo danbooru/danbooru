@@ -70,7 +70,9 @@ class ForumTopicsController < ApplicationController
     attributes = permitted_attributes(@forum_topic)
     attributes = attributes.deep_merge(original_post_attributes: { updater: CurrentUser.user }) if attributes[:original_post_attributes].present?
 
-    @forum_topic.update(updater: CurrentUser.user, **attributes)
+    @forum_topic.assign_attributes(updater: CurrentUser.user, **attributes)
+    authorize @forum_topic
+    @forum_topic.save
     respond_with(@forum_topic)
   end
 

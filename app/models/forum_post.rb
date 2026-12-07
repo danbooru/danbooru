@@ -196,6 +196,7 @@ class ForumPost < ApplicationRecord
 
   def send_discord_notification
     return unless policy(User.anonymous).show?
+    return if topic.category == "Contests" && !creator.is_moderator?
     DiscordWebhookService.new.post_message(self)
   end
 

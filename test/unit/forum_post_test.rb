@@ -360,5 +360,44 @@ class ForumPostTest < ActiveSupport::TestCase
       should normalize_attribute(:body).from("foo\nbar").to("foo\r\nbar")
       should normalize_attribute(:body).from("Pokémon".unicode_normalize(:nfd)).to("Pokémon".unicode_normalize(:nfc))
     end
+
+    context "#send_discord_notification" do
+      should "send notifications for both the original post and replies in normal topics" do
+        op = create(:forum_post, topic: @topic)
+        reply = create(:forum_post, topic: @topic)
+
+        DiscordWebhookService.any_instance.expects(:post_message).with(op).once
+        DiscordWebhookService.any_instance.expects(:post_message).with(reply).once
+
+        op.send_discord_notification
+        reply.send_discord_notification
+      end
+
+      should "send notifications only for moderator posts in a Contests topic" do
+        mod = create(:moderator_user)
+        contest_topic = create(:forum_topic, category: "Contests", creator: mod)
+        mod_op = create(:forum_post, topic: contest_topic, creator: mod)
+        user_reply = create(:forum_post, topic: contest_topic, creator: @user)
+        mod_reply = create(:forum_post, topic: contest_topic, creator: mod)
+
+        DiscordWebhookService.any_instance.expects(:post_message).with(mod_op).once
+        DiscordWebhookService.any_instance.expects(:post_message).with(user_reply).never
+        DiscordWebhookService.any_instance.expects(:post_message).with(mod_reply).once
+
+        mod_op.send_discord_notification
+        user_reply.send_discord_notification
+        mod_reply.send_discord_notification
+      end
+
+      should "not send a notification for a private Contests topic" do
+        mod = create(:moderator_user)
+        contest_topic = create(:forum_topic, category: "Contests", min_level: User::Levels::MODERATOR, creator: mod)
+        op = create(:forum_post, topic: contest_topic, creator: mod)
+
+        DiscordWebhookService.any_instance.expects(:post_message).never
+
+        op.send_discord_notification
+      end
+    end
   end
 end

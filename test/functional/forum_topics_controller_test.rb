@@ -375,6 +375,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth new_forum_topic_path, @user
         assert_response :success
+        assert_select "select[name='forum_topic[category]'] option[value='Contests']", count: 0
+      end
+
+      should "show the Contests category option to moderators" do
+        get_auth new_forum_topic_path, @mod
+        assert_response :success
+        assert_select "select[name='forum_topic[category]'] option[value='Contests']", count: 1
       end
     end
 
@@ -425,6 +432,33 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           post_auth forum_topics_path, @user, params: { forum_topic: { title: "test", original_post_attributes: { body: "test" }}}
           assert_response 429
         end
+      end
+
+      should "not allow regular users to create a topic in the Contests category" do
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "raffle", category: "Contests", original_post_attributes: { body: "enter here" }}}
+          assert_response 403
+        end
+
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "raffle", category: "contests", original_post_attributes: { body: "enter here" }}}
+          assert_response 403
+        end
+
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "raffle", category_id: 4, original_post_attributes: { body: "enter here" }}}, as: :json
+          assert_response 403
+        end
+      end
+
+      should "allow moderators to create a topic in the Contests category" do
+        assert_difference(["ForumPost.count", "ForumTopic.count"], 1) do
+          post_auth forum_topics_path, @mod, params: { forum_topic: { title: "raffle", category: "Contests", original_post_attributes: { body: "enter here" }}}
+        end
+
+        forum_topic = ForumTopic.last
+        assert_redirected_to(forum_topic_path(forum_topic))
+        assert_equal("Contests", forum_topic.category)
       end
     end
 
@@ -526,6 +560,43 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("test", @forum_topic.original_post.reload.body)
         assert_equal(@user, @forum_topic.updater)
         assert_equal(@user, @forum_topic.original_post.updater)
+      end
+
+      should "not allow regular users to move a topic to the Contests category" do
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { category: "Contests" }}
+
+        assert_response 403
+        assert_equal("General", @forum_topic.reload.category)
+
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { category_id: 4 }}, as: :json
+
+        assert_response 403
+        assert_equal("General", @forum_topic.reload.category)
+      end
+
+      should "allow moderators to move a topic to the Contests category" do
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { category: "Contests" }}
+
+        assert_redirected_to forum_topic_path(@forum_topic)
+        assert_equal("Contests", @forum_topic.reload.category)
+      end
+
+      should "allow the creator to edit their topic if a moderator moved it to the Contests category, but not change its category" do
+        @forum_topic.update!(category: "Contests", updater: @mod)
+
+        get_auth edit_forum_topic_path(@forum_topic), @user
+        assert_response :success
+        assert_select "select[name='forum_topic[category]'] option", count: 1
+        assert_select "select[name='forum_topic[category]'] option[value='Contests']", count: 1
+
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { title: "updated raffle", category: "Contests" }}
+        assert_redirected_to forum_topic_path(@forum_topic)
+        assert_equal("updated raffle", @forum_topic.reload.title)
+        assert_equal("Contests", @forum_topic.category)
+
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { category: "General" }}
+        assert_response 403
+        assert_equal("Contests", @forum_topic.reload.category)
       end
     end
 

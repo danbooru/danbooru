@@ -8,6 +8,7 @@ class ForumTopic < ApplicationRecord
     "Tags": 1,
     "Bugs & Features": 2,
     "Q&A": 3,
+    "Contests": 4,
   }, scopes: false, instance_methods: false, validate: true, default: "General"
 
   enum :min_level, {
