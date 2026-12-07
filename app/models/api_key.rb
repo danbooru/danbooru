@@ -40,8 +40,19 @@ class ApiKey < ApplicationRecord
     q.apply_default_order(params)
   end
 
+  # Keys look like "dbru_" + 32 random base62 characters + a 6 character checksum of the random part, e.g.
+  # "dbru_kzkmKsTCRmgsPb9nR5PuLU3nfMEcvNtb2Ew1eo". This is the same scheme as GitHub and npm tokens, so secret scanners
+  # can match keys with `\bdbru_[0-9A-Za-z]{38}\b` and check the checksum to weed out false positives.
   def generate_key
-    self.key ||= "#{KEY_PREFIX}#{SecureRandom.base58(32)}"
+    random = SecureRandom.alphanumeric(32)
+    self.key ||= "#{KEY_PREFIX}#{random}#{ApiKey.checksum(random)}"
+  end
+
+  # @param string [String] The random part of the key.
+  # @return [String] The CRC32 of the string, as 6 base62 digits (0-9A-Za-z) padded with leading 0s, e.g. "2Ew1eo".
+  def self.checksum(string)
+    alphabet = [*"0".."9", *"A".."Z", *"a".."z"]
+    Zlib.crc32(string).digits(62).reverse.map { |digit| alphabet[digit] }.join.rjust(6, "0")
   end
 
   # @return [String] The key with everything but the prefix and the last 4 characters hidden, e.g. "dbru_…a1B2". This

@@ -143,6 +143,14 @@ class ApiKeyTest < ActiveSupport::TestCase
       end
     end
 
+    context "checksum" do
+      should "return the CRC32 of the string as 6 base62 digits, padded with leading 0s" do
+        assert_equal("10QRG2", ApiKey.checksum("0000000000000000000000000000000z"))
+        assert_equal("2wjyrI", ApiKey.checksum("00000000000000000000000000000000"))
+        assert_equal("000000", ApiKey.checksum(""))
+      end
+    end
+
     should "only include existing endpoints in the presets" do
       assert_empty(ApiKey.presets.values.flatten - ApiKey.permissions_list)
     end
@@ -191,8 +199,9 @@ class ApiKeyTest < ActiveSupport::TestCase
         assert_equal("…abcd", build(:api_key, key: "0123456789abcd").masked_key)
       end
 
-      should "generate a unique key" do
-        assert_match(/\Adbru_[1-9A-HJ-NP-Za-km-z]{32}\z/, @api_key.key)
+      should "generate a unique key ending in a checksum of the random part" do
+        assert_match(/\Adbru_[0-9A-Za-z]{38}\z/, @api_key.key)
+        assert_equal(ApiKey.checksum(@api_key.key[5, 32]), @api_key.key.last(6))
       end
 
       should "authenticate via api key" do
