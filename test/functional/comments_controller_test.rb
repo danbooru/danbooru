@@ -297,6 +297,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal "text/javascript", response.media_type
         assert_includes response.body, "the original comment"
+        assert_includes response.body, 'name=\"cancel\"'
       end
 
       should "not render the edit form for an xhr request from anyone else" do

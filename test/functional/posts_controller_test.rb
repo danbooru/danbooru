@@ -1079,13 +1079,11 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#mark-as-translated-section input.button-primary[type=submit][value=?]", "Mark as translated"
       end
 
-      should "show a cancel button on the inline comment forms" do
-        as(@user) { create(:comment, creator: @user, post: @post) }
+      should "show a cancel button on the new comment form" do
         get_auth post_path(@post), @user
 
         assert_response :success
         assert_select ".new-comment form button[name=cancel]", text: "Cancel"
-        assert_select "article.comment form button[name=cancel]", text: "Cancel"
       end
 
       context "with everything" do
