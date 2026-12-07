@@ -132,9 +132,14 @@ class ApiKey < ApplicationRecord
     end
 
     def validate_permissions
-      permissions.each do |permission|
-        if !permission.in?(ApiKey.permissions_list)
-          errors.add(:permissions, "can't allow invalid permission '#{permission}'")
+      invalid_permissions = permissions - ApiKey.permissions_list
+
+      # Don't list every invalid permission, so a huge list doesn't make a huge error message.
+      if invalid_permissions.size > 10
+        errors.add(:permissions, "has #{invalid_permissions.size} invalid permissions")
+      else
+        invalid_permissions.each do |permission|
+          errors.add(:permissions, "can't allow invalid permission '#{permission.truncate(100)}'")
         end
       end
     end

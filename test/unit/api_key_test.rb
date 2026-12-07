@@ -21,6 +21,31 @@ class ApiKeyTest < ActiveSupport::TestCase
         should_not allow_value(["posts:blah"]).for(:permissions)
         should_not allow_value(["blah:index"]).for(:permissions)
         should_not allow_value(["api_keys:create"]).for(:permissions)
+
+        should "allow every permission" do
+          assert_equal(true, build(:api_key, permissions: ApiKey.permissions_list).valid?)
+        end
+
+        should "list each invalid permission when there are only a few" do
+          api_key = build(:api_key, permissions: ApiKey.permissions_list + %w[a b c d e])
+
+          assert_equal(false, api_key.valid?)
+          assert_equal(%w[a b c d e].map { "can't allow invalid permission '#{it}'" }, api_key.errors[:permissions])
+        end
+
+        should "not list each invalid permission when there are many" do
+          api_key = build(:api_key, permissions: 100.times.map { "#{it}x" })
+
+          assert_equal(false, api_key.valid?)
+          assert_equal(["has 100 invalid permissions"], api_key.errors[:permissions])
+        end
+
+        should "truncate long invalid permissions in the error message" do
+          api_key = build(:api_key, permissions: ["x" * 1000])
+
+          assert_equal(false, api_key.valid?)
+          assert_equal(["can't allow invalid permission '#{"x" * 97}...'"], api_key.errors[:permissions])
+        end
       end
 
       context "of IP addresses" do
