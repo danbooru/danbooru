@@ -30,7 +30,9 @@
 #       └── runtime-base          ENV settings, /images, ENTRYPOINT/CMD
 #           ├── danbooru-base     COPY from build-ffmpeg, build-exiftool, build-openresty, build-vips, build-ruby,
 #           │   │                 build-gems, and build-assets (public/packs)
-#           │   └── production    COPY . /danbooru                                   => production image
+#           │   └── danbooru-app  COPY . /danbooru
+#           │       ├── build-bootsnap  fill the Bootsnap cache, test that everything works
+#           │       └── production      COPY the Bootsnap cache from build-bootsnap  => production image
 #           └── development-base  dev apt packages, sudo
 #               └── development   COPY /usr/local and gems from danbooru-base, node from build-node,
 #                                 node_modules from build-assets, /danbooru from production  => development image
@@ -83,6 +85,8 @@ ENV GEM_HOME=/home/danbooru/bundle
 ENV GEM_PATH=/home/danbooru/bundle/ruby/${RUBY_MAJOR_VERSION}.0:/usr/local/lib/ruby/gems/${RUBY_MAJOR_VERSION}.0
 ENV PATH=$GEM_HOME/bin:$PATH
 
+# Makes useradd and passwd record SOURCE_DATE_EPOCH as the password change date in /etc/shadow, not the current date.
+ARG SOURCE_DATE_EPOCH
 RUN <<EOS
   userdel ubuntu
   useradd --user-group danbooru --create-home --shell /bin/bash
@@ -154,6 +158,7 @@ ARG RUBY_VERSION
 ARG RUBY_MAJOR_VERSION
 ARG RUBY_SHA256
 ARG RUBY_BUILD_DEPS="rustc libssl-dev libgmp-dev libyaml-dev libffi-dev libreadline-dev zlib1g-dev"
+ARG SOURCE_DATE_EPOCH
 RUN <<EOS
   apt-get install -y --no-install-recommends $RUBY_BUILD_DEPS
   curl -fsSL -o ruby.tar.gz "https://cache.ruby-lang.org/pub/ruby/${RUBY_MAJOR_VERSION}/ruby-${RUBY_VERSION}.tar.gz"
@@ -164,7 +169,13 @@ RUN <<EOS
   make -j$JOBS install
 
   find /usr/local -type f -executable -exec strip --strip-unneeded {} \;
+  find /usr/local -name mkmf.log -delete
   rm -rf *
+
+  # Clamp mtimes for Bootsnap (see build-bootsnap).
+  if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+    find /usr/local/lib/ruby -newermt "@$SOURCE_DATE_EPOCH" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+  fi
 
   ruby --version
 EOS
@@ -281,7 +292,7 @@ RUN <<EOS
   perl Makefile.PL
   make -j$JOBS install
 
-  rm -rf * /usr/local/man /usr/local/share/**/*.pod
+  rm -rf * /usr/local/man /usr/local/share/**/*.pod /usr/local/lib/**/perllocal.pod
 
   exiftool -ver
   perl -e 'require Compress::Zlib'
@@ -368,6 +379,7 @@ EOS
 COPY --link Gemfile Gemfile.lock ./
 
 ARG JOBS
+ARG SOURCE_DATE_EPOCH
 RUN <<EOS
   BUNDLE_FROZEN=1 bundle install --no-cache --jobs $JOBS
 
@@ -383,6 +395,11 @@ RUN <<EOS
       FileUtils.rm_rf(Dir.glob("#{File.dirname(dir)}/[0-9].[0-9]") - [dir])
     end
   '
+
+  # Clamp mtimes for Bootsnap (see build-bootsnap).
+  if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+    find $GEM_HOME -newermt "@$SOURCE_DATE_EPOCH" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+  fi
 EOS
 
 
@@ -410,7 +427,15 @@ COPY --link public/fonts ./public/fonts
 COPY --link --exclude=**/*.rb --exclude=**/*.erb app/components/ ./app/components
 COPY --link app/javascript/ ./app/javascript
 
-RUN RAILS_ENV=production NODE_ENV=production npx webpack --mode production -c config/webpack/webpack.config.js
+ARG SOURCE_DATE_EPOCH
+RUN <<EOS
+  RAILS_ENV=production NODE_ENV=production npx webpack --mode production -c config/webpack/webpack.config.js
+
+  # Clamp mtimes so that build-bootsnap doesn't copy the assets into a new layer.
+  if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+    find public/packs -newermt "@$SOURCE_DATE_EPOCH" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+  fi
+EOS
 
 
 
@@ -455,13 +480,14 @@ COPY --link --from=build-assets /danbooru/public/packs /danbooru/public/packs
 
 RUN <<EOS
   ldconfig
+  rm /var/cache/ldconfig/aux-cache
   chown danbooru:danbooru /danbooru /home/danbooru public/packs $GEM_HOME
 EOS
 
 
 
-# The production layer. Contains the final /danbooru directory on top of the base Danbooru layer.
-FROM danbooru-base AS production
+# The /danbooru directory on top of the base Danbooru layer.
+FROM danbooru-base AS danbooru-app
 USER danbooru
 
 COPY --chown=danbooru:danbooru . /danbooru
@@ -470,13 +496,48 @@ RUN <<EOS
   mkdir -p public/data public/packs-dev
   ln -s packs public/packs-test
   ln -s /tmp tmp
+EOS
 
-  # Fill the Bootsnap cache by booting the app, so it only contains files that are actually loaded. The development
-  # image reuses this cache, so boot the development and test environments too.
+
+
+# Fill the Bootsnap cache by booting the app, so it only contains files that are actually loaded. The development
+# image reuses this cache, so boot the development and test environments too.
+#
+# The cache records the mtime of each file, so first clamp mtimes to SOURCE_DATE_EPOCH, like `rewrite-timestamp`
+# does when the image is exported. Otherwise the cache would record build times, and would be stale in the image.
+#
+# Touching files copies them into a new layer, and this stage is rebuilt on every commit, so Ruby, the gems, and the
+# assets are already clamped in the stages that build them, and are only touched here if they're still newer. That
+# happens when a `COPY --from` reuses a layer cached from an earlier build, because its cache key ignores mtimes.
+FROM danbooru-app AS build-bootsnap
+ARG SOURCE_DATE_EPOCH
+USER root
+
+RUN <<EOS
+  if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+    find /danbooru $GEM_HOME /usr/local/lib/ruby -newermt "@$SOURCE_DATE_EPOCH" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+  fi
+EOS
+
+USER danbooru
+RUN <<EOS
   BOOTSNAP_READONLY=false bin/rails runner -e development 'Rails.application.eager_load!'
   BOOTSNAP_READONLY=false bin/rails runner -e test 'Rails.application.eager_load!'
+  BOOTSNAP_READONLY=false bin/rails runner -e production 'Rails.application.eager_load!'
 
-  # Test that everything works
+  # The load path cache lists each directory's files in the order the filesystem returns them, which depends on
+  # whether the layer was built here or unpacked from the build cache. Sort the lists, so that the cache is the same.
+  # The order doesn't matter to Bootsnap. The cache is a hash of `{ "/path" => [mtime, ["file.rb", ...]] }`.
+  ruby -rmsgpack -e '
+    path = "#{ENV.fetch("BOOTSNAP_CACHE_DIR")}/bootsnap/load-path-cache"
+    cache = MessagePack.load(File.binread(path)).to_h { |dir, (mtime, files)| [dir, files ? [mtime, files.sort] : mtime] }
+    File.binwrite(path, MessagePack.dump(cache))
+  '
+EOS
+
+# Test that everything works. This is done here instead of in the production stage because Bootsnap rewrites a few
+# cache entries during boot even in readonly mode, which would record the unclamped mtimes in the production image.
+RUN <<EOS
   vips --version
   ruby --version
   cjpeg -version
@@ -485,14 +546,19 @@ RUN <<EOS
   exiftool -ver
   openresty -version
   bin/good_job --help > /dev/null
-  BOOTSNAP_READONLY=false bin/rails runner -e production 'puts "#{Danbooru.config.app_name}/#{Rails.application.config.x.git_hash}"'
+  bin/rails runner -e production 'puts "#{Danbooru.config.app_name}/#{Rails.application.config.x.git_hash}"'
 EOS
 
+
+
+# The production layer. Contains the final /danbooru directory and the Bootsnap cache.
+FROM danbooru-app AS production
+
+COPY --link --chown=1000:1000 --from=build-bootsnap /home/danbooru/bootsnap /home/danbooru/bootsnap
+
 ARG DOCKER_IMAGE_REVISION=""
-ARG DOCKER_IMAGE_BUILD_DATE=""
 ARG DOCKER_IMAGE_COMMIT_DATE=""
 ENV DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION
-ENV DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE
 ENV DOCKER_IMAGE_COMMIT_DATE=$DOCKER_IMAGE_COMMIT_DATE
 
 
@@ -502,10 +568,12 @@ ENV DOCKER_IMAGE_COMMIT_DATE=$DOCKER_IMAGE_COMMIT_DATE
 # after a run of `COPY --link` layers can miss the registry cache even when nothing changed.
 FROM runtime-base AS development-base
 
+# For passwd -d (see base).
+ARG SOURCE_DATE_EPOCH
 RUN <<EOS
   apt-get update
   apt-get install -y --no-install-recommends g++ make ragel git sudo gpg socat libyaml-dev libpq-dev gh ripgrep openssh-client strace gdb
-  rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+  rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/cache/ldconfig/aux-cache
 
   groupadd admin -U danbooru
   passwd -d danbooru
@@ -529,10 +597,8 @@ COPY --link --chown=1000:1000 --from=production /home/danbooru/bootsnap /home/da
 COPY --link --chown=1000:1000 --from=production /danbooru /danbooru
 
 ARG DOCKER_IMAGE_REVISION=""
-ARG DOCKER_IMAGE_BUILD_DATE=""
 ARG DOCKER_IMAGE_COMMIT_DATE=""
 ENV DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION
-ENV DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE
 ENV DOCKER_IMAGE_COMMIT_DATE=$DOCKER_IMAGE_COMMIT_DATE
 
 ARG RUBY_VERSION

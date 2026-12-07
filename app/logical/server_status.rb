@@ -185,8 +185,9 @@ class ServerStatus
       Rails.application.config.x.git_hash
     end
 
+    # Images are built reproducibly, so the build date is the date of the commit the image was built from.
     def docker_image_build_date
-      Time.zone.parse(ENV["DOCKER_IMAGE_BUILD_DATE"]) if ENV["DOCKER_IMAGE_BUILD_DATE"].present?
+      Rails.application.config.x.git_date
     end
 
     def kernel_version

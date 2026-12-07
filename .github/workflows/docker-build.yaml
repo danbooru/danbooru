@@ -161,10 +161,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Get commit date
+      # Clamp file timestamps to the Ubuntu snapshot date, so the same commit always builds the same image. The commit
+      # date would change on every commit and invalidate the build cache from the first WORKDIR on.
+      - name: Get commit and snapshot dates
         if: steps.existing.outputs.exists != 'true'
         id: commit
-        run: echo "date=$(TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          echo "date=$(TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)" >> "$GITHUB_OUTPUT"
+          snapshot="$(sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p' Dockerfile)" # 20261123T000000Z
+          source_date_epoch="$(date -u -d "${snapshot:0:8} ${snapshot:9:2}:${snapshot:11:2}:${snapshot:13:2}Z" +%s)"
+          echo "source_date_epoch=$source_date_epoch" >> "$GITHUB_OUTPUT"
 
       # https://github.com/docker/build-push-action
       - name: Build image
@@ -174,10 +181,14 @@ jobs:
           context: .
           # zstd-9 is about 18% smaller and faster to unpack, but takes 2x longer to compress.
           # https://docs.docker.com/build/exporters/#compression
-          outputs: type=image,push=true,compression=zstd,compression-level=9,oci-mediatypes=true
+          outputs: type=image,push=true,compression=zstd,compression-level=9,oci-mediatypes=true,rewrite-timestamp=true
           target: ${{ inputs.docker-target }}
           tags: ${{ steps.metadata.outputs.tags }}
-          labels: ${{ steps.metadata.outputs.labels }}
+          # Use the commit date instead of the current time as the creation date, so the image is reproducible. This
+          # overrides the label from metadata-action, because the last value wins.
+          labels: |
+            ${{ steps.metadata.outputs.labels }}
+            org.opencontainers.image.created=${{ steps.commit.outputs.date }}
 
           #platforms: linux/amd64,linux/arm64
           platforms: linux/amd64
@@ -195,8 +206,8 @@ jobs:
           build-args: |
             JOBS=4
             DOCKER_IMAGE_REVISION=${{ github.sha }}
-            DOCKER_IMAGE_BUILD_DATE=${{ fromJSON(steps.metadata.outputs.json).labels['org.opencontainers.image.created'] }}
             DOCKER_IMAGE_COMMIT_DATE=${{ steps.commit.outputs.date }}
+            SOURCE_DATE_EPOCH=${{ steps.commit.outputs.source_date_epoch }}
 
       # https://github.com/marketplace/actions/debugging-with-ssh
       - name: Setup tmate session

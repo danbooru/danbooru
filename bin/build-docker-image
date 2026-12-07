@@ -37,8 +37,12 @@ IMAGE="${1:-danbooru}"
 PLATFORM="${2:-$CURRENT_PLATFORM}"
 
 DOCKER_IMAGE_REVISION=$(git rev-parse HEAD)
-DOCKER_IMAGE_BUILD_DATE="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 DOCKER_IMAGE_COMMIT_DATE="$(TZ=UTC git show --no-patch --date=format-local:"%Y-%m-%dT%H:%M:%SZ" --format="%cd" $DOCKER_IMAGE_REVISION)"
+
+# Clamp file timestamps to the Ubuntu snapshot date, so the same commit always builds the same image. The commit date
+# would change on every commit and invalidate the build cache from the first WORKDIR on.
+UBUNTU_SNAPSHOT="$(git show HEAD:Dockerfile | sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p')" # 20261123T000000Z
+SOURCE_DATE_EPOCH="$(date -u -d "${UBUNTU_SNAPSHOT:0:8} ${UBUNTU_SNAPSHOT:9:2}:${UBUNTU_SNAPSHOT:11:2}:${UBUNTU_SNAPSHOT:13:2}Z" +%s)"
 
 docker buildx create --use --name nonparallel-builder --config buildkitd.toml 2> /dev/null || true;
 
@@ -62,10 +66,10 @@ build() {
 
   git archive HEAD | docker buildx build - --platform "$PLATFORM" \
     --build-arg DOCKER_IMAGE_REVISION="$DOCKER_IMAGE_REVISION" \
-    --build-arg DOCKER_IMAGE_BUILD_DATE="$DOCKER_IMAGE_BUILD_DATE" \
     --build-arg DOCKER_IMAGE_COMMIT_DATE="$DOCKER_IMAGE_COMMIT_DATE" \
+    --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
     --build-arg JOBS="$JOBS" \
-    --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag}"
+    --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag},rewrite-timestamp=true"
 }
 
 build development

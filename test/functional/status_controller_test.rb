@@ -27,6 +27,14 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
     end
 
+    should "show the commit date as the build date" do
+      Rails.application.config.x.stubs(:git_date).returns(Time.utc(2026, 12, 1, 12, 34, 56))
+      get status_path(format: :json)
+
+      assert_response :success
+      assert_equal("2026-12-01T12:34:56.000Z", response.parsed_body.dig("version", "docker_image_build_date"))
+    end
+
     should "not show the headers added by the proxies" do
       get status_path(format: :json), headers: { "X-Forwarded-For": "1.2.3.4, 10.42.0.1", "X-Real-IP": "1.2.3.4", "Traceparent": "00-0-0-00", "User-Agent": "test" }
 
