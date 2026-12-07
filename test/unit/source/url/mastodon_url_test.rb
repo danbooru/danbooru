@@ -68,5 +68,11 @@ module Source::Tests::URL
     end
 
     should parse_url("https://img.pawoo.net/media_attachments/files/001/297/997/small/c4272a09570757c2.png").into(site_name: "Pawoo")
+
+    should parse_url("https://img.pawoo.net/media_attachments/files/small/c4272a09570757c2.png").into(full_image_url: "https://img.pawoo.net/media_attachments/files/original/c4272a09570757c2.png")
+    should parse_url("https://media.baraag.net/media_attachments/files/small/a9e0f553e332f303.png").into(full_image_url: "https://media.baraag.net/media_attachments/files/original/a9e0f553e332f303.png")
+
+    should parse_url("https://pawoo.net/web/statuses/abc").into(page_url: nil)
+    should parse_url("https://pawoo.net/web/accounts/abc").into(profile_url: nil)
   end
 end

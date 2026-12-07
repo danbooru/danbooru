@@ -19,5 +19,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://img-sketch.pixiv.net/uploads/medium/file/4463372/8906921629213362989.jpg").into(site_name: "Pixiv Sketch")
+
+    should parse_url("https://sketch.pixiv.net/items/abc").into(page_url: nil)
   end
 end

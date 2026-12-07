@@ -44,5 +44,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://img2.rule34.us/images/23/66/236690fd962fa394edf9894450261dac.png").into(site_name: "Rule34.us")
+
+    should parse_url("https://rule34.us/index.php?r=posts/view&id=abc").into(page_url: nil)
   end
 end

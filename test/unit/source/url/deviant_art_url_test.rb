@@ -188,5 +188,22 @@ module Source::Tests::URL
     should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbeyJwYXRoIjpbImEiXX1dXX0=.sig").into(jwt_path: nil, work_id: nil)
     should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbbnVsbCx7InBhdGgiOiIvZi94L3kucG5nIn1dXX0.sig").into(jwt_path: nil, work_id: nil)
     should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_800,h_1130,q_80,strp/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbeyJwYXRoIjoiL2YveC9kZGRmNnBlLTFhNGEwOTFjLTc2OGMtNDM5NS05NDY1LTVkMzM4OTliZTFlYi5wbmciLCJ3aWR0aCI6Ijw9Nzg2IiwiaGVpZ2h0IjoiPD0xMDE3IiwiYmx1ciI6IngveSJ9XV19.sig").into(full_image_url: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_786,h_1017/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbeyJwYXRoIjoiL2YveC9kZGRmNnBlLTFhNGEwOTFjLTc2OGMtNDM5NS05NDY1LTVkMzM4OTliZTFlYi5wbmciLCJ3aWR0aCI6Ijw9Nzg2IiwiaGVpZ2h0IjoiPD0xMDE3IiwiYmx1ciI6IngveSJ9XV19.sig")
+
+    should parse_url("https://noizave.deviantart.com/gallery/").into(username: "noizave", profile_url: "https://www.deviantart.com/noizave")
+    should parse_url("https://noizave.deviantart.com/art/685436408").into(username: "noizave", work_id: 685_436_408, page_url: "https://www.deviantart.com/deviation/685436408")
+
+    should parse_url("https://www.deviantart.com/tag/fanart").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/search?q=x").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/watch/deviations").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/topic/anime").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/popular").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/daily-deviations").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/groups").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/shop").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/core-membership").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/settings").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/notifications").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/about").into(username: nil, profile_url: nil)
+    should parse_url("https://www.deviantart.com/join").into(username: nil, profile_url: nil)
   end
 end

@@ -158,7 +158,7 @@ module Source::Tests::Extractor
         "https://pbs.twimg.com/tweet_video_thumb/ETkN_L3X0AMy1aT.jpg:small",
         image_urls: ["https://pbs.twimg.com/tweet_video_thumb/ETkN_L3X0AMy1aT.jpg:orig"],
         media_files: [{ file_size: 18_058 }],
-        published_at: Time.parse("2020-03-20T16:23:32.504000Z"),
+        published_at: Time.parse("2020-03-20T16:27:02.712000Z"),
         updated_at: nil,
       )
     end
@@ -396,7 +396,7 @@ module Source::Tests::Extractor
         image_urls: ["https://pbs.twimg.com/media/EAjc-OWVAAAxAgQ.jpg:orig"],
         media_files: [{ file_size: 842_373 }],
         profile_url: nil,
-        published_at: Time.parse("2019-07-28T09:51:22.966000Z"),
+        published_at: Time.parse("2019-07-28T09:54:39.063000Z"),
         updated_at: nil,
       )
     end
@@ -408,7 +408,7 @@ module Source::Tests::Extractor
         image_urls: ["https://pbs.twimg.com/media/EAjc-OWVAAAxAgQ.jpg:orig"],
         media_files: [{ file_size: 842_373 }],
         page_url: nil,
-        published_at: Time.parse("2019-07-28T09:51:22.966000Z"),
+        published_at: Time.parse("2019-07-28T09:54:39.063000Z"),
         updated_at: nil,
       )
     end

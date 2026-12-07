@@ -5,7 +5,7 @@ class Source::URL::Pinterest < Source::URL
 
   extractors { [Source::Extractor::Pinterest, Source::Extractor::URLShortener] }
 
-  RESERVED_NAMES = %w[docs ideas pin resource shopping today videos _]
+  RESERVED_NAMES = %w[business docs ideas login pin resource search settings shopping today videos _]
 
   attr_reader :pin_id, :username, :full_image_url, :candidate_full_image_urls, :redirect_id
 
@@ -21,7 +21,7 @@ class Source::URL::Pinterest < Source::URL
       @full_image_url = to_s
 
     # https://i.pinimg.com/736x/a7/7c/67/a77c67f95a4fec64de7969e98f29cf3b.jpg
-    in _, "pinimg", "com", sample_type, *subdirs, file
+    in _, "pinimg", "com", sample_type, *subdirs, /.\.\w+\z/
       @candidate_full_image_urls = %w[jpg png gif].map do |ext|
         "#{site}/originals/#{subdirs.join("/")}/#{filename}.#{ext}"
       end

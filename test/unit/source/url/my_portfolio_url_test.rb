@@ -24,5 +24,11 @@ module Source::Tests::URL
     end
 
     should parse_url("https://cdn.myportfolio.com/86bfb012-1d8f-427f-bbbb-287c3b8c0057/2a0c99c7-d94d-4812-87b4-1690d7a13983_car_202x158.png?h=e698f363e29b0f60d61181c64016a99a").into(site_name: "Adobe Portfolio")
+
+    should parse_url("http://sekigahara023.myportfolio.com/eaapexlegends5").into(username: "sekigahara023", page_url: "https://sekigahara023.myportfolio.com/eaapexlegends5", profile_url: "https://sekigahara023.myportfolio.com")
+    should parse_url("https://cdn.myportfolio.com/").into(username: nil, profile_url: nil)
+    should parse_url("https://www.myportfolio.com/pricing").into(username: nil, page_url: nil, profile_url: nil)
+    should parse_url("https://myportfolio.com/").into(username: nil, profile_url: nil)
+    should parse_url("https://pro2-bar-s3-cdn-cf6.myportfolio.com/").into(username: nil, profile_url: nil)
   end
 end

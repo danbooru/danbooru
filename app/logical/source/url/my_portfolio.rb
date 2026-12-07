@@ -12,7 +12,7 @@
 class Source::URL::MyPortfolio < Source::URL
   site "Adobe Portfolio", url: "https://portfolio.adobe.com", domains: %w[myportfolio.com]
 
-  RESERVED_USERNAMES = %w[cdn www]
+  RESERVED_USERNAMES = [nil, "cdn", "www"]
 
   attr_reader :username, :artist_uuid, :image_uuid, :image_size, :page_title
 
@@ -38,21 +38,26 @@ class Source::URL::MyPortfolio < Source::URL
     # https://sekigahara023.myportfolio.com/about
     # https://shiori-shii.myportfolio.com/portfolio
     # https://shiori-shii.myportfolio.com/work-1
-    in username, "myportfolio.com", /^[a-z0-9-]+$/ => page_title unless username.in?(RESERVED_USERNAMES) || image_url?
+    in username, "myportfolio.com", /^[a-z0-9-]+$/ => page_title unless reserved_username?(username) || image_url?
       @username = username
       @page_title = page_title
 
     # https://sekigahara023.myportfolio.com/
-    in username, "myportfolio.com" unless username.in?(RESERVED_USERNAMES)
+    in username, "myportfolio.com" unless reserved_username?(username)
       @username = username
 
     # https://artgerm.com/copy-of-dc-comics-a
-    in _, _, /^[a-z0-9-]+$/ => page_title unless image_url?
+    in _, _, /^[a-z0-9-]+$/ => page_title unless image_url? || domain == "myportfolio.com"
       @page_title = page_title
 
     else
       nil
     end
+  end
+
+  # https://pro2-bar-s3-cdn-cf6.myportfolio.com
+  def reserved_username?(username)
+    username.in?(RESERVED_USERNAMES) || username.match?(/\Apro\d*-.*-cdn-/)
   end
 
   def page_url
@@ -64,6 +69,10 @@ class Source::URL::MyPortfolio < Source::URL
   def profile_url
     # https://sekigahara023.myportfolio.com
     # https://artgerm.com
-    site unless image_url?
+    if username.present?
+      "https://#{username}.myportfolio.com"
+    elsif domain != "myportfolio.com" && !image_url?
+      site
+    end
   end
 end

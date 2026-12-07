@@ -13,7 +13,7 @@ class Source::URL::Weibo < Source::URL
 
   extractors { [Source::Extractor::Weibo, Source::Extractor::URLShortener] }
 
-  RESERVED_USERNAMES = %w[u n p profile sinaurl status detail]
+  RESERVED_USERNAMES = %w[ajax detail home hot n p profile sinaurl status tv u]
 
   attr_reader :full_image_url, :artist_short_id, :artist_long_id, :illust_long_id, :illust_base62_id, :display_name, :username, :redirect_url, :redirect_id
 
@@ -45,7 +45,7 @@ class Source::URL::Weibo < Source::URL
 
     # http://weibo.com/3357910224/EEHA1AyJP
     # https://www.weibo.com/5501756072/IF9fugHzj?from=page_1005055501756072_profile&wvr=6&mod=weibotime
-    in _, ("weibo.com" | "weibo.cn"), /^\d+$/ => artist_short_id, /^\w+$/ => illust_base62_id
+    in _, ("weibo.com" | "weibo.cn"), /^\d+$/ => artist_short_id, /\A(?:\d+|(?=[a-z]*[A-Z0-9])[a-zA-Z0-9]{9})\z/ => illust_base62_id
       @artist_short_id = artist_short_id
       @illust_base62_id = illust_base62_id
 

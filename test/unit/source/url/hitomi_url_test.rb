@@ -13,5 +13,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://aa.hitomi.la/galleries/883451/t_rena1g.png").into(site_name: "Hitomi")
+
+    should parse_url("https://aa.hitomi.la/galleries/abc/t_rena1g.png").into(page_url: nil)
   end
 end

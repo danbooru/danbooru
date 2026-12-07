@@ -40,6 +40,9 @@ module Source::Tests::URL
       should parse_url("https://www.youtube.com/watch?v=abc%26list%3Dx%23y").into(page_url: nil)
       should parse_url("https://www.youtube.com/channel/UCx/community?lb=a%2F..%2F..%2Fwatch%3Fv%3Dx").into(page_url: nil)
       should parse_url("https://www.youtube.com/playlist?list=a%26v%3Db%23").into(page_url: nil)
+      should parse_url("https://yt3.ggpht.com/=s100").into(full_image_url: nil)
     end
+
+    should parse_url("https://www.youtube.com/shorts/a.b").into(page_url: nil)
   end
 end

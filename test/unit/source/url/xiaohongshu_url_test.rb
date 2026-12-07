@@ -45,6 +45,7 @@ module Source::Tests::URL
     context "Malformed URLs" do
       should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f?xsec_token=AB%2Bcd%3D").into(page_url: "https://www.rednote.com/discovery/item/6421b331000000002702901f?xsec_token=AB%2Bcd=")
       should parse_url("https://www.xiaohongshu.com/explore/x").into(page_url: nil)
+      should parse_url("https://img.xiaohongshu.com/avatar/@160w.jpg").into(full_image_url: nil)
     end
   end
 end

@@ -30,7 +30,7 @@ module Source
     extractors { [Source::Extractor::DeviantArt, Source::Extractor::URLShortener] }
 
     RESERVED_SUBDOMAINS = %w[www]
-    RESERVED_USERNAMES = %w[art deviation download users stash view view.php view-full.php]
+    RESERVED_USERNAMES = %w[about art core-membership daily-deviations deviation download groups join notifications popular search settings shop stash tag topic users view view.php view-full.php watch]
 
     attr_reader :username, :work_id, :stash_id, :title, :file, :jwt, :redirect_url
 
@@ -95,7 +95,8 @@ module Source
         @work_id = $2.to_i
 
       # https://noizave.deviantart.com/art/test-post-please-ignore-685436408
-      in _, "deviantart.com", "art", /^(.+)-(\d+)$/i unless subdomain.in?(RESERVED_SUBDOMAINS)
+      # https://noizave.deviantart.com/art/685436408
+      in _, "deviantart.com", "art", /\A(?:(.+)-)?(\d+)\z/ unless subdomain.in?(RESERVED_SUBDOMAINS)
         @username = subdomain
         @title = $1
         @work_id = $2.to_i
@@ -112,7 +113,7 @@ module Source
       # https://www.deviantart.com/noizave
       # https://deviantart.com/noizave
       # https://www.deviantart.com/nlpsllp/gallery
-      in _, "deviantart.com", username, *rest unless username.in?(RESERVED_USERNAMES)
+      in ("www" | nil), "deviantart.com", username, *rest unless username.in?(RESERVED_USERNAMES)
         @username = username
 
       # https://noizave.deviantart.com

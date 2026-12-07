@@ -10,7 +10,7 @@ class Source::URL::Postype < Source::URL
 
   extractors { [Source::Extractor::Postype, Source::Extractor::URLShortener] }
 
-  RESERVED_SUBDOMAINS = %w[about blog c3 i www]
+  RESERVED_SUBDOMAINS = [nil, "about", "blog", "c3", "i", "www"]
   LOCALES = %w[en ko]
 
   attr_reader :full_image_url, :post_id, :series_id, :blogname, :username, :redirect_id

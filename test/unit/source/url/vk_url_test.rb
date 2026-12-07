@@ -58,6 +58,17 @@ module Source::Tests::URL
       should parse_url("https://vk.com/sgips?z=foo%0Aphoto-1_2").into(page_url: nil)
       should parse_url("https://vk.com/photo-1_2?list=foo%0Aalbum-3_4").into(page_url: "https://vk.com/photo-1_2")
       should parse_url("https://vk.com/wall1foo").into(profile_url: "https://vk.com/wall1foo")
+      should parse_url("https://vk.com/club-5").into(profile_url: "https://vk.com/wall-5")
     end
+
+    should parse_url("https://vk.com/@sgips-tri-istorii-o-lovce").into(username: "sgips", article_slug: "tri-istorii-o-lovce", page_url: "https://vk.com/@sgips-tri-istorii-o-lovce", profile_url: "https://vk.com/sgips")
+    should parse_url("https://vk.com/@sgips").into(username: "sgips", page_url: nil, profile_url: "https://vk.com/sgips")
+    should parse_url("https://vk.com/@-foo").into(username: nil, page_url: nil, profile_url: nil)
+
+    should parse_url("https://sun9-69.userapi.com/impg/RBoOQ0nHMNc.jpg").into(full_image_url: "https://pp.userapi.com/RBoOQ0nHMNc.jpg")
+
+    should parse_url("https://vk.com/photos123").into(username: nil, profile_url: "https://vk.com/wall123")
+    should parse_url("https://vk.com/docs123").into(username: nil, profile_url: "https://vk.com/wall123")
+    should parse_url("https://vk.com/board123").into(username: nil, profile_url: "https://vk.com/wall-123")
   end
 end

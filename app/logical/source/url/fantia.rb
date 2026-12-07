@@ -63,14 +63,14 @@ class Source::URL::Fantia < Source::URL
 
     # https://fantia.jp/posts/1143951/download/1830956
     # https://www.fantia.jp/posts/1143951/download/1830956
-    in _, "posts", post_id, "download", image_id
+    in _, "posts", /\A\d+\z/ => post_id, "download", /\A\d+\z/ => image_id
       @post_id = post_id
       @download_url = "https://fantia.jp/posts/#{post_id}/download/#{image_id}"
       @image_sample = false
 
     # https://fantia.jp/posts/2533616/album_image?query=YsSkcpdnlam4JOy5dGHafbrSgfCZoMUmfrWD1XEouNkfO9Qk%2BC5Arv7ovxaiIo%2FEeJe5TI9mWDodDBp%2BzIIh70HJ6c0sWH8wMCc%2FM6IhDIKpxE%2BM1Zc1--Ol9M7yLd5TswwnZ5--wZ7u4P1tCVaAoL5ymFfA5Q%3D%3D
     # https://www.fantia.jp/posts/2533616/album_image?query=ohnfy48oGygFMkmdllgpHQQK61Mvm%2Bxy6%2FukgHOUMsbje%2BKMFaiKmLbP9hYDmeDNbJyiCbzSdN9cj3ovNY2T6N4LnRpH1%2Bpvk69f28QLG8T2zoVz%2BRNr--dGXRIUR3eSWXfSk1--IXeq0EUIc9%2Fmct%2BvbAbPqQ%3D%3D
-    in _, "posts", post_id, "album_image" if params[:query].present?
+    in _, "posts", /\A\d+\z/ => post_id, "album_image" if params[:query].present?
       @post_id = post_id
       @download_url = "https://fantia.jp/posts/#{post_id}/album_image?query=#{Danbooru::URL.escape(params[:query])}"
       @image_sample = false
@@ -92,7 +92,7 @@ class Source::URL::Fantia < Source::URL
 
     # https://fantia.jp/asanagi
     # https://fantia.jp/koruri
-    in _, username unless username.in?(RESERVED_USERNAMES)
+    in _, username unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
 
     else

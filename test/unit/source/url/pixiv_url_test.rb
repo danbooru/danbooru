@@ -285,5 +285,7 @@ module Source::Tests::URL
     should parse_url("https://i.pximg.net/c/600x600/novel-cover-master/img/2022/10/23/17/33/05/foo").into(candidate_full_image_urls: [])
 
     should parse_url("https://www.pixiv.net/member.php?id=%FF").into(user_id: nil, profile_url: nil)
+
+    should parse_url("http://p.tl/m/abc").into(profile_url: nil)
   end
 end

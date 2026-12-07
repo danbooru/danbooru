@@ -61,5 +61,13 @@ module Source::Tests::URL
     should parse_url("https://cdna.artstation.com/p/assets/images/images/005/804/224/large/x.jpg?123\nfoo").into(
       full_image_url: "https://cdn.artstation.com/p/assets/images/images/005/804/224/original/x.jpg",
     )
+
+    should parse_url("https://cdnfan.artstation.com").into(image_url?: false, username: "cdnfan", profile_url: "https://www.artstation.com/cdnfan")
+    should parse_url("https://cdnfan.artstation.com/projects/DVERn").into(image_url?: false, username: "cdnfan", page_url: "https://www.artstation.com/artwork/DVERn")
+    should parse_url("https://cdn-animation.artstation.com").into(username: nil, profile_url: nil)
+
+    should parse_url("https://www.artstation.com/channels/anime").into(username: nil, profile_url: nil)
+    should parse_url("https://www.artstation.com/community").into(username: nil, profile_url: nil)
+    should parse_url("https://www.artstation.com/contests").into(username: nil, profile_url: nil)
   end
 end

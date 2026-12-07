@@ -51,5 +51,7 @@ module Source::Tests::URL
 
     should parse_url("https://m.cafe.naver.com/ImageView.nhn?imageUrl=%FF").into(page_url: nil)
     should parse_url("https://cafe.naver.com/foo?iframe_url=%FF").into(page_url: nil, profile_url: "https://cafe.naver.com/foo")
+
+    should parse_url("https://cafe.naver.com/ArticleList.nhn?search.clubid=29767250&search.menuid=19").into(club_id: "29767250", club_name: nil, profile_url: "https://cafe.naver.com/MyCafeIntro.nhn?clubid=29767250")
   end
 end

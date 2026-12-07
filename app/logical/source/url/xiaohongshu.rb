@@ -36,7 +36,7 @@ class Source::URL::Xiaohongshu < Source::URL
 
     # https://img.xiaohongshu.com/avatar/5b56be0014de415b2db830a6.jpg@160w_160h_92q_1e_1c_1x.jpg (profile picture, sample)
     # https://img.xiaohongshu.com/avatar/5b56be0014de415b2db830a6.jpg (full)
-    in "img", "xiaohongshu.com", "avatar", _
+    in "img", "xiaohongshu.com", "avatar", /\A\w+\./
       @full_image_url = "https://img.xiaohongshu.com/avatar/#{basename.split("@").first}"
 
     # https://www.xiaohongshu.com/explore/6421b331000000002702901f

@@ -22,16 +22,16 @@ class Source::URL::Instagram < Source::URL
     # https://www.instagram.com/p/CbDW9mVuEnn/
     # https://www.instagram.com/reel/CV7mHEwgbeF/?utm_medium=copy_link
     # https://www.instagram.com/tv/CMjUD1epVWW/
-    in "instagram.com", ("p" | "reel" | "tv"), work_id
+    in "instagram.com", ("p" | "reel" | "tv"), /\A[\w-]+\z/ => work_id
       @work_id = work_id
 
     # https://www.instagram.com/peachmomoko60/p/CyyRYaBxp25/
-    in "instagram.com", username, ("p" | "reel" | "tv"), work_id
+    in "instagram.com", username, ("p" | "reel" | "tv"), /\A[\w-]+\z/ => work_id
       @work_id = work_id
       @username = username
 
     # https://www.instagram.com/uid/25025320
-    in "instagram.com", "uid", user_id
+    in "instagram.com", "uid", /\A\d+\z/ => user_id
       @user_id = user_id
 
     # https://www.instagram.com/stories/highlights/17895485201104054/
@@ -57,7 +57,7 @@ class Source::URL::Instagram < Source::URL
       @username = username.delete_prefix("@")
 
     # https://instagr.am/p/CJVuiRZjrB9/
-    in "instagr.am", "p", work_id
+    in "instagr.am", "p", /\A[\w-]+\z/ => work_id
       @work_id = work_id
 
     # https://instagr.am/Zurasuta

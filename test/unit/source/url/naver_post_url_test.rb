@@ -27,5 +27,7 @@ module Source::Tests::URL
     should parse_url("https://post.naver.com/viewer/postView.naver?memberNo=1%26evil%3D1&volumeNo=33304944").into(page_url: nil, profile_url: nil)
     should parse_url("https://post.naver.com/viewer/postView.naver?memberNo=7662880&volumeNo=abc").into(page_url: nil, profile_url: "https://post.naver.com/my.naver?memberNo=7662880")
     should parse_url("https://post.naver.com/my/followerList.naver?followNo=1%3Fx").into(profile_url: nil)
+
+    should parse_url("https://post.naver.com/search/post.nhn?keyword=x").into(username: nil, profile_url: nil)
   end
 end

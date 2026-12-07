@@ -15,13 +15,13 @@ class Source::URL::NaverComic < Source::URL
 
     # https://comic.naver.com/community/u/_q40ec1/posts/0-q40ec1-3
     # https://m.comic.naver.com/community/u/_q40ec1/posts/0-q40ec1-3
-    in _, "naver.com", "community", "u", user_id, "posts", post_id
+    in _, "naver.com", "community", "u", /\A_?\w+\z/ => user_id, "posts", /\A[\w-]+\z/ => post_id
       @user_id = user_id
       @post_id = post_id
 
     # https://comic.naver.com/community/u/_q40ec1
     # https://comic.naver.com/community/u/_rbv5l
-    in _, "naver.com", "community", "u", user_id
+    in _, "naver.com", "community", "u", /\A_?\w+\z/ => user_id
       @user_id = user_id
 
     # https://comic.naver.com/webtoon/detail?titleId=183559&no=1

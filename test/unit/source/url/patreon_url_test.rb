@@ -71,5 +71,7 @@ module Source::Tests::URL
     should parse_url("https://www.patreon.com/PrincessHinghoi/posts/yada-yada-desu-160554516abc").into(post_id: nil, page_url: nil)
     should parse_url("https://www.patreon.com/api/posts/abc").into(post_id: nil)
     should parse_url("https://www.patreon.com/api/user/abc").into(user_id: nil)
+
+    should parse_url("https://www.patreon.com/explore").into(username: nil, profile_url: nil)
   end
 end

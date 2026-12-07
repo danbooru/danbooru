@@ -91,5 +91,7 @@ module Source::Tests::URL
 
     should parse_url("https://media.ci-en.jp/", "https://media.ci-en.jp/public/cover/foo").into(profile_url: nil)
     should parse_url("https://media.ci-en.jp/private/attachment/creator/abc/h/image-800.jpg").into(profile_url: nil)
+
+    should parse_url("https://ci-en.net/creator/abc/article/921762").into(page_url: nil, profile_url: nil)
   end
 end

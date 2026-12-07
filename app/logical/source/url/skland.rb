@@ -16,7 +16,7 @@ class Source::URL::Skland < Source::URL
     # https://bbs.hycdn.cn/image/2024/04/29/576904/1dc98f0a6780ddcbc107d77bfdba673f.webp?x-oss-process=style/item_style (sample)
     # https://bbs.hycdn.cn/image/2024/04/29/576904/1dc98f0a6780ddcbc107d77bfdba673f.webp (full)
     # https://bbs.hycdn.cn/asset/avatar/f14b96b9ecde2cec279cf2281519e01b.webp
-    in "bbs", "hycdn.cn", *rest
+    in "bbs", "hycdn.cn", _, *rest
       @full_image_url = without(:params).to_s
 
     # https://skland-vod.hycdn.cn/302baa34192071efbfae5017f0e90102/ceae138088e6ffb74cde2f255256f43d-sd.m3u8?auth_key=1716481288-d3ee979fabcb40ba81081ceb020d6c61-0-47eba7c0261297b87d9feb0688570de3

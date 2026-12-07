@@ -87,5 +87,8 @@ module Source::Tests::URL
       page_url: nil,
       profile_url: nil,
     )
+
+    should parse_url("https://www.instagram.com/p/a.b/").into(page_url: nil)
+    should parse_url("https://www.instagram.com/uid/abc").into(profile_url: nil)
   end
 end

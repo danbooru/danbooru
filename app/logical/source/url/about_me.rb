@@ -25,7 +25,7 @@ class Source::URL::AboutMe < Source::URL
       @username = $1
 
     # https://about.me/wokada156
-    in _, "about.me", username
+    in _, "about.me", username unless username.downcase == "login"
       @username = username
 
     else

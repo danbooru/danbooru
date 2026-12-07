@@ -33,5 +33,8 @@ module Source::Tests::URL
         profile_url: nil,
       )
     end
+
+    should parse_url("https://lit.link/en").into(username: nil, profile_url: nil)
+    should_not parse_url("https://lit.link/EN").into(username: "EN")
   end
 end

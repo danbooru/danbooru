@@ -164,7 +164,7 @@ module Source::Tests::URL
       )
 
       should parse_url("https://video.twimg.com/tweet_video/E_8lAMJUYAIyenr.mp4").into(
-        parsed_date: Time.utc(2021, 8, 12, 8, 49, 57, 781_000),
+        parsed_date: Time.utc(2021, 9, 23, 5, 29, 9, 578_000),
       )
 
       should parse_url("https://video.twimg.com/ext_tw_video/1496554514312269828/pu/vid/960x720/wiC1XIw8QehhL5JL.mp4?tag=12").into(
@@ -177,6 +177,10 @@ module Source::Tests::URL
 
       should parse_url("https://si0.twimg.com/profile_background_images/378800000179574457/3UC-Xcnj.jpeg").into(
         parsed_date: Time.utc(2013, 9, 14, 8, 38, 52, 463_000),
+      )
+
+      should parse_url("https://pbs.twimg.com/media/EAjc-OWVAAAxAgQ.jpg").into(
+        parsed_date: Time.utc(2019, 7, 28, 9, 54, 39, 63_000),
       )
 
       should parse_url("https://pbs-0.twimg.com/media/C9xkZf7UMAEbsf7.jpg").into(
@@ -193,7 +197,9 @@ module Source::Tests::URL
 
     context "Malformed URLs" do
       should parse_url("https://pbs.twimg.com/media/:").into(full_image_url: nil)
+      should parse_url("https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb").into(full_image_url: nil)
       should parse_url("https://pbs.twimg.com/tweet_video_thumb/:orig").into(full_image_url: nil)
+      should parse_url("https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb?format=jpg%3Fx%3D").into(full_image_url: nil)
       should parse_url("https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg%26name%3Dsmall%23").into(full_image_url: nil)
       should parse_url("https://x.com/intent/user?screen_name=foo%2Fstatus%2F123").into(profile_url: nil)
       should parse_url("https://x.com/intent/favorite?tweet_id=1%23x").into(page_url: nil)
@@ -203,5 +209,25 @@ module Source::Tests::URL
     end
 
     should parse_url("https://twitter.com/intent/user?user_id=%FF").into(user_id: nil, profile_url: nil)
+
+    should parse_url("http://pbs.twimg.com/media/EBGbJe_U8AA4Ekb.jpg:small").into(full_image_url: "https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb.jpg:orig")
+    should parse_url("http://pbs.twimg.com/profile_banners/780804311529906176/1475001696/600x200").into(full_image_url: "https://pbs.twimg.com/profile_banners/780804311529906176/1475001696/1500x500")
+    should parse_url("http://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg&name=small").into(full_image_url: "https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg&name=orig")
+
+    should parse_url("https://twitter.com/hashtag/foo").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/settings/profile").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/login").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/logout").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/signup").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/compose/tweet").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/share").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/account/access").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/Search").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/HOME").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/foo.bar").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/abcdefghijklmnopq").into(username: nil, profile_url: nil)
+    should parse_url("https://twitter.com/abcdefghijklmno").into(username: "abcdefghijklmno", profile_url: "https://x.com/abcdefghijklmno")
+
+    should parse_url("https://twitter.com/i/user/abc").into(profile_url: nil)
   end
 end

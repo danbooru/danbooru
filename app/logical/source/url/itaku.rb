@@ -33,27 +33,27 @@ class Source::URL::Itaku < Source::URL
       @full_image_url = to_s
 
     # https://itaku.ee/images/812661 (belongs to https://itaku.ee/posts/130073)
-    in _, _, "images", image_id
+    in _, _, "images", /\A\d+\z/ => image_id
       @image_id = image_id
 
     # https://itaku.ee/api/galleries/images/812661/comments/
-    in _, _, "api", "galleries", "images", image_id, *rest
+    in _, _, "api", "galleries", "images", /\A\d+\z/ => image_id, *rest
       @image_id = image_id
 
     # https://itaku.ee/posts/130073
-    in _, _, "posts", post_id
+    in _, _, "posts", /\A\d+\z/ => post_id
       @post_id = post_id
 
     # https://itaku.ee/api/posts/130073/comments/
-    in _, _, "api", "posts", post_id, *rest
+    in _, _, "api", "posts", /\A\d+\z/ => post_id, *rest
       @post_id = post_id
 
     # https://itaku.ee/commissions/1755
-    in _, _, "commissions", commission_id
+    in _, _, "commissions", /\A\d+\z/ => commission_id
       @commission_id = commission_id
 
     # https://itaku.ee/api/commissions/1755/
-    in _, _, "api", "commissions", commission_id, *rest
+    in _, _, "api", "commissions", /\A\d+\z/ => commission_id, *rest
       @commission_id = commission_id
 
     # https://itaku.ee/profile/advosart
