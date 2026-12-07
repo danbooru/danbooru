@@ -19,17 +19,21 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
     JS
   end
 
+  # Paste text into the field, replacing the selection. The text is copied from a temporary textarea and pasted with real
+  # key presses, because Firefox ignores the data in a paste event created by a script.
   def paste_dtext(text, selector:)
     page.execute_script(<<~JS)
       var el = document.querySelector(#{selector.to_json});
-      el.focus();
-      var clipboardData = new DataTransfer();
-      clipboardData.setData("text/plain", #{text.to_json});
-      var event = new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true });
-      if (el.dispatchEvent(event)) {
-        document.execCommand("insertText", false, #{text.to_json});
-      }
+      var [start, end] = [el.selectionStart, el.selectionEnd];
+      var copy = document.createElement("textarea");
+      copy.value = #{text.to_json};
+      document.body.append(copy);
+      copy.select();
+      window.restoreSelection = () => { copy.remove(); el.focus(); el.setSelectionRange(start, end); };
     JS
+    send_global_key("Control+c")
+    page.execute_script("window.restoreSelection()")
+    send_global_key("Control+v")
   end
 
   context "DText:" do
