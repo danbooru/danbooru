@@ -16,6 +16,15 @@ class TagEditorSystemTest < ApplicationSystemTestCase
     assert_selector ".related-tags-current-tag", exact_text: tag
   end
 
+  def assert_tag_box_focused_at_end
+    focused, caret, length = page.evaluate_script(<<~JS)
+      (textarea => [document.activeElement === textarea, textarea.selectionStart, textarea.value.length])(document.querySelector("#post_tag_string"))
+    JS
+
+    assert focused
+    assert_equal length, caret
+  end
+
   context "The tag editor" do
     setup do
       create(:tag, name: "solo", post_count: 1)
@@ -28,6 +37,27 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         @post = create(:post, tag_string: "1girl touhou", source: "")
         visit post_path(@post)
         find("#post-edit-link").click
+      end
+
+      should "focus the tag box with the caret at the end when the edit tab is opened" do
+        assert_tag_box_focused_at_end
+      end
+
+      should "focus the tag box with the caret at the end when the edit dialog is opened" do
+        find("#post_source").click
+        find("#open-edit-dialog").click
+
+        assert_selector "#edit-dialog #post_tag_string"
+        assert_tag_box_focused_at_end
+      end
+
+      should "close autocomplete when the edit dialog is dragged" do
+        find("#open-edit-dialog").click
+        autocomplete("#post_tag_string", "so")
+        assert_selector "ul.ui-autocomplete li[data-autocomplete-value='solo']"
+
+        find("#edit-dialog").ancestor(".ui-dialog").find(".ui-dialog-titlebar").drag_to(find("#image"))
+        assert_no_selector "ul.ui-autocomplete li[data-autocomplete-value='solo']"
       end
 
       should "count the tags as they're typed" do

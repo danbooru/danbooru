@@ -5,6 +5,7 @@ import escape from 'lodash/escape'
 import Cookie from './cookie'
 import Note from './notes'
 import Swipeable from './swipeable'
+import TagEditor from './tag_editor'
 
 let Post = {};
 
@@ -67,7 +68,7 @@ Post.open_edit_dialog = function() {
   $(".upload-container").css("display", "block");
   $(".upload-container .docking-menu-tab").hide();
 
-  var $tag_string = $("#post_tag_string");
+  let editor = TagEditor.find();
 
   var dialog = $("<div/>").attr("id", "edit-dialog");
   $("#form").appendTo(dialog);
@@ -81,7 +82,7 @@ Post.open_edit_dialog = function() {
       of: window
     },
     drag: function(e, ui) {
-      $tag_string.data("uiAutocomplete").close();
+      editor.closeAutocomplete();
     },
     close: Post.close_edit_dialog
   });
@@ -116,8 +117,7 @@ Post.open_edit_dialog = function() {
     dialog.parent().css({"opacity": 1, "transition": "opacity .2s ease"});
   });
 
-  $tag_string.css({"resize": "none", "width": "100%"});
-  $tag_string.focus().selectEnd();
+  editor.focus();
 }
 
 Post.close_edit_dialog = function(e, ui) {
@@ -125,9 +125,6 @@ Post.close_edit_dialog = function(e, ui) {
   $(".upload-container").css("display", "");
   $(".upload-container .docking-menu-tab").show();
   $("#edit-dialog").remove();
-  var $tag_string = $("#post_tag_string");
-  $("div.input").has($tag_string).prevAll().show();
-  $tag_string.css({"resize": "", "width": ""});
   $(document).trigger("danbooru:close-post-edit-dialog");
 }
 
@@ -326,7 +323,7 @@ Post.initialize_post_sections = function() {
     } else if (e.target.hash === "#edit") {
       $("#edit").show();
       $("#comments").hide();
-      $("#post_tag_string").selectEnd()[0].scrollIntoView({ block: "nearest" });
+      TagEditor.find().focus();
       $(document).trigger("danbooru:open-post-edit-tab");
     } else {
       $("#edit").hide();

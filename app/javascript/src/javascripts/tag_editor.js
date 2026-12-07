@@ -3,11 +3,14 @@ import uniq from "lodash/uniq";
 import { splitWords } from "./utility";
 
 // The tag box used to edit a post's tags. See TagEditorComponent.
-//
-// Other code gets the editor from its element, e.g. `document.querySelector(".tag-editor").tagEditor`.
 export default class TagEditor {
   // The tag counter shows how close a post is to this many tags, since posts with fewer are probably undertagged.
   static TAG_COUNT_GOAL = 20;
+
+  // @returns {TagEditor} The tag editor on the page.
+  static find() {
+    return document.querySelector(".tag-editor").tagEditor;
+  }
 
   // @param {HTMLElement} root - The `.tag-editor` element.
   constructor(root) {
@@ -27,6 +30,16 @@ export default class TagEditor {
   // @returns {String} The text of the tag box.
   get tagString() {
     return this.textarea.value;
+  }
+
+  // Focus the tag box with the caret at the end, and scroll it into view.
+  focus() {
+    $(this.textarea).selectEnd();
+    this.textarea.scrollIntoView({ block: "nearest" });
+  }
+
+  closeAutocomplete() {
+    $(this.textarea).data("uiAutocomplete").close();
   }
 
   // @returns {Array<String>} The distinct tags in the tag box, lowercased.

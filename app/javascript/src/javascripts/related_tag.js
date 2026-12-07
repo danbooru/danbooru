@@ -1,4 +1,5 @@
 import SourceDataComponent from "./source_data_component.js";
+import TagEditor from "./tag_editor.js";
 import Utility from './utility';
 import Alpine from '@alpinejs/csp';
 
@@ -38,23 +39,15 @@ RelatedTag.update_related_tags = async function(event) {
   if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     Alpine.store("relatedTags").loading = true;
-    let script = await $.get("/related_tag.js", { query: RelatedTag.current_tag(), limit: RelatedTag.MAX_RELATED_TAGS });
+    let script = await $.get("/related_tag.js", { query: TagEditor.find().currentTag, limit: RelatedTag.MAX_RELATED_TAGS });
     $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
     RelatedTag.show();
     Alpine.store("relatedTags").loading = false;
   }
 }
 
-RelatedTag.editor = function() {
-  return document.querySelector(".tag-editor").tagEditor;
-}
-
-RelatedTag.current_tag = function() {
-  return RelatedTag.editor().currentTag;
-}
-
 RelatedTag.update_current_tag = function() {
-  let current_tag = RelatedTag.current_tag();
+  let current_tag = TagEditor.find().currentTag;
 
   if (current_tag) {
     $(".general-related-tags-column").removeClass("hidden");
@@ -64,7 +57,7 @@ RelatedTag.update_current_tag = function() {
 }
 
 RelatedTag.update_selected = function(e) {
-  var current_tags = RelatedTag.current_tags();
+  let current_tags = TagEditor.find().tagNames;
 
   $(".related-tags li").each((_, li) => {
     let tag_name = $(li).find("a").attr("data-tag-name");
@@ -81,17 +74,13 @@ RelatedTag.update_selected = function(e) {
   RelatedTag.update_current_tag();
 }
 
-RelatedTag.current_tags = function() {
-  return RelatedTag.editor().tagNames;
-}
-
 RelatedTag.toggle_tag = function(e) {
   if (e.type === "click" && (e.ctrlKey || e.metaKey || e.shiftKey)) {
     return;
   }
 
   let tag = $(e.target).closest("li").find("a").attr("data-tag-name");
-  RelatedTag.editor().toggleTag(tag);
+  TagEditor.find().toggleTag(tag);
   RelatedTag.update_selected();
   e.preventDefault();
 }
