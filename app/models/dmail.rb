@@ -59,7 +59,7 @@ class Dmail < ApplicationRecord
       def create_automated(params)
         dmail = Dmail.new(from: User.system, **params)
         dmail.owner = dmail.to
-        dmail.save
+        dmail.save!
         dmail
       end
     end

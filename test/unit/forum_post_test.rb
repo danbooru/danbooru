@@ -89,6 +89,27 @@ class ForumPostTest < ActiveSupport::TestCase
         end
       end
 
+      should "truncate the dmail title if the topic title is too long" do
+        user2 = create(:user)
+        topic = create(:forum_topic, title: "a" * 200)
+
+        assert_difference("user2.dmails.count", 1) do
+          as(@user) { create(:forum_post, creator: @user, topic: topic, body: "hi @#{user2.name}") }
+        end
+
+        assert_equal(200, user2.dmails.last.title.length)
+        assert(user2.dmails.last.title.start_with?("#{@user.name} mentioned you in topic ##{topic.id} (aaa"))
+      end
+
+      should "leave out the excerpt if it is too long" do
+        user2 = create(:user)
+        post = as(@user) { create(:forum_post, creator: @user, topic: @topic, body: "#{"a" * 60_000} @#{user2.name}") }
+
+        assert_equal(<<~EOS.strip, user2.dmails.last.body)
+          @#{@user.name} mentioned you in forum ##{post.id} ("#{@topic.title}":[/forum_topics/#{@topic.id}?page=1]).
+        EOS
+      end
+
       should "not send a mention to yourself" do
         assert_no_difference("Dmail.count") do
           as(@user) { create(:forum_post, creator: @user, body: "hi from @#{@user.name}") }

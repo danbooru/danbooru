@@ -22,7 +22,8 @@ module Mentionable
     # options:
     # - message_field
     # - user_field
-    # - title, body: The title and body of the dmail sent to mentioned users.
+    # - title, body: The title and body of the dmail sent to mentioned users. An excerpt of the message is added to the
+    #   body unless it would make the dmail invalid.
     # - visible_to: Whether a user can see the message. Users who can't see it aren't notified.
     def mentionable(options = {})
       @mentionable_options = options
@@ -67,11 +68,20 @@ module Mentionable
   def queue_mention_messages
     return if !saved_change_to_attribute?(mention_field) || skip_mention_notifications
 
-    new_mentioned_users(send(mention_field), attribute_before_last_save(mention_field)).each do |user|
-      body  = instance_exec(user.name, &self.class.mentionable_option(:body))
-      title = instance_exec(user.name, &self.class.mentionable_option(:title))
+    users = new_mentioned_users(send(mention_field), attribute_before_last_save(mention_field))
+    return if users.empty?
 
-      Dmail.create_automated(to: user, title: title, body: body)
+    title = instance_exec(&self.class.mentionable_option(:title)).truncate(200)
+    header = instance_exec(&self.class.mentionable_option(:body))
+
+    users.each do |user|
+      excerpt = DText.new(send(mention_field)).extract_mention("@#{user.name}")
+      body = "#{header} This is an excerpt from the message:\n\n[quote]\n#{excerpt}\n[/quote]"
+
+      # The excerpt may break the dmail's rules, like by including NSFW images or being too long.
+      body = header if Dmail.new(to: user, from: User.system, title:, body:).tap(&:validate).errors[:body].present?
+
+      Dmail.create_automated(to: user, title:, body:)
     end
   end
 

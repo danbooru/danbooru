@@ -74,10 +74,9 @@ class DmailTest < ActiveSupport::TestCase
         assert_equal(false, @bot.dmails.exists?(from: @bot, title: "test", body: "test"))
       end
 
-      should "fail gracefully if recipient doesn't exist" do
-        assert_nothing_raised do
-          dmail = Dmail.create_automated(to_name: "this_name_does_not_exist", title: "test", body: "test")
-          assert_equal(["must exist"], dmail.errors[:to])
+      should "raise an error if the dmail is invalid" do
+        assert_raises(ActiveRecord::RecordInvalid) do
+          Dmail.create_automated(to_name: "this_name_does_not_exist", title: "test", body: "test")
         end
       end
     end

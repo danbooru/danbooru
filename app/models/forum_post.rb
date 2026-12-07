@@ -41,17 +41,9 @@ class ForumPost < ApplicationRecord
   has_dtext_links :body
   mentionable(
     message_field: :body,
-    title: ->(_user_name) { %{#{creator.name} mentioned you in topic ##{topic_id} (#{topic.title})} },
+    title: -> { %{#{creator.name} mentioned you in topic ##{topic_id} (#{topic.title})} },
     visible_to: ->(user) { policy(user).show? },
-    body: lambda { |user_name|
-      <<~EOF
-        @#{creator.name} mentioned you in forum ##{id} ("#{topic.title}":[#{Routes.forum_topic_path(topic, page: forum_topic_page)}]). This is an excerpt from the message:
-
-        [quote]
-        #{DText.new(body).extract_mention("@#{user_name}")}
-        [/quote]
-      EOF
-    },
+    body: -> { %{@#{creator.name} mentioned you in forum ##{id} ("#{topic.title}":[#{Routes.forum_topic_path(topic, page: forum_topic_page)}]).} },
   )
 
   module SearchMethods

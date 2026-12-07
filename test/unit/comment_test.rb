@@ -68,6 +68,16 @@ class CommentTest < ActiveSupport::TestCase
         end
       end
 
+      should "leave out the excerpt if it includes an NSFW image" do
+        user = create(:user)
+        nsfw_post = create(:post, rating: "q")
+        comment = create(:comment, post: @post, body: "!post ##{nsfw_post.id}\n\nhi @#{user.name}")
+
+        assert_equal(<<~EOS.strip, user.dmails.last.body)
+          @#{comment.creator.name} mentioned you in comment ##{comment.id} on post ##{comment.post_id}.
+        EOS
+      end
+
       should "dmail users mentioned with different capitalization" do
         user1 = create(:user, name: "foo_bar")
         user2 = create(:user, name: "Baz")
