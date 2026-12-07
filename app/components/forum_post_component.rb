@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 class ForumPostComponent < ApplicationComponent
-  attr_reader :forum_post, :original_forum_post_id, :dtext_references, :bur_tags, :current_user, :bur
+  MAX_DISPLAYED_REPLIES = 10
+
+  attr_reader :forum_post, :original_forum_post_id, :dtext_references, :bur_tags, :current_user, :bur, :replies
 
   delegate :link_to_user, :time_ago_in_words_tagged, :data_attributes_for, to: :helpers
 
@@ -14,17 +16,19 @@ class ForumPostComponent < ApplicationComponent
     dtext_references = DText.preprocess(forum_posts.map(&:body))
     original_forum_post_id = forum_topic.original_post&.id
     bur_tags = Tag.where(name: forum_posts.filter_map(&:bulk_update_request).flat_map(&:tags)).to_a
+    replies = ForumPost.replies_for(forum_posts, current_user, forum_topic: forum_topic)
 
-    super(forum_posts, dtext_references: dtext_references, original_forum_post_id: original_forum_post_id, bur_tags: bur_tags, current_user: current_user)
+    super(forum_posts, dtext_references: dtext_references, original_forum_post_id: original_forum_post_id, bur_tags: bur_tags, replies: replies, current_user: current_user)
   end
 
-  def initialize(forum_post:, original_forum_post_id: nil, dtext_references: DText.preprocess(forum_post.body), bur_tags: nil, current_user: User.anonymous)
+  def initialize(forum_post:, original_forum_post_id: nil, dtext_references: DText.preprocess(forum_post.body), bur_tags: nil, replies: nil, current_user: User.anonymous)
     super
     @forum_post = forum_post
     @original_forum_post_id = original_forum_post_id
     @dtext_references = dtext_references
     @bur_tags = bur_tags
     @current_user = current_user
+    @replies = (replies || ForumPost.replies_for([forum_post], current_user, forum_topic: forum_post.topic))[forum_post.id] || []
 
     @bur = @forum_post.bulk_update_request
   end
@@ -44,5 +48,17 @@ class ForumPostComponent < ApplicationComponent
 
   def reported?
     policy(ModerationReport).can_see_moderation_reports? && forum_post.pending_moderation_reports.present?
+  end
+
+  def truncate_replies?
+    replies.size > MAX_DISPLAYED_REPLIES + 1
+  end
+
+  def displayed_replies
+    truncate_replies? ? replies.first(MAX_DISPLAYED_REPLIES) : replies
+  end
+
+  def remaining_replies_count
+    truncate_replies? ? replies.size - MAX_DISPLAYED_REPLIES : 0
   end
 end

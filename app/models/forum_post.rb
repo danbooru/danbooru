@@ -213,4 +213,39 @@ class ForumPost < ApplicationRecord
   def self.available_includes
     [:creator, :updater, :topic, :dtext_links, :votes, :tag_alias, :tag_implication, :bulk_update_request]
   end
+
+  # Batch-load visible, undeleted forum posts that link to each given forum post.
+  #
+  # @param forum_posts [Array<ForumPost>] The target forum posts.
+  # @param current_user [User] The user to check visibility for.
+  # @param forum_topic [ForumTopic, nil] If given, links to this topic are included on its original post.
+  # @return [Hash<Integer, Array<Array>>] Map of target post ID to `[ForumPost, is_original_post]` pairs, newest first.
+  def self.replies_for(forum_posts, current_user, forum_topic: nil)
+    post_ids = forum_posts.filter_map(&:id)
+    return {} if post_ids.empty?
+
+    # Find links to any of these posts, plus links to the topic itself when its opening post is included.
+    original_post_id = forum_topic&.original_post&.id
+    links = DtextLink.forum_post.forum_post_link.where(link_target: post_ids.map(&:to_s))
+    if forum_topic && post_ids.include?(original_post_id)
+      links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_topic.id.to_s))
+    end
+
+    links = links.to_a
+    return {} if links.empty?
+
+    # Filter visibility on the matched posts (instead of DtextLink#visible) to avoid scanning all forum_posts,
+    # load only id/topic_id (skipping post bodies), and check which linking posts are topic openers.
+    posts = ForumPost.undeleted.visible(current_user).where(id: links.map(&:model_id).uniq).select(:id, :topic_id).index_by(&:id)
+    return {} if posts.empty?
+
+    original_post_ids = ForumPost.where(topic_id: posts.values.map(&:topic_id).uniq).group(:topic_id).minimum(:id).values.to_set
+
+    # Group by target post (merging topic links onto the opening post), drop self-links, and sort newest first.
+    links.group_by { |link| link.forum_topic_link? ? original_post_id : link.link_target.to_i }.to_h do |target_id, group|
+      reply_ids = group.map(&:model_id).uniq.without(target_id).sort.reverse
+      replies = posts.values_at(*reply_ids).compact.map { |post| [post, original_post_ids.include?(post.id)] }
+      [target_id, replies]
+    end
+  end
 end
