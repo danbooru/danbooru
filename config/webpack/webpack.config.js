@@ -32,6 +32,14 @@ let sassRule = module.exports.module.rules.find(rule => /sass/.test(rule.test));
 let sassLoader = sassRule.use.find(loader => /sass-loader/.test(loader.loader));
 sassLoader.options.api = "modern";
 
+// The manifest lists each font a chunk uses under the chunk's name (`application.woff`), so these keys point to whichever
+// font was processed last, which changes between builds. Drop them, so the build is reproducible. Each font is still
+// listed under its own name (`static/lora-latin-700-italic.woff`).
+let manifestPlugin = module.exports.plugins.find(plugin => plugin.constructor.name === "WebpackAssetsManifest");
+manifestPlugin.hooks.customize.tap("Danbooru", entry => {
+  return (entry && !entry.key.includes("/") && entry.value.includes("/static/")) ? false : entry;
+});
+
 // In production, Shakapacker precompresses assets with both gzip and brotli. Use gzip only, because brotli doubles the
 // build time and nginx only serves the .gz files, and also compress .wasm files.
 if (module.exports.plugins.some(plugin => plugin instanceof CompressionPlugin)) {
