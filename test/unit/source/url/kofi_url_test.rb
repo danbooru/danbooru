@@ -61,5 +61,11 @@ module Source::Tests::URL
     end
 
     should parse_url("https://storage.ko-fi.com/cdn/useruploads/post/6132206b-945b-42e9-8326-b4de510bb1da_ilustraci%C3%B3n9_2.png").into(site_name: "Ko-fi")
+
+    should parse_url("https://ko-fi.com/Gallery/LockedGalleryItem?id=x%3Fy%23z").into(gallery_item_id: nil, page_url: nil)
+    should parse_url("https://ko-fi.com/foo?viewimage=1%26bar%3Dbaz").into(gallery_item_id: nil, page_url: nil)
+    should parse_url("https://ko-fi.com/foo?commissionAlias=..%2F..%2Fevil").into(commission_id: nil, page_url: nil)
+
+    should parse_url("https://ko-fi.com/foo?viewimage=%FF").into(page_url: nil, profile_url: "https://ko-fi.com/foo")
   end
 end

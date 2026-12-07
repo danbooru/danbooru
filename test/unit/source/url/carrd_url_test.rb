@@ -22,5 +22,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://rosymiz.carrd.co/assets/images/gallery01/1a19b400.jpg?v=c6f079b5").into(site_name: "Carrd")
+
+    should parse_url("https://rosymiz.carrd.co/assets/images/foo").into(image_url?: false)
   end
 end

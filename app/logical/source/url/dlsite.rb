@@ -38,7 +38,7 @@ class Source::URL::Dlsite < Source::URL
     # https://www.dlsite.com/ecchi-eng/work/=/product_id/RE028506.html
     # https://www.dlsite.com/ecchi-eng-touch/work/=/product_id/RE166667.html
     # https://www.dlsite.com/ecchi-eng/announce/=/product_id/RE155768.html
-    in _, "dlsite.com", category, ("work" | "announce") => work_type, "=", "product_id", product_id
+    in _, "dlsite.com", category, ("work" | "announce") => work_type, "=", "product_id", /\A[A-Z]+\d+(\.html)?\z/ => product_id
       @category = category
       @work_type = work_type
       @product_id = product_id.delete_suffix(".html")
@@ -46,7 +46,7 @@ class Source::URL::Dlsite < Source::URL
     # https://eng.dlsite.com/work/=/product_id/RE036764
     # https://eng.dlsite.com/work/=/product_id/RE022725.html
     # http://maniax.dlsite.com/work/=/product_id/RJ072689.html
-    in _, "dlsite.com", "work" => work_type, "=", "product_id", product_id
+    in _, "dlsite.com", "work" => work_type, "=", "product_id", /\A[A-Z]+\d+(\.html)?\z/ => product_id
       @category = "maniax"
       @work_type = work_type
       @product_id = product_id.delete_suffix(".html")

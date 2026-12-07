@@ -58,11 +58,12 @@ class Source::URL::TwitPic < Source::URL
       @decoded_url = URI.extract(@decoded_base64_id, %w[http https]).first
 
       # carwkf
-      @base36_id = Source::URL.parse(@decoded_url).base36_id if @decoded_url.present?
+      decoded_url = Source::URL.parse(@decoded_url) if @decoded_url.present?
+      @base36_id = decoded_url.base36_id if decoded_url.is_a?(Source::URL::TwitPic)
 
     # http://d3j5vwomefv46c.cloudfront.net/photos/large/820960031.jpg?1384107199
     # https://dn3pm25xmtlyu.cloudfront.net/photos/large/839006715.jpg?Expires=1646850828&Signature=d60CmLlmNqZJvOTteTOan13QWZ8gY3C4rUWCkh-IUoRr012vYtUYtip74GslGwCG0dxV5mpUpVFkaVZf16PiY7CsTdpAlA8Pmu2tN98D2dmC5FuW9KhhygDv6eFC8faoaGEyj~ArLuwz-8lC6Y05TVf0FgweeWwsRxFOfD5JHgCeIB0iZqzUx1t~eb6UMAWvbaKpfgvcp2oaDuCdZlMNi9T5OUBFoTh2DfnGy8t5COys1nOYYfZ9l69TDvVb2PKBaV8lsKK9xMwjoJNaWa1HL5S4MgODS5hiNDvycoBpu9KUvQ7q~rhC8cV6ZNctB5H9u~MmvBPoTKfy4w37cSc5uw__&Key-Pair-Id=APKAJROXZ7FN26MABHYA
-    in /cloudfront\.net/, "photos", size, _
+    in /cloudfront\.net/, "photos", size, /\A\d+\.\w+\z/
       @base36_id = filename.to_i.to_s(36)
 
     else

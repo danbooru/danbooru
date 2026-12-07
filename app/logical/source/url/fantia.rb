@@ -10,6 +10,8 @@ class Source::URL::Fantia < Source::URL
     credential :session_id, default: Danbooru.config.fantia_session_id, help: %{Your Fantia `_session_id` cookie.}
   end
 
+  RESERVED_USERNAMES = %w[commissions fanclubs mypage posts products profiles]
+
   attr_reader :full_image_url, :candidate_full_image_urls, :download_url, :fanclub_id, :username, :post_id, :product_id
 
   def self.match?(url)
@@ -75,22 +77,22 @@ class Source::URL::Fantia < Source::URL
 
     # https://fantia.jp/posts/1148334
     # https://fantia.jp/posts/2245222/post_content_photo/14978435
-    in _, "posts", /\d+/ => post_id, *rest
+    in _, "posts", /\A\d+\z/ => post_id, *rest
       @post_id = post_id
 
     # https://fantia.jp/products/249638
-    in _, "products", /\d+/ => product_id
+    in _, "products", /\A\d+\z/ => product_id
       @product_id = product_id
 
     # https://fantia.jp/fanclubs/64496
     # https://fantia.jp/fanclubs/1654/posts
     # https://job.fantia.jp/fanclubs/5734
-    in _, "fanclubs", /\d+/ => fanclub_id, *rest
+    in _, "fanclubs", /\A\d+\z/ => fanclub_id, *rest
       @fanclub_id = fanclub_id
 
     # https://fantia.jp/asanagi
     # https://fantia.jp/koruri
-    in _, username
+    in _, username unless username.in?(RESERVED_USERNAMES)
       @username = username
 
     else

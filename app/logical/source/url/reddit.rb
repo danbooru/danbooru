@@ -14,6 +14,8 @@ module Source
         [Source::Extractor::Reddit, Source::Extractor::RedditComment]
       end
 
+      RESERVED_NAMES = %w[best chat coins controversial explore hot login message new notifications password policies premium prefs register rising search settings submit top topics wiki]
+
       attr_reader :subreddit, :work_id, :comment_id, :share_id, :title, :username, :full_image_url
 
       def self.match?(url)
@@ -26,7 +28,7 @@ module Source
         # https://i.redd.it/p5utgk06ryq81.png
         # https://preview.redd.it/qoyhz3o8yde71.jpg?width=1440&format=pjpg&auto=webp&s=5cbe3b0b097d6e7263761c461dae19a43038db22
         # https://preview.redd.it/thank-you-for-the-great-responses-to-my-seika-drawings-here-v0-tvapvd0fph0d1.png?width=2549&format=png&auto=webp&s=115a8f1c99df4a0ddb8c61f769a28548abe4ee17 (image in comment)
-        in ("i" | "preview"), "redd.it", _
+        in ("i" | "preview"), "redd.it", /.\.\w+\z/
           @title, _, image_id = filename.rpartition("-")
           @full_image_url = "https://i.redd.it/#{image_id}.#{file_ext}"
 
@@ -106,7 +108,7 @@ module Source
           @work_id = work_id
 
         # https://www.reddit.com/ttyccp
-        in _, "reddit.com", work_id
+        in _, "reddit.com", /\A[a-z0-9]+\z/ => work_id unless work_id.in?(RESERVED_NAMES)
           @work_id = work_id
 
         # https://www.redditmedia.com/mediaembed/wi4nfq

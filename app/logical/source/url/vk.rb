@@ -7,7 +7,7 @@ class Source::URL::Vk < Source::URL
 
   RESERVED_USERNAMES = %w[about audio away.php blog clips games groups feed jobs join legal login mobile products technology services terms video]
   PAGE_TYPES = %w[album albums audio audios clip club doc event id market page photo post product public topic uslugi video videos wall wpt]
-  ID_REGEX = /^(#{Regexp.union(PAGE_TYPES)})(-?\d+)(?:_(\d+))?/ # wall-111670353_64474
+  ID_REGEX = /\A(#{Regexp.union(PAGE_TYPES)})(-?\d+)(?:_(\d+))?\z/ # wall-111670353_64474
 
   attr_reader :full_image_url, :username, :page_type, :id, :owner_id, :item_id, :parent_id, :parent_owner_id, :parent_item_id, :article_slug, :doc_hash, :redirect_url
 
@@ -55,7 +55,7 @@ class Source::URL::Vk < Source::URL
 
       # https://vk.com/wall-143305139_11128?z=photo-143305139_457245182%2Fwall-143305139_11133
       if params[:z].include?("/")
-        item, owner = params[:z].split("/")
+        item, owner = params[:z].split("/", -1)
         @id, @page_type, @owner_id, @item_id = parse_id(item)
         @parent_id, @parent_page_type, @parent_owner_id, @parent_item_id = parse_id(owner)
       # https://vk.com/sgips?z=album-111670353_227001377

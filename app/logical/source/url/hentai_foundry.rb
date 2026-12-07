@@ -41,7 +41,7 @@ class Source::URL::HentaiFoundry < Source::URL
     # http://www.hentai-foundry.com/pic-149160.html
     # http://www.hentai-foundry.com/pic-149160.php
     # http://www.hentai-foundry.com/pic_full-66045.php
-    in _, "hentai-foundry.com", /^pic\w*-(\d+)/
+    in _, "hentai-foundry.com", /\Apic\w*-(\d+)(?:\.\w+)?\z/
       @work_id = $1
 
     # https://thumbs.hentai-foundry.com/thumb.php?pid=795025&size=350

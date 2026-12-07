@@ -17,5 +17,9 @@ module Source::Tests::URL
     end
 
     should parse_url("http://yfrog.com/gyi1smoj").into(site_name: "Yfrog")
+
+    context "Malformed URLs" do
+      should parse_url("http://yfrog.com/user").into(page_url: nil)
+    end
   end
 end

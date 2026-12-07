@@ -34,5 +34,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://i.imgur.com/c7EXjJu.jpeg").into(site_name: "Imgur")
+
+    should parse_url("https://imgur.com/upload", "https://imgur.com/hello.world").into(image_id: nil, page_url: nil)
   end
 end

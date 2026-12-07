@@ -32,5 +32,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://i.seadn.io/s/raw/files/473d8a4978c86ede320b8372dfe2a8b3.png?auto=format&dpr=1&w=384").into(site_name: "OpenSea")
+
+    should parse_url("https://opensea.io/0x7C01A933e8761DDf96C2322c772FbD2527ded439zzzz").into(user_id: nil)
+    should parse_url("https://opensea.io/accounts/0x7C01A933e8761DDf96C2322c772FbD2527ded43").into(user_id: nil, profile_url: nil)
   end
 end

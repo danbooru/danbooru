@@ -50,7 +50,7 @@ class Source::URL::Piapro < Source::URL
     # https://piapro.jp/my_page/?view=profile&pid=orzkakkokari
     # https://piapro.jp/my_page/?pid=soudapasuta157
     # https://piapro.jp/my_page/?piaproId=sakira
-    in _, "piapro.jp", "my_page", *rest if params[:pid].present? || params[:piaproId].present?
+    in _, "piapro.jp", "my_page", *rest if (params[:pid] || params[:piaproId]).to_s.match?(/\A[a-zA-Z0-9_-]+\z/)
       @username = params[:pid] || params[:piaproId]
 
     # https://piapro.jp/nibiirooo_

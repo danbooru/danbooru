@@ -19,13 +19,13 @@ class Source::URL::Spinspin < Source::URL
 
     # https://spin-spin.com/post/68a2bc7a619eacd84fb04cb4
     # https://spinspin.net/post/68a2bc7a619eacd84fb04cb4
-    in _, _, "post", post_id
+    in _, _, "post", /\A\h{24}\z/ => post_id
       @post_id = post_id
 
     # https://spin-spin.com/UhgMa
     # https://spin-spin.com/UhgMa/request
     # https://spinspin.net/UhgMa
-    in _, _, username, *_rest
+    in _, _, username, *_rest unless username == "post"
       @username = username
 
     else

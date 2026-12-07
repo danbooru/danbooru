@@ -25,5 +25,10 @@ module Source::Tests::URL
     end
 
     should parse_url("https://static1.e621.net/data/sample/ae/ae/aeaed0dfba6468ec992c6e5cc46763c1_720p.mp4").into(site_name: "e621")
+
+    should parse_url("https://e621.net/posts?md5=x%26tags%3Dfoo").into(md5: nil, page_url: nil)
+    should parse_url("https://e621.net/posts/abc").into(post_id: nil, page_url: nil)
+
+    should parse_url("https://e621.net/posts?md5=%FF").into(md5: nil, page_url: nil)
   end
 end

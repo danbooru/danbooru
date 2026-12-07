@@ -45,5 +45,9 @@ module Source::Tests::URL
     )
 
     should parse_url("https://f2.toyhou.se/file/f2-toyhou-se/thumbnails/58037599_Ov5.png").into(site_name: "Toyhouse")
+
+    context "Malformed URLs" do
+      should parse_url("https://toyhou.se/~images/abc").into(page_url: nil)
+    end
   end
 end

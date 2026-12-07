@@ -273,5 +273,17 @@ module Source::Tests::URL
     end
 
     should parse_url("https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png").into(site_name: "Pixiv")
+
+    should parse_url("https://i.pximg.net/imgaz/upload/abc/foo.jpg").into(image_type: nil, date: nil)
+    should parse_url("https://www.pixiv.net/member.php?id=1%3Fx%23y").into(profile_url: nil)
+    should parse_url("https://www.pixiv.net/users/abc").into(profile_url: nil)
+    should parse_url("https://i.pximg.net/img-original/img/2014/ab/03/18/10/20/46324488_p0.png").into(date: nil, full_image_url: nil, parsed_date: nil)
+    should parse_url("https://i.pximg.net/img-original/img/2014/0/03/18/10/20/46324488_p0.png").into(date: nil, parsed_date: nil)
+    should parse_url("https://i.pximg.net/img-original/img/2014/13/03/18/10/20/46324488_p0.png").into(parsed_date: nil)
+    should parse_url("https://i.pximg.net/img-original/img/99999999999999999999/10/03/18/10/20/46324488_p0.png").into(parsed_date: nil)
+    should parse_url("https://i.pximg.net/novel-cover-master/img/2022/10/23/17/33/05/foo_master1200.jpg").into(candidate_full_image_urls: [])
+    should parse_url("https://i.pximg.net/c/600x600/novel-cover-master/img/2022/10/23/17/33/05/foo").into(candidate_full_image_urls: [])
+
+    should parse_url("https://www.pixiv.net/member.php?id=%FF").into(user_id: nil, profile_url: nil)
   end
 end

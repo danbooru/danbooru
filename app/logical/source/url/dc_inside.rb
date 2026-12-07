@@ -33,14 +33,14 @@ class Source::URL::DcInside < Source::URL
       @post_id = params[:no]
 
     # https://gall.dcinside.com/m/projectmx/8472732 (redirects to /mgallery/board/view/?id=projectmx&no=8472732)
-    in "gall", _, "m", board_name, /\A\d+\z/ => post_id
+    in "gall", _, "m", /\A\w+\z/ => board_name, /\A\d+\z/ => post_id
       @board_type = "mgallery"
       @board_name = board_name
       @post_id = post_id
 
     # https://gall.dcinside.com/mini/honkai3rd/5127 (redirects to /mini/board/view/?id=honkai3rd&no=5127)
     # https://m.dcinside.com/mini/honkai3rd/5127
-    in ("gall" | "m"), _, "mini", board_name, /\A\d+\z/ => post_id
+    in ("gall" | "m"), _, "mini", /\A\w+\z/ => board_name, /\A\d+\z/ => post_id
       @board_type = "mini"
       @board_name = board_name
       @post_id = post_id
@@ -52,7 +52,7 @@ class Source::URL::DcInside < Source::URL
       @post_id = post_id
 
     # https://m.dcinside.com/board/projectmx/11076518 (redirects to either a major or minor gallery)
-    in "m", _, "board", board_name, post_id
+    in "m", _, "board", /\A\w+\z/ => board_name, /\A\d+\z/ => post_id
       @board_type = "mgallery"
       @board_name = board_name
       @post_id = post_id

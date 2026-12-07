@@ -169,5 +169,21 @@ module Source::Tests::URL
     end
 
     should parse_url("https://vignette.wikia.nocookie.net/valkyriecrusade/images/c/c5/Crimson_Hatsune_H.png/revision/latest?cb=20180702031954").into(site_name: "Fandom")
+
+    should parse_url("https://static.wikia.nocookie.net/sao/images/a/ab/Foo.png?path-prefix=ja%0Aevil").into(
+      profile_url: "https://sao.fandom.com",
+      full_image_url: "https://static.wikia.nocookie.net/sao/images/f/f8/Foo.png?format=original",
+    )
+    should parse_url("https://static.wikia.nocookie.net/sao/images/a/ab/Foo.png?path-prefix=..%2F..%2Fevil").into(
+      full_image_url: "https://static.wikia.nocookie.net/sao/images/f/f8/Foo.png?format=original",
+    )
+    should parse_url("https://vignette.wikia.nocookie.net/p__/images/3/3f/Yukiko_Amagi_%28BlazBlue_Cross_Tag_Battle%2C_Character_Select_Artwork%29.png/revision/latest?cb=20171119153335&path-prefix=protagonist").into(
+      full_image_url: "https://static.wikia.nocookie.net/p__/protagonist/images/3/3f/Yukiko_Amagi_(BlazBlue_Cross_Tag_Battle,_Character_Select_Artwork).png?format=original",
+    )
+    should parse_url("https://static.wikia.nocookie.net/typemoon/images/b/b6/%E3%81%82.png").into(
+      full_image_url: "https://static.wikia.nocookie.net/typemoon/images/c/c7/あ.png?format=original",
+    )
+
+    should parse_url("https://typemoon.fandom.com/wiki/Foo?file=%FF").into(bad_source?: false, profile_url: "https://typemoon.fandom.com")
   end
 end

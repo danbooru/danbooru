@@ -45,6 +45,19 @@ class SourceURLTest < ActiveSupport::TestCase
       should "parse URLs containing invalid UTF-8" do
         assert_equal("/20140924_45/dnflgmldus_1411489948549jC2ma_PNG/%BD%C3%C1%EE%C7%C3%B7%B9%BE%EE.png", Source::URL.parse("https://cafeptthumb-phinf.pstatic.net/20140924_45/dnflgmldus_1411489948549jC2ma_PNG/%BD%C3%C1%EE%C7%C3%B7%B9%BE%EE.png?type=w1600")&.path)
       end
+
+      should "leave query params containing invalid UTF-8 percent-encoded" do
+        url = Danbooru::URL.parse("https://example.com/search?sjis=%82%A0&euckr=%BD%C3%C1%EE&bad=%FF&utf8=%E6%9D%B1&q=a+b%2Bc&empty=&flag")
+
+        assert_equal({ "sjis" => "%82%A0", "euckr" => "%BD%C3%C1%EE", "bad" => "%FF", "utf8" => "東", "q" => "a b+c", "empty" => "", "flag" => nil }, url.params)
+        assert(url.params.values.compact.all?(&:valid_encoding?))
+        assert_equal("https://example.com/search?sjis=%82%A0", url.with(params: { sjis: url.params[:sjis] }).to_s)
+        assert_equal("https://example.com/search?euckr=%BD%C3%C1%EE&x=1", Danbooru::URL.parse("https://example.com/search?euckr=%BD%C3%C1%EE").with_params(x: 1).to_s)
+      end
+
+      should "not raise on query params containing invalid UTF-8" do
+        assert_equal("%FF", Source::URL.parse("https://www.pixiv.net/member.php?id=%FF").params[:id])
+      end
     end
 
     context "the == operator" do
@@ -108,6 +121,17 @@ class SourceURLTest < ActiveSupport::TestCase
         assert_equal("%23ef%20-%20a%20tale%23", Source::URL.escape("#ef - a tale#"))
         assert_equal("a%09b%0Ac%0Dd%00e", Source::URL.escape("a\tb\nc\rd\0e"))
         assert_equal("", Source::URL.escape(nil))
+        assert_equal("100%25%20%2541", Source::URL.escape("100% %41"))
+        assert_equal("%82%A0", Source::URL.escape("%82%A0"))
+      end
+    end
+
+    context "the #unescape method" do
+      should "work" do
+        assert_equal("a b/東", Source::URL.unescape("a%20b%2F%E6%9D%B1"))
+        assert_equal("%82%A0", Source::URL.unescape("%82%A0"))
+        assert_equal("a b%FF", Source::URL.unescape("a%20b%FF"))
+        assert_equal("", Source::URL.unescape(nil))
       end
     end
   end

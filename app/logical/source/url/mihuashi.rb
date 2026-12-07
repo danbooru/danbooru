@@ -79,7 +79,7 @@ module Source
         in _, "mihuashi.com", "activities", a_work_activity, ("artworks" | "activity_artworks"), a_work_id
           @a_work_id = a_work_id
           @a_work_activity = a_work_activity
-          @a_work_type = params[:type]
+          @a_work_type = params[:type] if params[:type].to_s.match?(/\A\w+\z/)
 
         # https://www.mihuashi.com/profiles/29105
         # https://www.mihuashi.com/profiles/29105?role=painter
@@ -133,6 +133,8 @@ module Source
 
       def parsed_date
         Time.new(*date, 0, 0, zone).utc if date.present? && zone.present?
+      rescue ArgumentError
+        nil
       end
     end
   end

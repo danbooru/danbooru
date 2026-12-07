@@ -22,5 +22,10 @@ module Source::Tests::URL
     end
 
     should parse_url("http://nekomataya.net/diarypro/data/upfile/66-1.jpg").into(site_name: "Diary Pro")
+
+    should parse_url(
+      "http://a.com/diarypro/diary.cgi?mode=image&upfile=abc%0A123-1.jpg",
+      "http://a.com/diarypro/diary.cgi?no=31%26mode%3Dimage%23x",
+    ).into(page_url: nil)
   end
 end

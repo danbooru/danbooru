@@ -65,7 +65,7 @@ class Source::URL::Imgur < Source::URL
     # https://imgur.io/c7EXjJu
     # https://m.imgur.com/c7EXjJu
     # https://imgur.com/arknights-tv-animation-prelude-to-dawn-new-character-visuals-tallulah-w-5Os4IW2
-    in _, _, /[a-zA-Z0-9]{5,7}$/ => image_id
+    in _, _, /\A(?:.+-)?(?:[a-zA-Z0-9]{5}|[a-zA-Z0-9]{7})\z/ => image_id
       @slug, _, @image_id = image_id.rpartition("-")
 
     # https://imgur.com/t/anime

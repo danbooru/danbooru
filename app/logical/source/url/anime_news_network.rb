@@ -12,7 +12,7 @@ class Source::URL::AnimeNewsNetwork < Source::URL
   def parse
     case [subdomain, domain, *path_segments]
     # https://www.animenewsnetwork.com/encyclopedia/people.php?id=17056
-    in _, _, "encyclopedia", "people.php" if params[:id].present?
+    in _, _, "encyclopedia", "people.php" if params[:id].to_s.match?(/\A\d+\z/)
       @user_id = params[:id]
     else
       nil

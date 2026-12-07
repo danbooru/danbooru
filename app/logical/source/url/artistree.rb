@@ -43,7 +43,7 @@ class Source::URL::Artistree < Source::URL
   def page_url
     if username.present? && commission_id.present?
       "https://artistree.io/#{username}##{commission_id}"
-    else
+    elsif username.present?
       "https://artistree.io/#{username}"
     end
   end

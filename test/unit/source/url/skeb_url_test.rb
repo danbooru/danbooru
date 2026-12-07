@@ -47,5 +47,10 @@ module Source::Tests::URL
     end
 
     should parse_url("https://skeb.imgix.net/requests/229088_2?bg=%23fff&auto=format&w=800&s=9cac8b76c0838f2df4f19ebc41c1ae0a").into(site_name: "Skeb")
+
+    context "Malformed URLs" do
+      should parse_url("https://skeb.jp/@foo/works/abc").into(page_url: nil)
+      should parse_url("https://skeb.jp/works/abc").into(page_url: nil)
+    end
   end
 end

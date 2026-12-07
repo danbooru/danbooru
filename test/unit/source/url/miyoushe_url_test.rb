@@ -36,5 +36,10 @@ module Source::Tests::URL
     end
 
     should parse_url("https://upload-bbs.miyoushe.com/upload/2022/09/14/73731802/2e25565bd6fa86d86b581e151e9778ac_8107601733815763725.jpg").into(site_name: "Miyoushe")
+
+    should parse_url("https://www.miyoushe.com/ys/accountCenter/postList?id=1%26x%3Dy").into(user_id: nil, profile_url: nil)
+    should parse_url("https://www.hoyolab.com/accountCenter/postList?id=1%26x%3Dy").into(user_id: nil, profile_url: nil)
+
+    should parse_url("https://m.miyoushe.com/bh3#/#/article/27266673").into(article_id: nil, page_url: nil)
   end
 end

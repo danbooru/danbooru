@@ -27,7 +27,7 @@ class Source::URL::Toyhouse < Source::URL
       @image_id, _rest = filename.split("_")
 
     # https://toyhou.se/~images/58037599
-    in _, "toyhou.se", "~images", image_id
+    in _, "toyhou.se", "~images", /\A\d+\z/ => image_id
       @image_id = image_id
 
     # https://toyhou.se/2712983.cudlil/19136842.reference-sheet/73741617

@@ -31,5 +31,12 @@ module Source::Tests::URL
     end
 
     should parse_url("https://twitpic.com/show/large/carwkf.jpg").into(site_name: "TwitPic")
+
+    context "Malformed URLs" do
+      # These decode to https://example.com/x and https://x.com/foo.
+      should parse_url("https://o.twimg.com/2/proxy.jpg?t=aHR0cHM6Ly9leGFtcGxlLmNvbS94").into(page_url: nil)
+      should parse_url("https://o.twimg.com/2/proxy.jpg?t=aHR0cHM6Ly94LmNvbS9mb28=").into(page_url: nil)
+      should parse_url("http://d3j5vwomefv46c.cloudfront.net/photos/large/abc.jpg").into(page_url: nil)
+    end
   end
 end

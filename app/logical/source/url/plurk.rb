@@ -26,17 +26,17 @@ class Source::URL::Plurk < Source::URL
 
     # https://www.plurk.com/p/om6zv4
     # https://www.plurk.com/p/3fscrz09wq?r=630693629487611
-    in _, "plurk.com", "p", work_id
+    in _, "plurk.com", "p", /\A[a-z0-9]+\z/ => work_id
       @work_id = work_id
-      @response_id = params[:r]
+      @response_id = params[:r] if params[:r].to_s.match?(/\A\d+\z/)
 
     # https://www.plurk.com/m/p/okxzae
     # https://www.plurk.com/m/p/okxzae?r=7590694648
     # https://www.plurk.com/s/p/3frqa0mcw9
     # https://www.plurk.com/s/p/3frqa0mcw9?r=630644531195980
-    in _, "plurk.com", ("m" | "s"), "p", work_id
+    in _, "plurk.com", ("m" | "s"), "p", /\A[a-z0-9]+\z/ => work_id
       @work_id = work_id
-      @response_id = params[:r]
+      @response_id = params[:r] if params[:r].to_s.match?(/\A\d+\z/)
 
     # https://www.plurk.com/m/redeyehare
     # https://www.plurk.com/m/redeyehare/fans

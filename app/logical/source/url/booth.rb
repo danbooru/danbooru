@@ -49,11 +49,11 @@ module Source
 
       # https://booth.pm/en/items/2864768
       # https://booth.pm/ja/items/2864768
-      in _, "booth.pm", _, "items", work_id
+      in _, "booth.pm", _, "items", /\A\d+\z/ => work_id
         @work_id = work_id
 
       # https://re-face.booth.pm/items/3435711
-      in username, "booth.pm", "items", work_id unless username.in?(RESERVED_SUBDOMAINS)
+      in username, "booth.pm", "items", /\A\d+\z/ => work_id unless username.in?(RESERVED_SUBDOMAINS)
         @username = username
         @work_id = work_id
 
@@ -73,7 +73,7 @@ module Source
     end
 
     def candidate_full_image_urls
-      return [] unless image_url? && full_image_url.nil?
+      return [] unless image_url? && full_image_url.nil? && filename.present?
 
       %w[png jpg jpeg].filter_map do |ext|
         full_filename = filename.delete_suffix("_base_resized")

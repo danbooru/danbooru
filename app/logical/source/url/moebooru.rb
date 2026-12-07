@@ -26,7 +26,7 @@ class Source::URL::Moebooru < Source::URL
 
     # https://yande.re/post/show?md5=2c95b8975b73744da2bcbed9619c1d59
     # https://konachan.com/post/show?md5=955aa45f3b452b415509b47dcc9475ac
-    in _, "post", "show" if params[:md5].present?
+    in _, "post", "show" if params[:md5].to_s.match?(/\A\h{32}\z/)
       @md5 = params[:md5]
 
     # https://yande.re/post?tags=md5:2c95b8975b73744da2bcbed9619c1d59
@@ -77,7 +77,7 @@ class Source::URL::Moebooru < Source::URL
   end
 
   def work_id_from_filename
-    case CGI.unescape(filename).split
+    case Danbooru::URL.unescape(filename.to_s).split
     # yande.re 290757 sample seifuku thighhighs tsukudani_norio
     # yande.re 290757
     in "yande.re", /^\d+$/ => work_id, *rest

@@ -38,7 +38,7 @@ class Source::URL::Postype < Source::URL
 
     # https://luland.postype.com/post/11659399
     # https://www.postype.com/post/11659399
-    in blogname, "postype.com", "post", post_id unless blogname.in?(RESERVED_SUBDOMAINS)
+    in blogname, "postype.com", "post", /\A\d+\z/ => post_id unless blogname.in?(RESERVED_SUBDOMAINS)
       @blogname = blogname
       @post_id = post_id
 
@@ -48,7 +48,7 @@ class Source::URL::Postype < Source::URL
       @post_id = post_id
 
     # https://nanbongman0.postype.com/series/964724/타투리소스
-    in blogname, "postype.com", "series", series_id, *rest unless blogname.in?(RESERVED_SUBDOMAINS)
+    in blogname, "postype.com", "series", /\A\d+\z/ => series_id, *rest unless blogname.in?(RESERVED_SUBDOMAINS)
       @blogname = blogname
       @series_id = series_id
 

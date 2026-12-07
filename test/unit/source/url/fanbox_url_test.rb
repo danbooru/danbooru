@@ -68,5 +68,10 @@ module Source::Tests::URL
 
     should parse_url("https://www.pixiv.net/fanbox/member.php?user_id=3410642").into(user_id: "3410642")
     should parse_url("https://www.pixiv.net/fanbox/member.php?user_id=1/../x").into(user_id: nil)
+
+    should parse_url("https://www.fanbox.cc/@evil.com%5C").into(username: nil, profile_url: nil)
+    should parse_url("https://www.fanbox.cc/@evil.com%5C/posts/1").into(username: nil, page_url: nil)
+
+    should parse_url("http://pixiv.net/fanbox/member.php?user_id=%FF").into(user_id: nil, profile_url: nil)
   end
 end

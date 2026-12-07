@@ -34,5 +34,8 @@ module Source::Tests::URL
     should parse_url("https://d3mcojo3jv0dbr.cloudfront.net/2021/03/19/20/57/7e8c74bfe4a77f6a037ed8b02194955c.webp?w=240&h=180&q=65").into(site_name: "Postype")
 
     should parse_url("https://www.postype.com/en/@sanoonsnowfield/post/21587023").into(blogname: "sanoonsnowfield", post_id: "21587023")
+
+    should parse_url("https://luland.postype.com/post/abc").into(page_url: nil)
+    should parse_url("https://nanbongman0.postype.com/series/abc").into(series_id: nil)
   end
 end

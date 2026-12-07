@@ -12,6 +12,7 @@ class Source::URL::Tumblr < Source::URL
 
   IMAGE_SIZES = %w[1280 720 640 540 500h 500 400 250 100]
   RESERVED_NAMES = %w[about app blog dashboard developers explore jobs login logo policy press register security tagged tips]
+  BLOG_NAME_REGEX = /\A[a-zA-Z0-9-]+\z/ # pizza-and-ramen
 
   attr_reader :work_id, :blog_name, :blog_id, :full_image_url, :candidate_full_image_urls, :redirect_id
 
@@ -26,7 +27,7 @@ class Source::URL::Tumblr < Source::URL
     # https://66.media.tumblr.com/5a2c3fe25c977e2281392752ab971c90/3dbfaec9b9e0c2e3-92/s500x750/4f92bbaaf95c0b4e7970e62b1d2e1415859dd659.png
     # https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s540x810/6433414944c280dfd6e8bb482e1d9f6466433901.pnj
     # https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s540x810/6433414944c280dfd6e8bb482e1d9f6466433901.png
-    in _, "tumblr.com", /^\h{32}$/ => subdir1, /^\h{16}-[a-z0-9]{2}$/ => subdir2, /^s\d+x\d+$/, _
+    in _, "tumblr.com", /^\h{32}$/ => subdir1, /^\h{16}-[a-z0-9]{2}$/ => subdir2, /^s\d+x\d+$/, /\A\h+\.\w+\z/
       max_size = 21_000
       ext = (file_ext == "pnj") ? "png" : file_ext
       @full_image_url = "https://#{host}/#{subdir1}/#{subdir2}/s#{max_size}x#{max_size}/#{filename}.#{ext}"
@@ -68,12 +69,12 @@ class Source::URL::Tumblr < Source::URL
     # https://tumblr.com/munespice/683613396085719040 # new dashboard links
     # https://www.tumblr.com/yamujiburo/682910938493599744/will-tumblr-let-me-keep-this-up
     # https://at.tumblr.com/pizza-and-ramen/118684413624/uqndb20nkyob
-    in (nil | "www" | "at"), "tumblr.com", blog_name, /^\d+$/ => work_id, *rest
+    in (nil | "www" | "at"), "tumblr.com", BLOG_NAME_REGEX => blog_name, /^\d+$/ => work_id, *rest
       @blog_name = blog_name
       @work_id = work_id
 
     # https://at.tumblr.com/everythingfox/everythingfox-so-sleepy/d842mqsx8lwd
-    in "at", "tumblr.com", blog_name, title, _
+    in "at", "tumblr.com", BLOG_NAME_REGEX => blog_name, title, _
       @blog_name = blog_name
 
     # https://www.tumblr.com/blog/view/t:0COK151uIXGkmk2AhdVXJA
@@ -81,31 +82,31 @@ class Source::URL::Tumblr < Source::URL
       @blog_id = blog_id.sub("t:", "")
 
     # https://www.tumblr.com/blog/view/artofelaineho/187614935612  # old dashboard links
-    in (nil | "www"), "tumblr.com", "blog", "view", blog_name, /^\d+$/ => work_id
+    in (nil | "www"), "tumblr.com", "blog", "view", BLOG_NAME_REGEX => blog_name, /^\d+$/ => work_id
       @blog_name = blog_name
       @work_id = work_id
 
     # https://www.tumblr.com/blog/view/artofelaineho
     # https://tumblr.com/blog/view/artofelaineho
-    in (nil | "www"), "tumblr.com", "blog", "view", blog_name
+    in (nil | "www"), "tumblr.com", "blog", "view", BLOG_NAME_REGEX => blog_name
       @blog_name = blog_name
 
     # https://www.tumblr.com/blog/artofelaineho
     # http://tumblr.com/blog/kervalchan
-    in (nil | "www"), "tumblr.com", "blog", blog_name
+    in (nil | "www"), "tumblr.com", "blog", BLOG_NAME_REGEX => blog_name
       @blog_name = blog_name
     # https://www.tumblr.com/dashboard/blog/dankwartart
     # https://tumblr.com/dashboard/blog/dankwartart
-    in (nil | "www"), "tumblr.com", "dashboard", "blog", blog_name
+    in (nil | "www"), "tumblr.com", "dashboard", "blog", BLOG_NAME_REGEX => blog_name
       @blog_name = blog_name
 
     # https://www.tumblr.com/tawni-tailwind
     # https://tumblr.com/tawni-tailwind
-    in (nil | "www"), "tumblr.com", blog_name unless blog_name.in?(RESERVED_NAMES)
+    in (nil | "www"), "tumblr.com", BLOG_NAME_REGEX => blog_name unless blog_name.in?(RESERVED_NAMES)
       @blog_name = blog_name
 
     # https://at.tumblr.com/cyanideqpoison/u2czj612ttzq
-    in "at", "tumblr.com", blog_name, _
+    in "at", "tumblr.com", BLOG_NAME_REGEX => blog_name, _
       @blog_name = blog_name
 
     # https://rosarrie.tumblr.com/archive

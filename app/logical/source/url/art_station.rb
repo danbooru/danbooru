@@ -23,7 +23,7 @@ class Source::URL::ArtStation < Source::URL
       @asset_type = asset_type
       @asset_subdir = subdirs.join("/")
       @file = file
-      @timestamp = query if query&.match?(/^\d+$/)
+      @timestamp = query if query&.match?(/\A\d+\z/)
 
     # https://cdn-animation.artstation.com/p/video_sources/000/466/622/workout.mp4
     in "cdn-animation.artstation.com", "p", "video_sources", *subdirs, file

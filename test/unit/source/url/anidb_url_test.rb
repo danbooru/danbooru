@@ -10,5 +10,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://anidb.net/creator/65313").into(site_name: "AniDB")
+
+    should parse_url("https://anidb.net/creator/abc").into(profile_url: nil)
+    should parse_url("https://anidb.net/perl-bin/animedb.pl?show=creator&creatorid=../../x%3Fy").into(profile_url: nil)
   end
 end

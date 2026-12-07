@@ -38,12 +38,12 @@ class Source::URL::NaverPost < Source::URL
     # https://post.naver.com/my/like/list.naver?memberNo=6072169&navigationType=push
     # https://post.naver.com/myProfile.naver?memberNo=1454011
     # https://post.naver.com/series.naver?memberNo=1454011
-    in _, "naver.com", *rest if params[:memberNo].present?
+    in _, "naver.com", *rest if params[:memberNo].to_s.match?(/\A\d+\z/)
       @user_id = params[:memberNo]
-      @post_id = params[:volumeNo]
+      @post_id = params[:volumeNo] if params[:volumeNo].to_s.match?(/\A\d+\z/)
 
     # https://post.naver.com/my/followerList.naver?followNo=6072169&navigationType=push
-    in _, "naver.com", *rest if params[:followNo].present?
+    in _, "naver.com", *rest if params[:followNo].to_s.match?(/\A\d+\z/)
       @user_id = params[:followNo]
 
     # https://post.naver.com/dltkdrlf92

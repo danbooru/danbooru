@@ -18,7 +18,7 @@ class Source::URL::Minitokyo < Source::URL
     # http://static3.minitokyo.net/thumbs/01/26/318801.jpg
     # http://static1.minitokyo.net/thumbs/42/26/571342-2.jpg
     # http://static.minitokyo.net/downloads/42/26/571342-3.jpg
-    in /^static/, "minitokyo.net", ("downloads" | "view" | "thumbs") => image_type, /^\d{2}$/ => subdir1, /^\d{2}$/ => subdir2, file
+    in /^static/, "minitokyo.net", ("downloads" | "view" | "thumbs") => image_type, /^\d{2}$/ => subdir1, /^\d{2}$/ => subdir2, /\A\d+(?:-\d+)?\.\w+\z/ => file
       @work_id, @page = filename.split("-", 2)
       @image_type = image_type
       @full_image_url = "http://static.minitokyo.net/downloads/#{subdir1}/#{subdir2}/#{file}"

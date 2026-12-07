@@ -44,5 +44,12 @@ module Source::Tests::URL
 
     should parse_url("https://cafe.naver.com/ArticleRead.nhn?clubid=29767250&articleid=793").into(club_id: "29767250", article_id: "793")
     should parse_url("https://cafe.naver.com/ArticleRead.nhn?clubid=../x&articleid=1?x=1").into(club_id: nil, article_id: nil)
+
+    should parse_url("https://cafe.naver.com/ca-fe/cafes/abc/articles/xyz").into(page_url: nil)
+    should parse_url("https://cafe.naver.com/ca-fe/cafes/abc/members/Iep9BEdfIxd759MU7JgtSg").into(profile_url: nil)
+    should parse_url("https://cafe.naver.com/masterofeternity/abc").into(page_url: nil)
+
+    should parse_url("https://m.cafe.naver.com/ImageView.nhn?imageUrl=%FF").into(page_url: nil)
+    should parse_url("https://cafe.naver.com/foo?iframe_url=%FF").into(page_url: nil, profile_url: "https://cafe.naver.com/foo")
   end
 end

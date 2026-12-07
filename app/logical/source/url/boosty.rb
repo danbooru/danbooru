@@ -24,6 +24,10 @@ class Source::URL::Boosty < Source::URL
       @user_id = user_id
       @full_image_url = without(:query).to_s
 
+    # https://images.boosty.to/image (not a profile)
+    in "images", "boosty.to", *rest
+      nil
+
     # https://boosty.to/rebeccagod/posts/f76e3d79-39b5-42fa-b7a1-0f8dc5261654
     in _, "boosty.to", username, "posts", post_id
       @username = username

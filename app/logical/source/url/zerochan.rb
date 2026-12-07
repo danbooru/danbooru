@@ -17,7 +17,7 @@ class Source::URL::Zerochan < Source::URL
 
     # https://s4.zerochan.net/600/24/13/90674.jpg
     # http://static.zerochan.net/full/24/13/90674.jpg
-    in "zerochan.net", ("full" | /^\d+$/) => size, /\d{2}/ => first_subdir, /\d{2}/ => second_subdir, /(\d+)\.(jpg|png|gif)$/ => filename
+    in "zerochan.net", ("full" | /\A\d+\z/) => size, /\A\d{2}\z/ => first_subdir, /\A\d{2}\z/ => second_subdir, /\A(\d+)\.(jpg|png|gif)\z/ => filename
       @work_id = $1
       @filetype = $2
       @full_image_url = "https://static.zerochan.net/full/#{first_subdir}/#{second_subdir}/#{filename}"

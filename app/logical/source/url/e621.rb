@@ -17,11 +17,11 @@ class Source::URL::E621 < Source::URL
       @user_id = user_id
 
     # https://e621.net/posts?md5=6d1a6090ea82c2524212499797e7e53a
-    in _, "posts" if params[:md5].present?
+    in _, "posts" if params[:md5].to_s.match?(/\A\h{32}\z/)
       @md5 = params[:md5]
 
     # https://e621.net/posts/3728701
-    in _, "posts", post_id
+    in _, "posts", /\A\d+\z/ => post_id
       @post_id = post_id
 
     # https://static1.e621.net/data/6d/1a/6d1a6090ea82c2524212499797e7e53a.png

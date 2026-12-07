@@ -58,7 +58,7 @@ class Source::URL::Kofi < Source::URL
 
     # https://ko-fi.com/Gallery/LockedGalleryItem?id=IV7V6XDSRU#checkoutModal
     in _, _, "Gallery", "LockedGalleryItem"
-      @gallery_item_id = params[:id]
+      @gallery_item_id = params[:id] if params[:id].to_s.match?(/\A[a-zA-Z0-9]+\z/)
 
     # https://ko-fi.com/E1E7FH8ZY?viewimage=IU7U5SS0YZ
     # https://ko-fi.com/T6T41FDFF/gallery/?action=gallery
@@ -66,7 +66,7 @@ class Source::URL::Kofi < Source::URL
     # https://ko-fi-live.azurewebsites.net/D1D5VUW3P?viewimage=IV7V6X5X5F
     in _, _, /^[A-Z0-9]{9,}$/ => user_id, *rest
       @user_id = user_id
-      @gallery_item_id = params[:viewimage]
+      @gallery_item_id = params[:viewimage] if params[:viewimage].to_s.match?(/\A[a-zA-Z0-9]+\z/)
 
     # https://ko-fi.com/johndaivid
     # https://ko-fi.com/thom_sketching/gallery?viewimage=IO5O1BOYV6#galleryItemView
@@ -74,8 +74,8 @@ class Source::URL::Kofi < Source::URL
     # https://ko-fi-live.azurewebsites.net/gyngerwombatart
     in _, _, username, *rest unless username&.downcase.in?(RESERVED_USERNAMES)
       @username = username
-      @gallery_item_id = params[:viewimage]
-      @commission_id = params[:commissionAlias]
+      @gallery_item_id = params[:viewimage] if params[:viewimage].to_s.match?(/\A[a-zA-Z0-9]+\z/)
+      @commission_id = params[:commissionAlias] if params[:commissionAlias].to_s.match?(/\A[a-zA-Z0-9]+\z/)
 
     else
       nil
