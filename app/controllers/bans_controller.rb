@@ -3,7 +3,7 @@
 class BansController < ApplicationController
   respond_to :html, :xml, :json, :js
 
-  before_action :requires_reauthentication, only: [:new, :create, :edit, :update, :destroy]
+  requires_reauthentication only: [:new, :create, :edit, :update, :destroy]
 
   def index
     @bans = authorize Ban.paginated_search(params, max_limit: request.format.html? ? 200 : 1_000, count_pages: true)

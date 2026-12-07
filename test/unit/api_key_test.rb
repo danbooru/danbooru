@@ -103,6 +103,21 @@ class ApiKeyTest < ActiveSupport::TestCase
       end
     end
 
+    context "permissions_list" do
+      should "not include actions that require reauthentication" do
+        assert_not_includes(ApiKey.permissions_list, "api_keys:index")
+        assert_not_includes(ApiKey.permissions_list, "emails:edit")
+        assert_not_includes(ApiKey.permissions_list, "users:deactivate")
+        assert_not_includes(ApiKey.permissions_list, "admin/users:update")
+      end
+
+      should "include actions that don't require reauthentication" do
+        assert_includes(ApiKey.permissions_list, "emails:show")
+        assert_includes(ApiKey.permissions_list, "users:show")
+        assert_includes(ApiKey.permissions_list, "admin/users:edit")
+      end
+    end
+
     should "only include existing endpoints in the presets" do
       assert_empty(ApiKey.presets.values.flatten - ApiKey.permissions_list)
     end

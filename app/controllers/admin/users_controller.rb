@@ -2,7 +2,7 @@
 
 module Admin
   class UsersController < ApplicationController
-    before_action :requires_reauthentication, only: [:update]
+    requires_reauthentication only: [:update]
     after_action :no_store
 
     def edit

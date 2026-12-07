@@ -3,7 +3,7 @@
 class UsersController < ApplicationController
   respond_to :html, :xml, :json
 
-  before_action :requires_reauthentication, only: [:deactivate, :destroy, :promote, :demote]
+  requires_reauthentication only: [:deactivate, :destroy, :promote, :demote]
   after_action :no_store, except: [:index, :new, :create, :custom_style]
   verify_captcha only: :create
 

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class EmailsController < ApplicationController
-  before_action :requires_reauthentication, only: [:edit, :update, :destroy]
+  requires_reauthentication only: [:edit, :update, :destroy]
   after_action :no_store
   respond_to :html, :xml, :json
 

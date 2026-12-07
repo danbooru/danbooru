@@ -17,17 +17,26 @@ class ApplicationController < ActionController::Base
 
   self.responder = ApplicationResponder
 
-  # @param action [String] The action's name.
-  # @return [Boolean] True if the user has to reenter their password before the action (with `before_action
-  #   :requires_reauthentication`). This needs a login session, so API keys can't use these actions.
-  def self.requires_reauthentication?(action)
-    controller = new.tap { |c| c.action_name = action.to_s }
+  # The actions that use `requires_reauthentication`, or :all for every action.
+  class_attribute :reauthenticated_actions, instance_accessor: false, default: Set.new.freeze
 
-    # Rails has no public way to read a callback's `only:` or `except:` actions, so check its conditions directly.
-    _process_action_callbacks.select { |callback| callback.filter == :requires_reauthentication }.any? do |callback|
-      callback.instance_variable_get(:@if).all? { |condition| condition.match?(controller) } &&
-        callback.instance_variable_get(:@unless).none? { |condition| condition.match?(controller) }
+  # Make the user reenter their password before these actions. This needs a login session, so API keys can't use them.
+  #
+  # @param only [Array<Symbol>, Symbol, nil] The actions to protect, or nil for every action.
+  def self.requires_reauthentication(only: nil)
+    if only.nil? || reauthenticated_actions == :all
+      self.reauthenticated_actions = :all
+    else
+      self.reauthenticated_actions = (reauthenticated_actions | Array(only).map(&:to_s)).freeze
     end
+
+    before_action :requires_reauthentication, only: only
+  end
+
+  # @param action [String, Symbol] The action's name.
+  # @return [Boolean] True if the action uses `requires_reauthentication`.
+  def self.requires_reauthentication?(action)
+    reauthenticated_actions == :all || action.to_s.in?(reauthenticated_actions)
   end
 
   skip_forgery_protection if: -> { SessionLoader.new(request).has_api_authentication? }

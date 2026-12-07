@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class SiteCredentialsController < ApplicationController
-  before_action :requires_reauthentication
+  requires_reauthentication
   after_action :no_store
   respond_to :html, :xml, :json, :js
 

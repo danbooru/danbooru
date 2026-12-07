@@ -835,6 +835,49 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  context "requires_reauthentication?" do
+    should "return true only for the actions listed in `requires_reauthentication only:`" do
+      controller = Class.new(ApplicationController) { requires_reauthentication only: [:edit, :update] }
+
+      assert_equal(true, controller.requires_reauthentication?("edit"))
+      assert_equal(true, controller.requires_reauthentication?(:update))
+      assert_equal(false, controller.requires_reauthentication?("show"))
+    end
+
+    should "accept a single action for `only:`" do
+      controller = Class.new(ApplicationController) { requires_reauthentication only: :edit }
+
+      assert_equal(true, controller.requires_reauthentication?("edit"))
+      assert_equal(false, controller.requires_reauthentication?("show"))
+    end
+
+    should "return true for every action when `requires_reauthentication` has no `only:`" do
+      controller = Class.new(ApplicationController) { requires_reauthentication }
+
+      assert_equal(true, controller.requires_reauthentication?("index"))
+      assert_equal(true, controller.requires_reauthentication?("create"))
+    end
+
+    should "add to the parent controller's actions without changing the parent" do
+      parent = Class.new(ApplicationController) { requires_reauthentication only: [:edit] }
+      child = Class.new(parent) { requires_reauthentication only: [:destroy] }
+
+      assert_equal(true, child.requires_reauthentication?("edit"))
+      assert_equal(true, child.requires_reauthentication?("destroy"))
+      assert_equal(false, parent.requires_reauthentication?("destroy"))
+      assert_equal(false, ApplicationController.requires_reauthentication?("edit"))
+    end
+
+    should "be set with the `requires_reauthentication` macro in every controller that requires reauthentication" do
+      Rails.application.eager_load!
+
+      ApplicationController.descendants.each do |controller|
+        actions = controller._process_action_callbacks.select { |callback| callback.filter == :requires_reauthentication }
+        assert_equal(actions.present?, controller.reauthenticated_actions.present?, "#{controller.name} must use `requires_reauthentication` instead of `before_action :requires_reauthentication`")
+      end
+    end
+  end
+
   context "all index methods" do
     should "support searching by the id attribute" do
       tags = create_list(:tag, 2, post_count: 42)

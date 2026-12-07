@@ -410,7 +410,7 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 
 ### Authentication, sessions, and 2FA
 
-- Require reauthentication (`before_action :requires_reauthentication`) before sensitive account actions like changing emails or passwords, deactivating the account, viewing API keys, enabling 2FA, etc, and before staff actions that a hijacked session could abuse, like banning, promoting, or demoting users. Logging in doesn't count as reauthentication ([b0f4d573c], [5a7966336], [9fb2e4911], [111a24184], [b59586203]).
+- Require reauthentication (`requires_reauthentication only: [...]` in the controller) before sensitive account actions like changing emails or passwords, deactivating the account, viewing API keys, enabling 2FA, etc, and before staff actions that a hijacked session could abuse, like banning, promoting, or demoting users. Logging in doesn't count as reauthentication ([b0f4d573c], [5a7966336], [9fb2e4911], [111a24184], [b59586203]).
 - Don't add `skip_before_action :verify_authenticity_token` ([f1e31868d]).
 - Rate limit sensitive account actions like login and 2FA attempts, including on reauthentication paths ([d72623abd]).
 - Bind tokens, signed links, and sessions to the user, session, and current email or password, so they stop working when any of those change ([e3ee3b1cd], [7ad1b8717], [9548dad16], [d7cdd3f19], [18503fcf0]).
