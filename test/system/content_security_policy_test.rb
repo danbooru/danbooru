@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class ContentSecurityPolicyChromeTest < ChromeSystemTestCase
+class ContentSecurityPolicySystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The Content-Security-Policy" do
     setup do
       Danbooru.config.stubs(:storage_manager).returns(StorageManager::Local.new(base_url: "https://cdn.example.com/data", base_dir: @media_temp_dir))

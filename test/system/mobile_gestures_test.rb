@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class MobileGesturesMobileChromeTest < MobileChromeSystemTestCase
+class MobileGesturesSystemTest < ApplicationSystemTestCase
+  run_in :mobile_chromium
+
   # Swipe across the screen with real touch events. `dx` < 0 swipes left, `dx` > 0 swipes right.
   #
   # @param from [Array<Integer>] the [x, y] point where the swipe starts.

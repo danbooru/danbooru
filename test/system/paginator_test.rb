@@ -12,7 +12,9 @@ module PaginatorTestMethods
   end
 end
 
-class PaginatorChromeTest < ChromeSystemTestCase
+class PaginatorSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   include PaginatorTestMethods
 
   context "The numbered paginator on desktop" do
@@ -31,7 +33,9 @@ class PaginatorChromeTest < ChromeSystemTestCase
   end
 end
 
-class PaginatorMobileChromeTest < MobileChromeSystemTestCase
+class PaginatorMobileSystemTest < ApplicationSystemTestCase
+  run_in :mobile_chromium
+
   include PaginatorTestMethods
 
   context "The numbered paginator on mobile" do

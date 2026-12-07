@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class StatusChromeTest < ChromeSystemTestCase
+class StatusSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The status page" do
     should "show the browser's metadata" do
       # Process.ppid is 0 when the tests are started with `docker exec`, so /proc/<ppid> doesn't exist.

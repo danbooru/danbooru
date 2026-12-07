@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class VideoComponentChromeTest < ChromeSystemTestCase
+class VideoComponentSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   def main_video
     find("#image")
   end

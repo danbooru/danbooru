@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class PostTooltipChromeTest < ChromeSystemTestCase
+class PostTooltipSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Post tooltips" do
     setup do
       @post = create(:post, file_ext: "swf")

@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class IpAddressChromeTest < ChromeSystemTestCase
+class IpAddressSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "IP address page:" do
     setup do
       Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")

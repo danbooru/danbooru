@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class ReportsChromeTest < ChromeSystemTestCase
+class ReportsSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The posts report" do
     setup do
       fast_signin create(:user)

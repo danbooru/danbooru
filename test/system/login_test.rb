@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class LoginChromeTest < ChromeSystemTestCase
+class LoginSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Login page:" do
     context "with a captcha" do
       setup do

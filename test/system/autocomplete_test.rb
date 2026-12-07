@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class AutocompleteChromeTest < ChromeSystemTestCase
+class AutocompleteSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   def assert_search_autocomplete_results(values, text)
     visit_without_reloading posts_path
     assert_autocomplete_results(values, text, selector: "#tags")

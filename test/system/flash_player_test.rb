@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class FlashPlayerChromeTest < ChromeSystemTestCase
+class FlashPlayerSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Flash player:" do
     setup do
       MediaAsset.stubs(:validate_media_file!)

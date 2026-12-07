@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class BlacklistChromeTest < ChromeSystemTestCase
+class BlacklistSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   # Click the "..." button on the blacklist box, then click one of the options in the popup menu
   # (e.g. "Autoclose", "Show all", "Blur images").
   def toggle_blacklist_option(label)

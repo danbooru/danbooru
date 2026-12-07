@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class ReportbooruChromeTest < ChromeSystemTestCase
+class ReportbooruSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Reportbooru" do
     setup do
       Danbooru.config.stubs(:reportbooru_server).returns("https://reportbooru.example.com")

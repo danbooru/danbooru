@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class ForumTopicsChromeTest < ChromeSystemTestCase
+class ForumTopicsSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Forum topics:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)

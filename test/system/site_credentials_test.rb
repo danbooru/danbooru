@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class SiteCredentialsChromeTest < ChromeSystemTestCase
+class SiteCredentialsSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The new site credential page" do
     setup do
       @admin = create(:admin_user)

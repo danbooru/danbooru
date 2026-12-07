@@ -243,7 +243,7 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 
 ## Javascript
 
-- Add system tests (`test/system`) for any Javascript functionality you add or change.
+- Add system tests (`test/system`) for any Javascript functionality you add or change. Run them in Chromium and Firefox with `run_in :chromium, :firefox`.
 - Use Alpine.js for client-side interactions. Avoid adding new jQuery code, though `$(...)` is fine for selecting and traversing the DOM.
 - Keep logic out of Alpine attributes (`x-data`, `@click`, `:class`), and put it in `Alpine.data` components or magics. We use Alpine's CSP build, which can't evaluate arrow functions, `?.`, `new`, regexes, globals like `Danbooru.*`, or assignments to DOM properties, and doesn't support `x-html` ([28cdd0599], [975cf9609], [1fd18d470], [a90b4fba2], [bdd6ae766]).
 - Test UI changes on mobile, including touch and swipe gestures ([64a8719e0], [f425fa7ce]).
@@ -305,6 +305,8 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 - Write unit tests (`test/unit`) for a class's public interface, not for internal methods that only the class itself uses.
 - Test model validations in unit tests (`test/unit`), including the error message for each invalid value.
 - Add system tests (`test/system`) for any Javascript functionality. Functional and unit tests don't run Javascript.
+  - Start each system test class with `run_in :chromium, :firefox`, so the tests run in both browsers. Only use one browser (`run_in :webkit`, `run_in :mobile_chromium`) for tests of behavior specific to that browser.
+  - Run them with `bin/rails test:system`, or in one browser with `bin/rails test:system:firefox TEST=test/system/<file>`.
 - Use one test file per class, e.g. `test/unit/artist_test.rb` for `Artist` and `test/functional/artists_controller_test.rb` for `ArtistsController`, and one system test file per page or component.
 - Keep tests simple. Avoid loops and layers of abstraction, and repeat the same assertions when needed. Only add a new assertion helper if it will be used in many places, not just a few.
 - Check that a new test fails without your change. Revert the fix or invert the condition, and run it again.
