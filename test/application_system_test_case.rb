@@ -25,6 +25,10 @@ end
 
 DRb::DRbUNIXSocket.prepend(IgnoreMissingDrbUnixSocket)
 
+# Compile the packs before the parallel test workers are forked. Otherwise the first page visit in each worker waits for
+# Webpack, which can take long enough for the test to time out on a fresh checkout, like in CI.
+Shakapacker.compiler.compile or raise "Compiling the packs failed"
+
 # The base class for system tests. Each test class calls `run_in` to say which browsers it runs in:
 #
 #   class CommentsSystemTest < ApplicationSystemTestCase
