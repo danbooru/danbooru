@@ -140,6 +140,8 @@ class ApiKey < ApplicationRecord
     end
 
     class_methods do
+      extend Memoist
+
       # @return [Array<String>] Every API endpoint that API keys can use, as "controller:action" permissions.
       def permissions_list
         routes_by_permission.keys.sort
@@ -170,14 +172,14 @@ class ApiKey < ApplicationRecord
 
       private
 
-      def routes_by_permission
+      memoize def routes_by_permission
         routes = Rails.application.routes.routes.select do |route|
           controller = route.defaults[:controller]
           # Leave out actions that need the user to reenter their password, which can't be done with an API key.
           controller.present? && !route.internal && !"#{controller}_controller".camelize.safe_constantize.try(:requires_reauthentication?, route.defaults[:action])
         end
 
-        routes.group_by { |route| "#{route.defaults[:controller]}:#{route.defaults[:action]}" }
+        routes.group_by { |route| "#{route.defaults[:controller]}:#{route.defaults[:action]}" }.freeze
       end
     end
   end
