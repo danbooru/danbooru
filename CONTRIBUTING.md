@@ -319,25 +319,7 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 
 ## Source extractors
 
-See [test/unit/source/README.md](test/unit/source/README.md) for how to test URL parsers and extractors.
-
-- Return nil or empty values instead of raising exceptions in extractors and URL parsers, whether data is missing, a request fails, or the URL doesn't match. Remember the `else` in `case` statements ([339dde092], [bb831d2b7], [1b0e094b0], [9651eba71], [02d99af7e]).
-- Parse every URL format the site uses, not only the one you were given: full-size images, samples, thumbnails, videos, page URLs, profile URLs, short links, and other subdomains and CDNs.
-- Keep support for old URL formats when a site changes. We still have to parse them in existing post sources and artist URLs.
-- Check `/artist_urls` and `source:` searches for real URLs, and other projects like gallery-dl and Image Max URL for formats you missed. Don't copy their API keys ([57931c9e3]).
-- Rewrite sample images into full-size URLs, and strip resize params. Mark real samples with `image_sample?` ([c135a6a0a], [688065591], [f7cc970c5], [c210ba058]).
-- Don't make HTTP requests or database queries in `Source::URL` classes. Parsing a URL must be fast and work offline. Do lookups in the extractor.
-- Only return data for the given URL itself. Don't extract data recursively from quoted, reblogged, or parent posts ([e28b403fb], [fde15d979]).
-- Use the extractor's `http` and `parsed_get` instead of creating your own HTTP client. They block local IPs, cache responses, track credentials, and return nil on failure.
-- Use site credentials instead of hardcoding API keys, cookies, or tokens ([57931c9e3], [e32e7af6f]).
-- Use `Danbooru::URL.escape` instead of `CGI.escape`, and `String#parse_json` instead of `JSON.parse`. `parse_json` returns nil on invalid JSON instead of raising an exception.
-- Handle deleted, private, age-restricted, followers-only, and redirected posts ([00531dd2c], [e6542eba7], [b34aa3d04], [2b2af84c9]).
-- Only mark URLs as `bad_source?` or `bad_link?` when you're sure. Return nil when you aren't ([af35ec930], [6325e9d26], [e925d8538], [edd4e4691], [fde20e439]).
-- Generate full extractor test cases with `.test_case`, and cover the cases listed in the source tests README. Don't add half-finished tests.
-- Convert commentaries to DText with `DText.from_html` in `dtext_artist_commentary_desc`, not by hand, and normalize whitespace and URLs ([c42e139e7], [dd9dfd3b5], [5ec0124da]).
-- Memoize API responses, and avoid unnecessary requests and redirects ([7ac15b980]).
-- Skip tests that need credentials when the credentials aren't set, instead of letting them fail ([27b75a205]).
-- Add the site's logo when you add a new site.
+Read [app/logical/source/README.md](app/logical/source/README.md) before changing URL parsers or extractors in `app/logical/source`, or their tests. It has the rules for writing them.
 
 ## DText parser
 
@@ -669,31 +651,6 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 [174c8e006]: https://github.com/danbooru/danbooru/commit/174c8e006
 [9867514a7]: https://github.com/danbooru/danbooru/commit/9867514a7
 [659f8a6e9]: https://github.com/danbooru/danbooru/commit/659f8a6e9
-[339dde092]: https://github.com/danbooru/danbooru/commit/339dde092
-[bb831d2b7]: https://github.com/danbooru/danbooru/commit/bb831d2b7
-[1b0e094b0]: https://github.com/danbooru/danbooru/commit/1b0e094b0
-[9651eba71]: https://github.com/danbooru/danbooru/commit/9651eba71
-[02d99af7e]: https://github.com/danbooru/danbooru/commit/02d99af7e
-[57931c9e3]: https://github.com/danbooru/danbooru/commit/57931c9e3
-[c135a6a0a]: https://github.com/danbooru/danbooru/commit/c135a6a0a
-[688065591]: https://github.com/danbooru/danbooru/commit/688065591
-[f7cc970c5]: https://github.com/danbooru/danbooru/commit/f7cc970c5
-[c210ba058]: https://github.com/danbooru/danbooru/commit/c210ba058
-[e28b403fb]: https://github.com/danbooru/danbooru/commit/e28b403fb
-[e32e7af6f]: https://github.com/danbooru/danbooru/commit/e32e7af6f
-[e6542eba7]: https://github.com/danbooru/danbooru/commit/e6542eba7
-[b34aa3d04]: https://github.com/danbooru/danbooru/commit/b34aa3d04
-[2b2af84c9]: https://github.com/danbooru/danbooru/commit/2b2af84c9
-[af35ec930]: https://github.com/danbooru/danbooru/commit/af35ec930
-[6325e9d26]: https://github.com/danbooru/danbooru/commit/6325e9d26
-[e925d8538]: https://github.com/danbooru/danbooru/commit/e925d8538
-[edd4e4691]: https://github.com/danbooru/danbooru/commit/edd4e4691
-[fde20e439]: https://github.com/danbooru/danbooru/commit/fde20e439
-[c42e139e7]: https://github.com/danbooru/danbooru/commit/c42e139e7
-[dd9dfd3b5]: https://github.com/danbooru/danbooru/commit/dd9dfd3b5
-[5ec0124da]: https://github.com/danbooru/danbooru/commit/5ec0124da
-[7ac15b980]: https://github.com/danbooru/danbooru/commit/7ac15b980
-[27b75a205]: https://github.com/danbooru/danbooru/commit/27b75a205
 [3ebff34b4]: https://github.com/danbooru/danbooru/commit/3ebff34b4
 [8ece9bcc5]: https://github.com/danbooru/danbooru/commit/8ece9bcc5
 [fc95d7585]: https://github.com/danbooru/danbooru/commit/fc95d7585
