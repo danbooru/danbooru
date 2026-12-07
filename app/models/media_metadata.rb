@@ -8,6 +8,7 @@
 # @see https://exiftool.org/TagNames/index.html
 class MediaMetadata < ApplicationRecord
   self.table_name = "media_metadata"
+  self.ignored_columns += [:commit_hash, :committed_at]
 
   attribute :id
   attribute :created_at

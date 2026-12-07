@@ -1,6 +1,7 @@
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -1120,7 +1121,9 @@ CREATE TABLE public.media_metadata (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     media_asset_id bigint NOT NULL,
-    metadata jsonb DEFAULT '"{}"'::jsonb NOT NULL
+    metadata jsonb DEFAULT '"{}"'::jsonb NOT NULL,
+    commit_hash character varying,
+    committed_at timestamp(6) without time zone
 );
 
 
@@ -5081,6 +5084,13 @@ CREATE INDEX index_media_assets_on_updated_at ON public.media_assets USING btree
 
 
 --
+-- Name: index_media_metadata_on_committed_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_media_metadata_on_committed_at ON public.media_metadata USING btree (committed_at);
+
+
+--
 -- Name: index_media_metadata_on_media_asset_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7383,6 +7393,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207190000'),
 ('20261206120001'),
 ('20261206120000'),
 ('20261204190000'),
