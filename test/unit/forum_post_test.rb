@@ -399,5 +399,34 @@ class ForumPostTest < ActiveSupport::TestCase
         op.send_discord_notification
       end
     end
+
+    context "with forum post links" do
+      should "create, update, and remove forum_post_link dtext_links" do
+        target1 = create(:forum_post, topic: @topic)
+        target2 = create(:forum_post, topic: @topic)
+        post = create(:forum_post, topic: @topic, body: "See forum ##{target1.id}")
+
+        assert_equal([target1.id.to_s], post.dtext_links.forum_post_link.pluck(:link_target))
+
+        post.update!(body: "See forum ##{target2.id}")
+        assert_equal([target2.id.to_s], post.dtext_links.forum_post_link.pluck(:link_target))
+
+        post.update!(body: "No links")
+        assert_equal([], post.dtext_links.forum_post_link.pluck(:link_target))
+      end
+
+      should "create, update, and remove forum_topic_link dtext_links" do
+        other_topic = create(:forum_topic)
+        post = create(:forum_post, topic: @topic, body: "See topic ##{@topic.id}")
+
+        assert_equal([@topic.id.to_s], post.dtext_links.forum_topic_link.pluck(:link_target))
+
+        post.update!(body: "See topic ##{other_topic.id}")
+        assert_equal([other_topic.id.to_s], post.dtext_links.forum_topic_link.pluck(:link_target))
+
+        post.update!(body: "No links")
+        assert_equal([], post.dtext_links.forum_topic_link.pluck(:link_target))
+      end
+    end
   end
 end

@@ -471,6 +471,61 @@ class DTextTest < ActiveSupport::TestCase
       end
     end
 
+    context "#linked_forum_post_ids" do
+      should "parse forum post shortlinks and bare URLs" do
+        dtext = <<~EOS
+          [quote]
+          user said in forum #123:
+
+          hello
+          [/quote]
+
+          See forum #456, forum #123, forum #0, and https://danbooru.donmai.us/forum_posts/789.
+        EOS
+
+        assert_equal([123, 456, 789], DText.new(dtext, domain: "danbooru.donmai.us").linked_forum_post_ids)
+      end
+
+      should "parse forum post links when using a relative base url" do
+        assert_equal([42], DText.new("forum #42", base_url: "/danbooru").linked_forum_post_ids)
+      end
+
+      should "cap the number of linked forum post ids" do
+        body = (1..25).map { |i| "forum ##{i}" }.join(" ")
+
+        assert_equal((1..DText::MAX_FORUM_POST_LINKS).to_a, DText.new(body).linked_forum_post_ids)
+      end
+    end
+
+    context "#linked_forum_topic_ids" do
+      should "parse forum topic shortlinks and bare URLs" do
+        dtext = "See topic #123, topic #456, topic #123, topic #0, and https://danbooru.donmai.us/forum_topics/789."
+
+        assert_equal([123, 456, 789], DText.new(dtext, domain: "danbooru.donmai.us").linked_forum_topic_ids)
+      end
+
+      should "parse forum topic links when using a relative base url" do
+        assert_equal([42], DText.new("topic #42", base_url: "/danbooru").linked_forum_topic_ids)
+      end
+
+      should "cap the number of linked forum topic ids" do
+        body = (1..25).map { |i| "topic ##{i}" }.join(" ")
+
+        assert_equal((1..DText::MAX_FORUM_POST_LINKS).to_a, DText.new(body).linked_forum_topic_ids)
+      end
+    end
+
+    context "#links_differ?" do
+      should "detect changes to forum post and topic links" do
+        assert_equal(true, DText.new("forum #1").links_differ?(DText.new("forum #2")))
+        assert_equal(true, DText.new("hello").links_differ?(DText.new("forum #1")))
+        assert_equal(false, DText.new("forum #1").links_differ?(DText.new("see forum #1")))
+        assert_equal(true, DText.new("topic #1").links_differ?(DText.new("topic #2")))
+        assert_equal(true, DText.new("hello").links_differ?(DText.new("topic #1")))
+        assert_equal(false, DText.new("topic #1").links_differ?(DText.new("see topic #1")))
+      end
+    end
+
     context "#rewrite_wiki_links" do
       should "work" do
         assert_rewrite_wiki_links("[[rabbit]]", "[[bunny]]", "bunny", "rabbit")
