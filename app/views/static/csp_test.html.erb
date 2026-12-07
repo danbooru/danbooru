@@ -80,9 +80,10 @@
     ]);
 
     // Blocked.
-    new WebSocket("wss://blocked.example.com/websocket");
+    // Firefox throws errors for blocked websockets and form submissions, Chrome doesn't.
+    try { new WebSocket("wss://blocked.example.com/websocket"); } catch (e) {}
     try { new Worker(URL.createObjectURL(new Blob([""], { type: "text/javascript" }))); } catch (e) {}
-    document.querySelector(".csp-test-form").submit();
+    try { document.querySelector(".csp-test-form").submit(); } catch (e) {}
 
     cspTest.done = true;
   })();

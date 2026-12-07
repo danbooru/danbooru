@@ -52,6 +52,11 @@ class ContentSecurityPolicySystemTest < ApplicationSystemTestCase
         "worker-src blocked blob",
       ]
 
+      # Firefox doesn't try to load Flash objects at all, and reports the blocked font twice.
+      if browser_name == "Firefox"
+        expected_violations = (expected_violations - ["object-src blocked https://blocked.example.com"] + ["font-src blocked https://blocked.example.com/font.woff2"]).sort
+      end
+
       # Violations are reported asynchronously, so wait for them before comparing.
       begin
         page.document.synchronize { evaluate_script("window.__cspViolations").sort == expected_violations or raise Capybara::ExpectationNotMet }
