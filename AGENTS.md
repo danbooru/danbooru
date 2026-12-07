@@ -32,6 +32,7 @@ This file provides guidance for coding agents working in this repository. It's m
 - Don't remove tests if the test is failing and you can't fix it.
 - Place temporary files in `/tmp`. Delete them when you're done.
 - Place persistent untracked files (e.g. artifacts, plans, scratch outputs that the user needs to review) in `.agents/artifacts/`. It is gitignored and preserved across devcontainer rebuilds.
+- When the user requests a code review or security probe that emits a large amount of information, generate a human-readable markdown file in `.agents/artifacts/` and offer it to the user. Include a summary table of results at the start.
 - See `docs/` or look for `README.md` files in each folder if you need more information.
 - Propose updates to AGENTS.md, CONTRIBUTING.md, skills, or other documentation if you think it would be helpful for future agents.
 
