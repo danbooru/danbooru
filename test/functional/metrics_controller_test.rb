@@ -64,10 +64,11 @@ class MetricsControllerTest < ActionDispatch::IntegrationTest
 
       should "work when the image build date isn't set" do
         ServerStatus.any_instance.stubs(:docker_image_build_date).returns(nil)
+        ServerStatus.any_instance.stubs(:danbooru_version).returns("abcd1234")
         get metrics_path
 
         assert_response :success
-        assert_match(/^danbooru_info\{danbooru_version="[^"]*"\} 1$/, response.body)
+        assert_match(/^danbooru_info\{danbooru_version="abcd1234"\} 1$/, response.body)
       end
     end
 
