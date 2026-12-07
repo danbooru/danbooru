@@ -6,6 +6,7 @@ class ApiKey < ApplicationRecord
 
   attribute :permitted_ip_addresses, :ip_address, array: true
   attribute :last_ip_address, :ip_address
+  attribute :key, default: -> { ApiKey.generate_key }
 
   # Hide the key in `inspect` and exception messages. It isn't caught by config.filter_parameters because it's not named `api_key`.
   self.filter_attributes += [:key]
@@ -27,7 +28,6 @@ class ApiKey < ApplicationRecord
   validates :name, visible_string: { allow_empty: true }, if: :name_changed?
   validates :permitted_ip_addresses, length: { maximum: 20 }, if: :permitted_ip_addresses_changed?
 
-  after_initialize :generate_key, if: :new_record?
   after_destroy :create_user_event
   after_save :create_user_event
   after_create_commit :send_creation_dmail
@@ -40,9 +40,9 @@ class ApiKey < ApplicationRecord
   # Keys look like the site's `api_key_prefix` + 32 random base62 characters + a 6 character checksum of the random part,
   # e.g. "dbru_kzkmKsTCRmgsPb9nR5PuLU3nfMEcvNtb2Ew1eo" on Danbooru. This is the same scheme as GitHub and npm tokens, so
   # secret scanners can match keys with `\bdbru_[0-9A-Za-z]{38}\b` and check the checksum to weed out false positives.
-  def generate_key
+  def self.generate_key
     random = SecureRandom.alphanumeric(32)
-    self.key ||= "#{Danbooru.config.api_key_prefix}#{random}#{ApiKey.checksum(random)}"
+    "#{Danbooru.config.api_key_prefix}#{random}#{checksum(random)}"
   end
 
   # @param string [String] The random part of the key.

@@ -205,6 +205,18 @@ class ApiKeyTest < ActiveSupport::TestCase
         assert_equal(ApiKey.checksum(@api_key.key.first(32)), @api_key.key.last(6))
       end
 
+      should "save the generated key and not change it when the key is loaded again" do
+        assert_equal(@api_key.key, ApiKey.find(@api_key.id).key)
+        assert_not_equal(@api_key.key, ApiKey.new.key)
+      end
+
+      should "validate that the generated key is unique" do
+        ApiKey.stubs(:generate_key).returns(@api_key.key)
+
+        assert_equal(true, ApiKey.new.key_changed?)
+        assert_equal(false, build(:api_key, user: @user).valid?)
+      end
+
       context "with a key prefix" do
         setup do
           Danbooru.config.stubs(:api_key_prefix).returns("test_")
