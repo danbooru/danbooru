@@ -3,6 +3,7 @@ require "test_helper"
 class ApiKeysControllerTest < ActionDispatch::IntegrationTest
   context "An api keys controller" do
     setup do
+      Danbooru.config.stubs(:api_key_prefix).returns("")
       @user = create(:user)
       @api_key = create(:api_key, user: @user, request: nil)
     end
@@ -14,7 +15,7 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#api-key-#{@api_key.id}", count: 1
-        assert_select "#api-key-#{@api_key.id} code", text: "dbru_…#{@api_key.key.last(4)}"
+        assert_select "#api-key-#{@api_key.id} code", text: "…#{@api_key.key.last(4)}"
         assert_not_includes(response.body, @api_key.key)
       end
 

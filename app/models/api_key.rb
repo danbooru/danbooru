@@ -1,9 +1,6 @@
 # frozen_string_literal: true
 
 class ApiKey < ApplicationRecord
-  # Start keys with this so secret scanners can recognize leaked keys. Keys made before this don't have the prefix.
-  KEY_PREFIX = "dbru_"
-
   # Set to the current HTTP request when creating, updating, or destroying the API key.
   attr_accessor :request
 
@@ -40,12 +37,12 @@ class ApiKey < ApplicationRecord
     q.apply_default_order(params)
   end
 
-  # Keys look like "dbru_" + 32 random base62 characters + a 6 character checksum of the random part, e.g.
-  # "dbru_kzkmKsTCRmgsPb9nR5PuLU3nfMEcvNtb2Ew1eo". This is the same scheme as GitHub and npm tokens, so secret scanners
-  # can match keys with `\bdbru_[0-9A-Za-z]{38}\b` and check the checksum to weed out false positives.
+  # Keys look like the site's `api_key_prefix` + 32 random base62 characters + a 6 character checksum of the random part,
+  # e.g. "dbru_kzkmKsTCRmgsPb9nR5PuLU3nfMEcvNtb2Ew1eo" on Danbooru. This is the same scheme as GitHub and npm tokens, so
+  # secret scanners can match keys with `\bdbru_[0-9A-Za-z]{38}\b` and check the checksum to weed out false positives.
   def generate_key
     random = SecureRandom.alphanumeric(32)
-    self.key ||= "#{KEY_PREFIX}#{random}#{ApiKey.checksum(random)}"
+    self.key ||= "#{Danbooru.config.api_key_prefix}#{random}#{ApiKey.checksum(random)}"
   end
 
   # @param string [String] The random part of the key.
@@ -58,7 +55,8 @@ class ApiKey < ApplicationRecord
   # @return [String] The key with everything but the prefix and the last 4 characters hidden, e.g. "dbru_…a1B2". This
   #   lets users tell which key leaked, so they can revoke it, without showing the full key again after it's created.
   def masked_key
-    "#{KEY_PREFIX if key.start_with?(KEY_PREFIX)}…#{key.last(4)}"
+    prefix = Danbooru.config.api_key_prefix
+    "#{prefix if key.start_with?(prefix)}…#{key.last(4)}"
   end
 
   def validate_max_api_keys

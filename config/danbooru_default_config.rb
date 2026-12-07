@@ -702,6 +702,13 @@ module Danbooru
       false
     end
 
+    # A prefix for new API keys, like "dbru_" on Danbooru, so secret scanners can recognize your site's keys if they're
+    # leaked. Pick one unique to your site, ending in "_", and don't change it after registering it with a scanner (e.g.
+    # GitHub's secret scanning partner program). Blank means no prefix.
+    def api_key_prefix
+      ""
+    end
+
     # Whether to enable API rate limits.
     def rate_limits_enabled?
       true

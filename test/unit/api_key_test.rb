@@ -157,6 +157,7 @@ class ApiKeyTest < ActiveSupport::TestCase
 
     context "when creating an API key" do
       setup do
+        Danbooru.config.stubs(:api_key_prefix).returns("")
         @user = create(:user)
         @request = ActionDispatch::TestRequest.create("REMOTE_ADDR" => Faker::Internet.public_ip_v4_address, "HTTP_USER_AGENT" => Faker::Internet.user_agent)
         @request.session = { session_id: SecureRandom.hex(16), login_id: create(:login_session).id }
@@ -194,14 +195,34 @@ class ApiKeyTest < ActiveSupport::TestCase
         EOS
       end
 
-      should "mask all but the prefix and the last 4 characters of the key" do
-        assert_equal("dbru_…#{@api_key.key.last(4)}", @api_key.masked_key)
+      should "mask all but the last 4 characters of the key" do
+        assert_equal("…#{@api_key.key.last(4)}", @api_key.masked_key)
         assert_equal("…abcd", build(:api_key, key: "0123456789abcd").masked_key)
       end
 
       should "generate a unique key ending in a checksum of the random part" do
-        assert_match(/\Adbru_[0-9A-Za-z]{38}\z/, @api_key.key)
-        assert_equal(ApiKey.checksum(@api_key.key[5, 32]), @api_key.key.last(6))
+        assert_match(/\A[0-9A-Za-z]{38}\z/, @api_key.key)
+        assert_equal(ApiKey.checksum(@api_key.key.first(32)), @api_key.key.last(6))
+      end
+
+      context "with a key prefix" do
+        setup do
+          Danbooru.config.stubs(:api_key_prefix).returns("test_")
+        end
+
+        should "start new keys with the prefix" do
+          api_key = create(:api_key, user: @user)
+
+          assert_match(/\Atest_[0-9A-Za-z]{38}\z/, api_key.key)
+          assert_equal(ApiKey.checksum(api_key.key[5, 32]), api_key.key.last(6))
+        end
+
+        should "show the prefix in the masked key" do
+          api_key = create(:api_key, user: @user)
+
+          assert_equal("test_…#{api_key.key.last(4)}", api_key.masked_key)
+          assert_equal("…abcd", build(:api_key, key: "0123456789abcd").masked_key)
+        end
       end
 
       should "authenticate via api key" do
