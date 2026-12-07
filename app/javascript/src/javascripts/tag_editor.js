@@ -23,13 +23,19 @@ export default class TagEditor {
     this.root.tagEditor = this;
     this.updateTagCount();
 
-    // Autocomplete and the quick edit form change the tag box with jQuery's `trigger`, which only calls jQuery handlers.
-    $(this.textarea).on("input.danbooru danbooru:update-tag-counter.danbooru", () => this.updateTagCount());
+    // Autocomplete triggers input events with jQuery's `trigger`, which only calls jQuery handlers.
+    $(this.textarea).on("input.danbooru", () => this.updateTagCount());
   }
 
   // @returns {String} The text of the tag box.
   get tagString() {
     return this.textarea.value;
+  }
+
+  // @param {String} tagString - The new text of the tag box.
+  setTagString(tagString) {
+    this.textarea.value = tagString;
+    this.updateTagCount();
   }
 
   // Focus the tag box with the caret at the end, and scroll it into view.
@@ -86,8 +92,7 @@ export default class TagEditor {
       value = `${value} ${tag}`;
     }
 
-    this.textarea.value = value.trim().replace(/ +/g, " ") + " ";
-    this.updateTagCount();
+    this.setTagString(value.trim().replace(/ +/g, " ") + " ");
   }
 }
 

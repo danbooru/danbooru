@@ -39,6 +39,10 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         find("#post-edit-link").click
       end
 
+      should "show the post's tags in the tag box" do
+        assert_equal %w[1girl touhou], find_field("post_tag_string").value.split.sort
+      end
+
       should "focus the tag box with the caret at the end when the edit tab is opened" do
         assert_tag_box_focused_at_end
       end
@@ -147,6 +151,48 @@ class TagEditorSystemTest < ApplicationSystemTestCase
     end
 
     context "in the post index quick edit form" do
+      should "save the edited tags" do
+        post = create(:post, tag_string: "1girl", source: "")
+        visit posts_path
+        select "Edit", from: "mode"
+        within(post_selector(post)) { find(".post-preview-link").click }
+
+        assert_tag_box_focused_at_end
+        find_field("post_tag_string").send_keys("solo")
+        click_button "Update"
+
+        assert_no_selector "#quick-edit-div"
+        assert_selector "#{post_selector(post)}[data-tags='1girl solo']"
+        assert_equal "1girl solo", post.reload.tag_string
+      end
+
+      should "save tags set without an input event" do
+        post = create(:post, tag_string: "1girl", source: "")
+        visit posts_path
+        select "Edit", from: "mode"
+        within(post_selector(post)) { find(".post-preview-link").click }
+
+        page.execute_script("document.querySelector('#post_tag_string').value = '1girl solo'")
+        click_button "Update"
+
+        assert_selector "#{post_selector(post)}[data-tags='1girl solo']"
+        assert_equal "1girl solo", post.reload.tag_string
+      end
+
+      should "close the form and its autocomplete when cancelled" do
+        post = create(:post, tag_string: "1girl", source: "")
+        visit posts_path
+        select "Edit", from: "mode"
+        within(post_selector(post)) { find(".post-preview-link").click }
+
+        find_field("post_tag_string").send_keys("so")
+        assert_selector "ul.ui-autocomplete li[data-autocomplete-value='solo']"
+        click_button "Cancel"
+
+        assert_no_selector "#quick-edit-div"
+        assert_no_selector "ul.ui-autocomplete li[data-autocomplete-value='solo']"
+      end
+
       should "count the tags of the post being edited" do
         post1 = create(:post, tag_string: "1girl", source: "")
         post2 = create(:post, tag_string: "1girl touhou solo", source: "")

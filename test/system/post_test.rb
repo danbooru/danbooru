@@ -37,11 +37,6 @@ class PostSystemTest < ApplicationSystemTestCase
       find("#post-edit-link").click
 
       assert_visible "#edit"
-
-      tags = find_field("post_tag_string").value.split
-      assert_includes tags, "1girl"
-      assert_includes tags, "solo"
-
       assert_field "post_source", with: "https://example.com/image.jpg"
     end
 
