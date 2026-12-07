@@ -3,20 +3,24 @@ import uniq from "lodash/uniq";
 import { splitWords } from "./utility";
 
 // The tag box used to edit a post's tags. See TagEditorComponent.
+//
+// Other code gets the editor from its element, e.g. `document.querySelector(".tag-editor").tagEditor`.
 export default class TagEditor {
   // The tag counter shows how close a post is to this many tags, since posts with fewer are probably undertagged.
   static TAG_COUNT_GOAL = 20;
 
   // @param {HTMLElement} root - The `.tag-editor` element.
   constructor(root) {
+    this.root = root;
     this.textarea = root.querySelector("textarea");
     this.tagCount = 0;
   }
 
   initialize() {
+    this.root.tagEditor = this;
     this.updateTagCount();
 
-    // Autocomplete and the related tags change the tag box with jQuery's `trigger`, which only calls jQuery handlers.
+    // Autocomplete and the quick edit form change the tag box with jQuery's `trigger`, which only calls jQuery handlers.
     $(this.textarea).on("input.danbooru danbooru:update-tag-counter.danbooru", () => this.updateTagCount());
   }
 
@@ -25,14 +29,52 @@ export default class TagEditor {
     return this.textarea.value;
   }
 
+  // @returns {Array<String>} The distinct tags in the tag box, lowercased.
+  get tagNames() {
+    return uniq(splitWords(this.tagString.toLowerCase()));
+  }
+
   // The count is stored instead of computed in a getter because Alpine can't see changes to the textarea's value.
   updateTagCount() {
-    this.tagCount = uniq(splitWords(this.tagString.toLowerCase())).length;
+    this.tagCount = this.tagNames.length;
   }
 
   // @returns {String} The text of the tag counter, e.g. "3 / 20 tags".
   get tagCountText() {
     return `${this.tagCount} / ${TagEditor.TAG_COUNT_GOAL} tags`;
+  }
+
+  // The tag at the caret, or the one before it if the caret is between tags, or the first tag if it's before them.
+  //
+  //   "abc de|f"   => "def"
+  //   "abc |def"   => "def"
+  //   "abc def |"  => "def"
+  //   "| abc def"  => "abc"
+  //
+  // @returns {String} The tag, or "" if the tag box is empty.
+  get currentTag() {
+    let { value, selectionStart } = this.textarea;
+    let before = value.substring(0, selectionStart);
+    let after = value.substring(selectionStart);
+    let tag = before.split(/\s/).at(-1) + after.match(/^\S*/)[0];
+
+    return tag || splitWords(before).at(-1) || splitWords(after)[0] || "";
+  }
+
+  // Add the tag to the end of the tag box, or remove every copy of it if it's already there. Setting the value leaves
+  // the caret at the end.
+  // @param {String} tag - The tag name, e.g. "1girl".
+  toggleTag(tag) {
+    let value = this.tagString;
+
+    if (this.tagNames.includes(tag.toLowerCase())) {
+      value = value.replace(new RegExp(`(^|\\s)${RegExp.escape(tag)}(?=$|\\s)`, "gi"), "$1");
+    } else {
+      value = `${value} ${tag}`;
+    }
+
+    this.textarea.value = value.trim().replace(/ +/g, " ") + " ";
+    this.updateTagCount();
   }
 }
 

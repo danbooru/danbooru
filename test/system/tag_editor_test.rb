@@ -3,6 +3,19 @@ require "application_system_test_case"
 class TagEditorSystemTest < ApplicationSystemTestCase
   run_in :chromium, :firefox
 
+  # Click the tag box with the caret at the `|` in `text`, and check the related tags show `tag` as the current tag.
+  def assert_current_tag(tag, text)
+    page.execute_script(<<~JS, text.delete("|"), text.index("|"))
+      let [value, caret] = arguments;
+      let textarea = document.querySelector("#post_tag_string");
+      textarea.value = value;
+      textarea.setSelectionRange(caret, caret);
+      textarea.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    JS
+
+    assert_selector ".related-tags-current-tag", exact_text: tag
+  end
+
   context "The tag editor" do
     setup do
       create(:tag, name: "solo", post_count: 1)
@@ -39,10 +52,67 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         assert_selector "#edit-dialog .tag-count", exact_text: "3 / 20 tags"
       end
 
-      should "count the tags added from the related tags" do
+      should "add a related tag to the tag box when clicked" do
         find("#related-tags-container .frequent-related-tags-column a[data-tag-name='solo']").click
 
+        assert_includes find_field("post_tag_string").value.split, "solo"
         assert_selector ".tag-count", exact_text: "3 / 20 tags"
+      end
+
+      should "leave the caret at the end of the tag box when a related tag is clicked" do
+        page.execute_script("document.querySelector('#post_tag_string').setSelectionRange(0, 0)")
+        find("#related-tags-container .frequent-related-tags-column a[data-tag-name='solo']").click
+
+        caret, length = page.evaluate_script("(t => [t.selectionStart, t.value.length])(document.querySelector('#post_tag_string'))")
+        assert_equal length, caret
+      end
+
+      should "remove a related tag from the tag box when clicked again" do
+        fill_in "post_tag_string", with: "solos SOLO solo_hair\nsolo  touhou solo"
+        find("#related-tags-container .frequent-related-tags-column a[data-tag-name='solo']").click
+
+        assert_equal "solos solo_hair\n touhou ", find_field("post_tag_string").value
+        assert_selector ".tag-count", exact_text: "3 / 20 tags"
+      end
+
+      should "show the tag at the caret as the current tag when the tag box is clicked" do
+        assert_current_tag "abc", "|abc def"
+        assert_current_tag "abc", "ab|c def"
+        assert_current_tag "abc", "abc| def"
+        assert_current_tag "def", "abc |def"
+        assert_current_tag "def", "abc de|f"
+        assert_current_tag "def", "abc def|"
+        assert_current_tag "def", "abc def |"
+        assert_current_tag "abc", "| abc def"
+        assert_current_tag "abc", "abc  |  def"
+      end
+
+      should "open the related tags header link in a new tab when ctrl+clicked" do
+        fill_in "post_tag_string", with: "1girl"
+        assert_selector ".related-tags-current-tag[href='/posts?tags=1girl']"
+
+        window = window_opened_by { find(".related-tags-current-tag").click(:control) }
+        within_window(window) { assert_current_path posts_path(tags: "1girl") }
+      end
+
+      should "collapse and expand the related tags when the header is clicked" do
+        create_list(:post, 2, tag_string: "1girl solo", source: "")
+        fill_in "post_tag_string", with: "1girl"
+        find(".related-tags-current-tag").click
+        assert_visible ".general-related-tags-column .related-tags-body"
+
+        find(".general-related-tags-column .related-tags-header").click
+        assert_hidden ".general-related-tags-column .related-tags-body"
+
+        find(".general-related-tags-column .related-tags-header").click
+        assert_visible ".general-related-tags-column .related-tags-body"
+      end
+
+      should "not follow the related tags header link when clicked" do
+        fill_in "post_tag_string", with: "1girl"
+        assert_selector ".related-tags-current-tag[href='/posts?tags=1girl']"
+
+        assert_no_navigation { find(".related-tags-current-tag").click }
       end
     end
 
