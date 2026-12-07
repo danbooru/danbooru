@@ -62,7 +62,7 @@ class Source::Extractor::Odaibako < Source::Extractor
       commentary << <<~EOS.chomp
         h6. Original Request
 
-        #{DText.from_html(artist_request)}
+        #{DText.from_html(artist_request, base_url: "https://odaibako.net")}
       EOS
     end
 
@@ -72,7 +72,7 @@ class Source::Extractor::Odaibako < Source::Extractor
 
         h6. Artist Response
 
-        #{DText.from_html(artist_response)}
+        #{DText.from_html(artist_response, base_url: "https://odaibako.net")}
       EOS
     end
 

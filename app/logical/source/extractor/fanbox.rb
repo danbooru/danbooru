@@ -83,7 +83,8 @@ module Source
       end
 
       def dtext_artist_commentary_desc
-        DText.from_html(artist_commentary_desc)
+        base_url = username.present? ? "https://#{username}.fanbox.cc" : "https://www.fanbox.cc"
+        DText.from_html(artist_commentary_desc, base_url:)
       end
 
       # @param block [Hash] A block of a post in Fanbox's block format, e.g. `{ "type": "p", "text": "foo bar",
