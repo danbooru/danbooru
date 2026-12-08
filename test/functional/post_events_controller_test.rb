@@ -9,7 +9,7 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
 
         @approval = create(:post_approval, post: @post)
         @flag = create(:post_flag, post: @post, creator: @user, is_deletion: true)
-        @post.update!(is_deleted: true)
+        @post.update!(status: :deleted)
         @appeal = create(:post_appeal, post: @post, creator: @user)
         @disapproval = create(:post_disapproval, post: @post, user: @user)
         @replacement = create(:post_replacement, post: @post, creator: @user)
