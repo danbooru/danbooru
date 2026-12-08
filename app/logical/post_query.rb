@@ -347,10 +347,13 @@ class PostQuery
       raise Error, "#{order_metatags.to_sentence} can't be used together." if order_metatags.size > 1
 
       SINGLETON_METATAGS.each do |name|
-        metatag = select_metatags(name).first
-        raise Error, "'#{name}:' can't be used more than once." if select_metatags(name).map { it.to_s.downcase }.uniq.size > 1
-        raise Error, "'#{metatag}' can't be negated." if metatag&.parents&.any?(&:not?)
-        raise Error, "'#{metatag}' can't be used with the 'or' operator." if metatag&.parents&.any?(&:or?)
+        nodes = select_metatags(name)
+        raise Error, "'#{name}:' can't be used more than once." if nodes.map { it.to_s.downcase }.uniq.size > 1
+
+        nodes.each do |metatag|
+          raise Error, "'#{metatag}' can't be negated." if metatag.parents.any?(&:not?)
+          raise Error, "'#{metatag}' can't be used with the 'or' operator." if metatag.parents.any?(&:or?)
+        end
       end
     end
 

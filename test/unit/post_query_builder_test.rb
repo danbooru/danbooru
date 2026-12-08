@@ -1869,6 +1869,8 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_search_error("-ordpool:a")
       assert_search_error("-limit:20")
       assert_search_error("-random:20")
+      assert_search_error("order:rank -order:rank")
+      assert_search_error("limit:20 -limit:20")
     end
 
     should "not allow non-OR'able metatags to be OR'd" do
@@ -1878,6 +1880,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_search_error("a or ordfavgroup:a")
       assert_search_error("a or ordpool:a")
       assert_search_error("a or limit:20")
+      assert_search_error("order:score (a or order:score)")
       assert_search_error("a or random:20")
     end
 
