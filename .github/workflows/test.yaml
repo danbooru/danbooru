@@ -39,12 +39,10 @@ on:
         required: false
         default: all
         options:
-          - all
-          - components
-          - functional
-          - jobs
-          # - system
-          - unit
+          - all # bin/rails test test:system:chromium test:system:firefox
+          - main # bin/rails test
+          - chromium
+          - firefox
 
 # Don't run the test suite multiple times for the same branch.
 concurrency:
@@ -53,10 +51,10 @@ concurrency:
 
 jobs:
   test:
-    name: Run Tests
+    name: Run Tests (${{ matrix.suite }})
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     # No id-token, so the code under test can't get the OIDC token the codecov job uses.
     permissions:
       actions: read
@@ -66,6 +64,13 @@ jobs:
     defaults:
       run:
         working-directory: /danbooru
+
+    # Each suite runs in a job of its own. "all" runs the main Rails tests, the Chromium tests, and the
+    # Firefox tests in parallel in three separate jobs.
+    strategy: &test-strategy
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON((inputs.test_suite || 'all') == 'all' && '["main","chromium","firefox"]' || format('["{0}"]', inputs.test_suite)) }}
 
     container:
       # The development image of the commit that is tested.
@@ -96,16 +101,18 @@ jobs:
         options: >-
           --mount type=tmpfs,destination=/var/lib/postgresql
 
-      # XXX: system tests are too flaky. There's some way to optimize them,
-      #  but it takes a lot of testing to get it right.
-      # playwright:
-      #   image: mcr.microsoft.com/playwright:v1.65.1-noble
-      #   command: npx -y playwright@1.65.1 run-server --port 3000 --host 0.0.0.0 --unsafe
-      #   # https://playwright.dev/docs/docker
-      #   options: >-
-      #     --init
-      #     --shm-size=2g
-      #     --ipc=host
+      # Runs the browsers for the system tests. Only started for the system tests. Keep the version the same
+      # as the playwright-ruby-client gem in Gemfile.lock.
+      playwright:
+        image: ${{ (matrix.suite == 'chromium' || matrix.suite == 'firefox') && 'mcr.microsoft.com/playwright:v1.65.1-resolute@sha256:dcf385f7a31aa1cbb0a7a0c97a539142bf70480b661f89f26a774ec1fe2edd1d' || '' }}
+        # `--unsafe` lets the tests pass launch options to the browsers. See `secure_origin_launch_options` in
+        # test/application_system_test_case.rb.
+        command: npx -y playwright@1.65.1 run-server --port 3000 --host 0.0.0.0 --unsafe
+        # https://playwright.dev/docs/docker
+        options: >-
+          --init
+          --shm-size=2g
+          --ipc=host
 
       sftp:
         image: atmoz/sftp
@@ -117,33 +124,31 @@ jobs:
           bin/rails db:test:prepare
 
       - name: Run tests
+        # Time out before the job does, so the test results and screenshots are still uploaded if the tests hang.
+        timeout-minutes: 45
         env:
-          TEST_SUITE: ${{ inputs.test_suite || 'all' }}
+          SUITE: &suite-args >-
+            ${{ fromJSON('{
+              "main": "test",
+              "chromium": "test:system:chromium",
+              "firefox": "test:system:firefox"
+            }')[matrix.suite] }}
           COVERAGE: "1"
         run: |
-          case "$TEST_SUITE" in
-            all)                 bin/rails test ;;
-            *)                   bin/rails test "test/$TEST_SUITE" ;;
-          esac
-        # run: |
-        #   case "$TEST_SUITE" in
-        #     all)    bin/rails test:all ;;
-        #     system) bin/rails test:system ;;
-        #     *)      bin/rails test "test/$TEST_SUITE" ;;
-        #   esac
+          bin/rails $SUITE
 
       - name: Upload test results to Github
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: test-results
+          # One artifact per job. The codecov job uploads them all.
+          name: test-results-${{ matrix.suite }}
           include-hidden-files: true
-          # if we ever re-enable system tests, add this too below to capture failure screenshots:
-          # /danbooru/tmp/screenshots/*.png
           path: |
             /danbooru/tmp/coverage
             /danbooru/tmp/html-test-results/index.html
             /danbooru/tmp/junit-test-results/TEST-*.xml
+            /danbooru/tmp/screenshots/*.png
           if-no-files-found: error
 
   # Upload the test job's coverage and test results to Codecov. This is a separate job so that the
@@ -165,11 +170,13 @@ jobs:
       options: --user root
 
     steps:
+      # Each test job's results go in tmp/test-results/<artifact name>/. Codecov merges all the reports
+      # uploaded for the same commit.
       - name: Download test results
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: test-results
-          path: /danbooru/tmp
+          pattern: test-results-*
+          path: /danbooru/tmp/test-results
 
       # https://github.com/marketplace/actions/codecov
       - name: Upload coverage reports to Codecov
@@ -178,7 +185,7 @@ jobs:
           use_oidc: true
           root_dir: /danbooru
           working-directory: /danbooru
-          files: tmp/coverage/coverage.xml # generated by SimpleCov's CoberturaFormatter
+          files: tmp/test-results/*/coverage/coverage.xml # generated by SimpleCov's CoberturaFormatter
           report_type: "coverage"
           # Attach the report to the commit that was tested.
           override_commit: ${{ github.sha }}
@@ -193,7 +200,7 @@ jobs:
           use_oidc: true
           root_dir: /danbooru
           working-directory: /danbooru
-          files: tmp/junit-test-results/TEST-*.xml
+          files: tmp/test-results/*/junit-test-results/TEST-*.xml
           report_type: "test_results"
           # Attach the report to the commit that was tested.
           override_commit: ${{ github.sha }}
@@ -202,13 +209,14 @@ jobs:
 
   # Build the development image here with master's build cache, and run the tests in it.
   test-pr:
-    name: Run Tests
+    name: Run Tests (${{ matrix.suite }})
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
       contents: read
 
+    strategy: *test-strategy
     services: *test-services
 
     steps:
@@ -245,10 +253,14 @@ jobs:
             --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
             danbooru:test bin/rails db:test:prepare
 
+      # The system tests reach the playwright service over the same network as postgres.
       - name: Run tests
+        timeout-minutes: 60
+        env:
+          SUITE: *suite-args
         run: |
           docker run --rm --user root --network "${{ job.services.postgres.network }}" \
             --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
-            -e GITHUB_REPOSITORY -e GITHUB_SHA \
+            -e CI -e GITHUB_REPOSITORY -e GITHUB_SHA \
             -e GITHUB_STEP_SUMMARY=/summary.md -v "$GITHUB_STEP_SUMMARY:/summary.md" \
-            danbooru:test bin/rails test
+            danbooru:test bin/rails $SUITE

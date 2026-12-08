@@ -106,8 +106,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     false
   end
 
-  # The playwright container is optional (`bin/dev --profile test up playwright`),
-  # so skip instead of hard-crashing when it isn't running.
+  # The playwright container is optional (`bin/dev --profile test up playwright`), so skip instead of hard-crashing
+  # when it isn't running. Fail in CI instead, so the tests can't pass without running.
   #
   # @param name [Symbol] The key of the browser in BROWSERS.
   def self.driven_by_remote_browser(name)
@@ -115,7 +115,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     page_options = BROWSERS.fetch(name).except(:browser_type)
 
     setup do
-      skip "The playwright server (#{PLAYWRIGHT_SERVER_URL}) is not reachable - run `bin/dev --profile test up playwright -d`" unless ApplicationSystemTestCase.playwright_server_up?
+      next if ApplicationSystemTestCase.playwright_server_up?
+
+      message = "The playwright server (#{PLAYWRIGHT_SERVER_URL}) is not reachable - run `bin/dev --profile test up playwright -d`"
+      ENV["CI"].present? ? flunk(message) : skip(message)
     end
 
     driver_name = :"playwright_#{name}"
