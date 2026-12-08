@@ -75,6 +75,8 @@ class ApplicationMetricsTest < ActiveSupport::TestCase
 
     context "#instance_process_metrics" do
       should "report the summed counters from the master and only the other metrics from the workers" do
+        gc_stats = GC.stat.merge(minor_gc_count: 100)
+        GC.stubs(:stat).returns(gc_stats)
         @worker[:rails_http_requests_total][@labels].increment(5)
         @worker[:ruby_gc_total][{}].increment(100)
         @master.poll_worker_counters
@@ -85,7 +87,8 @@ class ApplicationMetricsTest < ActiveSupport::TestCase
         assert_includes(master_prom, %{rails_http_requests_total{method="GET", controller="posts", action="index", format="text/html", status="200"} 5})
         assert_no_match(/^rails_http_requests_total/, worker_prom)
         assert_match(/^ruby_gc_total\{worker="3"\} 100$/, worker_prom)
-        assert_no_match(/^ruby_gc_total.* 100$/, master_prom)
+        assert_match(/^ruby_gc_total\{worker="master", type="minor"\} 100$/, master_prom)
+        assert_no_match(/^ruby_gc_total\{worker="3"[,}]/, master_prom)
       end
 
       should "report the summed histograms from the master" do
