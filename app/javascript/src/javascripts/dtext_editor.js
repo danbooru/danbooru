@@ -110,7 +110,10 @@ export default class DTextEditor {
   // @param {HTMLElement} preview - The preview element.
   async toggleModeAndFocus(preview) {
     this.toggleMode();
+    // focus() does nothing on hidden elements, and x-show shows elements in an animation frame requested on the next
+    // tick. Wait for the tick, then for a frame requested after x-show's, so it runs after the element is shown.
     await Alpine.nextTick();
+    await new Promise(resolve => requestAnimationFrame(resolve));
     if (this.editMode) {
       this.focus();
     } else {

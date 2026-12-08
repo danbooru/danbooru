@@ -117,11 +117,12 @@ module SystemTestHelper
     page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press(key) }
   end
 
-  # Use a Mac user agent for pages loaded after this, so they use Mac keyboard shortcuts. Only works in Chrome.
+  # Use a Mac user agent in Javascript for pages loaded after this, so they use Mac keyboard shortcuts.
   def emulate_mac
     page.driver.with_playwright_page do |playwright_page|
-      cdp = playwright_page.context.new_cdp_session(playwright_page)
-      cdp.send_message("Network.setUserAgentOverride", params: { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" })
+      playwright_page.context.add_init_script(script: <<~JS)
+        Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" });
+      JS
     end
   end
 
