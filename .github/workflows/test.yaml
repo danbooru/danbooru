@@ -45,11 +45,6 @@ on:
           - jobs
           # - system
           - unit
-      debug_enabled:
-        type: boolean
-        description: "Run the workflow with remote debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)"
-        required: false
-        default: false
 
 # Don't run the test suite multiple times for the same branch.
 concurrency:
@@ -117,13 +112,6 @@ jobs:
         command: testuser:testpass:::upload
 
     steps:
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled }}
-        with:
-          limit-access-to-actor: true
-          sudo: false
-
       - name: Prepare database
         run: |
           bin/rails db:test:prepare

@@ -13,7 +13,6 @@ workflows:
         - 'docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550'
         - 'docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302'
         - 'docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069'
-        - 'mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113'
     '.github/workflows/pipeline.yaml': []
     '.github/workflows/tag-on-push.yaml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -24,7 +23,6 @@ workflows:
         - 'codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
         - 'docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc'
         - 'docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069'
-        - 'mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113'
 dependencies:
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
         ref: 'v7.0.1'
@@ -78,8 +76,3 @@ dependencies:
         commit: 'sha1-1bd86f2fdb4b86187fa4059f16f31a3202acc9ea'
         owner_id: 9919
         repo_id: 259445878
-    'mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113':
-        ref: 'v3.24'
-        commit: 'sha1-35b54afac29c97fb54faba5b513f8fbd1882f113'
-        owner_id: 17984549
-        repo_id: 203994683

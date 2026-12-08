@@ -37,11 +37,6 @@ on:
         description: "Build the image even if the image for this commit already exists in the registry"
         required: false
         default: false
-      debug_enabled:
-        type: boolean
-        description: "Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)"
-        required: false
-        default: false
 
 # Needed for a manual run. When called by pipeline.yaml, pipeline.yaml gives the same permissions.
 # https://docs.github.com/en/actions/reference/authentication-in-a-workflow#permissions-for-the-github_token
@@ -208,10 +203,3 @@ jobs:
             DOCKER_IMAGE_REVISION=${{ github.sha }}
             DOCKER_IMAGE_COMMIT_DATE=${{ steps.commit.outputs.date }}
             SOURCE_DATE_EPOCH=${{ steps.commit.outputs.source_date_epoch }}
-
-      # https://github.com/marketplace/actions/debugging-with-ssh
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
-        if: ${{ always() && (github.event_name == 'workflow_dispatch' && inputs.debug_enabled) }}
-        with:
-          limit-access-to-actor: true
