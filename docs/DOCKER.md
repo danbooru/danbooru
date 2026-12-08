@@ -429,6 +429,15 @@ To run the test suite:
 bin/dev run --rm danbooru bin/rails test
 ```
 
+For the SFTP and browser tests, start the optional test services first:
+
+```bash
+bin/dev --profile test up -d sftp playwright
+bin/dev run --rm danbooru bin/rails test:system:chromium
+```
+
+CI uses these same services and the development image, with a separate database and test results for each suite.
+
 To run the tests for a single file:
 
 ```bash
