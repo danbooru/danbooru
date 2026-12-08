@@ -15,8 +15,12 @@ class StatusSystemTest < ApplicationSystemTestCase
 
       # These are only available in secure contexts.
       assert_selector "tr", text: /hardware\.mathFingerprint\s*v1:\h{32}/
-      assert_selector "tr", text: /hardware\.platform\s*Linux/
-      assert_selector "tr", text: /hardware\.deviceMemory\s*\d+/
+
+      # Only Chromium has `navigator.userAgentData` and `navigator.deviceMemory`.
+      if browser_name == "Chromium"
+        assert_selector "tr", text: /hardware\.platform\s*Linux/
+        assert_selector "tr", text: /hardware\.deviceMemory\s*\d+/
+      end
     end
   end
 end

@@ -24,8 +24,9 @@ class FlashPlayerSystemTest < ApplicationSystemTestCase
       visit post_path(@post)
 
       within_frame(find("iframe.flash-player")) do
-        assert_equal(true, evaluate_script("document.featurePolicy.allowsFeature('fullscreen')"))
-        assert_equal(true, evaluate_script("document.featurePolicy.allowsFeature('autoplay')"))
+        assert_equal(true, evaluate_script("document.fullscreenEnabled"))
+        # Only Chromium has a way to check whether autoplay is allowed.
+        assert_equal(true, evaluate_script("document.featurePolicy.allowsFeature('autoplay')")) if browser_name == "Chromium"
       end
     end
 

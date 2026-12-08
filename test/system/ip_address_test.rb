@@ -15,7 +15,8 @@ class IpAddressSystemTest < ApplicationSystemTestCase
       visit ip_address_path("1.2.3.4")
 
       within_frame(find("iframe[src^='https://www.bing.com/maps/embed']")) do
-        assert_selector "#embedMap canvas.atlas-map-canvas"
+        # Headless Firefox doesn't have WebGL, which the map needs to draw itself.
+        assert_selector((browser_name == "Firefox") ? "#embedMap" : "#embedMap canvas.atlas-map-canvas")
       end
 
       assert_no_csp_violations
