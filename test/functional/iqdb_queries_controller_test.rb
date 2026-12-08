@@ -97,6 +97,15 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
       end
 
+      should "return 400 for a file param that isn't an uploaded file" do
+        get_auth iqdb_queries_path, @user, params: { search: { file: "#<ActionDispatch::Http::UploadedFile:0x00007f30e4bc9cf8>", post_id: @post.id }}
+        assert_response 400
+
+        post_auth iqdb_queries_path(format: :json), @user, params: { search: { file: "abc" }}
+        assert_response 400
+        assert_equal("file must be an uploaded file", response.parsed_body["message"])
+      end
+
       should "return 400 for a limit param that isn't a number" do
         get_auth iqdb_queries_path, @user, params: { search: { post_id: @post.id, limit: "abc" }}, as: :json
         assert_response 400
