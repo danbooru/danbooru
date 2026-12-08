@@ -244,6 +244,18 @@ class ApiKeyTest < ActiveSupport::TestCase
         end
       end
 
+      should "encrypt the key in the database" do
+        assert_equal(true, @api_key.encrypted_attribute?(:key))
+        assert_not_includes(@api_key.ciphertext_for(:key), @api_key.key)
+      end
+
+      should "authenticate with an unencrypted key from before keys were encrypted" do
+        # Write the key with raw SQL, which skips encryption.
+        ApiKey.where(id: @api_key.id).update_all(["key = ?", "unencrypted_key"]) # rubocop:disable Rails/SkipsModelValidations
+
+        assert_equal([@user, @api_key], @user.authenticate_api_key("unencrypted_key"))
+      end
+
       should "authenticate via api key" do
         assert_equal([@user, @api_key], @user.authenticate_api_key(@api_key.key))
       end
