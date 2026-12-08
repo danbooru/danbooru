@@ -1060,6 +1060,80 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_match(/media asset ##{@asset.id}/, stdout)
       end
 
+      should "only regenerate assets made by code committed before --before-commit-date" do
+        @asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2025, 12, 31, 23, 59, 59))
+        @new_asset = create(:post_with_file, filename: "png/test.png").media_asset
+        @new_asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2026, 1, 1, 0, 0, 0))
+        @undated_asset = create(:post_with_file, filename: "gif/test.gif").media_asset
+        @undated_asset.media_metadata.update!(metadata: {}, committed_at: nil)
+        commit_date = Time.utc(2026, 12, 4, 12, 34, 56)
+        Rails.application.config.x.stubs(:git_date).returns(commit_date)
+        _, _, success = booructl("media", "regenerate", "--before-commit-date", "2026-01-01", "--no-files", "--no-ai-tags")
+
+        assert_equal(true, success)
+        assert_equal(commit_date, @asset.media_metadata.reload.committed_at)
+        assert_equal(commit_date, @undated_asset.media_metadata.reload.committed_at)
+        assert_equal(Time.utc(2026, 1, 1, 0, 0, 0), @new_asset.media_metadata.reload.committed_at)
+        assert_equal({}, @new_asset.metadata.to_h)
+      end
+
+      should "only regenerate assets made by code committed on or after --after-commit-date" do
+        @asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2025, 12, 31, 23, 59, 59))
+        @new_asset = create(:post_with_file, filename: "png/test.png").media_asset
+        @new_asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2026, 1, 1, 0, 0, 0))
+        @undated_asset = create(:post_with_file, filename: "gif/test.gif").media_asset
+        @undated_asset.media_metadata.update!(metadata: {}, committed_at: nil)
+        commit_date = Time.utc(2026, 12, 4, 12, 34, 56)
+        Rails.application.config.x.stubs(:git_date).returns(commit_date)
+        _, _, success = booructl("media", "regenerate", "--after-commit-date", "2026-01-01", "--no-files", "--no-ai-tags")
+
+        assert_equal(true, success)
+        assert_equal(commit_date, @new_asset.media_metadata.reload.committed_at)
+        assert_equal(Time.utc(2025, 12, 31, 23, 59, 59), @asset.media_metadata.reload.committed_at)
+        assert_equal({}, @asset.metadata.to_h)
+        assert_nil(@undated_asset.media_metadata.reload.committed_at)
+        assert_equal({}, @undated_asset.metadata.to_h)
+      end
+
+      should "only regenerate assets made by code committed between --after-commit-date and --before-commit-date" do
+        @asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2026, 1, 1, 0, 0, 0))
+        @old_asset = create(:post_with_file, filename: "png/test.png").media_asset
+        @old_asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2025, 12, 31, 23, 59, 59))
+        @new_asset = create(:post_with_file, filename: "gif/test.gif").media_asset
+        @new_asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2026, 2, 1, 0, 0, 0))
+        commit_date = Time.utc(2026, 12, 4, 12, 34, 56)
+        Rails.application.config.x.stubs(:git_date).returns(commit_date)
+        _, _, success = booructl("media", "regenerate", "--after-commit-date", "2026-01-01", "--before-commit-date", "2026-02-01", "--no-files", "--no-ai-tags")
+
+        assert_equal(true, success)
+        assert_equal(commit_date, @asset.media_metadata.reload.committed_at)
+        assert_equal(Time.utc(2025, 12, 31, 23, 59, 59), @old_asset.media_metadata.reload.committed_at)
+        assert_equal({}, @old_asset.metadata.to_h)
+        assert_equal(Time.utc(2026, 2, 1, 0, 0, 0), @new_asset.media_metadata.reload.committed_at)
+        assert_equal({}, @new_asset.metadata.to_h)
+      end
+
+      should "accept full ISO 8601 timestamps for --before-commit-date" do
+        @asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2026, 1, 1, 11, 59, 59))
+        @new_asset = create(:post_with_file, filename: "png/test.png").media_asset
+        @new_asset.media_metadata.update!(metadata: {}, committed_at: Time.utc(2026, 1, 1, 12, 0, 0))
+        commit_date = Time.utc(2026, 12, 4, 12, 34, 56)
+        Rails.application.config.x.stubs(:git_date).returns(commit_date)
+        _, _, success = booructl("media", "regenerate", "--before-commit-date", "2026-01-01T12:00:00Z", "--no-files", "--no-ai-tags")
+
+        assert_equal(true, success)
+        assert_equal(commit_date, @asset.media_metadata.reload.committed_at)
+        assert_equal(Time.utc(2026, 1, 1, 12, 0, 0), @new_asset.media_metadata.reload.committed_at)
+        assert_equal({}, @new_asset.metadata.to_h)
+      end
+
+      should "fail if --before-commit-date is invalid" do
+        _, stderr, success = booructl("media", "regenerate", "--before-commit-date", "yesterday", "--no-ai-tags")
+
+        assert_equal(false, success)
+        assert_match(/is not a valid date/, stderr)
+      end
+
       should "report failures and exit with an error" do
         @asset.variant(:original).delete_file!
         _, stderr, success = booructl("media", "regenerate", "--no-ai-tags")

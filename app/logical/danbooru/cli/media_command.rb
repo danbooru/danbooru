@@ -10,17 +10,49 @@ class Danbooru::CLI::MediaCommand < Danbooru::CLI::Command
     assets if no search is given. The search uses the same syntax as the /media_assets search, for example
     "id:1..1000 filetype:png" or "date:>2024-01-01".
 
-    Example: bin/booructl media regenerate "filetype:mp4" --no-ai-tags
+    Examples:
+    \x5 bin/booructl media regenerate "filetype:mp4" --no-ai-tags
+    \x5 bin/booructl media regenerate --before-commit-date 2026-12-01 --no-files --no-ai-tags
+    \x5 bin/booructl media regenerate --before-commit-date 2026-12-01T14:30:00Z --no-files --no-ai-tags
+    \x5 bin/booructl media regenerate --after-commit-date 2026-03-02 --before-commit-date 2026-05-10 --no-files --no-ai-tags
+
+    To get the exact timestamp for a commit hash:
+    \x5 git show --no-patch --format=%cI <commit>
   EOS
   option :metadata, type: :boolean, default: true, desc: "Regenerate the dimensions, file size, and EXIF metadata"
   option :files, type: :boolean, default: true, desc: "Regenerate thumbnails and samples"
   option :ai_tags, type: :boolean, default: true, desc: "Regenerate AI tags"
+  option :before_commit_date, type: :string, desc: "Only regenerate assets whose metadata was made by Danbooru code committed before this date or ISO 8601 timestamp (in UTC), or that have no commit date"
+  option :after_commit_date, type: :string, desc: "Only regenerate assets whose metadata was made by Danbooru code committed on or after this date or ISO 8601 timestamp (in UTC)"
   option :dry_run, type: :boolean, default: false, desc: "List the media assets to regenerate without regenerating them"
   def regenerate(search = "")
     media_assets = MediaAssetQuery.search(search, current_user: User.system, relation: MediaAsset.active)
 
+    committed_at = MediaMetadata.arel_table[:committed_at]
+
+    if options[:before_commit_date].present?
+      date = parse_date_option(:before_commit_date)
+      media_assets = media_assets.joins(:media_metadata).where(committed_at.eq(nil).or(committed_at.lt(date)))
+    end
+
+    if options[:after_commit_date].present?
+      date = parse_date_option(:after_commit_date)
+      media_assets = media_assets.joins(:media_metadata).where(committed_at.gteq(date))
+    end
+
     process_each(media_assets, "media asset") do |media_asset|
       media_asset.regenerate!(metadata: options[:metadata], files: options[:files], ai_tags: options[:ai_tags])
     end
+  end
+
+  private
+
+  # @param name [Symbol] The name of the option, like :before_commit_date.
+  # @return [Time] The parsed UTC timestamp (midnight UTC if only a date is given).
+  # @raise [Thor::Error] If the option isn't a valid date or ISO 8601 timestamp.
+  def parse_date_option(name)
+    DateTime.iso8601(options[name]).to_time.utc
+  rescue Date::Error
+    raise Thor::Error, "#{options[name]} is not a valid date"
   end
 end

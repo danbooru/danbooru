@@ -20,12 +20,14 @@ class MediaMetadataControllerTest < ActionDispatch::IntegrationTest
 
       context "searching" do
         setup do
-          @jpg = create(:media_metadata, metadata: { "File:FileType" => "JPEG", "File:ColorComponents" => 3 })
-          @gif = create(:media_metadata, metadata: { "File:FileType" => "GIF", "GIF:GIFVersion" => "89a" })
+          @jpg = create(:media_metadata, metadata: { "File:FileType" => "JPEG", "File:ColorComponents" => 3 }, commit_hash: "aaaa", committed_at: Time.utc(2026, 1, 1))
+          @gif = create(:media_metadata, metadata: { "File:FileType" => "GIF", "GIF:GIFVersion" => "89a" }, commit_hash: "bbbb", committed_at: Time.utc(2026, 2, 1))
           @png = create(:media_metadata, metadata: { "File:FileType" => "PNG", "PNG:ColorType" => "RGB" })
         end
 
         should respond_to_search(has_metadata: true).with { [@png, @gif, @jpg] }
+        should respond_to_search(commit_hash: "aaaa").with { [@jpg] }
+        should respond_to_search(committed_at: "2026-02-01T00:00:00Z").with { [@gif] }
 
         should respond_to_search(metadata_has_key: "File:ColorComponents").with { [@jpg] }
         should respond_to_search(metadata: { "File:ColorComponents": 3 }).with { [@jpg] }
