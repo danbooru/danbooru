@@ -846,13 +846,15 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "save the EXIF metadata and the Danbooru commit that read it" do
+        commit_hash = "0123456789abcdef0123456789abcdef01234567"
         commit_date = Time.utc(2026, 12, 4, 12, 34, 56)
+        Rails.application.config.x.stubs(:git_hash).returns(commit_hash)
         Rails.application.config.x.stubs(:git_date).returns(commit_date)
         upload = assert_successful_upload("test/files/jpg/test.jpg")
 
         media_metadata = upload.media_assets.first.media_metadata
         assert_equal("JPEG", media_metadata.metadata["File:FileType"])
-        assert_equal(Rails.application.config.x.git_hash, media_metadata.commit_hash)
+        assert_equal(commit_hash, media_metadata.commit_hash)
         assert_equal(commit_date, media_metadata.committed_at)
         assert_nil(media_metadata.metadata["Danbooru:Commit"])
         assert_nil(media_metadata.metadata["Danbooru:CommitDate"])
