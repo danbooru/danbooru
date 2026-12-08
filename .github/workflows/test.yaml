@@ -73,7 +73,6 @@ jobs:
     env: &test-env
       HOME: /root
       RAILS_ENV: test
-      PARALLEL_WORKERS: 8 # number of parallel tests to run
       RUBYOPT: -W0 # silence ruby warnings
       VIPS_WARNING: 0 # silence libvips warnings
 
@@ -218,7 +217,7 @@ jobs:
       - name: Prepare database
         env: *test-env
         run: |
-          env | grep -E '^(RAILS_ENV|DATABASE_URL|PARALLEL_WORKERS|RUBYOPT|VIPS_WARNING|DANBOORU_)' > "$RUNNER_TEMP/test.env"
+          env | grep -E '^(RAILS_ENV|DATABASE_URL|RUBYOPT|VIPS_WARNING|DANBOORU_)' > "$RUNNER_TEMP/test.env"
           mkdir "$RUNNER_TEMP/tmp"
           docker run --rm --user root --network "${{ job.services.postgres.network }}" \
             --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
