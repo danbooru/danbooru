@@ -5,6 +5,9 @@ class MobileGesturesSystemTest < ApplicationSystemTestCase
 
   # Swipe across the screen with real touch events. `dx` < 0 swipes left, `dx` > 0 swipes right.
   #
+  # The events are timestamped as if the swipe took exactly `duration` seconds, so a slow test machine doesn't make a
+  # fast swipe look like a slow drag.
+  #
   # @param from [Array<Integer>] the [x, y] point where the swipe starts.
   # @param fingers [Integer] how many fingers to swipe with. Extra fingers are placed 40px below the first one.
   # @param steps [Integer] how many touch moves to send. Each one takes the browser about 30ms to process.
@@ -18,13 +21,18 @@ class MobileGesturesSystemTest < ApplicationSystemTestCase
         end
       end
 
-      cdp.send_message("Input.dispatchTouchEvent", params: { type: "touchStart", touchPoints: touch_points.call(0, 0) })
-      cdp.send_message("Input.dispatchTouchEvent", params: { type: "touchMove", touchPoints: touch_points.call(0) }) if start_dy != 0
+      start_time = Time.now.to_f
+      send_touch = lambda do |type, touch_points, progress|
+        cdp.send_message("Input.dispatchTouchEvent", params: { type: type, touchPoints: touch_points, timestamp: start_time + (duration * progress) })
+      end
+
+      send_touch.call("touchStart", touch_points.call(0, 0), 0)
+      send_touch.call("touchMove", touch_points.call(0), 0) if start_dy != 0
       (1..steps).each do |step|
         sleep duration / steps
-        cdp.send_message("Input.dispatchTouchEvent", params: { type: "touchMove", touchPoints: touch_points.call(step.to_f / steps) })
+        send_touch.call("touchMove", touch_points.call(step.to_f / steps), step.to_f / steps)
       end
-      cdp.send_message("Input.dispatchTouchEvent", params: { type: "touchEnd", touchPoints: [] })
+      send_touch.call("touchEnd", [], 1)
     end
   end
 

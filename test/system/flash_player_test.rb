@@ -15,8 +15,8 @@ class FlashPlayerSystemTest < ApplicationSystemTestCase
       within_frame(find("iframe.flash-player")) do
         assert_selector "ruffle-player"
         assert_equal("null", evaluate_script("window.origin"))
-        # readyState 2 means the SWF finished loading.
-        page.document.synchronize { evaluate_script("document.querySelector('ruffle-player').readyState") == 2 or raise Capybara::ExpectationNotMet }
+        # readyState 2 means the SWF finished loading. Ruffle compiles its WebAssembly first, which is slow on a busy machine.
+        page.document.synchronize(15) { evaluate_script("document.querySelector('ruffle-player').readyState") == 2 or raise Capybara::ExpectationNotMet }
       end
     end
 
@@ -36,7 +36,7 @@ class FlashPlayerSystemTest < ApplicationSystemTestCase
 
       # The srcdoc iframe inherits the page's policy and reports its own violations, so check both.
       within_frame(find("iframe.flash-player")) do
-        page.document.synchronize { evaluate_script("document.querySelector('ruffle-player')?.readyState") == 2 or raise Capybara::ExpectationNotMet }
+        page.document.synchronize(15) { evaluate_script("document.querySelector('ruffle-player')?.readyState") == 2 or raise Capybara::ExpectationNotMet }
         assert_no_csp_violations
       end
 

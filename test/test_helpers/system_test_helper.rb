@@ -167,6 +167,8 @@ module SystemTestHelper
   def assert_clicked_autocomplete_equals(expected_result, text, selector: "#tags")
     field = autocomplete(selector, text)
 
+    # Wait for the searches for the earlier characters to finish, so we don't click a result that's about to be replaced.
+    assert_not_matches_css field, ".ui-autocomplete-loading"
     first("ul.ui-autocomplete li").click(noWaitAfter: true)
     assert_equal(expected_result, field.value)
   end
