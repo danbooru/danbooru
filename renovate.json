@@ -105,8 +105,7 @@
         "docker"
       ],
       "matchPackageNames": [
-        "mcr.microsoft.com/playwright",
-        "redis"
+        "mcr.microsoft.com/playwright"
       ],
       "dependencyDashboardApproval": true
     },
