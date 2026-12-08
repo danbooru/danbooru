@@ -179,11 +179,6 @@ jobs:
             /danbooru/tmp/junit-test-results/TEST-*.xml
           if-no-files-found: error
 
-      - name: Publish test results
-        if: ${{ !cancelled() }}
-        run: |
-          bin/github-print-test-results /tmp/junit-test-results/TEST-*.xml
-
   # Build the development image here with master's build cache, and run the tests in it.
   test-pr:
     name: Run Tests
@@ -233,13 +228,6 @@ jobs:
         run: |
           docker run --rm --user root --network "${{ job.services.postgres.network }}" \
             --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
-            danbooru:test bin/rails test
-
-      - name: Publish test results
-        if: ${{ !cancelled() }}
-        run: |
-          docker run --rm --user root --network "${{ job.services.postgres.network }}" \
-            --env-file "$RUNNER_TEMP/test.env" -v "$RUNNER_TEMP/tmp:/tmp" \
             -e GITHUB_REPOSITORY -e GITHUB_SHA \
             -e GITHUB_STEP_SUMMARY=/summary.md -v "$GITHUB_STEP_SUMMARY:/summary.md" \
-            danbooru:test bash -c 'bin/github-print-test-results /tmp/junit-test-results/TEST-*.xml'
+            danbooru:test bin/rails test

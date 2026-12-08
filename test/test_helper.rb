@@ -64,10 +64,13 @@ Rails.root.glob("test/factories/*.rb").each { |file| require file }
 Rails.root.glob("test/test_helpers/*.rb").each { |file| require file }
 
 Minitest::Reporters.use!([
-  Minitest::Reporters::ProgressReporter.new,
+  Minitest::Reporters::ProgressReporter.new(detailed_skip: false),
   Minitest::Reporters::HtmlReporter.new(reports_dir: "tmp/html-test-results"),
   Minitest::Reporters::JUnitReporter.new("tmp/junit-test-results"),
-])
+  (GithubReporter.new(summary_path: ENV["GITHUB_STEP_SUMMARY"]) if ENV["GITHUB_STEP_SUMMARY"].present?),
+].compact)
+
+Minitest::Test.prepend(GithubReporter::Metadata) if ENV["GITHUB_STEP_SUMMARY"].present?
 
 # Print the test name and every thread's backtrace when a test takes too long, so a hung test run shows which test hung.
 Minitest::Test.prepend(Module.new do
