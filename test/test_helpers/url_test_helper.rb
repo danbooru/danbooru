@@ -138,8 +138,11 @@ module UrlTestHelper
     def description
       description = "parse `#{urls.to_sentence}`"
       description += " into #{expected_attributes.map { |k, v| "#{k} = #{v}" }.to_sentence}" if expected_attributes.present?
+      return description if description.size <= 500
 
-      description
+      # Codecov drops all test results if any test name is over 1000 characters. The file and line keep the name unique.
+      location = " (#{File.basename(source_location.to_s)})"
+      description.truncate(500 - location.size) + location
     end
 
     # @return [String] The error message if the tests fail in a `should` call
