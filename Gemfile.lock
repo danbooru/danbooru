@@ -208,14 +208,14 @@ GEM
       ffi (~> 1.0)
     globalid (1.5.0)
       activesupport (>= 6.1)
-    good_job (4.24.1)
+    good_job (4.24.2)
       activejob (>= 6.1.0)
       activerecord (>= 6.1.0)
       concurrent-ruby (>= 1.3.1)
       fugit (>= 1.11.0)
       railties (>= 6.1.0)
       thor (>= 1.0.0)
-    google-apis-bigquery_v2 (0.110.0)
+    google-apis-bigquery_v2 (0.111.0)
       google-apis-core (>= 0.15.0, < 2.a)
     google-apis-core (1.4.1)
       addressable (~> 2.9)
@@ -226,9 +226,9 @@ GEM
       multi_json (~> 1.21, >= 1.21.2)
       representable (~> 3.3, >= 3.3.1)
       retriable (>= 3.1, < 5.0)
-    google-apis-iamcredentials_v1 (0.29.0)
+    google-apis-iamcredentials_v1 (0.30.0)
       google-apis-core (>= 0.15.0, < 2.a)
-    google-apis-storage_v1 (0.71.0)
+    google-apis-storage_v1 (0.72.0)
       google-apis-core (>= 0.15.0, < 2.a)
     google-cloud-bigquery (1.64.2)
       bigdecimal (>= 3.0, < 5)
@@ -266,7 +266,7 @@ GEM
     heapy (0.2.0)
       thor
     hsluv (1.0.2)
-    http (6.0.4)
+    http (6.0.5)
       http-cookie (~> 1.0)
       llhttp (~> 0.6.1)
     http-cookie (1.1.6)
@@ -348,7 +348,7 @@ GEM
     nio4r (2.7.5)
     nokogiri (1.19.7-x86_64-linux-gnu)
       racc (~> 1.4)
-    numo-narray-alt (0.12.0)
+    numo-narray-alt (0.12.1)
     openssl (4.0.2)
     optimist (3.2.1)
     os (1.1.4)
@@ -358,7 +358,7 @@ GEM
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
-    pg (1.7.0-x86_64-linux)
+    pg (1.7.1-x86_64-linux)
     playwright-ruby-client (1.65.1)
       base64
       concurrent-ruby (>= 1.1.6)
@@ -731,11 +731,11 @@ CHECKSUMS
   fugit (1.14.0) sha256=e311a9cc85a54bb67649df45060e721282a1e2c8ebad40e41874a3a7d576f37e
   get_process_mem (1.0.0) sha256=d54024f3bcbf776a4d6e0155ec2b21bc3ba44e2fd158c4c00c80aa8a36e0b4aa
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
-  good_job (4.24.1) sha256=2305acbc788fb01bba270c50bb066fa18f78d790c6f4488929c6f12edf7a384a
-  google-apis-bigquery_v2 (0.110.0) sha256=bc46d0f4535a0352c416f7938611d456a4da6b788aaf6906e704a8dbe34ae001
+  good_job (4.24.2) sha256=a65374f4a75634d3951fc28e2ee84ffac80bc2cfe36043b2cfa6441a3021e1e6
+  google-apis-bigquery_v2 (0.111.0) sha256=5a1f67d3bb39c5854514fcb6f10b742aeca3c01433cbef34df2f912c57dbac30
   google-apis-core (1.4.1) sha256=96b3ff67fbcebe13f90f600490f26c97eb9763ed9f92b1adf8cd33732009b494
-  google-apis-iamcredentials_v1 (0.29.0) sha256=94829b49cb704d36e0a8d1761780c3708ff4803283834c080b3195edcca5e1e5
-  google-apis-storage_v1 (0.71.0) sha256=3d38fe417b6885995f35f7f4cfd908ac508b1360566a984bd95027104083debc
+  google-apis-iamcredentials_v1 (0.30.0) sha256=46cbbd1879689e3ce8ec65be3583d62a0cba04a507855d9734c345349b1391bc
+  google-apis-storage_v1 (0.72.0) sha256=088839af8b20bb2a58382a3d842b287c954b80546ca14d66c72454b211ccc09c
   google-cloud-bigquery (1.64.2) sha256=8ab5ea60bd31df541b84b6d6e2dc001dbbb23ee37e20a381f740d7e52e0a5522
   google-cloud-core (1.9.1) sha256=6590e393cbeadf018e6880038e19348d2ccfc83000625c569a9b21ab3b450af0
   google-cloud-env (2.4.3) sha256=e135d0701a6c9b8622e966a2ac98c55907819ef7be5196aa192e1836bf2d699a
@@ -745,7 +745,7 @@ CHECKSUMS
   googleauth (1.17.10) sha256=c5b546ae7de156e32d6bc7830505c4fa7ccdad11c65ecf078d617f6c30f047b9
   heapy (0.2.0) sha256=74141e845d61ffc7c1e8bf8b127c8cf94544ec7a1181aec613288682543585ea
   hsluv (1.0.2) sha256=f2d2c5597fa3f2382d59a6947cbaa9a7eaa7a7c3fe94e55fdf7f6686d1ee7dc1
-  http (6.0.4) sha256=3768f902489ea8309424f1881c668af8d3ca73675648a755dfe2cb0030d42d26
+  http (6.0.5) sha256=24f8c2bd8269392478f986bdd93e2df411a20aa5f673c56228883ba22f4b0ec5
   http-cookie (1.1.6) sha256=ba4b82be64de61dc281243dac70e3c382c45142f20268ed9276a3670c93feaa9
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
@@ -786,7 +786,7 @@ CHECKSUMS
   net-ssh (8.2.0) sha256=9ccb5e49b007a7d0050980c708e3f178769edfe710379a5d92d32fa97eda31c3
   nio4r (2.7.5) sha256=6c90168e48fb5f8e768419c93abb94ba2b892a1d0602cb06eef16d8b7df1dca1
   nokogiri (1.19.7-x86_64-linux-gnu) sha256=25865ccb462f714e712fdf8906fde07849cb6704a808e3d629d75baa5af5dd3b
-  numo-narray-alt (0.12.0) sha256=9ecc9452512b29f51a910799d50385f9b01a8cf5b9ed28e62224527023566e15
+  numo-narray-alt (0.12.1) sha256=1b22591280b6ea9f24744855755c88dce472d4f66edcbea70417319fe178e508
   openssl (4.0.2) sha256=1037ad2868ae58df9ad917891c0c0f9815a1172f6846d4bcdd508e4c2ee747c2
   optimist (3.2.1) sha256=8cf8a0fd69f3aa24ab48885d3a666717c27bc3d9edd6e976e18b9d771e72e34e
   os (1.1.4) sha256=57816d6a334e7bd6aed048f4b0308226c5fb027433b67d90a9ab435f35108d3f
@@ -794,7 +794,7 @@ CHECKSUMS
   package_json (0.2.0) sha256=92c022dc2999a9e57e835f1ec1a84c9a6c2be08e0fd68886c6f86d94101b6b4d
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
-  pg (1.7.0-x86_64-linux) sha256=d0a24f448b3c874c8b2658d4efbbbefce7315c228ede84f6f6f42089d1d704b6
+  pg (1.7.1-x86_64-linux) sha256=38fb454ea0858eb76585c93807bfc4c7660d8edca7f098cdb422368511ba5c2f
   playwright-ruby-client (1.65.1) sha256=d9fff90797816330df4f9afe2a248cdf935cff995b61a19e80d7d45aefc86833
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
