@@ -141,7 +141,7 @@ class PostPolicy < ApplicationPolicy
 
   def api_attributes
     attributes = super
-    attributes += [:has_large, :has_visible_children, :media_asset]
+    attributes += [:has_large, :has_visible_children, :media_asset, :is_pending, :is_flagged, :is_deleted]
     attributes += TagCategory.categories.map { |x| :"tag_string_#{x}" }
     attributes += [:file_url, :large_file_url, :preview_file_url] if visible?
     attributes -= [:md5] if !visible?
@@ -149,6 +149,6 @@ class PostPolicy < ApplicationPolicy
   end
 
   def html_data_attributes
-    super + [:has_large?, :current_image_size]
+    super + [:has_large?, :current_image_size, :is_pending, :is_flagged, :is_deleted]
   end
 end

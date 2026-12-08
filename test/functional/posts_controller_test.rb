@@ -1004,6 +1004,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("deleted", response.parsed_body["status"])
       end
 
+      should "include the is_pending, is_flagged, and is_deleted attributes in the API" do
+        @post.update!(status: :appealed)
+        get post_path(@post), as: :json
+
+        assert_response :success
+        assert_equal([false, false, true], response.parsed_body.values_at("is_pending", "is_flagged", "is_deleted"))
+      end
+
+      should "include the is_pending, is_flagged, and is_deleted attributes in the data attributes" do
+        @post.update!(status: :pending)
+        get post_path(@post)
+
+        assert_response :success
+        assert_select "body[data-post-is-pending=true][data-post-is-flagged=false][data-post-is-deleted=false]"
+      end
+
       should "not repeat the search query in the login links for anonymous users" do
         create_list(:comment, 2, post: @post)
         get post_path(@post, q: "touhou")
