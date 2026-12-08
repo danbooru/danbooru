@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class PopupMenuMobileChromeTest < MobileChromeSystemTestCase
+class PopupMenuSystemTest < ApplicationSystemTestCase
+  run_in :mobile_chromium
+
   # @param selector [String] the CSS selector of the element to touch.
   # @param dy [Integer] how far to drag the finger up or down. 0 taps the element.
   def press(selector, dy: 0)

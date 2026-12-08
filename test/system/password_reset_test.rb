@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class PasswordResetChromeTest < ChromeSystemTestCase
+class PasswordResetSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Password reset page:" do
     context "with a captcha" do
       setup do

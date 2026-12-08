@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class BookmarkletChromeTest < ChromeSystemTestCase
+class BookmarkletSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The bookmarklet page" do
     should "explain how to install the bookmarklet when the bookmarklet link is clicked" do
       visit bookmarklet_path

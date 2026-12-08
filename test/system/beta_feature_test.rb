@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class BetaFeatureChromeTest < ChromeSystemTestCase
+class BetaFeatureSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "BetaFeature.enabled" do
     should "return false on pages without the list of beta features" do
       # A null byte in a param raises an error before the current user is loaded, so the error page uses the blank

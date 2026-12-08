@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class BackupCodesChromeTest < ChromeSystemTestCase
+class BackupCodesSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The backup codes page" do
     setup do
       @user = create(:user)

@@ -3,7 +3,9 @@ require "application_system_test_case"
 # Pasting a URL anywhere on the upload page should fill in the source field and start the upload. Some apps copy links
 # to the clipboard as a URL (text/uri-list) without any plain text, e.g. "Copy link" in the Pixiv app's share sheet on
 # iOS. See https://github.com/danbooru/danbooru/issues/6793.
-class UploadPasteWebkitTest < WebkitSystemTestCase
+class UploadPasteSystemTest < ApplicationSystemTestCase
+  run_in :webkit
+
   # Fire a paste event on the upload page with the given clipboard contents, and return the source field's value afterwards.
   # Browsers don't let tests write to the real clipboard, so we build the paste event ourselves.
   #

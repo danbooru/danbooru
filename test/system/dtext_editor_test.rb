@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class DtextEditorChromeTest < ChromeSystemTestCase
+class DtextEditorSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   def click_dtext_button(title)
     selector = ".dtext-editor a[title^='#{title}']"
 
@@ -432,7 +434,9 @@ class DtextEditorChromeTest < ChromeSystemTestCase
   end
 end
 
-class DtextEditorFirefoxTest < FirefoxSystemTestCase
+class DtextEditorFirefoxSystemTest < ApplicationSystemTestCase
+  run_in :firefox
+
   context "The inline DText editor" do
     should "not cut off the bottom of the text in previews" do
       fast_signin create(:moderator_user), reauthenticate: true

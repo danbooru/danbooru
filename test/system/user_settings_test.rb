@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class UserSettingsChromeTest < ChromeSystemTestCase
+class UserSettingsSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The settings page" do
     setup do
       @user = create(:user, theme: "light")

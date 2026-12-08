@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class ApiKeysChromeTest < ChromeSystemTestCase
+class ApiKeysSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "The new API key page" do
     setup do
       @user = create(:user)

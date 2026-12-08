@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class PermissionsPolicyChromeTest < ChromeSystemTestCase
+class PermissionsPolicySystemTest < ApplicationSystemTestCase
+  run_in :chromium
+
   context "The Permissions-Policy" do
     should "block browser features the site doesn't use" do
       # Grant these permissions so that only the policy can block them.

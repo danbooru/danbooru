@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class PostChromeTest < ChromeSystemTestCase
+class PostSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   setup do
     @user = create(:user, created_at: 1.month.ago)
     @post = create(:post, tag_string: "1girl solo", source: "https://example.com/image.jpg")
@@ -199,7 +201,9 @@ class PostChromeTest < ChromeSystemTestCase
   end
 end
 
-class PostWebkitTest < WebkitSystemTestCase
+class PostWebkitSystemTest < ApplicationSystemTestCase
+  run_in :webkit
+
   should "scroll to the tag box when opening the edit tab" do
     user = create(:user, created_at: 1.month.ago)
     post = create(:post, tag_string: (1..300).map { |i| "tag_#{i}" }.join(" "), source: "https://example.com/image.jpg")

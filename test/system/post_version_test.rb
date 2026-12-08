@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class PostVersionSystemChromeTest < ChromeSystemTestCase
+class PostVersionSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Post versions" do
     setup do
       @user = create(:builder_user)

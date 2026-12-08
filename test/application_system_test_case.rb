@@ -25,12 +25,60 @@ end
 
 DRb::DRbUNIXSocket.prepend(IgnoreMissingDrbUnixSocket)
 
+# The base class for system tests. Each test class calls `run_in` to say which browsers it runs in:
+#
+#   class CommentsSystemTest < ApplicationSystemTestCase
+#     run_in :chromium, :firefox
+#
+# This creates a subclass for each browser (CommentsSystemTest::Chromium and CommentsSystemTest::Firefox) that runs the
+# tests, so `bin/rails test:system:firefox` can pick the tests for one browser with `-i '/::Firefox#/'`.
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   include SystemTestHelper
 
+  PLAYWRIGHT_SERVER_URL = "ws://playwright:3000/"
+
+  # The browsers that tests can run in, and the Playwright options for each one.
+  BROWSERS = {
+    chromium: { browser_type: :chromium },
+    firefox: { browser_type: :firefox },
+    webkit: { browser_type: :webkit },
+    mobile_chromium: {
+      browser_type: :chromium,
+      viewport: { width: 412, height: 915 },
+      deviceScaleFactor: 2.625,
+      isMobile: true,
+      hasTouch: true,
+      userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.48 Mobile Safari/537.36",
+    },
+  }.freeze
+
+  # The browsers given to `run_in`.
+  class_attribute :browsers, default: []
+
+  # The browser the tests run in ("Chromium", "Firefox", or "Webkit"). Only set in the subclasses created by `run_in`.
   class_attribute :browser_name
 
-  PLAYWRIGHT_SERVER_URL = "ws://playwright:3000/"
+  # Run the tests in this class in each of the given browsers.
+  #
+  # @param names [Array<Symbol>] The keys of BROWSERS to run the tests in.
+  def self.run_in(*names)
+    self.browsers = names
+
+    names.each do |name|
+      const_set(name.to_s.camelize, Class.new(self) { driven_by_remote_browser(name) })
+    end
+  end
+
+  # Only the subclasses created by `run_in` run tests. Raise an error for a test class that doesn't call `run_in`,
+  # instead of silently running nothing.
+  #
+  # @return [Array<String>] The names of the test methods to run.
+  def self.runnable_methods
+    return super if browser_name.present?
+    raise ArgumentError, "#{name} doesn't say which browsers to run its tests in. Add `run_in :chromium, :firefox` to the class." if browsers.empty? && super.any?
+
+    []
+  end
 
   # Make Rails serve files to the playwright container
   setup do
@@ -56,7 +104,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # The playwright container is optional (`bin/dev --profile test up playwright`),
   # so skip instead of hard-crashing when it isn't running.
-  def self.driven_by_remote_browser(browser_type, name: browser_type, **page_options)
+  #
+  # @param name [Symbol] The key of the browser in BROWSERS.
+  def self.driven_by_remote_browser(name)
+    browser_type = BROWSERS.fetch(name)[:browser_type]
+    page_options = BROWSERS.fetch(name).except(:browser_type)
+
     setup do
       skip "The playwright server (#{PLAYWRIGHT_SERVER_URL}) is not reachable - run `bin/dev --profile test up playwright -d`" unless ApplicationSystemTestCase.playwright_server_up?
     end
@@ -113,28 +166,4 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       {}
     end
   end
-end
-
-class ChromeSystemTestCase < ApplicationSystemTestCase
-  driven_by_remote_browser :chromium
-end
-
-class FirefoxSystemTestCase < ApplicationSystemTestCase
-  driven_by_remote_browser :firefox
-end
-
-class WebkitSystemTestCase < ApplicationSystemTestCase
-  driven_by_remote_browser :webkit
-end
-
-class MobileChromeSystemTestCase < ApplicationSystemTestCase
-  driven_by_remote_browser(
-    :chromium,
-    name: :mobile_chromium,
-    viewport: { width: 412, height: 915 },
-    deviceScaleFactor: 2.625,
-    isMobile: true,
-    hasTouch: true,
-    userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.48 Mobile Safari/537.36",
-  )
 end

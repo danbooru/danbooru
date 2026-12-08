@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-class CommentsChromeTest < ChromeSystemTestCase
+class CommentsSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
   context "Comments:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)
