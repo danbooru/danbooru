@@ -38,6 +38,10 @@ betabooru:
   <<: *default
   database: danbooru
 
+testbooru:
+  <<: *default
+  database: danbooru
+
 development:
   <<: *default
   database: danbooru

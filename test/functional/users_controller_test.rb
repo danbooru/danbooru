@@ -1091,7 +1091,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not show beta features that aren't released to this site" do
-        Danbooru.config.stubs(:release_stage).returns("production")
+        BetaFeature.stubs(:release_stage).returns("production")
         stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")]) do
           get_auth edit_user_path(@user), @user
 

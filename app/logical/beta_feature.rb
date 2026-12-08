@@ -4,9 +4,7 @@
 # everyone. Beta features are stored in a `beta_feature_<name>` cookie instead of the database, so they're easy to
 # remove once the feature is finished.
 #
-# Each feature is released to a stage. It only exists on sites at that stage or an earlier one, as set by
-# `Danbooru.config.release_stage`. On testbooru and betabooru, features are on by default. On production, they're off
-# by default.
+# Each feature is released to a stage, which comes from `Rails.env`: either testbooru, betabooru, or production.
 #
 # | released_to  | testbooru     | betabooru     | production     |
 # |--------------|---------------|---------------|----------------|
@@ -79,9 +77,10 @@ class BetaFeature
     (beta_cookies - all.map(&:cookie_name)).each { |name| cookies.delete(name) }
   end
 
-  # @return [String] This site's release stage. An unknown stage is treated as production, so features stay hidden.
+  # @return [String] This site's release stage. Unknown environments are production, so features stay hidden.
   def self.release_stage
-    Danbooru.config.release_stage.to_s.presence_in(STAGES) || "production"
+    return "testbooru" if Rails.env.development?
+    Rails.env.presence_in(STAGES) || "production"
   end
 
   # @param name [String] A short name for the feature, used in the cookie name, e.g. "new_feature". It's also

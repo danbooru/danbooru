@@ -164,7 +164,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "enable beta features by default on betabooru" do
-          Danbooru.config.stubs(:release_stage).returns("betabooru")
+          BetaFeature.stubs(:release_stage).returns("betabooru")
           stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "betabooru")]) do
             get posts_path
 
@@ -174,7 +174,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "not enable beta features that aren't released to this site, even with the cookie" do
-          Danbooru.config.stubs(:release_stage).returns("production")
+          BetaFeature.stubs(:release_stage).returns("production")
           stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")]) do
             cookies[:beta_feature_test_feature] = "true"
             get posts_path
@@ -185,7 +185,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "delete the cookies of beta features that don't exist on this site" do
-          Danbooru.config.stubs(:release_stage).returns("production")
+          BetaFeature.stubs(:release_stage).returns("production")
           features = [
             BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production"),
             BetaFeature.new(name: "testbooru_feature", label: "Testbooru feature", description: "A feature for testing.", released_to: "testbooru"),

@@ -133,3 +133,6 @@ production: &production
 
 betabooru:
   <<: *production
+
+testbooru:
+  <<: *production
