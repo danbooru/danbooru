@@ -217,6 +217,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # Same as in docker-build.yaml. The build args must match master's build to use its cache.
+      - name: Get commit and snapshot dates
+        id: commit
+        run: |
+          set -euo pipefail
+          echo "date=$(TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)" >> "$GITHUB_OUTPUT"
+          snapshot="$(sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p' Dockerfile)" # 20261123T000000Z
+          source_date_epoch="$(date -u -d "${snapshot:0:8} ${snapshot:9:2}:${snapshot:11:2}:${snapshot:13:2}Z" +%s)"
+          echo "source_date_epoch=$source_date_epoch" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -231,8 +241,12 @@ jobs:
           cache-from: |
             type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache
             type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache-development
+          # github.sha is the merge commit of the PR into master, which is what's checked out and tested.
           build-args: |
             JOBS=4
+            DOCKER_IMAGE_REVISION=${{ github.sha }}
+            DOCKER_IMAGE_COMMIT_DATE=${{ steps.commit.outputs.date }}
+            SOURCE_DATE_EPOCH=${{ steps.commit.outputs.source_date_epoch }}
 
       # Each step runs a new container, so mount /tmp from the runner to keep tmp/ (which points to /tmp)
       # between steps. The env is only set here, because its HOME=/root would break the other steps on the host.
