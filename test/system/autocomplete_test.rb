@@ -133,6 +133,31 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_equal "foo/", field.value
     end
 
+    should "undo and redo edits with ctrl+z and ctrl+shift+z" do
+      visit posts_path
+      field = find("#tags")
+      field.send_keys("one")
+
+      field.send_keys([:control, "z"])
+      assert_equal "", field.value
+
+      field.send_keys([:control, :shift, "z"])
+      assert_equal "one", field.value
+    end
+
+    should "undo and redo edits with cmd+z and cmd+shift+z on macOS" do
+      emulate_mac
+      visit posts_path
+      field = find("#tags")
+      field.send_keys("one")
+
+      field.send_keys([:meta, "z"])
+      assert_equal "", field.value
+
+      field.send_keys([:meta, :shift, "z"])
+      assert_equal "one", field.value
+    end
+
     should "insert completions on click" do
       visit posts_path
 
