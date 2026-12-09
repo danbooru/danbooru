@@ -237,6 +237,18 @@ module ApplicationHelper
     end
   end
 
+  # Linkify http(s) URLs in plain text while preserving surrounding text and newlines.
+  #
+  # @param text [String] The raw text.
+  # @param max_urls [Integer, nil] If set, return plain text without linkifying when there are more than this many URLs.
+  # @return [String] HTML-safe string with linkified URLs, or plain text for ERB to escape.
+  def linkify_urls(text, max_urls: nil)
+    text = text.to_s
+    return text if max_urls && text.scan(Danbooru::URL::TEXT_URL_REGEX).size > max_urls
+
+    safe_join(text.split(/(#{Danbooru::URL::TEXT_URL_REGEX})/o).map.with_index { |part, i| i.odd? ? external_link_to(part) : part })
+  end
+
   def link_to_search(tag, **options)
     link_to tag.pretty_name, posts_path(tags: tag.name), class: tag_class(tag), **options
   end

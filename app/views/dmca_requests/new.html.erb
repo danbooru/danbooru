@@ -10,61 +10,63 @@
 
     <p>Please allow up to 48 hours for your request to be processed. You may not receive a response unless further information is needed from you.</p>
 
-    <p>This information is required by the DMCA process. If any required information is falsified or omitted, your request may be not be processed. Please submit your information in English.</p>
+    <p>This information is required by the DMCA process. If any required information is falsified or omitted, your request may not be processed. Please submit your information in English.</p>
 
     <p>Please be aware that information that is not protected by copyright may not be removed from the site. This includes artist tags, artist profiles, wiki pages, links to social media profiles or other websites, links to works on other websites, and other factual information not protected by copyright law.</p>
 
     <hr class="border">
 
-    <%= form_tag(dmca_path) do %>
+    <%= form_tag(dmca_path, data: { validate_form: true }) do %>
       <p>
-        <label>Your name (required)</label><br>
-        <input name="dmca[name]" class="w-1/2" required></input>
+        <label for="dmca_name">Your name (required)</label><br>
+        <input id="dmca_name" name="dmca[name]" class="w-1/2" maxlength="200" value="<%= @dmca.name %>" required>
       </p>
 
       <p>
-        <label>Your email address (required)</label><br>
-        <input name="dmca[email]" class="w-1/2" type="email" required></input>
+        <label for="dmca_email">Your email address (required)</label><br>
+        <input id="dmca_email" name="dmca[email]" class="w-1/2" type="email" maxlength="200" value="<%= @dmca.email %>" required>
       </p>
 
       <p>
-        <label>Your contact information (physical address and phone number)</label><br>
-        <textarea name="dmca[address]" class="w-1/2"></textarea>
+        <label for="dmca_address">Your contact information (physical address and phone number)</label><br>
+        <textarea id="dmca_address" name="dmca[address]" class="w-1/2" maxlength="1000"><%= @dmca.address %></textarea>
       </p>
 
       <p>
-        <label>A list of links to each <%= @danbooru %> post you would like to have removed (one per line). Please list each individual post, not a tag search or profile page.</label><br>
-        <textarea name="dmca[infringing_urls]" class="w-full h-150px" required></textarea>
+        <label for="dmca_infringing_urls">A list of links to each <%= @danbooru %> post you would like to have removed (one per line). Please list each individual post, not a tag search or profile page.</label><br>
+        <textarea id="dmca_infringing_urls" name="dmca[infringing_urls]" class="w-full h-150px" maxlength="50000" required><%= @dmca.infringing_urls %></textarea>
       </p>
 
       <p>
-        <label>A list of links to the original location of each of these works on your Twitter, Pixiv, or other accounts or personal websites (one per line).</label><br>
-        <textarea name="dmca[original_urls]" class="w-full h-150px" required></textarea>
+        <label for="dmca_original_urls">A list of links to the original location of each of these works on your Twitter, Pixiv, or other accounts or personal websites (one per line).</label><br>
+        <textarea id="dmca_original_urls" name="dmca[original_urls]" class="w-full h-150px" maxlength="50000" required><%= @dmca.original_urls %></textarea>
       </p>
 
       <p>
-        <label>Proof that you are the artist or copyright holder. Proof can include either an email address or message listed on one of your social media profiles (provide a link or describe it below), or a screenshot or .psd file of one of your original works (provide a link below)</label><br>
-        <textarea name="dmca[proof]" class="w-full h-16"></textarea>
+        <label for="dmca_proof">Proof that you are the artist or copyright holder. Proof can include either an email address or message listed on one of your social media profiles (provide a link or describe it below), or a screenshot or .psd file of one of your original works (provide a link below)</label><br>
+        <textarea id="dmca_proof" name="dmca[proof]" class="w-full h-16" maxlength="10000"><%= @dmca.proof %></textarea>
       </p>
 
       <p>
-        <input type="checkbox" name="perjury_agree" required>
-        <label for="dmca[perjury_agree]">
+        <input id="dmca_perjury_agree" type="checkbox" name="perjury_agree" <%= "checked" if params[:perjury_agree].to_s.truthy? %> required>
+        <label for="dmca_perjury_agree">
           Under penalty of perjury, I attest that the information in this notification is accurate and that I am, or am authorized to act on behalf of, the owner of the rights being infringed by the material listed above.
         </label>
       </p>
 
       <p>
-        <input type="checkbox" name="good_faith_agree" required>
-        <label for="dmca[good_faith_agree]">
+        <input id="dmca_good_faith_agree" type="checkbox" name="good_faith_agree" <%= "checked" if params[:good_faith_agree].to_s.truthy? %> required>
+        <label for="dmca_good_faith_agree">
           I have a good faith belief that the use of the work(s) described above in the material(s) listed here is not authorized by the copyright owner, an agent of the copyright owner, or the law.
         </label>
       </p>
 
       <p>
-        <label>Your signature (Type your full legal name. This must be your legal name, not a pseudonym or artist handle)</label><br>
-        <input name="dmca[signature]" class="w-1/2" required></input>
+        <label for="dmca_signature">Your signature (Type your full legal name. This must be your legal name, not a pseudonym or artist handle)</label><br>
+        <input id="dmca_signature" name="dmca[signature]" class="w-1/2" maxlength="200" value="<%= @dmca.signature %>" required>
       </p>
+
+      <%= captcha_tag class: "mb-4", action: :dmca %>
 
       <p>
         <input type="submit" value="Submit">

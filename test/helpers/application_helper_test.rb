@@ -41,5 +41,37 @@ class ApplicationHelperTest < ActionView::TestCase
         assert_match(/#{Regexp.quote(text)}/, link)
       end
     end
+
+    context "linkify_urls method" do
+      should "linkify http and https URLs while escaping surrounding HTML" do
+        result = linkify_urls("See HTTP://example.com/a and <script>alert(1)</script> javascript:alert(2)")
+
+        assert_equal(true, result.html_safe?)
+        assert_includes(result, '<a rel="external noreferrer nofollow" href="HTTP://example.com/a">HTTP://example.com/a</a>')
+        assert_includes(result, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        assert_no_match(/href="javascript:/, result)
+      end
+
+      should "leave punctuation around URLs out of the links" do
+        result = linkify_urls("See (https://example.com/a), <https://example.com/b>. Or https://example.com/c; https://example.com/d:")
+
+        assert_equal(%w[https://example.com/a https://example.com/b https://example.com/c https://example.com/d], Nokogiri::HTML5.fragment(result).css("a").pluck("href"))
+        assert_includes(result, %{(<a rel="external noreferrer nofollow" href="https://example.com/a">https://example.com/a</a>), &lt;})
+      end
+
+      should "handle nil and empty strings" do
+        assert_equal("", linkify_urls(nil))
+        assert_equal("", linkify_urls(""))
+      end
+
+      should "return plain text when exceeding max_urls" do
+        two_urls = "https://example.com/1 https://example.com/2"
+        assert_includes(linkify_urls(two_urls, max_urls: 2), "<a ")
+
+        plain = linkify_urls(two_urls, max_urls: 1)
+        assert_equal(two_urls, plain)
+        assert_equal(false, plain.html_safe?)
+      end
+    end
   end
 end
