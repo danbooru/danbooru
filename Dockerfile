@@ -383,10 +383,15 @@ ARG SOURCE_DATE_EPOCH
 RUN <<EOS
   BUNDLE_FROZEN=1 bundle install --no-cache --jobs $JOBS
 
+  # bundle install --jobs has a race condition in how it sets the umask that can leave random directories world-writable.
+  chmod -R go-w $GEM_HOME
+
   cd $GEM_HOME
   find . -regextype egrep -regex '.*\.(o|a|c|h|hh|hpp|exe|java|md|po|log|out|gem|rdoc)$' -delete
   find . -regextype egrep -regex '^.*/(Change|CHANGE|NEWS|LICENSE|COPYING|LEGAL|AUTHORS|CONTRIBUTORS|THANK|README|INSTALL|NOTICE|TODO|.github).*$' -delete
   find . -type f -executable -exec strip --strip-unneeded {} \;
+
+  rm -rf gems/rbtrace-*/ext/src
 
   # Delete native extensions precompiled for other Ruby versions, e.g. gems/pg-1.7.0-x86_64-linux/lib/3.4/ when lib/4.0/ exists.
   ruby -rfileutils -e '
