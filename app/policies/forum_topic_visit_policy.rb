@@ -18,6 +18,6 @@ class ForumTopicVisitPolicy < ApplicationPolicy
   end
 
   def searchable_attributes
-    %i[id created_at updated_at user forum_topic last_read_at]
+    %i[id created_at updated_at user forum_topic last_read_at status]
   end
 end

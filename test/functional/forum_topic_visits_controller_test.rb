@@ -29,6 +29,14 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_equal([@mod_visit.id, @visit.id], response.parsed_body.pluck("id"))
     end
+
+    should "search visits by status" do
+      ignored_visit = create(:forum_topic_visit, user: @user, status: :ignored)
+      get_auth forum_topic_visits_path, @user, params: { search: { status: "ignored" }}, as: :json
+
+      assert_response :success
+      assert_equal([ignored_visit.id], response.parsed_body.pluck("id"))
+    end
   end
 
   context "update action" do

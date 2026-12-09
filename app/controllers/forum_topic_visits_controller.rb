@@ -12,8 +12,9 @@ class ForumTopicVisitsController < ApplicationController
   def update
     authorize ForumTopicVisit
     @forum_topic = ForumTopic.visible(CurrentUser.user).find(params.expect(:forum_topic_id))
-    @forum_topic_visit = ForumTopicVisit.find_or_initialize_by(user: CurrentUser.user, forum_topic: @forum_topic)
-    @forum_topic_visit.update(last_read_at: @forum_topic.updated_at, **permitted_attributes(ForumTopicVisit))
+    attributes = { last_read_at: @forum_topic.updated_at, **permitted_attributes(ForumTopicVisit) }
+    @forum_topic_visit = ForumTopicVisit.create_or_find_by(user: CurrentUser.user, forum_topic: @forum_topic) { |visit| visit.assign_attributes(attributes) }
+    @forum_topic_visit.locked_update(**attributes) if @forum_topic_visit.persisted?
 
     if !request.format.html?
       respond_with(@forum_topic_visit)
