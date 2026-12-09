@@ -155,6 +155,7 @@ EOS
 
 # Build Ruby. Output is in /usr/local.
 FROM build-base AS build-ruby
+# Defaults to the number of CPUs. Setting it means not using CI's build cache.
 ARG JOBS
 ARG RUBY_VERSION
 ARG RUBY_MAJOR_VERSION
@@ -168,7 +169,7 @@ RUN <<EOS
   tar --strip-components=1 -xzvf ruby.tar.gz
 
   ./configure --enable-yjit --enable-shared --disable-install-doc
-  make -j$JOBS install
+  make -j"${JOBS:-$(nproc)}" install
 
   find /usr/local -type f -executable -exec strip --strip-unneeded {} \;
   find /usr/local -name mkmf.log -delete
@@ -198,7 +199,7 @@ RUN <<EOS
   tar --strip-components=1 -xzvf mozjpeg.tar.gz
 
   cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=/usr/local -DENABLE_STATIC=0 -DWITH_ARITH_ENC=1 -DWITH_ARITH_DEC=1 .
-  make -j$JOBS install/strip
+  make -j"${JOBS:-$(nproc)}" install/strip
 
   rm -rf * /usr/local/share /usr/local/man
 
@@ -268,7 +269,7 @@ RUN <<EOS
   tar --strip-components=1 -xzvf ffmpeg.tar.gz
 
   ./configure $FFMPEG_BUILD_OPTIONS
-  make -j$JOBS install
+  make -j"${JOBS:-$(nproc)}" install
 
   rm -rf * /usr/local/include /usr/local/share
 
@@ -292,7 +293,7 @@ RUN <<EOS
   tar --strip-components=1 -xzvf exiftool.tar.gz
 
   perl Makefile.PL
-  make -j$JOBS install
+  make -j"${JOBS:-$(nproc)}" install
 
   rm -rf * /usr/local/man /usr/local/share/**/*.pod /usr/local/lib/**/perllocal.pod
 
@@ -323,8 +324,8 @@ RUN <<EOS
   echo "${OPENRESTY_SHA256}  openresty.tar.gz" | sha256sum -c
   tar --strip-components=1 -xzvf openresty.tar.gz
 
-  ./configure -j$JOBS --prefix=/usr/local $OPENRESTY_BUILD_OPTIONS
-  make -j$JOBS install
+  ./configure -j"${JOBS:-$(nproc)}" --prefix=/usr/local $OPENRESTY_BUILD_OPTIONS
+  make -j"${JOBS:-$(nproc)}" install
 
   find /usr/local -type f -executable -exec strip --strip-unneeded {} \;
   rm -rf * /usr/local/{site,pod,COPYRIGHT}
@@ -383,7 +384,7 @@ COPY --link Gemfile Gemfile.lock ./
 ARG JOBS
 ARG SOURCE_DATE_EPOCH
 RUN <<EOS
-  BUNDLE_FROZEN=1 bundle install --no-cache --jobs $JOBS
+  BUNDLE_FROZEN=1 bundle install --no-cache --jobs "${JOBS:-$(nproc)}"
 
   # bundle install --jobs has a race condition in how it sets the umask that can leave random directories world-writable.
   chmod -R go-w $GEM_HOME

@@ -89,7 +89,6 @@ runs:
         cache-to: ${{ inputs.cache-to }}
 
         build-args: |
-          JOBS=4
           DOCKER_IMAGE_REVISION=${{ github.sha }}
           DOCKER_IMAGE_COMMIT_DATE=${{ steps.commit.outputs.date }}
           SOURCE_DATE_EPOCH=${{ steps.commit.outputs.source_date_epoch }}
