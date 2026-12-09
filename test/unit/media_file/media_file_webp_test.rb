@@ -1,6 +1,25 @@
 require "test_helper"
 
 class MediaFileWebpTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "webp",
+        "test/files/webp/2_webp_a.webp" => "84039ce251a945b5dfd888268b49709f",
+        "test/files/webp/2_webp_ll.webp" => "39225408c7673a19a5c69f596c0d1032",
+        "test/files/webp/Exif2.webp" => "96d0f06ba512efea2de7bda8b5775106",
+        "test/files/webp/Exif6.webp" => "4811ad7d928dbf069ef991bb3051d7f6",
+        "test/files/webp/fjord.webp" => "3fc1c886c264b8dd6a80222d8a5ebde2",
+        "test/files/webp/lossless1.webp" => "fd52591b61fc34192d7c337fa024bf12",
+        "test/files/webp/lossy_alpha1.webp" => "c5c77aff5b4015d3416817d12c2c2377",
+        "test/files/webp/nyancat.webp" => "f9961d54b2290c36ad3e54995d9d2dcf",
+        "test/files/webp/test-p3-profile.webp" => "f27b47c6363af06081ad13106dc88840",
+        "test/files/webp/test.webp" => "3d9213ea387706db93f0b39247d77573",
+        "test/files/webp/truncated.webp" => "ef85c9fdee9f8419ce6a832440b79087",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(

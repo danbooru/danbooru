@@ -119,6 +119,31 @@ class MediaFileJpgTest < ActiveSupport::TestCase
     end
   end
 
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "jpg",
+        "test/files/jpg/test-arithmetic.jpg" => "323a4bf613c174b7dda1f62793172ed8",
+        "test/files/jpg/test-blank.jpg" => "674c66d7b7b901cfa6dd87d9bd01a17a",
+        "test/files/jpg/test-cmm-kcms.jpg" => "ebdc4b2a5f77344785ded3d1254d07ca",
+        "test/files/jpg/test-cmyk-no-profile.jpg" => "69e64bd6e054757ac6ec67d1da3ad4fc",
+        "test/files/jpg/test-cmyk-profile.jpg" => "0480e2230c7ff2d2eb3f07eecc906c7e",
+        "test/files/jpg/test-corrupt.jpg" => "7df25d6181c015d4cf3e003d5d84a0d9",
+        "test/files/jpg/test-exif-small.jpg" => "ed46f3279411f2979cc24c991e2bc75f",
+        "test/files/jpg/test-grey-no-profile.jpg" => "85e9fde0ba6cc7d4fedf24c71bb6277b",
+        "test/files/jpg/test-grey-rgb-profile-2.jpg" => "e266551c2b6570317428ab53b22f2400",
+        "test/files/jpg/test-grey-rgb-profile.jpg" => "f568f78e676100c065263b26c57f04c6",
+        "test/files/jpg/test-large.jpg" => "8e147f02611a9286870a97c726338e62",
+        "test/files/jpg/test-rotation-180.jpg" => "510aa465afbba3d7d818038b7aa7bb6f",
+        "test/files/jpg/test-rotation-270cw-large.jpg" => "f4602dd62706f8607b86cec90b51d498",
+        "test/files/jpg/test-rotation-270cw.jpg" => "ac0220aea5683e3c4ffcb2c7b34078e8",
+        "test/files/jpg/test-rotation-90cw.jpg" => "7bc62a583c0eb07de4fb7fa0dc9e0851",
+        "test/files/jpg/test-weird-profile.jpg" => "0365fdfe0e905167c14c67e2bbdf8110",
+        "test/files/jpg/test.jpg" => "01cb481ec7730b7cfced57ffa5abd196",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(

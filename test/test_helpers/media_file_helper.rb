@@ -48,6 +48,32 @@ module MediaFileTestHelper
     end
   end
 
+  # Assert that the pixel hash of every file in test/files/<file_type> stays the same across dependency updates. A
+  # changed pixel hash means existing posts' pixel hashes no longer match new uploads of the same image. Animated and
+  # undecodable files use the file's MD5 instead.
+  #
+  # Like `should_generate_previews`, `hashes` must cover every file, and missing files are printed as lines to paste.
+  #
+  # @param file_type [String] the directory under test/files/ to glob (e.g. "png", "jpg")
+  # @param hashes [Hash<String, String>] a map of file name to pixel hash
+  def should_have_pixel_hashes(file_type, **hashes)
+    call_location = caller_locations.find { |loc| loc.path.end_with?("_test.rb") }&.to_s || caller_locations(1, 1).first.to_s
+    file_names = Dir.glob("test/files/#{file_type}/*.*").reject { |name| name.end_with?(".md", ".json") }.sort
+
+    missing_file_names = file_names - hashes.keys
+    if missing_file_names.any?
+      lines = missing_file_names.map { |file_name| "        #{file_name.inspect} => #{MediaFile.open(file_name, &:pixel_hash).inspect}," }
+      flunk("test/files/#{file_type} has untested files; add these lines to the pixel hash test:\n#{lines.join("\n")}\nDefined at: #{call_location}")
+    end
+
+    extra_file_names = hashes.keys - file_names
+    assert_empty(extra_file_names, "hashes has entries for files that no longer exist: #{extra_file_names}\nDefined at: #{call_location}")
+
+    hashes.each do |file_name, hash|
+      assert_equal(hash, MediaFile.open(file_name, &:pixel_hash), "On file: #{file_name}\nDefined at: #{call_location}")
+    end
+  end
+
   # @return [MediaFile, nil] the preview of the file, or nil if generating a preview isn't supported or fails
   def generate_preview(file_name, max_width, max_height, **options)
     MediaFile.open(file_name) do |file|

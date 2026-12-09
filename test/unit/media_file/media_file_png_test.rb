@@ -1,6 +1,31 @@
 require "test_helper"
 
 class MediaFilePngTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "png",
+        "test/files/png/alpha.png" => "5daef1f4d42b97cc5cda14f93867b085",
+        "test/files/png/empty.png" => "d41d8cd98f00b204e9800998ecf8427e",
+        "test/files/png/jpg.png" => "acf4c4064d6e19ac268d4610051b78fc",
+        "test/files/png/test-16bit-alpha.png" => "cef78699a5ff9fc9b7eeed8872bc76b3",
+        "test/files/png/test-16bit-p3-profile.png" => "64c0e8538389564d1e8d4e33035287bc",
+        "test/files/png/test-16bit.png" => "bc2582992afba42caec33539188f6dc2",
+        "test/files/png/test-corrupt.png" => "45be9407698ec596ae981ce82488deb1",
+        "test/files/png/test-grey-16bit.png" => "1d7a0d24adabbf7c73b795a70620c089",
+        "test/files/png/test-grey-profile.png" => "a48d1fc6cb252d74c31e9177e0b1349e",
+        "test/files/png/test-interlaced-16bit.png" => "ee7c665158dd66584c9dadf1ca910f00",
+        "test/files/png/test-interlaced.png" => "ee7c665158dd66584c9dadf1ca910f00",
+        "test/files/png/test-p3-profile.png" => "e14ba019e86b2f8244af7c3841ded411",
+        "test/files/png/test-rotation-bad-chunk.png" => "723bce01fcc6b8444ae362467e8628af",
+        "test/files/png/test-rotation-good-chunk.png" => "74a09fe28c95001f3ddd251a9fbb5d3a",
+        "test/files/png/test-smpte-st-2084-profile.png" => "2414f820b2ec4d91867c10e1a59d493b",
+        "test/files/png/test-wide-gamut-profile.png" => "9705fa306571074dc89fdd96d9814435",
+        "test/files/png/test.png" => "d351db38efb2697d355cf89853099539",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(

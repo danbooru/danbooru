@@ -1,6 +1,25 @@
 require "test_helper"
 
 class MediaFileApngTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "apng",
+        "test/files/apng/actl_wronglen.png" => "73080760e76307d3a91e978d87813bb2",
+        "test/files/apng/actl_zero_frames.png" => "e8e6e1cfb45f15198b5640cf4f1f0ff5",
+        "test/files/apng/broken.png" => "c14cac2d5c1235aa632c9aa9d6cac3b5",
+        "test/files/apng/ezgif-apng.png" => "6f7de03721a05021833fb7caa033d1df",
+        "test/files/apng/iend_missing.png" => "0d4172d6c000b4ce5522dd24dcfab8dd",
+        "test/files/apng/infinite-fps.png" => "8b18b12d212e08d1773f6fd329b63b15",
+        "test/files/apng/misaligned_chunks.png" => "ebfdb8761098f044a5d21fdfce8176ed",
+        "test/files/apng/normal-256x256.png" => "64872dbdc62b6b02e6fc5f468838f674",
+        "test/files/apng/normal.png" => "0c7758e594a1d9b83d79e03a8709bedf",
+        "test/files/apng/not_apng.png" => "e99d97607fc43861a0b79eb1527e92e8",
+        "test/files/apng/single_frame.png" => "c02cf3d1007a7f4a6e42d6b60c3b52f0",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(

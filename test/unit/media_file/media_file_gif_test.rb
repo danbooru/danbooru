@@ -1,6 +1,24 @@
 require "test_helper"
 
 class MediaFileGifTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "gif",
+        "test/files/gif/corrupt-static.gif" => "edf5df0fbbafb63c1690ed2ac415d148",
+        "test/files/gif/test-animated-1.2s.gif" => "b1a5600b05e5c3ba928d3d0c449cdb51",
+        "test/files/gif/test-animated-3.35s.gif" => "19edaa531608a8cb88ba6218ba0be056",
+        "test/files/gif/test-animated-400x281.gif" => "86111e25a4d51e7eb5b7ac6ed29cf22c",
+        "test/files/gif/test-animated-86x52-loop-1.gif" => "ef253e042e4361c42e0364c9cc604884",
+        "test/files/gif/test-animated-86x52-loop-2.gif" => "8bdff44c32f8150c1f315172f09ed0da",
+        "test/files/gif/test-animated-86x52.gif" => "77d89bda37ea3af09158ed3282f8334f",
+        "test/files/gif/test-corrupt.gif" => "10c6d2a8934a6efacb8b864a512e0f74",
+        "test/files/gif/test-static-32x32.gif" => "d42cd8553aa008b4ef9bc253ff4f1239",
+        "test/files/gif/test.gif" => "446ddbb45f40265e565efbc8229d5eea",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(

@@ -1,6 +1,32 @@
 require "test_helper"
 
 class MediaFileDupesTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "dupes",
+        "test/files/dupes/black-100x200.png" => "d7fccdb09eb17ed57ee2aaeff165e415",
+        "test/files/dupes/black-200x100.png" => "c1d32710ce71b7c02a9d943e1113b31f",
+        "test/files/dupes/countergirl-adobergb.jpg" => "5248da00038eb4b74b63c79a446775a0",
+        "test/files/dupes/countergirl-baseline.jpg" => "c135caa2229b6d43d06179503f70ed74",
+        "test/files/dupes/countergirl-grey-srgb.png" => "d007f30f42cb7c5835fb3d0d9c24587e",
+        "test/files/dupes/countergirl-grey.png" => "d007f30f42cb7c5835fb3d0d9c24587e",
+        "test/files/dupes/countergirl-no-exif.jpg" => "c135caa2229b6d43d06179503f70ed74",
+        "test/files/dupes/countergirl-no-exif.png" => "2981edc81606af5552b9cd2db0a60a2c",
+        "test/files/dupes/countergirl-p3.jpg" => "0d45a5397a9180e66be27cf8abaa1c74",
+        "test/files/dupes/countergirl-progressive.jpg" => "c135caa2229b6d43d06179503f70ed74",
+        "test/files/dupes/countergirl-prophoto.jpg" => "d55a89f6780cb8d2c630a0909ae67f2b",
+        "test/files/dupes/countergirl-rgb-gray.jpg" => "c135caa2229b6d43d06179503f70ed74",
+        "test/files/dupes/countergirl-srgb.jpg" => "b0f7550b021e7eed2f81701b629ea553",
+        "test/files/dupes/countergirl-whitebg-alpha.png" => "5199b09cccde8a33c3d204413f5450d9",
+        "test/files/dupes/countergirl-whitebg-noalpha.gif" => "5199b09cccde8a33c3d204413f5450d9",
+        "test/files/dupes/countergirl-whitebg-noalpha.png" => "5199b09cccde8a33c3d204413f5450d9",
+        "test/files/dupes/countergirl.gif" => "2981edc81606af5552b9cd2db0a60a2c",
+        "test/files/dupes/countergirl.png" => "2981edc81606af5552b9cd2db0a60a2c",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(
