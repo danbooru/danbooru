@@ -25,6 +25,34 @@ end
 
 DRb::DRbUNIXSocket.prepend(IgnoreMissingDrbUnixSocket)
 
+# Retry Capybara queries when Firefox loses an element because the page navigated. capybara-playwright-driver only
+# retries Firefox's old error message, `error in channel "content::page"`, but newer versions name the channel after
+# the frame, like `error in channel "content::152/206/4"`, and the page-level queries in `Browser` don't retry it at all.
+# Remove this once https://github.com/YusukeIwaki/capybara-playwright-driver/pull/179 is released.
+module RetryFirefoxAdoptNodeErrors
+  private
+
+  # Wraps queries on elements, in Capybara::Playwright::Node.
+  def assert_element_not_stale(&)
+    raise_adopt_node_errors_as_stale { super }
+  end
+
+  # Wraps queries on the page, in Capybara::Playwright::Browser.
+  def assert_page_alive(**, &)
+    raise_adopt_node_errors_as_stale { super }
+  end
+
+  def raise_adopt_node_errors_as_stale
+    yield
+  rescue Playwright::Error => e
+    raise unless e.message.include?('exception while running method "adoptNode"')
+    raise Capybara::Playwright::Node::StaleReferenceError, e.message
+  end
+end
+
+Capybara::Playwright::Node.prepend(RetryFirefoxAdoptNodeErrors)
+Capybara::Playwright::Browser.prepend(RetryFirefoxAdoptNodeErrors)
+
 # Compile the packs before the parallel test workers are forked. Otherwise the first page visit in each worker waits for
 # Webpack, which can take long enough for the test to time out on a fresh checkout, like in CI.
 Shakapacker.compiler.compile or raise "Compiling the packs failed"
