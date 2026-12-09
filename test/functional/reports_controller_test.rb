@@ -204,13 +204,14 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
         should "show an All Time link that fills in the from field with post #1's creation date" do
           Post.delete_all
-          post1 = create(:post, id: 1, created_at: Time.zone.local(2026, 12, 8, 12))
+          post1 = create(:post, id: 1, created_at: Time.utc(2026, 12, 8, 12))
 
           get_auth report_path("posts"), @user
 
           assert_response :success
           assert_select "a", text: "All Time" do |links|
-            assert_includes links.first["x-on:click.prevent"], post1.created_at.to_date.iso8601
+            date = post1.created_at.in_time_zone(@user.time_zone).to_date.iso8601
+            assert_includes links.first["x-on:click.prevent"], date
           end
         end
 
