@@ -17,9 +17,6 @@ class DText
   # Maximum number of [ta:N], [ti:N], and [bur:N] embeds expanded per message.
   MAX_TAG_REQUEST_EMBEDS = 3
 
-  # Maximum number of forum post or topic links indexed per message.
-  MAX_FORUM_POST_LINKS = 10
-
   # post #1234, pixiv #1234, etc. The canonical list is in lib/dtext_rb/ext/dtext/dtext.cpp.rl.
   SHORTLINKS = %w[
     alias appeal artist asset ban bur comment dmail favgroup feedback flag forum implication mod\ action modreport
@@ -443,7 +440,7 @@ class DText
       # e.g. "/forum_posts/1234" or "/danbooru/forum_posts/1234"
       id = node["href"][%r{/forum_posts/(\d+)\z}, 1]&.to_i
       id if id&.positive?
-    end.uniq.first(MAX_FORUM_POST_LINKS)
+    end.uniq
   end
 
   # Return a list of forum topic IDs linked in a string of DText (e.g. `topic #123` or bare `/forum_topics/123` URLs).
@@ -454,7 +451,7 @@ class DText
       # e.g. "/forum_topics/1234" or "/danbooru/forum_topics/1234"
       id = node["href"][%r{/forum_topics/(\d+)\z}, 1]&.to_i
       id if id&.positive?
-    end.uniq.first(MAX_FORUM_POST_LINKS)
+    end.uniq
   end
 
   # Return whether the two pieces of DText have the same set of links and media embeds.

@@ -489,12 +489,6 @@ class DTextTest < ActiveSupport::TestCase
       should "parse forum post links when using a relative base url" do
         assert_equal([42], DText.new("forum #42", base_url: "/danbooru").linked_forum_post_ids)
       end
-
-      should "cap the number of linked forum post ids" do
-        body = (1..25).map { |i| "forum ##{i}" }.join(" ")
-
-        assert_equal((1..DText::MAX_FORUM_POST_LINKS).to_a, DText.new(body).linked_forum_post_ids)
-      end
     end
 
     context "#linked_forum_topic_ids" do
@@ -506,12 +500,6 @@ class DTextTest < ActiveSupport::TestCase
 
       should "parse forum topic links when using a relative base url" do
         assert_equal([42], DText.new("topic #42", base_url: "/danbooru").linked_forum_topic_ids)
-      end
-
-      should "cap the number of linked forum topic ids" do
-        body = (1..25).map { |i| "topic ##{i}" }.join(" ")
-
-        assert_equal((1..DText::MAX_FORUM_POST_LINKS).to_a, DText.new(body).linked_forum_topic_ids)
       end
     end
 

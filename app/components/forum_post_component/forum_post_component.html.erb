@@ -18,7 +18,7 @@
     <% if replies.present? %>
       <p class="fineprint forum-post-backlinks my-2">
         Replies:
-        <%= safe_join(displayed_replies.map { |reply, is_original_post| is_original_post ? link_to("topic ##{reply.topic_id}", forum_topic_path(reply.topic_id)) : link_to("forum ##{reply.id}", reply) }, ", ") %>
+        <%= safe_join(displayed_replies.map { |reply| reply.original_post ? link_to("topic ##{reply.topic_id}", forum_topic_path(reply.topic_id)) : link_to("forum ##{reply.id}", reply) }, ", ") %>
         <% if remaining_replies_count > 0 %>
           (<%= link_to "and #{remaining_replies_count} more", dtext_links_path(search: { model_type: "ForumPost", link_type: "forum_post_link", link_target: forum_post.id }) %>)
         <% end %>

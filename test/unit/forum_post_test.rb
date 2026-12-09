@@ -344,6 +344,14 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_includes(forum_post.errors[:body], "can't be more than 500 lines long (put long text inside an [expand] block)")
       end
 
+      should "not allow more than #{ForumPost::MAX_LINKS} links" do
+        valid_body = (1..ForumPost::MAX_LINKS).map { |i| "forum ##{i}" }.join(" ")
+        assert_equal(true, build(:forum_post, body: valid_body).valid?)
+
+        invalid_post = build(:forum_post, body: "#{valid_body} topic #1").tap(&:validate)
+        assert_includes(invalid_post.errors[:body], "can't include more than #{ForumPost::MAX_LINKS} links")
+      end
+
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")
         forum_post = build(:forum_post, body: "!post ##{post.id}").tap(&:validate)
@@ -413,6 +421,23 @@ class ForumPostTest < ActiveSupport::TestCase
 
         post.update!(body: "No links")
         assert_equal([], post.dtext_links.forum_post_link.pluck(:link_target))
+      end
+
+      should "find the forum posts linking to a forum post or forum topic" do
+        target = create(:forum_post, topic: @topic)
+        reply1 = create(:forum_post, topic: @topic, body: "forum ##{target.id} and https://danbooru.donmai.us/forum_posts/#{target.id}")
+        reply2 = create(:forum_post, body: "forum ##{target.id}")
+        topic_reply = create(:forum_post, body: "topic ##{@topic.id} forum ##{target.id + 1000}")
+        create(:wiki_page, body: "forum ##{target.id} topic ##{@topic.id}")
+
+        assert_equal([reply1.id, reply2.id].sort, target.forum_post_replies.pluck(:id).sort)
+        assert_equal([topic_reply.id], @topic.forum_post_replies.pluck(:id))
+      end
+
+      should "store every forum post link" do
+        post = create(:forum_post, topic: @topic, body: (1..50).map { |i| "forum ##{i}" }.join(" "))
+
+        assert_equal((1..50).map(&:to_s).sort, post.dtext_links.forum_post_link.pluck(:link_target).sort)
       end
 
       should "create, update, and remove forum_topic_link dtext_links" do
