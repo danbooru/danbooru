@@ -264,11 +264,7 @@ class KeyboardShortcutsWebkitSystemTest < ApplicationSystemTestCase
 
       # Safari sends keyCode 229 for the Enter that confirms IME text, without setting isComposing. Playwright can't
       # type with an IME in WebKit, so fake the event.
-      page.execute_script(<<~JS, find_field("tags"))
-        const event = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", ctrlKey: true, bubbles: true, cancelable: true });
-        Object.defineProperty(event, "keyCode", { value: 229 });
-        arguments[0].dispatchEvent(event);
-      JS
+      send_keydown(find_field("tags"), key: "Enter", code: "Enter", ctrlKey: true, key_code: 229)
 
       assert_equal false, page.evaluate_script("window.submitted")
     end

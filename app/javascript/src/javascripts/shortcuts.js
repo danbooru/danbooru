@@ -156,8 +156,9 @@ export default class Shortcuts {
   //   and Ctrl elsewhere, so "mod+b" is Cmd+B on macOS and Ctrl+B elsewhere.
   // @returns {Boolean} True if the event is the given shortcut.
   static isShortcut(event, shortcut) {
-    // Chrome sends keydown events without a key when autofilling forms.
-    if (typeof event.key !== "string") {
+    // Chrome sends keydown events without a key when autofilling forms. Safari sends keyCode 229 instead of setting
+    // isComposing while typing with an IME.
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || typeof event.key !== "string") {
       return false;
     }
 
@@ -230,9 +231,8 @@ export default class Shortcuts {
     const inEditable = element !== target && target instanceof Element && Shortcuts.isEditable(target);
     const dialog = target instanceof Element ? target.closest(".ui-dialog") : null;
     const inDialog = dialog !== null && !dialog.contains(element);
-    const isComposing = event.isComposing || event.keyCode === 229;
 
-    if (inEditable || inDialog || isComposing || event.defaultPrevented) {
+    if (inEditable || inDialog) {
       return undefined;
     }
 

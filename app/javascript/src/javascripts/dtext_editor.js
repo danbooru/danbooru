@@ -19,6 +19,7 @@ export default class DTextEditor {
     "ctrl+l": (editor) => editor.toggleNamedLink(),
     "ctrl+{": (editor) => editor.toggleSearchLink(),
     "mod+/": (editor) => editor.toggleSpoiler(),
+    '"': (editor) => editor.toggleQuotes(),
   }
 
   // The key bindings that only work in the full editor. Block tags need newlines, which the inline editor's <input>
@@ -192,6 +193,15 @@ export default class DTextEditor {
     this.toggleInline(`\n${startTag}\n`, `\n${endTag}\n`);
   }
 
+  toggleQuotes() {
+    if (this.selectedText.trim().length === 0) {
+      return false;
+    }
+
+    this.insertMarkup('"', '"');
+    return true;
+  }
+
   // Insert `startTag` and `endTag` around the currently selected text, or around the current word if no text is
   // selected. Surrounding whitespace is ignored.
   insertMarkup(startTag, endTag = "") {
@@ -224,14 +234,12 @@ export default class DTextEditor {
   // Handle keyboard shortcuts.
   onKeyDown(event) {
     let shortcut = Object.keys(this.keyBindings).find(key => Shortcuts.isShortcut(event, key));
-    let noModifiers = !event.ctrlKey && !event.altKey && !event.metaKey;
 
     if (shortcut) {
-      this.keyBindings[shortcut](this);
-      event.preventDefault();
-    } else if (event.key === '"' && noModifiers && !event.isComposing && this.selectedText.trim().length > 0) {
-      this.insertMarkup('"', '"');
-      event.preventDefault();
+      const handled = this.keyBindings[shortcut](this);
+      if (handled !== false) {
+        event.preventDefault();
+      }
     }
   }
 

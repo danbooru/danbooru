@@ -145,11 +145,18 @@ module SystemTestHelper
 
   # Send a keydown event to the page, to simulate key presses the browser can't make itself, like on other keyboard
   # layouts.
+  # @param target [Capybara::Node::Element, nil] the element to dispatch the event on, or the body by default.
+  # @param key_code [Integer, nil] the keyCode to set after creating the event.
   # @param event [Hash] the event's properties, e.g. `key: "в", code: "KeyD"` for the D key on a Russian keyboard.
-  def send_keydown(**event)
-    page.execute_script(<<~JS, event)
-      const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...arguments[0] });
-      document.body.dispatchEvent(event);
+  # @return [Boolean] false if the event was canceled.
+  def send_keydown(target = nil, key_code: nil, **event)
+    page.evaluate_script(<<~JS, target, event, key_code)
+      (() => {
+        const target = arguments[0] || document.body;
+        const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...arguments[1] });
+        if (arguments[2] !== null) Object.defineProperty(event, "keyCode", { value: arguments[2] });
+        return target.dispatchEvent(event);
+      })()
     JS
   end
 

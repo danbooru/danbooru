@@ -119,9 +119,7 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           select_dtext(6, 11, selector: @full_editor_selector)
 
           # On a Russian keyboard, the B key types "и".
-          page.execute_script(<<~JS, @full_editor_field)
-            arguments[0].dispatchEvent(new KeyboardEvent("keydown", { key: "и", code: "KeyB", ctrlKey: true, bubbles: true, cancelable: true }));
-          JS
+          send_keydown(@full_editor_field, key: "и", code: "KeyB", ctrlKey: true)
 
           assert_equal "hello [b]world[/b]", @full_editor_field.value
         end
@@ -133,6 +131,19 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           @full_editor_field.send_keys([:control, :shift, "{"])
 
           assert_equal "hello {{world}}", @full_editor_field.value
+        end
+
+        should "ignore shortcuts while an IME is composing text" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          format_event_allowed = send_keydown(@full_editor_field, key: "b", code: "KeyB", ctrlKey: true, isComposing: true)
+          preview_event_allowed = send_keydown(@full_editor_field, key: "p", code: "KeyP", ctrlKey: true, key_code: 229)
+
+          assert format_event_allowed
+          assert preview_event_allowed
+          assert_equal "hello world", @full_editor_field.value
+          assert_visible @full_editor_selector
         end
 
         should 'wrap selected text in quotes when pressing "' do
