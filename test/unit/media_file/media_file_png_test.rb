@@ -366,6 +366,23 @@ class MediaFilePngTest < ActiveSupport::TestCase
     end
   end
 
+  context "a very tall PNG" do
+    should_eventually "generate a thumbnail at least 1 pixel wide (#7118)" do
+      file = MediaFile.open("test/files/png/test-1x30000.png")
+
+      assert_equal([1, 150], file.preview(150, 150).dimensions)
+    end
+  end
+
+  context "a PNG with a gAMA chunk" do
+    should_eventually "apply the gamma when generating thumbnails (#2870)" do
+      gamma = MediaFile.open("test/files/png/test-gamma-1.8.png")
+      plain = MediaFile.open("test/files/png/test-offset-canvas.png")
+
+      assert_not_equal(plain.pixel_hash, gamma.pixel_hash)
+    end
+  end
+
   context "an empty file with a .png extension" do
     should "be parsed correctly" do
       file = MediaFile.open("test/files/png/empty.png")
@@ -429,6 +446,9 @@ class MediaFilePngTest < ActiveSupport::TestCase
   end
 
   context "a PNG with a SMPTE ST 2084 (PQ) color profile" do
+    # The thumbnail is washed out, because libvips can't convert PQ to sRGB.
+    should_eventually "generate a thumbnail with the right colors (#6604)"
+
     should "be parsed correctly" do
       file = MediaFile.open("test/files/png/test-smpte-st-2084-profile.png")
 

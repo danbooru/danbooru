@@ -389,4 +389,12 @@ class MediaFileGifTest < ActiveSupport::TestCase
       }, file.metadata.to_h)
     end
   end
+
+  context "a very tall GIF" do
+    should_eventually "generate a thumbnail at least 1 pixel wide (#7118)" do
+      file = MediaFile.open("test/files/gif/test-1x16500.gif")
+
+      assert_equal([1, 150], file.preview(150, 150).dimensions)
+    end
+  end
 end

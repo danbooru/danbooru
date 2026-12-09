@@ -1066,6 +1066,13 @@ class MediaFileJpgTest < ActiveSupport::TestCase
   end
 
   context "a JPEG with a KCMS CMM tag" do
+    should_eventually "be decoded (#5601)" do
+      file = MediaFile.open("test/files/jpg/test-cmm-kcms.jpg")
+
+      assert_not_equal(file.md5, file.pixel_hash)
+      assert_not_nil(file.preview(150, 150))
+    end
+
     should "be parsed correctly" do
       file = MediaFile.open("test/files/jpg/test-cmm-kcms.jpg")
 
