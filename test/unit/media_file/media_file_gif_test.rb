@@ -17,6 +17,23 @@ class MediaFileGifTest < ActiveSupport::TestCase
         "test/files/gif/test.gif" => [150, 150, "be48f1fc16c4d41bd10193f4f2a11f90"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "gif",
+        format: :webp,
+        "test/files/gif/corrupt-static.gif" => [518, 720, "671e7e16de6474fbc5a6e6e0f10900ac"],
+        "test/files/gif/test-animated-1.2s.gif" => [241, 286, "c5547fceef5cb20057a5c72d0d1855fa"],
+        "test/files/gif/test-animated-3.35s.gif" => [241, 178, "afca0c3a92295845b10052a85303eab9"],
+        "test/files/gif/test-animated-400x281.gif" => [400, 281, "0b60062439dd6b3d328a1909e701efca"],
+        "test/files/gif/test-animated-86x52-loop-1.gif" => [86, 52, "2ce37561b7a706e59ff7fab30f4ef9f9"],
+        "test/files/gif/test-animated-86x52-loop-2.gif" => [86, 52, "2ce37561b7a706e59ff7fab30f4ef9f9"],
+        "test/files/gif/test-animated-86x52.gif" => [86, 52, "2ce37561b7a706e59ff7fab30f4ef9f9"],
+        "test/files/gif/test-corrupt.gif" => [475, 600, "d437f1407a20be7930c92090b46b3381"],
+        "test/files/gif/test-static-32x32.gif" => [32, 32, "b635289ffefdf4a39e878aeaa6df453d"],
+        "test/files/gif/test.gif" => [400, 400, "b7599b442e2b7a98bd8bfe79c074e306"],
+      )
+    end
   end
 
   context "a normal animated GIF" do

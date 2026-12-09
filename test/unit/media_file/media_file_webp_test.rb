@@ -17,6 +17,23 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/truncated.webp" => nil,
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "webp",
+        format: :webp,
+        "test/files/webp/2_webp_a.webp" => [386, 395, "fe56cedcdc87e91faf8b11514b11ae51"],
+        "test/files/webp/2_webp_ll.webp" => [386, 395, "5abe49a8dbde291c77ba89929ab43e76"],
+        "test/files/webp/Exif2.webp" => [640, 427, "7edb2b78d1462df8104ea81b79d77ecd"],
+        "test/files/webp/Exif6.webp" => [427, 640, "86cbb373a9bba6009aeafacbd75a377f"],
+        "test/files/webp/fjord.webp" => [550, 368, "b3e2751c447c82cb702452c7c475ce3d"],
+        "test/files/webp/lossless1.webp" => [720, 221, "dda489a8cd2b37e90f8ffc6df87d665f"],
+        "test/files/webp/lossy_alpha1.webp" => [720, 221, "1ed211cdb16eb035d1c7f859d26f3a1b"],
+        "test/files/webp/nyancat.webp" => [400, 400, "d6da6d85821434ae9094a11691d75df5"],
+        "test/files/webp/test.webp" => [128, 128, "77ea6d7503939805be17c0f1308184d7"],
+        "test/files/webp/truncated.webp" => nil,
+      )
+    end
   end
 
   context "a normal WebP file" do

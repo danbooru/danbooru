@@ -23,6 +23,29 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         "test/files/webm/test-yuv420p10le-vp9.webm" => [150, 100, "259fd7b09eae52fbb2d659ae0cbded79"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "webm",
+        format: :webp,
+        "test/files/webm/test-16x16-display-unit.webm" => [720, 411, "e4e176123069ff93a78c5812e5ce2989"],
+        "test/files/webm/test-16x16-extreme-aspect.webm" => [720, 72, "898874ff7f747c785913f1d19913e3a0"],
+        "test/files/webm/test-16x16-fake-dimensions.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
+        "test/files/webm/test-16x16-fake-duration.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
+        "test/files/webm/test-16x16-one-frame-fake-duration.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
+        "test/files/webm/test-16x16-squished-aspect.webm" => [135, 720, "54fa92e27fa942f3e3a0bc2ff905c87e"],
+        "test/files/webm/test-512x512-anamorphic.webm" => [720, 360, "ed13ad8fcb48effc25d8a7a16d9c8ec9"],
+        "test/files/webm/test-512x512-fake-dimensions.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
+        "test/files/webm/test-512x512.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
+        "test/files/webm/test-aac.webm" => [720, 405, "4ed098190fc04c63d4b3264ff049e731"],
+        "test/files/webm/test-audio.webm" => [720, 405, "22945d987f0747213af1d445ed7d9d30"],
+        "test/files/webm/test-av1.webm" => [720, 720, "3dce0abd35a4b2959eb161843f187c5a"],
+        "test/files/webm/test-gbrp-vp9.webm" => [720, 720, "9e6dd357c758036cfd4e56a395aa359f"],
+        "test/files/webm/test-hevc.webm" => [720, 720, "f13f08f28250f4d17dd1e89c4ffe598b"],
+        "test/files/webm/test-silent-audio.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
+        "test/files/webm/test-yuv420p10le-vp9.webm" => [720, 480, "7b79d9c7e6770b6eeaaa8c6c309e17f9"],
+      )
+    end
   end
 
   context "Generating a video preview" do

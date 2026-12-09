@@ -9,6 +9,15 @@ class MediaFileMkvTest < ActiveSupport::TestCase
         "test/files/mkv/test-512x512.mkv" => [150, 150, "b893e2f30625d7052d607af61f3f2e7f"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "mkv",
+        format: :webp,
+        "test/files/mkv/test-512x512-3-video-streams.mkv" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
+        "test/files/mkv/test-512x512.mkv" => [720, 720, "0d6057ad041eaaca06818b7f57c8d4be"],
+      )
+    end
   end
 
   context "an MKV file with an h264 video track" do

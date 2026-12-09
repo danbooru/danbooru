@@ -32,6 +32,23 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
         "test/files/ugoira/ugoira.zip" => nil,
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "ugoira",
+        format: :webp,
+        "test/files/ugoira/invalid_ugoira.zip" => nil,
+        "test/files/ugoira/ugoira-100260240-png-danbooru.zip" => [720, 720, "3bc4585ac5d658363b81dae789ca502f"],
+        "test/files/ugoira/ugoira-108469527-gif-danbooru.zip" => [720, 720, "0b2e7441cf56ee12945da7794c15a5ad"],
+        "test/files/ugoira/ugoira-95239241-danbooru.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
+        "test/files/ugoira/ugoira-95239241-gallery-dl.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
+        "test/files/ugoira/ugoira-95239241-pixiv.zip" => nil,
+        "test/files/ugoira/ugoira-95239241-pixivtoolkit.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
+        "test/files/ugoira/ugoira-95239241-pixivutil2.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
+        "test/files/ugoira/ugoira-compressed.zip" => nil,
+        "test/files/ugoira/ugoira.zip" => nil,
+      )
+    end
   end
 
   context "a ugoira zip file" do

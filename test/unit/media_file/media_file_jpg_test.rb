@@ -140,6 +140,28 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test.jpg" => [150, 101, "636a121d505d30531452e6985e8f5b7c"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "jpg",
+        format: :webp,
+        "test/files/jpg/test-blank.jpg" => [483, 720, "ae23da241a2835c90c8255b580fb24c8"],
+        "test/files/jpg/test-cmm-kcms.jpg" => nil,
+        "test/files/jpg/test-cmyk-no-profile.jpg" => [197, 256, "767d38f02a966e159c3abe529441812c"],
+        "test/files/jpg/test-corrupt.jpg" => [720, 540, "5bd731059c2879d44f92c00e954f7e1a"],
+        "test/files/jpg/test-exif-small.jpg" => [529, 600, "65f2f8778bfa5b931ef976e87fcf74a9"],
+        "test/files/jpg/test-grey-no-profile.jpg" => [535, 290, "e3b9dcfe52afc5f9a987103dfbcb8c27"],
+        "test/files/jpg/test-grey-rgb-profile-2.jpg" => [271, 720, "1495b36e9f9e92655a5cfa973784b999"],
+        "test/files/jpg/test-grey-rgb-profile.jpg" => [538, 577, "f568f78e676100c065263b26c57f04c6"],
+        "test/files/jpg/test-large.jpg" => [720, 484, "0c3a714b70b30b02a3cda87862cb9b8b"],
+        "test/files/jpg/test-rotation-180.jpg" => [66, 100, "bddb81df3396fdfdb867d7e7c09c6946"],
+        "test/files/jpg/test-rotation-270cw-large.jpg" => [720, 480, "f8723a83014896919e40148fdcb453f7"],
+        "test/files/jpg/test-rotation-270cw.jpg" => [100, 66, "f00bf2ab4bc0e77d932c19092a5f47ea"],
+        "test/files/jpg/test-rotation-90cw.jpg" => [96, 128, "618779b9049fa214e1a314703a573072"],
+        "test/files/jpg/test-weird-profile.jpg" => [154, 192, "45c37b591a77af3acbdb095d0a41dade"],
+        "test/files/jpg/test.jpg" => [500, 335, "364cad01b8d92ff338f72bfe1e966ab3"],
+      )
+    end
   end
 
   context "a normal JPEG file" do

@@ -8,6 +8,14 @@ class MediaFileSwfTest < ActiveSupport::TestCase
         "test/files/swf/compressed.swf" => nil,
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "swf",
+        format: :webp,
+        "test/files/swf/compressed.swf" => nil,
+      )
+    end
   end
 
   context "a SWF flash file" do

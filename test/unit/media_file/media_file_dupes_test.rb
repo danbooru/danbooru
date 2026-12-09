@@ -25,6 +25,31 @@ class MediaFileDupesTest < ActiveSupport::TestCase
         "test/files/dupes/countergirl.png" => [45, 100, "d451c596076f0b788b69456c2396b7ab"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "dupes",
+        format: :webp,
+        "test/files/dupes/black-100x200.png" => [100, 200, "d7fccdb09eb17ed57ee2aaeff165e415"],
+        "test/files/dupes/black-200x100.png" => [200, 100, "c1d32710ce71b7c02a9d943e1113b31f"],
+        "test/files/dupes/countergirl-adobergb.jpg" => [45, 100, "b09a2430d3dbb97d61ae666f740b0b0f"],
+        "test/files/dupes/countergirl-baseline.jpg" => [45, 100, "733939b2412aa9cdef7bce5d5465f337"],
+        "test/files/dupes/countergirl-grey-srgb.png" => [45, 100, "d1e742b9fd89985e3686d3c37d1372d9"],
+        "test/files/dupes/countergirl-grey.png" => [45, 100, "d1e742b9fd89985e3686d3c37d1372d9"],
+        "test/files/dupes/countergirl-no-exif.jpg" => [45, 100, "733939b2412aa9cdef7bce5d5465f337"],
+        "test/files/dupes/countergirl-no-exif.png" => [45, 100, "d4e4a49faa02602fba29cb157e67df6f"],
+        "test/files/dupes/countergirl-p3.jpg" => [45, 100, "2943d595275a05d560bc0bfa8feb37b7"],
+        "test/files/dupes/countergirl-progressive.jpg" => [45, 100, "733939b2412aa9cdef7bce5d5465f337"],
+        "test/files/dupes/countergirl-prophoto.jpg" => [45, 100, "ff5e07db0ec2f69cb28208b70aab5a9d"],
+        "test/files/dupes/countergirl-rgb-gray.jpg" => [45, 100, "733939b2412aa9cdef7bce5d5465f337"],
+        "test/files/dupes/countergirl-srgb.jpg" => [45, 100, "09999fadb2b16c6dc1006eddc6e5f817"],
+        "test/files/dupes/countergirl-whitebg-alpha.png" => [45, 100, "d4e4a49faa02602fba29cb157e67df6f"],
+        "test/files/dupes/countergirl-whitebg-noalpha.gif" => [45, 100, "d4e4a49faa02602fba29cb157e67df6f"],
+        "test/files/dupes/countergirl-whitebg-noalpha.png" => [45, 100, "d4e4a49faa02602fba29cb157e67df6f"],
+        "test/files/dupes/countergirl.gif" => [45, 100, "d4e4a49faa02602fba29cb157e67df6f"],
+        "test/files/dupes/countergirl.png" => [45, 100, "d4e4a49faa02602fba29cb157e67df6f"],
+      )
+    end
   end
 
   context "#pixel_hash" do

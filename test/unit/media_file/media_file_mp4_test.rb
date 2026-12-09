@@ -36,6 +36,41 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "test/files/mp4/test-yuv420p10le-vp9.mp4" => [150, 100, "785ed16588ac3c12593db555678705b0"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "mp4",
+        format: :webp,
+        "test/files/mp4/test-16x16-extreme-aspect.mp4" => [720, 72, "898874ff7f747c785913f1d19913e3a0"],
+        "test/files/mp4/test-16x16-fake-duration.mp4" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
+        "test/files/mp4/test-16x16-fractional-aspect.mp4" => [720, 640, "ec0150dd2f1ce929e46e07ad2b709741"],
+        "test/files/mp4/test-16x16-near-square-aspect.mp4" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
+        "test/files/mp4/test-300x200-anamorphic.mp4" => [540, 720, "258364876bcfcedf7aeffb8c95072912"],
+        "test/files/mp4/test-300x300-3gp5.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
+        "test/files/mp4/test-300x300-av1.mp4" => [720, 720, "688f04437f432b7ff80a839f6a3d195a"],
+        "test/files/mp4/test-300x300-h265.mp4" => [720, 720, "bbd0c7446e5908663819d5ba2b4bf558"],
+        "test/files/mp4/test-300x300-invalid-utf8-metadata.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
+        "test/files/mp4/test-300x300-iso4.mp4" => [720, 720, "eb911fd6520c2f3c115db42a84e2a165"],
+        "test/files/mp4/test-300x300-mpeg4.mp4" => [720, 720, "559bc56170ec4efca3cbdcb0a3a45651"],
+        "test/files/mp4/test-300x300-vp9.mp4" => [720, 720, "457e825ce93742174077d3471110322c"],
+        "test/files/mp4/test-300x300-yuv444p-h264.mp4" => [720, 720, "ad9411cb990c72098c7b8c9332e9bad0"],
+        "test/files/mp4/test-300x300-yuvj420p-h264.mp4" => [720, 720, "afef59c7e650623a7b149c2efd448652"],
+        "test/files/mp4/test-300x300.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
+        "test/files/mp4/test-audio-ac3.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
+        "test/files/mp4/test-audio-mp2.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
+        "test/files/mp4/test-audio-mp3.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
+        "test/files/mp4/test-audio-opus.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
+        "test/files/mp4/test-audio-vorbis.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
+        "test/files/mp4/test-audio.m4v" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
+        "test/files/mp4/test-audio.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
+        "test/files/mp4/test-corrupt.mp4" => nil,
+        "test/files/mp4/test-iso5.mp4" => [720, 486, "3eaf6c340bba6970542e686ce8186443"],
+        "test/files/mp4/test-silent-audio.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
+        "test/files/mp4/test-yuv420p10le-av1.mp4" => [720, 480, "b707cb207717ead7d893d044ed9eb3c3"],
+        "test/files/mp4/test-yuv420p10le-h264.mp4" => [720, 480, "30d917adbd29f9d26b8130d264369869"],
+        "test/files/mp4/test-yuv420p10le-vp9.mp4" => [720, 480, "544a0ccd5b19954a827c8b5859ac64af"],
+      )
+    end
   end
 
   context "a normal h264 MP4" do

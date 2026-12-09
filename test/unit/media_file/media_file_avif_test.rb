@@ -25,6 +25,31 @@ class MediaFileAvifTest < ActiveSupport::TestCase
         "test/files/avif/tiger_3layer_1res.avif" => [150, 103, "09b2bb7d7346e6b323934a06444c47be"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "avif",
+        format: :webp,
+        "test/files/avif/Exif0.avif" => [640, 427, "e39216ac259940d896cfd40e1de9fce5"],
+        "test/files/avif/Exif6.avif" => [427, 640, "ca50063c6cb2ed2a4a738e0a1ef9b659"],
+        "test/files/avif/Image grid example.avif" => [512, 512, "6578295145d0e439a8fcd611a89a9d73"],
+        "test/files/avif/alpha_video.avif" => [640, 480, "76cf713ce07e981eab3581816cb29457"],
+        "test/files/avif/fox.profile0.8bpc.yuv420.monochrome.avif" => [720, 478, "c3a5193e069a01cf556a41dd556b364a"],
+        "test/files/avif/grid-primary-item-1.avif" => [512, 512, "6578295145d0e439a8fcd611a89a9d73"],
+        "test/files/avif/hdr_cosmos01000_cicp9-16-9_yuv420_limited_qp40.avif" => [720, 302, "4c0afd7243dad5be3198ffab0c23f4b7"],
+        "test/files/avif/hdr_cosmos01000_cicp9-16-9_yuv444_full_qp40.avif" => [720, 302, "5395a4a48e22640fe0ea8e9d1c066fa7"],
+        "test/files/avif/kimono.crop.avif" => [385, 330, "70329061f4482f0b8168bd008c16cda5"],
+        "test/files/avif/kimono.mirror-horizontal.avif" => [508, 720, "3742a07489383c90a3fb237816452c93"],
+        "test/files/avif/kimono.rotate90.avif" => [508, 720, "e9fc8b1fa0810a2d48f1b2f03d3483b4"],
+        "test/files/avif/paris_icc_exif_xmp.avif" => [403, 302, "cce4a346b7592c314c3b111ae1db8192"],
+        "test/files/avif/plum-blossom-small.profile0.8bpc.yuv420.alpha-full.avif" => [128, 128, "e7a636062137b7ef01a31b2166fbec04"],
+        "test/files/avif/sequence-with-pitm-avif-major.avif" => [640, 480, "76cf713ce07e981eab3581816cb29457"],
+        "test/files/avif/sequence-with-pitm.avif" => [640, 480, "76cf713ce07e981eab3581816cb29457"],
+        "test/files/avif/sequence-without-pitm.avif" => [480, 270, "9bab8057ed129f0468ad525413fcfe04"],
+        "test/files/avif/star-8bpc.avif" => [159, 159, "45ba2bf47b221abeb53aea344b1cf363"],
+        "test/files/avif/tiger_3layer_1res.avif" => [720, 493, "3527236c42c502fe614b0b79c560a052"],
+      )
+    end
   end
 
   context "an HDR AVIF with limited-range 4:2:0 chroma subsampling" do

@@ -19,6 +19,23 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-smpte-st-2084-profile.png" => [150, 150, "aae0d2490ff350bf7965e0bcf98959e2"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "png",
+        format: :webp,
+        "test/files/png/alpha.png" => [85, 62, "e3ce426e125ec18c7d07549822cdeb05"],
+        "test/files/png/empty.png" => nil,
+        "test/files/png/jpg.png" => [16, 16, "312a3f84f99671466b6510a9e68c6dc0"],
+        "test/files/png/test-corrupt.png" => nil,
+        "test/files/png/test-interlaced-16bit.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
+        "test/files/png/test-interlaced.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
+        "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "22af908360d7c1de4b718ec08f171d4d"],
+        "test/files/png/test-rotation-good-chunk.png" => [64, 128, "13a80598169691c44211a5ee8585158c"],
+        "test/files/png/test-smpte-st-2084-profile.png" => [500, 500, "c94dc8fbdddc8f378a9fae838e6ac49a"],
+        "test/files/png/test.png" => [540, 720, "04cc6060af7f88fbd8827343df83d80c"],
+      )
+    end
   end
 
   context "a normal PNG file" do

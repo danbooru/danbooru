@@ -18,6 +18,24 @@ class MediaFileApngTest < ActiveSupport::TestCase
         "test/files/apng/single_frame.png" => [150, 86, "70aa74e576f90ee9416681698e593972"],
       )
     end
+
+    should "be generated properly as WebP" do
+      should_generate_previews(
+        "apng",
+        format: :webp,
+        "test/files/apng/actl_wronglen.png" => [150, 150, "2b63888d156addb7301fcc612f5e1893"],
+        "test/files/apng/actl_zero_frames.png" => [150, 150, "419ab358633fcd07df18250d608a2d43"],
+        "test/files/apng/broken.png" => [150, 150, "d4e0a22e295be9d46e98f2b5e97ba67f"],
+        "test/files/apng/ezgif-apng.png" => [720, 720, "c48a476c6e5ac04f6c8fa3ad57164fe7"],
+        "test/files/apng/iend_missing.png" => [150, 150, "d1c5d3efa78284503074d835fce5754b"],
+        "test/files/apng/infinite-fps.png" => [640, 480, "48b12b35c8138c2e7bd9b856f01f1489"],
+        "test/files/apng/misaligned_chunks.png" => nil,
+        "test/files/apng/normal-256x256.png" => [256, 256, "899e04db0a7213f8665841f2a5d030cf"],
+        "test/files/apng/normal.png" => [150, 150, "d1c5d3efa78284503074d835fce5754b"],
+        "test/files/apng/not_apng.png" => [16, 16, "92b78993c931fd8a597b0d9f0a1a34e7"],
+        "test/files/apng/single_frame.png" => [192, 110, "2b102bffbe87f45990dcb3196ba8387e"],
+      )
+    end
   end
 
   context "a normal APNG file" do
