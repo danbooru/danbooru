@@ -12,6 +12,8 @@ class DtextLink < ApplicationRecord
     external_link: 1,
     embedded_post: 2,
     embedded_media_asset: 3,
+    forum_topic_link: 10,
+    forum_post_link: 11,
   }
 
   before_validation :normalize_link_target
@@ -44,6 +46,14 @@ class DtextLink < ApplicationRecord
 
     links += dtext.embedded_media_asset_ids.map do |media_asset_id|
       DtextLink.new(link_type: :embedded_media_asset, link_target: media_asset_id)
+    end
+
+    links += dtext.linked_forum_post_ids.map do |forum_post_id|
+      DtextLink.new(link_type: :forum_post_link, link_target: forum_post_id)
+    end
+
+    links += dtext.linked_forum_topic_ids.map do |forum_topic_id|
+      DtextLink.new(link_type: :forum_topic_link, link_target: forum_topic_id)
     end
 
     links

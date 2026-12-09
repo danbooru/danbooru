@@ -34,6 +34,12 @@
         <% elsif dtext_link.embedded_media_asset? %>
           <%= link_to "asset ##{dtext_link.link_target}", media_asset_path(dtext_link.link_target) %>
           <%= link_to("»", dtext_links_path(search: { link_type: "embedded_media_asset", link_target: dtext_link.link_target })) %>
+        <% elsif dtext_link.forum_post_link? %>
+          <%= link_to "forum ##{dtext_link.link_target}", forum_post_path(dtext_link.link_target) %>
+          <%= link_to("»", dtext_links_path(search: { link_type: "forum_post_link", link_target: dtext_link.link_target })) %>
+        <% elsif dtext_link.forum_topic_link? %>
+          <%= link_to "topic ##{dtext_link.link_target}", forum_topic_path(dtext_link.link_target) %>
+          <%= link_to("»", dtext_links_path(search: { link_type: "forum_topic_link", link_target: dtext_link.link_target })) %>
         <% end %>
       <% end %>
 

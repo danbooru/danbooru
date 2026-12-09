@@ -8,6 +8,9 @@ class ForumPost < ApplicationRecord
   MAX_VISIBLE_LINES = 500
   MAX_TOTAL_LINES = 1_000
 
+  # Max wiki, external, forum, and embed links in a single post.
+  MAX_LINKS = 1_000
+
   # attr_readonly :topic_id # XXX broken by accepts_nested_attributes_for in ForumTopic
   # defines :dtext_body
   dtext_attribute :body, max_lines: MAX_VISIBLE_LINES, max_total_lines: MAX_TOTAL_LINES, media_embeds: { max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
@@ -24,6 +27,8 @@ class ForumPost < ApplicationRecord
   has_one :tag_alias
   has_one :tag_implication
   has_one :bulk_update_request
+  has_many :incoming_dtext_links, -> { forum_post.forum_post_link }, class_name: "DtextLink", foreign_key: :link_target, primary_key: :id
+  has_many :forum_post_replies, -> { distinct }, through: :incoming_dtext_links, source: :model, source_type: "ForumPost"
 
   validates :body, visible_string: true, length: { maximum: MAX_BODY_LENGTH }, if: -> { new_record? || body_changed? }
   validate :validate_body, if: :body_changed?
@@ -86,6 +91,10 @@ class ForumPost < ApplicationRecord
       errors.add(:body, "can't be more than #{MAX_VISIBLE_LINES} lines long (put long text inside an [expand] block)")
     elsif dtext_body.more_lines_than?(MAX_TOTAL_LINES, expanded: true)
       errors.add(:body, "can't be more than #{MAX_TOTAL_LINES} lines long.")
+    end
+
+    if DtextLink.new_from_dtext(dtext_body).size > MAX_LINKS
+      errors.add(:body, "can't include more than #{MAX_LINKS} links")
     end
 
     # Don't let the BUR be removed from its forum post, otherwise the BUR can't be seen or voted on in the forum. Old BUR
@@ -212,5 +221,54 @@ class ForumPost < ApplicationRecord
 
   def self.available_includes
     [:creator, :updater, :topic, :dtext_links, :votes, :tag_alias, :tag_implication, :bulk_update_request]
+  end
+
+  # Load whether each post is the first post in its topic, as `post.original_post`. Faster than `is_original_post?`, which
+  # does a query per post, or preloading `topic: :original_post`, which loads the full first post of every topic.
+  #
+  # @return [ActiveRecord::Relation<ForumPost>]
+  def self.with_original_post_flag
+    fp = Arel::Table.new(:forum_posts, as: "fp")
+    first_post_id = fp.project(fp[:id].minimum).where(fp[:topic_id].eq(arel_table[:topic_id]))
+    select(arel_table[:id].eq(first_post_id).as("original_post"))
+  end
+
+  # @param current_user [User] The user to check visibility for.
+  # @return [Array<ForumPost>] Visible, undeleted forum posts linking to this post (or to its topic, if this is the first post), newest first.
+  def replies(current_user)
+    posts = is_original_post? ? forum_post_replies.or(topic.forum_post_replies) : forum_post_replies
+    posts.undeleted.visible(current_user).where.not(id: id).select(:id, :topic_id).with_original_post_flag.order(id: :desc).to_a
+  end
+
+  # Batch-load visible, undeleted forum posts that link to each given forum post.
+  #
+  # @param forum_posts [Array<ForumPost>] The target forum posts.
+  # @param current_user [User] The user to check visibility for.
+  # @param forum_topic [ForumTopic, nil] If given, links to this topic are included on its original post.
+  # @return [Hash<Integer, Array<ForumPost>>] Map of target post ID to the posts linking to it, newest first.
+  def self.replies_for(forum_posts, current_user, forum_topic: nil)
+    post_ids = forum_posts.filter_map(&:id)
+    return {} if post_ids.empty?
+
+    # Find links to any of these posts, plus links to the topic itself when its opening post is included.
+    original_post_id = forum_topic&.original_post&.id
+    links = DtextLink.forum_post.forum_post_link.where(link_target: post_ids.map(&:to_s))
+    if forum_topic && post_ids.include?(original_post_id)
+      links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_topic.id.to_s))
+    end
+
+    links = links.to_a
+    return {} if links.empty?
+
+    # Filter visibility on the matched posts (instead of DtextLink#visible) to avoid scanning all forum_posts,
+    # and skip loading post bodies.
+    posts = ForumPost.undeleted.visible(current_user).where(id: links.map(&:model_id).uniq).select(:id, :topic_id).with_original_post_flag.index_by(&:id)
+    return {} if posts.empty?
+
+    # Group by target post (merging topic links onto the opening post), drop self-links, and sort newest first.
+    links.group_by { |link| link.forum_topic_link? ? original_post_id : link.link_target.to_i }.to_h do |target_id, group|
+      reply_ids = group.map(&:model_id).uniq.without(target_id).sort.reverse
+      [target_id, posts.values_at(*reply_ids).compact]
+    end
   end
 end

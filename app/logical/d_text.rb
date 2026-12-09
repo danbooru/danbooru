@@ -432,6 +432,28 @@ class DText
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-external-link", prefix: "descendant::").first).pluck("href").uniq
   end
 
+  # Return a list of forum post IDs linked in a string of DText (e.g. `forum #123` or bare `/forum_posts/123` URLs).
+  #
+  # @return [Array<Integer>] the list of linked forum post IDs
+  memoize def linked_forum_post_ids
+    parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-post-id-link", prefix: "descendant::").first).filter_map do |node|
+      # e.g. "/forum_posts/1234" or "/danbooru/forum_posts/1234"
+      id = node["href"][%r{/forum_posts/(\d+)\z}, 1]&.to_i
+      id if id&.positive?
+    end.uniq
+  end
+
+  # Return a list of forum topic IDs linked in a string of DText (e.g. `topic #123` or bare `/forum_topics/123` URLs).
+  #
+  # @return [Array<Integer>] the list of linked forum topic IDs
+  memoize def linked_forum_topic_ids
+    parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-topic-id-link", prefix: "descendant::").first).filter_map do |node|
+      # e.g. "/forum_topics/1234" or "/danbooru/forum_topics/1234"
+      id = node["href"][%r{/forum_topics/(\d+)\z}, 1]&.to_i
+      id if id&.positive?
+    end.uniq
+  end
+
   # Return whether the two pieces of DText have the same set of links and media embeds.
   #
   # @param other [DText] The other piece of DText.
@@ -440,7 +462,9 @@ class DText
     wiki_titles.to_set != other.wiki_titles.to_set ||
       external_links.to_set != other.external_links.to_set ||
       embedded_post_ids.to_set != other.embedded_post_ids.to_set ||
-      embedded_media_asset_ids.to_set != other.embedded_media_asset_ids.to_set
+      embedded_media_asset_ids.to_set != other.embedded_media_asset_ids.to_set ||
+      linked_forum_post_ids.to_set != other.linked_forum_post_ids.to_set ||
+      linked_forum_topic_ids.to_set != other.linked_forum_topic_ids.to_set
   end
 
   # Rewrite wiki links to [[old_name]] with [[new_name]]. We attempt to match the capitalization of the old tag when
