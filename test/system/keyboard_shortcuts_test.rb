@@ -36,6 +36,16 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       assert_selector "span.paginator-current", text: "2"
     end
 
+    should "use the key's position on non-Latin layouts without letter case" do
+      create_list(:post, 2)
+      visit_with_shortcuts posts_path(limit: 1)
+
+      # On a Hebrew keyboard, the D key types "ג".
+      send_keydown(key: "ג", code: "KeyD")
+
+      assert_selector "span.paginator-current", text: "2"
+    end
+
     should "go to the next page with d or the right arrow key" do
       create_list(:post, 3)
       visit_with_shortcuts posts_path(limit: 1)

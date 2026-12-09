@@ -166,7 +166,8 @@ export default class Shortcuts {
     const key = modifiers.pop();
 
     const isNamedKey = event.key.length > 1;
-    const isLetter = !isNamedKey && event.key.toLowerCase() !== event.key.toUpperCase();
+    // Unicode letters include uncased scripts, like the Hebrew "ג" and Korean "한".
+    const isLetter = !isNamedKey && /^\p{Letter}$/u.test(event.key);
 
     // Match the character the user's keyboard layout types, so "?" works wherever "?" is. For non-Latin letters, like
     // Russian, fall back to the key's position: the D key ("в") counts as "d".
