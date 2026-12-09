@@ -31,8 +31,6 @@ set -euxo pipefail
 ARCH="$(docker info -f '{{ .ClientInfo.Arch }}')"
 CURRENT_PLATFORM="linux/$ARCH"
 
-JOBS="${JOBS:-$(nproc)}"
-
 IMAGE="${1:-danbooru}"
 PLATFORM="${2:-$CURRENT_PLATFORM}"
 
@@ -43,6 +41,17 @@ DOCKER_IMAGE_COMMIT_DATE="$(TZ=UTC git show --no-patch --date=format-local:"%Y-%
 # would change on every commit and invalidate the build cache from the first WORKDIR on.
 UBUNTU_SNAPSHOT="$(git show HEAD:Dockerfile | sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p')" # 20261123T000000Z
 SOURCE_DATE_EPOCH="$(date -u -d "${UBUNTU_SNAPSHOT:0:8} ${UBUNTU_SNAPSHOT:9:2}:${UBUNTU_SNAPSHOT:11:2}:${UBUNTU_SNAPSHOT:13:2}Z" +%s)"
+
+# Use CI's build cache for this Dockerfile, or else the latest one (amd64 only, and only if JOBS isn't set).
+# Set BUILDCACHE to another registry, or to an empty string to not use a remote build cache.
+BUILDCACHE="${BUILDCACHE-ghcr.io/danbooru/danbooru-buildcache}"
+DOCKERFILE_HASH="$(git show HEAD:Dockerfile | sha256sum | cut -c1-16)"
+CACHE_FROM=()
+if [[ -n $BUILDCACHE && $PLATFORM == linux/amd64 ]]; then
+  for tag in "buildcache-$DOCKERFILE_HASH" "buildcache-development-$DOCKERFILE_HASH" buildcache buildcache-development; do
+    CACHE_FROM+=(--cache-from "type=registry,ref=$BUILDCACHE:$tag")
+  done
+fi
 
 # Recreate the builder when its BuildKit version doesn't match, so it doesn't stay on whatever version it was created with.
 # Renovate updates this together with the BuildKit image in .github/actions/build-image/action.yml.
@@ -77,7 +86,8 @@ build() {
     --build-arg DOCKER_IMAGE_REVISION="$DOCKER_IMAGE_REVISION" \
     --build-arg DOCKER_IMAGE_COMMIT_DATE="$DOCKER_IMAGE_COMMIT_DATE" \
     --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
-    --build-arg JOBS="$JOBS" \
+    ${JOBS:+--build-arg "JOBS=$JOBS"} \
+    "${CACHE_FROM[@]}" \
     --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag},rewrite-timestamp=true"
 }
 
