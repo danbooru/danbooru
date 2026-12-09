@@ -55,6 +55,12 @@ runs:
           [worker.oci]
           max-parallelism = 4
 
+    # Computed the same way as in docker-build.yaml, which writes the cache under this tag.
+    - name: Get Dockerfile hash for the build cache tag
+      id: cachekey
+      shell: bash
+      run: echo "hash=$(sha256sum Dockerfile | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
     # https://github.com/docker/build-push-action
     - name: Build image
       uses: docker/build-push-action@v7.4.0
@@ -74,7 +80,10 @@ runs:
 
         # https://github.com/docker/build-push-action/blob/master/docs/advanced/cache.md#registry-cache
         # Read both caches. The development image is built on top of the production stages.
+        # Read the cache for this Dockerfile version first, so old images can be rebuilt without the Ubuntu snapshot server.
         cache-from: |
+          type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache-${{ steps.cachekey.outputs.hash }}
+          type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache-development-${{ steps.cachekey.outputs.hash }}
           type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache
           type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache-development
         cache-to: ${{ inputs.cache-to }}
