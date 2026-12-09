@@ -258,9 +258,10 @@ jobs:
       id-token: write
 
     # Run in the same image and folder as the tests, so the paths in the coverage report match.
+    # Actions need root to write to the runner directories mounted by GitHub Actions.
     container:
       image: ghcr.io/${{ github.repository }}:development-${{ github.sha }}
-      options: --user danbooru
+      options: --user root
 
     steps:
       # Each test job's results go in tmp/test-results/<artifact name>/. Codecov merges all the reports
