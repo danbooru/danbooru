@@ -157,17 +157,6 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       assert_selector "span.paginator-current", text: "1"
     end
 
-    should "trigger page shortcuts pressed inside a non-modal dialog" do
-      fast_signin create(:user)
-      visit_with_shortcuts post_path(create(:post))
-      send_global_key("Shift+KeyE")
-      find(".ui-dialog:has(#edit-dialog) .ui-dialog-titlebar-close").evaluate_script("this.focus()")
-
-      send_global_key("Shift+Slash")
-
-      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
-    end
-
     should "open the keyboard shortcuts help only once when ? is pressed twice" do
       visit_with_shortcuts posts_path
       send_global_key("Shift+Slash")
