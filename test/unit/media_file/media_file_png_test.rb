@@ -372,6 +372,37 @@ class MediaFilePngTest < ActiveSupport::TestCase
 
       assert_equal([1, 150], file.preview(150, 150).dimensions)
     end
+
+    should "be parsed correctly" do
+      file = MediaFile.open("test/files/png/test-1x30000.png")
+
+      assert_equal(1, file.width)
+      assert_equal(30_000, file.height)
+      assert_equal(625, file.file_size)
+      assert_equal(:png, file.file_ext)
+      assert_equal("image/png", file.mime_type)
+      assert_equal("b25da801df66e7944f782a9ba6ecb559", file.md5)
+      assert_equal("9137af0d734ea40a81192c45d9fb083c", file.pixel_hash)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_equal(1, file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "PNG",
+        "PNG:ImageWidth" => 1,
+        "PNG:ImageHeight" => 30_000,
+        "PNG:BitDepth" => 8,
+        "PNG:ColorType" => "Grayscale",
+        "PNG:Compression" => "Deflate/Inflate",
+        "PNG:Filter" => "Adaptive",
+        "PNG:Interlace" => "Noninterlaced",
+        "PNG-pHYs:PixelsPerUnitX" => 1000,
+        "PNG-pHYs:PixelsPerUnitY" => 1000,
+        "PNG-pHYs:PixelUnits" => "meters",
+      }, file.metadata.to_h)
+    end
   end
 
   context "a PNG with a gAMA chunk" do
@@ -380,6 +411,46 @@ class MediaFilePngTest < ActiveSupport::TestCase
       plain = MediaFile.open("test/files/png/test-offset-canvas.png")
 
       assert_not_equal(plain.pixel_hash, gamma.pixel_hash)
+    end
+
+    should "be parsed correctly" do
+      file = MediaFile.open("test/files/png/test-gamma-1.8.png")
+
+      assert_equal(64, file.width)
+      assert_equal(48, file.height)
+      assert_equal(1958, file.file_size)
+      assert_equal(:png, file.file_ext)
+      assert_equal("image/png", file.mime_type)
+      assert_equal("96d2bb2328a39df37b498594ef961fda", file.md5)
+      assert_equal("350c787e77c3bd294632076d238cf926", file.pixel_hash) # XXX: the gamma isn't applied. See #2870.
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_equal(1, file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "PNG",
+        "PNG:ImageWidth" => 64,
+        "PNG:ImageHeight" => 48,
+        "PNG:BitDepth" => 8,
+        "PNG:ColorType" => "RGB",
+        "PNG:Compression" => "Deflate/Inflate",
+        "PNG:Filter" => "Adaptive",
+        "PNG:Interlace" => "Noninterlaced",
+        "PNG:Gamma" => 1.8,
+        "PNG:WhitePointX" => 0.3127,
+        "PNG:WhitePointY" => 0.329,
+        "PNG:RedX" => 0.64,
+        "PNG:RedY" => 0.33,
+        "PNG:GreenX" => 0.3,
+        "PNG:GreenY" => 0.6,
+        "PNG:BlueX" => 0.15,
+        "PNG:BlueY" => 0.06,
+        "PNG-pHYs:PixelsPerUnitX" => 1000,
+        "PNG-pHYs:PixelsPerUnitY" => 1000,
+        "PNG-pHYs:PixelUnits" => "meters",
+      }, file.metadata.to_h)
     end
   end
 

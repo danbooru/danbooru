@@ -396,5 +396,33 @@ class MediaFileGifTest < ActiveSupport::TestCase
 
       assert_equal([1, 150], file.preview(150, 150).dimensions)
     end
+
+    should "be parsed correctly" do
+      file = MediaFile.open("test/files/gif/test-1x16500.gif")
+
+      assert_equal(1, file.width)
+      assert_equal(16_500, file.height)
+      assert_equal(19_506, file.file_size)
+      assert_equal(:gif, file.file_ext)
+      assert_equal("image/gif", file.mime_type)
+      assert_equal("f59bf803368b4a12232516cbae82ebca", file.md5)
+      assert_equal("b0eba4d4a1653f4e7ae16a8160b24190", file.pixel_hash)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_equal(1, file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "GIF",
+        "GIF:GIFVersion" => "89a",
+        "GIF:ImageWidth" => 1,
+        "GIF:ImageHeight" => 16_500,
+        "GIF:HasColorMap" => "Yes",
+        "GIF:ColorResolutionDepth" => 8,
+        "GIF:BitsPerPixel" => 8,
+        "GIF:BackgroundColor" => 0,
+      }, file.metadata.to_h)
+    end
   end
 end
