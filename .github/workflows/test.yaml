@@ -221,8 +221,7 @@ jobs:
 
           git cat-file -e "$base_sha^{commit}"
           install -d -m 1777 "$RUNNER_TEMP/tmp"
-          reviewdog_dir="$RUNNER_TEMP/reviewdog"
-          mkdir "$reviewdog_dir"
+          reviewdog_dir="$(mktemp -d "$RUNNER_TEMP/reviewdog-inputs.XXXXXX")"
           git diff --src-prefix=/danbooru/ --dst-prefix=/danbooru/ "$base_sha" "$GITHUB_SHA" > "$reviewdog_dir/diff"
           git diff --name-only -z --diff-filter=ACMR "$base_sha" "$GITHUB_SHA" -- \
             '*.rb' '*.rake' '*.ru' Gemfile Rakefile 'bin/*' > "$reviewdog_dir/rubocop-files"
