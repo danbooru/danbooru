@@ -220,15 +220,21 @@ jobs:
           fi
 
           git cat-file -e "$base_sha^{commit}"
-          export REVIEWDOG_BASE_SHA="$base_sha"
           install -d -m 1777 "$RUNNER_TEMP/tmp"
+          reviewdog_dir="$RUNNER_TEMP/reviewdog"
+          mkdir "$reviewdog_dir"
+          git diff --src-prefix=/danbooru/ --dst-prefix=/danbooru/ "$base_sha" "$GITHUB_SHA" > "$reviewdog_dir/diff"
+          git diff --name-only -z --diff-filter=ACMR "$base_sha" "$GITHUB_SHA" -- \
+            '*.rb' '*.rake' '*.ru' Gemfile Rakefile 'bin/*' > "$reviewdog_dir/rubocop-files"
+          git diff --name-only -z --diff-filter=ACMR "$base_sha" "$GITHUB_SHA" -- \
+            'app/**/*.js' 'app/**/*.js.erb' > "$reviewdog_dir/eslint-files"
+          git diff --name-only -z --diff-filter=ACMR "$base_sha" "$GITHUB_SHA" -- \
+            'app/**/*.css' 'app/**/*.scss' > "$reviewdog_dir/stylelint-files"
           reviewdog_path="$(command -v reviewdog)"
 
           docker compose --profile test run --rm --no-deps -T --user danbooru \
             -e GITHUB_ACTIONS=true \
-            -e REVIEWDOG_BASE_SHA \
-            -e GITHUB_SHA \
-            -v "$GITHUB_WORKSPACE/.git:/danbooru/.git:ro" \
+            -v "$reviewdog_dir:/ci/reviewdog:ro" \
             -v "$reviewdog_path:/usr/local/bin/reviewdog:ro" \
             --entrypoint /usr/local/bin/reviewdog danbooru \
             -conf=.reviewdog.yml \
@@ -236,7 +242,7 @@ jobs:
             -filter-mode=added \
             -fail-level=any \
             -strip=0 \
-            -diff="git diff --src-prefix=/danbooru/ --dst-prefix=/danbooru/ $REVIEWDOG_BASE_SHA $GITHUB_SHA"
+            -diff="cat /ci/reviewdog/diff"
 
   # Upload the test job's coverage and test results to Codecov. This is a separate job so that the
   # tests, which run all the app, gem, and npm code, can't get the OIDC token that authenticates the

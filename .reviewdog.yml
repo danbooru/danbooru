@@ -1,9 +1,8 @@
 runner:
   rubocop:
     cmd: >-
-      bash -o pipefail -c "git diff --name-only -z --diff-filter=ACMR $REVIEWDOG_BASE_SHA $GITHUB_SHA --
-      '*.rb' '*.rake' '*.ru' Gemfile Rakefile 'bin/*' |
-      xargs -0 -r bin/rubocop --format github --force-exclusion -- |
+      bash -o pipefail -c "xargs -0 -r bin/rubocop --format github --force-exclusion --
+      < /ci/reviewdog/rubocop-files |
       sed -E 's#^(::(error|warning) file=)([^/])#\1/danbooru/\3#'"
     errorformat:
       - "::%trror file=%f,line=%l,col=%c::%m"
@@ -12,10 +11,7 @@ runner:
     level: error
 
   eslint:
-    cmd: >-
-      bash -o pipefail -c "git diff --name-only -z --diff-filter=ACMR $REVIEWDOG_BASE_SHA $GITHUB_SHA --
-      'app/**/*.js' 'app/**/*.js.erb' |
-      xargs -0 -r npx eslint --no-cache --format gha --no-color --"
+    cmd: xargs -0 -r npx eslint --no-cache --format gha --no-color -- < /ci/reviewdog/eslint-files
     errorformat:
       - "::%trror file=%f,line=%l,col=%c::%m"
       - "::%tarning file=%f,line=%l,col=%c::%m"
@@ -23,10 +19,7 @@ runner:
     level: error
 
   stylelint:
-    cmd: >-
-      bash -o pipefail -c "git diff --name-only -z --diff-filter=ACMR $REVIEWDOG_BASE_SHA $GITHUB_SHA --
-      'app/**/*.css' 'app/**/*.scss' |
-      xargs -0 -r npx stylelint --no-cache --custom-formatter @csstools/stylelint-formatter-github --no-color --"
+    cmd: xargs -0 -r npx stylelint --no-cache --custom-formatter @csstools/stylelint-formatter-github --no-color -- < /ci/reviewdog/stylelint-files
     errorformat:
       - "::%trror file=%f,line=%l,col=%c,%*[,a-zA-Z0-9= ]::%m"
       - "::%tarning file=%f,line=%l,col=%c,%*[,a-zA-Z0-9= ]::%m"
