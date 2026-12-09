@@ -175,8 +175,10 @@ body[data-post-current-image-size="original"] #image-resize-notice {
   }
 }
 
+/* Let the user drag on the image and notes with a finger, instead of scrolling the page. */
 body.mode-translation .note-container {
   cursor: crosshair;
+  touch-action: none;
 }
 
 body:not(.mode-translation) div#c-posts div#a-show #mark-as-translated-section {
