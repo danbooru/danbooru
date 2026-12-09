@@ -4,3 +4,5 @@ Generated test files:
   (1 - K), etc. It embeds a hand-written 4 KB CMYK profile that inverts the formula with a 5-point CLUT. The profile
   differs from libvips' built-in CMYK profile, so the colors are only right if the embedded profile is used.
 * `test-arithmetic.jpg`: the same gradient in RGB, saved by MozJPEG with `cjpeg -arithmetic -quality 90`.
+* `test-rotation-orientation-5.jpg`, `test-rotation-orientation-7.jpg`: the same gradient with the mirrored EXIF
+  orientations 5 and 7, set with exiftool (#3692).

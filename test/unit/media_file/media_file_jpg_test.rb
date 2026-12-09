@@ -138,6 +138,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-270cw-large.jpg" => "f4602dd62706f8607b86cec90b51d498",
         "test/files/jpg/test-rotation-270cw.jpg" => "ac0220aea5683e3c4ffcb2c7b34078e8",
         "test/files/jpg/test-rotation-90cw.jpg" => "7bc62a583c0eb07de4fb7fa0dc9e0851",
+        "test/files/jpg/test-rotation-orientation-5.jpg" => "bda216e73a78c103a15e77efd0ce1283",
+        "test/files/jpg/test-rotation-orientation-7.jpg" => "86adb457b1bbfa88bcb0d254c7035547",
         "test/files/jpg/test-weird-profile.jpg" => "0365fdfe0e905167c14c67e2bbdf8110",
         "test/files/jpg/test.jpg" => "01cb481ec7730b7cfced57ffa5abd196",
       )
@@ -163,6 +165,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-270cw-large.jpg" => [150, 100, "8bf63a71b8da0ba8670527480b121d98"],
         "test/files/jpg/test-rotation-270cw.jpg" => [100, 66, "ab76a88ae2affe7029530a8c0750e5ca"],
         "test/files/jpg/test-rotation-90cw.jpg" => [96, 128, "fe2e9d2d7c58125ed356132eadf0f3d6"],
+        "test/files/jpg/test-rotation-orientation-5.jpg" => [48, 64, "ff455ff5cc275632d534f8170e994caa"],
+        "test/files/jpg/test-rotation-orientation-7.jpg" => [48, 64, "695ecbda94dde352f6553986c9edb0b2"],
         "test/files/jpg/test-weird-profile.jpg" => [120, 150, "2c0eafeeff5ea5de5c7547792281f617"],
         "test/files/jpg/test.jpg" => [150, 101, "636a121d505d30531452e6985e8f5b7c"],
       )
@@ -187,6 +191,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-270cw-large.jpg" => [720, 480, "f8723a83014896919e40148fdcb453f7"],
         "test/files/jpg/test-rotation-270cw.jpg" => [100, 66, "f00bf2ab4bc0e77d932c19092a5f47ea"],
         "test/files/jpg/test-rotation-90cw.jpg" => [96, 128, "618779b9049fa214e1a314703a573072"],
+        "test/files/jpg/test-rotation-orientation-5.jpg" => [48, 64, "8fb0a1726f18cb064732e19ffab01dd8"],
+        "test/files/jpg/test-rotation-orientation-7.jpg" => [48, 64, "829dc03fbd5942b5c1462d4f37418aa7"],
         "test/files/jpg/test-weird-profile.jpg" => [154, 192, "45c37b591a77af3acbdb095d0a41dade"],
         "test/files/jpg/test.jpg" => [500, 335, "364cad01b8d92ff338f72bfe1e966ab3"],
       )

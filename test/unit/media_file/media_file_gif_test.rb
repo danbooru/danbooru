@@ -6,6 +6,7 @@ class MediaFileGifTest < ActiveSupport::TestCase
       should_have_pixel_hashes(
         "gif",
         "test/files/gif/corrupt-static.gif" => "edf5df0fbbafb63c1690ed2ac415d148",
+        "test/files/gif/test-1x16500.gif" => "b0eba4d4a1653f4e7ae16a8160b24190",
         "test/files/gif/test-animated-1.2s.gif" => "b1a5600b05e5c3ba928d3d0c449cdb51",
         "test/files/gif/test-animated-3.35s.gif" => "19edaa531608a8cb88ba6218ba0be056",
         "test/files/gif/test-animated-400x281.gif" => "86111e25a4d51e7eb5b7ac6ed29cf22c",
@@ -13,6 +14,7 @@ class MediaFileGifTest < ActiveSupport::TestCase
         "test/files/gif/test-animated-86x52-loop-2.gif" => "8bdff44c32f8150c1f315172f09ed0da",
         "test/files/gif/test-animated-86x52.gif" => "77d89bda37ea3af09158ed3282f8334f",
         "test/files/gif/test-corrupt.gif" => "10c6d2a8934a6efacb8b864a512e0f74",
+        "test/files/gif/test-frame-outside-screen.gif" => "7c7071662c181e3f85f1c7372e128705",
         "test/files/gif/test-static-32x32.gif" => "d42cd8553aa008b4ef9bc253ff4f1239",
         "test/files/gif/test.gif" => "446ddbb45f40265e565efbc8229d5eea",
       )
@@ -24,6 +26,8 @@ class MediaFileGifTest < ActiveSupport::TestCase
       should_generate_previews(
         "gif",
         "test/files/gif/corrupt-static.gif" => [108, 150, "b682795b5f58612cd858e088d2c47dd3"],
+        # XXX: no preview because the width rounds down to 0. See #7118.
+        "test/files/gif/test-1x16500.gif" => nil,
         "test/files/gif/test-animated-1.2s.gif" => [126, 150, "a3a118c6d37c86a442fde0183fd5d8f4"],
         "test/files/gif/test-animated-3.35s.gif" => [150, 111, "107f827758d037184e4b73ace7045c8a"],
         "test/files/gif/test-animated-400x281.gif" => [150, 105, "1a86c43f6e840a8b63431c8afc941d65"],
@@ -31,6 +35,7 @@ class MediaFileGifTest < ActiveSupport::TestCase
         "test/files/gif/test-animated-86x52-loop-2.gif" => [86, 52, "75ca4bd11e1e40b9ce1cc19c1486d371"],
         "test/files/gif/test-animated-86x52.gif" => [86, 52, "75ca4bd11e1e40b9ce1cc19c1486d371"],
         "test/files/gif/test-corrupt.gif" => [119, 150, "99cc466982582c6b827deb5a84e04cc4"],
+        "test/files/gif/test-frame-outside-screen.gif" => [64, 48, "3e23c646452019cf77a3d6cda4159986"],
         "test/files/gif/test-static-32x32.gif" => [32, 32, "0350b62780a6fcad56455248de1f9eba"],
         "test/files/gif/test.gif" => [150, 150, "be48f1fc16c4d41bd10193f4f2a11f90"],
       )
@@ -41,6 +46,8 @@ class MediaFileGifTest < ActiveSupport::TestCase
         "gif",
         format: :webp,
         "test/files/gif/corrupt-static.gif" => [518, 720, "671e7e16de6474fbc5a6e6e0f10900ac"],
+        # XXX: no preview because the width rounds down to 0. See #7118.
+        "test/files/gif/test-1x16500.gif" => nil,
         "test/files/gif/test-animated-1.2s.gif" => [241, 286, "c5547fceef5cb20057a5c72d0d1855fa"],
         "test/files/gif/test-animated-3.35s.gif" => [241, 178, "afca0c3a92295845b10052a85303eab9"],
         "test/files/gif/test-animated-400x281.gif" => [400, 281, "0b60062439dd6b3d328a1909e701efca"],
@@ -48,6 +55,7 @@ class MediaFileGifTest < ActiveSupport::TestCase
         "test/files/gif/test-animated-86x52-loop-2.gif" => [86, 52, "2ce37561b7a706e59ff7fab30f4ef9f9"],
         "test/files/gif/test-animated-86x52.gif" => [86, 52, "2ce37561b7a706e59ff7fab30f4ef9f9"],
         "test/files/gif/test-corrupt.gif" => [475, 600, "d437f1407a20be7930c92090b46b3381"],
+        "test/files/gif/test-frame-outside-screen.gif" => [64, 48, "0b9ca7b2e1511afde346085e61362e14"],
         "test/files/gif/test-static-32x32.gif" => [32, 32, "b635289ffefdf4a39e878aeaa6df453d"],
         "test/files/gif/test.gif" => [400, 400, "b7599b442e2b7a98bd8bfe79c074e306"],
       )
