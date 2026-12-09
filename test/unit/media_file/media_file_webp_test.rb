@@ -13,6 +13,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/lossless1.webp" => [150, 46, "a28dbaf0962fd276c29921fd044e8a40"],
         "test/files/webp/lossy_alpha1.webp" => [150, 46, "2c36503197cce0a92d65950a91ad2cae"],
         "test/files/webp/nyancat.webp" => [150, 150, "93b7e41c7c7c58ff6e597757a5f693f7"],
+        "test/files/webp/test-p3-profile.webp" => [64, 48, "a99cc8268610033466fa7c2365e2f60e"],
         "test/files/webp/test.webp" => [128, 128, "682e1ab8f62b408304402f3a52265764"],
         "test/files/webp/truncated.webp" => nil,
       )
@@ -30,6 +31,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/lossless1.webp" => [720, 221, "dda489a8cd2b37e90f8ffc6df87d665f"],
         "test/files/webp/lossy_alpha1.webp" => [720, 221, "1ed211cdb16eb035d1c7f859d26f3a1b"],
         "test/files/webp/nyancat.webp" => [400, 400, "d6da6d85821434ae9094a11691d75df5"],
+        "test/files/webp/test-p3-profile.webp" => [64, 48, "fb7216c1c668a6f892b81e95a5841f7b"],
         "test/files/webp/test.webp" => [128, 128, "77ea6d7503939805be17c0f1308184d7"],
         "test/files/webp/truncated.webp" => nil,
       )

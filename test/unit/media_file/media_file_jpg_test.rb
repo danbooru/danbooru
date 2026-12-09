@@ -123,9 +123,11 @@ class MediaFileJpgTest < ActiveSupport::TestCase
     should "be generated properly" do
       should_generate_previews(
         "jpg",
+        "test/files/jpg/test-arithmetic.jpg" => [64, 48, "842fd24d05745c3df4c8972892cfc9c9"],
         "test/files/jpg/test-blank.jpg" => [101, 150, "5738f4938841ca43e113ab72f5e4ac75"],
         "test/files/jpg/test-cmm-kcms.jpg" => nil,
         "test/files/jpg/test-cmyk-no-profile.jpg" => [115, 150, "055ceb66ea27d8e2d0901f920a0dd9b6"],
+        "test/files/jpg/test-cmyk-profile.jpg" => [64, 48, "fec618cb545cd6500de158ff8f740a0c"],
         "test/files/jpg/test-corrupt.jpg" => [150, 113, "ed38233fe8da57d68ccc7c071401240c"],
         "test/files/jpg/test-exif-small.jpg" => [132, 150, "99e9069f5c33fc461e994766351d683c"],
         "test/files/jpg/test-grey-no-profile.jpg" => [150, 81, "941ef8ee1691dc0d12150bc4477e2bbb"],
@@ -145,9 +147,11 @@ class MediaFileJpgTest < ActiveSupport::TestCase
       should_generate_previews(
         "jpg",
         format: :webp,
+        "test/files/jpg/test-arithmetic.jpg" => [64, 48, "098a5ba0f42028bb275f45aa6129ee4c"],
         "test/files/jpg/test-blank.jpg" => [483, 720, "ae23da241a2835c90c8255b580fb24c8"],
         "test/files/jpg/test-cmm-kcms.jpg" => nil,
         "test/files/jpg/test-cmyk-no-profile.jpg" => [197, 256, "767d38f02a966e159c3abe529441812c"],
+        "test/files/jpg/test-cmyk-profile.jpg" => [64, 48, "63b11b1c25062f29c7a5b7c979915eee"],
         "test/files/jpg/test-corrupt.jpg" => [720, 540, "5bd731059c2879d44f92c00e954f7e1a"],
         "test/files/jpg/test-exif-small.jpg" => [529, 600, "65f2f8778bfa5b931ef976e87fcf74a9"],
         "test/files/jpg/test-grey-no-profile.jpg" => [535, 290, "e3b9dcfe52afc5f9a987103dfbcb8c27"],
