@@ -94,6 +94,17 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#image[data-muted='false']"
     end
 
+    should "respond to shortcuts while a video slider is focused" do
+      send_global_key("0")
+      slider = main_video.find(".video-slider")
+      slider.evaluate_script("this.focus()")
+      time_before = slider.value.to_f
+
+      slider.send_keys(:right)
+
+      assert_operator slider.value.to_f, :>, time_before
+    end
+
     should "seek a hovered embedded video with the arrow keys instead of going to the next page" do
       visit comments_path(group_by: "comment", limit: 1)
       embed = find(".dtext-media-embed .video-component")

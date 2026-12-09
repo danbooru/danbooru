@@ -15,6 +15,16 @@ class PostTooltipSystemTest < ApplicationSystemTestCase
         find(".post-preview img").hover
         assert_selector ".post-tooltip-body"
       end
+
+      should "hide the tooltip with escape" do
+        visit posts_path
+
+        find(".post-preview img").hover
+        assert_selector ".post-tooltip-body"
+
+        send_global_key("Escape")
+        assert_no_selector ".post-tooltip-body"
+      end
     end
 
     context "on a post #xxx link" do

@@ -133,6 +133,37 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_equal "foo/", field.value
     end
 
+    should "complete the first suggestion with tab" do
+      create(:tag, name: "bkub", post_count: 42)
+      visit posts_path
+      field = autocomplete("#tags", "b")
+      assert_selector "li[data-autocomplete-value='bkub']", visible: true
+
+      field.send_keys(:tab)
+
+      assert_equal "bkub ", field.value
+      assert_no_selector "ul.ui-autocomplete", visible: true
+    end
+
+    should "move the cursor and selection by word with ctrl and the arrow keys" do
+      visit posts_path
+      field = find("#tags")
+      field.set("one two three")
+
+      field.send_keys([:control, :left])
+      assert_equal 8, field.evaluate_script("this.selectionStart")
+
+      field.send_keys([:control, :right])
+      assert_equal 13, field.evaluate_script("this.selectionStart")
+
+      field.send_keys([:control, :shift, :left])
+      assert_equal [8, 13], field.evaluate_script("[this.selectionStart, this.selectionEnd]")
+
+      field.evaluate_script("this.setSelectionRange(0, 0)")
+      field.send_keys([:control, :shift, :right])
+      assert_equal [0, 4], field.evaluate_script("[this.selectionStart, this.selectionEnd]")
+    end
+
     should "undo and redo edits with ctrl+z and ctrl+shift+z" do
       visit posts_path
       field = find("#tags")

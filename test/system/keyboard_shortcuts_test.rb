@@ -65,6 +65,18 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       assert_equal "", find_field("tags").value
     end
 
+    should "scroll with s and w" do
+      visit_with_shortcuts posts_path
+      page.execute_script("document.body.style.height = '3000px'")
+
+      send_global_key("s")
+      scrolled_down = page.evaluate_script("window.scrollY")
+      assert_operator scrolled_down, :>, 0
+
+      send_global_key("w")
+      assert_operator page.evaluate_script("window.scrollY"), :<, scrolled_down
+    end
+
     should "ignore shortcuts typed in text fields" do
       create_list(:post, 2)
       visit_with_shortcuts posts_path(limit: 1)

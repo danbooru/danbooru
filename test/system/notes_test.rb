@@ -103,6 +103,14 @@ class NotesSystemTest < ApplicationSystemTestCase
         assert_equal "This is a note", @post.notes.last&.body
       end
 
+      should "save the note with Ctrl+Return" do
+        find(".note-edit-dialog textarea").set("This is a note")
+        find(".note-edit-dialog textarea").send_keys([:control, :enter])
+
+        assert_no_selector ".note-edit-dialog"
+        assert_equal "This is a note", @post.notes.last&.body
+      end
+
       should "show an error if the post has too many notes" do
         stub_const(Note, :MAX_NOTES_PER_POST, 0) do
           find(".note-edit-dialog textarea").set("This is a note")
@@ -130,6 +138,32 @@ class NotesSystemTest < ApplicationSystemTestCase
 
         assert_no_selector ".note-edit-dialog"
         assert_equal 1, @post.notes.count
+      end
+    end
+
+    context "moving and resizing a note" do
+      should "nudge and resize the selected note with the arrow keys" do
+        as(@user) { create(:note, post: @post, x: 50, y: 50, width: 100, height: 80, body: "note") }
+        visit post_path(@post)
+        find(".note-box").click
+        assert_selector ".note-box.movable"
+        note_box = "Array.from(Danbooru.Note.notes).map(note => [note.x, note.y, note.w, note.h])[0]"
+
+        send_global_key("ArrowRight")
+        send_global_key("ArrowDown")
+        assert_equal [51, 51, 100, 80], page.evaluate_script(note_box)
+
+        send_global_key("ArrowLeft")
+        send_global_key("ArrowUp")
+        assert_equal [50, 50, 100, 80], page.evaluate_script(note_box)
+
+        send_global_key("Shift+ArrowRight")
+        send_global_key("Shift+ArrowDown")
+        assert_equal [50, 50, 101, 81], page.evaluate_script(note_box)
+
+        send_global_key("Shift+ArrowLeft")
+        send_global_key("Shift+ArrowUp")
+        assert_equal [50, 50, 100, 80], page.evaluate_script(note_box)
       end
     end
 

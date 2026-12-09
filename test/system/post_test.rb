@@ -85,6 +85,21 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_equal("bad post", @post.flags.last&.reason)
     end
 
+    should "toggle the image size with v" do
+      @post.update!(image_width: 5000, image_height: 5000)
+      visit post_path(@post)
+      assert_selector "#image-resize-notice"
+      page.execute_script("document.activeElement.blur()")
+      initial_size = find("body")["data-post-current-image-size"]
+      toggled_size = (initial_size == "large") ? "original" : "large"
+
+      send_global_key("v")
+      assert_selector "body[data-post-current-image-size='#{toggled_size}']"
+
+      send_global_key("v")
+      assert_selector "body[data-post-current-image-size='#{initial_size}']"
+    end
+
     should "close the flag modal when cancel is clicked" do
       fast_signin @user
       visit post_path(@post)
