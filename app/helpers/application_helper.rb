@@ -11,6 +11,11 @@ module ApplicationHelper
     post_preview_show_votes
   ]
 
+  # @return [String] The hint for submitting a form with Ctrl+Enter, or Cmd+Return on macOS.
+  def submit_shortcut_hint
+    tag.span("Ctrl+Enter to submit", class: "desktop-only", data: { mac_text: "⌘Return to submit" })
+  end
+
   # Use the revert listing when searching for the versions of a single record (e.g. `search[post_id]=1234`), or the
   # standard listing otherwise (e.g. `search[post_id]=1,2,3`).
   def listing_type(*fields, member_check: true, types: [:revert, :standard])

@@ -175,6 +175,17 @@ class TagScriptSystemTest < ApplicationSystemTestCase
         assert_post_tags(@other_post, "2girls solo")
       end
 
+      should "ignore symbols typed with shift on the number keys" do
+        switch_mode "Tag script"
+        tag_script_field.set("solo")
+        blur_tag_script_field
+
+        # On a UK keyboard, shift+3 types "£".
+        send_keydown(key: "£", code: "Digit3", shiftKey: true)
+
+        assert_equal "1", current_tag_script_slot
+      end
+
       should "ignore the number key shortcuts while not in tag script mode" do
         send_global_key("2")
 

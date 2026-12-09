@@ -117,6 +117,42 @@ module SystemTestHelper
     page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press(key) }
   end
 
+  # Use a Mac user agent in Javascript for pages loaded after this, so they use Mac keyboard shortcuts.
+  def emulate_mac
+    page.driver.with_playwright_page do |playwright_page|
+      playwright_page.context.add_init_script(script: <<~JS)
+        Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" });
+      JS
+    end
+  end
+
+  # Record the IDs of clicked links instead of following them. Read them with `clicked_links`.
+  def record_clicks
+    page.execute_script(<<~JS)
+      window.clicked = [];
+      window.addEventListener("click", event => {
+        window.clicked.push(event.target.closest("a")?.id);
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+    JS
+  end
+
+  # @return [Array<String, nil>] the IDs of the links clicked since `record_clicks`.
+  def clicked_links
+    page.evaluate_script("window.clicked")
+  end
+
+  # Send a keydown event to the page, to simulate key presses the browser can't make itself, like on other keyboard
+  # layouts.
+  # @param event [Hash] the event's properties, e.g. `key: "в", code: "KeyD"` for the D key on a Russian keyboard.
+  def send_keydown(**event)
+    page.execute_script(<<~JS, event)
+      const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...arguments[0] });
+      document.body.dispatchEvent(event);
+    JS
+  end
+
   # @param element [Capybara::Node::Element] the element to click, e.g. from `find`.
   # @param message [String, nil] the expected confirm message, or nil to accept any.
   def click_and_accept_confirm(element, message = nil)

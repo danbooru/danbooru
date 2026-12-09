@@ -114,6 +114,18 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           end
         end
 
+        should "work on non-Latin keyboard layouts" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          # On a Russian keyboard, the B key types "и".
+          page.execute_script(<<~JS, @full_editor_field)
+            arguments[0].dispatchEvent(new KeyboardEvent("keydown", { key: "и", code: "KeyB", ctrlKey: true, bubbles: true, cancelable: true }));
+          JS
+
+          assert_equal "hello [b]world[/b]", @full_editor_field.value
+        end
+
         should "make a search link with Ctrl+Shift+{" do
           @full_editor_field.set("hello world")
           select_dtext(6, 11, selector: @full_editor_selector)
@@ -156,6 +168,53 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           editor_field.send_keys('"')
 
           assert_includes editor_field.value, 'hello "comment"'
+        end
+      end
+
+      context "on a Mac" do
+        setup do
+          emulate_mac
+          visit post_path(@post)
+          find(".new-comment .expand-comment-response").click
+          @full_editor_field = find(@full_editor_selector)
+        end
+
+        should "use Cmd for the formatting shortcuts" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:meta, "b"])
+
+          assert_equal "hello [b]world[/b]", @full_editor_field.value
+        end
+
+        should "use Ctrl for the shortcuts whose Cmd versions macOS keeps for itself" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, "q"])
+
+          assert_equal "hello \n[quote]\nworld\n[/quote]\n", @full_editor_field.value
+        end
+
+        should "leave Ctrl+B to the text field" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, "b"])
+
+          assert_equal "hello world", @full_editor_field.value
+        end
+
+        should "switch to preview mode with Cmd+P" do
+          @full_editor_field.set("[[1girl]]")
+          @full_editor_field.send_keys([:meta, "p"])
+
+          assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
+        end
+
+        should "show the Mac shortcuts in the toolbar tooltips" do
+          assert_selector ".new-comment a[title='Bold (⌘B)']"
         end
       end
 
@@ -219,6 +278,29 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
           assert_visible @full_editor_selector
           assert_equal "[[1girl]]", @full_editor_field.value
+        end
+
+        should "switch modes with Ctrl+P, and focus the preview in preview mode and the input in edit mode" do
+          @full_editor_field.set("[[1girl]]")
+          @full_editor_field.send_keys([:control, "p"])
+
+          assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
+
+          send_global_key("Control+p")
+
+          assert_selector "#{@full_editor_selector}:focus"
+          assert_equal "[[1girl]]", @full_editor_field.value
+        end
+      end
+
+      context "Ctrl+P outside the editor" do
+        should "not switch the editor to preview mode" do
+          @full_editor_field.set("[[1girl]]")
+          page.execute_script("document.activeElement.blur()")
+
+          send_global_key("Control+p")
+
+          assert_visible @full_editor_selector
         end
       end
 

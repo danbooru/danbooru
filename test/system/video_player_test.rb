@@ -94,6 +94,49 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#image[data-muted='false']"
     end
 
+    should "seek a hovered embedded video with the arrow keys instead of going to the next page" do
+      visit comments_path(group_by: "comment", limit: 1)
+      embed = find(".dtext-media-embed .video-component")
+      assert_selector ".dtext-media-embed .video-component[data-paused='false']"
+      hover_and_wait(embed)
+      send_global_key("0")
+      record_clicks
+
+      send_global_key("ArrowRight")
+
+      embed.assert_selector(".video-slider") { |slider| slider.value.to_f > 0 }
+      assert_equal [], clicked_links
+    end
+
+    should "mute with the M key on non-Latin keyboard layouts" do
+      assert_selector "#image[data-muted='false']"
+
+      # On a Russian keyboard, the M key types "ь".
+      send_keydown(key: "ь", code: "KeyM")
+
+      assert_selector "#image[data-muted='true']"
+    end
+
+    should "add the post to a favorite group with the number keys instead of seeking while the favorite group dialog is open" do
+      favgroup = create(:favorite_group, creator: @user)
+      fast_signin @user
+      visit post_path(@post)
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+      send_global_key("0")
+
+      click_link "Add to fav group"
+      assert_link favgroup.pretty_name
+      assert_selector ".ui-widget-overlay"
+      page.driver.with_playwright_page { |playwright_page| playwright_page.mouse.click(5, 5) } # Click outside the dialog.
+      send_global_key("1")
+
+      assert_selector "#notice", text: "Added post to favorite group #{favgroup.pretty_name}"
+      assert_equal [@post.id], favgroup.reload.post_ids
+      assert_equal 0, main_video.find(".video-slider", visible: :all).value.to_f
+    end
+
     should "show the keyboard shortcuts popup when hovering the help button" do
       assert_no_selector "#image .shortcuts-popup", visible: true
 

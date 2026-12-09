@@ -137,7 +137,7 @@
       <% end %>
 
       <% if policy(FavoriteGroup).create? %>
-        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", "#", id: "open-favgroup-dialog-link", "data-shortcut": "g" %></li>
+        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", "#", id: "open-favgroup-dialog-link", "data-shortcut": "shift+g" %></li>
       <% end %>
 
       <% if policy(@post).visible? && @post.is_active? && policy(PostFlag).create? %>
