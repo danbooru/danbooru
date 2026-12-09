@@ -142,6 +142,108 @@ jobs:
             ${{ runner.temp }}/tmp/screenshots/*.png
           if-no-files-found: error
 
+  lint:
+    name: Run Linters
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
+
+    # Don't add secrets here: pull requests run untrusted code.
+    env:
+      COMPOSE_FILE: docker-compose.dev.yaml:.github/compose.test.yaml
+      COMPOSE_PROJECT_NAME: danbooru-ci
+      # Pull requests build their own development image from master's public build cache. Pushes to master use the development image built by master.
+      DANBOORU_IMAGE: ${{ github.event_name == 'pull_request' && 'danbooru:test' || format('ghcr.io/{0}:development-{1}', github.repository, github.sha) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Same as in docker-build.yaml. The build args must match master's build to use its cache.
+      - name: Get commit and snapshot dates
+        if: github.event_name == 'pull_request'
+        id: commit
+        run: |
+          set -euo pipefail
+          echo "date=$(TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)" >> "$GITHUB_OUTPUT"
+          snapshot="$(sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p' Dockerfile)"
+          source_date_epoch="$(date -u -d "${snapshot:0:8} ${snapshot:9:2}:${snapshot:11:2}:${snapshot:13:2}Z" +%s)"
+          echo "source_date_epoch=$source_date_epoch" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        if: github.event_name == 'pull_request'
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build image
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v7.4.0
+        timeout-minutes: 60
+        with:
+          context: .
+          target: development
+          load: true
+          tags: danbooru:test
+          cache-from: |
+            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache
+            type=registry,ref=ghcr.io/${{ github.repository }}-buildcache:buildcache-development
+          build-args: |
+            JOBS=4
+            DOCKER_IMAGE_REVISION=${{ github.sha }}
+            DOCKER_IMAGE_COMMIT_DATE=${{ steps.commit.outputs.date }}
+            SOURCE_DATE_EPOCH=${{ steps.commit.outputs.source_date_epoch }}
+
+      - name: Set up Reviewdog
+        uses: reviewdog/action-setup@v1.5.0
+        with:
+          reviewdog_version: v0.21.3
+
+      - name: Run linters
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -n "$PR_BASE_SHA" ]; then
+            base_sha="$PR_BASE_SHA"
+          elif [ -n "$PUSH_BEFORE_SHA" ]; then
+            base_sha="$PUSH_BEFORE_SHA"
+          else
+            base_sha="$(git rev-parse "${GITHUB_SHA}^")"
+          fi
+
+          if ! git cat-file -e "$base_sha^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$base_sha"
+          fi
+
+          git cat-file -e "$base_sha^{commit}"
+          install -d -m 1777 "$RUNNER_TEMP/tmp"
+          reviewdog_dir="$(mktemp -d "$RUNNER_TEMP/reviewdog-inputs.XXXXXX")"
+          chmod 755 "$reviewdog_dir"
+          git diff --src-prefix=/danbooru/ --dst-prefix=/danbooru/ "$base_sha" "$GITHUB_SHA" > "$reviewdog_dir/diff"
+          git diff --name-only -z --diff-filter=ACMR "$base_sha" "$GITHUB_SHA" -- \
+            '*.rb' '*.rake' '*.ru' Gemfile Rakefile 'bin/*' > "$reviewdog_dir/rubocop-files"
+          git diff --name-only -z --diff-filter=ACMR "$base_sha" "$GITHUB_SHA" -- \
+            'app/**/*.js' 'app/**/*.js.erb' > "$reviewdog_dir/eslint-files"
+          git diff --name-only -z --diff-filter=ACMR "$base_sha" "$GITHUB_SHA" -- \
+            'app/**/*.css' 'app/**/*.scss' > "$reviewdog_dir/stylelint-files"
+          reviewdog_path="$(command -v reviewdog)"
+
+          docker compose --profile test run --rm --no-deps -T --user danbooru \
+            -e GITHUB_ACTIONS=true \
+            -v "$reviewdog_dir:/ci/reviewdog:ro" \
+            -v "$reviewdog_path:/usr/local/bin/reviewdog:ro" \
+            --entrypoint /usr/local/bin/reviewdog danbooru \
+            -conf=.reviewdog.yml \
+            -reporter=local \
+            -filter-mode=added \
+            -fail-level=any \
+            -strip=0 \
+            -diff="cat /ci/reviewdog/diff"
+
   # Upload the test job's coverage and test results to Codecov. This is a separate job so that the
   # tests, which run all the app, gem, and npm code, can't get the OIDC token that authenticates the
   # upload. Codecov doesn't process test results uploaded from master without authentication.

@@ -23,6 +23,7 @@ workflows:
         - 'codecov/codecov-action@v7.1.1'
         - 'docker/build-push-action@v7.4.0'
         - 'docker/setup-buildx-action@v4.4.1'
+        - 'reviewdog/action-setup@v1.5.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -76,3 +77,8 @@ dependencies:
         commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
         owner_id: 9919
         repo_id: 259445878
+    'reviewdog/action-setup@v1.5.0':
+        ref: 'v1.5.0'
+        commit: 'sha1-d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f'
+        owner_id: 48765237
+        repo_id: 286005511
