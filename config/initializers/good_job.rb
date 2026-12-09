@@ -32,6 +32,7 @@ ActiveSupport.on_load(:good_job_application_controller) do
 
   before_action :set_current_user
   before_action :authorize_user
+  before_action :requires_reauthentication
   rescue_from Exception, with: :rescue_exception
 
   def authorize_user
