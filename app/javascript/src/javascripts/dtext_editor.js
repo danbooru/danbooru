@@ -232,9 +232,6 @@ export default class DTextEditor {
     } else if (event.key === '"' && noModifiers && !event.isComposing && this.selectedText.trim().length > 0) {
       this.insertMarkup('"', '"');
       event.preventDefault();
-    } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-      // XXX Hack to prevent the autocomplete menu from popping up when the user is navigating with the keyboard.
-      event.stopPropagation();
     }
   }
 

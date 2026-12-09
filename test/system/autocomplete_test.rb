@@ -178,6 +178,21 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_no_navigation { assert_clicked_autocomplete_equals(":smile: ", ":smi", selector: @selector) }
     end
 
+    should "not reopen the autocomplete menu when navigating with the keyboard" do
+      field = autocomplete(@selector, "[[1g")
+      assert_selector "ul.ui-autocomplete li[data-autocomplete-value='1girl']", visible: true
+
+      [:left, :right, :home, :end].each do |key|
+        page.execute_script("$(arguments[0]).autocomplete('close')", field)
+        assert_no_selector "ul.ui-autocomplete", visible: true
+
+        field.send_keys(key)
+        page.evaluate_async_script("setTimeout(arguments[0], 100)")
+
+        assert_no_selector "ul.ui-autocomplete", visible: true
+      end
+    end
+
     should "work in inline editors" do
       fast_signin create(:moderator_user), reauthenticate: true
       visit new_ban_path
