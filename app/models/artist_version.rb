@@ -33,8 +33,8 @@ class ArtistVersion < ApplicationRecord
   def self.status_fields
     {
       name: "Renamed",
-      urls_changed?: "URLs",
-      other_names_changed?: "OtherNames",
+      urls_edited?: "URLs",
+      other_names_edited?: "OtherNames",
       group_name: "GroupName",
       was_deleted?: "Deleted",
       was_undeleted?: "Undeleted",
@@ -43,28 +43,28 @@ class ArtistVersion < ApplicationRecord
     }
   end
 
-  def other_names_changed?
-    other_names != previous.other_names
+  def other_names_edited?
+    previous.present? && other_names != previous.other_names
   end
 
-  def urls_changed?
-    ((urls - previous.urls) | (previous.urls - urls)).length.positive?
+  def urls_edited?
+    previous.present? && ((urls - previous.urls) | (previous.urls - urls)).length.positive?
   end
 
   def was_deleted?
-    is_deleted && !previous.is_deleted
+    previous.present? && is_deleted && !previous.is_deleted
   end
 
   def was_undeleted?
-    !is_deleted && previous.is_deleted
+    previous.present? && !is_deleted && previous.is_deleted
   end
 
   def was_banned?
-    is_banned && !previous.is_banned
+    previous.present? && is_banned && !previous.is_banned
   end
 
   def was_unbanned?
-    !is_banned && previous.is_banned
+    previous.present? && !is_banned && previous.is_banned
   end
 
   def self.available_includes

@@ -37,7 +37,7 @@ class WikiPageVersion < ApplicationRecord
   def self.status_fields
     {
       body: "Body",
-      other_names_changed?: "OtherNames",
+      other_names_edited?: "OtherNames",
       title: "Renamed",
       was_deleted?: "Deleted",
       was_undeleted?: "Undeleted",
@@ -46,24 +46,24 @@ class WikiPageVersion < ApplicationRecord
     }
   end
 
-  def other_names_changed?
-    other_names != previous.other_names
+  def other_names_edited?
+    previous.present? && other_names != previous.other_names
   end
 
   def was_deleted?
-    is_deleted && !previous.is_deleted
+    previous.present? && is_deleted && !previous.is_deleted
   end
 
   def was_undeleted?
-    !is_deleted && previous.is_deleted
+    previous.present? && !is_deleted && previous.is_deleted
   end
 
   def was_locked?
-    is_locked && !previous.is_locked
+    previous.present? && is_locked && !previous.is_locked
   end
 
   def was_unlocked?
-    !is_locked && previous.is_locked
+    previous.present? && !is_locked && previous.is_locked
   end
 
   def self.available_includes

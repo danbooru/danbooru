@@ -113,23 +113,23 @@ class PoolVersion < ApplicationRecord
   end
 
   def posts_changed?
-    post_ids != previous.post_ids
+    previous.present? && post_ids != previous.post_ids
   end
 
   def was_deleted?
-    is_deleted && !previous.is_deleted
+    previous.present? && is_deleted && !previous.is_deleted
   end
 
   def was_undeleted?
-    !is_deleted && previous.is_deleted
+    previous.present? && !is_deleted && previous.is_deleted
   end
 
   def was_activated?
-    is_active && !previous.is_active
+    previous.present? && is_active && !previous.is_active
   end
 
   def was_deactivated?
-    !is_active && previous.is_active
+    previous.present? && !is_active && previous.is_active
   end
 
   def pretty_name

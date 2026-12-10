@@ -4,7 +4,7 @@ module WikiPageVersionsHelper
   def wiki_version_show_diff?(wiki_page_version)
     return false if wiki_page_version.previous.nil?
 
-    wiki_page_version.body != wiki_page_version.previous.body || wiki_page_version.other_names_changed?
+    wiki_page_version.body != wiki_page_version.previous.body || wiki_page_version.other_names_edited?
   end
 
   def wiki_version_other_names_diff(this_version, other_version)

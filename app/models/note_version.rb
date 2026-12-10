@@ -27,19 +27,19 @@ class NoteVersion < ApplicationRecord
   end
 
   def was_moved?
-    x != previous.x || y != previous.y
+    previous.present? && (x != previous.x || y != previous.y)
   end
 
   def was_resized?
-    width != previous.width || height != previous.height
+    previous.present? && (width != previous.width || height != previous.height)
   end
 
   def was_deleted?
-    !is_active && previous.is_active
+    previous.present? && !is_active && previous.is_active
   end
 
   def was_undeleted?
-    is_active && !previous.is_active
+    previous.present? && is_active && !previous.is_active
   end
 
   def self.available_includes
