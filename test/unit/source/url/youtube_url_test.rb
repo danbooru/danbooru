@@ -34,7 +34,7 @@ module Source::Tests::URL
       )
     end
 
-    should parse_url("https://yt3.ggpht.com/U3N1xsa0RLryoiEUvEug69qB3Ke8gSdqXOld3kEU6T8DGCTRnAZdqW9QDt4zSRDKq_Sotb0YpZqG0RY=s1600-rw-nd-v1").into(site_name: "Youtube")
+    should parse_url("https://yt3.ggpht.com/U3N1xsa0RLryoiEUvEug69qB3Ke8gSdqXOld3kEU6T8DGCTRnAZdqW9QDt4zSRDKq_Sotb0YpZqG0RY=s1600-rw-nd-v1").into(site_name: "YouTube")
 
     context "Malformed URLs" do
       should parse_url("https://www.youtube.com/watch?v=abc%26list%3Dx%23y").into(page_url: nil)
