@@ -190,21 +190,24 @@
       outline: 1px solid var(--note-highlight-color);
     }
 
+    /* At most 40% of the note's size, so small notes still have room in the middle to move them. */
     div.note-resize-handle {
       position: absolute;
-      width: 16px;
-      height: 16px;
+      width: min(16px, 40%);
+      height: min(16px, 40%);
     }
 
     div.note-resize-handle-nw {
-      top: -8px;
-      left: -8px;
+      top: 0;
+      left: 0;
+      transform: translate(-50%, -50%);
       cursor: nw-resize;
     }
 
     div.note-resize-handle-se {
-      right: -8px;
-      bottom: -8px;
+      right: 0;
+      bottom: 0;
+      transform: translate(50%, 50%);
       cursor: se-resize;
       background: linear-gradient(135deg, transparent calc(50% - 0.5px), var(--note-box-border-color) calc(50% + 0.5px)) top left / 50% 50% no-repeat;
     }
@@ -212,18 +215,8 @@
     /* Bigger handles for fingers. */
     @media (pointer: coarse) {
       div.note-resize-handle {
-        width: 24px;
-        height: 24px;
-      }
-
-      div.note-resize-handle-nw {
-        top: -12px;
-        left: -12px;
-      }
-
-      div.note-resize-handle-se {
-        right: -12px;
-        bottom: -12px;
+        width: min(24px, 40%);
+        height: min(24px, 40%);
       }
     }
   }
