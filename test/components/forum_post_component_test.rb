@@ -168,6 +168,17 @@ class ForumPostComponentTest < ViewComponent::TestCase
         assert_css(".forum-post-backlinks a", text: "and 2 more")
         assert_no_css(".forum-post-backlinks a[href='/forum_posts/#{linking_posts.first.id}']")
       end
+
+      should "not count hidden or deleted replies in the remaining replies count" do
+        create_list(:forum_post, ForumPostComponent::MAX_DISPLAYED_REPLIES + 2, topic: @forum_post.topic, body: "See forum ##{@forum_post.id}")
+        as(create(:moderator_user)) { create(:forum_post, topic: create(:mod_up_forum_topic), body: "See forum ##{@forum_post.id}") }
+        create(:forum_post, topic: @forum_post.topic, body: "See forum ##{@forum_post.id}", is_deleted: true)
+
+        render_forum_post(@forum_post, current_user: create(:user))
+
+        assert_css(".forum-post-backlinks a[href^='/forum_posts/']", count: ForumPostComponent::MAX_DISPLAYED_REPLIES)
+        assert_css(".forum-post-backlinks a", text: "and 2 more")
+      end
     end
   end
 end

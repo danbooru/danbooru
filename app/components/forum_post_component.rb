@@ -16,7 +16,7 @@ class ForumPostComponent < ApplicationComponent
     dtext_references = DText.preprocess(forum_posts.map(&:body))
     original_forum_post_id = forum_topic.original_post&.id
     bur_tags = Tag.where(name: forum_posts.filter_map(&:bulk_update_request).flat_map(&:tags)).to_a
-    replies = ForumPost.replies_for(forum_posts, current_user, forum_topic: forum_topic)
+    replies = ForumPost.replies_for(forum_posts, current_user, limit: MAX_DISPLAYED_REPLIES + 1, forum_topic: forum_topic)
 
     super(forum_posts, dtext_references: dtext_references, original_forum_post_id: original_forum_post_id, bur_tags: bur_tags, replies: replies, current_user: current_user)
   end
@@ -28,7 +28,7 @@ class ForumPostComponent < ApplicationComponent
     @dtext_references = dtext_references
     @bur_tags = bur_tags
     @current_user = current_user
-    @replies = replies ? replies.fetch(forum_post.id, []) : forum_post.replies(current_user)
+    @replies = replies ? replies.fetch(forum_post.id, []) : forum_post.replies(current_user, limit: MAX_DISPLAYED_REPLIES + 1, original_post_id: original_forum_post_id)
 
     @bur = @forum_post.bulk_update_request
   end
@@ -50,8 +50,12 @@ class ForumPostComponent < ApplicationComponent
     policy(ModerationReport).can_see_moderation_reports? && forum_post.pending_moderation_reports.present?
   end
 
+  def replies_count
+    replies.first&.total_replies.to_i
+  end
+
   def truncate_replies?
-    replies.size > MAX_DISPLAYED_REPLIES + 1
+    replies_count > MAX_DISPLAYED_REPLIES + 1
   end
 
   def displayed_replies
@@ -59,6 +63,6 @@ class ForumPostComponent < ApplicationComponent
   end
 
   def remaining_replies_count
-    truncate_replies? ? replies.size - MAX_DISPLAYED_REPLIES : 0
+    truncate_replies? ? replies_count - MAX_DISPLAYED_REPLIES : 0
   end
 end

@@ -244,41 +244,48 @@ class ForumPost < ApplicationRecord
   end
 
   # @param current_user [User] The user to check visibility for.
-  # @return [Array<ForumPost>] Visible, undeleted forum posts linking to this post (or to its topic, if this is the first post), newest first.
-  def replies(current_user)
-    posts = is_original_post? ? forum_post_replies.or(topic.forum_post_replies) : forum_post_replies
-    posts.undeleted.visible(current_user).where.not(id: id).select(:id, :topic_id).with_original_post_flag.order(id: :desc).to_a
+  # @param limit [Integer] The maximum number of replies to load.
+  # @param original_post_id [Integer, nil] The ID of the topic's first post, if known, to skip looking it up.
+  # @return [Array<ForumPost>] See `replies_for`.
+  def replies(current_user, limit:, original_post_id: nil)
+    ForumPost.replies_for([self], current_user, limit: limit, forum_topic: topic, original_post_id: original_post_id).fetch(id, [])
   end
 
   # Batch-load visible, undeleted forum posts that link to each given forum post.
   #
   # @param forum_posts [Array<ForumPost>] The target forum posts.
   # @param current_user [User] The user to check visibility for.
+  # @param limit [Integer] The maximum number of replies to load for each post.
   # @param forum_topic [ForumTopic, nil] If given, links to this topic are included on its original post.
-  # @return [Hash<Integer, Array<ForumPost>>] Map of target post ID to the posts linking to it, newest first.
-  def self.replies_for(forum_posts, current_user, forum_topic: nil)
+  # @param original_post_id [Integer, nil] The ID of the topic's first post, if known, to skip looking it up.
+  # @return [Hash<Integer, Array<ForumPost>>] Map of target post ID to the newest `limit` posts linking to it, newest
+  #   first. Each post has `total_replies`, the total number of visible posts linking to the target.
+  def self.replies_for(forum_posts, current_user, limit:, forum_topic: nil, original_post_id: nil)
     post_ids = forum_posts.filter_map(&:id)
     return {} if post_ids.empty?
 
     # Find links to any of these posts, plus links to the topic itself when its opening post is included.
-    original_post_id = forum_topic&.original_post&.id
+    original_post_id ||= forum_topic&.original_post&.id
     links = DtextLink.forum_post.forum_post_link.where(link_target: post_ids.map(&:to_s))
     if forum_topic && post_ids.include?(original_post_id)
       links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_topic.id.to_s))
     end
 
-    links = links.to_a
-    return {} if links.empty?
+    # The post each link points to, with links to the topic counting as links to its first post. Drop self-links, and
+    # posts that link to the same target more than once.
+    dtext_links = DtextLink.arel_table
+    target_id = Arel::Nodes::Case.new(dtext_links[:link_type]).when(DtextLink.link_types[:forum_topic_link]).then(original_post_id.to_s).else(dtext_links[:link_target])
+    model_id = Arel::Nodes::NamedFunction.new("CAST", [dtext_links[:model_id].as(Arel.sql("text"))])
+    links = links.where(model_id.not_eq(target_id)).select(dtext_links[:model_id], target_id.as("target_id")).distinct.arel.as("links")
 
-    # Filter visibility on the matched posts (instead of DtextLink#visible) to avoid scanning all forum_posts,
-    # and skip loading post bodies.
-    posts = ForumPost.undeleted.visible(current_user).where(id: links.map(&:model_id).uniq).select(:id, :topic_id).with_original_post_flag.index_by(&:id)
-    return {} if posts.empty?
+    # Number the visible replies to each target from newest to oldest, so only the newest `limit` are loaded.
+    ranked = undeleted.visible(current_user).joins(arel_table.join(links).on(links[:model_id].eq(arel_table[:id])).join_sources).select(
+      :id, :topic_id, links[:target_id],
+      Arel.sql("row_number() OVER (PARTITION BY links.target_id ORDER BY forum_posts.id DESC) AS rank"),
+      Arel.sql("count(*) OVER (PARTITION BY links.target_id) AS total_replies"),
+    )
 
-    # Group by target post (merging topic links onto the opening post), drop self-links, and sort newest first.
-    links.group_by { |link| link.forum_topic_link? ? original_post_id : link.link_target.to_i }.to_h do |target_id, group|
-      reply_ids = group.map(&:model_id).uniq.without(target_id).sort.reverse
-      [target_id, posts.values_at(*reply_ids).compact]
-    end
+    replies = unscoped.from(ranked, :forum_posts).where(rank: ..limit).select(:id, :topic_id, :target_id, :total_replies).with_original_post_flag
+    replies.order(id: :desc).group_by { it.target_id.to_i }
   end
 end

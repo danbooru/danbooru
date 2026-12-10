@@ -469,6 +469,20 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_equal([topic_reply.id], @topic.forum_post_replies.pluck(:id))
       end
 
+      should "return at most `limit` replies to each post, newest first, with the total number of replies" do
+        target1 = create(:forum_post, topic: @topic)
+        target2 = create(:forum_post, topic: @topic)
+        replies1 = create_list(:forum_post, 3, body: "forum ##{target1.id}")
+        reply2 = create(:forum_post, body: "forum ##{target2.id} forum ##{target1.id}")
+
+        replies = ForumPost.replies_for([target1, target2], User.anonymous, limit: 2)
+
+        assert_equal([reply2.id, replies1.last.id], replies[target1.id].map(&:id))
+        assert_equal([4, 4], replies[target1.id].map(&:total_replies))
+        assert_equal([reply2.id], replies[target2.id].map(&:id))
+        assert_equal([1], replies[target2.id].map(&:total_replies))
+      end
+
       should "store every forum post link" do
         post = create(:forum_post, topic: @topic, body: (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" "))
 
