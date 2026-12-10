@@ -286,6 +286,15 @@ class ApplicationController < ActionController::Base
       CurrentUser.safe_mode = false
       CurrentUser.request = nil
     end
+
+    def requires_reauthentication
+      return if CurrentUser.user.is_anonymous?
+
+      last_authenticated_at = session[:last_authenticated_at]
+      if session[:user_id] != CurrentUser.id || last_authenticated_at.blank? || Time.zone.parse(last_authenticated_at) < AUTHENTICATION_TIMEOUT.ago
+        redirect_to main_app.confirm_password_session_path(url: request.fullpath)
+      end
+    end
   end
 
   concerning :AuthorizationMethods do
@@ -450,15 +459,6 @@ class ApplicationController < ActionController::Base
     raise ActionController::BadRequest, "#{key} parameter must be a hash" unless model_params.is_a?(ActionController::Parameters)
 
     model_params
-  end
-
-  def requires_reauthentication
-    return if CurrentUser.user.is_anonymous?
-
-    last_authenticated_at = session[:last_authenticated_at]
-    if session[:user_id] != CurrentUser.id || last_authenticated_at.blank? || Time.zone.parse(last_authenticated_at) < AUTHENTICATION_TIMEOUT.ago
-      redirect_to confirm_password_session_path(url: request.fullpath)
-    end
   end
 
   # Return the URL if it's a local path, or nil otherwise. `url_from` isn't enough because it allows `javascript://<host>/...`.

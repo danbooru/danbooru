@@ -13,6 +13,14 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show the Good Jobs link to superadmins only" do
+        get_auth jobs_path, create(:superadmin_user)
+        assert_select "a[href='#{good_job_path}']", count: 1
+
+        get_auth jobs_path, @user
+        assert_select "a[href='#{good_job_path}']", count: 0
+      end
+
       should respond_to_search(status: "running").with { [] }
       should respond_to_search(status: "queued").with { [@job] }
       should respond_to_search(status: "finished").with { [] }
