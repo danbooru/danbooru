@@ -83,7 +83,7 @@
       ],
       "depNameTemplate": "{{lowercase argName}}",
       "datasourceTemplate": "github-release-attachments",
-      "versioningTemplate": "semver-coerced",
+      "versioningTemplate": "loose",
       "depTypeTemplate": "docker-dependencies"
     }
   ],
