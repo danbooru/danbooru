@@ -3,7 +3,10 @@
 class Source::URL::Discord < Source::URL
   site "Discord", url: "https://discord.com", domains: %w[discord.gg discord.com discordapp.com discordapp.net]
 
-  attr_reader :server_name, :server_id, :channel_id, :message_id
+  # Unix time in milliseconds that must be added to the snowflake ID's timestamp.
+  DISCORD_EPOCH = 1_420_070_400_000 # 2015-01-01T00:00:00Z
+
+  attr_reader :server_name, :server_id, :channel_id, :message_id, :attachment_id
 
   def self.match?(url)
     url.domain.in?(%w[discord.gg discord.com discordapp.com discordapp.net])
@@ -35,12 +38,14 @@ class Source::URL::Discord < Source::URL
       @channel_id = channel_id
 
     # https://cdn.discordapp.com/attachments/310653236870643712/1233785107135856711/image.png?ex=662e5b6c&is=662d09ec&hm=6528c2b6fc5d10a06049af2ec8e8daa3280baa6e5fbd8e42d8d00f8df3c25fe4&
-    in "cdn", "discordapp.com", "attachments", channel_id, *rest
+    in "cdn", "discordapp.com", "attachments", channel_id, attachment_id, *rest
       @channel_id = channel_id
+      @attachment_id = attachment_id
 
     # https://media.discordapp.net/attachments/310653236870643712/1233802497177554964/cooltext456949440675671.gif?ex=662e6b9e&is=662d1a1e&hm=7e0aaa8ffb728471045280eacc5d23553a318ca4afa196a1fbf544ab5a83141b
-    in "media", "discordapp.net", "attachments", channel_id, *rest
+    in "media", "discordapp.net", "attachments", channel_id, attachment_id, *rest
       @channel_id = channel_id
+      @attachment_id = attachment_id
 
     # https://discord.com/channels/@me
     # https://discordapp.com/users/sleepywedneday
@@ -49,6 +54,13 @@ class Source::URL::Discord < Source::URL
     else
       nil
     end
+  end
+
+  # Message and attachment IDs are snowflakes that contain the time the message was sent or the file was uploaded.
+  # https://discord.com/developers/docs/reference#snowflakes
+  def parsed_date
+    snowflake_id = message_id || attachment_id
+    Danbooru::Helpers.time_from_ms_since_epoch((snowflake_id.to_i >> 22) + DISCORD_EPOCH) if snowflake_id.present?
   end
 
   def page_url
