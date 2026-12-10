@@ -30,12 +30,16 @@ module PostsHelper
     end
   end
 
-  memoize def first_danbirthday
-    Post.first&.created_at
+  memoize def first_post
+    Post.first
+  end
+
+  def first_danbirthday
+    first_post&.created_at
   end
 
   def is_danbirthday?(post)
-    post.id == Post.first.id && first_danbirthday.strftime("%m-%d") == Time.zone.today.strftime("%m-%d") && !first_danbirthday.today?
+    post.created_at.strftime("%m-%d") == Time.zone.today.strftime("%m-%d") && !post.created_at.today? && post.id == first_post&.id
   end
 
   def image_container_data_attributes(post, current_user)
