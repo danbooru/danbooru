@@ -54,16 +54,13 @@ class Post < ApplicationRecord
   before_validation :normalize_tags
   validate :uploader_is_not_limited, on: :create
   validate :post_is_not_allowed, on: :create
-  validate :validate_no_parent_cycles
-  validate :validate_parent_depth
-  validate :validate_child_count
   validate :validate_changed_tags
   validate :validate_tag_count
   validates :md5, uniqueness: { message: ->(post, _data) { "Duplicate of post ##{Post.find_by_md5(post.md5).id}" }}, on: :create
   validates :rating, presence: { message: "not selected" }
   validates :rating, inclusion: { in: RATINGS.keys, message: "must be #{RATINGS.keys.map(&:upcase).to_sentence(last_word_connector: ", or ")}" }, if: -> { rating.present? }
   validates :source, length: { maximum: 1200 }
-  validates :parent, presence: { message: "post does not exist" }, if: -> { parent_id.present? && parent_id_changed? }
+  validate :validate_relationships
   before_save :parse_pixiv_id
   before_save :added_tags_are_valid
   before_save :removed_tags_are_valid
@@ -76,6 +73,7 @@ class Post < ApplicationRecord
   before_create :autoban
   after_save :create_version
   after_save :update_parent_on_save
+  after_save :apply_child_changes
   after_save :apply_post_metatags
   after_create_commit :update_iqdb
 
@@ -104,6 +102,9 @@ class Post < ApplicationRecord
   has_many :embedding_wiki_pages, through: :dtext_links, source: :model, source_type: "WikiPage"
 
   attr_accessor :old_tag_string, :old_parent_id, :old_source, :old_rating, :post_edit
+
+  # If true, invalid parent or child changes are skipped with a warning instead of failing the save. See PostRelationshipEdit.
+  attr_accessor :warn_on_invalid_relationships
 
   scope :pending, -> { where(is_pending: true) }
   scope :flagged, -> { where(is_flagged: true) }
@@ -585,26 +586,6 @@ class Post < ApplicationRecord
           raise User::PrivilegeError unless CurrentUser.is_approver?
           disapprovals.find_or_initialize_by(user: CurrentUser.user).update!(reason: reason.downcase)
 
-        in "child", "none"
-          children.select { |post| Pundit.policy!(CurrentUser.user, post).update? }.each do |post|
-            post.update!(parent_id: nil)
-          end
-
-        in "-child", ids
-          next if ids.blank?
-
-          children.where_numeric_matches(:id, ids).select { |post| Pundit.policy!(CurrentUser.user, post).update? }.each do |post|
-            post.update!(parent_id: nil)
-          end
-
-        # Only allow post IDs, like `1` or `1,2,3`, not `any`, `>1`, or `1..5`, which match arbitrary posts.
-        in "child", ids
-          next unless ids.match?(/\A\d+(,\d+)*\z/)
-
-          Post.where_numeric_matches(:id, ids).where.not(id: [id, parent_id].compact).limit(10).select { |post| Pundit.policy!(CurrentUser.user, post).update? }.each do |post|
-            post.update!(parent_id: id)
-          end
-
         in "-favgroup", name
           favgroup = FavoriteGroup.find_by_name_or_id!(name, CurrentUser.user)
           raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, favgroup).update?
@@ -630,12 +611,12 @@ class Post < ApplicationRecord
         in "parent", ("none" | "0")
           self.parent_id = nil
 
-        in "-parent", /^\d+$/ => new_parent_id
+        in "-parent", /\A\d+\z/ => new_parent_id
           if parent_id == new_parent_id.to_i
             self.parent_id = nil
           end
 
-        in "parent", new_parent_id
+        in "parent", /\A\d+\z/ => new_parent_id
           self.parent_id = new_parent_id
 
         in "rating", /\A([#{RATINGS.keys.join}])/o
@@ -788,25 +769,19 @@ class Post < ApplicationRecord
       ancestors
     end
 
-    # @return [Integer] The total number of levels in the entire parent-child tree. A post with no parent or
-    # children has depth 1; a post with a parent but no children has depth 2; a post with a parent and one level of
-    # children has depth 3; etc.
-    def parent_hierarchy_depth
-      ancestors.size + child_height + 1
-    end
-
-    # @return [Integer] The number of levels of child posts this post has. A post with no children has height 0; a post
-    # with children but no grandchildren has height 1; a post with grandchildren but no great-grandchildren has height 2; etc.
-    def child_height(ancestors = [])
-      if children.present? && !in?(ancestors)
-        children.map { |child| child.child_height(ancestors + [self]) }.max + 1
-      else
-        0
-      end
-    end
-
+    # Recompute the flags from the children in SQL, and only write them if they changed. Skips validations and
+    # callbacks, so posts with old invalid data still get updated.
     def update_has_children_flag
-      update(has_children: children.exists?, has_active_children: children.undeleted.exists?)
+      posts = Post.arel_table
+      has_children = Post.where(parent_id: id).select(:id).arel.exists
+      has_active_children = Post.where(parent_id: id, is_deleted: false).select(:id).arel.exists
+
+      Post.where(id: id)
+          .where(posts[:has_children].is_distinct_from(has_children).or(posts[:has_active_children].is_distinct_from(has_active_children)))
+          .update_all(has_children: has_children, has_active_children: has_active_children, updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+
+      self.has_children, self.has_active_children = Post.where(id: id).pick(:has_children, :has_active_children)
+      clear_attribute_changes(%i[has_children has_active_children])
     end
 
     def update_parent_on_destroy
@@ -821,12 +796,7 @@ class Post < ApplicationRecord
       return unless saved_change_to_parent_id? || saved_change_to_is_deleted?
 
       parent.update_has_children_flag if parent.present?
-      Post.find(parent_id_before_last_save).update_has_children_flag if parent_id_before_last_save.present?
-    rescue StandardError
-      # XXX Silently ignore errors so that the edit doesn't fail. We can't let
-      # the edit fail because then it will create a new post version even if
-      # the edit didn't go through.
-      nil
+      Post.find_by_id(parent_id_before_last_save)&.update_has_children_flag if parent_id_before_last_save.present?
     end
 
     def give_favorites_to_parent(current_user = CurrentUser.user)
@@ -1842,29 +1812,14 @@ class Post < ApplicationRecord
   end
 
   concerning :ValidationMethods do
-    def validate_no_parent_cycles
-      return unless parent_id_changed?
-
-      if in?(ancestors)
-        errors.add(:base, "Post cannot have itself as a parent")
-        throw :abort # Abort to avoid additional error about parent-child chain being more than 4 levels deep
-      end
+    def validate_relationships
+      @relationship_edit = PostRelationshipEdit.new(self, CurrentUser.user)
+      @relationship_edit.validate
     end
 
-    def validate_parent_depth
-      return unless parent_id_changed?
-
-      if parent_hierarchy_depth > MAX_PARENT_DEPTH
-        errors.add(:base, "Post cannot have a parent-child chain more than #{MAX_PARENT_DEPTH} levels deep")
-      end
-    end
-
-    def validate_child_count
-      return unless parent_id_changed? && parent.present?
-
-      if parent.children.count >= MAX_CHILD_POSTS
-        errors.add(:base, "post ##{parent_id} cannot have more than #{MAX_CHILD_POSTS} child posts")
-      end
+    def apply_child_changes
+      @relationship_edit&.apply
+      @relationship_edit = nil
     end
 
     def uploader_is_not_limited
