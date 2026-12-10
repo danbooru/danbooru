@@ -125,7 +125,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "jpg",
         "test/files/jpg/test-arithmetic.jpg" => "323a4bf613c174b7dda1f62793172ed8",
         "test/files/jpg/test-blank.jpg" => "674c66d7b7b901cfa6dd87d9bd01a17a",
-        "test/files/jpg/test-cmm-kcms.jpg" => "ebdc4b2a5f77344785ded3d1254d07ca",
+        # XXX: not decoded, so this falls back to the MD5. See the #5601 test below.
+        "test/files/jpg/test-cmm-kcms.jpg" => :known_bug,
         "test/files/jpg/test-cmyk-no-profile.jpg" => "69e64bd6e054757ac6ec67d1da3ad4fc",
         "test/files/jpg/test-cmyk-profile.jpg" => "0480e2230c7ff2d2eb3f07eecc906c7e",
         "test/files/jpg/test-corrupt.jpg" => "7df25d6181c015d4cf3e003d5d84a0d9",
@@ -152,7 +153,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "jpg",
         "test/files/jpg/test-arithmetic.jpg" => [64, 48, "842fd24d05745c3df4c8972892cfc9c9"],
         "test/files/jpg/test-blank.jpg" => [101, 150, "5738f4938841ca43e113ab72f5e4ac75"],
-        "test/files/jpg/test-cmm-kcms.jpg" => nil,
+        # XXX: not decoded. See the #5601 test below.
+        "test/files/jpg/test-cmm-kcms.jpg" => :known_bug,
         "test/files/jpg/test-cmyk-no-profile.jpg" => [115, 150, "055ceb66ea27d8e2d0901f920a0dd9b6"],
         "test/files/jpg/test-cmyk-profile.jpg" => [64, 48, "fec618cb545cd6500de158ff8f740a0c"],
         "test/files/jpg/test-corrupt.jpg" => [150, 113, "ed38233fe8da57d68ccc7c071401240c"],
@@ -178,7 +180,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         format: :webp,
         "test/files/jpg/test-arithmetic.jpg" => [64, 48, "098a5ba0f42028bb275f45aa6129ee4c"],
         "test/files/jpg/test-blank.jpg" => [483, 720, "ae23da241a2835c90c8255b580fb24c8"],
-        "test/files/jpg/test-cmm-kcms.jpg" => nil,
+        # XXX: not decoded. See the #5601 test below.
+        "test/files/jpg/test-cmm-kcms.jpg" => :known_bug,
         "test/files/jpg/test-cmyk-no-profile.jpg" => [197, 256, "767d38f02a966e159c3abe529441812c"],
         "test/files/jpg/test-cmyk-profile.jpg" => [64, 48, "63b11b1c25062f29c7a5b7c979915eee"],
         "test/files/jpg/test-corrupt.jpg" => [720, 540, "5bd731059c2879d44f92c00e954f7e1a"],
@@ -1066,11 +1069,14 @@ class MediaFileJpgTest < ActiveSupport::TestCase
   end
 
   context "a JPEG with a KCMS CMM tag" do
-    should_eventually "be decoded (#5601)" do
-      file = MediaFile.open("test/files/jpg/test-cmm-kcms.jpg")
+    should_when_fixed "decode JPEGs with a KCMS CMM tag (#5601)" do
+      file_name = "test/files/jpg/test-cmm-kcms.jpg"
 
-      assert_not_equal(file.md5, file.pixel_hash)
-      assert_not_nil(file.preview(150, 150))
+      # The pixel hash falls back to the MD5, and there are no previews, because the file isn't decoded.
+      assert_not_equal(
+        ["ebdc4b2a5f77344785ded3d1254d07ca", nil, nil],
+        [MediaFile.open(file_name, &:pixel_hash), preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)],
+      )
     end
 
     should "be parsed correctly" do
@@ -1082,7 +1088,6 @@ class MediaFileJpgTest < ActiveSupport::TestCase
       assert_equal(:jpg, file.file_ext)
       assert_equal("image/jpeg", file.mime_type)
       assert_equal("ebdc4b2a5f77344785ded3d1254d07ca", file.md5)
-      assert_equal("ebdc4b2a5f77344785ded3d1254d07ca", file.pixel_hash)
       assert_equal(false, file.is_corrupt?)
       assert_equal(true, file.is_supported?)
       assert_equal(false, file.is_animated?)

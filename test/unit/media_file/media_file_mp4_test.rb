@@ -22,8 +22,8 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "test/files/mp4/test-300x300-yuvj420p-h264.mp4" => [150, 150, "134580108baacb1b749f092c22c5c70e"],
         "test/files/mp4/test-300x300.mp4" => [150, 150, "87e8f1a4d8f184f3833ae2ab2bb640e8"],
         "test/files/mp4/test-64x48-cover-art.mp4" => [150, 113, "a7f0098871ba0d60f172f601ca03373f"],
-        # XXX: QuickTime MP4s aren't detected as MP4s. See #6967.
-        "test/files/mp4/test-64x48-quicktime.mp4" => nil,
+        # XXX: QuickTime MP4s aren't detected as MP4s. See the #6967 tests below.
+        "test/files/mp4/test-64x48-quicktime.mp4" => :known_bug,
         "test/files/mp4/test-audio-ac3.mp4" => [150, 84, "7ec506a01904bfb541e5073149858659"],
         "test/files/mp4/test-audio-mp2.mp4" => [150, 84, "7ec506a01904bfb541e5073149858659"],
         "test/files/mp4/test-audio-mp3.mp4" => [150, 84, "7ec506a01904bfb541e5073149858659"],
@@ -60,8 +60,8 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "test/files/mp4/test-300x300-yuvj420p-h264.mp4" => [720, 720, "afef59c7e650623a7b149c2efd448652"],
         "test/files/mp4/test-300x300.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
         "test/files/mp4/test-64x48-cover-art.mp4" => [720, 540, "d99d5021aded161a54b499bd2ccc6bc5"],
-        # XXX: QuickTime MP4s aren't detected as MP4s. See #6967.
-        "test/files/mp4/test-64x48-quicktime.mp4" => nil,
+        # XXX: QuickTime MP4s aren't detected as MP4s. See the #6967 tests below.
+        "test/files/mp4/test-64x48-quicktime.mp4" => :known_bug,
         "test/files/mp4/test-audio-ac3.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
         "test/files/mp4/test-audio-mp2.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
         "test/files/mp4/test-audio-mp3.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
@@ -2439,7 +2439,13 @@ class MediaFileMp4Test < ActiveSupport::TestCase
   end
 
   context "a QuickTime MP4 with the 'qt  ' major brand" do
-    should_eventually "be parsed correctly (#6967)" do
+    should_when_fixed "generate thumbnails for QuickTime MP4s (#6967)" do
+      file_name = "test/files/mp4/test-64x48-quicktime.mp4"
+
+      assert_not_equal([nil, nil], [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)])
+    end
+
+    should_when_fixed "parse QuickTime MP4s as videos (#6967)" do
       file = MediaFile.open("test/files/mp4/test-64x48-quicktime.mp4")
 
       assert_equal(64, file.width)
@@ -2526,7 +2532,7 @@ class MediaFileMp4Test < ActiveSupport::TestCase
   end
 
   context "an MP4 with an embedded cover image" do
-    should_eventually "be parsed correctly (#7000)" do
+    should_when_fixed "parse MP4s with cover art as supported videos (#7000)" do
       file = MediaFile.open("test/files/mp4/test-64x48-cover-art.mp4")
 
       assert_equal(64, file.width)

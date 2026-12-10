@@ -13,8 +13,8 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit.png" => "bc2582992afba42caec33539188f6dc2",
         "test/files/png/test-1x30000.png" => "9137af0d734ea40a81192c45d9fb083c",
         "test/files/png/test-corrupt.png" => "45be9407698ec596ae981ce82488deb1",
-        # XXX: the gAMA chunk is ignored, so this is the same as test-offset-canvas.png. See #2870.
-        "test/files/png/test-gamma-1.8.png" => "350c787e77c3bd294632076d238cf926",
+        # XXX: the gAMA chunk is ignored. See the #2870 test below.
+        "test/files/png/test-gamma-1.8.png" => :known_bug,
         "test/files/png/test-grey-16bit.png" => "1d7a0d24adabbf7c73b795a70620c089",
         "test/files/png/test-grey-alpha.png" => "9cb5d4332b319f2ed9ea864730cd3207",
         "test/files/png/test-grey-profile.png" => "a48d1fc6cb252d74c31e9177e0b1349e",
@@ -41,11 +41,11 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit-alpha.png" => [64, 48, "b5a78ecc7a61dd6e798d69edb87d6f39"],
         "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7a090b0fc35ab3951fe749955319bd4d"],
         "test/files/png/test-16bit.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
-        # XXX: no preview because the width rounds down to 0. See #7118.
-        "test/files/png/test-1x30000.png" => nil,
+        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
+        "test/files/png/test-1x30000.png" => :known_bug,
         "test/files/png/test-corrupt.png" => nil,
-        # XXX: the gAMA chunk is ignored, so this is the same as test-offset-canvas.png. See #2870.
-        "test/files/png/test-gamma-1.8.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
+        # XXX: the gAMA chunk is ignored. See the #2870 test below.
+        "test/files/png/test-gamma-1.8.png" => :known_bug,
         "test/files/png/test-grey-16bit.png" => [64, 48, "7ce57fce16ce521358433bfd102381b9"],
         "test/files/png/test-grey-alpha.png" => [64, 48, "b8bad2445423e8669c99917c9952d18e"],
         "test/files/png/test-grey-profile.png" => [64, 48, "00d3cb02185cec09ea8c8c12d668e931"],
@@ -73,11 +73,11 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit-alpha.png" => [64, 48, "de72049570818a049d6977dd22a662ac"],
         "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7170ae4b3bdb42ad3ab8f44757a66c67"],
         "test/files/png/test-16bit.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
-        # XXX: no preview because the width rounds down to 0. See #7118.
-        "test/files/png/test-1x30000.png" => nil,
+        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
+        "test/files/png/test-1x30000.png" => :known_bug,
         "test/files/png/test-corrupt.png" => nil,
-        # XXX: the gAMA chunk is ignored, so this is the same as test-offset-canvas.png. See #2870.
-        "test/files/png/test-gamma-1.8.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
+        # XXX: the gAMA chunk is ignored. See the #2870 test below.
+        "test/files/png/test-gamma-1.8.png" => :known_bug,
         "test/files/png/test-grey-16bit.png" => [64, 48, "a0a3f8f7a4af8aaf004a83be425c1413"],
         "test/files/png/test-grey-alpha.png" => [64, 48, "4321d9363b5c8d08be1d7a6f8e3556be"],
         "test/files/png/test-grey-profile.png" => [64, 48, "b82b073785b32b24da0f3664d7672de7"],
@@ -367,10 +367,10 @@ class MediaFilePngTest < ActiveSupport::TestCase
   end
 
   context "a very tall PNG" do
-    should_eventually "generate a thumbnail at least 1 pixel wide (#7118)" do
-      file = MediaFile.open("test/files/png/test-1x30000.png")
+    should_when_fixed "generate thumbnails at least 1 pixel wide for very tall PNGs (#7118)" do
+      file_name = "test/files/png/test-1x30000.png"
 
-      assert_equal([1, 150], file.preview(150, 150).dimensions)
+      assert_not_equal([nil, nil], [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)])
     end
 
     should "be parsed correctly" do
@@ -406,11 +406,14 @@ class MediaFilePngTest < ActiveSupport::TestCase
   end
 
   context "a PNG with a gAMA chunk" do
-    should_eventually "apply the gamma when generating thumbnails (#2870)" do
-      gamma = MediaFile.open("test/files/png/test-gamma-1.8.png")
-      plain = MediaFile.open("test/files/png/test-offset-canvas.png")
+    should_when_fixed "apply the PNG gamma (#2870)" do
+      file_name = "test/files/png/test-gamma-1.8.png"
 
-      assert_not_equal(plain.pixel_hash, gamma.pixel_hash)
+      # The same as test-offset-canvas.png, because the gamma isn't applied.
+      assert_not_equal(
+        ["350c787e77c3bd294632076d238cf926", [64, 48, "77b05ac6735d03d91cba881ef9650111"], [64, 48, "78fcdd299a005ff19eb140e7fb629e60"]],
+        [MediaFile.open(file_name, &:pixel_hash), preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)],
+      )
     end
 
     should "be parsed correctly" do
@@ -422,7 +425,6 @@ class MediaFilePngTest < ActiveSupport::TestCase
       assert_equal(:png, file.file_ext)
       assert_equal("image/png", file.mime_type)
       assert_equal("96d2bb2328a39df37b498594ef961fda", file.md5)
-      assert_equal("350c787e77c3bd294632076d238cf926", file.pixel_hash) # XXX: the gamma isn't applied. See #2870.
       assert_equal(false, file.is_corrupt?)
       assert_equal(true, file.is_supported?)
       assert_equal(false, file.is_animated?)

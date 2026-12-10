@@ -26,8 +26,8 @@ class MediaFileGifTest < ActiveSupport::TestCase
       should_generate_previews(
         "gif",
         "test/files/gif/corrupt-static.gif" => [108, 150, "b682795b5f58612cd858e088d2c47dd3"],
-        # XXX: no preview because the width rounds down to 0. See #7118.
-        "test/files/gif/test-1x16500.gif" => nil,
+        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
+        "test/files/gif/test-1x16500.gif" => :known_bug,
         "test/files/gif/test-animated-1.2s.gif" => [126, 150, "a3a118c6d37c86a442fde0183fd5d8f4"],
         "test/files/gif/test-animated-3.35s.gif" => [150, 111, "107f827758d037184e4b73ace7045c8a"],
         "test/files/gif/test-animated-400x281.gif" => [150, 105, "1a86c43f6e840a8b63431c8afc941d65"],
@@ -46,8 +46,8 @@ class MediaFileGifTest < ActiveSupport::TestCase
         "gif",
         format: :webp,
         "test/files/gif/corrupt-static.gif" => [518, 720, "671e7e16de6474fbc5a6e6e0f10900ac"],
-        # XXX: no preview because the width rounds down to 0. See #7118.
-        "test/files/gif/test-1x16500.gif" => nil,
+        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
+        "test/files/gif/test-1x16500.gif" => :known_bug,
         "test/files/gif/test-animated-1.2s.gif" => [241, 286, "c5547fceef5cb20057a5c72d0d1855fa"],
         "test/files/gif/test-animated-3.35s.gif" => [241, 178, "afca0c3a92295845b10052a85303eab9"],
         "test/files/gif/test-animated-400x281.gif" => [400, 281, "0b60062439dd6b3d328a1909e701efca"],
@@ -391,10 +391,10 @@ class MediaFileGifTest < ActiveSupport::TestCase
   end
 
   context "a very tall GIF" do
-    should_eventually "generate a thumbnail at least 1 pixel wide (#7118)" do
-      file = MediaFile.open("test/files/gif/test-1x16500.gif")
+    should_when_fixed "generate thumbnails at least 1 pixel wide for very tall GIFs (#7118)" do
+      file_name = "test/files/gif/test-1x16500.gif"
 
-      assert_equal([1, 150], file.preview(150, 150).dimensions)
+      assert_not_equal([nil, nil], [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)])
     end
 
     should "be parsed correctly" do
