@@ -271,5 +271,23 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A web.fc2.com image" do
+      strategy_should_work(
+        "http://wwwew.web.fc2.com/e/405.jpg",
+        image_urls: %w[http://wwwew.web.fc2.com/e/405.jpg],
+        media_files: [{ file_size: 97_526 }],
+        page_url: nil,
+        profile_url: "http://wwwew.web.fc2.com",
+        profile_urls: %w[http://wwwew.web.fc2.com],
+        display_name: nil,
+        username: "wwwew",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

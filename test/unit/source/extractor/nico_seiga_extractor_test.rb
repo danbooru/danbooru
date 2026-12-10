@@ -223,6 +223,62 @@ module Source::Tests::Extractor
       )
     end
 
+    context "An old lohas.nicoseiga.jp/priv image url" do
+      strategy_should_work(
+        "http://lohas.nicoseiga.jp/priv/b80f86c0d8591b217e7513a9e175e94e00f3c7a1/1384936074/3583893",
+        image_urls: [%r{https://lohas\.nicoseiga\.jp/priv/\h+/\d+/3583893}],
+        media_files: [{ file_size: 769_484 }],
+        page_url: nil,
+        profile_url: "https://seiga.nicovideo.jp/user/illust/44607",
+        profile_urls: %w[https://seiga.nicovideo.jp/user/illust/44607],
+        display_name: "ハマー",
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["東方", "https://seiga.nicovideo.jp/tag/東方"],
+          ["博麗霊夢", "https://seiga.nicovideo.jp/tag/博麗霊夢"],
+          ["八雲紫", "https://seiga.nicovideo.jp/tag/八雲紫"],
+          ["伊吹萃香", "https://seiga.nicovideo.jp/tag/伊吹萃香"],
+          ["アワビ酒", "https://seiga.nicovideo.jp/tag/アワビ酒"],
+          ["ハマー(絵師)", "https://seiga.nicovideo.jp/tag/ハマー(絵師)"],
+          ["はえてない", "https://seiga.nicovideo.jp/tag/はえてない"],
+          ["大事なことなので二回言いました", "https://seiga.nicovideo.jp/tag/大事なことなので二回言いました"],
+          ["主コメが病気シリーズ", "https://seiga.nicovideo.jp/tag/主コメが病気シリーズ"],
+        ],
+        dtext_artist_commentary_title: "紫ちゃん捕まる",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          霊「話は陰陽玉を通して聞かせてもらったわ。このお酒を使いましょう」
+          萃「ちょい飲みにくそうだけどお酒ならなんでも良いやー」
+          紫「…だから、無いんだって…」
+
+          生えて無ければアワビ酒！[b]生えて無ければアワビ酒！[/b]
+          逃げた先に博麗神社を選んでしまったのが運の尽きというお話。
+          萃香さんなら紫ちゃんがっちりホールドできそうだよね…
+
+          幽香さん受難 seiga #3581550#{" "}
+        EOS
+      )
+    end
+
+    context "A lohas.nicoseiga.jp/material image url" do
+      strategy_should_work(
+        "http://lohas.nicoseiga.jp/material/5746c5/4459092",
+        image_urls: %w[http://lohas.nicoseiga.jp/material/5746c5/4459092],
+        media_files: [{ file_size: 324_408 }],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "An oekaki direct url" do
       strategy_should_work(
         "https://dic.nicovideo.jp/oekaki/52833.png",

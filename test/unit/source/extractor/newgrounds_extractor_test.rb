@@ -291,6 +291,24 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A comment image" do
+      strategy_should_work(
+        "https://art.ngfiles.com/comments/57000/iu_57615_7115981.jpg",
+        image_urls: %w[https://art.ngfiles.com/comments/57000/iu_57615_7115981.jpg],
+        media_files: [{ file_size: 129_033 }],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A deleted or non-existing post" do
       strategy_should_work(
         "https://www.newgrounds.com/art/view/natthelich/nopicture",

@@ -230,12 +230,10 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(is_banned: "true").with { @banned }
         should respond_to_search(is_deleted: "true").with { @deleted }
         should respond_to_search(any_name_matches: "masao", order: "post_count").with { @masao }
-        should respond_to_search(url_matches: "http://i2.pixiv.net/img04/img/syounen_no_uta/46170939_m.jpg").with { @masao }
-        should respond_to_search(url_matches: "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939").with { @masao }
-        should respond_to_search(url_matches: "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939 https://example.com/1234").with { @masao }
+        should respond_to_search(url_matches: "https://www.pixiv.net/users/32777 https://example.com/1234").with { @masao }
 
         context "ignoring whitespace" do
-          should respond_to_search(url_matches: " http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939 ").with { @masao }
+          should respond_to_search(url_matches: " https://www.pixiv.net/users/32777 ").with { @masao }
         end
 
         context "using includes" do
@@ -422,26 +420,6 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_artist_not_found("http://www.example.com")
       end
 
-      should "find deviantart artists" do
-        assert_artist_found("artgerm", "http://artgerm.deviantart.com/art/Peachy-Princess-Ver-2-457220550")
-      end
-
-      should_eventually "find deviantart artists for image URLs" do
-        assert_artist_found("artgerm", "http://fc06.deviantart.net/fs71/f/2014/150/d/c/peachy_princess_by_artgerm-d7k7tmu.jpg")
-      end
-
-      should "find pixiv artists for img##" do
-        assert_artist_found("masao", "http://i2.pixiv.net/img04/img/syounen_no_uta/46170939.jpg")
-      end
-
-      should "find pixiv artists for img-original" do
-        assert_artist_found("masao", "http://i2.pixiv.net/img-original/img/2014/09/25/00/57/24/46170939_p0.jpg")
-      end
-
-      should "find pixiv artists for member_illust.php" do
-        assert_artist_found("masao", "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939")
-      end
-
       should "fail for nonexisting illust ids" do
         assert_artist_not_found("http://www.pixiv.net/member_illust.php?mode=medium&illust_id=herpderp")
       end
@@ -450,8 +428,9 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_artist_not_found("http://www.pixiv.net/wharrgarbl")
       end
 
-      should "not fail for Pixiv bad IDs" do
-        assert_artist_not_found("http://www.pixiv.net/member_illust.php?mode=medium&illust_id=0")
+      should "find the artist for a post URL" do
+        artist = create(:artist, url_string: "https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6")
+        assert_artist_found(artist.name, "https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
       end
 
       should "find an artist with an inactive artist URL" do

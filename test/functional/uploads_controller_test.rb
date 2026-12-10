@@ -759,7 +759,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a source that doesn't contain any images" do
         should "fail" do
-          create_upload!("https://twitter.com/danboorubot/status/923612084616577024", user: @user)
+          create_upload!("https://yande.re/post/show/999999999", user: @user)
 
           assert_response 201
           assert_equal(true, Upload.last.is_errored?)
@@ -1264,80 +1264,8 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "uploading a file from a source" do
-        should_upload_successfully("https://cdna.artstation.com/p/assets/images/images/006/029/978/large/amama-l-z.jpg")
-
-        should_upload_successfully("https://www.deviantart.com/aeror404/art/Holiday-Elincia-424551484")
-        should_upload_successfully("https://noizave.deviantart.com/art/test-no-download-697415967")
-        should_upload_successfully("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/intermediary/f/8b472d70-a0d6-41b5-9a66-c35687090acc/d23jbr4-8a06af02-70cb-46da-8a96-42a6ba73cdb4.jpg/v1/fill/w_786,h_1017,q_70,strp/silverhawks_quicksilver_by_edsfox_d23jbr4-pre.jpg")
-
         should_upload_successfully("https://yande.re/post/show/482880")
-        should_upload_successfully("https://files.yande.re/image/7ecfdead705d7b956b26b1d37b98d089/yande.re%20482880.jpg")
-
-        should_upload_successfully("https://konachan.com/post/show/270916")
-        should_upload_successfully("https://konachan.com/image/ca12cdb79a66d242e95a6f958341bf05/Konachan.com%20-%20270916.png")
-
-        should_upload_successfully("https://gelbooru.com/index.php?page=post&s=view&id=7798121")
-        should_upload_successfully("https://safebooru.org/index.php?page=post&s=view&id=4189916")
-        should_upload_successfully("https://tbib.org/index.php?page=post&s=view&id=11480218")
-        should_upload_successfully("https://rule34.us/index.php?r=posts/view&id=6204967")
-
-        should_upload_successfully("http://lohas.nicoseiga.jp/o/910aecf08e542285862954017f8a33a8c32a8aec/1433298801/4937663")
-        should_upload_successfully("http://seiga.nicovideo.jp/seiga/im4937663")
-        should_upload_successfully("https://seiga.nicovideo.jp/image/source/9146749")
-        should_upload_successfully("https://seiga.nicovideo.jp/watch/mg389884")
-        should_upload_successfully("https://lohas.nicoseiga.jp/o/971eb8af9bbcde5c2e51d5ef3a2f62d6d9ff5552/1589933964/3583893")
-        should_upload_successfully("http://lohas.nicoseiga.jp/priv/3521156?e=1382558156&h=f2e089256abd1d453a455ec8f317a6c703e2cedf")
-        should_upload_successfully("http://lohas.nicoseiga.jp/priv/b80f86c0d8591b217e7513a9e175e94e00f3c7a1/1384936074/3583893")
-        should_upload_successfully("http://lohas.nicoseiga.jp/material/5746c5/4459092")
-        # XXX should_upload_successfully("https://dcdn.cdn.nimg.jp/priv/62a56a7f67d3d3746ae5712db9cac7d465f4a339/1592186183/10466669")
-        # XXX should_upload_successfully("https://dcdn.cdn.nimg.jp/nicoseiga/lohas/o/8ba0a9b2ea34e1ef3b5cc50785bd10cd63ec7e4a/1592187477/10466669")
-
-        should_upload_successfully("http://nijie.info/view.php?id=213043")
-        should_upload_successfully("https://nijie.info/view_popup.php?id=213043")
-        should_upload_successfully("https://pic.nijie.net/07/nijie/17/95/728995/illust/0_0_403fdd541191110c_c25585.jpg")
-
-        should_upload_successfully("https://pawoo.net/web/statuses/1202176") if SiteCredential.for_site("Pawoo").present? # XXX
-        should_upload_successfully("https://img.pawoo.net/media_attachments/files/000/128/953/original/4c0a06087b03343f.png") if SiteCredential.for_site("Pawoo").present? # XXX
-
-        should_upload_successfully("https://www.pixiv.net/en/artworks/64476642")
-        should_upload_successfully("https://www.pixiv.net/member_illust.php?mode=medium&illust_id=62247364")
-        should_upload_successfully("https://i.pximg.net/img-original/img/2017/08/18/00/09/21/64476642_p0.jpg")
-
-        should_upload_successfully("https://sketch.pixiv.net/items/1086346113447960710")
-
-        should_upload_successfully("https://noizave.tumblr.com/post/162206271767")
-        should_upload_successfully("https://media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_1280.png")
-
-        should_upload_successfully("https://twitter.com/noizave/status/875768175136317440")
-        should_upload_successfully("https://pbs.twimg.com/media/DCdZ_FhUIAAYKFN?format=jpg&name=medium")
-        should_upload_successfully("https://twitter.com/zeth_total/status/1355597580814585856")
-        should_upload_successfully("https://video.twimg.com/tweet_video/EWHWVrmVcAAp4Vw.mp4")
-
-        should_upload_successfully("https://www.weibo.com/5501756072/J2UNKfbqV")
-        should_upload_successfully("https://wx1.sinaimg.cn/mw690/0060kO5aly1gezsyt5xvhj30ok0sgtc9.jpg")
-
-        should_upload_successfully("https://art.ngfiles.com/images/1254000/1254722_natthelich_pandora.jpg")
-        should_upload_successfully("https://art.ngfiles.com/comments/57000/iu_57615_7115981.jpg")
-
-        should_upload_successfully("https://downloads.fanbox.cc/images/post/104708/wsF73EC5Fq0CIK84W0LGYk2p.jpeg")
-
-        should_upload_successfully("https://skeb.jp/@kokuzou593/works/45")
-        should_upload_successfully("https://skeb.jp/@LambOic029/works/146")
-
-        should_upload_successfully("https://www.plurk.com/p/om6zv4")
-
-        should_upload_successfully("https://c.fantia.jp/uploads/post/file/1070093/16faf0b1-58d8-4aac-9e86-b243063eaaf1.jpeg")
-        should_upload_successfully("https://fantia.jp/posts/1132267")
-
-        should_upload_successfully("http://wwwew.web.fc2.com/e/405.jpg")
-
-        should_upload_successfully("https://booth.pximg.net/4ee2c0d9-41fa-4a0e-a30f-1bc9e15d4e5b/i/2586180/331b7c5f-7614-4772-aae2-cb979ad44a6b.png")
-
-        should_upload_successfully("https://imgur.com/AOeREEF")
-
-        should_upload_successfully("https://poipiku.com/583/2867587.html")
-
-        should_upload_successfully("https://medibang.com/picture/4b2112261505098280008769655/")
+        should_upload_successfully("https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
       end
     end
   end

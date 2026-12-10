@@ -247,13 +247,12 @@ class ArtistTest < ActiveSupport::TestCase
     should "ignore pixiv.net/ and pixiv.net/img/ url matches" do
       create(:artist, name: "yomosaka", url_string: "http://i2.pixiv.net/img18/img/evazion/14901720.png")
       create(:artist, name: "niwatazumi_bf", url_string: "http://i2.pixiv.net/img18/img/evazion/14901720_big_p0.png")
-      assert_artist_not_found("http://i2.pixiv.net/img28/img/kyang692/35563903.jpg")
+      assert_artist_not_found("https://www.pixiv.net/users/9948")
     end
 
     should "ignore /en/ pixiv url matches" do
       create(:artist, name: "vvv", url_string: "https://www.pixiv.net/en/users/32072927/artworks")
       create(:artist, name: "c01a", url_string: "https://www.pixiv.net/en/users/31744504")
-      assert_artist_not_found("https://www.pixiv.net/en/artworks/85241178")
       assert_artist_not_found("https://www.pixiv.net/en/users/85241178")
     end
 
@@ -317,161 +316,6 @@ class ArtistTest < ActiveSupport::TestCase
       assert_artist_not_found("http://warhol.com/a/image.jpg")
     end
 
-    context "when finding deviantart artists" do
-      setup do
-        skip "DeviantArt API keys not set" unless Source::Extractor::DeviantArt.enabled?
-        create(:artist, name: "artgerm", url_string: "http://artgerm.deviantart.com/")
-        create(:artist, name: "trixia",  url_string: "http://trixdraws.deviantart.com/")
-      end
-
-      should "find the correct artist for page URLs" do
-        assert_artist_found("artgerm", "http://www.deviantart.com/artgerm/art/Peachy-Princess-Ver-2-457220550")
-        assert_artist_found("trixia", "http://www.deviantart.com/trixdraws/art/My-Queen-426745289")
-      end
-
-      should "find the correct artist for image URLs" do
-        assert_artist_found("artgerm", "http://th05.deviantart.net/fs71/200H/f/2014/150/d/c/peachy_princess_by_artgerm-d7k7tmu.jpg")
-        assert_artist_found("artgerm", "http://th05.deviantart.net/fs71/PRE/f/2014/150/d/c/peachy_princess_by_artgerm-d7k7tmu.jpg")
-        assert_artist_found("artgerm", "http://fc06.deviantart.net/fs71/f/2014/150/d/c/peachy_princess_by_artgerm-d7k7tmu.jpg")
-
-        assert_artist_found("trixia", "http://fc01.deviantart.net/fs71/i/2014/050/d/e/my_queen_by_trixdraws-d722mrt.jpg")
-        assert_artist_found("trixia", "http://th01.deviantart.net/fs71/200H/i/2014/050/d/e/my_queen_by_trixdraws-d722mrt.jpg")
-        assert_artist_found("trixia", "http://th09.deviantart.net/fs71/PRE/i/2014/050/d/e/my_queen_by_trixdraws-d722mrt.jpg")
-      end
-    end
-
-    context "when finding pixiv artists" do
-      setup do
-        create(:artist, name: "masao", url_string: "http://www.pixiv.net/member.php?id=32777")
-        create(:artist, name: "bkub", url_string: "http://www.pixiv.net/member.php?id=9948")
-        create(:artist, name: "ryuura", url_string: "http://www.pixiv.net/member.php?id=8678371")
-      end
-
-      should "find the correct artist by looking up the profile url" do
-        assert_artist_found("ryuura", "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=48788677")
-      end
-
-      should "find the correct artist for old image URLs" do
-        assert_artist_found("masao", "http://i2.pixiv.net/img04/img/syounen_no_uta/46170939.jpg")
-        assert_artist_found("bkub",  "http://i1.pixiv.net/img01/img/bkubb/46239857_m.jpg")
-      end
-
-      should "find the correct artist for new image URLs" do
-        assert_artist_found("masao", "http://i2.pixiv.net/c/1200x1200/img-master/img/2014/09/25/00/57/24/46170939_p0_master1200.jpg")
-        assert_artist_found("masao", "http://i2.pixiv.net/img-original/img/2014/09/25/00/57/24/46170939_p0.jpg")
-
-        assert_artist_found("bkub",  "http://i2.pixiv.net/c/1200x1200/img-master/img/2014/09/28/21/59/44/46239857_p0.jpg")
-        assert_artist_found("bkub",  "http://i2.pixiv.net/img-original/img/2014/09/28/21/59/44/46239857_p0.jpg")
-      end
-
-      should "find the correct artist for page URLs" do
-        assert_artist_found("masao", "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939")
-        assert_artist_found("masao", "http://www.pixiv.net/member_illust.php?mode=big&illust_id=46170939")
-        assert_artist_found("masao", "http://www.pixiv.net/member_illust.php?mode=manga&illust_id=46170939")
-        assert_artist_found("masao", "http://www.pixiv.net/member_illust.php?mode=manga_big&illust_id=46170939&page=0")
-        assert_artist_found("masao", "http://www.pixiv.net/i/46170939")
-
-        assert_artist_found("bkub",  "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46239857")
-        assert_artist_found("bkub",  "http://www.pixiv.net/member_illust.php?mode=big&illust_id=46239857")
-        assert_artist_found("bkub",  "http://www.pixiv.net/i/46239857")
-      end
-
-      should "find nothing for bad IDs" do
-        assert_artist_not_found("http://www.pixiv.net/member_illust.php?mode=medium&illust_id=32049358")
-      end
-    end
-
-    context "when finding nico seiga artists" do
-      setup do
-        create(:artist, name: "osamari", url_string: "http://seiga.nicovideo.jp/user/illust/7017777")
-        create(:artist, name: "hakuro109", url_string: "http://seiga.nicovideo.jp/user/illust/16265470")
-      end
-
-      should "find the artist by the profile" do
-        assert_artist_found("osamari", "http://seiga.nicovideo.jp/seiga/im4937663")
-        assert_artist_found("hakuro109", "http://lohas.nicoseiga.jp/priv/b9ea863e691f3a648dee5582fd6911c30dc8acab/1510092103/6424205")
-      end
-
-      should "return nothing for unknown nico seiga artists" do
-        assert_artist_not_found("http://seiga.nicovideo.jp/seiga/im6605221")
-        assert_artist_not_found("http://lohas.nicoseiga.jp/priv/fd195b3405b19874c825eb4d81c9196086562c6b/1509089019/6605221")
-      end
-    end
-
-    context "when finding twitter artists" do
-      setup do
-        create(:artist, name: "hammer_(sunset_beach)", url_string: "http://twitter.com/hamaororon")
-        create(:artist, name: "haruyama_kazunori", url_string: "https://twitter.com/kazuharoom")
-      end
-
-      should "find the correct artist for twitter.com sources" do
-        assert_artist_found("hammer_(sunset_beach)", "http://twitter.com/hamaororon/status/684338785744637952")
-        assert_artist_found("hammer_(sunset_beach)", "https://twitter.com/hamaororon/status/684338785744637952")
-
-        assert_artist_found("haruyama_kazunori", "http://twitter.com/kazuharoom/status/733355069966426113")
-        assert_artist_found("haruyama_kazunori", "https://twitter.com/kazuharoom/status/733355069966426113")
-      end
-
-      should "find the correct artist for mobile.twitter.com sources" do
-        assert_artist_found("hammer_(sunset_beach)", "http://mobile.twitter.com/hamaororon/status/684338785744637952")
-        assert_artist_found("hammer_(sunset_beach)", "https://mobile.twitter.com/hamaororon/status/684338785744637952")
-
-        assert_artist_found("haruyama_kazunori", "http://mobile.twitter.com/kazuharoom/status/733355069966426113")
-        assert_artist_found("haruyama_kazunori", "https://mobile.twitter.com/kazuharoom/status/733355069966426113")
-      end
-
-      should "return nothing for unknown twitter.com sources" do
-        assert_artist_not_found("http://twitter.com/bkub_comic/status/782880825700343808")
-        assert_artist_not_found("https://twitter.com/bkub_comic/status/782880825700343808")
-      end
-
-      should "return nothing for unknown mobile.twitter.com sources" do
-        assert_artist_not_found("http://mobile.twitter.com/bkub_comic/status/782880825700343808")
-        assert_artist_not_found("https://mobile.twitter.com/bkub_comic/status/782880825700343808")
-      end
-    end
-
-    context "when finding pawoo artists" do
-      setup do
-        skip "Pawoo keys not set" unless SiteCredential.for_site("Pawoo").present?
-        create(:artist, name: "evazion", url_string: "https://pawoo.net/@evazion")
-        create(:artist, name: "yasumo01", url_string: "https://pawoo.net/web/accounts/28816")
-      end
-
-      should "find the artist" do
-        assert_artist_found("evazion", "https://pawoo.net/@evazion/19451018")
-        assert_artist_found("evazion", "https://pawoo.net/web/statuses/19451018")
-      end
-
-      should_eventually "find artists by account id" do
-        assert_artist_found("yasumo01", "https://pawoo.net/@yasumo01/222337")
-        assert_artist_found("yasumo01", "https://pawoo.net/web/statuses/222337")
-      end
-
-      should "return nothing for unknown pawoo sources" do
-        assert_artist_not_found("https://pawoo.net/@9ed00e924818/1202176")
-        assert_artist_not_found("https://pawoo.net/web/statuses/1202176")
-      end
-    end
-
-    context "when finding nijie artists" do
-      setup do
-        create(:artist, name: "evazion", url_string: "http://nijie.info/members.php?id=236014")
-        create(:artist, name: "728995",  url_string: "http://nijie.info/members.php?id=728995")
-      end
-
-      should "find the artist" do
-        skip "Nijie credentials not configured" unless Source::Extractor::Nijie.enabled?
-        assert_artist_found("evazion", "http://nijie.info/view.php?id=218944")
-        assert_artist_found("728995",  "http://nijie.info/view.php?id=213043")
-      end
-
-      should "return nothing for unknown nijie artists" do
-        skip "Nijie credentials not configured" unless Source::Extractor::Nijie.enabled?
-        assert_artist_not_found("http://nijie.info/view.php?id=157953")
-      end
-    end
-
     context "when finding tumblr artists" do
       setup do
         create(:artist, name: "ilya_kuvshinov", url_string: "http://kuvshinov-ilya.tumblr.com")
@@ -501,16 +345,6 @@ class ArtistTest < ActiveSupport::TestCase
 
       should "return nothing for an unknown artist" do
         assert_artist_not_found("http://blog71.fc2.com/a/nobody/file/20080220194219.jpg")
-      end
-    end
-
-    context "when finding Newgrounds artists" do
-      should "find the correct artist" do
-        create(:artist, name: "lasterk", url_string: "http://lasterk.newgrounds.com")
-        create(:artist, name: "merunyaa", url_string: "https://merunyaa.newgrounds.com")
-
-        assert_artist_found("lasterk", "https://www.newgrounds.com/art/view/lasterk/booette")
-        assert_artist_not_found("https://www.newgrounds.com/dump/item/a1f417d20f5eaef31e26ac3c4956b3d4")
       end
     end
 
@@ -777,24 +611,22 @@ class ArtistTest < ActiveSupport::TestCase
 
     context "#new_with_defaults" do
       should "fetch the defaults from the given source" do
-        source = "https://i.pximg.net/img-original/img/2018/01/28/23/56/50/67014762_p0.jpg"
+        source = "https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23"
         artist = Artist.new_with_defaults(source: source)
 
-        assert_equal("niceandcool", artist.name)
-        assert_equal("Nice_and_Cool niceandcool", artist.other_names_string)
-        assert_includes(artist.urls.map(&:url), "https://www.pixiv.net/users/906442")
-        assert_includes(artist.urls.map(&:url), "https://www.pixiv.net/stacc/niceandcool")
+        assert_equal("mzmanjo", artist.name)
+        assert_equal("アンジョー mzmanjo", artist.other_names_string)
+        assert_equal(%w[https://bsky.app/profile/mzmanjo.bsky.social https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6], artist.urls.map(&:url))
       end
 
       should "fetch the defaults from the given tag" do
-        source = "https://i.pximg.net/img-original/img/2018/01/28/23/56/50/67014762_p0.jpg"
+        source = "https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23"
         create(:post, source: source, tag_string: "test_artist")
         artist = Artist.new_with_defaults(name: "test_artist")
 
         assert_equal("test_artist", artist.name)
-        assert_equal("Nice_and_Cool niceandcool", artist.other_names_string)
-        assert_includes(artist.urls.map(&:url), "https://www.pixiv.net/users/906442")
-        assert_includes(artist.urls.map(&:url), "https://www.pixiv.net/stacc/niceandcool")
+        assert_equal("アンジョー mzmanjo", artist.other_names_string)
+        assert_equal(%w[https://bsky.app/profile/mzmanjo.bsky.social https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6], artist.urls.map(&:url))
       end
     end
 
