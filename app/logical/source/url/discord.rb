@@ -35,12 +35,12 @@ class Source::URL::Discord < Source::URL
       @channel_id = channel_id
 
     # https://cdn.discordapp.com/attachments/310653236870643712/1233785107135856711/image.png?ex=662e5b6c&is=662d09ec&hm=6528c2b6fc5d10a06049af2ec8e8daa3280baa6e5fbd8e42d8d00f8df3c25fe4&
-    in "cdn", "discordapp.com", "attachments", server_id, *rest
-      @server_id = server_id
+    in "cdn", "discordapp.com", "attachments", channel_id, *rest
+      @channel_id = channel_id
 
     # https://media.discordapp.net/attachments/310653236870643712/1233802497177554964/cooltext456949440675671.gif?ex=662e6b9e&is=662d1a1e&hm=7e0aaa8ffb728471045280eacc5d23553a318ca4afa196a1fbf544ab5a83141b
-    in "media", "discordapp.net", "attachments", server_id, *rest
-      @server_id = server_id
+    in "media", "discordapp.net", "attachments", channel_id, *rest
+      @channel_id = channel_id
 
     # https://discord.com/channels/@me
     # https://discordapp.com/users/sleepywedneday
