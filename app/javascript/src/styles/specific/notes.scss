@@ -3,8 +3,21 @@
   position: relative;
   box-sizing: content-box;
 
-  &.hide-notes .note-box {
+  &.hide-notes .note-box, &.hide-notes .note-box-save-button {
     visibility: hidden;
+  }
+
+  button.note-box-save-button {
+    display: none;
+    position: absolute;
+    margin-left: 2px;
+    transform: translate(-100%, -100%);
+    border-radius: 0.25rem 0.25rem 0 0;
+    z-index: 200;
+
+    &.unsaved:not(.editing) {
+      display: flex;
+    }
   }
 
   /* Embedded notes may overflow their note box, but not the image. `contain: paint` also clips fixed-position content. */
