@@ -3,7 +3,7 @@
 # @see Source::URL::Google
 # @see Source::Extractor::Youtube
 class Source::URL::Youtube < Source::URL
-  site "Youtube", url: "https://www.youtube.com", domains: %w[youtube.com youtu.be ytimg.com ggpht.com googleusercontent.com]
+  site "YouTube", url: "https://www.youtube.com", domains: %w[youtube.com youtu.be ytimg.com ggpht.com googleusercontent.com]
 
   RESERVED_NAMES = %w[about account ads c channel creators feed gaming learn new playables playlist podcasts post premium results shorts t user vi watch]
 
