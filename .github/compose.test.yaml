@@ -5,6 +5,7 @@ services:
     environment:
       RAILS_ENV: test
       CI:
+      EAGER_LOAD: "1" # Read and removed by config/environments/test.rb.
       GITHUB_REPOSITORY:
       GITHUB_SHA:
       COVERAGE: "1"

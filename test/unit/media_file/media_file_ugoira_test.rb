@@ -730,15 +730,19 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
   context "Conversion of a large ugoira" do
     should "not limit encoding to the default command timeout" do
       Dir.mktmpdir do |dir|
-        # Random noise is slow to encode, so encoding these frames takes about 7s.
-        frames = 30.times.map do |i|
+        # Random noise is slow to encode, so encoding these frames takes several times longer than the timeout.
+        frames = 10.times.map do |i|
           Vips::Image.gaussnoise(960, 540, mean: 128, sigma: 40).jpegsave("#{dir}/#{i}.jpg")
           Pathname("#{dir}/#{i}.jpg")
         end
 
-        stub_const(ExternalCommand, :TIMEOUT, 2.seconds) do
-          video = MediaFile::Ugoira.new(frames, frame_delays: [100] * 30).convert
-          assert_equal(30, video.frame_count)
+        stub_const(ExternalCommand, :TIMEOUT, 1.second) do
+          started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          video = MediaFile::Ugoira.new(frames, frame_delays: [100] * 10).convert
+          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
+
+          assert_equal(10, video.frame_count)
+          assert_operator(elapsed, :>, ExternalCommand::TIMEOUT.to_f, "Encoding must take longer than the timeout for this test to mean anything")
         end
       end
     end
