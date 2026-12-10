@@ -71,6 +71,20 @@
         "(?<depName>moby/buildkit):(?<currentValue>v[0-9.]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Track any '# github-release: owner/repo' comment followed by 'ARG FOO_VERSION=\"...\"' and 'ARG FOO_SHA256=\"...\"' lines in the Dockerfile, checking GitHub releases for new versions and updating the checksum of the downloaded release attachment.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "#\\s*github-release:\\s*(?<packageName>[\\w.-]+/[\\w.-]+)\\s*\\n\\s*ARG (?<argName>[A-Z0-9]+)_VERSION=\"(?<currentValue>[^\"]+)\"\\s*\\n\\s*ARG [A-Z0-9]+_SHA256=\"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "{{lowercase argName}}",
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "loose",
+      "depTypeTemplate": "docker-dependencies"
     }
   ],
   "packageRules": [
@@ -122,12 +136,15 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "Renovate can't update the checksums of the source downloads in the Dockerfile, so remind reviewers to update them by hand.",
+      "description": "Renovate can't update the checksums of source downloads that aren't GitHub release attachments, so remind reviewers to update them by hand.",
       "matchManagers": [
         "custom.regex"
       ],
       "matchFileNames": [
         "Dockerfile"
+      ],
+      "matchDatasources": [
+        "!github-release-attachments"
       ],
       "prBodyNotes": [
         "> [!WARNING]\n> Update the `*_SHA256` checksum for this version in the Dockerfile before merging. The Docker build will fail until it's updated. See the comment above the version ARGs in the Dockerfile."

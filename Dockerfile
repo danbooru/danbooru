@@ -49,12 +49,14 @@ ARG RUBY_SHA256="b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f
 # The comments above these ARGs help renovate figure out where to check for new versions of these dependencies.
 #
 # Update the *_SHA256 checksums of the downloads when you update the versions, or else the build will fail. Use the
-# checksums the project publishes when it has them (Ruby, libvips, and Node do), or `curl -fsSL <url> | sha256sum`.
+# checksums the project publishes when it has them (Ruby and Node do), or `curl -fsSL <url> | sha256sum`. Renovate
+# updates the checksums itself for `# github-release:` dependencies, which are downloaded from GitHub release attachments.
+# Their versions are the full release tag names (e.g. `v8.18.7`), because Renovate looks up the releases by tag name.
 # github: mozilla/mozjpeg
 ARG MOZJPEG_VERSION="4.1.5"
 ARG MOZJPEG_SHA256="9fcbb7171f6ac383f5b391175d6fb3acde5e64c4c4727274eade84ed0998fcc1"
-# github: libvips/libvips
-ARG VIPS_VERSION="8.18.7"
+# github-release: libvips/libvips
+ARG VIPS_VERSION="v8.18.7"
 ARG VIPS_SHA256="5baaead3b0bb20ffdb9e9ff09aa9fda08620923df77b63b436654cb5e0b3bf94"
 # github: FFmpeg/FFmpeg
 ARG FFMPEG_VERSION="9.1"
@@ -62,8 +64,8 @@ ARG FFMPEG_SHA256="0ac7c9b9806b58eda00a528dcba316a2f33d291d949438900efa811d04b05
 # github: exiftool/exiftool
 ARG EXIFTOOL_VERSION="13.65"
 ARG EXIFTOOL_SHA256="540b8f51ab3ac610742b19229cafc3e2bf264ad8b7b99333b0a3947b5e30f22a"
-# github: openresty/openresty
-ARG OPENRESTY_VERSION="1.31.9.1"
+# github-release: openresty/openresty
+ARG OPENRESTY_VERSION="v1.31.9.1"
 ARG OPENRESTY_SHA256="71d49935bdc186dafc1f4b0a8ba44dba1bf4abc8ca52d4621f2039ec8fdcc95f"
 ARG NODE_VERSION="26.14.0"
 ARG NODE_SHA256_AMD64="9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1"
@@ -212,7 +214,7 @@ ARG VIPS_SHA256
 ARG VIPS_BUILD_DEPS="meson libgirepository1.0-dev libfftw3-dev libwebp-dev liborc-dev liblcms2-dev libpng-dev libexpat1-dev libglib2.0-dev libgif-dev libexif-dev libheif-dev"
 RUN <<EOS
   apt-get install -y --no-install-recommends $VIPS_BUILD_DEPS
-  curl -fsSL -o vips.tar.xz "https://github.com/libvips/libvips/releases/download/v${VIPS_VERSION}/vips-${VIPS_VERSION}.tar.xz"
+  curl -fsSL -o vips.tar.xz "https://github.com/libvips/libvips/releases/download/${VIPS_VERSION}/vips-${VIPS_VERSION#v}.tar.xz"
   echo "${VIPS_SHA256}  vips.tar.xz" | sha256sum -c
   tar --strip-components=1 -xJvf vips.tar.xz
 
@@ -317,7 +319,7 @@ ARG OPENRESTY_BUILD_OPTIONS="\
 
 RUN <<EOS
   apt-get install -y --no-install-recommends $OPENRESTY_BUILD_DEPS
-  curl -fsSL -o openresty.tar.gz "https://openresty.org/download/openresty-${OPENRESTY_VERSION}.tar.gz"
+  curl -fsSL -o openresty.tar.gz "https://github.com/openresty/openresty/releases/download/${OPENRESTY_VERSION}/openresty-${OPENRESTY_VERSION#v}.tar.gz"
   echo "${OPENRESTY_SHA256}  openresty.tar.gz" | sha256sum -c
   tar --strip-components=1 -xzvf openresty.tar.gz
 
