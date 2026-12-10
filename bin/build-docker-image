@@ -44,7 +44,16 @@ DOCKER_IMAGE_COMMIT_DATE="$(TZ=UTC git show --no-patch --date=format-local:"%Y-%
 UBUNTU_SNAPSHOT="$(git show HEAD:Dockerfile | sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p')" # 20261123T000000Z
 SOURCE_DATE_EPOCH="$(date -u -d "${UBUNTU_SNAPSHOT:0:8} ${UBUNTU_SNAPSHOT:9:2}:${UBUNTU_SNAPSHOT:11:2}:${UBUNTU_SNAPSHOT:13:2}Z" +%s)"
 
-docker buildx create --use --name nonparallel-builder --config buildkitd.toml 2> /dev/null || true;
+# Recreate the builder when its BuildKit version doesn't match, so it doesn't stay on whatever version it was created with.
+# Renovate updates this together with the BuildKit image in .github/actions/build-image/action.yml.
+BUILDKIT_IMAGE="moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c"
+BUILDKIT_VERSION="${BUILDKIT_IMAGE#*:}" # v0.35.1@sha256:...
+BUILDKIT_VERSION="${BUILDKIT_VERSION%@*}" # v0.35.1
+if ! docker buildx inspect nonparallel-builder --bootstrap 2> /dev/null | grep -q "^BuildKit version: *$BUILDKIT_VERSION$"; then
+  docker buildx rm nonparallel-builder 2> /dev/null || true
+  docker buildx create --name nonparallel-builder --config buildkitd.toml --driver-opt "image=$BUILDKIT_IMAGE"
+fi
+docker buildx use nonparallel-builder
 
 # If we're building for a different platform, and it's not a multi-platform image, then name the image after the platform so it doesn't conflict with images for the native platform.
 if [[ $PLATFORM != $CURRENT_PLATFORM && $PLATFORM != *,* ]]; then

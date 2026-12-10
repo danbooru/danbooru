@@ -59,6 +59,18 @@
       "extractVersionTemplate": "^[a-zA-Z]?(?<version>\\d.*)$",
       "versioningTemplate": "semver-coerced",
       "depTypeTemplate": "docker-dependencies"
+    },
+    {
+      "description": "Track the BuildKit image used by CI and bin/build-docker-image, so both are updated in the same PR.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/actions/build-image/action\\.yml$/",
+        "/^bin/build-docker-image$/"
+      ],
+      "matchStrings": [
+        "(?<depName>moby/buildkit):(?<currentValue>v[0-9.]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -113,6 +125,9 @@
       "description": "Renovate can't update the checksums of the source downloads in the Dockerfile, so remind reviewers to update them by hand.",
       "matchManagers": [
         "custom.regex"
+      ],
+      "matchFileNames": [
+        "Dockerfile"
       ],
       "prBodyNotes": [
         "> [!WARNING]\n> Update the `*_SHA256` checksum for this version in the Dockerfile before merging. The Docker build will fail until it's updated. See the comment above the version ARGs in the Dockerfile."
