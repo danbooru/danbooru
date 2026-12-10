@@ -1,7 +1,7 @@
 FactoryBot.define do
   factory :good_job, class: "GoodJob::Job" do
     transient do
-      job { VacuumDatabaseJob.new }
+      job { PruneBansJob.new }
     end
 
     id { SecureRandom.uuid }

@@ -23,6 +23,8 @@
 #
 # See `config/danbooru_default_config.rb` for the default settings.
 #
+# To tune Postgres for your server, edit `config/postgresql.conf`.
+#
 # ## Usage
 #
 #  # Start a Danbooru instance on http://localhost:3000.
@@ -230,8 +232,10 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_HOST_AUTH_METHOD: trust
-    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
     configs:
+      - source: postgres_config
+        target: /etc/postgresql/postgresql.conf
       - source: postgres_hba
         target: /etc/postgresql/pg_hba.conf
       - source: postgres_init
@@ -311,6 +315,10 @@ configs:
     file: .env.local
   nginx:
     file: config/nginx.conf
+
+  # Tunes Postgres for a small instance. Edit it to match your server.
+  postgres_config:
+    file: config/postgresql.conf
 
   # Controls who can connect to Postgres. There are no passwords, so only let other containers log in as `danbooru`.
   postgres_hba:
