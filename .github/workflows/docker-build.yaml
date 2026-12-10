@@ -136,6 +136,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Get Dockerfile hash for the build cache tag
+        if: steps.existing.outputs.exists != 'true'
+        id: cachekey
+        run: echo "hash=$(sha256sum Dockerfile | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
       - name: Build image
         if: steps.existing.outputs.exists != 'true'
         uses: $/.github/actions/build-image
@@ -146,4 +151,7 @@ jobs:
           outputs: type=image,push=true,compression=zstd,compression-level=9,oci-mediatypes=true,rewrite-timestamp=true
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
-          cache-to: type=registry,ref=${{ env.GHCR_BUILDCACHE_IMAGE }}:${{ env.CACHE_TAG }},mode=max,compression=zstd,compression-level=9
+          # Also write a cache per Dockerfile version, so old images can be rebuilt without the Ubuntu snapshot server.
+          cache-to: |
+            type=registry,ref=${{ env.GHCR_BUILDCACHE_IMAGE }}:${{ env.CACHE_TAG }}-${{ steps.cachekey.outputs.hash }},mode=max,compression=zstd,compression-level=9
+            type=registry,ref=${{ env.GHCR_BUILDCACHE_IMAGE }}:${{ env.CACHE_TAG }},mode=max,compression=zstd,compression-level=9
