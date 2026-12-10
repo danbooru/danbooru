@@ -395,6 +395,35 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
           assert_nil(session[:last_authenticated_at])
         end
 
+        should "not change the user's password when the verification code has already been used" do
+          freeze_time
+          code = @user.totp.code
+
+          put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "password", password_confirmation: "password", verification_code: code })
+          assert_redirected_to @user
+
+          reset! # start a new session
+          put password_reset_path(user: { signed_id: @user.reload.generate_token_for(:password_reset), password: "password2", password_confirmation: "password2", verification_code: code })
+
+          assert_response :success
+          assert_nil(session[:user_id])
+          assert_equal(true, @user.reload.authenticate_password("password").present?)
+          assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?)
+        end
+
+        should "not use up the verification code when the new password is invalid" do
+          freeze_time
+          code = @user.totp.code
+
+          put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "password", password_confirmation: "wrong", verification_code: code })
+          assert_response :success
+
+          put password_reset_path(user: { signed_id: @user.reload.generate_token_for(:password_reset), password: "password", password_confirmation: "password", verification_code: code })
+
+          assert_redirected_to @user
+          assert_equal(true, @user.reload.authenticate_password("password").present?)
+        end
+
         should "change the user's password when the backup code is correct" do
           backup_code = @user.backup_codes.first
 

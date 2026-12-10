@@ -101,7 +101,7 @@ class SessionLoader
     ip_ban_check!(user)
     user.limit_2fa_attempts!
 
-    if user.totp.verify(code)
+    if user.verify_totp!(code)
       login_user(user, :totp_login)
       true
     elsif user.verify_backup_code!(code)
@@ -155,7 +155,7 @@ class SessionLoader
       UserEvent.create_from_request!(user, :reauthenticate, request)
       session[:last_authenticated_at] = Time.now.utc.inspect
       true
-    elsif user.totp.verify(verification_code) # right password and right 2FA code
+    elsif user.verify_totp!(verification_code) # right password and right 2FA code
       UserEvent.create_from_request!(user, :totp_reauthenticate, request)
       session[:last_authenticated_at] = Time.now.utc.inspect
       true

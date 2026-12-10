@@ -109,7 +109,8 @@ class UserDeletionTest < ActiveSupport::TestCase
       assert_equal(false, @user.authenticate_password("password"))
     end
 
-    should "destroy the 2FA secret and backup codes" do
+    should "destroy the 2FA secret, backup codes, and last used 2FA code time" do
+      @user.update!(totp_last_used_at: Time.zone.now)
       assert_equal(true, @user.totp_secret.present?)
       assert_equal(true, @user.backup_codes.present?)
 
@@ -117,6 +118,7 @@ class UserDeletionTest < ActiveSupport::TestCase
 
       assert_nil(@user.reload.totp_secret)
       assert_nil(@user.backup_codes)
+      assert_nil(@user.totp_last_used_at)
     end
 
     should "not generate a modaction" do

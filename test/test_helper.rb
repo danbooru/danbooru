@@ -193,8 +193,14 @@ class ActionDispatch::IntegrationTest
     return if user.nil? || user.is_anonymous?
     current_user_id = request&.session&.dig(:user_id)
 
+    # 2FA codes can only be used once, so log in a minute in the past and reauthenticate 30 seconds in the past using
+    # older codes, to leave the current code unused for the test. This doesn't use `travel_to` blocks because tests may
+    # call this inside their own block.
+    now = Time.zone.now
+
     if current_user_id != user.id
       delete session_path if current_user_id.present? # logout
+      travel_to(now - 1.minute) if user.totp.present?
       post session_path, params: { session: { name: user.name, password: user.password }}
 
       if user.totp.present?
@@ -203,8 +209,11 @@ class ActionDispatch::IntegrationTest
     end
 
     if reauthenticate
+      travel_to(now - 30.seconds) if user.totp.present?
       post reauthenticate_session_path, params: { session: { password: user.password, verification_code: user.totp&.code }}
     end
+
+    travel_to(now) if user.totp.present?
   end
 
   def method_authenticated(method_name, url, user, reauthenticate: false, **options)
