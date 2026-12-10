@@ -59,6 +59,24 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], response.parsed_body)
       end
 
+      should "keep the uploader and edits by others filters in the search form" do
+        get post_versions_path(search: { uploader_name: @user.name, updater_id_not: @user.id, is_new: false })
+
+        assert_response :success
+        assert_select "form input[name='search[uploader_name]'][value=?]", @user.name
+        assert_select "form input[type=hidden][name='search[updater_id_not]'][value=?]", @user.id.to_s
+        assert_select "form input[type=hidden][name='search[is_new]'][value=?]", "false"
+      end
+
+      should "not add hidden filters to the search form when they aren't used" do
+        get post_versions_path
+
+        assert_response :success
+        assert_select "form input[name='search[uploader_name]']"
+        assert_select "form input[name='search[updater_id_not]']", count: 0
+        assert_select "form input[name='search[is_new]']", count: 0
+      end
+
       should "return 422 for an uploader_name param that isn't a string" do
         get post_versions_path, params: { search: { uploader_name: ["a"] }}, as: :json
         assert_response 422

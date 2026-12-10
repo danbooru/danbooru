@@ -9,6 +9,13 @@
     <%= search_form_for(post_versions_path, classes: "inline-form") do |f| %>
       <%= f.input :post_id, label: "Post", input_html: { value: params.dig(:search, :post_id) } %>
       <%= f.input :updater_name, label: "Updater", input_html: { "data-autocomplete": "user", value: params.dig(:search, :updater_name) } %>
+      <%= f.input :uploader_name, label: "Uploader", input_html: { "data-autocomplete": "user", value: params.dig(:search, :uploader_name) } %>
+      <% if params.dig(:search, :updater_id_not).present? %>
+        <%= f.input :updater_id_not, as: :hidden, input_html: { value: params.dig(:search, :updater_id_not) } %>
+      <% end %>
+      <% if params.dig(:search, :is_new).present? %>
+        <%= f.input :is_new, as: :hidden, input_html: { value: params.dig(:search, :is_new) } %>
+      <% end %>
       <%= f.input :added_tags_include_all, label: "Added Tags", input_html: { "data-autocomplete": "tag-query", value: params.dig(:search, :added_tags_include_all) } %>
       <%= f.input :removed_tags_include_all, label: "Removed Tags", input_html: { "data-autocomplete": "tag-query", value: params.dig(:search, :removed_tags_include_all) } %>
       <%= f.input :changed_tags, label: "Changed Tags", input_html: { "data-autocomplete": "tag-query", value: params.dig(:search, :changed_tags) }, hint: "Added or removed tags" %>
