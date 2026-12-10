@@ -5,7 +5,6 @@ class PoolVersionsController < ApplicationController
   before_action :check_availabililty
 
   def index
-    set_version_comparison
     @pool_versions = authorize PoolVersion.paginated_search(params)
     @pool_versions = @pool_versions.includes(:updater, :pool) if request.format.html?
 
@@ -18,13 +17,6 @@ class PoolVersionsController < ApplicationController
 
   def diff
     @pool_version = authorize PoolVersion.find(params[:id])
-
-    if params[:other_id]
-      @other_version = PoolVersion.find(params[:other_id])
-    else
-      set_version_comparison
-      @other_version = (params[:type] == "current") ? @pool_version.current : @pool_version.previous
-    end
   end
 
   private

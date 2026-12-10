@@ -14,10 +14,9 @@ class ArtistVersionTest < ActiveSupport::TestCase
       CurrentUser.user = nil
     end
 
-    should "return the correct previous and current versions" do
+    should "return the correct previous version" do
       assert_equal(@v1, @v2.previous)
-      assert_equal(@v3, @v2.current)
-      assert_equal(@v1, @v2.previous)
+      assert_nil(@v1.previous)
     end
   end
 
@@ -31,8 +30,8 @@ class ArtistVersionTest < ActiveSupport::TestCase
     end
 
     should "count reordered other names as a change" do
-      assert_equal(true, @second.other_names_changed("previous"))
-      assert_equal(false, @third.other_names_changed("previous"))
+      assert_equal(true, @second.other_names_changed?)
+      assert_equal(false, @third.other_names_changed?)
     end
   end
 end

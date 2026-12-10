@@ -1,62 +1,29 @@
 # frozen_string_literal: true
 
 module ArtistVersionsHelper
-  def artist_version_other_names_diff(artist_version, type, show_unchanged: false)
-    other = (type == "current") ? artist_version.current : artist_version.previous
-    this_names = artist_version.other_names
-    if other.present?
-      other_names = other.other_names
-    else
-      other_names = []
-    end
-
-    this_names, other_names = other_names, this_names unless type == "previous"
-    reordered = this_names != other_names && this_names.tally == other_names.tally
-    diff_list_html(this_names, other_names, show_unchanged: show_unchanged || reordered)
+  def artist_version_other_names_diff(artist_version)
+    names = artist_version.other_names
+    previous_names = artist_version.previous&.other_names.to_a
+    reordered = names != previous_names && names.tally == previous_names.tally
+    diff_list_html(names, previous_names, show_unchanged: reordered)
   end
 
-  def artist_version_urls_diff(artist_version, type, show_unchanged: false)
-    other = (type == "current") ? artist_version.current : artist_version.previous
-    this_urls = artist_version.urls
-    if other.present?
-      other_urls = other.urls
-    else
-      other_urls = []
-    end
-
-    if type == "previous"
-      diff_list_html(this_urls, other_urls, show_unchanged: show_unchanged)
-    else
-      diff_list_html(other_urls, this_urls, show_unchanged: show_unchanged)
-    end
+  def artist_version_urls_diff(artist_version)
+    diff_list_html(artist_version.urls, artist_version.previous&.urls, show_unchanged: false)
   end
 
-  def artist_version_name_diff(artist_version, type)
-    other = (type == "current") ? artist_version.current : artist_version.previous
-    if other.present? && (artist_version.name != other.name)
-      if type == "previous"
-        name_diff = diff_name_html(artist_version.name, other.name)
-      else
-        name_diff = diff_name_html(other.name, artist_version.name)
-      end
-      %{<br><br><b>Rename:</b><br>&ensp;#{name_diff}</p>}.html_safe
-    else
-      ""
-    end
+  def artist_version_name_diff(artist_version)
+    return "" if artist_version.previous.nil? || artist_version.name == artist_version.previous.name
+
+    name_diff = diff_name_html(artist_version.name, artist_version.previous.name)
+    %{<br><br><b>Rename:</b><br>&ensp;#{name_diff}</p>}.html_safe
   end
 
-  def artist_version_group_name_diff(artist_version, type)
-    other = (type == "current") ? artist_version.current : artist_version.previous
-    if artist_version.group_name.to_s != other&.group_name.to_s
-      other_group_name = (other.present? ? other.group_name : artist_version.group_name)
-      if type == "previous"
-        group_name_diff = diff_name_html(artist_version.group_name, other_group_name)
-      else
-        group_name_diff = diff_name_html(other_group_name, artist_version.group_name)
-      end
-      %{<b>Group:</b><br>&ensp;#{group_name_diff}<br><br>}.html_safe
-    else
-      ""
-    end
+  def artist_version_group_name_diff(artist_version)
+    return "" if artist_version.group_name.to_s == artist_version.previous&.group_name.to_s
+
+    previous_group_name = artist_version.previous.nil? ? artist_version.group_name : artist_version.previous.group_name
+    group_name_diff = diff_name_html(artist_version.group_name, previous_group_name)
+    %{<b>Group:</b><br>&ensp;#{group_name_diff}<br><br>}.html_safe
   end
 end

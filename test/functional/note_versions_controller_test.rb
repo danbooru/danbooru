@@ -21,19 +21,6 @@ class NoteVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "render when comparing against the current version" do
-        get note_versions_path, params: { type: "current" }
-        assert_response :success
-      end
-
-      should "only allow comparing against the previous or current version" do
-        assert_no_difference("NoteVersion.count") do
-          get note_versions_path, params: { type: "destroy" }
-        end
-
-        assert_response :success
-      end
-
       should "not return more than 200 versions per page in HTML, or 1000 in the API" do
         NoteVersion.insert_all(Array.new(200) { { note_id: @note.id, post_id: @note.post_id, updater_id: @user.id, x: 0, y: 0, width: 1, height: 1, body: "foo", created_at: Time.zone.now, updated_at: Time.zone.now } }) # rubocop:disable Rails/SkipsModelValidations
 

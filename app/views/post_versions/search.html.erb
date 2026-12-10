@@ -5,6 +5,7 @@
     <%= search_form_for(post_versions_path) do |f| %>
       <%= f.input :updated_at, label: "Date", input_html: { value: params.dig(:search, :updated_at) } %>
       <%= f.input :updater_name, label: "Updater", input_html: { value: params.dig(:search, :updater_name), "data-autocomplete": "user" } %>
+      <%= f.input :uploader_name, label: "Uploader", input_html: { value: params.dig(:search, :uploader_name), "data-autocomplete": "user" } %>
       <%= f.input :added_tags_include_all, label: "Added tags", input_html: { value: params.dig(:search, :added_tags_include_all), "data-autocomplete": "tag-query" } %>
       <%= f.input :removed_tags_include_all, label: "Removed tags", input_html: { value: params.dig(:search, :removed_tags_include_all), "data-autocomplete": "tag-query" } %>
       <%= f.input :all_changed_tags, label: "All Changed Tags", input_html: { "data-autocomplete": "tag-query", value: params.dig(:search, :all_changed_tags) }, hint: "All tags must appear in either tag adds or removes" %>
