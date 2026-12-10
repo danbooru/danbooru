@@ -10,3 +10,10 @@ coverage:
     patch:
       default:
         target: 70%       # changed code should have at least 70% coverage
+
+# Each test suite uploads its coverage under its own flag. Carry forward the coverage of suites that
+# CI skipped because no changed files could affect them.
+# https://docs.codecov.com/docs/carryforward-flags
+flag_management:
+  default_rules:
+    carryforward: true
