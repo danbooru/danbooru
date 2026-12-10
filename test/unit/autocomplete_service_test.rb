@@ -133,6 +133,19 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
         assert_autocomplete_equals([], "川", :tag_query)
       end
 
+      should "order wiki and artist other name matches together by post count" do
+        create(:tag, name: "touhou", post_count: 100)
+        create(:tag, name: "zun", category: Tag.categories.artist, post_count: 50)
+        create(:tag, name: "touhou_project", post_count: 200)
+        create(:tag, name: "touhou_(empty)", post_count: 0)
+        create(:wiki_page, title: "touhou", other_names: %w[東方])
+        create(:artist, name: "zun", other_names: %w[東方ZUN])
+        create(:wiki_page, title: "touhou_project", other_names: %w[東方Project])
+        create(:wiki_page, title: "touhou_(empty)", other_names: %w[東方空])
+
+        assert_autocomplete_equals(%w[touhou_project touhou zun], "東方", :tag_query)
+      end
+
       should "autocomplete wildcard searches" do
         create(:tag, name: "mole", post_count: 150)
         create(:tag, name: "mole_under_eye", post_count: 100)

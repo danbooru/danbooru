@@ -254,7 +254,9 @@ class AutocompleteService
   def tag_other_name_matches(string)
     artists = Artist.undeleted.where_any_in_array_starts_with(:other_names, string)
     wikis = WikiPage.undeleted.where_any_in_array_starts_with(:other_names, string)
-    tags = Tag.where(name: wikis.select(:title)).or(Tag.where(name: artists.select(:name)))
+    # A UNION is much faster than an OR here when few tags match.
+    names = Arel::Nodes::UnionAll.new(wikis.select(:title).arel, artists.select(:name).arel)
+    tags = Tag.where(Tag.arel_table[:name].in(names))
     tags = tags.nonempty.order(post_count: :desc).limit(limit).includes(:wiki_page, :artist)
 
     tags.map do |tag|
