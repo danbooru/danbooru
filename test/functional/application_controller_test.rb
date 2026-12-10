@@ -435,6 +435,15 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "using the api_key parameter" do
+        should "fail for expired keys without counting them as used" do
+          @api_key.update!(created_at: 8.days.ago)
+          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+          assert_response 401
+          assert_equal(0, @api_key.reload.uses)
+          assert_nil(@api_key.last_used_at)
+        end
+
         should "succeed for api key matches" do
           get profile_path(login: @user.name, api_key: @api_key.key), as: :json
 
@@ -564,8 +573,8 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
           get posts_path(login: @api_key.user.name, api_key: @api_key.key), as: :json
           assert_response 403
 
-          assert_equal(6, @api_key.reload.uses)
-          assert_equal("2600:dead:beef::1", @api_key.reload.last_ip_address.to_s)
+          assert_equal(3, @api_key.reload.uses)
+          assert_equal("2600::1234:0:0:1", @api_key.reload.last_ip_address.to_s)
           assert_not_nil(@api_key.reload.last_used_at)
         end
 
@@ -576,6 +585,8 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
           get posts_path(login: user.name, api_key: @api_key.key), as: :json
           assert_response 403
+          assert_equal(0, @api_key.reload.uses)
+          assert_nil(@api_key.last_used_at)
         end
 
         should "allow moderator API keys with IP restrictions to be used from the permitted IPs" do
@@ -602,7 +613,7 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
           put post_path(@post, login: @api_key.user.name, api_key: @api_key.key), params: { post: { rating: "s" }}, as: :json
           assert_response 403
 
-          assert_equal(4, @api_key.reload.uses)
+          assert_equal(2, @api_key.reload.uses)
           assert_equal("127.0.0.1", @api_key.reload.last_ip_address.to_s)
           assert_not_nil(@api_key.reload.last_used_at)
         end

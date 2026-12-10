@@ -29,6 +29,14 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_select "#api-key-#{@api_key.id} .text-warning", count: 0
       end
 
+      should "show expired API keys as expired" do
+        api_key = create(:api_key, user: @user, expires_at: 1.day.ago, request: nil)
+        get_auth user_api_keys_path(@user.id), @user, reauthenticate: true
+
+        assert_response :success
+        assert_select "#api-key-#{api_key.id} .text-danger", text: "Expired"
+      end
+
       should "show moderator API keys without IPs as disabled" do
         moderator = create(:moderator_user)
         api_key = build(:api_key, user: moderator)
@@ -131,6 +139,15 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#create action" do
+      should "create a new API key with an expiration date" do
+        freeze_time do
+          post_auth user_api_keys_path(@user.id), @user, params: { api_key: { name: "blah", expires_in: "P30D" }}, reauthenticate: true
+
+          assert_response :success
+          assert_equal(30.days.from_now, @user.api_keys.last.expires_at)
+        end
+      end
+
       should "create a new API key and show the full key once" do
         post_auth user_api_keys_path(@user.id), @user, params: { api_key: { name: "blah" }}, reauthenticate: true
 
