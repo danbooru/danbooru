@@ -129,26 +129,6 @@ jobs:
           echo "$TAGS"
           docker buildx imagetools create "${args[@]}" "$EXISTING_IMAGE"
 
-      # https://github.com/docker/setup-qemu-action
-      # https://github.com/docker/setup-buildx-action#with-qemu
-      #- name: Set up QEMU
-      #  uses: docker/setup-qemu-action@v1
-      #  with:
-      #    platforms: arm64
-
-      # Only needed for building. Retagging uses the runner's preinstalled buildx.
-      # https://github.com/docker/setup-buildx-action
-      - name: Set up Docker Buildx
-        if: steps.existing.outputs.exists != 'true'
-        uses: docker/setup-buildx-action@v4.4.1
-        with:
-          cleanup: false # Don't remove the builder at the end of the job. The runner is thrown away anyway, and removing it may take up to 20s.
-          # https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories
-          # ubuntu-latest on public repositories has 4 vCPU
-          buildkitd-config-inline: |
-            [worker.oci]
-            max-parallelism = 4
-
       # Build from a shallow checkout instead of letting BuildKit fetch the repo itself and grab every tag in the repo.
       - name: Checkout
         if: steps.existing.outputs.exists != 'true'
@@ -156,50 +136,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # Clamp file timestamps to the Ubuntu snapshot date, so the same commit always builds the same image. The commit
-      # date would change on every commit and invalidate the build cache from the first WORKDIR on.
-      - name: Get commit and snapshot dates
-        if: steps.existing.outputs.exists != 'true'
-        id: commit
-        run: |
-          set -euo pipefail
-          echo "date=$(TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)" >> "$GITHUB_OUTPUT"
-          snapshot="$(sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p' Dockerfile)" # 20261123T000000Z
-          source_date_epoch="$(date -u -d "${snapshot:0:8} ${snapshot:9:2}:${snapshot:11:2}:${snapshot:13:2}Z" +%s)"
-          echo "source_date_epoch=$source_date_epoch" >> "$GITHUB_OUTPUT"
-
-      # https://github.com/docker/build-push-action
       - name: Build image
         if: steps.existing.outputs.exists != 'true'
-        uses: docker/build-push-action@v7.4.0
+        uses: $/.github/actions/build-image
         with:
-          context: .
+          target: ${{ inputs.docker-target }}
           # zstd-9 is about 18% smaller and faster to unpack, but takes 2x longer to compress.
           # https://docs.docker.com/build/exporters/#compression
           outputs: type=image,push=true,compression=zstd,compression-level=9,oci-mediatypes=true,rewrite-timestamp=true
-          target: ${{ inputs.docker-target }}
           tags: ${{ steps.metadata.outputs.tags }}
-          # Use the commit date instead of the current time as the creation date, so the image is reproducible. This
-          # overrides the label from metadata-action, because the last value wins.
-          labels: |
-            ${{ steps.metadata.outputs.labels }}
-            org.opencontainers.image.created=${{ steps.commit.outputs.date }}
-
-          #platforms: linux/amd64,linux/arm64
-          platforms: linux/amd64
-
-          # https://github.com/docker/build-push-action/blob/master/docs/advanced/cache.md#registry-cache
-          # https://dev.to/pst418/speed-up-multi-stage-docker-builds-in-ci-cd-with-buildkit-s-registry-cache-11gi
-          # Read both caches. The development image is built on top of the production stages.
-          cache-from: |
-            type=registry,ref=${{ env.GHCR_BUILDCACHE_IMAGE }}:buildcache
-            type=registry,ref=${{ env.GHCR_BUILDCACHE_IMAGE }}:buildcache-development
+          labels: ${{ steps.metadata.outputs.labels }}
           cache-to: type=registry,ref=${{ env.GHCR_BUILDCACHE_IMAGE }}:${{ env.CACHE_TAG }},mode=max,compression=zstd,compression-level=9
-
-          # https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories
-          # ubuntu-latest on public repositories has 4 vCPU
-          build-args: |
-            JOBS=4
-            DOCKER_IMAGE_REVISION=${{ github.sha }}
-            DOCKER_IMAGE_COMMIT_DATE=${{ steps.commit.outputs.date }}
-            SOURCE_DATE_EPOCH=${{ steps.commit.outputs.source_date_epoch }}
