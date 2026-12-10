@@ -1,6 +1,6 @@
 const webpack = require("webpack");
 const CompressionPlugin = require("compression-webpack-plugin");
-const { generateWebpackConfig } = require("shakapacker");
+const { env, generateWebpackConfig } = require("shakapacker");
 
 module.exports = generateWebpackConfig({
 //  output: {
@@ -39,6 +39,25 @@ let manifestPlugin = module.exports.plugins.find(plugin => plugin.constructor.na
 manifestPlugin.hooks.customize.tap("Danbooru", entry => {
   return (entry && !entry.key.includes("/") && entry.value.includes("/static/")) ? false : entry;
 });
+
+// In the dev server, a rebuild sometimes hangs forever when files change mid-build (e.g. during a git checkout), and
+// every request for an asset then waits on it. Webpack can't cancel a build, so exit and let Docker restart the server.
+if (env.runningWebpackDevServer) {
+  let timer = null;
+  module.exports.plugins.push({
+    apply(compiler) {
+      compiler.hooks.watchRun.tap("BuildTimeout", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          console.error("Build has been stuck for 30 seconds, exiting so the dev server restarts.");
+          process.exit(1);
+        }, 30 * 1000);
+      });
+      compiler.hooks.done.tap("BuildTimeout", () => clearTimeout(timer));
+      compiler.hooks.failed.tap("BuildTimeout", () => clearTimeout(timer));
+    },
+  });
+}
 
 // In production, Shakapacker precompresses assets with both gzip and brotli. Use gzip only, because brotli doubles the
 // build time and nginx only serves the .gz files, and also compress .wasm files.

@@ -96,6 +96,13 @@ module.exports = [
     },
   },
   {
+    files: ["eslint.config.js", "postcss.config.js", "config/webpack/*.js"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: normalizeGlobals(globals.node),
+    },
+  },
+  {
     files: ["**/*.js.erb"],
     rules: {
       indent: "off",
