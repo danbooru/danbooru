@@ -11,6 +11,9 @@ class ForumPost < ApplicationRecord
   # Max wiki, external, forum, and embed links in a single post.
   MAX_LINKS = 1_000
 
+  # Max forum post and topic links in a single post. Each one adds the post to the target's list of replies.
+  MAX_FORUM_LINKS = 25
+
   # attr_readonly :topic_id # XXX broken by accepts_nested_attributes_for in ForumTopic
   # defines :dtext_body
   dtext_attribute :body, max_lines: MAX_VISIBLE_LINES, max_total_lines: MAX_TOTAL_LINES, media_embeds: { max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
@@ -95,6 +98,13 @@ class ForumPost < ApplicationRecord
 
     if DtextLink.new_from_dtext(dtext_body).size > MAX_LINKS
       errors.add(:body, "can't include more than #{MAX_LINKS} links")
+    end
+
+    # Only check posts that add new forum links, so old posts over the limit can still be edited.
+    forum_links = dtext_body.linked_forum_post_ids.map { [:post, it] } + dtext_body.linked_forum_topic_ids.map { [:topic, it] }
+    old_forum_links = dtext_body_was.linked_forum_post_ids.map { [:post, it] } + dtext_body_was.linked_forum_topic_ids.map { [:topic, it] }
+    if forum_links.size > MAX_FORUM_LINKS && (forum_links - old_forum_links).present?
+      errors.add(:body, "can't include more than #{MAX_FORUM_LINKS} links to forum posts or topics")
     end
 
     # Don't let the BUR be removed from its forum post, otherwise the BUR can't be seen or voted on in the forum. Old BUR

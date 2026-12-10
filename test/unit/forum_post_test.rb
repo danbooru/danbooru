@@ -345,11 +345,46 @@ class ForumPostTest < ActiveSupport::TestCase
       end
 
       should "not allow more than #{ForumPost::MAX_LINKS} links" do
-        valid_body = (1..ForumPost::MAX_LINKS).map { |i| "forum ##{i}" }.join(" ")
+        valid_body = (1..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
         assert_equal(true, build(:forum_post, body: valid_body).valid?)
 
         invalid_post = build(:forum_post, body: "#{valid_body} topic #1").tap(&:validate)
         assert_includes(invalid_post.errors[:body], "can't include more than #{ForumPost::MAX_LINKS} links")
+      end
+
+      should "not allow more than #{ForumPost::MAX_FORUM_LINKS} forum post and topic links" do
+        valid_body = (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" ")
+        assert_equal(true, build(:forum_post, body: valid_body).valid?)
+
+        invalid_post = build(:forum_post, body: "#{valid_body} topic #1").tap(&:validate)
+        assert_includes(invalid_post.errors[:body], "can't include more than #{ForumPost::MAX_FORUM_LINKS} links to forum posts or topics")
+      end
+
+      context "for an existing post with more than #{ForumPost::MAX_FORUM_LINKS} forum links" do
+        setup do
+          @forum_links = (1..(ForumPost::MAX_FORUM_LINKS + 5)).map { |i| "forum ##{i}" }
+          @forum_post = create(:forum_post, body: "hello")
+          @forum_post.update_columns(body: @forum_links.join(" "))
+          @forum_post.reload
+        end
+
+        should "allow edits that don't change the forum links" do
+          assert_equal(true, @forum_post.update(body: "#{@forum_links.join(" ")} edited"))
+        end
+
+        should "allow edits that remove forum links" do
+          assert_equal(true, @forum_post.update(body: @forum_links.drop(1).join(" ")))
+        end
+
+        should "not allow edits that add new forum links" do
+          assert_equal(false, @forum_post.update(body: "#{@forum_links.join(" ")} topic #1"))
+          assert_includes(@forum_post.errors[:body], "can't include more than #{ForumPost::MAX_FORUM_LINKS} links to forum posts or topics")
+        end
+      end
+
+      should "not count wiki links toward the forum link limit" do
+        forum_links = (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" ")
+        assert_equal(true, build(:forum_post, body: "#{forum_links} [[touhou]] [[kantai_collection]]").valid?)
       end
 
       should "not allow NSFW media embeds" do
@@ -435,9 +470,9 @@ class ForumPostTest < ActiveSupport::TestCase
       end
 
       should "store every forum post link" do
-        post = create(:forum_post, topic: @topic, body: (1..50).map { |i| "forum ##{i}" }.join(" "))
+        post = create(:forum_post, topic: @topic, body: (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" "))
 
-        assert_equal((1..50).map(&:to_s).sort, post.dtext_links.forum_post_link.pluck(:link_target).sort)
+        assert_equal((1..ForumPost::MAX_FORUM_LINKS).map(&:to_s).sort, post.dtext_links.forum_post_link.pluck(:link_target).sort)
       end
 
       should "create, update, and remove forum_topic_link dtext_links" do
