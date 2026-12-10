@@ -28,7 +28,7 @@ class ForumPostComponent < ApplicationComponent
     @dtext_references = dtext_references
     @bur_tags = bur_tags
     @current_user = current_user
-    @replies = replies ? replies.fetch(forum_post.id, []) : forum_post.replies(current_user, limit: MAX_DISPLAYED_REPLIES + 1, original_post_id: original_forum_post_id)
+    @replies = replies ? replies.fetch(forum_post.id, []) : forum_post.replies(current_user, limit: MAX_DISPLAYED_REPLIES + 1)
 
     @bur = @forum_post.bulk_update_request
   end

@@ -166,6 +166,7 @@ class ForumPostComponentTest < ViewComponent::TestCase
 
         assert_css(".forum-post-backlinks a[href^='/forum_posts/']", count: ForumPostComponent::MAX_DISPLAYED_REPLIES)
         assert_css(".forum-post-backlinks a", text: "and 2 more")
+        assert_css(".forum-post-backlinks a[href*='search%5Blinked_to_forum_post%5D=#{@forum_post.id}']", text: "and 2 more")
         assert_no_css(".forum-post-backlinks a[href='/forum_posts/#{linking_posts.first.id}']")
       end
 

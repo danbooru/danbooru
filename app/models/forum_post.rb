@@ -31,7 +31,7 @@ class ForumPost < ApplicationRecord
   has_one :tag_implication
   has_one :bulk_update_request
   has_many :incoming_dtext_links, -> { forum_post.forum_post_link }, class_name: "DtextLink", foreign_key: :link_target, primary_key: :id
-  has_many :forum_post_replies, -> { distinct }, through: :incoming_dtext_links, source: :model, source_type: "ForumPost"
+  has_many :linking_forum_posts, -> { distinct }, through: :incoming_dtext_links, source: :model, source_type: "ForumPost"
 
   validates :body, visible_string: true, length: { maximum: MAX_BODY_LENGTH }, if: -> { new_record? || body_changed? }
   validate :validate_body, if: :body_changed?
@@ -67,14 +67,30 @@ class ForumPost < ApplicationRecord
       where(id: dtext_links).or(where(id: bur_links))
     end
 
+    # Posts that link to the given post, or to its topic if it's the first post. These are the post's replies.
+    #
+    # @param forum_post [ForumPost] The post to find replies to.
+    # @return [ActiveRecord::Relation<ForumPost>]
+    def linked_to_forum_post(forum_post)
+      links = DtextLink.forum_post.forum_post_link.where(link_target: forum_post.id.to_s)
+      links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_post.topic_id.to_s)) if forum_post.is_original_post?
+      where(id: links.select(:model_id)).where.not(id: forum_post.id)
+    end
+
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
       # Don't split strings on spaces, since wiki titles can contain them.
-      parsed = parse_search_params!(params, linked_to: params[:linked_to].is_a?(Array) ? [:string] : :string)
+      parsed = parse_search_params!(params, linked_to: params[:linked_to].is_a?(Array) ? [:string] : :string, linked_to_forum_post: :integer)
 
       if parsed[:linked_to]
         q = q.wiki_link_matches(parsed[:linked_to])
+      end
+
+      # Look up the post through `visible`, so a hidden post gives the same empty result as one that doesn't exist.
+      if parsed[:linked_to_forum_post]
+        forum_post = ForumPost.visible(current_user).find_by(id: parsed[:linked_to_forum_post])
+        q = forum_post ? q.linked_to_forum_post(forum_post) : q.none
       end
 
       q.apply_default_order(params)
@@ -245,10 +261,9 @@ class ForumPost < ApplicationRecord
 
   # @param current_user [User] The user to check visibility for.
   # @param limit [Integer] The maximum number of replies to load.
-  # @param original_post_id [Integer, nil] The ID of the topic's first post, if known, to skip looking it up.
   # @return [Array<ForumPost>] See `replies_for`.
-  def replies(current_user, limit:, original_post_id: nil)
-    ForumPost.replies_for([self], current_user, limit: limit, forum_topic: topic, original_post_id: original_post_id).fetch(id, [])
+  def replies(current_user, limit:)
+    ForumPost.replies_for([self], current_user, limit: limit, forum_topic: topic).fetch(id, [])
   end
 
   # Batch-load visible, undeleted forum posts that link to each given forum post.
@@ -256,20 +271,17 @@ class ForumPost < ApplicationRecord
   # @param forum_posts [Array<ForumPost>] The target forum posts.
   # @param current_user [User] The user to check visibility for.
   # @param limit [Integer] The maximum number of replies to load for each post.
-  # @param forum_topic [ForumTopic, nil] If given, links to this topic are included on its original post.
-  # @param original_post_id [Integer, nil] The ID of the topic's first post, if known, to skip looking it up.
+  # @param forum_topic [ForumTopic] The posts' topic. Links to it count as links to its original post.
   # @return [Hash<Integer, Array<ForumPost>>] Map of target post ID to the newest `limit` posts linking to it, newest
   #   first. Each post has `total_replies`, the total number of visible posts linking to the target.
-  def self.replies_for(forum_posts, current_user, limit:, forum_topic: nil, original_post_id: nil)
+  def self.replies_for(forum_posts, current_user, limit:, forum_topic:)
     post_ids = forum_posts.filter_map(&:id)
     return {} if post_ids.empty?
 
     # Find links to any of these posts, plus links to the topic itself when its opening post is included.
-    original_post_id ||= forum_topic&.original_post&.id
+    original_post_id = forum_topic.original_post&.id
     links = DtextLink.forum_post.forum_post_link.where(link_target: post_ids.map(&:to_s))
-    if forum_topic && post_ids.include?(original_post_id)
-      links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_topic.id.to_s))
-    end
+    links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_topic.id.to_s)) if post_ids.include?(original_post_id)
 
     # The post each link points to, with links to the topic counting as links to its first post. Drop self-links, and
     # posts that link to the same target more than once.

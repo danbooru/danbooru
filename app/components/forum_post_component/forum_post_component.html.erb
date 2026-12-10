@@ -20,7 +20,7 @@
         Replies:
         <%= safe_join(displayed_replies.map { |reply| reply.original_post ? link_to("topic ##{reply.topic_id}", forum_topic_path(reply.topic_id)) : link_to("forum ##{reply.id}", reply) }, ", ") %>
         <% if remaining_replies_count > 0 %>
-          (<%= link_to "and #{remaining_replies_count} more", dtext_links_path(search: { model_type: "ForumPost", link_type: "forum_post_link", link_target: forum_post.id }) %>)
+          (<%= link_to "and #{remaining_replies_count} more", forum_posts_path(search: { linked_to_forum_post: forum_post.id, is_deleted: false }) %>)
         <% end %>
       </p>
     <% end %>

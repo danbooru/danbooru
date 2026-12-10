@@ -81,6 +81,41 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "search for posts that reply to a forum post or to its topic" do
+        target = as(@user) { create(:forum_post, body: "See forum #1") }
+        as(@user) { target.update!(body: "See forum ##{target.id} and topic ##{target.topic_id}") }
+        post_reply = as(@user) { create(:forum_post, body: "See forum ##{target.id}") }
+        topic_reply = as(@user) { create(:forum_post, body: "See topic ##{target.topic_id}") }
+        as(@user) { create(:forum_post, body: "See forum ##{target.id}", is_deleted: true) }
+        later_reply = as(@user) { create(:forum_post, topic: target.topic, body: "See forum ##{target.id}") }
+
+        get forum_posts_path, params: { search: { linked_to_forum_post: target.id }}, as: :json
+        assert_response :success
+        assert_equal([later_reply.id, topic_reply.id, post_reply.id], response.parsed_body.pluck("id"))
+
+        get forum_posts_path, params: { search: { linked_to_forum_post: later_reply.id }}, as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+      end
+
+      should "not show replies to forum posts the user can't see" do
+        reply = as(@user) { create(:forum_post, body: "See forum ##{@mod_forum.id}") }
+
+        get_auth forum_posts_path, @user, params: { search: { linked_to_forum_post: @mod_forum.id }}, as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+
+        get_auth forum_posts_path, @mod, params: { search: { linked_to_forum_post: @mod_forum.id }}, as: :json
+        assert_equal([reply.id], response.parsed_body.pluck("id"))
+      end
+
+      should "return 422 for a linked_to_forum_post param that isn't an integer" do
+        get forum_posts_path, params: { search: { linked_to_forum_post: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("linked_to_forum_post must be an integer", response.parsed_body["message"])
+
+        get forum_posts_path, params: { search: { linked_to_forum_post: [1] }}, as: :json
+        assert_response 422
+      end
+
       context "as a user" do
         should "render" do
           get_auth comment_votes_path, @user

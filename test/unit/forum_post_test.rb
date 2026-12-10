@@ -459,14 +459,26 @@ class ForumPostTest < ActiveSupport::TestCase
       end
 
       should "find the forum posts linking to a forum post or forum topic" do
+        target = create(:forum_post)
+        reply1 = create(:forum_post, topic: target.topic, body: "forum ##{target.id} and https://danbooru.donmai.us/forum_posts/#{target.id}")
+        reply2 = create(:forum_post, body: "forum ##{target.id}")
+        topic_reply = create(:forum_post, body: "topic ##{target.topic_id} forum ##{target.id + 1000}")
+        create(:wiki_page, body: "forum ##{target.id} topic ##{target.topic_id}")
+
+        assert_equal(true, target.is_original_post?)
+        assert_equal([topic_reply.id, reply2.id, reply1.id], ForumPost.linked_to_forum_post(target).order(id: :desc).pluck(:id))
+        assert_equal([], ForumPost.linked_to_forum_post(reply1).pluck(:id))
+      end
+
+      should "list every post linking to a forum post or forum topic, including deleted posts" do
         target = create(:forum_post, topic: @topic)
         reply1 = create(:forum_post, topic: @topic, body: "forum ##{target.id} and https://danbooru.donmai.us/forum_posts/#{target.id}")
-        reply2 = create(:forum_post, body: "forum ##{target.id}")
+        reply2 = create(:forum_post, body: "forum ##{target.id}", is_deleted: true)
         topic_reply = create(:forum_post, body: "topic ##{@topic.id} forum ##{target.id + 1000}")
         create(:wiki_page, body: "forum ##{target.id} topic ##{@topic.id}")
 
-        assert_equal([reply1.id, reply2.id].sort, target.forum_post_replies.pluck(:id).sort)
-        assert_equal([topic_reply.id], @topic.forum_post_replies.pluck(:id))
+        assert_equal([reply1.id, reply2.id].sort, target.linking_forum_posts.pluck(:id).sort)
+        assert_equal([topic_reply.id], @topic.linking_forum_posts.pluck(:id))
       end
 
       should "return at most `limit` replies to each post, newest first, with the total number of replies" do
@@ -475,7 +487,7 @@ class ForumPostTest < ActiveSupport::TestCase
         replies1 = create_list(:forum_post, 3, body: "forum ##{target1.id}")
         reply2 = create(:forum_post, body: "forum ##{target2.id} forum ##{target1.id}")
 
-        replies = ForumPost.replies_for([target1, target2], User.anonymous, limit: 2)
+        replies = ForumPost.replies_for([target1, target2], User.anonymous, limit: 2, forum_topic: @topic)
 
         assert_equal([reply2.id, replies1.last.id], replies[target1.id].map(&:id))
         assert_equal([4, 4], replies[target1.id].map(&:total_replies))

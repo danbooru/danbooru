@@ -24,7 +24,7 @@ class ForumTopic < ApplicationRecord
   # DISTINCT ON makes preloading only load the first post of each topic, instead of every post.
   has_one :original_post, -> { select("DISTINCT ON (forum_posts.topic_id) forum_posts.*").order(:topic_id, :id) }, class_name: "ForumPost", foreign_key: "topic_id", inverse_of: :topic
   has_many :incoming_dtext_links, -> { forum_post.forum_topic_link }, class_name: "DtextLink", foreign_key: :link_target, primary_key: :id
-  has_many :forum_post_replies, -> { distinct }, through: :incoming_dtext_links, source: :model, source_type: "ForumPost"
+  has_many :linking_forum_posts, -> { distinct }, through: :incoming_dtext_links, source: :model, source_type: "ForumPost"
   has_many :bulk_update_requests
   has_many :tag_aliases
   has_many :tag_implications
