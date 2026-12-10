@@ -119,13 +119,44 @@ class MediaFileJpgTest < ActiveSupport::TestCase
     end
   end
 
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "jpg",
+        "test/files/jpg/test-arithmetic.jpg" => "323a4bf613c174b7dda1f62793172ed8",
+        "test/files/jpg/test-blank.jpg" => "674c66d7b7b901cfa6dd87d9bd01a17a",
+        # XXX: not decoded, so this falls back to the MD5. See the #5601 test below.
+        "test/files/jpg/test-cmm-kcms.jpg" => :known_bug,
+        "test/files/jpg/test-cmyk-no-profile.jpg" => "69e64bd6e054757ac6ec67d1da3ad4fc",
+        "test/files/jpg/test-cmyk-profile.jpg" => "0480e2230c7ff2d2eb3f07eecc906c7e",
+        "test/files/jpg/test-corrupt.jpg" => "7df25d6181c015d4cf3e003d5d84a0d9",
+        "test/files/jpg/test-exif-small.jpg" => "ed46f3279411f2979cc24c991e2bc75f",
+        "test/files/jpg/test-grey-no-profile.jpg" => "85e9fde0ba6cc7d4fedf24c71bb6277b",
+        "test/files/jpg/test-grey-rgb-profile-2.jpg" => "e266551c2b6570317428ab53b22f2400",
+        "test/files/jpg/test-grey-rgb-profile.jpg" => "f568f78e676100c065263b26c57f04c6",
+        "test/files/jpg/test-large.jpg" => "8e147f02611a9286870a97c726338e62",
+        "test/files/jpg/test-rotation-180.jpg" => "510aa465afbba3d7d818038b7aa7bb6f",
+        "test/files/jpg/test-rotation-270cw-large.jpg" => "f4602dd62706f8607b86cec90b51d498",
+        "test/files/jpg/test-rotation-270cw.jpg" => "ac0220aea5683e3c4ffcb2c7b34078e8",
+        "test/files/jpg/test-rotation-90cw.jpg" => "7bc62a583c0eb07de4fb7fa0dc9e0851",
+        "test/files/jpg/test-rotation-orientation-5.jpg" => "bda216e73a78c103a15e77efd0ce1283",
+        "test/files/jpg/test-rotation-orientation-7.jpg" => "86adb457b1bbfa88bcb0d254c7035547",
+        "test/files/jpg/test-weird-profile.jpg" => "0365fdfe0e905167c14c67e2bbdf8110",
+        "test/files/jpg/test.jpg" => "01cb481ec7730b7cfced57ffa5abd196",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(
         "jpg",
+        "test/files/jpg/test-arithmetic.jpg" => [64, 48, "842fd24d05745c3df4c8972892cfc9c9"],
         "test/files/jpg/test-blank.jpg" => [101, 150, "5738f4938841ca43e113ab72f5e4ac75"],
-        "test/files/jpg/test-cmm-kcms.jpg" => nil,
+        # XXX: not decoded. See the #5601 test below.
+        "test/files/jpg/test-cmm-kcms.jpg" => :known_bug,
         "test/files/jpg/test-cmyk-no-profile.jpg" => [115, 150, "055ceb66ea27d8e2d0901f920a0dd9b6"],
+        "test/files/jpg/test-cmyk-profile.jpg" => [64, 48, "fec618cb545cd6500de158ff8f740a0c"],
         "test/files/jpg/test-corrupt.jpg" => [150, 113, "ed38233fe8da57d68ccc7c071401240c"],
         "test/files/jpg/test-exif-small.jpg" => [132, 150, "99e9069f5c33fc461e994766351d683c"],
         "test/files/jpg/test-grey-no-profile.jpg" => [150, 81, "941ef8ee1691dc0d12150bc4477e2bbb"],
@@ -136,6 +167,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-270cw-large.jpg" => [150, 100, "8bf63a71b8da0ba8670527480b121d98"],
         "test/files/jpg/test-rotation-270cw.jpg" => [100, 66, "ab76a88ae2affe7029530a8c0750e5ca"],
         "test/files/jpg/test-rotation-90cw.jpg" => [96, 128, "fe2e9d2d7c58125ed356132eadf0f3d6"],
+        "test/files/jpg/test-rotation-orientation-5.jpg" => [48, 64, "ff455ff5cc275632d534f8170e994caa"],
+        "test/files/jpg/test-rotation-orientation-7.jpg" => [48, 64, "695ecbda94dde352f6553986c9edb0b2"],
         "test/files/jpg/test-weird-profile.jpg" => [120, 150, "2c0eafeeff5ea5de5c7547792281f617"],
         "test/files/jpg/test.jpg" => [150, 101, "636a121d505d30531452e6985e8f5b7c"],
       )
@@ -145,9 +178,12 @@ class MediaFileJpgTest < ActiveSupport::TestCase
       should_generate_previews(
         "jpg",
         format: :webp,
+        "test/files/jpg/test-arithmetic.jpg" => [64, 48, "098a5ba0f42028bb275f45aa6129ee4c"],
         "test/files/jpg/test-blank.jpg" => [483, 720, "ae23da241a2835c90c8255b580fb24c8"],
-        "test/files/jpg/test-cmm-kcms.jpg" => nil,
+        # XXX: not decoded. See the #5601 test below.
+        "test/files/jpg/test-cmm-kcms.jpg" => :known_bug,
         "test/files/jpg/test-cmyk-no-profile.jpg" => [197, 256, "767d38f02a966e159c3abe529441812c"],
+        "test/files/jpg/test-cmyk-profile.jpg" => [64, 48, "63b11b1c25062f29c7a5b7c979915eee"],
         "test/files/jpg/test-corrupt.jpg" => [720, 540, "5bd731059c2879d44f92c00e954f7e1a"],
         "test/files/jpg/test-exif-small.jpg" => [529, 600, "65f2f8778bfa5b931ef976e87fcf74a9"],
         "test/files/jpg/test-grey-no-profile.jpg" => [535, 290, "e3b9dcfe52afc5f9a987103dfbcb8c27"],
@@ -158,6 +194,8 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-270cw-large.jpg" => [720, 480, "f8723a83014896919e40148fdcb453f7"],
         "test/files/jpg/test-rotation-270cw.jpg" => [100, 66, "f00bf2ab4bc0e77d932c19092a5f47ea"],
         "test/files/jpg/test-rotation-90cw.jpg" => [96, 128, "618779b9049fa214e1a314703a573072"],
+        "test/files/jpg/test-rotation-orientation-5.jpg" => [48, 64, "8fb0a1726f18cb064732e19ffab01dd8"],
+        "test/files/jpg/test-rotation-orientation-7.jpg" => [48, 64, "829dc03fbd5942b5c1462d4f37418aa7"],
         "test/files/jpg/test-weird-profile.jpg" => [154, 192, "45c37b591a77af3acbdb095d0a41dade"],
         "test/files/jpg/test.jpg" => [500, 335, "364cad01b8d92ff338f72bfe1e966ab3"],
       )
@@ -1031,6 +1069,16 @@ class MediaFileJpgTest < ActiveSupport::TestCase
   end
 
   context "a JPEG with a KCMS CMM tag" do
+    should_when_fixed "decode JPEGs with a KCMS CMM tag (#5601)" do
+      file_name = "test/files/jpg/test-cmm-kcms.jpg"
+
+      # The pixel hash falls back to the MD5, and there are no previews, because the file isn't decoded.
+      assert_not_equal(
+        ["ebdc4b2a5f77344785ded3d1254d07ca", nil, nil],
+        [MediaFile.open(file_name, &:pixel_hash), preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)],
+      )
+    end
+
     should "be parsed correctly" do
       file = MediaFile.open("test/files/jpg/test-cmm-kcms.jpg")
 
@@ -1040,7 +1088,6 @@ class MediaFileJpgTest < ActiveSupport::TestCase
       assert_equal(:jpg, file.file_ext)
       assert_equal("image/jpeg", file.mime_type)
       assert_equal("ebdc4b2a5f77344785ded3d1254d07ca", file.md5)
-      assert_equal("ebdc4b2a5f77344785ded3d1254d07ca", file.pixel_hash)
       assert_equal(false, file.is_corrupt?)
       assert_equal(true, file.is_supported?)
       assert_equal(false, file.is_animated?)

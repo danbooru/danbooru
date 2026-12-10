@@ -21,6 +21,9 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "test/files/mp4/test-300x300-yuv444p-h264.mp4" => [150, 150, "ea74d10f08b5d197274ecf33b69ee182"],
         "test/files/mp4/test-300x300-yuvj420p-h264.mp4" => [150, 150, "134580108baacb1b749f092c22c5c70e"],
         "test/files/mp4/test-300x300.mp4" => [150, 150, "87e8f1a4d8f184f3833ae2ab2bb640e8"],
+        "test/files/mp4/test-64x48-cover-art.mp4" => [150, 113, "a7f0098871ba0d60f172f601ca03373f"],
+        # XXX: QuickTime MP4s aren't detected as MP4s. See the #6967 tests below.
+        "test/files/mp4/test-64x48-quicktime.mp4" => :known_bug,
         "test/files/mp4/test-audio-ac3.mp4" => [150, 84, "7ec506a01904bfb541e5073149858659"],
         "test/files/mp4/test-audio-mp2.mp4" => [150, 84, "7ec506a01904bfb541e5073149858659"],
         "test/files/mp4/test-audio-mp3.mp4" => [150, 84, "7ec506a01904bfb541e5073149858659"],
@@ -56,6 +59,9 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "test/files/mp4/test-300x300-yuv444p-h264.mp4" => [720, 720, "ad9411cb990c72098c7b8c9332e9bad0"],
         "test/files/mp4/test-300x300-yuvj420p-h264.mp4" => [720, 720, "afef59c7e650623a7b149c2efd448652"],
         "test/files/mp4/test-300x300.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
+        "test/files/mp4/test-64x48-cover-art.mp4" => [720, 540, "d99d5021aded161a54b499bd2ccc6bc5"],
+        # XXX: QuickTime MP4s aren't detected as MP4s. See the #6967 tests below.
+        "test/files/mp4/test-64x48-quicktime.mp4" => :known_bug,
         "test/files/mp4/test-audio-ac3.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
         "test/files/mp4/test-audio-mp2.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
         "test/files/mp4/test-audio-mp3.mp4" => [720, 405, "56e5d0b623b768a2afcf3821d0ea4ef2"],
@@ -2429,6 +2435,189 @@ class MediaFileMp4Test < ActiveSupport::TestCase
       assert_equal(16, file.metadata["Track1:SourceImageWidth"])
       assert_equal(16, file.metadata["Track1:ImageWidth"])
       assert_equal(true, file.is_supported?)
+    end
+  end
+
+  context "a QuickTime MP4 with the 'qt  ' major brand" do
+    should_when_fixed "generate thumbnails for QuickTime MP4s (#6967)" do
+      file_name = "test/files/mp4/test-64x48-quicktime.mp4"
+
+      assert_not_equal([nil, nil], [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)])
+    end
+
+    should_when_fixed "parse QuickTime MP4s as videos (#6967)" do
+      file = MediaFile.open("test/files/mp4/test-64x48-quicktime.mp4")
+
+      assert_equal(64, file.width)
+      assert_equal(48, file.height)
+      assert_equal(2144, file.file_size)
+      assert_equal(:mp4, file.file_ext)
+      assert_equal("video/mp4", file.mime_type)
+      assert_equal("f4b13edf285f966c75d723f5dfb3602c", file.md5)
+      assert_equal("f4b13edf285f966c75d723f5dfb3602c", file.pixel_hash)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(true, file.is_animated?)
+      assert_equal(0.04, file.duration)
+      assert_equal(1, file.frame_count)
+      assert_equal(25.0, file.frame_rate)
+      assert_equal({
+        "File:FileType" => "MP4",
+        "QuickTime:MajorBrand" => "Apple QuickTime (.MOV/QT)",
+        "QuickTime:MinorVersion" => "0.2.0",
+        "QuickTime:CompatibleBrands" => ["qt  "],
+        "QuickTime:MediaDataSize" => 900,
+        "QuickTime:MediaDataOffset" => 36,
+        "QuickTime:MovieHeaderVersion" => 0,
+        "QuickTime:CreateDate" => "0000:00:00 00:00:00",
+        "QuickTime:ModifyDate" => "0000:00:00 00:00:00",
+        "QuickTime:TimeScale" => 1000,
+        "QuickTime:Duration" => "0.04 s",
+        "QuickTime:PreferredRate" => 1,
+        "QuickTime:PreferredVolume" => "100.00%",
+        "QuickTime:MatrixStructure" => "1 0 0 0 1 0 0 0 1",
+        "QuickTime:PreviewTime" => "0 s",
+        "QuickTime:PreviewDuration" => "0 s",
+        "QuickTime:PosterTime" => "0 s",
+        "QuickTime:SelectionTime" => "0 s",
+        "QuickTime:SelectionDuration" => "0 s",
+        "QuickTime:CurrentTime" => "0 s",
+        "QuickTime:NextTrackID" => 2,
+        "Track1:TrackHeaderVersion" => 0,
+        "Track1:TrackCreateDate" => "0000:00:00 00:00:00",
+        "Track1:TrackModifyDate" => "0000:00:00 00:00:00",
+        "Track1:TrackID" => 1,
+        "Track1:TrackDuration" => "0.04 s",
+        "Track1:TrackLayer" => 0,
+        "Track1:TrackVolume" => "0.00%",
+        "Track1:MatrixStructure" => "1 0 0 0 1 0 0 0 1",
+        "Track1:ImageWidth" => 64,
+        "Track1:ImageHeight" => 48,
+        "Track1:MediaHeaderVersion" => 0,
+        "Track1:MediaCreateDate" => "0000:00:00 00:00:00",
+        "Track1:MediaModifyDate" => "0000:00:00 00:00:00",
+        "Track1:MediaTimeScale" => 12_800,
+        "Track1:MediaDuration" => "0.04 s",
+        "Track1:MediaLanguageCode" => "Unknown (32767)",
+        "Track1:GraphicsMode" => "srcCopy",
+        "Track1:OpColor" => "0 0 0",
+        "Track1:HandlerClass" => "Data Handler",
+        "Track1:HandlerType" => "URL",
+        "Track1:HandlerDescription" => "DataHandler",
+        "Track1:CompressorID" => "avc1",
+        "Track1:VendorID" => "FFmpeg",
+        "Track1:SourceImageWidth" => 64,
+        "Track1:SourceImageHeight" => 48,
+        "Track1:XResolution" => 72,
+        "Track1:YResolution" => 72,
+        "Track1:CompressorName" => "Lavc libx264",
+        "Track1:BitDepth" => 24,
+        "Track1:ColorProfiles" => "prof",
+        "Track1:ColorPrimaries" => "Unknown (0)",
+        "Track1:TransferCharacteristics" => "Unknown (480)",
+        "Track1:MatrixCoefficients" => "Unknown (27747)",
+        "Track1:VideoFullRangeFlag" => "Limited",
+        "Track1:PixelAspectRatio" => "1:1",
+        "Track1:VideoFrameRate" => 25,
+        "Composite:AvgBitrate" => "180 kbps",
+        "Composite:Rotation" => 0,
+        "FFmpeg:MajorBrand" => "qt  ",
+        "FFmpeg:PixFmt" => "yuv420p",
+        "FFmpeg:FrameCount" => 1,
+        "FFmpeg:VideoCodec" => "h264",
+        "FFmpeg:VideoProfile" => "High",
+        "FFmpeg:VideoBitRate" => 180_000,
+      }, file.metadata.to_h)
+    end
+  end
+
+  context "an MP4 with an embedded cover image" do
+    should_when_fixed "parse MP4s with cover art as supported videos (#7000)" do
+      file = MediaFile.open("test/files/mp4/test-64x48-cover-art.mp4")
+
+      assert_equal(64, file.width)
+      assert_equal(48, file.height)
+      assert_equal(3021, file.file_size)
+      assert_equal(:mp4, file.file_ext)
+      assert_equal("video/mp4", file.mime_type)
+      assert_equal("f7afd1a7c5d44280c75444bb0192cae6", file.md5)
+      assert_equal("f7afd1a7c5d44280c75444bb0192cae6", file.pixel_hash)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(true, file.is_animated?)
+      assert_equal(0.04, file.duration)
+      assert_equal(1, file.frame_count)
+      assert_equal(25.0, file.frame_rate)
+      assert_equal({
+        "File:FileType" => "MP4",
+        "QuickTime:MajorBrand" => "MP4 Base Media v1 [IS0 14496-12:2003]",
+        "QuickTime:MinorVersion" => "0.2.0",
+        "QuickTime:CompatibleBrands" => ["isom", "iso2", "avc1", "mp41"],
+        "QuickTime:MediaDataSize" => 900,
+        "QuickTime:MediaDataOffset" => 48,
+        "QuickTime:MovieHeaderVersion" => 0,
+        "QuickTime:CreateDate" => "0000:00:00 00:00:00",
+        "QuickTime:ModifyDate" => "0000:00:00 00:00:00",
+        "QuickTime:TimeScale" => 1000,
+        "QuickTime:Duration" => "0.04 s",
+        "QuickTime:PreferredRate" => 1,
+        "QuickTime:PreferredVolume" => "100.00%",
+        "QuickTime:MatrixStructure" => "1 0 0 0 1 0 0 0 1",
+        "QuickTime:PreviewTime" => "0 s",
+        "QuickTime:PreviewDuration" => "0 s",
+        "QuickTime:PosterTime" => "0 s",
+        "QuickTime:SelectionTime" => "0 s",
+        "QuickTime:SelectionDuration" => "0 s",
+        "QuickTime:CurrentTime" => "0 s",
+        "QuickTime:NextTrackID" => 2,
+        "QuickTime:HandlerType" => "Metadata",
+        "QuickTime:HandlerVendorID" => "Apple",
+        "Track1:TrackHeaderVersion" => 0,
+        "Track1:TrackCreateDate" => "0000:00:00 00:00:00",
+        "Track1:TrackModifyDate" => "0000:00:00 00:00:00",
+        "Track1:TrackID" => 1,
+        "Track1:TrackDuration" => "0.04 s",
+        "Track1:TrackLayer" => 0,
+        "Track1:TrackVolume" => "0.00%",
+        "Track1:MatrixStructure" => "1 0 0 0 1 0 0 0 1",
+        "Track1:ImageWidth" => 64,
+        "Track1:ImageHeight" => 48,
+        "Track1:MediaHeaderVersion" => 0,
+        "Track1:MediaCreateDate" => "0000:00:00 00:00:00",
+        "Track1:MediaModifyDate" => "0000:00:00 00:00:00",
+        "Track1:MediaTimeScale" => 12_800,
+        "Track1:MediaDuration" => "0.04 s",
+        "Track1:MediaLanguageCode" => "und",
+        "Track1:HandlerType" => "Video Track",
+        "Track1:HandlerDescription" => "VideoHandler",
+        "Track1:GraphicsMode" => "srcCopy",
+        "Track1:OpColor" => "0 0 0",
+        "Track1:CompressorID" => "avc1",
+        "Track1:SourceImageWidth" => 64,
+        "Track1:SourceImageHeight" => 48,
+        "Track1:XResolution" => 72,
+        "Track1:YResolution" => 72,
+        "Track1:CompressorName" => "Lavc libx264",
+        "Track1:BitDepth" => 24,
+        "Track1:ColorProfiles" => "prof",
+        "Track1:ColorPrimaries" => "Unknown (0)",
+        "Track1:TransferCharacteristics" => "Unknown (480)",
+        "Track1:MatrixCoefficients" => "Unknown (27747)",
+        "Track1:VideoFullRangeFlag" => "Limited",
+        "Track1:PixelAspectRatio" => "1:1",
+        "Track1:BufferSize" => 0,
+        "Track1:MaxBitrate" => 180_000,
+        "Track1:AverageBitrate" => 0,
+        "Track1:VideoFrameRate" => 25,
+        "Composite:AvgBitrate" => "180 kbps",
+        "Composite:Rotation" => 0,
+        "FFmpeg:MajorBrand" => "isom",
+        "FFmpeg:PixFmt" => "yuv420p",
+        "FFmpeg:FrameCount" => 1,
+        "FFmpeg:VideoCodec" => "h264",
+        "FFmpeg:VideoProfile" => "High",
+        "FFmpeg:VideoBitRate" => 180_000,
+      }, file.metadata.to_h)
     end
   end
 end

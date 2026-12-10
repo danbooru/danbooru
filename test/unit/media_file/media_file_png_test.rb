@@ -1,6 +1,36 @@
 require "test_helper"
 
 class MediaFilePngTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "png",
+        "test/files/png/alpha.png" => "5daef1f4d42b97cc5cda14f93867b085",
+        "test/files/png/empty.png" => "d41d8cd98f00b204e9800998ecf8427e",
+        "test/files/png/jpg.png" => "acf4c4064d6e19ac268d4610051b78fc",
+        "test/files/png/test-16bit-alpha.png" => "cef78699a5ff9fc9b7eeed8872bc76b3",
+        "test/files/png/test-16bit-p3-profile.png" => "64c0e8538389564d1e8d4e33035287bc",
+        "test/files/png/test-16bit.png" => "bc2582992afba42caec33539188f6dc2",
+        "test/files/png/test-1x30000.png" => "9137af0d734ea40a81192c45d9fb083c",
+        "test/files/png/test-corrupt.png" => "45be9407698ec596ae981ce82488deb1",
+        # XXX: the gAMA chunk is ignored. See the #2870 test below.
+        "test/files/png/test-gamma-1.8.png" => :known_bug,
+        "test/files/png/test-grey-16bit.png" => "1d7a0d24adabbf7c73b795a70620c089",
+        "test/files/png/test-grey-alpha.png" => "9cb5d4332b319f2ed9ea864730cd3207",
+        "test/files/png/test-grey-profile.png" => "a48d1fc6cb252d74c31e9177e0b1349e",
+        "test/files/png/test-interlaced-16bit.png" => "ee7c665158dd66584c9dadf1ca910f00",
+        "test/files/png/test-interlaced.png" => "ee7c665158dd66584c9dadf1ca910f00",
+        "test/files/png/test-offset-canvas.png" => "350c787e77c3bd294632076d238cf926",
+        "test/files/png/test-p3-profile.png" => "e14ba019e86b2f8244af7c3841ded411",
+        "test/files/png/test-rotation-bad-chunk.png" => "723bce01fcc6b8444ae362467e8628af",
+        "test/files/png/test-rotation-good-chunk.png" => "74a09fe28c95001f3ddd251a9fbb5d3a",
+        "test/files/png/test-smpte-st-2084-profile.png" => "2414f820b2ec4d91867c10e1a59d493b",
+        "test/files/png/test-wide-gamut-profile.png" => "9705fa306571074dc89fdd96d9814435",
+        "test/files/png/test.png" => "d351db38efb2697d355cf89853099539",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(
@@ -8,11 +38,24 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/alpha.png" => [85, 62, "97ffccd02f20bde66e9619bf9ac488d8"],
         "test/files/png/empty.png" => nil,
         "test/files/png/jpg.png" => [16, 16, "3e965ef667d55e36e999828781cae4dd"],
+        "test/files/png/test-16bit-alpha.png" => [64, 48, "b5a78ecc7a61dd6e798d69edb87d6f39"],
+        "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7a090b0fc35ab3951fe749955319bd4d"],
+        "test/files/png/test-16bit.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
+        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
+        "test/files/png/test-1x30000.png" => :known_bug,
         "test/files/png/test-corrupt.png" => nil,
+        # XXX: the gAMA chunk is ignored. See the #2870 test below.
+        "test/files/png/test-gamma-1.8.png" => :known_bug,
+        "test/files/png/test-grey-16bit.png" => [64, 48, "7ce57fce16ce521358433bfd102381b9"],
+        "test/files/png/test-grey-alpha.png" => [64, 48, "b8bad2445423e8669c99917c9952d18e"],
+        "test/files/png/test-grey-profile.png" => [64, 48, "00d3cb02185cec09ea8c8c12d668e931"],
         "test/files/png/test-interlaced-16bit.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
         "test/files/png/test-interlaced.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
+        "test/files/png/test-offset-canvas.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
+        "test/files/png/test-p3-profile.png" => [64, 48, "1f37432e8aaabfe2d706298e676e4001"],
         "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "f0c3b707b69c92c5f27bf0b4f8100aad"],
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "8aea457981c3bac825b50cf64b787398"],
+        "test/files/png/test-wide-gamut-profile.png" => [64, 48, "fa59897bb249b05485379eb0b0847a28"],
         "test/files/png/test.png" => [113, 150, "1601c102d365a1de190daec46301aeeb"],
 
         # XXX: this is the wrong thumbnail. See issue #5621. When this changes, hopefully it means libvips will have fixed this issue.
@@ -27,12 +70,25 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/alpha.png" => [85, 62, "e3ce426e125ec18c7d07549822cdeb05"],
         "test/files/png/empty.png" => nil,
         "test/files/png/jpg.png" => [16, 16, "312a3f84f99671466b6510a9e68c6dc0"],
+        "test/files/png/test-16bit-alpha.png" => [64, 48, "de72049570818a049d6977dd22a662ac"],
+        "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7170ae4b3bdb42ad3ab8f44757a66c67"],
+        "test/files/png/test-16bit.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
+        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
+        "test/files/png/test-1x30000.png" => :known_bug,
         "test/files/png/test-corrupt.png" => nil,
+        # XXX: the gAMA chunk is ignored. See the #2870 test below.
+        "test/files/png/test-gamma-1.8.png" => :known_bug,
+        "test/files/png/test-grey-16bit.png" => [64, 48, "a0a3f8f7a4af8aaf004a83be425c1413"],
+        "test/files/png/test-grey-alpha.png" => [64, 48, "4321d9363b5c8d08be1d7a6f8e3556be"],
+        "test/files/png/test-grey-profile.png" => [64, 48, "b82b073785b32b24da0f3664d7672de7"],
         "test/files/png/test-interlaced-16bit.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
         "test/files/png/test-interlaced.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
+        "test/files/png/test-offset-canvas.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
+        "test/files/png/test-p3-profile.png" => [64, 48, "5d62731be89a9b955c3e052a049e6c28"],
         "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "22af908360d7c1de4b718ec08f171d4d"],
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "13a80598169691c44211a5ee8585158c"],
         "test/files/png/test-smpte-st-2084-profile.png" => [500, 500, "c94dc8fbdddc8f378a9fae838e6ac49a"],
+        "test/files/png/test-wide-gamut-profile.png" => [64, 48, "0ca8dfbd7b76c4707fa865ac720494cd"],
         "test/files/png/test.png" => [540, 720, "04cc6060af7f88fbd8827343df83d80c"],
       )
     end
@@ -310,6 +366,96 @@ class MediaFilePngTest < ActiveSupport::TestCase
     end
   end
 
+  context "a very tall PNG" do
+    should_when_fixed "generate thumbnails at least 1 pixel wide for very tall PNGs (#7118)" do
+      file_name = "test/files/png/test-1x30000.png"
+
+      assert_not_equal([nil, nil], [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)])
+    end
+
+    should "be parsed correctly" do
+      file = MediaFile.open("test/files/png/test-1x30000.png")
+
+      assert_equal(1, file.width)
+      assert_equal(30_000, file.height)
+      assert_equal(625, file.file_size)
+      assert_equal(:png, file.file_ext)
+      assert_equal("image/png", file.mime_type)
+      assert_equal("b25da801df66e7944f782a9ba6ecb559", file.md5)
+      assert_equal("9137af0d734ea40a81192c45d9fb083c", file.pixel_hash)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_equal(1, file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "PNG",
+        "PNG:ImageWidth" => 1,
+        "PNG:ImageHeight" => 30_000,
+        "PNG:BitDepth" => 8,
+        "PNG:ColorType" => "Grayscale",
+        "PNG:Compression" => "Deflate/Inflate",
+        "PNG:Filter" => "Adaptive",
+        "PNG:Interlace" => "Noninterlaced",
+        "PNG-pHYs:PixelsPerUnitX" => 1000,
+        "PNG-pHYs:PixelsPerUnitY" => 1000,
+        "PNG-pHYs:PixelUnits" => "meters",
+      }, file.metadata.to_h)
+    end
+  end
+
+  context "a PNG with a gAMA chunk" do
+    should_when_fixed "apply the PNG gamma (#2870)" do
+      file_name = "test/files/png/test-gamma-1.8.png"
+
+      # The same as test-offset-canvas.png, because the gamma isn't applied.
+      assert_not_equal(
+        ["350c787e77c3bd294632076d238cf926", [64, 48, "77b05ac6735d03d91cba881ef9650111"], [64, 48, "78fcdd299a005ff19eb140e7fb629e60"]],
+        [MediaFile.open(file_name, &:pixel_hash), preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)],
+      )
+    end
+
+    should "be parsed correctly" do
+      file = MediaFile.open("test/files/png/test-gamma-1.8.png")
+
+      assert_equal(64, file.width)
+      assert_equal(48, file.height)
+      assert_equal(1958, file.file_size)
+      assert_equal(:png, file.file_ext)
+      assert_equal("image/png", file.mime_type)
+      assert_equal("96d2bb2328a39df37b498594ef961fda", file.md5)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_equal(1, file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "PNG",
+        "PNG:ImageWidth" => 64,
+        "PNG:ImageHeight" => 48,
+        "PNG:BitDepth" => 8,
+        "PNG:ColorType" => "RGB",
+        "PNG:Compression" => "Deflate/Inflate",
+        "PNG:Filter" => "Adaptive",
+        "PNG:Interlace" => "Noninterlaced",
+        "PNG:Gamma" => 1.8,
+        "PNG:WhitePointX" => 0.3127,
+        "PNG:WhitePointY" => 0.329,
+        "PNG:RedX" => 0.64,
+        "PNG:RedY" => 0.33,
+        "PNG:GreenX" => 0.3,
+        "PNG:GreenY" => 0.6,
+        "PNG:BlueX" => 0.15,
+        "PNG:BlueY" => 0.06,
+        "PNG-pHYs:PixelsPerUnitX" => 1000,
+        "PNG-pHYs:PixelsPerUnitY" => 1000,
+        "PNG-pHYs:PixelUnits" => "meters",
+      }, file.metadata.to_h)
+    end
+  end
+
   context "an empty file with a .png extension" do
     should "be parsed correctly" do
       file = MediaFile.open("test/files/png/empty.png")
@@ -373,6 +519,9 @@ class MediaFilePngTest < ActiveSupport::TestCase
   end
 
   context "a PNG with a SMPTE ST 2084 (PQ) color profile" do
+    # The thumbnail is washed out, because libvips can't convert PQ to sRGB.
+    should_eventually "generate a thumbnail with the right colors (#6604)"
+
     should "be parsed correctly" do
       file = MediaFile.open("test/files/png/test-smpte-st-2084-profile.png")
 

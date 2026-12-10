@@ -199,6 +199,11 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
     end
   end
 
+  context "a ugoira with JPEG frames converted to a VP9 video" do
+    # JPEG frames are full range, so the VP9 video is too, and Chrome's hardware decoder can't play full range VP9.
+    should_eventually "be encoded in limited range (#6305)"
+  end
+
   context "a ugoira with a gallery-dl-format animation.json" do
     should "be parsed correctly" do
       file = MediaFile.open("test/files/ugoira/ugoira-95239241-gallery-dl.zip")

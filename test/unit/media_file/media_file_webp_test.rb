@@ -1,6 +1,25 @@
 require "test_helper"
 
 class MediaFileWebpTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "webp",
+        "test/files/webp/2_webp_a.webp" => "84039ce251a945b5dfd888268b49709f",
+        "test/files/webp/2_webp_ll.webp" => "39225408c7673a19a5c69f596c0d1032",
+        "test/files/webp/Exif2.webp" => "96d0f06ba512efea2de7bda8b5775106",
+        "test/files/webp/Exif6.webp" => "4811ad7d928dbf069ef991bb3051d7f6",
+        "test/files/webp/fjord.webp" => "3fc1c886c264b8dd6a80222d8a5ebde2",
+        "test/files/webp/lossless1.webp" => "fd52591b61fc34192d7c337fa024bf12",
+        "test/files/webp/lossy_alpha1.webp" => "c5c77aff5b4015d3416817d12c2c2377",
+        "test/files/webp/nyancat.webp" => "f9961d54b2290c36ad3e54995d9d2dcf",
+        "test/files/webp/test-p3-profile.webp" => "f27b47c6363af06081ad13106dc88840",
+        "test/files/webp/test.webp" => "3d9213ea387706db93f0b39247d77573",
+        "test/files/webp/truncated.webp" => "ef85c9fdee9f8419ce6a832440b79087",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(
@@ -13,6 +32,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/lossless1.webp" => [150, 46, "a28dbaf0962fd276c29921fd044e8a40"],
         "test/files/webp/lossy_alpha1.webp" => [150, 46, "2c36503197cce0a92d65950a91ad2cae"],
         "test/files/webp/nyancat.webp" => [150, 150, "93b7e41c7c7c58ff6e597757a5f693f7"],
+        "test/files/webp/test-p3-profile.webp" => [64, 48, "a99cc8268610033466fa7c2365e2f60e"],
         "test/files/webp/test.webp" => [128, 128, "682e1ab8f62b408304402f3a52265764"],
         "test/files/webp/truncated.webp" => nil,
       )
@@ -30,6 +50,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/lossless1.webp" => [720, 221, "dda489a8cd2b37e90f8ffc6df87d665f"],
         "test/files/webp/lossy_alpha1.webp" => [720, 221, "1ed211cdb16eb035d1c7f859d26f3a1b"],
         "test/files/webp/nyancat.webp" => [400, 400, "d6da6d85821434ae9094a11691d75df5"],
+        "test/files/webp/test-p3-profile.webp" => [64, 48, "fb7216c1c668a6f892b81e95a5841f7b"],
         "test/files/webp/test.webp" => [128, 128, "77ea6d7503939805be17c0f1308184d7"],
         "test/files/webp/truncated.webp" => nil,
       )

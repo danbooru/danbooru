@@ -1,6 +1,32 @@
 require "test_helper"
 
 class MediaFileAvifTest < ActiveSupport::TestCase
+  context "Pixel hashes" do
+    should "stay the same" do
+      should_have_pixel_hashes(
+        "avif",
+        "test/files/avif/Exif0.avif" => "7542bba93c64d7c294a48c6a5ceb9815",
+        "test/files/avif/Exif6.avif" => "2cd7cd5f7f67a786c1b14d60ed7b6c25",
+        "test/files/avif/Image grid example.avif" => "3e7e1e24f500fa7b9a29d7ea115a27fa",
+        "test/files/avif/alpha_video.avif" => "5ad19202d4cd9b0e90587f56ff648c28",
+        "test/files/avif/fox.profile0.8bpc.yuv420.monochrome.avif" => "21e8133c81d6e30cec95127973a1793a",
+        "test/files/avif/grid-primary-item-1.avif" => "e04887e2cc9a7fb8b6b1bbbd160242c3",
+        "test/files/avif/hdr_cosmos01000_cicp9-16-9_yuv420_limited_qp40.avif" => "5f5b6a2c44efda3f496868cf9b83c4f0",
+        "test/files/avif/hdr_cosmos01000_cicp9-16-9_yuv444_full_qp40.avif" => "9dbd09c0727a93cfda4084f234a2bb38",
+        "test/files/avif/kimono.crop.avif" => "b96a0ff19d76e29cc57f417c7b1582da",
+        "test/files/avif/kimono.mirror-horizontal.avif" => "5788fde7c564e3f237439f377277971e",
+        "test/files/avif/kimono.rotate90.avif" => "8b8e4fb3720036c15a4e7cf367e838c7",
+        "test/files/avif/paris_icc_exif_xmp.avif" => "5e8c58d1198f2aa4109d2c198498dfd8",
+        "test/files/avif/plum-blossom-small.profile0.8bpc.yuv420.alpha-full.avif" => "37c7b302578c098f280d4140afbcf118",
+        "test/files/avif/sequence-with-pitm-avif-major.avif" => "a83e809b3d35ebab1469054c8a60b7dd",
+        "test/files/avif/sequence-with-pitm.avif" => "5ad19202d4cd9b0e90587f56ff648c28",
+        "test/files/avif/sequence-without-pitm.avif" => "98ecf29eb4d26ebc6aef8ecfa8399b36",
+        "test/files/avif/star-8bpc.avif" => "d3c8457af803e2b17aa68fa13ddf25f6",
+        "test/files/avif/tiger_3layer_1res.avif" => "ee37cdac9538d31a1574acb9d1e9e3f3",
+      )
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(
