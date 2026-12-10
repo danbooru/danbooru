@@ -192,38 +192,38 @@
 
     div.note-resize-handle {
       position: absolute;
-      width: 9px;
-      height: 9px;
+      width: 16px;
+      height: 16px;
     }
 
     div.note-resize-handle-nw {
-      top: -5px;
-      left: -5px;
+      top: -8px;
+      left: -8px;
       cursor: nw-resize;
     }
 
     div.note-resize-handle-se {
-      right: 1px;
-      bottom: 1px;
+      right: -8px;
+      bottom: -8px;
       cursor: se-resize;
-      background: linear-gradient(135deg, transparent 50%, var(--note-box-border-color) 50%);
+      background: linear-gradient(135deg, transparent calc(50% - 0.5px), var(--note-box-border-color) calc(50% + 0.5px)) top left / 50% 50% no-repeat;
     }
 
-    /* Bigger handles for fingers, centered on the corners so they don't cover small notes. */
+    /* Bigger handles for fingers. */
     @media (pointer: coarse) {
       div.note-resize-handle {
-        width: 20px;
-        height: 20px;
+        width: 24px;
+        height: 24px;
       }
 
       div.note-resize-handle-nw {
-        top: -10px;
-        left: -10px;
+        top: -12px;
+        left: -12px;
       }
 
       div.note-resize-handle-se {
-        right: -10px;
-        bottom: -10px;
+        right: -12px;
+        bottom: -12px;
       }
     }
   }

@@ -365,6 +365,22 @@ class NotesSystemTest < ApplicationSystemTestCase
         assert_in_delta 80 + (20 / scale), h, 1
       end
 
+      should "resize the note when it's dragged from the outer edge of its bottom right corner" do
+        box = find(".note-box").with_playwright_element_handle(&:bounding_box)
+
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.mouse.move(box["x"] + box["width"] - 1, box["y"] + box["height"] - 1)
+          playwright_page.mouse.down
+          playwright_page.mouse.move(box["x"] + box["width"] + 29, box["y"] + box["height"] + 19, steps: 5)
+          playwright_page.mouse.up
+        end
+
+        x, y, w, h, scale = note_position
+        assert_equal [200, 200], [x, y]
+        assert_in_delta 100 + (30 / scale), w, 1
+        assert_in_delta 80 + (20 / scale), h, 1
+      end
+
       should "resize the note without moving its bottom right corner when the top left corner is dragged" do
         mouse_drag(".note-resize-handle-nw", dx: -30, dy: -20)
 
