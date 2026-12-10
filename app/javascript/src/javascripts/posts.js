@@ -1,3 +1,4 @@
+import Dialog from './dialog'
 import Utility from './utility'
 import { isMobile } from './utility'
 import Notice from './notice'
@@ -39,10 +40,6 @@ Post.initialize_all = function() {
   if ($("#c-posts #a-show, #c-uploads #a-show").length) {
     this.initialize_edit_dialog();
   }
-
-  $(window).on('danbooru:initialize_saved_seraches', () => {
-    Post.initialize_saved_searches();
-  });
 }
 
 Post.initialize_edit_dialog = function() {
@@ -385,20 +382,9 @@ Post.update = async function(post_id, mode, params) {
 }
 
 Post.initialize_saved_searches = function() {
-  $("#save-search-dialog").dialog({
-    width: 700,
-    modal: true,
-    autoOpen: false,
-  });
-
-  $("#save-search-dialog form").on("submit.danbooru", function() {
-    $("#save-search-dialog").dialog("close");
-  });
-
   $("#save-search").on("click.danbooru", function(e) {
-    $("#save-search-dialog #saved_search_query").val($("#tags").val());
-
-    $("#save-search-dialog").dialog("open");
+    const params = new URLSearchParams({ "saved_search[query]": $("#tags").val() });
+    Dialog.load(`/saved_searches/new?${params}`, { name: "save search" });
 
     e.preventDefault();
   });

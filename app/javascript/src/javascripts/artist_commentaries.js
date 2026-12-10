@@ -17,8 +17,6 @@ ArtistCommentary.initialize_all = function() {
     if ($("#original-artist-commentary").length && $("#translated-artist-commentary").length) {
       this.initialize_commentary_display_tabs();
     }
-
-    this.initialize_edit_commentary_dialog();
   }
 }
 
@@ -35,22 +33,6 @@ ArtistCommentary.initialize_commentary_display_tabs = function() {
     $("#commentary-sections li").removeClass("active");
     $(e.target).parent("li").addClass("active");
     e.preventDefault();
-  });
-}
-
-ArtistCommentary.initialize_edit_commentary_dialog = function() {
-  $("#add-commentary-dialog").dialog({
-    autoOpen: false,
-    width: 700,
-  });
-
-  $('#add-commentary-dialog #edit-commentary').submit(function() {
-    $('#add-commentary-dialog').dialog('close');
-  });
-
-  $("#add-commentary").on("click.danbooru", function(e) {
-    e.preventDefault();
-    $("#add-commentary-dialog").dialog("open");
   });
 }
 

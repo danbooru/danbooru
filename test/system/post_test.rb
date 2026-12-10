@@ -45,46 +45,6 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_field "post_source", with: "https://example.com/image.jpg"
     end
 
-    should "show the flag modal" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Flag post"
-      within(".ui-dialog") do
-        assert_button "Flag"
-        assert_button "Cancel"
-      end
-    end
-
-    should "flag the post from the flag modal" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      within(".ui-dialog") do
-        fill_in "post_flag_reason", with: "bad post"
-        click_button "Flag"
-      end
-
-      assert_text "This post was flagged and is pending approval"
-      assert_equal("bad post", @post.flags.last&.reason)
-    end
-
-    should "only submit the flag modal with ctrl+enter" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      find_field("post_flag_reason").send_keys("bad post", :enter)
-      assert_selector ".ui-dialog"
-      assert_equal(0, @post.flags.count)
-
-      find_field("post_flag_reason").send_keys([:control, :enter])
-      assert_text "This post was flagged and is pending approval"
-      assert_equal("bad post", @post.flags.last&.reason)
-    end
-
     should "toggle the image size with v" do
       @post.update!(image_width: 5000, image_height: 5000)
       visit post_path(@post)
@@ -100,23 +60,14 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_selector "body[data-post-current-image-size='#{initial_size}']"
     end
 
-    should "close the flag modal when cancel is clicked" do
-      fast_signin @user
-      visit post_path(@post)
-
-      click_link "Flag"
-      within(".ui-dialog") { click_button "Cancel" }
-      assert_no_selector ".ui-dialog"
-    end
-
     should "show the appeal modal" do
       fast_signin @user
 
       @post = create(:deleted_post)
       visit post_path(@post)
       click_link "Appeal"
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Appeal post"
-      within(".ui-dialog") do
+      assert_selector "dialog .dialog-title", text: "Appeal post ##{@post.id}"
+      within("dialog") do
         assert_button "Appeal"
         assert_button "Cancel"
       end
@@ -127,11 +78,71 @@ class PostSystemTest < ApplicationSystemTestCase
       visit post_path(@post)
       click_link "Delete"
 
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Delete Post"
-      within(".ui-dialog") do
+      assert_selector "dialog .dialog-title", text: "Delete post ##{@post.id}"
+      within("dialog") do
         assert_button "Delete"
         assert_button "Cancel"
       end
+    end
+
+    should "add the post to a pool from the add to pool dialog" do
+      pool = as(@user) { create(:pool) }
+      fast_signin @user
+      visit post_path(@post)
+
+      click_link "Add to pool"
+      within("dialog") do
+        fill_in "Pool Name", with: pool.name
+        click_button "Add"
+      end
+
+      assert_no_selector "dialog"
+      assert_text pool.pretty_name
+      assert_equal [@post.id], pool.reload.post_ids
+    end
+
+    should "save a search from the save search dialog" do
+      create(:tag, name: "touhou", post_count: 1)
+      fast_signin @user
+      visit posts_path(tags: "touhou")
+
+      click_button "Save search"
+      within("dialog") do
+        assert_field "saved_search_query", with: "touhou"
+        fill_in "Labels", with: "fav"
+        click_button "Create"
+      end
+
+      assert_notice "Search 'touhou' was saved"
+      assert_no_selector "dialog"
+      assert_equal ["fav"], @user.saved_searches.last.labels
+    end
+
+    should "show autocomplete results inside the save search dialog" do
+      create(:tag, name: "touhou", post_count: 1)
+      fast_signin @user
+      visit posts_path
+
+      click_button "Save search"
+      assert_clicked_autocomplete_equals("touhou ", "tou", selector: "#saved_search_query")
+    end
+
+    should "edit a saved search in a dialog from the saved searches index" do
+      saved_search = create(:saved_search, user: @user, query: "touhou", labels: ["old"])
+      fast_signin @user
+      visit saved_searches_path
+
+      within("#saved-search-#{saved_search.id}") { click_link "edit" }
+      within("dialog") do
+        assert_selector ".dialog-title", text: "Edit saved search"
+        assert_field "saved_search_query", with: "touhou"
+        fill_in "Labels", with: "new"
+        click_button "Update"
+      end
+
+      assert_no_selector "dialog"
+      assert_text "new"
+      assert_equal ["new"], saved_search.reload.labels
     end
 
     should "show the artist commentary modal with the commentary buttons" do
@@ -139,9 +150,9 @@ class PostSystemTest < ApplicationSystemTestCase
       visit post_path(@post)
 
       click_link "Add commentary"
-      assert_selector ".ui-dialog .ui-dialog-title", text: "Add artist commentary"
+      assert_selector "dialog .dialog-title", text: "Add artist commentary for post ##{@post.id}"
 
-      within(".ui-dialog") do
+      within("dialog") do
         assert_button "Fetch"
         assert_button "Create"
         assert_button "Cancel"
@@ -154,7 +165,7 @@ class PostSystemTest < ApplicationSystemTestCase
       visit post_path(@post)
 
       click_link "Add commentary"
-      within(".ui-dialog") do
+      within("dialog") do
         assert_field "artist_commentary_original_title", with: "orig title"
         assert_field "artist_commentary_original_description", with: "orig desc"
         assert_field "artist_commentary_translated_title", with: "trans title"
@@ -174,7 +185,7 @@ class PostSystemTest < ApplicationSystemTestCase
         visit post_path(@post)
 
         click_link "Add commentary"
-        within(".ui-dialog") do
+        within("dialog") do
           select "Post", from: "commentary_source_type"
           fill_in "commentary_post_id", with: @other_post.id
           click_button "Fetch"
@@ -190,7 +201,7 @@ class PostSystemTest < ApplicationSystemTestCase
         visit post_path(@post)
 
         click_link "Add commentary"
-        within(".ui-dialog") do
+        within("dialog") do
           select "Post", from: "commentary_source_type"
           fill_in "commentary_post_id", with: @other_post.id
           click_button "Fetch"

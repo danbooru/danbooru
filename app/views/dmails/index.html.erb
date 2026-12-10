@@ -38,7 +38,7 @@
         <% end %>
 
         <% if policy(dmail).reportable? %>
-          | <%= link_to "Report", new_moderation_report_path(moderation_report: { model_type: "Dmail", model_id: dmail.id }), remote: true, title: "Report this dmail to the moderators" %>
+          | <%= link_to "Report", new_moderation_report_path(moderation_report: { model_type: "Dmail", model_id: dmail.id }), data: { dialog: "report" }, title: "Report this dmail to the moderators" %>
         <% end %>
       <% end %>
     <% end %>

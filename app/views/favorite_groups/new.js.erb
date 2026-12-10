@@ -1,0 +1,1 @@
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Add post ##{@post.id} to a favorite group", id: "add-to-favgroup-dialog")) { render "favorite_groups/add_to_favgroup_dialog", post: @post } %>", "<%= j request.fullpath %>");

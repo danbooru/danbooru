@@ -1,0 +1,1 @@
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: @artist_commentary.new_record? ? "Add artist commentary for post ##{@post.id}" : "Edit artist commentary for post ##{@post.id}", id: "add-commentary-dialog")) { render "artist_commentaries/form", post: @post, artist_commentary: @artist_commentary, inline: true } %>", "<%= j request.fullpath %>");

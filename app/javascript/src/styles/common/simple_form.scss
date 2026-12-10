@@ -205,7 +205,7 @@ form.stacked-form {
   }
 }
 
-div.ui-dialog {
+dialog.dialog-component, div.ui-dialog {
   textarea, input[type="text"] {
     width: 100%;
     max-width: 100%;

@@ -1,0 +1,3 @@
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Save Search", id: "save-search-dialog")) { render "saved_searches/form", saved_search: @saved_search, inline: true } %>", "<%= j request.fullpath %>");
+new Danbooru.Autocomplete($("#saved_search_query"), "tag_query");
+new Danbooru.Autocomplete($("#saved_search_label_string"), "saved_search_label");
