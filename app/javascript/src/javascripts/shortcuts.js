@@ -218,7 +218,7 @@ export default class Shortcuts {
   static matchShortcut(event, shortcuts, element) {
     const target = event.target;
     const inEditable = element !== target && target instanceof Element && Shortcuts.isEditable(target);
-    const dialog = target instanceof Element ? target.closest("dialog, .ui-dialog") : null;
+    const dialog = target instanceof Element ? target.closest("dialog") : null;
     const inDialog = dialog !== null && !dialog.contains(element);
 
     if (inEditable || inDialog) {

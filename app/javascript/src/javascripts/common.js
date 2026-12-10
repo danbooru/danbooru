@@ -28,12 +28,6 @@ $(function() {
     e.preventDefault();
   });
 
-  $.widget("ui.dialog", $.ui.dialog, {
-    options: {
-      classes: { "ui-dialog-content": "thin-scrollbar", }
-    }
-  });
-
   $("meta[name=reportbooru-beacon]").each((i, meta) => navigator.sendBeacon(meta.content, new URLSearchParams(JSON.parse(meta.dataset.params))));
 
   $("form[data-autosubmit]").each((i, form) => form.submit());
