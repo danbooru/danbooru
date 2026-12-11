@@ -287,6 +287,47 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "the save search dialog" do
+        should "save a new search for a search the user hasn't saved" do
+          get_auth posts_path(tags: "aaaa"), @user
+
+          assert_response :success
+          assert_select "#save-search", text: "Save search"
+          assert_select "#save-search-dialog form[action='/saved_searches']"
+          assert_select "#save-search-dialog input[name=_method]", count: 0
+          assert_select "#save-search-dialog input#saved_search_query[value=aaaa]:not([disabled])"
+        end
+
+        should "edit the existing search for a search the user has already saved" do
+          @saved_search = create(:saved_search, user: @user, query: "aaaa", label_string: "artist")
+          get_auth posts_path(tags: " AAAA "), @user
+
+          assert_response :success
+          assert_select "#save-search", text: "Edit saved search"
+          assert_select "#save-search-dialog form[action='/saved_searches/#{@saved_search.id}']"
+          assert_select "#save-search-dialog input[name=_method][value=patch]"
+          assert_select "#save-search-dialog input#saved_search_query[value=aaaa][disabled]"
+          assert_select "#save-search-dialog input#saved_search_label_string[value=artist]"
+        end
+
+        should "not edit another user's search" do
+          create(:saved_search, user: create(:user), query: "aaaa", label_string: "artist")
+          get_auth posts_path(tags: "aaaa"), @user
+
+          assert_response :success
+          assert_select "#save-search", text: "Save search"
+          assert_select "#save-search-dialog form[action='/saved_searches']"
+          assert_select "#save-search-dialog input#saved_search_label_string[value=artist]", count: 0
+        end
+
+        should "not be shown to anonymous users" do
+          get posts_path(tags: "aaaa")
+
+          assert_response :success
+          assert_select "#save-search", count: 0
+        end
+      end
+
       context "for an empty search" do
         should "render the first page" do
           get root_path

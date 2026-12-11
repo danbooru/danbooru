@@ -110,6 +110,21 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["foo"], @saved_search.reload.labels)
       end
 
+      should "show a notice when updating the labels from the save search dialog" do
+        put_auth saved_search_path(@saved_search, format: :js), @user, params: { saved_search: { label_string: "foo" }}
+
+        assert_response :success
+        assert_match(/Search updated/, response.body)
+        assert_equal(["foo"], @saved_search.reload.labels)
+      end
+
+      should "show an error in the notice when the update from the save search dialog fails" do
+        put_auth saved_search_path(@saved_search, format: :js), @user, params: { saved_search: { label_string: "x" * 101 }}
+
+        assert_match(/more than 100 characters long/, response.body)
+        assert_not_equal(["x" * 101], @saved_search.reload.labels)
+      end
+
       should "not allow users to update saved searches belonging to other users" do
         put_auth saved_search_path(@saved_search), create(:user), params: { saved_search: { label_string: "foo" }}
         assert_response 403

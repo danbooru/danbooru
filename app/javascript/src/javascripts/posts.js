@@ -393,7 +393,7 @@ Post.initialize_saved_searches = function() {
   });
 
   $("#save-search").on("click.danbooru", function(e) {
-    $("#save-search-dialog #saved_search_query").val($("#tags").val());
+    $("#save-search-dialog #saved_search_query:enabled").val($("#tags").val());
 
     $("#save-search-dialog").dialog("open");
 

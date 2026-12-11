@@ -196,6 +196,34 @@ class PostSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "save a new search from the save search dialog" do
+      fast_signin @user
+      visit posts_path(tags: "solo")
+
+      click_button "Save search"
+      fill_in "Labels", with: "artist"
+      click_button "Create"
+
+      assert_selector "#notice", text: "Search 'solo' was saved"
+      assert_equal [["solo", ["artist"]]], @user.saved_searches.pluck(:query, :labels)
+    end
+
+    should "edit the labels of an existing search from the save search dialog" do
+      @saved_search = create(:saved_search, user: @user, query: "solo", label_string: "artist")
+      fast_signin @user
+      visit posts_path(tags: "solo")
+
+      fill_in "tags", with: "1girl"
+      click_button "Edit saved search"
+      assert_field "Query", with: "solo", disabled: true
+      assert_field "Labels", with: "artist"
+      fill_in "Labels", with: "artist favorite"
+      click_button "Update"
+
+      assert_selector "#notice", text: "Search updated"
+      assert_equal [["solo", %w[artist favorite]]], @user.saved_searches.pluck(:query, :labels)
+    end
+
     should "add the post to a favgroup from the favgroup dialog" do
       @favgroup = create(:favorite_group, creator: @user)
       fast_signin @user
