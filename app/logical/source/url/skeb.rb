@@ -19,12 +19,12 @@ class Source::URL::Skeb < Source::URL
     # https://skeb.jp/@asanagi/works/16 (age-restricted, watermarked)
     # https://skeb.jp/@asanagi/works/6 (private, returns 404)
     # https://skeb.jp/@nasuno42/works/30 (multi-image post)
-    in _, "skeb.jp", /^@/ => username, "works", illust_id
+    in _, "skeb.jp", /^@/ => username, "works", /\A\d+\z/ => illust_id
       @username = username.delete_prefix("@")
       @illust_id = illust_id
 
     # https://skeb.jp/works/133404
-    in _, "skeb.jp", "works", work_id
+    in _, "skeb.jp", "works", /\A\d+\z/ => work_id
       @work_id = work_id
 
     # https://skeb.jp/@asanagi

@@ -4,7 +4,7 @@ class Source::URL::Fandom < Source::URL
   site "Fandom", url: "https://www.fandom.com", domains: %w[nocookie.net fandom.com wikia.com]
 
   # Matches language codes like 'ja' or 'pt-br'
-  LANG_CODE_REGEX = /^[a-z]{2,3}(-[a-z]{2,3})?$/
+  LANG_CODE_REGEX = /\A[a-z]{2,3}(-[a-z]{2,3})?\z/
 
   RESERVED_WIKI_NAMES = [nil, "auth", "www"]
 
@@ -131,7 +131,7 @@ class Source::URL::Fandom < Source::URL
     # https://img3.wikia.nocookie.net/typemoon/images/9/96/Caster_Extra_Takeuchi_design_1.png (.webp sample)
     in wiki_db_name, "images", /^\h$/, /^\h\h$/, file, *rest
       @wiki_db_name = wiki_db_name
-      @path_prefix = params["path-prefix"]
+      @path_prefix = params["path-prefix"] if params["path-prefix"].to_s.match?(/\A[a-z0-9-]+\z/)
       @file = file
 
     # http://images1.wikia.nocookie.net/__cb20121102042049/disgaea/en/images/1/15/DD2_Publicity_02.jpg (.webp sample)
@@ -146,7 +146,7 @@ class Source::URL::Fandom < Source::URL
     # http://img3.wikia.nocookie.net/allanimefanon/images/thumb/8/82/2560-1600-104761.jpg/2000px-2560-1600-104761.jpg
     in wiki_db_name, "images", "thumb", /^\h$/, /^\h\h$/, file, *rest
       @wiki_db_name = wiki_db_name
-      @path_prefix = params[:path_prefix]
+      @path_prefix = params[:path_prefix] if params[:path_prefix].to_s.match?(/\A[a-z0-9-]+\z/)
       @file = file
 
     # https://img3.wikia.nocookie.net/__cb20140404214519/typemoon/fr/images/thumb/f/fd/Aozaki_Aoko_Blue.png/500px-Aozaki_Aoko_Blue.png
@@ -173,7 +173,7 @@ class Source::URL::Fandom < Source::URL
     if wiki_db_name.present? && file.present?
       subdir = Digest::MD5.hexdigest(file)
       full_image_path = [wiki_db_name, path_prefix, "images", subdir[0], subdir[0..1], Danbooru::URL.escape(file)].compact.join("/")
-      URI.join("https://static.wikia.nocookie.net", full_image_path, "?format=original").to_s
+      "https://static.wikia.nocookie.net/#{full_image_path}?format=original"
     elsif image_uuid.present?
       "https://static.wikia.nocookie.net/#{image_uuid}?format=original"
     end

@@ -21,7 +21,7 @@ class Source::URL::Kakao < Source::URL
     # https://img1.daumcdn.net/thumb/R1280x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdn%2FRA1tu%2FbtsFf2xGLbg%2FVzHK4tqMEWkeqUgDBxSkkK%2Fimg.jpg (sample)
     # https://img1.daumcdn.net/thumb/R720x0.q80/?scode=mtistory2&fname=https%3A%2F%2Ft1.daumcdn.net%2Fcfile%2Ftistory%2F99A3CF4B5C2AFDF806 (sample)
     in _, "daumcdn.net", "thumb", *rest if params[:fname].present?
-      @full_image_url = Source::URL.parse(params[:fname]).try(:full_image_url) || params[:fname]
+      @full_image_url = Source::URL.parse(params[:fname]).try(:full_image_url) || Source::URL.parse(params[:fname])&.to_s
 
     # https://t1.daumcdn.net/cfile/tistory/99A3CF4B5C2AFDF806 (sample)
     # https://t1.daumcdn.net/cfile/tistory/99A3CF4B5C2AFDF806?original (full)

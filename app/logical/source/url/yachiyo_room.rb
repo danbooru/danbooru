@@ -13,7 +13,7 @@ class Source::URL::YachiyoRoom < Source::URL
     case [subdomain, domain, *path_segments]
 
     # https://yachiyo-room.com/oekaki/1059
-    in _, "yachiyo-room.com", "oekaki", image_id
+    in _, "yachiyo-room.com", "oekaki", /\A\d+\z/ => image_id
       @image_id = image_id
 
     # https://yachiyo-room.com/gallery?name=んぽょ。

@@ -54,7 +54,7 @@ module Source
       #
       # https://i.pximg.net/c/250x250_80_a2/img-master/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p0_square1200.jpg
       # https://i.pximg.net/img-original/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p0.jpg
-      in *, ("img-original" | "img-master" | "img-zip-ugoira" | "img-inf" | "custom-thumb" | "novel-cover-original" | "novel-cover-master") => image_type, "img", year, month, day, hour, min, sec, _ if image_url?
+      in *, ("img-original" | "img-master" | "img-zip-ugoira" | "img-inf" | "custom-thumb" | "novel-cover-original" | "novel-cover-master") => image_type, "img", /\A\d{4}\z/ => year, /\A\d{2}\z/ => month, /\A\d{2}\z/ => day, /\A\d{2}\z/ => hour, /\A\d{2}\z/ => min, /\A\d{2}\z/ => sec, _ if image_url?
         @image_type = image_type
         @date = [year, month, day, hour, min, sec]
         parse_filename
@@ -71,12 +71,12 @@ module Source
         @username = username
 
       # https://i.pximg.net/user-profile/img/2014/12/18/10/31/23/8733472_7dc7310db6cc37163af145d04499e411_170.jpg
-      in *, "user-profile", "img", year, month, day, hour, min, sec, _ if image_url?
+      in *, "user-profile", "img", /\A\d{4}\z/ => year, /\A\d{2}\z/ => month, /\A\d{2}\z/ => day, /\A\d{2}\z/ => hour, /\A\d{2}\z/ => min, /\A\d{2}\z/ => sec, _ if image_url?
         @date = [year, month, day, hour, min, sec]
 
       # https://i.pximg.net/background/img/2015/10/25/08/45/27/198128_77ddf78cdb162e3d1c0d5134af185813.jpg
       # https://i.pximg.net/c/1920x960_80_a2_g5/background/img/2024/11/08/13/57/28/16699330_6c8a2ddee87ea8584a83f51301552f62.jpg
-      in *, "background", "img", year, month, day, hour, min, sec, _ if image_url?
+      in *, "background", "img", /\A\d{4}\z/ => year, /\A\d{2}\z/ => month, /\A\d{2}\z/ => day, /\A\d{2}\z/ => hour, /\A\d{2}\z/ => min, /\A\d{2}\z/ => sec, _ if image_url?
         @image_type = "background"
         @date = [year, month, day, hour, min, sec]
         parse_filename
@@ -84,14 +84,13 @@ module Source
       # https://i.pximg.net/imgaz/upload/20240417/163474511.jpg
       # https://i.pximg.net/imgaz/upload/20240809/962537205.jpg
       # contest images?
-      in _, _, "imgaz", "upload", year_month_day, _ if image_url?
+      in _, _, "imgaz", "upload", /\A(\d{4})(\d{2})(\d{2})\z/, _ if image_url?
         @image_type = "imgaz"
-        year, month, day = year_month_day.match(/^(\d{4})(\d{2})(\d{2})$/).captures
-        @date = [year, month, day, 0, 0, 0]
+        @date = [$1, $2, $3, 0, 0, 0]
 
       # https://i.pximg.net/imgaz/2022/11/17/21/27/54/contest_pc_header_ja_606.jpg
       # https://i.pximg.net/imgaz/2024/07/31/19/27/09/contest_ogp_813.png
-      in _, _, "imgaz", year, month, day, hour, min, sec, _ if image_url?
+      in _, _, "imgaz", /\A\d{4}\z/ => year, /\A\d{2}\z/ => month, /\A\d{2}\z/ => day, /\A\d{2}\z/ => hour, /\A\d{2}\z/ => min, /\A\d{2}\z/ => sec, _ if image_url?
         @image_type = "imgaz"
         @date = [year, month, day, hour, min, sec]
 
@@ -126,7 +125,7 @@ module Source
 
       # https://www.pixiv.net/member.php?id=339253
       # http://www.pixiv.net/novel/member.php?id=76567
-      in _, "pixiv.net", *, "member.php" if params[:id].present?
+      in _, "pixiv.net", *, "member.php" if params[:id].to_s.match?(/\A\d+\z/)
         @user_id = params[:id]
 
       # https://www.pixiv.net/u/9202877
@@ -134,12 +133,12 @@ module Source
       # https://www.pixiv.net/users/76567/novels
       # https://www.pixiv.net/users/39598149/illustrations?p=1
       # https://www.pixiv.net/user/13569921/series/81967
-      in _, "pixiv.net", ("u" | "user" | "users"), user_id, *rest
+      in _, "pixiv.net", ("u" | "user" | "users"), /\A\d+\z/ => user_id, *rest
         @user_id = user_id
 
       # https://www.pixiv.net/en/users/9202877
       # https://www.pixiv.net/en/users/76567/novels
-      in _, "pixiv.net", _, ("u" | "users"), user_id, *rest
+      in _, "pixiv.net", _, ("u" | "users"), /\A\d+\z/ => user_id, *rest
         @user_id = user_id
 
       # https://www.pixiv.net/stacc/noizave
@@ -311,7 +310,7 @@ module Source
       # https://i.pximg.net/c/600x600/novel-cover-master/img/2022/10/23/17/33/05/ci18588585_2332b5586ce5a9b039859254b6b220d4_master1200.jpg
       # https://i.pximg.net/c/480x960/novel-cover-master/img/2022/10/23/17/31/13/sci9593812_3eb12772f4715a9700d44ffee1107adc_master1200.jpg
       # https://i.pximg.net/c/1200x1200/novel-cover-master/img/2022/11/02/10/04/22/tei62073304808_46e2ad585d3b76d042a1f12ea49625e5_master1200.jpg
-      elsif image_type == "novel-cover-master"
+      elsif image_type == "novel-cover-master" && filename.to_s.match?(/\A[a-z]*\d+_\h{32}/)
         %w[jpg png gif].map { |ext| "https://i.pximg.net/novel-cover-original/img/#{date.join("/")}/#{filename[/^[a-z]*\d+_\h{32}/]}.#{ext}" }
       else
         []
@@ -377,6 +376,8 @@ module Source
     def parsed_date
       # Dates in image URLs are in JST (UTC+9)
       Time.new(*date, "+09:00").utc if date.present?
+    rescue ArgumentError, RangeError
+      nil
     end
 
     def extractor_class

@@ -89,5 +89,10 @@ module Source::Tests::URL
     should parse_url("https://seiga.nicovideo.jp/image/source?id=/../../my/account").into(image_id: nil)
     should parse_url("https://seiga.nicovideo.jp/image/redirect?id=1?x=1").into(image_id: nil)
     should parse_url("https://seiga.nicovideo.jp/image/source/1&x=1").into(image_id: nil)
+
+    should parse_url("https://seiga.nicovideo.jp/seiga/im123abc").into(page_url: nil)
+    should parse_url("https://seiga.nicovideo.jp/watch/mg456xyz").into(page_url: nil)
+    should parse_url("https://seiga.nicovideo.jp/manga/list?user_id=1%26x%3D2").into(profile_url: nil)
+    should parse_url("https://seiga.nicovideo.jp/user/illust/abc").into(profile_url: nil)
   end
 end

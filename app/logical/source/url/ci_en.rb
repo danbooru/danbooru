@@ -41,12 +41,15 @@ class Source::URL::CiEn < Source::URL
       # https://media.ci-en.jp/private/attachment/creator/00012924/19f0db879cebbd78ddd8a4292088d0b0bd6bfe1af900081e89ae29c144f9e8a5/video-web.mp4?px-time=1724353317&px-hash=48e980878e385163d79bbd2e2ada5589c7520452
       # https://media.ci-en.jp/public/article_cover/creator/00020980/a65e3c05e2082018f4f28e99e7bc69b67ae96bb6f40b4a4b580ca939f435430d/image-1280-c.jpg
       # https://media.ci-en.jp/public/cover/creator/00013341/cc4ec0e58b9ad36c8f36aca9faee334239761b4b2969d379d6629a5e07a52a6c/image-990-c.jpg
-      in _, image_type, "creator", creator_id, file_hash, *subdirs, file_name
+      in _, image_type, "creator", /\A\d+\z/ => creator_id, file_hash, *subdirs, file_name
         @creator_id = creator_id.to_i.to_s
         @image_type = image_type
 
         # Only `/upload/` are true not-samples, for others there's no known way to get the full file
         @image_sample = subdirs != ["upload"] && (image_type == "attachment" && file_name != "video-web.mp4")
+
+      else
+        nil
       end
 
     else

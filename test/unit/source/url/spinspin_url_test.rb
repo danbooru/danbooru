@@ -52,5 +52,10 @@ module Source::Tests::URL
         profile_url: nil,
       )
     end
+
+    context "Malformed URLs" do
+      should parse_url("https://spin-spin.com/post").into(profile_url: nil)
+      should parse_url("https://spin-spin.com/post/abc").into(page_url: nil, profile_url: nil)
+    end
   end
 end

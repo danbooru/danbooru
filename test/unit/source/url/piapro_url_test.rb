@@ -54,5 +54,10 @@ module Source::Tests::URL
     end
 
     should parse_url("https://cdn.piapro.jp/thumb_i/w2/w22xmltnyzcsrqxu_20240303200945_0250_0250.png").into(site_name: "Piapro.jp")
+
+    should parse_url("https://piapro.jp/my_page/?pid=foo%3Fbar%23baz").into(profile_url: nil)
+    should parse_url("https://piapro.jp/my_page/?pid=..%2F..%2Ft%2Fabc").into(profile_url: nil)
+
+    should parse_url("https://piapro.jp/my_page/?pid=%FF").into(profile_url: nil)
   end
 end

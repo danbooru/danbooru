@@ -26,16 +26,16 @@ class Source::URL::Skland < Source::URL
       @full_image_url = to_s
 
     # https://www.skland.com/profile?id=4040407836824
-    in _, "skland.com", "profile"
+    in _, "skland.com", "profile" if params[:id].to_s.match?(/\A\d+\z/)
       @profile_id = params[:id]
 
     # https://www.skland.com/article?id=1827735
     # https://m.skland.com/article?id=1827735
-    in _, "skland.com", "article"
+    in _, "skland.com", "article" if params[:id].to_s.match?(/\A\d+\z/)
       @article_id = params[:id]
 
     # https://www.skland.com/h/detail?id=611376
-    in _, "skland.com", "h", "detail"
+    in _, "skland.com", "h", "detail" if params[:id].to_s.match?(/\A\d+\z/)
       @article_id = params[:id]
 
     # https://web.hycdn.cn/skland/site/assets/img/homeMainFirst.472886.png

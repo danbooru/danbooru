@@ -40,5 +40,10 @@ module Source::Tests::URL
 
       should parse_url("https://i.redd.it/p5utgk06ryq81.png").into(site_name: "Reddit")
     end
+
+    should parse_url("https://i.redd.it/p5utgk06ryq81").into(full_image_url: nil)
+    should parse_url("https://preview.redd.it/p5utgk06ryq81").into(full_image_url: nil)
+    should parse_url("https://www.reddit.com/login").into(page_url: nil)
+    should parse_url("https://www.reddit.com/settings").into(page_url: nil)
   end
 end

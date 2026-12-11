@@ -18,7 +18,7 @@ class Source::URL::Taittsuu < Source::URL
       nil
 
     # https://taittsuu.com/users/razukichi/status/9532242
-    in _, "taittsuu.com", "users", username, "status", post_id
+    in _, "taittsuu.com", "users", username, "status", /\A\d+\z/ => post_id
       @username = username
       @post_id = post_id
 

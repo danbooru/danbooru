@@ -163,5 +163,30 @@ module Source::Tests::URL
     end
 
     should parse_url("http://fc06.deviantart.net/fs71/f/2013/295/d/7/you_are_already_dead__by_mar11co-d6rgm0e.jpg").into(site_name: "Deviant Art")
+
+    should parse_url(
+      "https://api-da.wixmp.com/_api/download/file?downloadToken=eyJ0eXAiOiJKV1QifQ.MTIz",
+      "https://api-da.wixmp.com/_api/download/file?downloadToken=eyJ0eXAiOiJKV1QifQ.WzFd",
+      "https://api-da.wixmp.com/_api/download/file?downloadToken=eyJ0eXAiOiJKV1QifQ.eyJwYXlsb2FkIjoieCJ9",
+      "https://api-da.wixmp.com/_api/download/file?downloadToken=eyJ0eXAiOiJKV1QifQ.eyJvYmoiOltbeyJwYXRoIjoiL2EifSx7InBhdGgiOiIvYiJ9XV19",
+      "https://api-da.wixmp.com/_api/download/file?downloadToken=eyJ0eXAiOiJKV1QifQ.eyJvYmoiOiJ4In0",
+    ).into(work_id: nil)
+
+    should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_800,h_1130,q_80,strp/a.png?token=eyJ0eXAiOiJKV1QifQ.eyJvYmoiOltbeyJwYXRoIjoiL2YveC95LnBuZyIsIndpZHRoIjo3ODYsImhlaWdodCI6MTAwfV1dfQ").into(
+      max_width: 786,
+      max_height: 100,
+    )
+
+    should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_800,h_1130,q_80,strp/a.png?token=eyJ0eXAiOiJKV1QifQ.eyJvYmoiOltbeyJwYXRoIjoiL2YveC95LnBuZyIsIndpZHRoIjoiPD03ODYiLCJoZWlnaHQiOiI8PTEwMCIsImJsdXIiOjV9XV19").into(
+      full_image_url: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_786,h_100,blur_5/a.png?token=eyJ0eXAiOiJKV1QifQ.eyJvYmoiOltbeyJwYXRoIjoiL2YveC95LnBuZyIsIndpZHRoIjoiPD03ODYiLCJoZWlnaHQiOiI8PTEwMCIsImJsdXIiOjV9XV19",
+    )
+
+    should parse_url("http://th04.deviantart.net/fs70/300W/f/2009/364/4/d/Alphes_Mimic___Rika_by_Juriesute.png").into(max_width: nil, max_height: nil, jwt_path: nil)
+    should parse_url("https://www.deviantart.com/view/abc", "https://fav.me/dbc3a48-foo").into(page_url: nil)
+
+    should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbeyJwYXRoIjoieCJ9XV19.sig").into(jwt_path: nil, work_id: nil)
+    should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbeyJwYXRoIjpbImEiXX1dXX0=.sig").into(jwt_path: nil, work_id: nil)
+    should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbbnVsbCx7InBhdGgiOiIvZi94L3kucG5nIn1dXX0.sig").into(jwt_path: nil, work_id: nil)
+    should parse_url("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_800,h_1130,q_80,strp/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbeyJwYXRoIjoiL2YveC9kZGRmNnBlLTFhNGEwOTFjLTc2OGMtNDM5NS05NDY1LTVkMzM4OTliZTFlYi5wbmciLCJ3aWR0aCI6Ijw9Nzg2IiwiaGVpZ2h0IjoiPD0xMDE3IiwiYmx1ciI6IngveSJ9XV19.sig").into(full_image_url: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/x/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_786,h_1017/a.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJvYmoiOltbeyJwYXRoIjoiL2YveC9kZGRmNnBlLTFhNGEwOTFjLTc2OGMtNDM5NS05NDY1LTVkMzM4OTliZTFlYi5wbmciLCJ3aWR0aCI6Ijw9Nzg2IiwiaGVpZ2h0IjoiPD0xMDE3IiwiYmx1ciI6IngveSJ9XV19.sig")
   end
 end

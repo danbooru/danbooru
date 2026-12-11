@@ -47,5 +47,9 @@ module Source::Tests::URL
 
     should parse_url("https://nijie.info/view.php?id=1%26x%3D1").into(work_id: nil)
     should parse_url("https://nijie.info/members.php?id=1%26x%3D1").into(user_id: nil)
+
+    should parse_url("https://pic.nijie.net/01/nijie/17/95/728995/illust/foo").into(user_id: "728995", work_id: nil)
+    should parse_url("https://pic.nijie.net/01/nijie_picture/foo").into(user_id: nil, work_id: nil)
+    should parse_url("https://pic03.nijie.info/nijie_picture").into(user_id: nil, work_id: nil)
   end
 end

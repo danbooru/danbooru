@@ -64,5 +64,11 @@ module Source::Tests::URL
 
     should parse_url("https://lyjrkow.ksxjubvoouva.hath.network/h/416a7c19fb25549e084876f932e2f6d45a5b2d63-1215161-2400-3589-jpg/keystamp=1683990600-aab6e15ff8;fileindex=119976531;xres=2400/89931055_p0.jpg").into(site_name: "E-Hentai")
     should parse_url("https://exhentai55ld2wyap5juskbm67czulomrouspdacjamjeloj7ugjbsad.onion/s/6fd82f0d38/2403312-135").into(site_name: "E-Hentai")
+
+    should parse_url("https://ehgt.hath.network/h/abc/foo/x.jpg").into(image_sample?: true)
+    should parse_url("https://e-hentai.org/archiver.php?gid=1/../../foo&token=x%3Fy").into(page_url: nil)
+    should parse_url("https://e-hentai.org/gallerytorrents.php?gid=2403312&t=x%3Fy").into(page_url: nil)
+
+    should parse_url("https://e-hentai.org/archiver.php?gid=%FF&token=abc").into(page_url: nil)
   end
 end

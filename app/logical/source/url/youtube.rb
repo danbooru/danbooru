@@ -42,10 +42,10 @@ class Source::URL::Youtube < Source::URL
     # https://www.youtube.com/channel/UCykMWf8B8I7c_jA8FTy2tGw/community?lb=UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf
     in _, "youtube.com", "channel", channel_id, *rest
       @channel_id = channel_id
-      @post_id = params[:lb]
+      @post_id = params[:lb] if params[:lb].to_s.match?(/\A[\w-]+\z/)
 
     # https://www.youtube.com/watch?v=dQw4w9WgXcQ
-    in _, "youtube.com", "watch"
+    in _, "youtube.com", "watch" if params[:v].to_s.match?(/\A[\w-]+\z/)
       @video_id = params[:v]
 
     # https://www.youtube.com/shorts/GSR2ghvoTDY
@@ -66,7 +66,7 @@ class Source::URL::Youtube < Source::URL
 
     # https://www.youtube.com/playlist?list=OLAK5uy_noU123lqMHztLaZkpu00qEBr0thoaq1c4
     # https://music.youtube.com/playlist?list=OLAK5uy_noU123lqMHztLaZkpu00qEBr0thoaq1c4
-    in _, "youtube.com", "playlist"
+    in _, "youtube.com", "playlist" if params[:list].to_s.match?(/\A[\w-]+\z/)
       @playlist_id = params[:list]
 
     # https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg (video thumbnail)

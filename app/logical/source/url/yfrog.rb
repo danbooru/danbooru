@@ -12,7 +12,7 @@ class Source::URL::Yfrog < Source::URL
   def parse
     case [subdomain, domain, *path_segments]
     # http://yfrog.com/gyi1smoj
-    in nil, "yfrog.com", post_id unless image_url?
+    in nil, "yfrog.com", post_id unless image_url? || post_id == "user"
       @post_id = post_id
 
     # http://twitter.yfrog.com/z/oe3umiifj

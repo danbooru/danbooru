@@ -19,7 +19,7 @@ class Source::URL::Galleria < Source::URL
     # http://galleria.emotionflow.com/user_img6/12915/1291531674451216.png_480.jpg (sample)
     # https://galleria-img.emotionflow.com/user_img9/38279/i679579_387.jpeg_360.jpg?0716161312 (sample)
     # https://galleria-img.emotionflow.com/user_img9/38279/i679579_387.jpeg (full)
-    in _, "emotionflow.com", *subdirs, /^user_img\d+$/, /^\d+$/ => user_id, _
+    in _, "emotionflow.com", *subdirs, /^user_img\d+$/, /^\d+$/ => user_id, /\A\w+\.\w+/
       @user_id = user_id
       @post_id = filename[/\A[ci](\d{1,7})/, 1]
       @full_image_url = with(site: "https://galleria.emotionflow.com").without(:query).to_s.gsub(/\.(jpeg|jpg|png|gif)_\d+\.jpg\z/, '.\1') # ".png_480.jpg" => ".png"

@@ -92,5 +92,13 @@ module Source::Tests::URL
     end
 
     should parse_url("http://data.tumblr.com/07e7bba538046b2b586433976290ee1f/tumblr_o3gg44HcOg1r9pi29o1_raw.jpg").into(site_name: "Tumblr")
+
+    context "Malformed URLs" do
+      should parse_url("https://www.tumblr.com/evil.com%5C").into(profile_url: nil)
+      should parse_url("https://www.tumblr.com/evil.com%5C/123").into(page_url: nil)
+      should parse_url("https://www.tumblr.com/blog/view/evil.com%3A1").into(profile_url: nil)
+      should parse_url("https://www.tumblr.com/blog/foo@evil.com").into(profile_url: nil)
+      should parse_url("https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s540x810/abc").into(full_image_url: nil)
+    end
   end
 end

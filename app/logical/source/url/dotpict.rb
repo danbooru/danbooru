@@ -14,7 +14,7 @@ class Source::URL::Dotpict < Source::URL
 
     # https://img.dotpicko.net/thumbnail_work/2023/06/09/20/57/thumb_e45a20d18dbca13bb52ae7f01eaf2de4db1054886d358bea0f36acfb7c1ce667.png (sample)
     # https://img.dotpicko.net/ogp_work/2023/06/09/20/57/e45a20d18dbca13bb52ae7f01eaf2de4db1054886d358bea0f36acfb7c1ce667.gif
-    in "img", "dotpicko.net", ("thumbnail_work" | "ogp_work"), year, month, day, hour, minute, file
+    in "img", "dotpicko.net", ("thumbnail_work" | "ogp_work"), year, month, day, hour, minute, /\.\w+\z/
       @candidate_full_image_urls = %w[png gif].map do |ext|
         "#{site}/work/#{year}/#{month}/#{day}/#{hour}/#{minute}/#{filename.delete_prefix("thumb_")}.#{ext}"
       end

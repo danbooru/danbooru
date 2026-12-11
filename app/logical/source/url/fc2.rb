@@ -22,7 +22,7 @@ class Source::URL::Fc2 < Source::URL
 
     # http://oekakigakusyuu.blog97.fc2.com/?m&no=320
     # http://abk00.blog71.fc2.com/?no=3052
-    in username, /^blog\d*$/, ("fc2" | "fc2blog"), _, *rest if params[:no]&.match?(/^\d+$/)
+    in username, /^blog\d*$/, ("fc2" | "fc2blog"), _, *rest if params[:no].to_s.match?(/\A\d+\z/)
       @username = username
       @subsite = "blog"
       @blog_entry = params[:no]

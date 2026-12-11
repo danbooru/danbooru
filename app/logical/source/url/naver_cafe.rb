@@ -35,17 +35,17 @@ class Source::URL::NaverCafe < Source::URL
 
     # https://cafe.naver.com/ca-fe/cafes/29767250/articles/785
     # https://cafe.naver.com/f-e/cafes/30487825/articles/787181
-    in "cafe", "naver.com", ("ca-fe" | "f-e"), "cafes", club_id, "articles", article_id
+    in "cafe", "naver.com", ("ca-fe" | "f-e"), "cafes", /\A\d+\z/ => club_id, "articles", /\A\d+\z/ => article_id
       @club_id = club_id
       @article_id = article_id
 
     # https://m.cafe.naver.com/ca-fe/web/cafes/29767250/articles/785
-    in "m.cafe", "naver.com", "ca-fe", "web", "cafes", club_id, "articles", article_id
+    in "m.cafe", "naver.com", "ca-fe", "web", "cafes", /\A\d+\z/ => club_id, "articles", /\A\d+\z/ => article_id
       @club_id = club_id
       @article_id = article_id
 
     # https://cafe.naver.com/ca-fe/cafes/27842958/members/Iep9BEdfIxd759MU7JgtSg
-    in "cafe", "naver.com", "ca-fe", "cafes", club_id, "members", member_id
+    in "cafe", "naver.com", "ca-fe", "cafes", /\A\d+\z/ => club_id, "members", member_id
       @club_id = club_id
       @member_id = member_id
 
@@ -59,7 +59,7 @@ class Source::URL::NaverCafe < Source::URL
 
     # https://cafe.naver.com/masterofeternity/793
     # https://m.cafe.naver.com/masterofeternity/793
-    in _, "naver.com", club_name, article_id
+    in _, "naver.com", club_name, /\A\d+\z/ => article_id
       @club_name = club_name
       @article_id = article_id
 

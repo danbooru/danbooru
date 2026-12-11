@@ -26,11 +26,11 @@ class Source::URL::DiaryPro < Source::URL
     # http://www.danshaku.sakura.ne.jp/cgi-bin/diarypro/diary.cgi?mode=image&upfile=56-1.jpg
     # http://www.yanbow.com/~myanie/diarypro/diary.cgi?mode=image&upfile=279-1.jpg
     in *subdirs, "diarypro", "diary.cgi" if params[:mode] == "image" && params[:upfile].present?
-      @work_id = params[:upfile][/^\d+/]
+      @work_id = params[:upfile][/\A\d+/]
       @subdirs = subdirs
 
     # https://johnmung.info/diarypro/diary.cgi?no=31
-    in *subdirs, "diarypro", "diary.cgi" if params[:no].present?
+    in *subdirs, "diarypro", "diary.cgi" if params[:no].to_s.match?(/\A\d+\z/)
       @work_id = params[:no]
       @subdirs = subdirs
 

@@ -164,5 +164,11 @@ module Source::Tests::URL
       should parse_url("https://gelbooru.com/index.php?page=post&s=list&md5=1%26x%3D1").into(md5: nil, api_url: nil)
       should parse_url("https://rule34.xxx/index.php?page=post&s=list&md5=1%26x%3D1").into(md5: nil, api_url: nil)
     end
+
+    should parse_url("https://gelbooru.com/index.php?page=post&s=view&id=abc").into(post_id: nil, page_url: nil)
+    should parse_url("https://gelbooru.com/index.php?page=post&s=view&id=12abc").into(post_id: nil, page_url: nil)
+    should parse_url("https://gelbooru.com/index.php?page=dapi&s=post&q=index&id=abc").into(post_id: nil, api_url: nil)
+
+    should parse_url("https://gelbooru.com/index.php?page=post&s=view&id=%FF").into(post_id: nil, page_url: nil)
   end
 end

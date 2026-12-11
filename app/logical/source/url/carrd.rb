@@ -24,7 +24,7 @@ class Source::URL::Carrd < Source::URL
     # https://rosymiz.carrd.co/assets/images/image01.jpg?v=c6f079b5 (profile image)
     # https://hyphensam.com/assets/images/image04.jpg?v=208ad020
     # https://otonokj.crd.co/assets/images/gallery13/cf6083f7.jpg?v=adc9c9a1
-    in _, _, "assets", ("images" | "videos"), *rest
+    in _, _, "assets", ("images" | "videos"), *, /\.\w+\z/
       @username = subdomain unless custom_domain? || subdomain.in?(RESERVED_SUBDOMAINS)
       @image_url = true
 

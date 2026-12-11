@@ -45,14 +45,14 @@ class Source::URL::Twitter < Source::URL
     # https://pbs.twimg.com/tweet_video_thumb/ETkN_L3X0AMy1aT.jpg
     # https://pbs.twimg.com/ext_tw_video_thumb/1243725361986375680/pu/img/JDA7g7lcw7wK-PIv.jpg
     # https://pbs.twimg.com/amplify_video_thumb/1215590775364259840/img/lolCkEEioFZTb5dl.jpg
-    in "pbs", "twimg.com", ("media" | "tweet_video_thumb" | "ext_tw_video_thumb" | "amplify_video_thumb") => media_type, *subdirs, file
+    in "pbs", "twimg.com", ("media" | "tweet_video_thumb" | "ext_tw_video_thumb" | "amplify_video_thumb") => media_type, *subdirs, /\A[\w-]+(\.\w+)?(:\w+)?\z/ => file
       # EBGbJe_U8AA4Ekb.jpg:small
       @file, @file_size = file.split(":")
       @file, @file_ext = @file.split(".")
 
       # EBGbJe_U8AA4Ekb?format=jpg&name=900x900
       @file_size = params[:name] if params[:name].present?
-      @file_ext = params[:format] if params[:format].present?
+      @file_ext = params[:format] if params[:format].to_s.match?(/\A\w+\z/)
 
       # /media/EBGbJe_U8AA4Ekb.jpg
       # /ext_tw_video_thumb/1243725361986375680/pu/img/JDA7g7lcw7wK-PIv.jpg
@@ -89,7 +89,7 @@ class Source::URL::Twitter < Source::URL
       @base10_snowflake_id = media_id
 
     # https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg&name=small
-    in "pbs", "twimg.com", "ad_img" => media_type, /^\d+$/ => media_id, file if params[:format].present?
+    in "pbs", "twimg.com", "ad_img" => media_type, /^\d+$/ => media_id, file if params[:format].to_s.match?(/\A\w+\z/)
       @file_size = params[:name] if params[:name].present?
       @full_image_url = "#{site}/#{media_type}/#{media_id}/#{file}?format=#{params[:format]}&name=orig"
       @image_sample = @file_size != "orig"
@@ -121,7 +121,7 @@ class Source::URL::Twitter < Source::URL
       nil
 
     # https://x.com/i/web/status/943446161586733056
-    in _, _, "i", "web", "status", status_id
+    in _, _, "i", "web", "status", /\A\d+\z/ => status_id
       @status_id = status_id
       @base10_snowflake_id = status_id
 
@@ -132,23 +132,23 @@ class Source::URL::Twitter < Source::URL
     # https://x.com/Kekeflipnote/status/1496555599718498319/video/1
     # https://x.com/sato_1_11/status/1496489742791475201/photo/2
     # https://fxtwitter.com/example/status/1548117889437208581.jpg
-    in _, _, username, ("status" | "statuses"), status_id, *rest
+    in _, _, username, ("status" | "statuses"), /\A\d+(\.\w+)?\z/ => status_id, *rest
       username = username.delete_prefix("@")
       @username = username unless username.in?(RESERVED_USERNAMES)
       @status_id = status_id.split(".").first
       @base10_snowflake_id = status_id
 
     # https://x.com/intent/user?user_id=1485229827984531457
-    in _, _, "intent", "user" if params[:user_id].present?
+    in _, _, "intent", "user" if params[:user_id].to_s.match?(/\A\d+\z/)
       @user_id = params[:user_id]
 
     # https://x.com/intent/user?screen_name=ryuudog_NFT
-    in _, _, "intent", "user" if params[:screen_name].present?
+    in _, _, "intent", "user" if params[:screen_name].to_s.match?(/\A\w+\z/)
       @username = params[:screen_name]
 
     # https://x.com/intent/favorite?tweet_id=2020838133525520807
     # https://x.com/intent/retweet?tweet_id=2020838133525520807
-    in _, _, "intent", ("favorite" | "retweet") if params[:tweet_id].present?
+    in _, _, "intent", ("favorite" | "retweet") if params[:tweet_id].to_s.match?(/\A\d+\z/)
       @status_id = params[:tweet_id]
       @base10_snowflake_id = @status_id
 

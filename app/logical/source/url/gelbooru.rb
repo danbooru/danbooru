@@ -29,7 +29,7 @@ class Source::URL::Gelbooru < Source::URL
     # https://safebooru.org/index.php?page=post&s=view&id=4196948
     # https://tbib.org/index.php?page=post&s=view&id=11509934
     # https://rule34.xxx/index.php?page=post&s=view&id=6961597
-    in _, "index.php" if params[:page] == "post" && params[:s] == "view" && params[:id].present?
+    in _, "index.php" if params[:page] == "post" && params[:s] == "view" && params[:id].to_s.match?(/\A\d+\z/)
       @post_id = params[:id].to_i
 
     # https://gelbooru.com/index.php?page=post&s=list&md5=99d9977d6c3aa185083a2da22bd8acfb
@@ -43,7 +43,7 @@ class Source::URL::Gelbooru < Source::URL
     # https://safebooru.org/index.php?page=dapi&s=post&q=index&id=4196948&json=1
     # https://tbib.org/index.php?page=dapi&s=post&q=index&id=11387341&json=1
     # https://rule34.xxx/index.php?page=dapi&s=post&q=index&id=6961597&json=1
-    in _, "index.php" if params[:page] == "dapi" && params[:q] == "index" && params[:id].present?
+    in _, "index.php" if params[:page] == "dapi" && params[:q] == "index" && params[:id].to_s.match?(/\A\d+\z/)
       @post_id = params[:id].to_i
 
     # https://gelbooru.com//images/ee/5c/ee5c9a69db9602c95debdb9b98fb3e3e.jpeg

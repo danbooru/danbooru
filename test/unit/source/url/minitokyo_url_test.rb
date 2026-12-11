@@ -43,5 +43,7 @@ module Source::Tests::URL
         site_name: "Minitokyo",
       )
     end
+
+    should parse_url("https://static.minitokyo.net/downloads/12/34/foo").into(work_id: nil, page_url: nil)
   end
 end

@@ -50,5 +50,9 @@ module Source::Tests::URL
         "https://yachiyo-room.com/gallery?name=んぽょ。&name_mode=like&from=2026-01-22",
       )
     end
+
+    context "Malformed URLs" do
+      should parse_url("https://yachiyo-room.com/oekaki/abc").into(page_url: nil)
+    end
   end
 end

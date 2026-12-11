@@ -77,13 +77,13 @@ module Source
 
       # http://www.deviantart.com/download/135944599/Touhou___Suwako_Moriya_Colored_by_Turtle_Chibi.png
       # https://www.deviantart.com/download/549677536/countdown_to_midnight_by_kawacy-d939hwg.jpg?token=92090cd3910d52089b566661e8c2f749755ed5f8&ts=1438535525
-      in _, "deviantart.com", "download", work_id, _
+      in _, "deviantart.com", "download", /\A\d+\z/ => work_id, _
         parse_filename(filename)
         @work_id = work_id.to_i
 
       # https://www.deviantart.com/deviation/685436408
       # https://www.deviantart.com/view/685436408
-      in _, "deviantart.com", ("deviation" | "view"), work_id
+      in _, "deviantart.com", ("deviation" | "view"), /\A\d+\z/ => work_id
         @work_id = work_id.to_i
 
       # https://www.deviantart.com/apollo11v/art/Darth-Vindican-s-lightsaber-Star-Wars-Commission-1222436457#image-8
@@ -123,7 +123,7 @@ module Source
 
       # https://fav.me/dbc3a48
       # https://www.fav.me/dbc3a48
-      in _, "fav.me", /\Ad([a-z0-9]+)/i
+      in _, "fav.me", /\Ad([a-zA-Z0-9]+)\z/
         @work_id = $1.to_i(36)
 
       # https://sta.sh/21leo8mz87ue (folder)
@@ -201,6 +201,7 @@ module Source
       return {} if token.blank?
 
       header, payload = token.split(".").take(2).map { |data| Base64.decode64(data).parse_json }
+      payload = nil unless payload.is_a?(Hash)
 
       { header: header, payload: payload }.with_indifferent_access
     end
@@ -218,24 +219,29 @@ module Source
       # => https://jwt.io/#debugger-io?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwic3ViIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl0sIm9iaiI6W1t7InBhdGgiOiIvZi84YjQ3MmQ3MC1hMGQ2LTQxYjUtOWE2Ni1jMzU2ODcwOTBhY2MvZDIzamJyNC04YTA2YWYwMi03MGNiLTQ2ZGEtOGE5Ni00MmE2YmE3M2NkYjQuanBnIiwid2lkdGgiOiI8PTc4NiIsImhlaWdodCI6Ijw9MTAxNyJ9XV19.EXlDqS_4kMSDO26RTsuqE-H_XI0xSiO3dnAQRV6puqw
       # => { ..., "obj": [[{ "path": "/f/8b472d70-a0d6-41b5-9a66-c35687090acc/d23jbr4-8a06af02-70cb-46da-8a96-42a6ba73cdb4.jpg", "width": "<=786", "height": "<=1017" }]] }
 
-      jwt.dig(:payload, :payload) || jwt.dig(:payload, :obj)&.flatten&.sole || {}
+      return {} if jwt.blank?
+
+      obj = jwt.dig(:payload, :obj)
+      permissions = jwt.dig(:payload, :payload) || (obj.flatten.first if obj.is_a?(Array) && obj.flatten.size == 1)
+      permissions.is_a?(Hash) ? permissions : {}
     end
 
     def jwt_path
-      jwt_permissions[:path]
+      path = jwt_permissions[:path]
+      path if path.is_a?(String) && path.start_with?("/")
     end
 
     def max_width
-      jwt_permissions[:width]&.delete_prefix("<=")&.to_i
+      jwt_permissions[:width].to_s[/\A(?:<=)?(\d+)\z/, 1]&.to_i
     end
 
     def max_height
-      jwt_permissions[:height]&.delete_prefix("<=")&.to_i
+      jwt_permissions[:height].to_s[/\A(?:<=)?(\d+)\z/, 1]&.to_i
     end
 
     # Parse the deviation ID from the path in the JWT token.
     def work_id_from_token
-      Source::URL.parse("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com#{jwt_path}").work_id if jwt_path
+      Source::URL.parse("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com#{jwt_path}")&.work_id if jwt_path
     end
 
     # Convert sample wixmp.com URLs to the best available version. Return nil for non-wixmp.com URLs.
@@ -254,7 +260,8 @@ module Source
         # => https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/fe7ab27f-7530-4252-99ef-2baaf81b36fd/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_800,h_1130/stay_hydrated_and_in_the_shade_by_raikoart_dddf6pe-fullview.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTEzMCIsInBhdGgiOiJcL2ZcL2ZlN2FiMjdmLTc1MzAtNDI1Mi05OWVmLTJiYWFmODFiMzZmZFwvZGRkZjZwZS0xYTRhMDkxYy03NjhjLTQzOTUtOTQ2NS01ZDMzODk5YmUxZWIucG5nIiwid2lkdGgiOiI8PTgwMCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.J0W4k-iV6Mg8Kt_5Lr_L_JbBq4lyr7aCausWWJ_Fsbw
 
         sample_options = "w_#{max_width},h_#{max_height}"
-        sample_options += ",blur_#{jwt_permissions[:blur].delete_prefix(">=")}" if jwt_permissions[:blur].present?
+        blur = jwt_permissions[:blur].to_s[/\A(?:>=)?(\d+)\z/, 1]
+        sample_options += ",blur_#{blur}" if blur
 
         to_s.gsub(%r{/v1/[^/]+/[^/]+/}, "/v1/fill/#{sample_options}/")
       elsif path.include?("/v1/")

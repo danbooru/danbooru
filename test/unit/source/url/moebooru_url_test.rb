@@ -72,5 +72,13 @@ module Source::Tests::URL
         site_name: "Konachan",
       )
     end
+
+    should parse_url("https://yande.re/sample/b4b1d11facd1700544554e4805d47bb6/foo").into(work_id: nil)
+    should parse_url("https://yande.re/").into(work_id_from_filename: nil)
+    should parse_url("https://yande.re/post/show?md5=x%26tags%3Dy").into(md5: nil, page_url: nil)
+
+    should parse_url("https://yande.re/post?tags=md5:%FF").into(md5: nil, page_url: nil)
+    should parse_url("https://files.yande.re/image/2a5d1d688f565cb08a69ecf4e35017ab/yande.re%20%FF.jpg").into(page_url: "https://yande.re/post/show?md5=2a5d1d688f565cb08a69ecf4e35017ab")
+    should parse_url("https://konachan.com/jpeg/2a5d1d688f565cb08a69ecf4e35017ab/Konachan.com%20-%20%E9.jpg").into(page_url: "https://konachan.com/post/show?md5=2a5d1d688f565cb08a69ecf4e35017ab")
   end
 end

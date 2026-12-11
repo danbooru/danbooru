@@ -59,5 +59,9 @@ module Source::Tests::URL
     end
 
     should parse_url("http://onidocoro.blog14.fc2.com/file/20071003061150.png").into(site_name: "FC2")
+
+    should parse_url("https://foo.blog.fc2.com/?no=1%0Aevil").into(blog_entry: nil, page_url: nil)
+
+    should parse_url("http://abk00.blog71.fc2.com/?no=%FF").into(blog_entry: nil, page_url: nil)
   end
 end

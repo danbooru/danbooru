@@ -12,9 +12,9 @@ class Source::URL::EShuushuu < Source::URL
   def parse
     case [subdomain, domain, *path_segments]
     # https://e-shuushuu.net/images/2017-07-19-915628.jpeg
-    in _, "e-shuushuu.net", "images", /^\d{4}-\d{2}-\d{2}-(\d+)\./
+    in _, "e-shuushuu.net", "images", /\A\d{4}-\d{2}-\d{2}-(\d+)\.\w+\z/
       @date = filename
-      @work_id = filename.split("-").last
+      @work_id = $1
     else
       nil
     end

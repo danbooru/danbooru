@@ -26,5 +26,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://mir-s3-cdn-cf.behance.net/project_modules/1400/ea4c7e97612065.5ec92bae8dc45.jpg").into(site_name: "Behance")
+
+    should parse_url("https://mir-s3-cdn-cf.behance.net/projects/404/9d2bad97612065.Y3JvcCwxMjAwLDkzOCwyODUsMzU.jpg").into(profile_url: nil)
+    should parse_url("https://www.behance.net/gallery/abc/x").into(page_url: nil, profile_url: nil)
   end
 end

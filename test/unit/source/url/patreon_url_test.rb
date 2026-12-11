@@ -64,5 +64,12 @@ module Source::Tests::URL
 
     should parse_url("https://www.patreon.com/file?h=23563293&i=3053667").into(post_id: "23563293", attachment_id: "3053667")
     should parse_url("https://www.patreon.com/file?h=1/../x&i=1%26x%3D1").into(post_id: nil, attachment_id: nil)
+
+    should parse_url("https://www.patreon.com/posts/sparkle").into(post_id: nil, page_url: nil)
+    should parse_url("https://www.patreon.com/posts/sparkle-abc").into(post_id: nil, page_url: nil)
+    should parse_url("https://www.patreon.com/user?u=1%26x%3D1").into(user_id: nil, profile_url: nil)
+    should parse_url("https://www.patreon.com/PrincessHinghoi/posts/yada-yada-desu-160554516abc").into(post_id: nil, page_url: nil)
+    should parse_url("https://www.patreon.com/api/posts/abc").into(post_id: nil)
+    should parse_url("https://www.patreon.com/api/user/abc").into(user_id: nil)
   end
 end

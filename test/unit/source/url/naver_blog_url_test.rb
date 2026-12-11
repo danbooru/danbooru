@@ -26,5 +26,7 @@ module Source::Tests::URL
 
     should parse_url("https://m.blog.naver.com/PostView.naver?blogId=fishtailia&logNo=223434964582").into(username: "fishtailia", post_id: "223434964582")
     should parse_url("https://m.blog.naver.com/PostView.naver?blogId=../x&logNo=1?x=1").into(username: nil, post_id: nil)
+
+    should parse_url("https://blog.naver.com/PostList.naver?blogId=%FF").into(username: nil, profile_url: nil)
   end
 end

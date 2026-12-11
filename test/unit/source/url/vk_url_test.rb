@@ -51,5 +51,13 @@ module Source::Tests::URL
 
     should parse_url("https://vk.com/doc-111670353_502376172?hash=TTii3BdlGkIC4jg5gogivpeGzfVnO641Tm1XojRZ5yk").into(doc_hash: "TTii3BdlGkIC4jg5gogivpeGzfVnO641Tm1XojRZ5yk")
     should parse_url("https://vk.com/doc-111670353_502376172?hash=1%26x%3D1").into(doc_hash: nil)
+
+    context "Malformed URLs" do
+      should parse_url("https://vk.com/sgips?z=photo-1_2%2F").into(page_url: "https://vk.com/photo-1_2")
+      should parse_url("https://vk.com/sgips?z=%2F").into(page_url: nil, profile_url: "https://vk.com/sgips")
+      should parse_url("https://vk.com/sgips?z=foo%0Aphoto-1_2").into(page_url: nil)
+      should parse_url("https://vk.com/photo-1_2?list=foo%0Aalbum-3_4").into(page_url: "https://vk.com/photo-1_2")
+      should parse_url("https://vk.com/wall1foo").into(profile_url: "https://vk.com/wall1foo")
+    end
   end
 end

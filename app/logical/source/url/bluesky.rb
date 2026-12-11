@@ -33,13 +33,13 @@ class Source::URL::Bluesky < Source::URL
       @post_id = post_id
 
     # https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:3jogsxcisdcdzwjobhxbav2w/bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4@jpeg
-    in _, _, "img", _, "plain", did, cid
+    in _, _, "img", _, "plain", /\Adid:[a-z]+:[a-zA-Z0-9._:%-]+\z/ => did, cid
       @user_did = did
       @image_cid = cid.split("@").first
 
     # https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:3jogsxcisdcdzwjobhxbav2w&cid=bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4
     # https://morel.us-east.host.bsky.network/xrpc/com.atproto.sync.getBlob?did=did:plc:3jogsxcisdcdzwjobhxbav2w&cid=bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4
-    in _, _, "xrpc", "com.atproto.sync.getBlob" if params["did"].present? && params["cid"].present?
+    in _, _, "xrpc", "com.atproto.sync.getBlob" if params["did"].to_s.match?(/\Adid:[a-z]+:[a-zA-Z0-9._:%-]+\z/) && params["cid"].to_s.match?(/\A[a-zA-Z0-9]+\z/)
       @user_did = params["did"]
       @image_cid = params["cid"]
 
@@ -57,7 +57,7 @@ class Source::URL::Bluesky < Source::URL
   end
 
   def full_image_url
-    "https://bsky.social/xrpc/com.atproto.sync.getBlob?did=#{user_did}&cid=#{@image_cid}"
+    "https://bsky.social/xrpc/com.atproto.sync.getBlob?did=#{user_did}&cid=#{@image_cid}" if user_did.present? && @image_cid.present?
   end
 
   def page_url

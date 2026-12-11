@@ -55,5 +55,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://comic.naver.com/community/u/_q40ec1/posts/0-q40ec1-3").into(site_name: "Naver Comic")
+
+    should parse_url("https://comic.naver.com/webtoon/detail?titleId=abc%26x%3D1&no=1%23frag").into(page_url: nil)
+    should parse_url("https://comic.naver.com/webtoon/list?titleId=../../foo").into(page_url: nil)
   end
 end

@@ -35,7 +35,7 @@ class Source::URL::Lofter < Source::URL
       @username = username
 
     # https://www.lofter.com/mentionredirect.do?blogId=1278105311
-    in _, "lofter.com", "mentionredirect.do" if params[:blogId].present?
+    in _, "lofter.com", "mentionredirect.do" if params[:blogId].to_s.match?(/\A\d+\z/)
       @user_id = params[:blogId]
 
     # https://gengar563.lofter.com/post/1e82da8c_1c98dae1b

@@ -28,14 +28,14 @@ class Source::URL::Foundation < Source::URL
       @username = username.delete_prefix("@")
 
     # https://foundation.app/0x7E2ef75C0C09b2fc6BCd1C68B6D409720CcD58d2
-    in "foundation.app", /^0x\h{39}/ => user_id
+    in "foundation.app", /\A0x\h{40}\z/ => user_id
       @user_id = user_id
 
     # https://foundation.app/@mochiiimo/foundation/97376
     # https://foundation.app/@KILLERGF/kgfgen/4
     # https://foundation.app/@mochiiimo/~/97376
     # https://foundation.app/@~/~/6792
-    in "foundation.app", /^@/ => username, collection, /^\d+/ => work_id
+    in "foundation.app", /^@/ => username, collection, /\A\d+\z/ => work_id
       @username = username.delete_prefix("@") unless username == "@~"
       @collection = collection unless collection == "~"
       @work_id = work_id
@@ -48,7 +48,7 @@ class Source::URL::Foundation < Source::URL
     # https://foundation.app/mint/eth/0xFb0a8e1bB97fD7231Cd73c489dA4732Ae87995F0/4
     # https://foundation.app/mint/eth/0xFb0a8e1bB97fD7231Cd73c489dA4732Ae87995F0/6
     # https://foundation.app/mint/eth/0x3B3ee1931Dc30C1957379FAc9aba94D1C48a5405/109433
-    in "foundation.app", "mint", "eth", /^0x\h{39}/ => token_id, work_id
+    in "foundation.app", "mint", "eth", /\A0x\h{40}\z/ => token_id, work_id
       @token_id = token_id
       @work_id = work_id
 

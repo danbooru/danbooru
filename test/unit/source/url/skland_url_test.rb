@@ -22,5 +22,11 @@ module Source::Tests::URL
     end
 
     should parse_url("https://bbs.hycdn.cn/image/2024/04/29/576904/1dc98f0a6780ddcbc107d77bfdba673f.webp").into(site_name: "Skland")
+
+    context "Malformed URLs" do
+      should parse_url("https://www.skland.com/article?id=1%26foo%3Dbar%23x").into(page_url: nil)
+      should parse_url("https://www.skland.com/article?id=abc").into(page_url: nil)
+      should parse_url("https://www.skland.com/profile?id=x%23y").into(profile_url: nil)
+    end
   end
 end

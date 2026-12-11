@@ -190,5 +190,18 @@ module Source::Tests::URL
     end
 
     should parse_url("https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb.jpg").into(site_name: "Twitter")
+
+    context "Malformed URLs" do
+      should parse_url("https://pbs.twimg.com/media/:").into(full_image_url: nil)
+      should parse_url("https://pbs.twimg.com/tweet_video_thumb/:orig").into(full_image_url: nil)
+      should parse_url("https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg%26name%3Dsmall%23").into(full_image_url: nil)
+      should parse_url("https://x.com/intent/user?screen_name=foo%2Fstatus%2F123").into(profile_url: nil)
+      should parse_url("https://x.com/intent/favorite?tweet_id=1%23x").into(page_url: nil)
+      should parse_url("https://x.com/foo/status/abc").into(page_url: nil)
+      should parse_url("https://x.com/i/web/status/abc").into(page_url: nil)
+      should parse_url("https://x.com/i/web/status/1.2.3").into(page_url: nil)
+    end
+
+    should parse_url("https://twitter.com/intent/user?user_id=%FF").into(user_id: nil, profile_url: nil)
   end
 end

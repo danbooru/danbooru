@@ -85,5 +85,12 @@ module Source::Tests::URL
     end
 
     should parse_url("https://image-assets.mihuashi.com/permanent/29105|-2024/05/29/16/FuE-9jWo-aPKXOq2KP2ZsR5Nxnqa.jpg").into(site_name: "Mihuashi")
+
+    should parse_url("https://www.mihuashi.com/activities/x/artworks/1?type=1%26x%3Dy").into(
+      page_url: "https://www.mihuashi.com/activities/x/artworks/1",
+    )
+    should parse_url("https://image-assets.mihuashi.com/2024/99/99/99/abcdef.png").into(parsed_date: nil)
+
+    should parse_url("https://www.mihuashi.com/activities/x/artworks/1?type=%FF").into(page_url: "https://www.mihuashi.com/activities/x/artworks/1")
   end
 end

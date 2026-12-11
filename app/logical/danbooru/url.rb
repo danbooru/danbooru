@@ -61,8 +61,7 @@ module Danbooru
         @url.authority = @url.normalized_authority
 
         # Decode percent-encoded paths. Leave percent-encoded if characters are invalid UTF-8 or nonprintable (spaces, control characters).
-        @url.path = Addressable::URI.unencode_component(@url.path, String, "/%?#")
-        @url.path.force_encoding("ASCII-8BIT").gsub(/[^[:ascii:]]/) { |c| "%%%02X" % c.ord }.force_encoding("UTF-8") if !@url.path.valid_encoding?
+        @url.path = Danbooru::URL.unescape(@url.path, "/%?#")
         @url.path = @url.path.gsub(/[^[:graph:]]/) { |c| "%%%02X" % c.ord }
         @url.path = nil if @url.path == "/"
       end
@@ -100,14 +99,28 @@ module Danbooru
     #   Danbooru::URL.escape("大丈夫?おっぱい揉む?") # => "大丈夫%3Fおっぱい揉む%3F"
     #   Danbooru::URL.escape("#ef - a tale#") # => "%23ef%20-%20a%20tale%23"
     #
+    #   Danbooru::URL.escape("%82%A0") # => "%82%A0" (non-UTF-8 bytes left encoded by `unescape` are kept as is)
+    #
     # @return [String] The escaped string
     def self.escape(string)
-      Addressable::URI.encode_component(string.to_s, %r{[/?#&+%[:space:][:cntrl:]]}).force_encoding("UTF-8")
+      Addressable::URI.encode_component(string.to_s, %r{[/?#&+[:space:][:cntrl:]]|%(?![89A-F][0-9A-F])}).force_encoding("UTF-8")
     end
 
-    # Unescape percent-encoded characters in a string.
-    def self.unescape(string)
-      Addressable::URI.unencode_component(string)
+    # Unescape percent-encoded characters in a string. Bytes that aren't valid UTF-8, like in Shift_JIS or EUC-KR URLs,
+    # are left percent-encoded.
+    #
+    # @example
+    #   Danbooru::URL.unescape("%E6%9D%B1%20%3F") # => "東 ?"
+    #   Danbooru::URL.unescape("%82%A0") # => "%82%A0"
+    #
+    # @param string [String] The string to unescape.
+    # @param leave_encoded [String] Characters to leave percent-encoded.
+    # @return [String] The unescaped string.
+    def self.unescape(string, leave_encoded = "")
+      unescaped = Addressable::URI.unencode_component(string.to_s, String, leave_encoded)
+      return unescaped if unescaped.valid_encoding?
+
+      unescaped.b.gsub(/[^[:ascii:]]/n) { |c| "%%%02X" % c.ord }.force_encoding("UTF-8")
     end
 
     # Normalize a URL to canonical form. Unescape percent-encoded characters that don't need to be escaped, escape the
@@ -145,7 +158,11 @@ module Danbooru
 
     # @return [Hash] the URL's query parameters
     def params
-      url.query_values.to_h.with_indifferent_access
+      # "a=1&b=x+y&c" => { "a" => "1", "b" => "x y", "c" => nil }
+      query.to_s.split("&").compact_blank.to_h do |pair|
+        key, value = pair.split("=", 2)
+        [Danbooru::URL.unescape(key.tr("+", " ")), value && Danbooru::URL.unescape(value.tr("+", " "))]
+      end.with_indifferent_access
     end
 
     # @return [String, nil] The name of the file with the file extension, or nil if not present.

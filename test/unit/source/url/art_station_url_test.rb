@@ -57,5 +57,9 @@ module Source::Tests::URL
     end
 
     should parse_url("http://cdna.artstation.com/p/assets/images/images/005/804/224/large/titapa-khemakavat-sa-dui-srevere.jpg?1493887236").into(site_name: "ArtStation")
+
+    should parse_url("https://cdna.artstation.com/p/assets/images/images/005/804/224/large/x.jpg?123\nfoo").into(
+      full_image_url: "https://cdn.artstation.com/p/assets/images/images/005/804/224/original/x.jpg",
+    )
   end
 end
