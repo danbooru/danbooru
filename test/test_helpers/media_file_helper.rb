@@ -120,6 +120,19 @@ module MediaFileTestHelper
     end
   end
 
+  # Open a file with the given contents, such as a test file that's been truncated or corrupted when the test runs.
+  #
+  # @param data [String] the file's contents
+  # @yieldparam file [MediaFile] the file
+  # @return the block's result
+  def with_media_file(data, &block)
+    Tempfile.create("test", binmode: true) do |file|
+      file.write(data)
+      file.flush
+      MediaFile.open(file.path, &block)
+    end
+  end
+
   # @param name [String] "grey", "grey-alpha", "rgb", "rgba", "cmyk", or "rotated" (RGB with EXIF orientation 6)
   # @return [Vips::Image] an image that's different in every row and column, so the hash changes if any of them are
   #   swapped or lost. The alpha is never 0, so encoders can't throw away the colors under it.
