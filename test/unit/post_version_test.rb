@@ -55,6 +55,16 @@ class PostVersionTest < ActiveSupport::TestCase
       end
     end
 
+    should "order its versions by version number when their IDs and timestamps are out of order" do
+      @post = create(:post, tag_string: "aaa")
+      timestamp = @post.versions.first.updated_at
+      v3 = create(:post_version, post: @post, version: 3, updated_at: timestamp)
+      create(:post_version, post: @post, version: 2, updated_at: timestamp)
+
+      assert_equal([1, 2, 3], @post.versions.map(&:version))
+      assert_equal(v3, @post.reload.versions.last)
+    end
+
     should "merge versions made by the same user within the same second" do
       @post = create(:post, tag_string: "aaa")
       second = 2.hours.from_now.change(usec: 0)

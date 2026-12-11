@@ -115,6 +115,34 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "rating:s"
       end
 
+      should "list a post's versions by version number when their IDs and timestamps are out of order" do
+        timestamp = @post2.versions.first.updated_at
+        v3 = as(@user) { create(:post_version, post: @post2, version: 3, updated_at: timestamp) }
+        v2 = as(@user) { create(:post_version, post: @post2, version: 2, updated_at: timestamp) }
+
+        v1 = @post2.versions.first
+
+        get post_versions_path(search: { post_id: @post2.id }), as: :json
+        assert_response :success
+        assert_equal([v3.id, v2.id, v1.id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { post_id: @post2.id })
+        assert_response :success
+        assert_equal(["post-version-#{v3.id}", "post-version-#{v2.id}", "post-version-#{v1.id}"], css_select("#post-versions-table tbody tr").pluck("id"))
+
+        get post_versions_path(search: { post_id: @post2.id, order: "custom", id: "#{v2.id},#{v1.id},#{v3.id}" }), as: :json
+        assert_response :success
+        assert_equal([v2.id, v1.id, v3.id], response.parsed_body.pluck("id"))
+      end
+
+      should "return 422 for a post_id param that's an array or a hash" do
+        get post_versions_path, params: { search: { post_id: [@post.id] }}, as: :json
+        assert_response 422
+
+        get post_versions_path, params: { search: { post_id: { a: @post.id }}}, as: :json
+        assert_response 422
+      end
+
       should "show every post when searching for multiple post IDs" do
         get_auth post_versions_path, @user, params: { search: { post_id: "#{@post.id},#{@post2.id}" }}
 
