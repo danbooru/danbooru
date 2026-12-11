@@ -690,16 +690,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([@hidden_post.id], response.parsed_body.pluck("id"))
         end
 
-        should "not allow partial md5 searches through nested searches by non-moderators" do
-          %w[like ilike regex not_like not_ilike not_regex].each do |op|
-            right, wrong = [@hidden_post.md5.first(4), "!!!!"].map { |prefix| op.end_with?("regex") ? "^#{prefix}" : "#{prefix}*" }
+        should "return an error for partial md5 searches through nested searches by non-moderators" do
+          get users_path(search: { posts: { md5_like: "0*" }}), as: :json
+          assert_response 422
 
-            get users_path(search: { posts: { id: @hidden_post.id, "md5_#{op}": right }}), as: :json
-            right_ids = response.parsed_body.pluck("id")
-            get users_path(search: { posts: { id: @hidden_post.id, "md5_#{op}": wrong }}), as: :json
-
-            assert_equal(right_ids, response.parsed_body.pluck("id"), op)
-          end
+          get users_path(search: { posts: { md5_not_regex: "^0" }}), as: :json
+          assert_response 422
         end
 
         should "allow exact md5 searches through nested searches by non-moderators" do

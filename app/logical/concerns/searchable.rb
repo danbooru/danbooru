@@ -521,6 +521,10 @@ module Searchable
 
     # Only allow exact matches, so the attribute can't be discovered one character at a time with wildcard or range searches.
     def search_exact_attribute(attr)
+      %w[_not _present _gt _gteq _lt _lteq _like _ilike _not_like _not_ilike _regex _not_regex _lower_array _lower_comma _lower_space _matches].each do |operator|
+        raise SearchError, "#{attr} only allows exact matches (#{attr}#{operator} isn't allowed)" unless params[:"#{attr}#{operator}"].nil?
+      end
+
       %W[#{attr} #{attr}_eq #{attr}_not_eq #{attr}_comma #{attr}_space].each do |key|
         raise SearchError, "#{key} must be a string" unless params[key].nil? || (params[key] in String | Integer)
       end
