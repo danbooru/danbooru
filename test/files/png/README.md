@@ -8,3 +8,5 @@ Generated test files:
 * `test-gamma-1.8.png`: the same gradient with a `gAMA` chunk of 1/1.8 and a `cHRM` chunk, but no color profile (#2870).
 * `test-offset-canvas.png`: the same gradient with an `oFFs` offset inside a larger `vpAg` canvas (#7030).
 * `test-1x30000.png`: a 1x30000 greyscale gradient, for extreme aspect ratios (#3570).
+* `test-truncated.png`: a 512x512 greyscale gradient drawn with libvips, with its pixel data split into small `IDAT`
+  chunks and cut off halfway, so it's corrupt but libvips decodes the first half of it.
