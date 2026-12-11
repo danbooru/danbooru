@@ -2,13 +2,15 @@
 # frozen_string_literal: true
 
 # Measure how long it takes to process media files the way an upload does: validate them, get their metadata, and
-# generate their thumbnails and samples. Use it to compare performance between versions of the code.
+# generate their thumbnails and samples. Use it to compare performance between versions of the code, or with --limits to
+# check that the largest images MediaAsset allows can be processed within ExternalCommand's limits.
 
 require_relative "../config/environment"
 
 require "optparse"
+require "vips"
 
-options = { iterations: 3, jobs: 4 }
+options = { iterations: 3, jobs: 4, limits: nil }
 
 OptionParser.new do |opts|
   opts.banner = <<~EOS
@@ -18,23 +20,32 @@ OptionParser.new do |opts|
 
     Validates each file, gets its metadata, and generates its thumbnails and samples. Defaults to test/files. Prints each
     file as it's processed to stderr, and a summary to stdout. Nothing is saved to the database or to storage.
+
+    With --limits, generates the largest file of each kind that passes the upload limits, and processes each one once, by
+    itself, to measure the peak memory of the commands. The files are a single color, so they're small and fast to decode;
+    real files are slower. At full scale, it needs a few GB of free memory and takes minutes to generate the files.
   EOS
 
   opts.on("-n", "--iterations=N", Integer, "Process each file N times (default: 3)") { options[:iterations] = it }
   opts.on("-j", "--jobs=N", Integer, "Process N files at once (default: 4)") { options[:jobs] = it }
+  opts.on("--limits[=SCALE]", Float, "Process generated files at the upload limits, with SCALE times as many pixels (default: 1)") { options[:limits] = it || 1.0 }
 end.parse!
+
+abort "--limits generates its own files, so it can't be given paths" if options[:limits] && ARGV.any?
 
 UPLOADER = User.new(level: User::Levels::ADMIN)
 
 # Process the file like MediaAsset.upload! does, without saving anything or generating AI tags.
 #
-# @return [Array<(String, Exception)>, nil] The file's type and the error if processing it failed, or nil if it isn't a
-#   file that can be uploaded.
+# @return [Array<(String, Exception, Boolean)>, nil] The file's type, the error if processing it failed, and whether it
+#   got a pixel hash (nil if it isn't a static image), or nil if it isn't a file that can be uploaded.
 def process(path)
   MediaFile.open(path) do |file|
     next nil if !file.mime_type.to_s.in?(MediaAsset::FILE_MIME_TYPES) || file.is_flash?
 
-    [file.class.name.demodulize, upload(file)]
+    error = upload(file)
+    pixel_hashed = file.pixel_hash != file.md5 if error.nil? && file.is_a?(MediaFile::Image) && !file.is_animated?
+    [file.class.name.demodulize, error, pixel_hashed]
   end
 end
 
@@ -53,7 +64,81 @@ rescue StandardError, NotImplementedError => e
   e
 end
 
-paths = (ARGV.presence || ["test/files"]).flat_map { File.directory?(it) ? Dir.glob("#{it}/**/*").select { File.file?(it) } : it }.sort
+# @return [Vips::Image] An image of one color.
+def flat_image(width, height, bands: 3, format: :uchar, interpretation: :srgb)
+  (Vips::Image.black(width, height, bands:) + ((format == :ushort) ? 32_768 : 128)).cast(format).copy(interpretation:)
+end
+
+# Write the largest file of each kind that passes MediaAsset.validate_media_file!. Images that libvips decodes all at
+# once are limited by MAX_IN_MEMORY_SIZE, at 1 byte per band per pixel, or 2 for 16-bit images.
+#
+# @return [Array<String>] The paths of the files.
+def write_limit_files(dir, scale)
+  square = ->(pixels) { [(Math.sqrt(pixels * scale) / 2).floor * 2] * 2 }
+  max_resolution = square.call(MediaAsset::MAX_IMAGE_RESOLUTION)
+  in_memory = ->(bytes_per_pixel) { square.call(MediaAsset::MAX_IN_MEMORY_SIZE / bytes_per_pixel) }
+  webp = square.call(MediaAsset::MAX_WEBP_RESOLUTION)
+  rotated = ->(image) { image.mutate { it.set_type!(GObject::GINT_TYPE, "orientation", 6) } }
+
+  files = {
+    "rgb.png" => [max_resolution, ->(path, size) { flat_image(*size).write_to_file(path) }],
+    "rgb-interlaced.png" => [in_memory.call(3), ->(path, size) { flat_image(*size).write_to_file(path, interlace: true) }],
+    "rgba16-interlaced.png" => [in_memory.call(8), ->(path, size) { flat_image(*size, bands: 4, format: :ushort, interpretation: :rgb16).write_to_file(path, interlace: true) }],
+    "rgb-rotated.png" => [in_memory.call(3), ->(path, size) { rotated.call(flat_image(*size)).write_to_file(path) }],
+    "rgb.jpg" => [max_resolution, ->(path, size) { flat_image(*size).write_to_file(path) }],
+    "rgb-progressive.jpg" => [in_memory.call(3), ->(path, size) { flat_image(*size).write_to_file(path, interlace: true) }],
+    "cmyk-progressive.jpg" => [in_memory.call(4), ->(path, size) { flat_image(*size, bands: 4, interpretation: :cmyk).write_to_file(path, interlace: true) }],
+    "rgb-rotated.jpg" => [in_memory.call(3), ->(path, size) { rotated.call(flat_image(*size)).write_to_file(path) }],
+    "rgba-lossless.webp" => [webp, ->(path, size) { flat_image(*size, bands: 4).write_to_file(path, lossless: true, effort: 0) }],
+    "rgba-lossy.webp" => [webp, ->(path, size) { flat_image(*size, bands: 4).write_to_file(path, effort: 0) }],
+  }
+
+  files.map do |name, (size, write)|
+    path = "#{dir}/#{size.join("x")}-#{name}"
+    warn "Generating #{File.basename(path)}"
+    write.call(path, size)
+    path
+  end
+end
+
+# @return [Array<Integer>] The IDs of the process's children, and their children.
+def descendants(pid = Process.pid)
+  children = Dir.glob("/proc/#{pid}/task/*/children").flat_map do |path|
+    File.read(path).split.map(&:to_i)
+  rescue Errno::ENOENT, Errno::ESRCH
+    []
+  end
+
+  children + children.flat_map { descendants(it) }
+end
+
+if options[:limits]
+  dir = Dir.mktmpdir
+  at_exit { FileUtils.rm_rf(dir) }
+  paths = write_limit_files(dir, options[:limits])
+  options[:iterations] = options[:jobs] = 1
+else
+  paths = (ARGV.presence || ["test/files"]).flat_map { File.directory?(it) ? Dir.glob("#{it}/**/*").select { File.file?(it) } : it }.sort
+end
+
+# The peak memory of any one command, sampled every 10ms. It's only measured with one job, so it's clear which file it's for.
+command_memory = { rss: 0, virtual: 0 }
+if options[:jobs] == 1
+  Thread.new do
+    loop do
+      descendants.each do |pid|
+        status = File.read("/proc/#{pid}/status")
+        command_memory[:rss] = [command_memory[:rss], status[/VmHWM:\s+(\d+)/, 1].to_i.kilobytes].max
+        command_memory[:virtual] = [command_memory[:virtual], status[/VmPeak:\s+(\d+)/, 1].to_i.kilobytes].max
+      rescue Errno::ENOENT, Errno::ESRCH
+        next
+      end
+
+      sleep 0.01
+    end
+  end
+end
+
 jobs = Queue.new
 options[:iterations].times { |pass| paths.each_with_index { |path, i| jobs << [path, i + 1, pass + 1] } }
 jobs.close
@@ -65,12 +150,16 @@ cpu_before = Process.times
 options[:jobs].times.map do
   Thread.new do
     while ((path, file_number, pass) = jobs.pop)
+      command_memory.transform_values! { 0 }
       file_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      type, error = process(path)
+      type, error, pixel_hashed = process(path)
       seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - file_started_at
-      results << { type:, error:, seconds: } if type
+      memory = command_memory.dup
+      results << { type:, error:, seconds:, memory: } if type
 
       status = type.nil? ? "skipped" : format("%-6s %7.3fs", type, seconds)
+      status += format(" %5d MB RSS %5d MB virtual", memory[:rss] / 1.megabyte, memory[:virtual] / 1.megabyte) if type && options[:jobs] == 1
+      status += pixel_hashed ? " pixel hash" : " NO PIXEL HASH" unless pixel_hashed.nil?
       status += " #{error.class}: #{error.message.lines.first&.chomp}" if error
       warn format("[file %#{paths.size.to_s.size}d/%d, pass %d/%d] %s %s", file_number, paths.size, pass, options[:iterations], path, status)
     end
@@ -90,7 +179,12 @@ results.group_by { it[:type] }.sort.each do |type, group|
 end
 
 puts
-puts format("Wall time:           %.2fs (%d files, %d iterations, %d jobs)", wall_time, paths.size, options[:iterations], options[:jobs])
-puts format("CPU time (Rails):    %.2fs", (cpu_after.utime + cpu_after.stime) - (cpu_before.utime + cpu_before.stime))
-puts format("CPU time (commands): %.2fs", (cpu_after.cutime + cpu_after.cstime) - (cpu_before.cutime + cpu_before.cstime))
-puts format("Peak memory (Rails): %d MB", File.read("/proc/self/status")[/VmHWM:\s+(\d+)/, 1].to_i / 1024)
+puts format("Wall time:              %.2fs (%d files, %d iterations, %d jobs)", wall_time, paths.size, options[:iterations], options[:jobs])
+puts format("CPU time (Rails):       %.2fs", (cpu_after.utime + cpu_after.stime) - (cpu_before.utime + cpu_before.stime))
+puts format("CPU time (commands):    %.2fs", (cpu_after.cutime + cpu_after.cstime) - (cpu_before.cutime + cpu_before.cstime))
+puts format("Peak memory (Rails):    %d MB", File.read("/proc/self/status")[/VmHWM:\s+(\d+)/, 1].to_i / 1024)
+
+if options[:jobs] == 1 && results.present?
+  rss, virtual = %i[rss virtual].map { |key| results.map { it[:memory][key] }.max / 1.megabyte }
+  puts format("Peak memory (commands): %d MB RSS, %d MB virtual (limit: %d MB virtual)", rss, virtual, ExternalCommand::MEMORY_LIMIT / 1.megabyte)
+end
