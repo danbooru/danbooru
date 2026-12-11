@@ -130,6 +130,16 @@ class TagAliasTest < ActiveSupport::TestCase
         assert_equal("bbb", @ss3.reload.query)
       end
 
+      should "merge the labels of saved searches that become duplicates even if they go over the label limit" do
+        @ss1 = create(:saved_search, query: "aaa", labels: (1..15).map { |n| "a#{n}" }, user: CurrentUser.user)
+        @ss2 = create(:saved_search, query: "bbb", labels: (1..15).map { |n| "b#{n}" }, user: CurrentUser.user)
+
+        TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
+
+        assert_equal(false, SavedSearch.exists?(@ss1.id))
+        assert_equal(30, @ss2.reload.labels.size)
+      end
+
       should "not fail if user has a saved search that is too long" do
         ss = build(:saved_search, query: SavedSearch::MAX_TAGS.succ.times.map { |n| "tag#{n}" }.join(" "))
         ss.save!(validate: false)

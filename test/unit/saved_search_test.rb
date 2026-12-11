@@ -306,6 +306,26 @@ class SavedSearchTest < ActiveSupport::TestCase
     end
   end
 
+  context "A saved search with more than 20 labels after a merge" do
+    setup do
+      @saved_search = build(:saved_search, user: @user, labels: (1..30).map { |n| "label#{n}" })
+      @saved_search.save!(validate: false)
+    end
+
+    should "allow removing labels" do
+      assert_equal(true, @saved_search.update(labels: @saved_search.labels.drop(1)))
+    end
+
+    should "allow replacing a label" do
+      assert_equal(true, @saved_search.update(labels: @saved_search.labels.drop(1) + ["new"]))
+    end
+
+    should "not allow adding more labels" do
+      assert_equal(false, @saved_search.update(labels: @saved_search.labels + ["new"]))
+      assert_equal(["Labels can't have more than 20 labels"], @saved_search.errors.full_messages)
+    end
+  end
+
   context "A user with max saved searches" do
     setup do
       @user = create(:gold_user)

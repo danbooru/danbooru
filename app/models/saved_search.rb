@@ -15,7 +15,8 @@ class SavedSearch < ApplicationRecord
 
   validates :query, visible_string: true, if: -> { new_record? || query_changed? }
   validates :query, uniqueness: { scope: :user_id, message: "has already been saved" }, if: -> { new_record? || query_changed? }
-  validates :labels, length: { maximum: 20, too_long: "can't have more than 20 labels" }, if: :labels_changed?
+  # Merging duplicate searches can go over the limit, so only enforce it when labels are added.
+  validates :labels, length: { maximum: 20, too_long: "can't have more than 20 labels" }, if: -> { labels_changed? && labels.size > labels_was.to_a.size }
   validate :validate_query, if: :query_changed?
   validate :validate_labels, if: :labels_changed?
   validate :validate_count, on: :create
