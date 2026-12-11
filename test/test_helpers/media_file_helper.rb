@@ -101,6 +101,46 @@ module MediaFileTestHelper
     end
   end
 
+  # Assert the pixel hash of an image saved by libvips when the test runs. The image is 600x400, unless `size` makes it
+  # bigger to test decoders that hold the whole image in memory, or that work differently on big images. PNGs are saved
+  # uncompressed and WebPs with the least effort unless the options say otherwise, because compressing big images is
+  # slow.
+  #
+  # @param hash [String] the expected pixel hash
+  # @param ext [String] the file extension, which picks the libvips saver (e.g. "png")
+  # @param name [String] the image to save (see `generated_test_image`)
+  # @param size [Array<(Integer, Integer)>] the width and height of the image
+  # @param options [Hash] the libvips saver options
+  def assert_generated_pixel_hash(hash, ext, name, size: [600, 400], **options)
+    defaults = { "png" => { compression: 0 }, "webp" => { effort: 0 }}.fetch(ext, {})
+
+    Tempfile.create(["test", ".#{ext}"]) do |file|
+      generated_test_image(name, *size).write_to_file(file.path, **defaults, **options)
+      assert_equal(hash, MediaFile.open(file.path, &:pixel_hash), "On #{size.join("x")} #{name} #{ext} saved with #{options}")
+    end
+  end
+
+  # @param name [String] "grey", "grey-alpha", "rgb", "rgba", "cmyk", or "rotated" (RGB with EXIF orientation 6)
+  # @return [Vips::Image] an image that's different in every row and column, so the hash changes if any of them are
+  #   swapped or lost. The alpha is never 0, so encoders can't throw away the colors under it.
+  def generated_test_image(name, width, height)
+    xy = Vips::Image.xyz(width, height)
+    x = xy[0]
+    y = xy[1]
+    rgb = Vips::Image.bandjoin([x % 256, y % 256, (x + y) / 64 % 256]).cast(:uchar).copy(interpretation: :srgb)
+    grey = rgb.colourspace(:b_w)
+    alpha = ((y / 16 % 255) + 1).cast(:uchar)
+
+    case name
+    in "grey" then grey
+    in "grey-alpha" then grey.bandjoin(alpha)
+    in "rgb" then rgb
+    in "rgba" then rgb.bandjoin(alpha)
+    in "cmyk" then rgb.colourspace(:cmyk)
+    in "rotated" then rgb.mutate { it.set_type!(GObject::GINT_TYPE, "orientation", 6) }
+    end
+  end
+
   # @return [Array<(Integer, Integer, Hash)>] the max width, max height, and options for previews in the given format
   def preview_settings(format)
     case format

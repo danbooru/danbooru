@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class MediaFilePngTest < ActiveSupport::TestCase
   context "Pixel hashes" do
@@ -94,6 +95,35 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-wide-gamut-profile.png" => [64, 48, "0ca8dfbd7b76c4707fa865ac720494cd"],
         "test/files/png/test.png" => [540, 720, "04cc6060af7f88fbd8827343df83d80c"],
       )
+    end
+  end
+
+  context "Generated PNGs" do
+    should "have the right pixel hashes" do
+      assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey")
+      assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey", bitdepth: 16)
+      assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha")
+      assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha", bitdepth: 16)
+      assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", bitdepth: 16)
+      assert_generated_pixel_hash("426c0801915416ffce6b6e855b629259", "png", "rgba")
+      assert_generated_pixel_hash("426c0801915416ffce6b6e855b629259", "png", "rgba", bitdepth: 16)
+
+      # Big images test that the whole image is hashed, and that libvips can hold interlaced and rotated images in memory.
+      assert_generated_pixel_hash("9e0640d4ad35e114c563fbbb505e019f", "png", "rgb", size: [6000, 4000])
+      assert_generated_pixel_hash("141c67a80ab59a0c1ed094363be4a908", "png", "rgba", size: [6000, 4000], bitdepth: 16, interlace: true)
+      assert_generated_pixel_hash("8c5a2c77f057a3e748b720a60125f9c9", "png", "rotated", size: [6000, 4000])
+
+      # Interlaced PNGs are deinterlaced the same way for every color type, so they're only tested with the biggest kind.
+      # assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey", interlace: true)
+      # assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey", bitdepth: 16, interlace: true)
+      # assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha", interlace: true)
+      # assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha", bitdepth: 16, interlace: true)
+      # assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", interlace: true)
+      # assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", bitdepth: 16, interlace: true)
+      # assert_generated_pixel_hash("426c0801915416ffce6b6e855b629259", "png", "rgba", interlace: true)
+
+      # Compressed PNGs are tested by test/files/png/test-6000x4000.png.
+      # assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", compression: 6)
     end
   end
 
