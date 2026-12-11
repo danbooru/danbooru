@@ -4682,7 +4682,7 @@ CREATE INDEX index_ip_bans_on_category ON public.ip_bans USING btree (category);
 -- Name: index_ip_bans_on_ip_addr; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_ip_bans_on_ip_addr ON public.ip_bans USING btree (ip_addr);
+CREATE INDEX index_ip_bans_on_ip_addr ON public.ip_bans USING gist (ip_addr inet_ops);
 
 
 --
@@ -6987,6 +6987,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211190000'),
 ('20261211120006'),
 ('20261211120005'),
 ('20261211120004'),
