@@ -23,10 +23,12 @@ class AITag < ApplicationRecord
   end
 
   def self.search(params, current_user)
-    q = search_attributes(params, [:media_asset, :tag, :post, :score], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
-    if params[:tag_name].present?
-      q = q.named(params[:tag_name])
+    parsed = parse_search_params!(params, tag_name: :string)
+
+    if parsed[:tag_name]
+      q = q.named(parsed[:tag_name])
     end
 
     if params[:is_posted].to_s.truthy?

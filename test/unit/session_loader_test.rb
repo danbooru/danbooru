@@ -22,6 +22,57 @@ class SessionLoaderTest < ActiveSupport::TestCase
       CurrentUser.safe_mode = nil
     end
 
+    context ".load" do
+      should "not log in a session without a login session" do
+        @user = create(:user)
+        @request.stubs(:session).returns({ user_id: @user.id })
+        UserEvent.expects(:create_from_request!).never
+        User.any_instance.expects(:with_lock).never
+        SessionLoader.new(@request).load
+
+        assert_equal(true, CurrentUser.user.is_anonymous?)
+        assert_nil(@request.session[:user_id])
+      end
+
+      context "for a login session" do
+        setup do
+          freeze_time
+          @user = create(:user)
+        end
+
+        should "use the default time zone when the saved time zone is invalid" do
+          @user.update_column(:time_zone, "Unknown Time Zone") # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
+          login_session = create(:login_session, user: @user)
+          @request.stubs(:session).returns({ user_id: @user.id, login_id: login_session.login_id })
+
+          Time.use_zone("UTC") do
+            SessionLoader.new(@request).load
+
+            assert_equal(@user, CurrentUser.user)
+            assert_equal(Time.zone_default, Time.zone)
+          end
+        end
+
+        should "update when the session was last seen" do
+          login_session = create(:login_session, user: @user, last_seen_at: 2.hours.ago)
+          @request.stubs(:session).returns({ user_id: @user.id, login_id: login_session.login_id })
+          SessionLoader.new(@request).load
+
+          assert_equal(@user, CurrentUser.user)
+          assert_equal(Time.zone.now, login_session.reload.last_seen_at)
+        end
+
+        should "not update when the session was last seen less than an hour ago" do
+          login_session = create(:login_session, user: @user, last_seen_at: 30.minutes.ago)
+          @request.stubs(:session).returns({ user_id: @user.id, login_id: login_session.login_id })
+          SessionLoader.new(@request).load
+
+          assert_equal(@user, CurrentUser.user)
+          assert_equal(30.minutes.ago, login_session.reload.last_seen_at)
+        end
+      end
+    end
+
     context ".safe_mode?" do
       should "return true if the hostname is safebooru.donmai.us" do
         @request.stubs(:host).returns("safebooru.donmai.us")
@@ -39,7 +90,8 @@ class SessionLoaderTest < ActiveSupport::TestCase
 
       should "return true if the user has enabled the safe mode account setting" do
         @user = create(:user, enable_safe_mode: true)
-        @request.stubs(:session).returns(user_id: @user.id)
+        @login_session = create(:login_session, user: @user)
+        @request.stubs(:session).returns(user_id: @user.id, login_id: @login_session.login_id)
         SessionLoader.new(@request).load
 
         assert_equal(true, CurrentUser.safe_mode?)

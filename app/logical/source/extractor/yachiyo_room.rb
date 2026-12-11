@@ -4,40 +4,46 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
   delegate :image_url?, :page_url?, :profile_url?, to: :parsed_url
 
   def image_urls
-    return [parsed_url.to_s] if image_url?
-    return [page.at("img[src^='https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/']")[:src]] if page_url?
-
-    []
+    if image_url?
+      [parsed_url.full_image_url]
+    elsif page_url?
+      # <meta property="og:image" content="https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png">
+      image_url = Source::URL.parse(page&.at("meta[property='og:image']")&.[](:content))
+      (image_url.is_a?(Source::URL::YachiyoRoom) && image_url.image_url?) ? [image_url.full_image_url] : []
+    else
+      []
+    end
   end
 
   def display_name
     return parsed_url.params["name"] if profile_url?
 
-    page.at("a[href^='/gallery?name=']")&.text if page_url?
+    page&.at("a[href^='/gallery?name=']")&.text if page_url?
   end
 
   def profile_url
-    "https://yachiyo-room.com/gallery?name=#{display_name}" if display_name.present?
+    "https://yachiyo-room.com/gallery?name=#{Danbooru::URL.escape(display_name)}" if display_name.present?
   end
 
   def artist_commentary_title
-    page.at("td:contains('タイトル')")&.next_sibling&.text if page_url?
+    page&.at("td:contains('タイトル')")&.next_sibling&.text if page_url?
   end
 
   def artist_commentary_desc
-    page.at("td:contains('タイトル')")&.parent&.parent&.parent&.next_sibling&.text if page_url?
+    page&.at("td:contains('タイトル')")&.parent&.parent&.parent&.next_sibling&.text if page_url?
   end
 
   def published_at
-    Time.at(Source::URL.parse(image_urls.dig(0)).timestamp / 1000) if page_url? || image_url?
+    timestamp = Source::URL.parse(image_urls.first)&.timestamp
+    Time.zone.at(timestamp / 1000) if timestamp.present?
   end
 
   def tags
     if page_url?
-      return page.search("a[href^='/gallery?tag=']").map do |a|
+      return page&.search("a[href^='/gallery?tag=']").to_a.map do |a|
         [
           a.text.strip,
-          "https://yachiyo-room/#{a[:href]}",
+          "https://yachiyo-room.com#{a[:href]}",
         ]
       end
     end

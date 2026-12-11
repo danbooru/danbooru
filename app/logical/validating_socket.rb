@@ -11,14 +11,14 @@ require "resolv"
 class ValidatingSocket < TCPSocket
   class ProhibitedIpError < StandardError; end
 
-  def initialize(hostname, port)
+  def initialize(hostname, port, *args, **options)
     ip = validate_hostname!(hostname)
-    super(ip, port)
+    super(ip, port, *args, **options)
   end
 
   def validate_hostname!(hostname)
     ip = Danbooru::IpAddress.new(::Resolv.getaddress(hostname))
-    raise ProhibitedIpError, "Connection to #{hostname} failed; #{ip} is a prohibited IP" if ip.is_local?
+    raise ProhibitedIpError, "Connection to #{hostname} failed; #{ip} is a prohibited IP" if ip.prohibited_for_outgoing?
     ip.to_s
   end
 end

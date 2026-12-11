@@ -18,7 +18,7 @@ module Source
 
         # http://www.tinami.com/view/1087270 (multiple images)
         elsif image_sub_ids.present?
-          image_sub_ids.map { |sub_id| full_image_url(sub_id) }.compact
+          image_sub_ids.filter_map { |sub_id| full_image_url(sub_id) }
 
         # http://www.tinami.com/view/1087271 (multiple images)
         elsif nv_body_image_urls.present?
@@ -88,9 +88,10 @@ module Source
 
         # Note that we have to spoof the Referer here.
         response = http.post(page_url, form: { action_view_original: true, cont_id: work_id, sub_id: sub_id, ethna_csrf: ethna_csrf })
+        update_credentials!(response)
         return nil unless response.status == 200
 
-        response.parse.at("body > div > a > img[src^='//img.tinami.com']")&.attr("src")&.prepend("https:")
+        response.parse&.at("body > div > a > img[src^='//img.tinami.com']")&.attr("src")&.prepend("https:")
       end
 
       memoize def page

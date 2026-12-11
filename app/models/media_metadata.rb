@@ -14,15 +14,19 @@ class MediaMetadata < ApplicationRecord
   attribute :updated_at
   attribute :media_asset_id
   attribute :metadata
+  attribute :commit_hash
+  attribute :committed_at
   belongs_to :media_asset
 
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :media_asset, :metadata], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
     q.apply_default_order(params)
   end
 
   def file=(file_or_path)
     self.metadata = MediaFile.open(file_or_path).metadata
+    self.commit_hash = Rails.application.config.x.git_hash
+    self.committed_at = Rails.application.config.x.git_date
   end
 
   def metadata

@@ -4,13 +4,19 @@ class BansControllerTest < ActionDispatch::IntegrationTest
   context "A bans controller" do
     context "new action" do
       should "render for a mod" do
-        get_auth new_ban_path, create(:moderator_user)
+        get_auth new_ban_path, create(:moderator_user), reauthenticate: true
 
         assert_response :success
       end
 
+      should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
+        get_auth new_ban_path, create(:moderator_user)
+
+        assert_redirected_to confirm_password_session_path(url: new_ban_path)
+      end
+
       should "not render for a regular user" do
-        get_auth new_ban_path, create(:user)
+        get_auth new_ban_path, create(:user), reauthenticate: true
 
         assert_response 403
       end
@@ -18,13 +24,20 @@ class BansControllerTest < ActionDispatch::IntegrationTest
 
     context "edit action" do
       should "render for a mod" do
-        get_auth edit_ban_path(create(:ban)), create(:moderator_user)
+        get_auth edit_ban_path(create(:ban)), create(:moderator_user), reauthenticate: true
 
         assert_response :success
       end
 
+      should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
+        @ban = create(:ban)
+        get_auth edit_ban_path(@ban), create(:moderator_user)
+
+        assert_redirected_to confirm_password_session_path(url: edit_ban_path(@ban))
+      end
+
       should "not render for a regular user" do
-        get_auth edit_ban_path(create(:ban)), create(:user)
+        get_auth edit_ban_path(create(:ban)), create(:user), reauthenticate: true
 
         assert_response 403
       end
@@ -51,10 +64,29 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "not return more than 200 bans per page in HTML, or 1000 in the API" do
+        Ban.insert_all!(Array.new(200) { @ban1.attributes.slice(*Ban.column_names).except("id") }) # rubocop:disable Rails/SkipsModelValidations
+
+        get bans_path(limit: 1000), as: :json
+        assert_response :success
+        assert_operator(response.parsed_body.size, :>, 200)
+
+        get bans_path(limit: 1000)
+        assert_response :success
+        assert_select "tbody tr", count: 200
+      end
+
       should respond_to_search.with { [@ban2, @ban1] }
       should respond_to_search(reason_matches: "blah").with { @ban2 }
       should respond_to_search(expired: "false").with { @ban2 }
       should respond_to_search(duration: "<1w").with { @ban1 }
+      should respond_to_search(duration_lt: "1w").with { @ban1 }
+
+      should "return 422 for an invalid duration" do
+        get bans_path(format: :json, search: { duration_eq: "x" })
+        assert_response 422
+        assert_match(/duration_eq must be a duration/, response.parsed_body["message"])
+      end
 
       should respond_to_search(banner_name: -> { @mod.name }).with { @ban2 }
       should respond_to_search(banner: { level: User::Levels::MODERATOR }).with { @ban2 }
@@ -65,7 +97,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_difference("Ban.count", 1) do
           @user = create(:user)
           @mod = create(:mod_user)
-          post_auth bans_path, @mod, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @user.id }}
+          post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @user.id }}
 
           assert_redirected_to @user
           assert_equal(true, @user.reload.is_banned?)
@@ -76,11 +108,29 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "demote mods to member when an admin bans them" do
+        @admin = create(:admin_user)
+        @mod = create(:mod_user)
+        post_auth bans_path, @admin, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @mod.id }}
+
+        assert_redirected_to @mod
+        assert_equal(true, @mod.reload.is_banned?)
+        assert_equal(User::Levels::MEMBER, @mod.level)
+      end
+
+      should "not ban the user if the moderator hasn't recently reauthenticated" do
+        @user = create(:user)
+        post_auth bans_path, create(:mod_user), params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @user.id }}
+
+        assert_redirected_to confirm_password_session_path(url: bans_path)
+        assert_equal(false, @user.reload.is_banned?)
+      end
+
       should "not allow mods to ban admins" do
         assert_difference("Ban.count", 0) do
           @admin = create(:admin_user)
           @mod = create(:mod_user)
-          post_auth bans_path, @mod, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @admin.id }}
+          post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @admin.id }}
 
           assert_response 403
           assert_equal(false, @admin.reload.is_banned?)
@@ -91,7 +141,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_difference("Ban.count", 0) do
           @mod = create(:mod_user)
           @mod2 = create(:mod_user)
-          post_auth bans_path, @mod, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @mod2.id }}
+          post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @mod2.id }}
 
           assert_response 403
           assert_equal(false, @mod2.reload.is_banned?)
@@ -102,7 +152,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_difference("Ban.count", 0) do
           @user = create(:user)
           @mod = create(:mod_user)
-          post_auth bans_path, @user, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @mod.id }}
+          post_auth bans_path, @user, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @mod.id }}
 
           assert_response 403
           assert_equal(false, @mod.reload.is_banned?)
@@ -114,14 +164,14 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         @mod = create(:mod_user)
 
         assert_difference("Ban.count", 0) do
-          post_auth bans_path, @mod, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @ban.user.id }}
+          post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @ban.user.id }}
           assert_response :success
         end
       end
 
       should "not raise an exception on a blank username" do
         @mod = create(:mod_user)
-        post_auth bans_path, @mod, params: {}
+        post_auth bans_path, @mod, reauthenticate: true, params: {}
         assert_response :success
       end
     end
@@ -130,7 +180,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
       should "allow mods to change the ban reason" do
         @ban = create(:ban, reason: "old reason")
         @mod = create(:moderator_user)
-        put_auth ban_path(@ban.id), @mod, params: { ban: { reason: "xxx" }}
+        put_auth ban_path(@ban.id), @mod, reauthenticate: true, params: { ban: { reason: "xxx" }}
 
         assert_redirected_to @ban.user
         assert_equal("xxx", @ban.reload.reason)
@@ -148,7 +198,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         @ban = create(:ban, user: @user, created_at: 6.months.ago, duration: 1.year)
         assert_equal(true, @user.reload.is_banned?)
 
-        put_auth ban_path(@ban.id), @mod, params: { ban: { duration: 1.day.iso8601 }}
+        put_auth ban_path(@ban.id), @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601 }}
 
         assert_redirected_to @user
         assert_equal(1.day, @ban.reload.duration)
@@ -166,7 +216,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         @ban = create(:ban, user: @user, created_at: 6.months.ago, duration: 1.day)
         assert_equal(false, @user.reload.is_banned?)
 
-        put_auth ban_path(@ban.id), @mod, params: { ban: { reason: "xxx", duration: 1.year.iso8601 }}
+        put_auth ban_path(@ban.id), @mod, reauthenticate: true, params: { ban: { reason: "xxx", duration: 1.year.iso8601 }}
 
         assert_response :success
         assert_equal(1.day, @ban.reload.duration)
@@ -174,9 +224,17 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, ModAction.user_ban_update.exists?)
       end
 
+      should "not update the ban if the moderator hasn't recently reauthenticated" do
+        @ban = create(:ban, reason: "old reason")
+        put_auth ban_path(@ban), create(:mod_user), params: { ban: { reason: "xxx" }}
+
+        assert_redirected_to confirm_password_session_path(url: ban_path(@ban))
+        assert_equal("old reason", @ban.reload.reason)
+      end
+
       should "not allow regular users to update a ban" do
         @ban = create(:ban)
-        put_auth ban_path(@ban.id), create(:user), params: { ban: { reason: "xxx", duration: 1.day.iso8601 }}
+        put_auth ban_path(@ban.id), create(:user), reauthenticate: true, params: { ban: { reason: "xxx", duration: 1.day.iso8601 }}
 
         assert_response 403
         assert_not_equal("xxx", @ban.reload.reason)
@@ -189,7 +247,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         @mod = create(:mod_user)
 
         assert_difference("Ban.count", -1) do
-          delete_auth ban_path(@ban.id), @mod
+          delete_auth ban_path(@ban.id), @mod, reauthenticate: true
 
           assert_redirected_to @ban.user
           assert_equal(false, @ban.user.reload.is_banned?)
@@ -204,15 +262,23 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         @mod = create(:mod_user)
 
         assert_no_difference("Ban.count") do
-          delete_auth ban_path(@ban.id), @mod
+          delete_auth ban_path(@ban.id), @mod, reauthenticate: true
         end
 
         assert_redirected_to @ban.user
       end
 
+      should "not destroy the ban if the moderator hasn't recently reauthenticated" do
+        @ban = create(:ban)
+        delete_auth ban_path(@ban), create(:mod_user)
+
+        assert_redirected_to confirm_password_session_path(url: ban_path(@ban))
+        assert_equal(true, @ban.reload.persisted?)
+      end
+
       should "not allow regular users to destroy a ban" do
         @ban = create(:ban)
-        delete_auth ban_path(@ban.id), create(:user)
+        delete_auth ban_path(@ban.id), create(:user), reauthenticate: true
 
         assert_response 403
         assert_equal(true, @ban.user.reload.is_banned?)

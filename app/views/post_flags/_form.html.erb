@@ -1,0 +1,16 @@
+<div class="flag-dialog-body">
+  <%= embed_wiki("help:flag_notice", classes: "mb-4") %>
+
+  <% if CurrentUser.user.flag_limit < Float::INFINITY && CurrentUser.user.post_flags.active.count > 0 %>
+    <p><b>Remaining flags</b>: <%= (CurrentUser.user.flag_limit - CurrentUser.user.post_flags.active.count).clamp(0..) %></p>
+  <% end %>
+
+  <%= edit_form_for(post_flag, format: :js, remote: true) do |f| %>
+    <%= f.hidden_field :post_id if post_flag.new_record? %>
+    <%= f.input :reason, hint: submit_shortcut_hint, as: :dtext, inline: true, input_html: { autofocus: true }, placeholder: "Briefly explain why the post should be deleted" %>
+    <div class="dialog-buttons">
+      <%= f.submit_button create: "Flag" %>
+      <%= f.cancel_button if local_assigns[:inline] %>
+    </div>
+  <% end %>
+</div>

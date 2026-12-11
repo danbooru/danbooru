@@ -1,8 +1,16 @@
 # frozen_string_literal: true
 
 class NotePolicy < ApplicationPolicy
+  def create?
+    unbanned? && !record.post&.banblocked?(user)
+  end
+
+  def update?
+    create?
+  end
+
   def preview?
-    true
+    create?
   end
 
   def revert?
@@ -10,7 +18,7 @@ class NotePolicy < ApplicationPolicy
   end
 
   def rate_limit_for_preview(**_options)
-    {}
+    { rate: 2.0 / 1.second, burst: 60 }
   end
 
   def rate_limit_for_write(**_options)
@@ -37,7 +45,15 @@ class NotePolicy < ApplicationPolicy
     [:x, :y, :width, :height, :body, :post_id, :html_id]
   end
 
+  def permitted_attributes_for_preview
+    permitted_attributes_for_create
+  end
+
   def permitted_attributes_for_update
-    [:x, :y, :width, :height, :body]
+    [:x, :y, :width, :height, :body, :is_active]
+  end
+
+  def searchable_attributes
+    %i[id created_at updated_at is_active x y width height body version post]
   end
 end

@@ -10,18 +10,8 @@ class Favorite < ApplicationRecord
 
   scope :public_favorites, -> { where.not(user: User.has_private_favorites) }
 
-  def self.visible(user)
-    if user.is_admin?
-      all
-    elsif user.is_anonymous?
-      public_favorites
-    else
-      where(user: user).or(public_favorites)
-    end
-  end
-
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :post, :user], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
     q.apply_default_order(params)
   end
 
@@ -30,13 +20,13 @@ class Favorite < ApplicationRecord
   end
 
   def upvote_post_on_create
-    if Pundit.policy!(user, PostVote).create? && !PostVote.active.exists?(post: post, user: user, score: 1)
+    if Pundit.policy!(user, PostVote.new(post: post)).create? && !PostVote.active.exists?(post: post, user: user, score: 1)
       PostVote.create!(post: post, user: user, score: 1)
     end
   end
 
   def unvote_post_on_destroy
     vote = PostVote.active.positive.find_by(post: post, user: user)
-    vote&.soft_delete!(updater: user)
+    vote&.locked_update(is_deleted: true, updater: user)
   end
 end

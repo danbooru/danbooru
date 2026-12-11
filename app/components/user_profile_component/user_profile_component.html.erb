@@ -21,7 +21,7 @@
           </tr>
         <% end %>
 
-        <% if policy(:ip_address).show? %>
+        <% if policy(user).can_see_last_ip_addr? %>
           <tr>
             <th>Last IP</th>
             <td>
@@ -40,7 +40,7 @@
             <td>
               <%= link_to "Account", user_user_events_path(user.id, mode: "table") %>,
 
-              <% if user.last_ip_addr.present? %>
+              <% if user.last_ip_addr.present? && policy(user).can_see_last_ip_addr? %>
                 <%= link_to "IP", user_events_path(search: { ip_addr: user.last_ip_addr.subnet }) %>,
               <% end %>
 
@@ -123,7 +123,7 @@
             <%= link_to user.post_upload_count, posts_path(tags: "user:#{user.name}"), rel: "nofollow" %>
 
             <% if has_uploads? %>
-              (<%= link_to "tag changes report", post_versions_path(search: { updater_name: user.name, version: 1 }, type: "current") %>)
+              (<%= link_to "view edits by others", post_versions_path(search: { uploader_name: user.name, updater_id_not: user.id, is_new: false }) %>)
             <% end %>
           </td>
         </tr>
@@ -135,12 +135,14 @@
           </td>
         </tr>
 
-        <tr>
-          <th>Favorites</th>
-          <td>
-            <%= link_to user.favorite_count, posts_path(tags: "ordfav:#{user.name}"), rel: "nofollow" %>
-          </td>
-        </tr>
+        <% if policy(user).can_see_favorites? %>
+          <tr>
+            <th>Favorites</th>
+            <td>
+              <%= link_to user.favorite_count, posts_path(tags: "ordfav:#{user.name}"), rel: "nofollow" %>
+            </td>
+          </tr>
+        <% end %>
 
         <% if user == current_user || current_user.is_admin? %>
           <tr>
@@ -174,8 +176,6 @@
           <td>
             <%= link_to user.note_update_count, note_versions_path(search: { updater_id: user.id }) %>
             in <%= link_to noted_posts_count, posts_path(tags: "noteupdater:#{user.name} order:note"), rel: "nofollow" %> posts
-
-            (<%= link_to "note changes report", note_versions_path(search: { updater_id: user.id, version: 1 }, type: "current") %>)
           </td>
         </tr>
 
@@ -231,7 +231,7 @@
           <td><%= link_to user.appeal_count, post_appeals_path(search: { creator_name: user.name }) %></td>
         </tr>
 
-        <% if user == current_user || current_user.is_moderator? %>
+        <% if policy(user).can_see_flag_count? %>
           <tr>
             <th>Flags</th>
             <td><%= link_to user.flag_count, post_flags_path(search: { creator_name: user.name }) %></td>
@@ -279,14 +279,6 @@
               </td>
             </tr>
           <% end %>
-
-          <tr>
-            <th>API Key</th>
-            <td>
-              <%= link_to "View", user_api_keys_path(current_user) %>
-              (<%= link_to_wiki "help", "help:api" %>)
-            </td>
-          </tr>
         <% end %>
       </tbody>
     </table>

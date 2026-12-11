@@ -27,6 +27,19 @@ class SourceURLTest < ActiveSupport::TestCase
       should "normalize URLs" do
         assert_equal("https://example.com/foo%20%09%0B%0C%0D%0Abar", Source::URL.parse("https://example.com/foo \t\v\f\r\nbar").to_normalized_s)
         assert_equal("https://example.com", Source::URL.parse("https://EXAMPLE.COM").to_normalized_s)
+        assert_equal("https://example.com/foo", Source::URL.parse("example.com/foo").to_normalized_s)
+        assert_equal("http://example.com/foo", Source::URL.parse("http://example.com/foo").to_normalized_s)
+        assert_equal("https://example.com/foo(%3F)%23%2F%25.png?a=b", Source::URL.parse("https://example.com/foo(%3F)%23%2F%25.png?a=b").to_normalized_s)
+        assert_equal("https://example.com/東方(%3F).png", Source::URL.parse("https://example.com/%E6%9D%B1%E6%96%B9(%3F).png").to_normalized_s)
+      end
+
+      should "not parse URLs that are too long" do
+        Addressable::URI.expects(:heuristic_parse).never
+
+        assert_nil(Source::URL.parse("https://example.com/#{"a" * 2000}"))
+        assert_nil(Danbooru::URL.parse("https://example.com/#{"a" * 2000}"))
+        assert_nil(Danbooru::URL.normalize("/#{"a" * 2000}", base_url: "https://example.com"))
+        assert_raises(Danbooru::URL::Error) { Danbooru::URL.parse!("https://example.com/#{"a" * 2000}") }
       end
 
       should "parse URLs containing invalid UTF-8" do
@@ -92,6 +105,8 @@ class SourceURLTest < ActiveSupport::TestCase
       should "work" do
         assert_equal("fate%2Fstay_night", Source::URL.escape("fate/stay_night"))
         assert_equal("大丈夫%3Fおっぱい揉む%3F", Source::URL.escape("大丈夫?おっぱい揉む?"))
+        assert_equal("%23ef%20-%20a%20tale%23", Source::URL.escape("#ef - a tale#"))
+        assert_equal("a%09b%0Ac%0Dd%00e", Source::URL.escape("a\tb\nc\rd\0e"))
         assert_equal("", Source::URL.escape(nil))
       end
     end

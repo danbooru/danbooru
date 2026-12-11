@@ -13,13 +13,20 @@ class Source::Extractor::Piapro < Source::Extractor
       [download_url]
     elsif parsed_url.image_url?
       [parsed_url.to_s]
+    elsif sample_image_url.present?
+      [sample_image_url]
     else
       []
     end
   end
 
+  # Fallback for when the image is not downloadable.
+  def sample_image_url
+    page&.at(".contents_illust_img img")&.attr("src")&.then { |url| URI.join("https://piapro.jp", url).to_s }
+  end
+
   memoize def download_url
-    return nil unless content_id.present? && download_token.present? && post_type != "text"
+    return nil unless content_id.present? && download_token.present? && post_type != "text" && downloads_enabled?
 
     http.cache(1.minute).post("https://piapro.jp/download/content/", form: {
       "DownloadContent[contentId]": content_id,
@@ -62,19 +69,20 @@ class Source::Extractor::Piapro < Source::Extractor
     DText.from_html(artist_commentary_desc, base_url: "https://piapro.jp") do |element|
       # <a href="/jump/?url=http%3A%2F%2Fbit.ly%2FobhXVP" target="_blank">http://bit.ly/obhXVP</a>
       if element.name == "a" && element["href"]&.starts_with?("/jump")
-        element["href"] = Addressable::URI.parse(element["href"]).query_values["url"] || element["href"]
+        element["href"] = Danbooru::URL.parse(Danbooru::URL.normalize(element["href"], base_url: "https://piapro.jp"))&.params&.dig(:url) || element["href"]
       end
     end
   end
 
   def tags
     page&.css(".contents_taglist .tag a").to_a.map do |tag|
-      [tag.text, "https://piapro.jp/content_list/?view=image&tag=#{Danbooru::URL.escape(tag.text)}"]
+      name = tag.text.strip.delete_prefix("#")
+      [name, "https://piapro.jp/content_list/?view=image&tag=#{Danbooru::URL.escape(name)}"]
     end
   end
 
   def downloads_enabled?
-    page.present? && page.at(".contents_license_list .no_license").nil?
+    page.present? && page.at(".contents_license_list.no_license").nil?
   end
 
   memoize def post_type

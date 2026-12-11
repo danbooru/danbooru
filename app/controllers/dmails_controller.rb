@@ -2,9 +2,10 @@
 
 class DmailsController < ApplicationController
   respond_to :html, :xml, :js, :json
+  after_action :no_store
 
   def index
-    @dmails = authorize Dmail.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @dmails = authorize Dmail.where(owner: CurrentUser.user).paginated_search(params, count_pages: true)
     @dmails = @dmails.includes(:owner, :to, :from) if request.format.html?
 
     respond_with(@dmails)
@@ -37,7 +38,7 @@ class DmailsController < ApplicationController
   end
 
   def create
-    @dmail = authorize(Dmail).create_split(from: CurrentUser.user, creator_ip_addr: request.remote_ip, **permitted_attributes(Dmail))
+    @dmail = authorize(Dmail).create_split(from: CurrentUser.user, **permitted_attributes(Dmail))
     respond_with(@dmail)
   end
 
@@ -49,7 +50,7 @@ class DmailsController < ApplicationController
   end
 
   def mark_all_as_read
-    @dmails = authorize(CurrentUser.user.dmails).mark_all_as_read
-    respond_with(@dmails)
+    @dmails = authorize(Dmail).mark_all_as_read(CurrentUser.user)
+    respond_with(@dmails, location: dmails_path)
   end
 end

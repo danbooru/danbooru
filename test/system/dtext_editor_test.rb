@@ -1,0 +1,563 @@
+require "application_system_test_case"
+
+class DtextEditorSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
+  def click_dtext_button(title)
+    selector = ".dtext-editor a[title^='#{title}']"
+
+    all(".dtext-editor-menu .popup-menu-button").last.click unless page.has_selector?(selector, wait: 0)
+
+    find(selector).click
+  end
+
+  def select_dtext(start, finish, selector:)
+    page.execute_script(<<~JS)
+      var el = document.querySelector(#{selector.to_json});
+      el.focus();
+      el.setSelectionRange(#{start}, #{finish});
+    JS
+  end
+
+  # Paste text into the field, replacing the selection. The text is copied from a temporary textarea and pasted with real
+  # key presses, because Firefox ignores the data in a paste event created by a script.
+  def paste_dtext(text, selector:)
+    page.execute_script(<<~JS)
+      var el = document.querySelector(#{selector.to_json});
+      var [start, end] = [el.selectionStart, el.selectionEnd];
+      var copy = document.createElement("textarea");
+      copy.value = #{text.to_json};
+      document.body.append(copy);
+      copy.select();
+      window.restoreSelection = () => { copy.remove(); el.focus(); el.setSelectionRange(start, end); };
+    JS
+    send_global_key("Control+c")
+    page.execute_script("window.restoreSelection()")
+    send_global_key("Control+v")
+  end
+
+  context "DText:" do
+    should "count Unicode code points in the moderation report reason" do
+      comment = create(:comment)
+      fast_signin create(:user)
+      visit new_moderation_report_path(moderation_report: { model_type: "Comment", model_id: comment.id })
+
+      reason = find_field("Reason")
+      assert_selector ".dtext-input-counter-text", text: "0/140"
+
+      reason.native.fill("😀" * 140)
+      assert_selector ".dtext-input-counter-text", text: "140/140"
+      assert_no_selector ".dtext-input-counter-text.text-error"
+
+      reason.native.fill("😀" * 141)
+      assert_selector ".dtext-input-counter-text.text-error", text: "141/140"
+    end
+
+    context "the full editor" do
+      setup do
+        @user = create(:user)
+        @post = create(:post)
+
+        fast_signin @user
+        visit post_path(@post)
+        find(".new-comment .expand-comment-response").click
+
+        @full_editor_selector = ".new-comment textarea.dtext"
+        @full_editor_field = find(@full_editor_selector)
+      end
+
+      should "wrap the selected word in the right markup when clicking each toolbar button" do
+        {
+          "Bold (Ctrl+B)" => "hello [b]world[/b]",
+          "Italics (Ctrl+I)" => "hello [i]world[/i]",
+          "Wiki link (Ctrl+K)" => "hello [[world]]",
+          "Strikethrough (Ctrl+S)" => "hello [s]world[/s]",
+          "Underline (Ctrl+U)" => "hello [u]world[/u]",
+          "External link (Ctrl+L)" => 'hello "world":[https://www.example.com]',
+          "Search link (Ctrl+{)" => "hello {{world}}",
+          "Spoiler (Ctrl+/)" => "hello [spoiler]world[/spoiler]",
+          "Expand (Ctrl+E)" => "hello \n[expand]\nworld\n[/expand]\n",
+          "Quote (Ctrl+Q)" => "hello \n[quote]\nworld\n[/quote]\n",
+          "Code (Ctrl+M)" => "hello \n[code]\nworld\n[/code]\n",
+          "Horizontal rule" => "hello \n[hr]\nworld",
+          "No formatting" => "hello \n[nodtext]\nworld\n[/nodtext]\n",
+        }.each do |title, expected_markup|
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          click_dtext_button(title)
+
+          assert_equal expected_markup, @full_editor_field.value, "clicking #{title} should wrap the selected word in #{expected_markup.inspect}"
+        end
+      end
+
+      context "keyboard shortcuts" do
+        should "wrap the selected word the same way the toolbar buttons do" do
+          {
+            "b" => "hello [b]world[/b]",
+            "i" => "hello [i]world[/i]",
+            "k" => "hello [[world]]",
+            "s" => "hello [s]world[/s]",
+            "u" => "hello [u]world[/u]",
+            "l" => 'hello "world":[https://www.example.com]',
+            "/" => "hello [spoiler]world[/spoiler]",
+            "e" => "hello \n[expand]\nworld\n[/expand]\n",
+            "q" => "hello \n[quote]\nworld\n[/quote]\n",
+            "m" => "hello \n[code]\nworld\n[/code]\n",
+          }.each do |key, expected_markup|
+            @full_editor_field.set("hello world")
+            select_dtext(6, 11, selector: @full_editor_selector)
+
+            @full_editor_field.send_keys([:control, key])
+
+            assert_equal expected_markup, @full_editor_field.value, "Ctrl+#{key} should wrap the selected word in #{expected_markup.inspect}"
+          end
+        end
+
+        should "work on non-Latin keyboard layouts" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          # On a Russian keyboard, the B key types "и".
+          send_keydown(@full_editor_field, key: "и", code: "KeyB", ctrlKey: true)
+
+          assert_equal "hello [b]world[/b]", @full_editor_field.value
+        end
+
+        should "make a search link with Ctrl+Shift+{" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, :shift, "{"])
+
+          assert_equal "hello {{world}}", @full_editor_field.value
+        end
+
+        should "ignore shortcuts while an IME is composing text" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          format_event_allowed = send_keydown(@full_editor_field, key: "b", code: "KeyB", ctrlKey: true, isComposing: true)
+          preview_event_allowed = send_keydown(@full_editor_field, key: "p", code: "KeyP", ctrlKey: true, key_code: 229)
+
+          assert format_event_allowed
+          assert preview_event_allowed
+          assert_equal "hello world", @full_editor_field.value
+          assert_visible @full_editor_selector
+        end
+
+        should 'wrap selected text in quotes when pressing "' do
+          @full_editor_field.set("hello world foo")
+          select_dtext(6, 11, selector: @full_editor_selector)
+          @full_editor_field.send_keys('"')
+          assert_equal 'hello "world" foo', @full_editor_field.value
+
+          @full_editor_field.set("hello world")
+          select_dtext(5, 5, selector: @full_editor_selector)
+          @full_editor_field.send_keys('"')
+          assert_equal 'hello" world', @full_editor_field.value
+
+          @full_editor_field.set("hello   world")
+          select_dtext(5, 8, selector: @full_editor_selector)
+          @full_editor_field.send_keys('"')
+          assert_equal 'hello"world', @full_editor_field.value
+        end
+
+        should "wrap selected text properly when replying to a comment with CRLF newlines" do
+          comment = as(@user) { create(:comment, post: @post, body: "line1\r\nhello comment") }
+          visit post_path(@post)
+
+          within "#comment_#{comment.id}" do
+            click_link "Reply"
+          end
+
+          editor_field = find(@full_editor_selector, visible: :visible)
+          assert_includes editor_field.value, "line1\nhello comment"
+
+          start = editor_field.value.rindex("comment")
+          select_dtext(start, start + "comment".length, selector: @full_editor_selector)
+          editor_field.send_keys('"')
+
+          assert_includes editor_field.value, 'hello "comment"'
+        end
+      end
+
+      context "on a Mac" do
+        setup do
+          emulate_mac
+          visit post_path(@post)
+          find(".new-comment .expand-comment-response").click
+          @full_editor_field = find(@full_editor_selector)
+        end
+
+        should "use Cmd for the formatting shortcuts" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:meta, "b"])
+
+          assert_equal "hello [b]world[/b]", @full_editor_field.value
+        end
+
+        should "use Ctrl for the shortcuts whose Cmd versions macOS keeps for itself" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, "q"])
+
+          assert_equal "hello \n[quote]\nworld\n[/quote]\n", @full_editor_field.value
+        end
+
+        should "leave Ctrl+B to the text field" do
+          @full_editor_field.set("hello world")
+          select_dtext(6, 11, selector: @full_editor_selector)
+
+          @full_editor_field.send_keys([:control, "b"])
+
+          assert_equal "hello world", @full_editor_field.value
+        end
+
+        should "switch to preview mode with Cmd+P" do
+          @full_editor_field.set("[[1girl]]")
+          @full_editor_field.send_keys([:meta, "p"])
+
+          assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
+        end
+
+        should "show the Mac shortcuts in the toolbar tooltips" do
+          assert_selector ".new-comment a[title='Bold (⌘B)']"
+        end
+      end
+
+      should "focus the emoji search box when the emoji menu is opened" do
+        find(".new-comment a[title='Insert emoji']").click
+
+        assert_selector ".emoji-search:focus"
+      end
+
+      should "focus the image URL box when the image menu is opened" do
+        find(".new-comment a[title='Insert image']").click
+
+        assert_selector "input[placeholder='Paste image URL']:focus"
+      end
+
+      should "close the emoji menu when Escape is pressed in the emoji search box" do
+        find(".new-comment a[title='Insert emoji']").click
+        find(".emoji-search:focus").send_keys(:escape)
+
+        assert_no_selector ".emoji-search", visible: :visible
+      end
+
+      should "filter the emoji menu by the search term, and insert the clicked emoji" do
+        stub_const(DText, :DEFAULT_EMOJI_MAP, { "smile" => "😄", "Smirk" => "😏", "heart" => "❤️" }) do
+          visit post_path(@post)
+          find(".new-comment .expand-comment-response").click
+          find(@full_editor_selector).set("hello ")
+
+          find(".new-comment a[title='Insert emoji']").click
+          find(".emoji-search:focus").set(":sm")
+
+          assert_selector ".popup-menu-content emoji[title=':smile:']", visible: :visible
+          assert_selector ".popup-menu-content emoji[title=':Smirk:']", visible: :visible
+          assert_no_selector ".popup-menu-content emoji[title=':heart:']", visible: :visible
+
+          find(".popup-menu-content emoji[title=':Smirk:']").click
+
+          assert_no_selector ".emoji-search", visible: :visible
+          assert_equal "hello :Smirk:", find(@full_editor_selector).value
+        end
+      end
+
+      should "insert an uploaded image from the image menu" do
+        find(".new-comment a[title='Insert image']").click
+        find(".popup-menu-content input[type=file]", visible: :all).attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s, make_visible: true)
+
+        assert_field @full_editor_field[:id], with: /\A\* !asset #\d+\z/
+        assert_no_selector ".popup-menu-content", visible: :visible
+      end
+
+      context "the edit/preview toggle" do
+        should "work" do
+          @full_editor_field.set("[[1girl]]")
+
+          find(".new-comment a[title^='Preview']").click
+
+          assert_hidden @full_editor_selector
+          assert_selector ".new-comment .dtext-preview .dtext-wiki-link", text: "1girl"
+
+          find(".new-comment a", text: "Edit").click
+
+          assert_visible @full_editor_selector
+          assert_equal "[[1girl]]", @full_editor_field.value
+        end
+
+        should "switch modes with Ctrl+P, and focus the preview in preview mode and the input in edit mode" do
+          @full_editor_field.set("[[1girl]]")
+          @full_editor_field.send_keys([:control, "p"])
+
+          assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
+
+          send_global_key("Control+p")
+
+          assert_selector "#{@full_editor_selector}:focus"
+          assert_equal "[[1girl]]", @full_editor_field.value
+        end
+      end
+
+      context "Ctrl+P outside the editor" do
+        should "not switch the editor to preview mode" do
+          @full_editor_field.set("[[1girl]]")
+          page.execute_script("document.activeElement.blur()")
+
+          send_global_key("Control+p")
+
+          assert_visible @full_editor_selector
+        end
+      end
+
+      context "when the preview request times out" do
+        should "show an error notice and revert to edit mode" do
+          page.execute_script(<<~JS)
+            $.ajax = function() {
+              return $.Deferred().reject({ statusText: "timeout" }, "timeout").promise();
+            };
+          JS
+
+          @full_editor_field.set("[[1girl]]")
+          find(".new-comment a[title^='Preview']").click
+
+          assert_notice "Failed to load preview"
+          assert_visible @full_editor_selector
+          assert_equal "[[1girl]]", @full_editor_field.value
+        end
+      end
+
+      context "pasting a URL" do
+        should "convert a same-site URL to a shortlink" do
+          url = URI.join(current_url, "/posts/123").to_s
+          @full_editor_field.set("hello ")
+          select_dtext(6, 6, selector: @full_editor_selector)
+
+          paste_dtext(url, selector: @full_editor_selector)
+
+          assert_equal "hello post #123", @full_editor_field.value
+        end
+
+        should "create a named link when text is selected" do
+          same_site_url = URI.join(current_url, "/posts/123").to_s
+          {
+            "https://example.com" => 'hello "world":[https://example.com]',
+            "https://example.com/posts?search[id]=1" => 'hello "world":[https://example.com/posts?search%5Bid%5D=1]',
+            same_site_url => %{hello "world":[#{same_site_url}]},
+          }.each do |url, expected|
+            @full_editor_field.set("hello world")
+            select_dtext(6, 11, selector: @full_editor_selector)
+            paste_dtext(url, selector: @full_editor_selector)
+            assert_equal expected, @full_editor_field.value
+          end
+        end
+
+        should "overwrite the selection when pasting over a URL, whitespace, or non-URL text" do
+          @full_editor_field.set("hello https://old.example.com")
+          select_dtext(6, 29, selector: @full_editor_selector)
+          paste_dtext("https://new.example.com", selector: @full_editor_selector)
+          assert_equal "hello https://new.example.com", @full_editor_field.value
+
+          @full_editor_field.set("hello   world")
+          select_dtext(5, 8, selector: @full_editor_selector)
+          paste_dtext("https://example.com", selector: @full_editor_selector)
+          assert_equal "hellohttps://example.comworld", @full_editor_field.value
+
+          ["rating:s", "javascript:alert(1)", "https://example.com extra"].each do |text|
+            @full_editor_field.set("hello world")
+            select_dtext(6, 11, selector: @full_editor_selector)
+            paste_dtext(text, selector: @full_editor_selector)
+            assert_equal "hello #{text}", @full_editor_field.value
+          end
+        end
+
+        should "escape quotes in the selected text when creating a named link" do
+          @full_editor_field.set('hello  say "hi" ')
+          select_dtext(6, 16, selector: @full_editor_selector)
+          paste_dtext("https://example.com", selector: @full_editor_selector)
+
+          assert_equal 'hello  "say &quot;hi&quot;":[https://example.com] ', @full_editor_field.value
+          assert_equal "say &quot;hi&quot;", page.evaluate_script("(el => el.value.substring(el.selectionStart, el.selectionEnd))(document.querySelector(#{@full_editor_selector.to_json}))")
+        end
+
+        should "overwrite the selection when it contains newlines" do
+          @full_editor_field.set("hello\nworld")
+          select_dtext(0, 11, selector: @full_editor_selector)
+          paste_dtext("https://example.com", selector: @full_editor_selector)
+          assert_equal "https://example.com", @full_editor_field.value
+        end
+      end
+
+      context "the length counter" do
+        should "update as text is typed, and turn red past the max length" do
+          @full_editor_field.native.fill("x" * 5000)
+          assert_hidden ".new-comment .dtext-input-counter-text"
+
+          @full_editor_field.native.fill("x" * 12_001)
+          assert_visible ".new-comment .dtext-input-counter-text", text: "12001/15000"
+          assert_no_selector ".new-comment .dtext-input-counter-text.text-error"
+
+          @full_editor_field.native.fill("x" * 15_001)
+          assert_selector ".new-comment .dtext-input-counter-text.text-error", text: "15001/15000"
+        end
+      end
+    end
+
+    context "the inline editor" do
+      setup do
+        @moderator = create(:moderator_user)
+
+        fast_signin @moderator, reauthenticate: true
+        visit new_ban_path
+      end
+
+      should "update the counter as text is typed, and turn red past the max length" do
+        assert_selector ".dtext-input-counter-text", text: "0/600"
+        assert_no_selector ".dtext-input-counter-text.text-error"
+
+        find_field("Reason").native.fill("x" * 500)
+        assert_selector ".dtext-input-counter-text", text: "500/600"
+        assert_no_selector ".dtext-input-counter-text.text-error"
+
+        find_field("Reason").native.fill("x" * 601)
+        assert_selector ".dtext-input-counter-text.text-error", text: "601/600"
+      end
+
+      should "toggle between edit and preview mode" do
+        find_field("Reason").set("[[1girl]]")
+
+        find("a[title^='Preview']").click
+
+        assert_hidden "input#ban_reason"
+        assert_selector ".dtext-preview .dtext-wiki-link", text: "1girl"
+
+        find("a[title^='Edit']").click
+
+        assert_visible "input#ban_reason"
+        assert_equal "[[1girl]]", find_field("Reason").value
+      end
+
+      should "focus the preview in preview mode, and the input in edit mode" do
+        find("a[title^='Preview']").click
+        assert_selector ".dtext-preview:focus"
+
+        find("a[title^='Edit']").click
+        assert_selector "input#ban_reason:focus"
+      end
+
+      should "vertically center the preview toggle icon in the input" do
+        input_box = find("input#ban_reason").native.bounding_box
+        icon_box = find("a[title^='Preview'] svg").native.bounding_box
+
+        assert_in_delta input_box["y"] + (input_box["height"] / 2), icon_box["y"] + (icon_box["height"] / 2), 0.5
+      end
+
+      should "not show long previews under the toggle icon" do
+        find_field("Reason").set("[[1girl]] #{"word " * 100}")
+        find("a[title^='Preview']").click
+        assert_selector ".dtext-preview .dtext-wiki-link"
+
+        text_right = find(".dtext-preview-content").native.bounding_box.then { it["x"] + it["width"] }
+        icon_left = find("a[title^='Edit'] svg").native.bounding_box["x"]
+
+        assert_operator text_right, :<=, icon_left
+      end
+
+      should "keep the scroll position of long text when previewing" do
+        find_field("Reason").send_keys("[[1girl]] #{"word " * 40}end")
+        assert_operator page.evaluate_script("document.querySelector('#ban_reason').scrollLeft"), :>, 0
+
+        find("a[title^='Preview']").click
+        assert_selector ".dtext-preview .dtext-wiki-link"
+
+        scroll_left, max_scroll = page.evaluate_script("(el => [el.scrollLeft, el.scrollWidth - el.clientWidth])(document.querySelector('.dtext-preview-content'))")
+        assert_in_delta max_scroll, scroll_left, 2, "the preview should be scrolled to the end, like the input"
+      end
+
+      should "keep the same size when previewing an empty field" do
+        input_height = find("input#ban_reason").native.bounding_box["height"]
+
+        find("a[title^='Preview']").click
+        assert_selector ".dtext-preview", visible: :visible
+
+        assert_in_delta input_height, find(".dtext-preview").native.bounding_box["height"], 1
+      end
+
+      should "toggle preview mode with Ctrl+P" do
+        find_field("Reason").set("[[1girl]]")
+        find_field("Reason").send_keys([:control, "p"])
+
+        assert_selector ".dtext-preview .dtext-wiki-link", text: "1girl"
+
+        send_global_key("Control+p")
+
+        assert_visible "input#ban_reason"
+        assert_equal "[[1girl]]", find_field("Reason").value
+      end
+
+      should 'create links on URL paste and wrap selected text when pressing "' do
+        find_field("Reason").set("hello world")
+        select_dtext(6, 11, selector: "input#ban_reason")
+        paste_dtext("https://example.com", selector: "input#ban_reason")
+        assert_equal 'hello "world":[https://example.com]', find_field("Reason").value
+
+        find_field("Reason").set("hello world")
+        select_dtext(6, 11, selector: "input#ban_reason")
+        find_field("Reason").send_keys('"')
+        assert_equal 'hello "world"', find_field("Reason").value
+      end
+
+      should "apply inline formatting shortcuts" do
+        find_field("Reason").set("hello world")
+        select_dtext(6, 11, selector: "input#ban_reason")
+        find_field("Reason").send_keys([:control, "b"])
+        assert_equal "hello [b]world[/b]", find_field("Reason").value
+      end
+
+      should "not apply block formatting shortcuts" do
+        %w[q e m].each do |key|
+          find_field("Reason").set("hello world")
+          select_dtext(6, 11, selector: "input#ban_reason")
+          find_field("Reason").send_keys([:control, key])
+          assert_equal "hello world", find_field("Reason").value, "Ctrl+#{key} shouldn't insert block tags"
+        end
+      end
+    end
+  end
+end
+
+class DtextEditorFirefoxSystemTest < ApplicationSystemTestCase
+  run_in :firefox
+
+  context "The inline DText editor" do
+    should "not cut off the bottom of the text in previews" do
+      fast_signin create(:moderator_user), reauthenticate: true
+      visit new_ban_path
+      find_field("Reason").set("asd [[1girl]]")
+      find("a[title^='Preview']").click
+
+      link_bottom = find(".dtext-preview .dtext-wiki-link").native.bounding_box.then { it["y"] + it["height"] }
+      content_bottom = find(".dtext-preview-content").native.bounding_box.then { it["y"] + it["height"] }
+
+      assert_operator link_bottom, :<=, content_bottom
+    end
+
+    # Firefox doesn't let inputs have a line height below `normal`, so the preview has to copy it.
+    should "use the same line height in the preview as in the input" do
+      fast_signin create(:moderator_user), reauthenticate: true
+      visit new_ban_path
+      find_field("Reason").set("asd test")
+      input_line_height = page.evaluate_script("getComputedStyle(document.querySelector('#ban_reason')).lineHeight")
+
+      find("a[title^='Preview']").click
+      assert_selector ".dtext-preview-content", text: "asd test"
+
+      assert_equal input_line_height, page.evaluate_script("getComputedStyle(document.querySelector('.dtext-preview-content')).lineHeight")
+    end
+  end
+end

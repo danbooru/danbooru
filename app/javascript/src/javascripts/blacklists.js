@@ -1,5 +1,6 @@
 import { splitWords } from './utility';
 import Cookie from './cookie';
+import Alpine from '@alpinejs/csp';
 
 // A blacklist represents a set of blacklist rules that match against a set of posts.
 class Blacklist {
@@ -16,7 +17,7 @@ class Blacklist {
     this.root.blacklist = this;
 
     this.rules = rules.map(rule => new Rule(this, rule));
-    this.posts = $(".post-preview, .image-container, #c-comments .post, .mod-queue-preview.post-preview").toArray().map(post => new Post(post, this));
+    this.initializeRulesWithoutHideMethod();
     this.apply();
     this.cleanupStorage();
 
@@ -27,6 +28,8 @@ class Blacklist {
 
   // Apply all blacklist rules to all posts.
   apply() {
+    this.rules.forEach(rule => rule.posts.clear());
+    this.posts =$(".post-preview, .image-container, #c-comments .post, .mod-queue-preview.post-preview").toArray().map(post => new Post(post, this));
     this.posts.forEach(post => post.applyRules());
   }
 
@@ -39,13 +42,20 @@ class Blacklist {
       this.collapsed = value;
     }
 
-    this.visibleRules.forEach(rule => { rule.enabled = Boolean(value) });
+    this.rules.forEach(rule => { rule.enabled = Boolean(value) });
     this.posts.forEach(post => post.update());
   }
 
   // @returns {Boolean} - True if some but not all rules are enabled.
   get partiallyEnabled() {
     return this.visibleRules.some(rule => rule.enabled) && !this.visibleRules.every(rule => rule.enabled);
+  }
+
+  // Show the "Blacklisted" checkbox as partially checked when some but not all rules are enabled.
+  //
+  // @param {HTMLInputElement} checkbox - The checkbox to update.
+  updateIndeterminate(checkbox) {
+    checkbox.indeterminate = this.partiallyEnabled;
   }
 
   get showAll() {
@@ -102,14 +112,23 @@ class Blacklist {
     return new Set(this.blacklistedPosts.map(post => post.post.dataset.id)).size;
   }
 
+  // Give newly added rules the same blur setting as the existing rules.
+  initializeRulesWithoutHideMethod() {
+    let hideMethod = this.blurImages ? "blur" : "hide";
+    this.rules
+      .filter(rule => localStorage.getItem(`blacklist.hideMethod:${rule.string}`) === null)
+      .forEach(rule => { rule.hideMethod = hideMethod; });
+  }
+
   // Remove from storage any rules that have been removed from the blacklist.
   cleanupStorage() {
     Cookie.remove("dab");
-    Object.keys(localStorage).forEach(key => {
-      if (key.startsWith("blacklist.enabled:") && !this.rules.some(rule => key === `blacklist.enabled:${rule.string}`)) {
-        localStorage.removeItem(key);
-      }
-    });
+    let prefixes = ["blacklist.enabled:", "blacklist.hideMethod:"];
+    let keys = new Set(prefixes.flatMap(prefix => this.rules.map(rule => `${prefix}${rule.string}`)));
+
+    Object.keys(localStorage)
+      .filter(key => prefixes.some(prefix => key.startsWith(prefix)) && !keys.has(key))
+      .forEach(key => localStorage.removeItem(key));
   }
 }
 
@@ -137,6 +156,7 @@ class Post {
     ]);
 
     this.blacklist.rules.forEach(rule => rule.apply(this));
+    this.update();
   }
 
   // @returns {Boolean} - True if the post is blacklisted, i.e. at least one rule matches the post and is enabled.
@@ -211,6 +231,11 @@ class Rule {
     return this.blacklist.showAll || this.posts.size > 0;
   }
 
+  // @returns {Number} - The number of distinct posts matching this rule. A post can appear more than once on a page.
+  get postCount() {
+    return new Set(Array.from(this.posts, post => post.post.dataset.id)).size;
+  }
+
   get enabled() {
     return JSON.parse(localStorage.getItem(`blacklist.enabled:${this.string}`)) ?? true;
   }
@@ -252,12 +277,15 @@ class Rule {
       this.posts.delete(post);
       post.rules.delete(this);
     }
-
-    post.update();
   }
 }
 
 Blacklist.Post = Post;
 Blacklist.Rule = Rule;
+
+// The blacklist box. Used as `x-data="blacklistComponent($root)"`.
+Alpine.data("blacklistComponent", (root) => ({
+  blacklist: new Blacklist(root),
+}));
 
 export default Blacklist;

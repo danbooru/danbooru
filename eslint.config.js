@@ -1,8 +1,6 @@
 const js = require("@eslint/js");
 const globals = require("globals");
-const ignoreErb = require("eslint-plugin-ignore-erb");
 const { browser, es2017 } = globals;
-const erbProcessor = ignoreErb.processors[".erb"];
 
 // Trim whitespace from global variable names to avoid errors caused by globals that have leading or trailing spaces (e.g. `AudioWorkletGlobalScope `)
 function normalizeGlobals(...globalSets) {
@@ -46,6 +44,7 @@ module.exports = [
       "eqeqeq": "error",
       "init-declarations": "error",
       "no-caller": "error",
+      "no-cond-assign": "off",
       "no-empty-function": "error",
       "no-eval": "error",
       "no-extend-native": "error",
@@ -97,17 +96,24 @@ module.exports = [
     },
   },
   {
+    files: ["eslint.config.js", "postcss.config.js", "config/webpack/*.js"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: normalizeGlobals(globals.node),
+    },
+  },
+  {
     files: ["**/*.js.erb"],
     rules: {
       indent: "off",
     },
     processor: {
       meta: {
-        name: "eslint-plugin-ignore-erb",
-        version: "0.1.1",
+        name: "erb",
+        version: "1.0.0",
       },
       preprocess: preprocessErb,
-      postprocess: erbProcessor.postprocess,
+      postprocess: (messages) => messages.flat(),
     },
   },
 ];

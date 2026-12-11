@@ -1,6 +1,6 @@
 require "test_helper"
 
-class UserAgentTest < ActiveSupport::TestCase
+class DanbooruUserAgentTest < ActiveSupport::TestCase
   def assert_product_equals(product, user_agent)
     assert_equal(product, Danbooru::UserAgent.new(user_agent).product)
   end
@@ -184,6 +184,33 @@ class UserAgentTest < ActiveSupport::TestCase
       assert_device_equals(nil, "Mozilla/5.0 (Android 11; Mobile; rv:89.0) Gecko/89.0 Firefox/89.0")
       assert_device_equals(nil, "Mozilla/5.0 (Linux; U; Android 11; en_GB; M2101K7AG; Build/RKQ1.201022.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 onlymash.flexbooru.play/2.7.5.c1180 Mobile Safari/537.36")
       assert_device_equals(nil, "Opera/9.80 (Android; Opera Mini/57.0.2254/191.236; U; en) Presto/2.12.423 Version/12.16")
+    end
+  end
+
+  context "UserAgent" do
+    should "not raise errors for user agents with only known product names" do
+      user_agent = Danbooru::UserAgent.new("Chrome/131.0.0.0")
+      assert_equal("Chrome", user_agent.product)
+      assert_equal("Chrome 131", user_agent.product_version)
+      assert_equal("Chrome/131.0.0.0", user_agent.full_product_version)
+
+      user_agent = Danbooru::UserAgent.new("Mozilla")
+      assert_equal("Mozilla", user_agent.product)
+      assert_nil(user_agent.product_version)
+    end
+
+    should "not raise errors for user agents that the useragent gem can't parse" do
+      user_agent = Danbooru::UserAgent.new("NSPlayer")
+      assert_nil(user_agent.os)
+      assert_equal(false, user_agent.mobile?)
+
+      user_agent = Danbooru::UserAgent.new("NSPlayer/abc")
+      assert_nil(user_agent.os)
+      assert_equal("NSPlayer abc", user_agent.product_version)
+
+      user_agent = Danbooru::UserAgent.new("FooMicroMessenger/1.0")
+      assert_nil(user_agent.version)
+      assert_nil(user_agent.full_product_version)
     end
   end
 end

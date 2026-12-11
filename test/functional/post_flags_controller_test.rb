@@ -11,10 +11,16 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
       @post_flag = create(:post_flag, reason: "xxx", post: @post, creator: @flagger)
     end
 
+    should "return 404 for actions that don't exist" do
+      delete_auth "/post_flags/#{@post_flag.id}", @flagger
+      assert_response 404
+    end
+
     context "new action" do
       should "render" do
         get_auth new_post_flag_path, @flagger
         assert_response :success
+        assert_select ".hint .desktop-only", text: "Ctrl+Enter to submit"
       end
     end
 
@@ -113,6 +119,11 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a missing post" do
+        post_auth post_flags_path, create(:user), params: { post_flag: { reason: "xxx" }}, as: :json
+        assert_response 422
+      end
+
       should "create a new flag" do
         @post = create(:post)
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
@@ -123,7 +134,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow flagging a flagged post" do
-        @post = create(:post, is_flagged: true)
+        @post = create(:flagged_post)
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
 
         assert_response :success
@@ -132,7 +143,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow flagging a deleted post" do
-        @post = create(:post, is_deleted: true)
+        @post = create(:deleted_post)
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
 
         assert_response :success
@@ -158,6 +169,12 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "render as a dialog for the javascript format" do
+        get_auth edit_post_flag_path(@post_flag), @flagger, as: :javascript
+
+        assert_response :success
+      end
+
       should "not allow the flagger to edit a resolved flag" do
         @post_flag.update!(status: "rejected")
         get_auth edit_post_flag_path(@post_flag), @flagger
@@ -178,6 +195,20 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @post_flag.post
         assert_equal("no", @post_flag.reload.reason)
+      end
+
+      should "allow the flagger to update the flag over ajax" do
+        put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "no" }}, as: :javascript
+
+        assert_redirected_to @post_flag.post
+        assert_equal("no", @post_flag.reload.reason)
+      end
+
+      should "return an error over ajax if the flag is too long" do
+        put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "x" * 1000 }}, as: :javascript
+
+        assert_response :success
+        assert_equal("xxx", @post_flag.reload.reason)
       end
 
       should "return an error if the flag is too long" do

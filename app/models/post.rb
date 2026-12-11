@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class Post < ApplicationRecord
-  class RevertError < StandardError; end
   class DeletionError < StandardError; end
+
+  # XXX Not used until the column is backfilled. Replaces is_pending, is_flagged, and is_deleted.
+  self.ignored_columns += [:status]
 
   # The maximum number of tags a post can have.
   MAX_TAG_COUNT = 1250
@@ -43,7 +45,7 @@ class Post < ApplicationRecord
   }.with_indifferent_access
 
   deletable
-  has_bit_flags %w[has_embedded_notes _unused_has_cropped is_taken_down]
+  has_bit_flags %w[has_embedded_notes _unused_has_cropped _unused_is_taken_down]
 
   normalizes :source, with: ->(source) { Post.normalize_source(source) }, apply_to_nil: true
   before_validation :merge_old_changes
@@ -108,12 +110,10 @@ class Post < ApplicationRecord
   scope :banned, -> { where(is_banned: true) }
   # XXX conflict with deletable
   scope :active, -> { where(is_pending: false, is_deleted: false, is_flagged: false) }
-  scope :approved, -> { where(is_pending: false, is_deleted: false) }
   scope :appealed, -> { where(id: PostAppeal.pending.select(:post_id)) }
   scope :in_modqueue, -> { where_union_all(pending, flagged, appealed) }
   scope :expired, -> { pending.where(created_at: ...Danbooru.config.moderation_period.ago) }
 
-  scope :unflagged, -> { where(is_flagged: false) }
   scope :has_notes, -> { where.not(last_noted_at: nil) }
   scope :for_user, ->(user_id) { where(uploader_id: user_id) }
 
@@ -129,7 +129,7 @@ class Post < ApplicationRecord
     commentary = ArtistCommentary.new(**artist_commentary)
 
     if add_artist_tag
-      tag_string = "#{tag_string} #{upload_media_asset.source_extractor&.artists.to_a.map(&:tag).map(&:name).join(" ")}".strip
+      tag_string = "#{tag_string} #{upload_media_asset.source_extractor&.artists.to_a.map { it.tag.name }.join(" ")}".strip
       tag_string += " " if tag_string.present?
     end
 
@@ -222,7 +222,7 @@ class Post < ApplicationRecord
 
   concerning :ImageMethods do
     def has_large?
-      return false if has_tag?("animated_gif") || has_tag?("animated_png")
+      return false if has_tag?("animated_gif") || has_tag?("animated_png") || has_tag?("animated_webp")
       return true if is_ugoira?
       is_image? && image_width.present? && image_width > Danbooru.config.large_image_width
     end
@@ -380,21 +380,18 @@ class Post < ApplicationRecord
 
     # Update tag_count_general, tag_count_copyright, etc.
     def update_tag_category_counts
+      counts = tags.map { |tag| tag.category_name.downcase }.tally
+
       TagCategory.categories.each do |category_name|
-        tag_count = tags.select { |t| t.category_name.downcase == category_name }.size
-        send("tag_count_#{category_name}=", tag_count)
+        send("tag_count_#{category_name}=", counts.fetch(category_name, 0))
       end
 
       self.tag_count = tag_array.size
     end
 
     def merge_old_changes
-      if old_parent_id == ""
-        old_parent_id = nil
-      else
-        old_parent_id = old_parent_id.to_i
-      end
-      if old_parent_id == parent_id
+      # The edit form sends the parent ID the user saw ("" for none). If they didn't change it, keep the current parent.
+      if !old_parent_id.nil? && old_parent_id.to_s.presence&.to_i == parent_id
         self.parent_id = parent_id_before_last_save || parent_id_was
       end
 
@@ -426,7 +423,7 @@ class Post < ApplicationRecord
     end
 
     def add_automatic_tags(tags)
-      tags -= %w[incredibly_absurdres absurdres highres lowres flash video ugoira animated_gif animated_png exif_rotation non-repeating_animation non-web_source wide_image tall_image]
+      tags -= %w[incredibly_absurdres absurdres highres lowres flash video ugoira animated_gif animated_png animated_webp exif_rotation non-repeating_animation non-web_source wide_image tall_image]
 
       if tags.size >= 30
         tags -= ["tagme"]
@@ -489,11 +486,12 @@ class Post < ApplicationRecord
         # it's unknown whether it's a bad source or not; don't add or remove the tag
       end
 
-      # Allow only Flash files to be manually tagged as `animated`; GIFs, PNGs, videos, and ugoiras are automatically tagged.
+      # Allow only Flash files to be manually tagged as `animated`; GIFs, PNGs, WebPs, videos, and ugoiras are automatically tagged.
       tags -= ["animated"] unless is_flash?
       tags << "animated" if media_asset.is_animated?
       tags << "animated_gif" if media_asset.is_animated_gif?
       tags << "animated_png" if media_asset.is_animated_png?
+      tags << "animated_webp" if media_asset.is_animated_webp?
 
       tags << "greyscale" if media_asset.is_greyscale?
       tags << "exif_rotation" if media_asset.is_rotated?
@@ -539,12 +537,24 @@ class Post < ApplicationRecord
             pool.add!(self)
           end
 
+        in "newfavgroup", name
+          favgroup = FavoriteGroup.find_by_name_or_id(name, CurrentUser.user)
+
+          # XXX race condition
+          if favgroup.nil?
+            raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, FavoriteGroup).create?
+            FavoriteGroup.create!(name: name, creator: CurrentUser.user, post_ids: [id])
+          else
+            raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, favgroup).update?
+            favgroup.add(self)
+          end
+
         in "fav", name
-          raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, Favorite).create?
+          raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, Favorite.new(post: self)).create?
           Favorite.create(post: self, user: CurrentUser.user)
 
         in "-fav", name
-          raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, Favorite).create?
+          raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, Favorite.new(post: self)).create?
           Favorite.destroy_by(post: self, user: CurrentUser.user)
 
         in "upvote", name
@@ -552,6 +562,12 @@ class Post < ApplicationRecord
 
         in "downvote", name
           vote!(-1, CurrentUser.user)
+
+        in "-upvote", name
+          unvote!(1, CurrentUser.user)
+
+        in "-downvote", name
+          unvote!(-1, CurrentUser.user)
 
         in "status", "active"
           raise User::PrivilegeError unless CurrentUser.is_approver?
@@ -567,24 +583,25 @@ class Post < ApplicationRecord
 
         in "disapproved", reason
           raise User::PrivilegeError unless CurrentUser.is_approver?
-          disapprovals.create!(user: CurrentUser.user, reason: reason.downcase)
+          disapprovals.find_or_initialize_by(user: CurrentUser.user).update!(reason: reason.downcase)
 
         in "child", "none"
-          children.each do |post|
+          children.select { |post| Pundit.policy!(CurrentUser.user, post).update? }.each do |post|
             post.update!(parent_id: nil)
           end
 
         in "-child", ids
           next if ids.blank?
 
-          children.where_numeric_matches(:id, ids).each do |post|
+          children.where_numeric_matches(:id, ids).select { |post| Pundit.policy!(CurrentUser.user, post).update? }.each do |post|
             post.update!(parent_id: nil)
           end
 
+        # Only allow post IDs, like `1` or `1,2,3`, not `any`, `>1`, or `1..5`, which match arbitrary posts.
         in "child", ids
-          next if ids.blank?
+          next unless ids.match?(/\A\d+(,\d+)*\z/)
 
-          Post.where_numeric_matches(:id, ids).where.not(id: id).limit(10).each do |post|
+          Post.where_numeric_matches(:id, ids).where.not(id: [id, parent_id].compact).limit(10).select { |post| Pundit.policy!(CurrentUser.user, post).update? }.each do |post|
             post.update!(parent_id: id)
           end
 
@@ -621,8 +638,8 @@ class Post < ApplicationRecord
         in "parent", new_parent_id
           self.parent_id = new_parent_id
 
-        in "rating", /\A([#{RATINGS.keys.join}])/i
-          self.rating = $1.downcase
+        in "rating", /\A([#{RATINGS.keys.join}])/o
+          self.rating = $1
 
         in "source", "none"
           self.source = ""
@@ -723,11 +740,21 @@ class Post < ApplicationRecord
   concerning :VoteMethods do
     def vote!(score, voter)
       # Ignore vote if user doesn't have permission to vote.
-      return unless Pundit.policy!(voter, PostVote).create?
+      return unless Pundit.policy!(voter, PostVote.new(post: self)).create?
 
       with_lock do
         votes.create!(user: voter, score: score) unless votes.active.exists?(user: voter, score: score)
         reload # PostVote.create modifies our score. Reload to get the new score.
+      end
+    end
+
+    def unvote!(score, voter)
+      # Ignore unvote if user doesn't have permission to vote.
+      return unless Pundit.policy!(voter, PostVote.new(post: self)).create?
+
+      with_lock do
+        votes.active.find_by(user: voter, score: score)&.soft_delete!(updater: voter)
+        reload # PostVote#soft_delete! modifies our score. Reload to get the new score.
       end
     end
   end
@@ -746,12 +773,14 @@ class Post < ApplicationRecord
       end
     end
 
-    # @return [Array<Post>] The list of this post's ancestors (its parent, grandparent, great-grandparent, etc).
+    # @return [Array<Post>] The list of this post's ancestors (its parent, grandparent, great-grandparent, etc). Stops
+    #   after MAX_PARENT_DEPTH posts, since longer chains aren't allowed. If the chain loops, the posts in the loop
+    #   repeat until the limit, so the chain counts as too deep.
     def ancestors
       ancestors = []
       parent = self.parent
 
-      while parent.present? && !in?(ancestors)
+      while parent.present? && ancestors.size < MAX_PARENT_DEPTH
         ancestors << parent
         parent = parent.parent
       end
@@ -768,9 +797,9 @@ class Post < ApplicationRecord
 
     # @return [Integer] The number of levels of child posts this post has. A post with no children has height 0; a post
     # with children but no grandchildren has height 1; a post with grandchildren but no great-grandchildren has height 2; etc.
-    def child_height
-      if children.present?
-        children.map(&:child_height).max + 1
+    def child_height(ancestors = [])
+      if children.present? && !in?(ancestors)
+        children.map { |child| child.child_height(ancestors + [self]) }.max + 1
       else
         0
       end
@@ -826,16 +855,24 @@ class Post < ApplicationRecord
   end
 
   concerning :DeletionMethods do
+    # Schedule the post to be expunged in the background. Expunging is very slow
+    # due to file transfer latency and when it breaks it's hard to recover from.
+    def expunge_later!(user = CurrentUser.user)
+      ExpungePostJob.perform_later(post: self, user: user)
+    end
+
     def expunge!(current_user = CurrentUser.user)
-      transaction do
+      # Lock the post so that two concurrent expunges can't both run. Raises RecordNotFound if the post is already gone.
+      with_lock do
         Post.without_timeout do
           ModAction.log("permanently deleted post ##{id} (md5=#{md5})", :post_permanent_delete, subject: nil, user: current_user)
 
+          # Move the files before updating tag counts so the tag rows aren't locked during slow file transfers.
+          media_asset.trash!(current_user, log: false)
           update_children_on_destroy
           Tag.decrement_post_counts(tag_array)
           remove_from_all_pools
           remove_from_fav_groups
-          media_asset.trash!(current_user, log: false)
           destroy
           update_parent_on_destroy
         end
@@ -863,13 +900,20 @@ class Post < ApplicationRecord
         flags.pending.update!(status: :succeeded)
         appeals.pending.update!(status: :rejected)
 
-        flags.create!(reason: reason, is_deletion: true, creator: user, status: :succeeded)
+        begin
+          flags.create!(reason: reason, is_deletion: true, creator: user, status: :succeeded)
+        rescue ActiveRecord::RecordInvalid => e
+          errors.add(:base, e.record.errors.full_messages.join("; "))
+          raise ActiveRecord::Rollback
+        end
+
+        was_pending = is_pending?
         update!(is_deleted: true, is_pending: false, is_flagged: false)
 
         # XXX This must happen *after* the `is_deleted` flag is set to true (issue #3419).
         give_favorites_to_parent if move_favorites
 
-        uploader.upload_limit.update_limit!(is_pending?, false)
+        uploader.upload_limit.update_limit!(was_pending, false)
 
         unless automated
           ModAction.log("deleted post ##{id}, reason: #{reason}", :post_delete, subject: self, user: user)
@@ -902,20 +946,18 @@ class Post < ApplicationRecord
       PostVersion.queue(self) if PostVersion.enabled?
     end
 
-    def revert_to(target)
-      if id != target.post_id
-        raise RevertError, "You cannot revert to a previous version of another post."
-      end
-
-      self.tag_string = target.tags
-      self.rating = target.rating
-      self.source = target.source
-      self.parent_id = target.parent_id
-    end
-
-    def revert_to!(target)
-      revert_to(target)
-      save!
+    # Revert to a previous version.
+    #
+    # @param version [PostVersion] The version to revert to.
+    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+    # @return [Boolean] False if the old version is no longer valid.
+    def revert_to(version, attributes:)
+      update({
+        tag_string: version.tags,
+        rating: version.rating,
+        source: version.source,
+        parent_id: version.parent_id,
+      }.slice(*attributes))
     end
   end
 
@@ -966,35 +1008,6 @@ class Post < ApplicationRecord
   end
 
   concerning :ApiMethods do
-    def legacy_attributes
-      hash = {
-        "has_comments" => last_commented_at.present?,
-        "parent_id" => parent_id,
-        "status" => status,
-        "has_children" => has_children?,
-        "created_at" => created_at.to_fs(:db),
-        "has_notes" => has_notes?,
-        "rating" => rating,
-        "author" => uploader.name,
-        "creator_id" => uploader_id,
-        "width" => image_width,
-        "source" => source,
-        "score" => score,
-        "tags" => tag_string,
-        "height" => image_height,
-        "file_size" => file_size,
-        "id" => id,
-      }
-
-      if visible?
-        hash["file_url"] = file_url
-        hash["preview_url"] = preview_file_url
-        hash["md5"] = md5
-      end
-
-      hash
-    end
-
     def status
       if is_pending?
         "pending"
@@ -1020,22 +1033,24 @@ class Post < ApplicationRecord
       # @param limit [Integer] The maximum number of posts to return.
       # @return [ActiveRecord::Relation<Post>] The set of random posts.
       def random(limit = 1)
-        random_md5s = <<~SQL
+        md5_below = reselect(:md5).where("posts.md5 < md5((n + r)::text)").reorder(md5: :desc).limit(1)
+        md5_above = reselect(:md5).where("posts.md5 >= md5((n + r)::text)").reorder(md5: :asc).limit(1)
+
+        random_md5s = Arel.sql(<<~SQL.squish, md5_below.arel.ast, md5_above.arel.ast, Integer(limit) + 1)
           WITH RECURSIVE random_md5s (n, r, md5) AS (
               SELECT 0, random(), NULL::text
             UNION ALL
               SELECT
                 n+1,
                 r+1,
-                (((#{reselect(:md5).where("posts.md5 < md5((n + r)::text)").reorder(md5: :desc).limit(1).to_sql}) UNION ALL
-                  (#{reselect(:md5).where("posts.md5 >= md5((n + r)::text)").reorder(md5: :asc).limit(1).to_sql})) LIMIT 1)
+                (((?) UNION ALL (?)) LIMIT 1)
               FROM random_md5s
-              WHERE n+1 < #{limit + 1}
+              WHERE n+1 < ?
           )
           SELECT DISTINCT md5 FROM random_md5s
         SQL
 
-        where("posts.md5 IN (#{random_md5s})").reorder("random()")
+        where(Arel.sql("posts.md5 IN (?)", random_md5s)).reorder("random()")
       end
 
       def sample(query, sample_size)
@@ -1101,8 +1116,9 @@ class Post < ApplicationRecord
       end
 
       def with_pool_stats
-        pool_posts = Pool.joins("CROSS JOIN unnest(post_ids) AS post_id").select(:id, :is_deleted, :category, "post_id")
-        relation = joins("LEFT OUTER JOIN (#{pool_posts.to_sql}) pools ON pools.post_id = posts.id").group(:id).select("posts.*")
+        pool_posts = Pool.joins("CROSS JOIN unnest(post_ids) AS post_id").select(:id, :is_deleted, :category, "post_id").arel.as("pools")
+        join = arel_table.join(pool_posts, Arel::Nodes::OuterJoin).on(pool_posts[:post_id].eq(arel_table[:id]))
+        relation = joins(join.join_sources).group(:id).select("posts.*")
 
         relation = relation.select("COUNT(pools.id) AS pool_count")
         relation = relation.select("COUNT(pools.id) FILTER (WHERE pools.is_deleted = TRUE) AS deleted_pool_count")
@@ -1123,9 +1139,19 @@ class Post < ApplicationRecord
       def with_stats(tables)
         return all if tables.empty?
 
-        relation = all
-        tables.each do |table|
-          relation = relation.send("with_#{table}_stats")
+        relation = tables.reduce(all) do |rel, table|
+          case table
+          when "comment" then rel.with_comment_stats
+          when "note" then rel.with_note_stats
+          when "flag" then rel.with_flag_stats
+          when "appeal" then rel.with_appeal_stats
+          when "approval" then rel.with_approval_stats
+          when "disapproval" then rel.with_disapproval_stats
+          when "replacement" then rel.with_replacement_stats
+          when "child" then rel.with_child_stats
+          when "pool" then rel.with_pool_stats
+          else raise ArgumentError, "unknown stats table: #{table.inspect}"
+          end
         end
 
         from(relation.arel.as("posts"))
@@ -1149,29 +1175,29 @@ class Post < ApplicationRecord
         when "id"
           attribute_matches(value, :id)
         when "md5"
-          attribute_matches(value, :md5, :md5)
+          attribute_matches(value, :md5, :md5, exact: policy(current_user).search_modes[:md5] != :all)
         when "pixelhash"
-          attribute_matches(value, "media_assets.pixel_hash", :md5).joins(:media_asset)
+          attribute_matches(value, MediaAsset.arel_table[:pixel_hash], :md5, exact: MediaAsset.policy(current_user).search_modes[:pixel_hash] != :all).joins(:media_asset)
         when "width"
-          attribute_matches(value, "media_assets.image_width").joins(:media_asset)
+          attribute_matches(value, MediaAsset.arel_table[:image_width]).joins(:media_asset)
         when "height"
-          attribute_matches(value, "media_assets.image_height").joins(:media_asset)
+          attribute_matches(value, MediaAsset.arel_table[:image_height]).joins(:media_asset)
         when "mpixels"
-          attribute_matches(value, "(media_assets.image_width * media_assets.image_height) / 1000000.0", :float).joins(:media_asset)
+          attribute_matches(value, Arel.sql("(media_assets.image_width * media_assets.image_height) / 1000000.0"), :float).joins(:media_asset)
         when "ratio"
-          attribute_matches(value, "ROUND(media_assets.image_width::numeric / media_assets.image_height::numeric, 2)", :ratio).joins(:media_asset)
+          attribute_matches(value, Arel.sql("ROUND(media_assets.image_width::numeric / media_assets.image_height::numeric, 2)"), :ratio).joins(:media_asset)
         when "score"
           attribute_matches(value, :score)
         when "upvotes"
           attribute_matches(value, :up_score)
         when "downvotes"
-          attribute_matches(value, "ABS(posts.down_score)")
+          attribute_matches(value, Arel.sql("ABS(posts.down_score)"))
         when "favcount"
           attribute_matches(value, :fav_count)
         when "filesize"
-          attribute_matches(value, "media_assets.file_size", :filesize).joins(:media_asset)
+          attribute_matches(value, MediaAsset.arel_table[:file_size], :filesize).joins(:media_asset)
         when "filetype"
-          attribute_matches(value, "media_assets.file_ext", :enum).joins(:media_asset)
+          attribute_matches(value, MediaAsset.arel_table[:file_ext], :enum).joins(:media_asset)
         when "date"
           attribute_matches(value, :created_at, :date)
         when "age"
@@ -1181,7 +1207,7 @@ class Post < ApplicationRecord
         when "tagcount"
           attribute_matches(value, :tag_count)
         when "duration"
-          attribute_matches(value, "media_assets.duration", :duration).joins(:media_asset)
+          attribute_matches(value, MediaAsset.arel_table[:duration], :duration).joins(:media_asset)
         when "is"
           is_matches(value, current_user)
         when "has"
@@ -1205,7 +1231,7 @@ class Post < ApplicationRecord
         when "note"
           note_matches(value)
         when "comment"
-          comment_matches(value)
+          comment_matches(value, current_user)
         when "search"
           saved_search_matches(value, current_user)
         when "pool"
@@ -1220,6 +1246,8 @@ class Post < ApplicationRecord
           favorites_include(value, current_user)
         when "ordfav"
           ordfav_matches(value, current_user)
+        when "ordvote"
+          ordvote_matches(value, current_user)
         when "reacted"
           reacted_by(value)
         when "unaliased"
@@ -1253,7 +1281,7 @@ class Post < ApplicationRecord
           category = TagCategory.short_name_mapping[short_category]
           attribute_matches(value, :"tag_count_#{category}")
         when *PostQueryBuilder::COUNT_METATAGS
-          attribute_matches(value, name.to_sym)
+          attribute_matches(value, arel_table[name])
         when "random"
           all # handled elsewhere
         when "limit"
@@ -1276,7 +1304,7 @@ class Post < ApplicationRecord
         when *AutocompleteService::POST_STATUSES
           status_matches(value, current_user)
         when *MediaAsset::FILE_TYPES
-          attribute_matches(value, "media_assets.file_ext", :enum).joins(:media_asset)
+          attribute_matches(value, MediaAsset.arel_table[:file_ext], :enum).joins(:media_asset)
         when *Post::RATINGS.values.map(&:downcase)
           rating_matches(value)
         when *Post::RATING_ALIASES.keys
@@ -1394,7 +1422,7 @@ class Post < ApplicationRecord
       def commentary_matches(query, quoted = false)
         case query.downcase
         in "none" | "false" unless quoted
-          where.not(artist_commentary: ArtistCommentary.all).or(where(artist_commentary: ArtistCommentary.deleted))
+          where(ArtistCommentary.undeleted.where("artist_commentaries.post_id = posts.id").arel.exists.not)
         in "any" | "true" unless quoted
           where(artist_commentary: ArtistCommentary.undeleted)
         in "translated" unless quoted
@@ -1419,8 +1447,8 @@ class Post < ApplicationRecord
         where(notes: Note.where_text_matches(:body, query))
       end
 
-      def comment_matches(query)
-        where(comments: Comment.where_text_matches(:body, query))
+      def comment_matches(query, current_user)
+        where(comments: Comment.visible_for_search(:body, current_user).where_text_matches(:body, query))
       end
 
       def saved_search_matches(label, current_user = User.anonymous)
@@ -1451,8 +1479,8 @@ class Post < ApplicationRecord
 
       def ordpool_matches(pool_name)
         # XXX unify with Pool#posts
-        pool_posts = Pool.named(pool_name).joins("CROSS JOIN unnest(pools.post_ids) WITH ORDINALITY AS row(post_id, pool_index)").select(:post_id, :pool_index)
-        joins("JOIN (#{pool_posts.to_sql}) pool_posts ON pool_posts.post_id = posts.id").order("pool_posts.pool_index ASC")
+        pool_posts = Pool.named(pool_name).joins("CROSS JOIN unnest(pools.post_ids) WITH ORDINALITY AS row(post_id, pool_index)").select(:post_id, :pool_index).arel.as("pool_posts")
+        joins(arel_table.join(pool_posts).on(pool_posts[:post_id].eq(arel_table[:id])).join_sources).order("pool_posts.pool_index ASC")
       end
 
       def favgroup_matches(query, current_user)
@@ -1472,8 +1500,8 @@ class Post < ApplicationRecord
       def ordfavgroup_matches(query, current_user)
         # XXX unify with FavoriteGroup#posts
         favgroup = FavoriteGroup.visible(current_user).name_or_id_matches(query, current_user)
-        favgroup_posts = favgroup.joins("CROSS JOIN unnest(favorite_groups.post_ids) WITH ORDINALITY AS row(post_id, favgroup_index)").select(:post_id, :favgroup_index)
-        joins("JOIN (#{favgroup_posts.to_sql}) favgroup_posts ON favgroup_posts.post_id = posts.id").order("favgroup_posts.favgroup_index ASC")
+        favgroup_posts = favgroup.joins("CROSS JOIN unnest(favorite_groups.post_ids) WITH ORDINALITY AS row(post_id, favgroup_index)").select(:post_id, :favgroup_index).arel.as("favgroup_posts")
+        joins(arel_table.join(favgroup_posts).on(favgroup_posts[:post_id].eq(arel_table[:id])).join_sources).order("favgroup_posts.favgroup_index ASC")
       end
 
       def favorites_include(username, current_user = User.anonymous)
@@ -1491,6 +1519,16 @@ class Post < ApplicationRecord
 
         if user.present? && Pundit.policy!(current_user, user).can_see_favorites?
           joins(:favorites).merge(Favorite.where(user: user)).order("favorites.id DESC")
+        else
+          none
+        end
+      end
+
+      def ordvote_matches(username, current_user = User.anonymous)
+        user = User.find_by_name(username)
+
+        if user.present?
+          joins(:votes).merge(PostVote.active.visible(current_user).where(user: user)).order("post_votes.id DESC")
         else
           none
         end
@@ -1558,14 +1596,14 @@ class Post < ApplicationRecord
         subquery = subquery.where("post_id = posts.id").select(1)
 
         if username.downcase == "any"
-          where("EXISTS (#{subquery.to_sql})")
+          where(subquery.arel.exists)
         elsif username.downcase == "none"
-          where("NOT EXISTS (#{subquery.to_sql})")
+          where.not(subquery.arel.exists)
         else
           user = User.find_by_name(username)
           return none if user.nil?
           subquery = subquery.visible_for_search(field, current_user).where(field => user)
-          where("EXISTS (#{subquery.to_sql})")
+          where(subquery.arel.exists)
         end
       end
 
@@ -1663,7 +1701,7 @@ class Post < ApplicationRecord
         when "filesize_asc"
           joins(:media_asset).reorder("media_assets.file_size ASC")
 
-        when /\A(?<column>#{PostQueryBuilder::COUNT_METATAGS.join("|")})(_(?<direction>asc|desc))?\z/i
+        when /\A(?<column>#{PostQueryBuilder::COUNT_METATAGS.join("|")})(_(?<direction>asc|desc))?\z/o
           column = $~[:column]
           direction = $~[:direction] || "desc"
           reorder(column => direction, :id => direction)
@@ -1680,12 +1718,12 @@ class Post < ApplicationRecord
         when "duration_asc"
           joins(:media_asset).reorder("media_assets.duration ASC NULLS LAST, posts.id ASC")
 
-        # artags_desc, copytags_desc, chartags_desc, gentags_desc, metatags_desc
-        when /(#{TagCategory.short_name_list.join("|")})tags(?:\Z|_desc)/
+        # arttags_desc, copytags_desc, chartags_desc, gentags_desc, metatags_desc
+        when /\A(#{TagCategory.short_name_list.join("|")})tags(_desc)?\z/o
           reorder("posts.tag_count_#{TagCategory.short_name_mapping[$1]} DESC")
 
-        # artags_asc, copytags_asc, chartags_asc, gentags_asc, metatags_asc
-        when /(#{TagCategory.short_name_list.join("|")})tags_asc/
+        # arttags_asc, copytags_asc, chartags_asc, gentags_asc, metatags_asc
+        when /\A(#{TagCategory.short_name_list.join("|")})tags_asc\z/o
           reorder("posts.tag_count_#{TagCategory.short_name_mapping[$1]} ASC")
 
         when "random"
@@ -1715,11 +1753,11 @@ class Post < ApplicationRecord
       end
 
       def tags_include(*tags)
-        where_array_includes_all("string_to_array(posts.tag_string, ' ')", tags)
+        where_array_includes_all(Arel.sql("string_to_array(posts.tag_string, ' ')"), tags)
       end
 
       def raw_tag_match(tag)
-        Post.where_array_includes_all("string_to_array(posts.tag_string, ' ')", [tag])
+        Post.where_array_includes_all(Arel.sql("string_to_array(posts.tag_string, ' ')"), [tag])
       end
 
       # Perform a tag search as an anonymous user. No tag limit is enforced.
@@ -1749,14 +1787,7 @@ class Post < ApplicationRecord
       end
 
       def search(params, current_user)
-        q = search_attributes(
-          params,
-          %i[id created_at updated_at rating source pixiv_id fav_count score up_score down_score md5 file_ext
-             file_size image_width image_height tag_count has_children has_active_children is_pending is_flagged is_deleted
-             is_banned last_comment_bumped_at last_commented_at last_noted_at uploader approver parent artist_commentary
-             flags appeals notes comments children approvals replacements media_metadata],
-          current_user: current_user,
-        )
+        q = search_attributes(params, current_user: current_user)
 
         if params[:tags].present?
           q = q.where(id: user_tag_match(params[:tags], current_user).select(:id))
@@ -1865,6 +1896,8 @@ class Post < ApplicationRecord
     end
 
     def validate_tag_count
+      return if CurrentUser.user == User.system
+
       if tag_array.size > MAX_TAG_COUNT
         errors.add(:base, "Post cannot have more than #{MAX_TAG_COUNT} tags")
       end
@@ -1958,10 +1991,7 @@ class Post < ApplicationRecord
   end
 
   def banblocked?(user = CurrentUser.user)
-    return true if is_taken_down? && !user.is_moderator?
-    return true if is_banned? && has_tag?("paid_reward") && !user.is_approver?
-    return true if is_banned? && !user.is_approver?
-    false
+    is_banned? && !user.is_approver?
   end
 
   def visible?(user = CurrentUser.user)
@@ -2002,8 +2032,8 @@ class Post < ApplicationRecord
     save
   end
 
-  def self.model_restriction(table)
-    super.where(table[:is_pending].eq(false)).where(table[:is_flagged].eq(false)).where(table[:is_deleted].eq(false))
+  def self.model_restriction
+    where(is_pending: false, is_flagged: false, is_deleted: false)
   end
 
   def self.available_includes

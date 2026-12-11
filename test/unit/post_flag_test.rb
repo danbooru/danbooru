@@ -2,6 +2,13 @@ require "test_helper"
 
 class PostFlagTest < ActiveSupport::TestCase
   context "PostFlag: " do
+    context "the category of a flag" do
+      should "match the same flags as searching by category" do
+        assert_equal(:rejected, build(:post_flag, reason: "Unapproved in three days after returning to moderation queue").category)
+        assert_equal(:normal, build(:post_flag, reason: "bad: Unapproved in three days after returning to moderation queue").category)
+      end
+    end
+
     context "an approver" do
       should "be able to flag an unlimited number of posts" do
         @user = create(:approver)
@@ -64,7 +71,7 @@ class PostFlagTest < ActiveSupport::TestCase
       end
 
       should "not be able to flag a deleted post" do
-        @post = create(:post, is_deleted: true)
+        @post = create(:deleted_post)
         @post_flag = build(:post_flag, post: @post)
 
         assert_equal(false, @post_flag.valid?)
@@ -72,7 +79,7 @@ class PostFlagTest < ActiveSupport::TestCase
       end
 
       should "not be able to flag a pending post" do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         @flag = build(:post_flag, post: @post)
 
         assert_equal(false, @flag.valid?)

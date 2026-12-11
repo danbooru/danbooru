@@ -17,6 +17,11 @@ class UserProfileComponentTest < ViewComponent::TestCase
       assert_text(@user.pretty_name)
     end
 
+    should "link to edits by other users to the user's uploads" do
+      render_user(@user)
+      assert_link("view edits by others", href: Rails.application.routes.url_helpers.post_versions_path(search: { uploader_name: @user.name, updater_id_not: @user.id, is_new: false }))
+    end
+
     should "show maximum slots reached" do
       @user.update!(upload_points: @points_to_max)
       render_user(@user)
@@ -33,7 +38,6 @@ class UserProfileComponentTest < ViewComponent::TestCase
       render_user(@user, viewer: @user)
 
       assert_css("th", text: "Votes")
-      assert_css("th", text: "API Key")
       assert_css(".user-email-address")
       assert_no_css("th", text: "Last Seen")
       assert_no_css("th", text: "Last IP")
@@ -43,7 +47,6 @@ class UserProfileComponentTest < ViewComponent::TestCase
       render_user(@user, viewer: create(:user))
 
       assert_no_css("th", text: "Votes")
-      assert_no_css("th", text: "API Key")
       assert_no_css(".user-email-address")
       assert_no_css("th", text: "Last Seen")
       assert_no_css("th", text: "Last IP")
@@ -62,7 +65,6 @@ class UserProfileComponentTest < ViewComponent::TestCase
       render_user(@user, viewer: admin)
 
       assert_css("th", text: "Votes")
-      assert_no_css("th", text: "API Key")
       assert_css(".user-email-address")
       assert_css("th", text: "Last Seen")
       assert_css("th", text: "Last IP")

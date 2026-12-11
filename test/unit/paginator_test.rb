@@ -18,6 +18,13 @@ class PaginatorTest < ActiveSupport::TestCase
       assert_equal(expected_posts.map(&:id), posts.map(&:id))
     end
 
+    should "work for ids that are too large for the id column" do
+      expected_posts = Post.limit(3).order(id: :desc)
+      posts = Post.paginate("b99999999999999999999", limit: 3)
+
+      assert_equal(expected_posts.map(&:id), posts.map(&:id))
+    end
+
     should "return nothing for b0" do
       posts = Post.paginate("b0")
       assert_empty(posts.map(&:id))
@@ -30,6 +37,19 @@ class PaginatorTest < ActiveSupport::TestCase
       posts = Post.paginate("a0", limit: 3)
 
       assert_equal(expected_posts.map(&:id), posts.map(&:id))
+    end
+  end
+
+  context "sequential pagination (after) with an id that is too large for the id column" do
+    should "return nothing" do
+      assert_empty(Post.paginate("a99999999999999999999").map(&:id))
+    end
+  end
+
+  context "sequential pagination for a table without an id column" do
+    should "raise an error" do
+      assert_raises(PaginationExtension::PaginationError) { AITag.paginate("a1").to_a }
+      assert_raises(PaginationExtension::PaginationError) { PostEvent.paginate("b1000").to_a }
     end
   end
 
@@ -63,6 +83,18 @@ class PaginatorTest < ActiveSupport::TestCase
       assert_equal(false, Post.paginate(5, limit: 1).is_first_page?)
       assert_equal(true, Post.paginate(5, limit: 1).is_last_page?)
       assert_equal(true, Post.paginate(6, limit: 1).is_last_page?)
+    end
+  end
+
+  context "the limit" do
+    should "use the default limit when the limit is blank" do
+      assert_equal(Danbooru.config.posts_per_page, Post.paginate(1, limit: "").records_per_page)
+      assert_equal(Danbooru.config.posts_per_page, Post.paginate(1, limit: nil).records_per_page)
+    end
+
+    should "be clamped between 1 and max_limit" do
+      assert_equal(1, Post.paginate(1, limit: 0).records_per_page)
+      assert_equal(3, Post.paginate(1, limit: 5, max_limit: 3).records_per_page)
     end
   end
 end

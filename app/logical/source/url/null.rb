@@ -9,7 +9,28 @@ class Source::URL::Null < Source::URL
     true
   end
 
+  # Sites listed in `known_site_name` go before unknown sites. Both go after sites with extractors, even though
+  # Source::Extractor::Null exists.
+  def sorting_priority
+    known_site_name.present? ? 750 : 1000
+  end
+
   def site_name
+    name = known_site_name
+
+    if name.present?
+      name
+    elsif domain.nil?
+      # "http://125.6.189.215/kcs2/resources/ship/full/0935_5098_aeltexuflkxs.png?version=52" => "125.6.189.215"
+      authority
+    else
+      # "www.melonbooks.co.jp" => "Melonbooks"
+      parsed_domain.sld.titleize
+    end
+  end
+
+  # @return [String, nil] The name of the site, or nil if it's not a site we know about.
+  def known_site_name
     case [subdomain, domain]
     in "myship", "7-11.com.tw"
       "7-Eleven MyShip"
@@ -55,6 +76,8 @@ class Source::URL::Null < Source::URL
     # https://www.bleepingcomputer.com/news/security/popular-qanda-app-curious-cat-loses-domain-posts-bizarre-tweets/
     in _, ("curiouscat.live" | "curiouscat.me" | "curiouscat.qa")
       "Curious Cat"
+    in _, "cxc.today"
+      "CxC"
     in _, "direct.me"
       "Direct.me"
     in _, "doujinshi.org"
@@ -65,6 +88,8 @@ class Source::URL::Null < Source::URL
       "Drawcrowd"
     in _, "eth.co"
       "Eth.co"
+    in "erogamescape", "dyndns.org"
+      "Erogamescape"
     in _, "exblog.jp"
       "Excite Blog"
     in _, "fanfiction.net"
@@ -77,6 +102,8 @@ class Source::URL::Null < Source::URL
       "Gank"
     in _, ("github.com" | "githubassets.com")
       "GitHub"
+    in _, "gracg.com"
+      "GraCG"
     in _, "gumpla.jp"
       "Gunsta"
     in _, "hatena.ne.jp"
@@ -87,12 +114,16 @@ class Source::URL::Null < Source::URL
       "html.co.jp"
     in _, "imagecomics.com"
       "Image Comics"
+    in _, "imdb.com"
+      "IMDb"
     in _, "img.ly"
       "img.ly"
     in _, "instabio.cc" | "linkbio.co"
       "Instabio"
     in _, "itch.io"
       "Itch.io"
+    in _, ("jimdofree.com" | "jimdosite.com")
+      "Jimdo"
     in _, "lava.top"
       "Lava.top"
     in _, "leagueofcomicgeeks.com"
@@ -103,12 +134,10 @@ class Source::URL::Null < Source::URL
       "LinkedIn"
     in _, "livedoor.jp"
       "Livedoor"
-    in "livedoor", "blogimg.jp"
+    in _, "blogimg.jp"
       "Livedoor"
     in _, ("2chblog.jp" | "blog.jp" | "bloggeek.jp" | "blogism.jp" | "blogo.jp" | "blogstation.jp" | "blogto.jp" | "cafeblog.jp" | "corpblog.jp" | "diary.to" | "doorblog.jp" | "dreamlog.jp" | "gger.jp" | "golog.jp" | "ldblog.jp" | "liblo.jp" | "livedoor.biz" | "myjournal.jp" | "mynikki.jp" | "officeblog.jp" | "officialblog.jp" | "publog.jp" | "storeblog.jp" | "teamblog.jp" | "techblog.jp" | "weblog.to" | "xxxblog.jp" | "youblog.jp")
       "Livedoor"
-    in _, "lit.link"
-      "Lit.link"
     in _, ("kirbyscomicart.com" | "kirbyscomicartshop.com")
       "Kirby's Comic Art"
     in _, "kirumade.com"
@@ -121,12 +150,18 @@ class Source::URL::Null < Source::URL
       "Manga Library Z"
     in _, "manga-no.com"
       "Mangano"
+    in _, "mangaupdates.com"
+      "Mangaupdates"
     in _, "marpple.shop"
       "MarppleShop"
     in _, ("mastodon.cloud" | "mstdn.jp")
       "Mastodon"
+    in _, ("melonbooks.co.jp" | "melonbooks.com")
+      "Melonbooks"
     in _, "msha.ke" | "milkshake.app"
       "Milkshake"
+    in _, "myacg.com.tw"
+      "MyACG"
     in _, "myanimelist.net"
       "MyAnimeList"
     in _, "myfigurecollection.net"
@@ -137,14 +172,16 @@ class Source::URL::Null < Source::URL
       "OCN"
     in _, "onlyfans.com"
       "OnlyFans"
+    in _, "ppy.sh"
+      "osu!"
     in _, "ouxiangxiezhen.com"
       "Ou Xiang Xie Zhen"
     in _, ("overdoll.com" | "dollycdn.net")
       "Overdoll"
     in _, ("paypal.com" | "paypal.me" | "paypalobjects.com")
       "PayPal"
-    in _, "pixeljoint.com"
-      "Pixel Joint"
+    in _, "picarto.tv"
+      "Picarto"
     in _, "planetminecraft.com"
       "Planet Minecraft"
     in _, "pronouns.page"
@@ -173,8 +210,10 @@ class Source::URL::Null < Source::URL
       "Spotify"
     in _, "square.site" | "squareup.com"
       "Square"
-    in _, ("steamstatic.com" | "steamcommunity.com")
+    in _, ("steamstatic.com" | "steamcommunity.com" | "steampowered.com")
       "Steam"
+    in _, "stickam.jp"
+      "Stickam"
     in _, "straw.page"
       "Straw.page"
     in _, ("strikingly.com" | "mystrikingly.com")
@@ -189,6 +228,8 @@ class Source::URL::Null < Source::URL
       "Suzuri"
     in _, "doujin.com.tw"
       "Taiwan Doujinshi Center"
+    in _, "t-walker.jp"
+      "T-Walker"
     in _, "tapas.io"
       "Tapas"
     in _, "cloudfront.net" if host == "d30womf5coomej.cloudfront.net"
@@ -207,18 +248,28 @@ class Source::URL::Null < Source::URL
       "Tistory"
     in "t1", "daumcdn.net"
       "Tistory"
+    in _, "ec-toranoana.tw"
+      "Toranoana"
     in "bxp-content-static.prod.public", "atl-paas.net"
       "Trello"
     in _, "tsunagu.cloud"
       "tsunagu.cloud"
+    in _, "twitch.tv"
+      "Twitch"
     in _, ("vimeo.com" | "vimeocdn.com" | "livestream.com")
       "Vimeo"
+    in _, "vrchat.com"
+      "VRChat"
     in _, "webtoons.com"
       "Webtoons"
     in "webtoons-static"
       "Webtoons"
     in _, ("weebly.com" | "weeblysite.com")
       "Weebly"
+    in _, ("wick-share.com" | "wick-sns.com" | "wick-service.com")
+      "Wick"
+    in _, "wikipedia.org"
+      "Wikipedia"
     in _, "wlo.link"
       "Willow"
     in _, ("wix.com" | "wixsite.com" | "wixstatic.com")
@@ -227,12 +278,8 @@ class Source::URL::Null < Source::URL
       "WordPress"
     in _, "ych.art"
       "YCH.art"
-    in _, nil
-      # "http://125.6.189.215/kcs2/resources/ship/full/0935_5098_aeltexuflkxs.png?version=52" => "125.6.189.215"
-      authority
     else
-      # "www.melonbooks.co.jp" => "Melonbooks"
-      parsed_domain.sld.titleize
+      nil
     end
   end
 

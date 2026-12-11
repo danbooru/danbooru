@@ -75,44 +75,8 @@ class CreatePosts < ActiveRecord::Migration[4.2]
     execute "SET statement_timeout = 0"
     execute "SET search_path = public"
 
-    #execute "CREATE OR REPLACE FUNCTION testprs_start(internal, int4)
-    #RETURNS internal
-    #AS '$libdir/test_parser'
-    #LANGUAGE C STRICT"
-
-    #execute "CREATE OR REPLACE FUNCTION testprs_getlexeme(internal, internal, internal)
-    #RETURNS internal
-    #AS '$libdir/test_parser'
-    #LANGUAGE C STRICT"
-
-    #execute "CREATE OR REPLACE FUNCTION testprs_end(internal)
-    #RETURNS void
-    #AS '$libdir/test_parser'
-    #LANGUAGE C STRICT"
-
-    #execute "CREATE OR REPLACE FUNCTION testprs_lextype(internal)
-    #RETURNS internal
-    #AS '$libdir/test_parser'
-    #LANGUAGE C STRICT"
-
-    #execute "CREATE TEXT SEARCH PARSER testparser (
-    #    START    = testprs_start,
-    #    GETTOKEN = testprs_getlexeme,
-    #    END      = testprs_end,
-    #    HEADLINE = pg_catalog.prsd_headline,
-    #    LEXTYPES = testprs_lextype
-    #)"
-
-    execute "CREATE TEXT SEARCH PARSER testparser (
-        START    = pg_catalog.prsd_start,
-        GETTOKEN = pg_catalog.prsd_nexttoken,
-        END      = pg_catalog.prsd_end,
-        HEADLINE = pg_catalog.prsd_headline,
-        LEXTYPES = pg_catalog.prsd_lextype
-    )"
-
     execute "CREATE INDEX index_posts_on_tags_index ON posts USING gin (tag_index)"
-    execute "CREATE TEXT SEARCH CONFIGURATION public.danbooru (PARSER = public.testparser)"
+    execute "CREATE TEXT SEARCH CONFIGURATION public.danbooru (PARSER = pg_catalog.default)"
     execute "ALTER TEXT SEARCH CONFIGURATION public.danbooru ADD MAPPING FOR WORD WITH SIMPLE"
     execute "SET default_text_search_config = 'public.danbooru'"
     execute "CREATE TRIGGER trigger_posts_on_tag_index_update BEFORE INSERT OR UPDATE ON posts FOR EACH ROW EXECUTE PROCEDURE tsvector_update_trigger('tag_index', 'public.danbooru', 'tag_string', 'fav_string', 'pool_string')"

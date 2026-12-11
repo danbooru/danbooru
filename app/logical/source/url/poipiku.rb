@@ -2,7 +2,7 @@
 
 class Source::URL::Poipiku < Source::URL
   site "Poipiku", url: "https://poipiku.com" do
-    credential :session_cookie, help: %{Your Poipiku `POIPIKU_LK` cookie.}
+    credential :session_cookie, default: Danbooru.config.poipiku_session_cookie, help: %{Your Poipiku `POIPIKU_LK` cookie.}
   end
 
   attr_reader :user_id, :post_id, :image_dir, :image_id, :image_hash, :original_file_ext, :expires, :signature, :key_pair_id
@@ -35,6 +35,17 @@ class Source::URL::Poipiku < Source::URL
       @post_id = $1.to_i
       @image_hash = $2
       @original_file_ext = $3
+      @expires = params["Expires"]
+      @signature = params["Signature"]
+      @key_pair_id = params["Key-Pair-Id"]
+
+    # Old style hashless image, returned on some old posts
+    # https://cdn.poipiku.com/000003310/000007036.jpeg?Expires=XXX&Signature=XXX&Key-Pair-Id=XXX (original)
+    # https://cdn.poipiku.com/000003310/000007036.jpeg_640.jpg (sample)
+    in "cdn", "poipiku.com", user_id, /^(\d+)\.([a-z]+)/
+      @user_id = user_id.to_i
+      @post_id = $1.to_i
+      @original_file_ext = $2
       @expires = params["Expires"]
       @signature = params["Signature"]
       @key_pair_id = params["Key-Pair-Id"]

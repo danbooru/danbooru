@@ -10,12 +10,6 @@ class PoolVersion < ApplicationRecord
     Rails.env.test? || Danbooru.config.aws_sqs_archives_url.present?
   end
 
-  def self.database_url
-    ENV["ARCHIVE_DATABASE_URL"] || ENV["DATABASE_URL"]
-  end
-
-  establish_connection database_url if enabled?
-
   module SearchMethods
     def default_order
       order(updated_at: :desc)
@@ -26,6 +20,9 @@ class PoolVersion < ApplicationRecord
     end
 
     def for_post_id(post_id)
+      # The post ID columns are integer arrays, so IDs that don't fit in an integer can't match anything.
+      return none unless post_id.between?(-(2**31), (2**31) - 1)
+
       where_array_includes_any(:added_post_ids, [post_id]).or(where_array_includes_any(:removed_post_ids, [post_id]))
     end
 
@@ -36,18 +33,20 @@ class PoolVersion < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at pool_id post_ids added_post_ids removed_post_ids updater_id description description_changed name name_changed version is_active is_deleted category], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
-      if params[:post_id]
-        q = q.for_post_id(params[:post_id].to_i)
+      parsed = parse_search_params!(params, post_id: :integer, name_contains: :string, updater_name: :string)
+
+      if parsed[:post_id]
+        q = q.for_post_id(parsed[:post_id])
       end
 
-      if params[:name_contains].present?
-        q = q.name_contains(params[:name_contains])
+      if parsed[:name_contains]
+        q = q.name_contains(parsed[:name_contains])
       end
 
-      if params[:updater_name].present?
-        q = q.where(updater_id: User.name_to_id(params[:updater_name]))
+      if parsed[:updater_name]
+        q = q.where(updater_id: User.name_to_id(parsed[:updater_name]))
       end
 
       if params[:is_new].to_s.truthy?
@@ -75,8 +74,8 @@ class PoolVersion < ApplicationRecord
       pool_id: pool.id,
       post_ids: pool.post_ids,
       updater_id: updater.id,
-      created_at: pool.created_at.try(:iso8601),
-      updated_at: pool.updated_at.try(:iso8601),
+      created_at: pool.created_at&.iso8601(6),
+      updated_at: pool.updated_at&.iso8601(6),
       description: pool.description,
       name: pool.name,
       is_active: pool.is_active?,
@@ -100,63 +99,37 @@ class PoolVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @current ||= PoolVersion.where(pool_id: pool_id).order(version: :desc).limit(1).to_a
-    @current.first
-  end
-
   def self.status_fields
     {
-      posts_changed: "Posts",
+      posts_changed?: "Posts",
       name: "Renamed",
       description: "Description",
       category: "Category",
-      was_deleted: "Deleted",
-      was_undeleted: "Undeleted",
-      was_activated: "Activated",
-      was_deactivated: "Deactivated",
+      was_deleted?: "Deleted",
+      was_undeleted?: "Undeleted",
+      was_activated?: "Activated",
+      was_deactivated?: "Deactivated",
     }
   end
 
-  def posts_changed(type)
-    other = send(type)
-    ((post_ids - other.post_ids) | (other.post_ids - post_ids)).length.positive?
+  def posts_changed?
+    previous.present? && post_ids != previous.post_ids
   end
 
-  def was_deleted(type)
-    other = send(type)
-    if type == "previous"
-      is_deleted && !other.is_deleted
-    else
-      !is_deleted && other.is_deleted
-    end
+  def was_deleted?
+    previous.present? && is_deleted && !previous.is_deleted
   end
 
-  def was_undeleted(type)
-    other = send(type)
-    if type == "previous"
-      !is_deleted && other.is_deleted
-    else
-      is_deleted && !other.is_deleted
-    end
+  def was_undeleted?
+    previous.present? && !is_deleted && previous.is_deleted
   end
 
-  def was_activated(type)
-    other = send(type)
-    if type == "previous"
-      is_active && !other.is_active
-    else
-      !is_active && other.is_active
-    end
+  def was_activated?
+    previous.present? && is_active && !previous.is_active
   end
 
-  def was_deactivated(type)
-    other = send(type)
-    if type == "previous"
-      !is_active && other.is_active
-    else
-      is_active && !other.is_active
-    end
+  def was_deactivated?
+    previous.present? && !is_active && previous.is_active
   end
 
   def pretty_name

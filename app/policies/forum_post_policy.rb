@@ -10,7 +10,7 @@ class ForumPostPolicy < ApplicationPolicy
   end
 
   def create?
-    unbanned? && policy(record.topic).reply?
+    unbanned? && (record.topic.nil? || policy(record.topic).reply?)
   end
 
   def update?
@@ -48,12 +48,19 @@ class ForumPostPolicy < ApplicationPolicy
   def rate_limit_for_create(**_options)
     if record.invalid?
       { action: "forum_posts:create:invalid", rate: 1.0 / 1.second, burst: 1 }
-    elsif user.is_builder?
-      { rate: 1.0 / 1.minute, burst: 10 }
-    elsif user.forum_posts.exists?(created_at: ..24.hours.ago)
-      { rate: 1.0 / 1.minute, burst: 3 }
     else
-      { rate: 1.0 / 2.minutes, burst: 2 }
+      valid_create_rate_limit
+    end
+  end
+
+  # The rate limit for creating a valid post. Also used for BURs, which create a post.
+  def valid_create_rate_limit
+    if user.is_builder?
+      { action: "forum_posts:create", rate: 1.0 / 1.minute, burst: 10 }
+    elsif user.forum_posts.exists?(created_at: ..24.hours.ago)
+      { action: "forum_posts:create", rate: 1.0 / 1.minute, burst: 3 }
+    else
+      { action: "forum_posts:create", rate: 1.0 / 2.minutes, burst: 2 }
     end
   end
 
@@ -67,5 +74,17 @@ class ForumPostPolicy < ApplicationPolicy
 
   def html_data_attributes
     super + [[:topic, :is_deleted?]]
+  end
+
+  def visible(relation)
+    if show_deleted?
+      relation.where(topic_id: ForumTopic.visible(user))
+    else
+      relation.undeleted.where(topic_id: ForumTopic.visible(user))
+    end
+  end
+
+  def searchable_attributes
+    %i[id created_at updated_at is_deleted body creator updater topic dtext_links votes tag_alias tag_implication bulk_update_request]
   end
 end

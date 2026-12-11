@@ -34,6 +34,7 @@ export default class FileUploadComponent {
 
     let dropzone = new Dropzone(this.$dropTarget.get(0), {
       url: "/uploads.json",
+      headers: { "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content },
       paramName: "upload[files]",
       clickable: this.$dropzone.get(0),
       previewsContainer: this.$dropzone.get(0),
@@ -66,20 +67,31 @@ export default class FileUploadComponent {
       this.pollStatus(upload);
     });
 
-    dropzone.on("error", (file, msg) => {
+    dropzone.on("error", (file, response) => {
       this.$dropzone.find(".dropzone-hint").show();
       dropzone.removeFile(file);
+      let msg = uploadError(response);
       Notice.error(msg);
     });
 
     return dropzone;
   }
 
+  // Fill in the source field with the pasted URL and submit the upload.
   onPaste(e) {
-    let url = e.originalEvent.clipboardData.getData("text");
+    // Some apps copy links as a URL instead of plain text (e.g. "Copy link" in the Pixiv app's share sheet on iOS), so
+    // fall back to the URL if there's no text.
+    let data = e.originalEvent.clipboardData;
+    let url = (data.getData("text") || data.getData("URL")).trim();
+
+    // If there's nothing we can use, let the browser handle the paste normally.
+    if (!url) {
+      return;
+    }
+
     this.$component.find("input[name='upload[source]']:not([disabled])").val(url);
 
-    if (/^https?:\/\//.test(url)) {
+    if (/^https?:\/\//.test(url) || URL.canParse(`https://${url}`)) {
       this.$component.find("input[type='submit']:not([disabled])").click();
     }
 
@@ -117,7 +129,7 @@ export default class FileUploadComponent {
       this.$dropzone.removeClass("success");
       this.loadingStop();
 
-      Notice.error(`Upload failed: ${upload.error}.`);
+      Notice.error(`Upload failed: ${uploadError(upload)}.`);
     } else {
       let params = new URLSearchParams(window.location.search);
       let isBookmarklet = params.has("url");

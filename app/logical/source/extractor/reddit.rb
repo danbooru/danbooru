@@ -18,27 +18,28 @@ module Source
           if post_data.include?("preview") && post_data["is_reddit_media_domain"]
             images += post_data.dig("preview", "images")&.pluck("source")&.pluck("url").to_a
           elsif post_data.include?("media_metadata")
-            images += ordered_gallery_images
+            images += ordered_gallery_media
           end
 
-          images.compact.uniq.map { |url| Source::URL.parse(url)&.full_image_url || url }.compact
+          images.compact.uniq.filter_map { |url| Source::URL.parse(url)&.full_image_url || url }
         else
           []
         end
       end
 
-      def ordered_gallery_images
-        gallery_images = post_data["media_metadata"]
+      def ordered_gallery_media
+        media_metadata = post_data["media_metadata"].to_h
         gallery_order = post_data.dig("gallery_data", "items").to_a.pluck("media_id")
+        gallery_media = gallery_order.present? ? media_metadata.values_at(*gallery_order).compact : media_metadata.values
 
-        return gallery_images.to_h.values.pluck("s").pluck("u") unless gallery_order.present?
-
-        gallery_images.to_h.values_at(*gallery_order).compact.pluck("s").pluck("u")
+        # Media that hasn't finished processing isn't included, since it has no "s" yet.
+        # TODO: Include videos. They have no "s" either, only DASH and HLS playlists with the video and audio in separate files.
+        gallery_media.filter_map { |media| media.dig("s", "u") }
       end
 
       def external_image
         if post_data["post_hint"] == "image" && !post_data["is_reddit_media_domain"]
-          Source::URL.parse(post_data["url"])&.full_image_url
+          Source::URL.parse(post_data["url"]).try(:full_image_url)
         end
       end
 
@@ -97,11 +98,11 @@ module Source
           in "a"
             # Format embedded images properly
             if element[:href]
-              parsed_href = Source::URL.parse(element[:href])
+              full_image_url = Source::URL.parse(element[:href]).try(:full_image_url)
 
-              if parsed_href && parsed_href.class != Source::URL::Null && image_urls.include?(parsed_href.full_image_url)
+              if full_image_url.present? && image_urls.include?(full_image_url)
                 element.content = "[image]"
-                element[:href] = parsed_href.full_image_url
+                element[:href] = full_image_url
               end
             end
           in "span"
@@ -162,7 +163,7 @@ module Source
       end
 
       memoize def api_response
-        http.cache(1.minute).parsed_get(api_url)
+        parsed_get(api_url)
       end
 
       def banned?

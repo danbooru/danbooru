@@ -6,15 +6,17 @@ class PostFlag < ApplicationRecord
     REJECTED = "Unapproved in three days after returning to moderation queue%"
   end
 
+  MAX_LENGTH = 140
+
   dtext_attribute :reason, inline: true # defines :dtext_reason
 
   belongs_to :creator, class_name: "User"
   belongs_to :post
 
-  before_validation { post.lock! }
-  validates :reason, visible_string: true, length: { in: 1..140 }
+  before_validation { post&.lock! }
+  validates :reason, visible_string: true, length: { in: 1..MAX_LENGTH }
   validate :validate_creator_is_not_limited, on: :create
-  validate :validate_post, on: :create
+  validate :validate_post, on: :create, if: :post
   validates :creator_id, uniqueness: { scope: :post_id, on: :create, unless: :is_deletion, message: "have already flagged this post" }
   after_create :update_post
   after_create :prune_disapprovals
@@ -51,7 +53,7 @@ class PostFlag < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, [:id, :created_at, :updated_at, :reason, :status, :post, :creator], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       if params[:category]
         q = q.category_matches(params[:category])
@@ -67,7 +69,7 @@ class PostFlag < ApplicationRecord
     case reason
     when Reasons::UNAPPROVED
       :unapproved
-    when /#{Reasons::REJECTED.gsub("%", ".*")}/
+    when /\A#{Reasons::REJECTED.gsub("%", ".*")}/o
       :rejected
     else
       :normal

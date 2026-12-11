@@ -1,0 +1,20 @@
+# Overrides docker-compose.dev.yaml when running tests.
+
+services:
+  danbooru:
+    environment:
+      RAILS_ENV: test
+      CI:
+      EAGER_LOAD: "1" # Read and removed by config/environments/test.rb.
+      GITHUB_REPOSITORY:
+      GITHUB_SHA:
+      COVERAGE: "1"
+      RUBYOPT: -W0
+      VIPS_WARNING: "0"
+      DANBOORU_AWS_SQS_ENABLED: "false"
+      DANBOORU_SKIP_EXTRACTOR_TESTS: "true"
+      GITHUB_STEP_SUMMARY: /ci-summary.md
+    tmpfs: !reset []
+    volumes: !override
+      - danbooru-images:/images
+      - ${RUNNER_TEMP}/tmp:/tmp

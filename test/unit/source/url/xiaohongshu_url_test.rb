@@ -26,10 +26,20 @@ module Source::Tests::URL
 
       should be_bad_source(
         "https://xhslink.com/WNd9gI",
+        "https://xhslink.cn/WNd9gI",
         "https://xhslink.com/o/3y3uwYYeyHn",
       )
     end
 
     should parse_url("http://sns-webpic-qc.xhscdn.com/202405050857/60985d4963cfb500a9b0838667eb3adc/1000g00828idf6nofk05g5ohki5uk137o8beqcv8!nd_dft_wgth_webp_3").into(site_name: "Xiaohongshu")
+
+    should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f").into(page_url: "https://www.rednote.com/discovery/item/6421b331000000002702901f")
+    should parse_url("https://www.rednote.com/search_result/6421b331000000002702901f").into(page_url: "https://www.rednote.com/discovery/item/6421b331000000002702901f")
+    should parse_url("https://www.xiaohongshu.com/user/profile/6234917d0000000010008cf8/6421b331000000002702901f?xsec_token=ABC=").into(page_url: "https://www.rednote.com/discovery/item/6421b331000000002702901f?xsec_token=ABC=")
+    should parse_url("https://www.rednote.com/discovery/item/65880524000000000700a643?xsec_token=ABC=").into(page_url: "https://www.rednote.com/discovery/item/65880524000000000700a643?xsec_token=ABC=")
+    should parse_url("https://www.xiaohongshu.com/user/profile/6234917d0000000010008cf8").into(page_url: nil)
+
+    should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f?xsec_token=AB8gckcRPuWL0Y50U9clOxH6rEXF2-hNGelhwvD7cefxM=").into(xsec_token: "AB8gckcRPuWL0Y50U9clOxH6rEXF2-hNGelhwvD7cefxM=")
+    should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f?xsec_token=1%26x%3D1").into(xsec_token: nil, page_url: "https://www.rednote.com/discovery/item/6421b331000000002702901f")
   end
 end

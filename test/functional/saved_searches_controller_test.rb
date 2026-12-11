@@ -8,24 +8,50 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
       SavedSearch.stubs(:redis).returns(MockRedis.new)
     end
 
+    should "return 404 for actions that don't exist" do
+      get_auth "/saved_searches/new", @user
+      assert_response 404
+
+      get_auth "/saved_searches/#{@saved_search.id}", @user
+      assert_response 404
+    end
+
     context "index action" do
       should "render" do
         get_auth saved_searches_path, @user
         assert_response :success
         assert_select "#saved-search-#{@saved_search.id}"
       end
+
+      should "render when Redis is down" do
+        SavedSearch.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+        get_auth saved_searches_path, @user
+
+        assert_response :success
+        assert_select "#saved-search-#{@saved_search.id}"
+      end
     end
 
     context "create action" do
+      should "return an error for a missing query" do
+        assert_no_difference("SavedSearch.count") do
+          post_auth saved_searches_path, @user, params: { saved_search: { label_string: "artist" }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "render" do
         post_auth saved_searches_path, @user, params: { saved_search: { query: "bkub", label_string: "artist" }}
         assert_redirected_to SavedSearch.last
       end
 
-      should "disable labels when the disable_labels param is given" do
-        post_auth saved_searches_path, @user, params: { saved_search: { query: "bkub", disable_labels: "1" }}
-        assert_redirected_to SavedSearch.last
-        assert_equal(true, @user.reload.disable_categorized_saved_searches)
+      should "escape HTML in the query in the notice" do
+        post_auth saved_searches_path(format: :js), @user, params: { saved_search: { query: "<img src=x onerror=alert(1)>" }}
+
+        assert_response :success
+        assert_no_match(/<img/, response.body)
+        assert_match(/&lt;img/, response.body)
       end
     end
 

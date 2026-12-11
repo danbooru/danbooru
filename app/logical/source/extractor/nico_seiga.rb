@@ -118,13 +118,7 @@ module Source
       end
 
       def http
-        http = super
-
-        if parsed_url.oekaki_id.present?
-          http = super.with_legacy_ssl
-        end
-
-        http.cookies(
+        super.cookies(
           skip_fetish_warning: "1",
           user_session: credentials[:user_session],
         ).headers(
@@ -139,7 +133,7 @@ module Source
           parsed_get("https://sp.seiga.nicovideo.jp/ajax/seiga/im#{work_id}")&.dig("target_image") || {}
         elsif manga_id.present?
           # curl "https://seiga.nicovideo.jp/api/theme/info?id=470189"
-          parsed_get("https://seiga.nicovideo.jp/api/theme/info?id=#{manga_id}")&.dig("response", "theme") || {}
+          parsed_get("https://seiga.nicovideo.jp/api/theme/info?id=#{manga_id}", format: :xml)&.dig("response", "theme") || {}
         else
           {}
         end
@@ -157,7 +151,7 @@ module Source
         return {} unless artist_id.present?
 
         # curl "https://seiga.nicovideo.jp/api/user/info?id=123720050"
-        xml = parsed_get("https://seiga.nicovideo.jp/api/user/info?id=#{artist_id}") || {}
+        xml = parsed_get("https://seiga.nicovideo.jp/api/user/info?id=#{artist_id}", format: :xml) || {}
         xml.dig("response", "user") || {}
       end
     end

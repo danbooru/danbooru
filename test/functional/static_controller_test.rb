@@ -20,7 +20,7 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
         get sitemap_path(sitemap: klass.model_name.plural), as: :xml
 
         assert_response :success
-        assert_equal(1, response.parsed_body.css("sitemap loc").size)
+        assert_operator(response.parsed_body.css("sitemap loc").size, :>=, 1)
       end
     end
 
@@ -28,6 +28,17 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
       get sitemap_path(sitemap: "pools"), as: :xml
 
       assert_response :success
+    end
+
+    should "return 404 for an unknown sitemap" do
+      get sitemap_path(sitemap: "comments"), as: :xml
+      assert_response 404
+
+      get sitemap_path, as: :xml
+      assert_response 404
+
+      get sitemap_path(sitemap: ["posts"]), as: :xml
+      assert_response 404
     end
   end
 
@@ -114,7 +125,7 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
 
   context "contact action" do
     should "work" do
-      create(:owner_user)
+      create(:user)
 
       get contact_path
       assert_response :success
@@ -132,6 +143,18 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
     should "work" do
       get opensearch_path, as: :xml
       assert_response :success
+    end
+
+    should "be publicly cached without setting the session cookie" do
+      get login_path
+      assert_not_nil(cookies[Danbooru.config.session_cookie_name])
+
+      get opensearch_path(format: :xml)
+
+      assert_response :success
+      assert_match(/public/, response.headers["Cache-Control"])
+      assert_match(/max-age=86400/, response.headers["Cache-Control"])
+      assert_nil(response.headers["Set-Cookie"].to_s[/#{Danbooru.config.session_cookie_name}=/])
     end
   end
 

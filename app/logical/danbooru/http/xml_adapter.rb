@@ -2,11 +2,11 @@
 
 module Danbooru
   class Http
+    # Parses XML responses, but only when the caller asks for it with `response.parse(:xml)`. It's not registered for any
+    # content type because `Hash.from_xml` is too slow to use on responses from untrusted sites.
     class XmlAdapter < HTTP::MimeType::Adapter
       def self.register
-        HTTP::MimeType.register_adapter "text/xml", self
-        HTTP::MimeType.register_adapter "application/xml", self
-        HTTP::MimeType.register_alias "application/xml", :xml
+        HTTP::MimeType.register_adapter :xml, self
       end
 
       def decode(str)

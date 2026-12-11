@@ -2,7 +2,6 @@
 
 class UploadsController < ApplicationController
   respond_to :html, :xml, :json, :js
-  skip_before_action :verify_authenticity_token, only: [:create], if: -> { request.xhr? }
 
   def index
     @mode = params.fetch(:mode, "gallery")
@@ -10,28 +9,29 @@ class UploadsController < ApplicationController
     @defaults = {}
     @defaults[:uploader_id] = params[:user_id]
     @defaults[:status] = "completed" if request.format.html?
-    @limit = params.fetch(:limit, CurrentUser.user.per_page).to_i.clamp(0, PostSets::Post::MAX_PER_PAGE)
-    @preview_size = params[:size].presence || cookies[:post_preview_size].presence || MediaAssetGalleryComponent::DEFAULT_SIZE
 
-    @uploads = authorize Upload.visible(CurrentUser.user).paginated_search(params, limit: @limit, count_pages: true, defaults: @defaults)
-    @uploads = @uploads.includes(:uploader, :posts, upload_media_assets: :media_asset) if request.format.html?
+    @uploads = authorize Upload.visible(CurrentUser.user).paginated_search(params, limit: per_page, max_limit: PostSets::Post::MAX_PER_PAGE, count_pages: true, defaults: @defaults)
+    if request.format.html?
+      @uploads = @uploads.includes(:uploader, :posts, upload_media_assets: :media_asset)
+    else
+      @uploads = @uploads.includes(upload_media_assets: { media_asset: [:post, :replaced_posts] })
+    end
 
     respond_with(@uploads, include: { upload_media_assets: { include: :media_asset }})
   end
 
   def show
     @upload = authorize Upload.find(params[:id])
-    @preview_size = params[:size].presence || cookies[:post_preview_size].presence || MediaAssetGalleryComponent::DEFAULT_SIZE
 
     if request.format.html? && @upload.media_asset_count == 1 && @upload.media_assets.first&.post.present?
       flash[:notice] = "Duplicate of post ##{@upload.media_assets.first.post.id}"
       redirect_to @upload.media_assets.first.post
     elsif request.format.html? && @upload.media_asset_count > 1
       redirect_to [@upload, UploadMediaAsset]
-    elsif @upload.media_asset_count == 1
+    elsif request.format.html? && @upload.media_asset_count == 1
       @upload_media_asset = @upload.upload_media_assets.first
       @post = Post.new_from_upload(@upload_media_asset, add_artist_tag: true, source: @upload_media_asset.canonical_url, **permitted_attributes(Post).to_h.symbolize_keys)
-      respond_with(@upload, include: { upload_media_assets: { include: { media_asset: { include: :post }}}})
+      respond_with(@upload)
     else
       respond_with(@upload, include: { upload_media_assets: { include: { media_asset: { include: :post }}}})
     end

@@ -50,6 +50,18 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
           assert_select "tr#moderation-report-#{@dmail_report.id}", count: 0
         end
 
+        should "not return more than 200 reports per page in HTML, or 1000 in the API" do
+          ModerationReport.insert_all!(Array.new(200) { @comment_report.attributes.except("id") }) # rubocop:disable Rails/SkipsModelValidations
+
+          get_auth moderation_reports_path(limit: 1000), @user, as: :json
+          assert_response :success
+          assert_operator(response.parsed_body.size, :>, 200)
+
+          get_auth moderation_reports_path(limit: 1000), @user
+          assert_response :success
+          assert_select "tbody tr", count: 200
+        end
+
         should "not show reports submitted by other users" do
           get_auth moderation_reports_path, create(:user)
 
@@ -74,6 +86,29 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         should modreports.search_params(model_type: "ForumPost").with { @forum_report }
         should modreports.search_params(ForumPost: { body_matches: "xxx" }).with { @forum_report }
         should modreports.search_params(creator_name: -> { @dmail_report.creator.name }).with { @dmail_report }
+
+        should "include the reported dmail" do
+          get_auth moderation_reports_path(search: { id: @dmail_report.id }, only: "id,model[body]"), @mod, as: :json
+
+          assert_response :success
+          assert_equal(@dmail.body, response.parsed_body.sole.dig("model", "body"))
+        end
+
+        should "not show the reported dmail's share key" do
+          get_auth moderation_reports_path, @mod
+
+          assert_response :success
+          assert_select "a[href='#{dmail_path(@dmail)}']"
+          assert_no_match(@dmail.key, response.body)
+        end
+
+        should "not include the reported dmail's share key in the API" do
+          get_auth moderation_reports_path(search: { id: @dmail_report.id }, only: "id,model"), @mod, as: :json
+
+          assert_response :success
+          assert_equal(@dmail.id, response.parsed_body.sole.dig("model", "id"))
+          assert_equal(false, response.parsed_body.sole["model"].key?("key"))
+        end
       end
     end
 

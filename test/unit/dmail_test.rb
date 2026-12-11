@@ -11,30 +11,6 @@ class DmailTest < ActiveSupport::TestCase
       CurrentUser.user = nil
     end
 
-    context "that is spam" do
-      should "be automatically reported and deleted" do
-        skip "Rakismet credentials not configured" unless SpamDetector.enabled?
-
-        @recipient = create(:user)
-        @spammer = create(:user, created_at: 2.weeks.ago, email_address: build(:email_address, address: "akismet-guaranteed-spam@example.com"))
-
-        dmail = create(:dmail, owner: @recipient, from: @spammer, to: @recipient, creator_ip_addr: "127.0.0.1")
-
-        assert_equal(1, dmail.moderation_reports.count)
-        assert_equal(true, dmail.reload.is_deleted?)
-      end
-
-      should "not mark dmails sent to oneself as spam" do
-        @user = create(:user, created_at: 2.weeks.ago, email_address: build(:email_address, address: "akismet-guaranteed-spam@example.com"))
-
-        SpamDetector.stubs(:enabled?).returns(true)
-        dmail = create(:dmail, owner: @user, from: @user, to: @user, creator_ip_addr: "127.0.0.1")
-
-        assert_equal(0, dmail.moderation_reports.count)
-        assert_equal(false, dmail.reload.is_deleted?)
-      end
-    end
-
     context "search" do
       should "return results based on title contents" do
         dmail = create(:dmail, title: "xxx", owner: @user)
@@ -98,10 +74,9 @@ class DmailTest < ActiveSupport::TestCase
         assert_equal(false, @bot.dmails.exists?(from: @bot, title: "test", body: "test"))
       end
 
-      should "fail gracefully if recipient doesn't exist" do
-        assert_nothing_raised do
-          dmail = Dmail.create_automated(to_name: "this_name_does_not_exist", title: "test", body: "test")
-          assert_equal(["must exist"], dmail.errors[:to])
+      should "raise an error if the dmail is invalid" do
+        assert_raises(ActiveRecord::RecordInvalid) do
+          Dmail.create_automated(to_name: "this_name_does_not_exist", title: "test", body: "test")
         end
       end
     end
@@ -144,6 +119,14 @@ class DmailTest < ActiveSupport::TestCase
       should_not allow_value(nil).for(:from)
       should_not allow_value(nil).for(:owner)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
+
+      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
+        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
+        assert_equal(true, build(:dmail, body: valid_body).valid?)
+
+        invalid_dmail = build(:dmail, body: "#{valid_body}\n[bur:4]").tap(&:validate)
+        assert_includes(invalid_dmail.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
+      end
 
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")

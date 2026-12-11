@@ -7,6 +7,9 @@ class User < ApplicationRecord
 
   MAX_BLACKLIST_TAGS = 5_000
   MAX_BLACKLIST_RULES = 5_000
+  MIN_PASSWORD_LENGTH = 8
+
+  RECENTLY_PROMOTED_PERIOD = 24.hours
 
   module Levels
     ANONYMOUS = 0
@@ -19,7 +22,7 @@ class User < ApplicationRecord
     APPROVER = 37
     MODERATOR = 40
     ADMIN = 50
-    OWNER = 60
+    SUPERADMIN = 60
   end
 
   # Used for `before_action :<role>_only`. Must have a corresponding `is_<role>?` method.
@@ -41,7 +44,7 @@ class User < ApplicationRecord
     _unused_has_saved_searches
     _unused_can_approve_posts
     _unused_can_upload_free
-    disable_categorized_saved_searches
+    _unused_disable_categorized_saved_searches
     _unused_is_super_voter
     disable_tagged_filenames
     _unused_enable_recent_searches
@@ -72,6 +75,10 @@ class User < ApplicationRecord
   # The number of digits in each backup code.
   BACKUP_CODE_LENGTH = 8
 
+  # Ignored until the column has been added to the database, so that adding it doesn't break queries in running
+  # processes. See db/migrate/20261127120000_add_totp_last_used_at_to_users.rb.
+  self.ignored_columns += [:totp_last_used_at]
+
   attribute :id
   attribute :created_at
   attribute :updated_at
@@ -100,7 +107,13 @@ class User < ApplicationRecord
   attribute :is_deleted, default: false
 
   has_bit_flags BOOLEAN_ATTRIBUTES, field: "bit_prefs"
-  enum :theme, { auto: 0, light: 50, dark: 100 }, suffix: true
+  enum :theme, {
+    auto: 0,
+    light: 50,
+    dark: 100,
+    pumpkin_spice: 150,
+    halloween_night: 200,
+  }, suffix: true
 
   attr_reader :password
   attr_accessor :request # The HTTP request, used during signup.
@@ -114,11 +127,13 @@ class User < ApplicationRecord
   validates :favorite_tags, visible_string: { allow_empty: true }, length: { maximum: 10_000 }, if: :favorite_tags_changed?
   validates :custom_style, visible_string: { allow_empty: true }, length: { maximum: 40_000 }, if: :custom_style_changed?
   validates :name, user_name: true, on: :create
-  validates :password, length: { minimum: 5 }, if: ->(rec) { rec.new_record? || rec.password.present? }
+  validates :password, length: { minimum: MIN_PASSWORD_LENGTH }, if: -> { new_record? || bcrypt_password_hash_changed? }
   validates :default_image_size, inclusion: { in: %w[large original] }
-  validates :per_page, inclusion: { in: (1..PostSets::Post::MAX_PER_PAGE) }
+  validates :time_zone, length: { maximum: 100 }, if: -> { new_record? || time_zone_changed? }
+  validate :validate_time_zone, if: -> { new_record? || time_zone_changed? }
+  validates :per_page, inclusion: { in: (1..PostSets::Post::MAX_PER_PAGE), message: "must be between 1 and #{PostSets::Post::MAX_PER_PAGE}" }
   validates :password, confirmation: { message: "Passwords don't match" }
-  validates :comment_threshold, inclusion: { in: (-100..5) }
+  validates :comment_threshold, inclusion: { in: (-100..5), message: "must be between -100 and 5" }
   validates :level, inclusion: { in: User::Levels.constants.map { |c| User::Levels.const_get(c) }}, if: :level_changed?
   validates :level, exclusion: { in: [User::Levels::ANONYMOUS] }, if: :level_changed?
   validate :validate_enable_private_favorites, on: :update
@@ -127,7 +142,7 @@ class User < ApplicationRecord
   validate :validate_custom_css, if: :custom_style_changed?
 
   before_save :recalculate_upload_points, if: :level_changed?
-  before_create :promote_to_owner_if_first_user
+  before_create :promote_to_superadmin_if_first_user
   after_create :send_welcome_email
   after_create_commit :login_new_user
 
@@ -232,6 +247,8 @@ class User < ApplicationRecord
       end
 
       def find_by_name_or_email(name_or_email)
+        return nil if name_or_email.blank? || name_or_email.to_s.length > Danbooru::EmailAddress::MAX_LENGTH
+
         find_by_name(name_or_email) || find_by_email(name_or_email)
       end
 
@@ -250,9 +267,15 @@ class User < ApplicationRecord
   end
 
   concerning :ValidationMethods do
+    def validate_time_zone
+      return if errors.include?(:time_zone)
+
+      errors.add(:time_zone, :invalid, message: "must be a recognized time zone. Choose one from the list.") unless Time.find_zone(time_zone)
+    end
+
     def validate_enable_private_favorites
       if enable_private_favorites_was == false && enable_private_favorites == true && !Pundit.policy!(self, self).can_enable_private_favorites?
-        errors.add(:base, "Can't enable privacy mode without a Gold account")
+        errors.add(:enable_private_favorites, "require a Gold account")
       end
     end
 
@@ -283,6 +306,14 @@ class User < ApplicationRecord
   end
 
   concerning :PasswordMethods do
+    included do
+      # The token includes a digest of the password salt, so it stops working once the password changes. The token
+      # isn't encrypted, so it uses a digest instead of the salt itself.
+      generates_token_for :password_reset, expires_in: 30.minutes do
+        Digest::SHA256.hexdigest(BCrypt::Password.new(bcrypt_password_hash).salt).first(16)
+      end
+    end
+
     def password=(new_password)
       @password = new_password
       self.bcrypt_password_hash = BCrypt::Password.create(hash_password(new_password))
@@ -290,7 +321,11 @@ class User < ApplicationRecord
 
     def request_password_reset!(request)
       with_lock do
-        if can_receive_email?(require_verified_email: false)
+        # Limit emails per account, so someone with many IPs can't flood the user's inbox. This is silent instead of
+        # returning an error, so the limit doesn't reveal which accounts exist.
+        limited = RateLimiter.new("password_resets:email", [cache_key], rate: 1.0 / 10.minutes, burst: 3).limited?
+
+        if can_receive_email?(require_verified_email: false) && !is_system? && !limited
           UserMailer.with_request(request).password_reset(self).deliver_later
         end
 
@@ -299,25 +334,38 @@ class User < ApplicationRecord
     end
 
     def reset_password(new_password:, password_confirmation:, verification_code:, request:)
-      if is_deleted?
-        errors.add(:base, "You can't reset the password of a deleted account")
-        false
-      elsif totp.present? && !totp.verify(verification_code) && !has_backup_code?(verification_code)
-        UserEvent.create_from_request!(self, :totp_failed_reauthenticate, request)
-        errors.add(:verification_code, "is incorrect")
-        false
-      else
-        with_lock do
-          success = update(password: new_password, password_confirmation: password_confirmation)
-          UserEvent.create_from_request!(self, :password_reset, request) if success
-          verify_backup_code!(verification_code) if success
-          success
+      limit_2fa_attempts! if totp.present?
+
+      # Do this inside a lock so that the same verification code can't be used by two requests at once.
+      with_lock do
+        totp_verified = totp.blank? || totp.verify(verification_code)
+
+        if is_deleted?
+          errors.add(:base, "You can't reset the password of a deleted account")
+          false
+        elsif is_system?
+          errors.add(:base, "You can't reset the password of the system account")
+          false
+        elsif !totp_verified && !has_backup_code?(verification_code)
+          UserEvent.create_from_request!(self, :totp_failed_reauthenticate, request)
+          errors.add(:verification_code, "is incorrect")
+          false
+        elsif update(password: new_password, password_confirmation: password_confirmation.to_s)
+          UserEvent.create_from_request!(self, :password_reset, request)
+          login_sessions.active.find_each(&:revoke!)
+          verify_backup_code!(verification_code) unless totp_verified
+          true
+        else
+          false
         end
       end
     end
 
     def change_password(current_password:, new_password:, password_confirmation:, verification_code:, request:)
-      if !authenticate_password(current_password)
+      password_correct = authenticate_password(current_password)
+      limit_2fa_attempts! if password_correct && totp.present?
+
+      if !password_correct
         UserEvent.create_from_request!(self, :failed_reauthenticate, request)
         errors.add(:current_password, "is incorrect")
         false
@@ -327,29 +375,48 @@ class User < ApplicationRecord
         false
       else
         with_lock do
-          success = update(password: new_password, password_confirmation: password_confirmation)
+          success = update(password: new_password, password_confirmation: password_confirmation.to_s)
           UserEvent.create_from_request!(self, :password_change, request) if success
+          login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!) if success
+          success
         end
       end
     end
   end
 
   concerning :AuthenticationMethods do
+    class_methods do
+      # Check a password against a dummy hash so failed logins for nonexistent accounts take the same time as real ones.
+      #
+      # @param password [String] The password to check.
+      # @return [Boolean] Always false.
+      def verify_dummy_password?(password)
+        @dummy_password_hash = BCrypt::Password.create("") if @dummy_password_hash&.cost != BCrypt::Engine.cost
+        (@dummy_password_hash == hash_password(password)) && false
+      end
+
+      # @param password [String] The password to hash.
+      # @return [String] The pre-bcrypt SHA1 digest of the password.
+      def hash_password(password)
+        Digest::SHA1.hexdigest("choujin-steiner--#{password}--")
+      end
+    end
+
+    delegate :hash_password, to: :class
+
     # @return [Array<(User, ApiKey)>, Boolean] Return a (User, ApiKey) pair if the API key is correct, or false if it isn't.
     def authenticate_api_key(key)
-      return false if is_deleted?
-      api_key = api_keys.find_by(key: key)
+      return false if is_deleted? || is_system?
+      # XXX The second lookup finds keys stored before they were encrypted. It uses raw SQL so the key isn't encrypted
+      # before it's compared. Remove it once script/fixes/145_encrypt_api_keys.rb has run.
+      api_key = api_keys.find_by(key: key) || api_keys.find_by("api_keys.key = ?", key)
       api_key.present? && ActiveSupport::SecurityUtils.secure_compare(api_key.key, key) && [self, api_key]
     end
 
     # @return [User, Boolean] Return the user if the password is correct, or false if it isn't.
     def authenticate_password(password)
-      return false if is_deleted?
-      BCrypt::Password.new(bcrypt_password_hash) == hash_password(password) && self
-    end
-
-    def hash_password(password)
-      Digest::SHA1.hexdigest("choujin-steiner--#{password}--")
+      password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
+      !is_deleted? && !is_system? && password_correct && self
     end
   end
 
@@ -374,10 +441,11 @@ class User < ApplicationRecord
   end
 
   concerning :SockpuppetMethods do
+    # @param viewer [User] The user viewing the accounts. Only accounts visible to them are returned.
     # @return [Hash<Symbol, Hash>] A hash of users that share session IDs or IP addresses with this user.
-    def sockpuppet_accounts(limit: 100)
-      shared_session_ids = UserEvent.shared_session_ids_for(self).includes(:user)
-      shared_ip_addresses = UserEvent.shared_ip_addresses_for(self).includes(:user, :ip_geolocation)
+    def sockpuppet_accounts(viewer, limit: 100)
+      shared_session_ids = UserEvent.visible(viewer).shared_session_ids_for(self).limit(limit).includes(:user)
+      shared_ip_addresses = UserEvent.visible(viewer).shared_ip_addresses_for(self).limit(limit).includes(:user, :ip_geolocation)
       events = (shared_session_ids + shared_ip_addresses).take(limit)
       accounts = { session_ids: {}, ip_addresses: {}, ip_geolocations: {}}
 
@@ -408,23 +476,29 @@ class User < ApplicationRecord
 
     # Add a secret to enable 2FA, or delete it to disable 2FA, or change it to use new 2FA codes.
     #
-    # @param secret [String] The 16-character base-32 encoded secret.
+    # @param secret [String] The base32-encoded secret.
     # @param request [ActionDispatch::Request] The HTTP request.
     def update_totp_secret!(secret, request:)
       with_lock do
         update!(totp_secret: secret)
         flush_cache # clear memoized totp
 
-        if totp_secret_before_last_save.nil?
-          UserEvent.create_from_request!(self, :totp_enable, request)
-          generate_backup_codes!(request)
-        elsif secret.nil?
+        if secret.nil?
           UserEvent.create_from_request!(self, :totp_disable, request)
           update!(backup_codes: nil)
         else
-          UserEvent.create_from_request!(self, :totp_update, request)
+          UserEvent.create_from_request!(self, totp_secret_before_last_save.nil? ? :totp_enable : :totp_update, request)
+          generate_backup_codes!(request)
+          login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
         end
       end
+    end
+
+    # Limit 2FA code attempts per account, so codes can't be brute forced by spreading guesses across many IPs.
+    #
+    # @raise [RateLimiter::RateLimitError] If the account has made too many attempts.
+    def limit_2fa_attempts!
+      RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 30.minutes, burst: 10).limit!
     end
 
     # @return [Boolean] True if the user has 2FA enabled.
@@ -437,12 +511,13 @@ class User < ApplicationRecord
     # Check whether the given backup code is correct. If it is, remove it and generate a new backup code.
     #
     # @param backup_code [String] The backup code to verify.
+    # @return [Boolean] True if the code was correct and has been used up, false otherwise.
     def verify_backup_code!(backup_code)
-      if has_backup_code?(backup_code)
-        replace_backup_code!(backup_code)
+      with_lock do
+        next false unless has_backup_code?(backup_code)
+
+        update!(backup_codes: backup_codes.without(backup_code.to_s.strip.to_i) + [generate_backup_code])
         true
-      else
-        false
       end
     end
 
@@ -450,16 +525,6 @@ class User < ApplicationRecord
     def has_backup_code?(backup_code)
       return false unless backup_code.to_s.strip.match?(/\A[0-9]+\z/)
       backup_codes.include?(backup_code.to_s.strip.to_i)
-    end
-
-    # Replace the given backup code with a new one.
-    def replace_backup_code!(backup_code)
-      with_lock do
-        return unless has_backup_code?(backup_code)
-        backup_code = backup_code.strip.to_i
-        new_backup_codes = backup_codes.without(backup_code) + [generate_backup_code]
-        update!(backup_codes: new_backup_codes)
-      end
     end
 
     # Generate a new set of backup codes.
@@ -496,8 +561,9 @@ class User < ApplicationRecord
     extend ActiveSupport::Concern
 
     module ClassMethods
+      # The site owner is the first superadmin by ID.
       def owner
-        User.find_by!(level: Levels::OWNER)
+        User.where(level: Levels::SUPERADMIN).first!
       end
 
       def system
@@ -521,7 +587,7 @@ class User < ApplicationRecord
           "Approver" => Levels::APPROVER,
           "Moderator" => Levels::MODERATOR,
           "Admin" => Levels::ADMIN,
-          "Owner" => Levels::OWNER,
+          "Superadmin" => Levels::SUPERADMIN,
         }
       end
 
@@ -534,12 +600,17 @@ class User < ApplicationRecord
       UserPromotion.new(self, promoter, new_level).promote!
     end
 
-    def promote_to_owner_if_first_user
+    def promote_to_superadmin_if_first_user
       return if Rails.env.test?
 
-      if name != Danbooru.config.system_user && !User.exists?(level: Levels::OWNER)
-        self.level = Levels::OWNER
+      if name != Danbooru.config.system_user && !User.exists?(level: Levels::SUPERADMIN)
+        self.level = Levels::SUPERADMIN
       end
+    end
+
+    # @return [Boolean] True if this is the system account used for automated actions. It can't be logged into.
+    def is_system?
+      name == Danbooru.config.system_user
     end
 
     def level_string_was
@@ -556,6 +627,10 @@ class User < ApplicationRecord
 
     def is_restricted?
       level == Levels::RESTRICTED
+    end
+
+    def recently_verified_account?
+      user_events.account_verification.exists?(created_at: RECENTLY_PROMOTED_PERIOD.ago..)
     end
 
     def is_member?
@@ -590,8 +665,8 @@ class User < ApplicationRecord
       level >= Levels::ADMIN
     end
 
-    def is_owner?
-      level >= Levels::OWNER
+    def is_superadmin?
+      level >= Levels::SUPERADMIN
     end
   end
 
@@ -613,8 +688,10 @@ class User < ApplicationRecord
     class_methods do
       # @param email_address [String] The user's email address.
       def find_by_email(email_address)
-        normalized_address = Danbooru::EmailAddress.canonicalize(email_address).to_s
-        User.joins(:email_address).find_by(email_address: { normalized_address: normalized_address })
+        normalized_address = Danbooru::EmailAddress.canonicalize(email_address)
+        return nil if normalized_address.blank?
+
+        User.joins(:email_address).find_by(email_address: { normalized_address: normalized_address.to_s })
       end
     end
 
@@ -660,10 +737,8 @@ class User < ApplicationRecord
       def statement_timeout(level)
         if Rails.env.local?
           60_000
-        elsif level >= User::Levels::PLATINUM
+        elsif level >= User::Levels::GOLD
           9_000
-        elsif level == User::Levels::GOLD
-          6_000
         else
           3_000
         end
@@ -680,12 +755,12 @@ class User < ApplicationRecord
       def tag_query_limit(level)
         if level >= User::Levels::MEMBER && Danbooru.config.is_promotion?
           Float::INFINITY
-        elsif level >= User::Levels::PLATINUM
+        elsif level >= User::Levels::GOLD
           Float::INFINITY
-        elsif level == User::Levels::GOLD
-          6
-        else
+        elsif level == User::Levels::ANONYMOUS
           2
+        else
+          3
         end
       end
 
@@ -758,19 +833,6 @@ class User < ApplicationRecord
     end
   end
 
-  module ApiMethods
-    # extra attributes returned for /users/:id.json but not for /users.json.
-    def full_attributes
-      %i[
-        wiki_page_version_count artist_version_count
-        artist_commentary_version_count pool_version_count
-        forum_post_count comment_count favorite_group_count
-        appeal_count flag_count positive_feedback_count
-        neutral_feedback_count negative_feedback_count
-      ]
-    end
-  end
-
   concerning :CountMethods do
     def wiki_page_version_count
       wiki_page_versions.count
@@ -790,7 +852,7 @@ class User < ApplicationRecord
     end
 
     def forum_post_count
-      forum_posts.count
+      forum_posts.visible(CurrentUser.user).count
     end
 
     def comment_count
@@ -867,14 +929,7 @@ class User < ApplicationRecord
       params = params.dup
       params[:name_matches] = params.delete(:name) if params[:name].present?
 
-      q = search_attributes(
-        params,
-        %i[id created_at updated_at name level is_deleted post_upload_count post_update_count
-           note_update_count favorite_count posts note_versions artist_commentary_versions post_appeals
-           post_approvals artist_versions comments wiki_page_versions feedback forum_topics forum_posts
-           forum_post_votes tag_aliases tag_implications bans inviter],
-        current_user: current_user,
-      )
+      q = search_attributes(params, current_user: current_user)
 
       if params[:name_matches].present?
         q = q.where_ilike(:name, normalize_name(params[:name_matches]))
@@ -888,12 +943,14 @@ class User < ApplicationRecord
         q = q.name_or_past_name_matches(params[:name_or_past_name_matches], current_user:)
       end
 
-      if params[:min_level].present?
-        q = q.where(level: params[:min_level].to_i..)
+      parsed = parse_search_params!(params, min_level: :integer, max_level: :integer)
+
+      if parsed[:min_level]
+        q = q.where(level: parsed[:min_level]..)
       end
 
-      if params[:max_level].present?
-        q = q.where(level: ..params[:max_level].to_i)
+      if parsed[:max_level]
+        q = q.where(level: ..parsed[:max_level])
       end
 
       if params[:is_banned].present?
@@ -904,8 +961,8 @@ class User < ApplicationRecord
         end
       end
 
-      if params[:current_user_first].to_s.truthy? && !CurrentUser.is_anonymous?
-        q = q.order(Arel.sql("id = #{CurrentUser.id} desc"))
+      if params[:current_user_first].to_s.truthy? && !current_user.is_anonymous?
+        q = q.order(Arel.sql("users.id = ? DESC", current_user.id))
       end
 
       case params[:order]
@@ -928,7 +985,6 @@ class User < ApplicationRecord
   include BanMethods
   include LevelMethods
   include ForumMethods
-  include ApiMethods
   extend SearchMethods
 
   def initialize_attributes

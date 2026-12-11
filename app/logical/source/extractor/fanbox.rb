@@ -29,7 +29,7 @@ module Source
         sortable_files += api_response.dig("body", "imageMap").to_a.pluck(1)
 
         # The following is needed because imageMap/fileMap are sorted alphabetically rather than by image order
-        sort_order = api_response.dig("body", "blocks").to_a.map { |b| b["#{b["type"]}Id"] }.compact.uniq
+        sort_order = api_response.dig("body", "blocks").to_a.filter_map { |b| b["#{b["type"]}Id"] }.uniq
         sortable_files = sortable_files.sort_by { |f| sort_order.index(f["id"] || f["imageId"]) } if sort_order.present?
 
         (files + sortable_files).map { |file| file["originalUrl"] || file["url"] }.reject { |file| File.extname(file) == ".zip" } # XXX remove if we ever add a way to extract zip files from sources
@@ -75,20 +75,121 @@ module Source
         return if body.blank?
 
         if body["text"].present?
-          body["text"]
+          CGI.escapeHTML(body["text"].to_s).gsub("\n", "<br>")
         elsif body["blocks"].present?
           # Reference: https://official.fanbox.cc/posts/182757
-          # Commentary can get pretty complex, but unfortunately it's served in json format so it's a pain to parse it.
-          # I've left out parsing external embeds because each supported site has its own id mapped to the domain
-          commentary = body["blocks"].map do |node|
-            if node["type"] == "image"
-              body["imageMap"].dig(node["imageId"], "originalUrl")
-            else
-              node["text"] || "\n"
-            end
-          end
-          commentary.join("\n").gsub(/\n{3,}/, "\n\n")
+          body["blocks"].to_a.grep(Hash).map { |block| block_to_html(block, body) }.join
         end
+      end
+
+      def dtext_artist_commentary_desc
+        base_url = username.present? ? "https://#{username}.fanbox.cc" : "https://www.fanbox.cc"
+        DText.from_html(artist_commentary_desc, base_url:)
+      end
+
+      # @param block [Hash] A block of a post in Fanbox's block format, e.g. `{ "type": "p", "text": "foo bar",
+      #   "styles": [{ "type": "bold", "offset": 0, "length": 3 }], "links": [{ "offset": 4, "length": 3, "url": "https://..." }] }`.
+      # @param body [Hash] The post body, with the maps of images, files, and embeds the blocks refer to.
+      # @return [String, nil] The block as HTML.
+      def block_to_html(block, body)
+        case block["type"]
+        when "p"
+          "#{text_block_to_html(block)}<br>"
+        when "header"
+          "<h2>#{CGI.escapeHTML(block["text"].to_s)}</h2>"
+        when "image"
+          url = body.dig("imageMap", block["imageId"], "originalUrl")
+          %{<p><img src="#{CGI.escapeHTML(url.to_s)}" alt="[image]"></p>} if url.present?
+        when "file"
+          file = body.dig("fileMap", block["fileId"]) || {}
+          %{<p><a href="#{CGI.escapeHTML(file["url"].to_s)}">#{CGI.escapeHTML("#{file["name"]}.#{file["extension"]}")}</a></p>} if file["url"].present?
+        when "url_embed"
+          url_link_html(url_embed_url(body.dig("urlEmbedMap", block["urlEmbedId"])))
+        when "embed"
+          url_link_html(embed_url(body.dig("embedMap", block["embedId"])))
+        end
+      end
+
+      # Split the text into runs of characters with the same style and link. Offsets and lengths count codepoints.
+      # This is linear in the size of the text, so many styles or links can't make it quadratic.
+      def text_block_to_html(block)
+        text = block["text"].to_s
+        styles = block["styles"].to_a.grep(Hash)
+        links = block["links"].to_a.grep(Hash)
+
+        # Count how many bold ranges start and end at each character, then sum them to get which characters are bold.
+        bold_counts = Array.new(text.size + 1, 0)
+        styles.select { |style| style["type"] == "bold" }.map { |style| text_range(style, text.size) }.each do |range|
+          bold_counts[range.begin] += 1
+          bold_counts[range.end] -= 1
+        end
+        is_bold = bold_counts.each_with_object([]) { |count, sums| sums << ((sums.last || 0) + count) }.map(&:positive?)
+
+        # Fill in the URL of each linked character. Overlapping links are ignored, so each character is filled at most once.
+        urls = Array.new(text.size)
+        links.map { |link| [text_range(link, text.size), link["url"].to_s] }.sort_by { |range, _| range.begin }.reduce(0) do |filled_until, (range, url)|
+          next filled_until if range.begin < filled_until
+
+          urls.fill(url, range)
+          range.end
+        end
+
+        runs = text.each_char.with_index.chunk { |_, i| [is_bold[i], urls[i]] }
+        runs.map do |(bold, url), chars|
+          html = CGI.escapeHTML(chars.map(&:first).join).gsub("\n", "<br>")
+          html = "<b>#{html}</b>" if bold
+          html = %{<a href="#{CGI.escapeHTML(url)}">#{html}</a>} if url.present?
+          html
+        end.join
+      end
+
+      # @param hash [Hash] A style or link, e.g. `{ "offset": 4, "length": 3 }`.
+      # @param size [Integer] The length of the text.
+      # @return [Range] The range of characters it covers, clamped to the text.
+      def text_range(hash, size)
+        first = hash["offset"].to_s.to_i.clamp(0, size)
+        last = (first + hash["length"].to_s.to_i).clamp(first, size)
+        first...last
+      end
+
+      # @param embed [Hash] e.g. `{ "type": "html", "html": "<iframe src=\"https://embed.nicovideo.jp/watch/sm45323747\"></iframe>" }`,
+      #   `{ "type": "default", "url": "https://..." }`, or `{ "type": "fanbox.post", "postInfo": { "id": "123", "creatorId": "foo" } }`.
+      def url_embed_url(embed)
+        case embed&.dig("type")
+        in "html" | "html.card"
+          Nokogiri::HTML5.fragment(embed["html"].to_s).at("iframe[src], a[href]")&.then { |element| element["src"] || element["href"] }
+        in "default"
+          embed["url"]
+        in "fanbox.post" if embed.dig("postInfo", "creatorId").present? && embed.dig("postInfo", "id").present?
+          "https://#{embed.dig("postInfo", "creatorId")}.fanbox.cc/posts/#{embed.dig("postInfo", "id")}"
+        else
+          nil
+        end
+      end
+
+      # @param embed [Hash] e.g. `{ "serviceProvider": "twitter", "contentId": "1057205004723834880" }`.
+      def embed_url(embed)
+        id = embed&.dig("contentId")
+        return nil if id.blank?
+
+        case embed["serviceProvider"]
+        in "twitter"
+          "https://twitter.com/i/status/#{id}"
+        in "youtube"
+          "https://www.youtube.com/watch?v=#{id}"
+        in "vimeo"
+          "https://vimeo.com/#{id}"
+        in "soundcloud"
+          "https://soundcloud.com/#{id}"
+        in "google_forms"
+          "https://docs.google.com/forms/d/e/#{id}/viewform"
+        else
+          nil
+        end
+      end
+
+      def url_link_html(url)
+        %{<p><a href="#{CGI.escapeHTML(url.to_s)}">#{CGI.escapeHTML(url.to_s)}</a></p>} if url.present?
       end
 
       def illust_id
@@ -106,7 +207,7 @@ module Source
 
       memoize def api_response
         url = "https://api.fanbox.cc/post.info?postId=#{illust_id}" if illust_id.present?
-        parsed_get(url)&.dig(:body) || {}
+        parsed_get(url)&.dig(:body, :post) || {}
       end
 
       memoize def artist_api_response
@@ -116,7 +217,7 @@ module Source
       end
 
       def http
-        super.with_legacy_ssl.headers(Origin: "https://fanbox.cc")
+        super.headers(Origin: "https://fanbox.cc")
       end
     end
   end

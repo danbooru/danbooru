@@ -15,15 +15,18 @@ class UserNameValidator < ActiveModel::EachValidator
     "any", "none", # conflicts with `approver:any` search syntax
     "new", "deactivate", "custom_style", # conflicts with user routes (/users/new, /users/deactivate, /users/custom_style)
     "mod", "administrator", # mod impersonation
-    *User::Roles.map(&:to_s), # owner, admin, moderator, anonymous, banned, etc
+    "owner",
+    *User::Roles.map(&:to_s), # superadmin, admin, moderator, anonymous, banned, etc
   ]
 
   def validate_each(rec, attr, name)
-    forbidden_characters = name.delete(ALLOWED_PUNCTUATION).chars.grep(/[[:punct:]]/).uniq
+    name = name.to_s
     current_user = rec.is_a?(UserNameChangeRequest) ? rec.user : rec
 
     if !options[:skip_uniqueness] && User.without(current_user).find_by_name(name).present?
       rec.errors.add(attr, "already taken")
+    elsif !options[:skip_uniqueness] && !renamed_by_moderator?(rec) && recently_used_by_another_user?(name, current_user)
+      rec.errors.add(attr, "was recently used by another user")
     elsif name.length <= MIN_LENGTH
       rec.errors.add(attr, "must be more than #{MIN_LENGTH} character long")
     elsif name.length > MAX_LENGTH
@@ -35,20 +38,48 @@ class UserNameValidator < ActiveModel::EachValidator
       rec.errors.add(attr, "can't start with '#{name.first}'")
     elsif name =~ /[[:punct:]]\z/
       rec.errors.add(attr, "can't end with '#{name.last}'")
-    elsif name =~ /\.(#{Mime::EXTENSION_LOOKUP.keys.join("|")})\z/i
+    elsif name =~ /\.(#{Mime::EXTENSION_LOOKUP.keys.join("|")})\z/io
       rec.errors.add(attr, "can't end with a file extension")
-    elsif name =~ /__/
+    elsif name.include?("__")
       rec.errors.add(attr, "can't contain multiple underscores in a row")
-    elsif forbidden_characters.present?
-      rec.errors.add(attr, "can't contain #{forbidden_characters.map { |c| "'#{c}'" }.to_sentence}")
-    elsif name !~ /\A([a-zA-Z0-9]|\p{Han}|\p{Hangul}|\p{Hiragana}|\p{Katakana}|[#{ALLOWED_PUNCTUATION}])+\z/
+    elsif forbidden_characters(name).present?
+      rec.errors.add(attr, "can't contain #{forbidden_characters(name).map { |c| "'#{c}'" }.to_sentence}")
+    elsif name !~ /\A([a-zA-Z0-9]|\p{Han}|\p{Hangul}|\p{Hiragana}|\p{Katakana}|[#{ALLOWED_PUNCTUATION}])+\z/o
       rec.errors.add(attr, "must contain only basic letters or numbers")
+    # Kangxi radicals (⼭ => 山), halfwidth Katakana (ﾊﾝｶｸ => ハンカク), and other compatibility forms that look like normal
+    # characters. Only checked for new names, so existing accounts with these names aren't forced to change them.
+    elsif !rec.persisted? && name != name.unicode_normalize(:nfkc)
+      rec.errors.add(attr, "must be written as '#{name.unicode_normalize(:nfkc)}'")
     elsif name =~ /\Auser_\d+\z/i
       rec.errors.add(attr, "can't be the same as a deleted user")
-    elsif name.downcase.in?(RESERVED_NAMES)
+    elsif name.downcase.in?(RESERVED_NAMES) || (name.casecmp?(Danbooru.config.system_user) && !system_account?(current_user))
       rec.errors.add(attr, "is a reserved name and can't be used")
     elsif name =~ Regexp.union(Danbooru.config.user_name_blacklist)
       rec.errors.add(attr, "is not allowed")
     end
+  end
+
+  # @return [Array<String>] The punctuation characters in the name that aren't allowed.
+  def forbidden_characters(name)
+    name.delete(ALLOWED_PUNCTUATION).chars.grep(/[[:punct:]]/).uniq
+  end
+
+  # @return [Boolean] True if the user is the existing system account, so its own name isn't reported as invalid.
+  def system_account?(user)
+    user&.persisted? && user.is_system?
+  end
+
+  # @return [Boolean] True if a moderator is changing another user's name.
+  def renamed_by_moderator?(rec)
+    rec.is_a?(UserNameChangeRequest) && rec.updater.present? && rec.updater != rec.user
+  end
+
+  # @return [Boolean] True if another user changed their name away from this name in the last year.
+  def recently_used_by_another_user?(name, user)
+    UserNameChangeRequest
+      .where.not(user: user)
+      .where(created_at: 1.year.ago..)
+      .where_iequals(:original_name, User.normalize_name(name))
+      .exists?
   end
 end

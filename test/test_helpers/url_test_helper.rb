@@ -32,7 +32,7 @@ module UrlTestHelper
     def parse_url(*urls)
       subject { urls }
 
-      callsite = caller_locations(3, 1).first
+      callsite = caller_locations.find { it.path.end_with?("_test.rb") } || caller_locations.find { it.path != __FILE__ && Rails.backtrace_cleaner.clean_frame(it) }
       source_location = "#{callsite.path}:#{callsite.lineno}"
       ParseUrlMatcher.new(urls, source_location:)
     end
@@ -89,17 +89,40 @@ module UrlTestHelper
     # @param _subject [Class] The value of the `subject` block.
     # @return [Boolean] Whether the test passed.
     def matches?(_subject)
-      parsed_urls.each do |parsed_url|
+      urls.zip(parsed_urls).each do |url, parsed_url|
         if parsed_url.nil?
-          @errors << "`#{parsed_url}` to parse"
+          @errors << "`#{url}` to parse at #{source_location}"
           next
         end
 
         expected_attributes.each do |attribute, expected_value|
-          actual_value = parsed_url.try(attribute)
+          actual_value = parsed_url.public_send(attribute)
           next if actual_value == expected_value
 
           @errors << "`Source::URL.parse('#{parsed_url}').#{attribute}` to be `#{expected_value.inspect}` not `#{actual_value.inspect}` at #{source_location}"
+        end
+      end
+
+      @errors.blank?
+    end
+
+    # Called by Shoulda to perform the test in a `should_not` call. Fails if any of the URLs has any of the expected
+    # attributes, so that `should_not be_image_sample(a, b)` means neither `a` nor `b` is a sample. Negated booleans must
+    # be the opposite boolean, not nil, since nil means "don't know". Test nil with `into(image_sample?: nil)` instead.
+    # @param _subject [Class] The value of the `subject` block.
+    # @return [Boolean] Whether the test passed.
+    def does_not_match?(_subject)
+      urls.zip(parsed_urls).each do |url, parsed_url|
+        if parsed_url.nil?
+          @errors << "`#{url}` to fail to parse at #{source_location}"
+          next
+        end
+
+        expected_attributes.each do |attribute, expected_value|
+          actual_value = parsed_url.public_send(attribute)
+          next if expected_value.in?([true, false]) ? actual_value == !expected_value : actual_value != expected_value
+
+          @errors << "`Source::URL.parse('#{parsed_url}').#{attribute}` to be `#{actual_value.inspect}` at #{source_location}"
         end
       end
 
@@ -115,8 +138,11 @@ module UrlTestHelper
     def description
       description = "parse `#{urls.to_sentence}`"
       description += " into #{expected_attributes.map { |k, v| "#{k} = #{v}" }.to_sentence}" if expected_attributes.present?
+      return description if description.size <= 500
 
-      description
+      # Codecov drops all test results if any test name is over 1000 characters. The file and line keep the name unique.
+      location = " (#{File.basename(source_location.to_s)})"
+      description.truncate(500 - location.size) + location
     end
 
     # @return [String] The error message if the tests fail in a `should` call

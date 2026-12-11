@@ -31,9 +31,13 @@ class IqdbClient
       elsif target_url.present?
         file = download_file(target_url)
       elsif post_id.present?
-        file = Post.find(post_id).file(:"180x180")
+        post = Post.find(post_id)
+        raise User::PrivilegeError unless post.visible?(CurrentUser.user)
+        file = post.file(:"180x180")
       elsif media_asset_id.present?
-        file = MediaAsset.find(media_asset_id).variant("360x360").open_file
+        media_asset = MediaAsset.find(media_asset_id)
+        raise User::PrivilegeError unless media_asset.policy(CurrentUser.user).can_see_image?
+        file = media_asset.variant("360x360").open_file
       end
 
       if hash.present?
@@ -50,6 +54,7 @@ class IqdbClient
     end
 
     def download_file(url)
+      url = Danbooru::URL.parse(url)&.to_normalized_s || url
       extractor = Source::Extractor.find(url)
 
       if extractor.parsed_url.nil?
@@ -111,11 +116,17 @@ class IqdbClient
     # @param file [File] the image to search
     def query_file(file, limit: 20)
       media_file = MediaFile.open(file)
+      MediaAsset.validate_media_file!(media_file, CurrentUser.user)
+
       preview = media_file.preview!(180, 180)
       file = HTTP::FormData::File.new(preview)
       request(:post, "query", form: { file: file }, params: { limit: limit })
+    rescue ExternalCommand::SyscallError => e
+      MediaAsset.handle_blocked_file(e, media_file:, user: CurrentUser.user, action: "IQDB search")
+      raise Error, "The file couldn't be processed"
     ensure
       preview&.close
+      media_file&.close
     end
 
     # Add a post to IQDB.

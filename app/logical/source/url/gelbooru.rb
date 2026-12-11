@@ -3,13 +3,17 @@
 # This covers all Gelbooru-based sites.
 class Source::URL::Gelbooru < Source::URL
   site "Gelbooru", url: "https://gelbooru.com" do
-    credential :user_id, help: %{Your Gelbooru user ID.}
-    credential :api_key, help: %{Your Gelbooru API key. Go to https://gelbooru.com/index.php?page=account&s=options to find your API key.}
+    credential :user_id, default: Danbooru.config.gelbooru_user_id, help: %{Your Gelbooru user ID.}
+    credential :api_key, default: Danbooru.config.gelbooru_api_key, help: %{Your Gelbooru API key. Go to https://gelbooru.com/index.php?page=account&s=options to find your API key.}
+  end
+
+  site "Rule34.xxx", url: "https://rule34.xxx" do
+    credential :user_id, default: Danbooru.config.rule34_xxx_user_id, help: %{Your Rule34.xxx user ID.}
+    credential :api_key, default: Danbooru.config.rule34_xxx_api_key, help: %{Your Rule34.xxx API key. Go to https://rule34.xxx/index.php?page=account&s=options to find your API key.}
   end
 
   site "Safebooru", url: "https://safebooru.org"
   site "TBIB", url: "https://tbib.org"
-  site "Rule34.xxx", url: "https://rule34.xxx"
 
   attr_reader :post_id, :md5, :image_type, :full_image_url
 
@@ -32,7 +36,7 @@ class Source::URL::Gelbooru < Source::URL
     # https://safebooru.org/index.php?page=post&s=list&md5=99d9977d6c3aa185083a2da22bd8acfb
     # https://tbib.org/index.php?page=post&s=list&md5=99d9977d6c3aa185083a2da22bd8acfb
     # https://rule34.xxx/index.php?page=post&s=list&md5=0a8fff70045826d2b39fcde4eed17584
-    in _, "index.php" if params[:page] == "post" && params[:s] == "list" && params[:md5].present?
+    in _, "index.php" if params[:page] == "post" && params[:s] == "list" && params[:md5].to_s.match?(/\A\h{32}\z/)
       @md5 = params[:md5]
 
     # https://gelbooru.com/index.php?page=dapi&s=post&q=index&id=7798045&json=1

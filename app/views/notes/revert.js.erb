@@ -1,1 +1,5 @@
-location.reload();
+<% if @note.errors.any? %>
+  Danbooru.Notice.error("<%= j format_text(@note.errors.full_messages.join("; "), inline: true) %>");
+<% else %>
+  location.reload();
+<% end %>

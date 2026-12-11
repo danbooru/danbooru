@@ -109,7 +109,7 @@
         </li>
       <% end %>
 
-      <% if policy(Favorite).create? %>
+      <% if policy(Favorite.new(post: @post)).create? %>
         <li id="post-option-add-to-favorites">
           <%= link_to "Favorite", favorites_path(post_id: @post.id), remote: true, method: :post, id: "add-to-favorites", "data-shortcut": "f", style: ("display: none;" if @post.favorited_by?(CurrentUser.user)) %>
         </li>
@@ -125,7 +125,7 @@
 
         <% if @post.can_have_notes? %>
           <li id="post-option-add-note">
-            <%= link_to "Add note", "javascript:void(0)", id: "translate", "data-shortcut": "n" %>
+            <%= link_to "Add note", "#", id: "translate", "data-shortcut": "n" %>
           </li>
         <% end %>
 
@@ -137,12 +137,12 @@
       <% end %>
 
       <% if policy(FavoriteGroup).create? %>
-        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", "#", id: "open-favgroup-dialog-link", "data-shortcut": "g" %></li>
+        <li id="post-option-add-fav-group"><%= link_to "Add to fav group", "#", id: "open-favgroup-dialog-link", "data-shortcut": "shift+g" %></li>
       <% end %>
 
-      <% if @post.is_active? && policy(PostFlag).create? %>
+      <% if policy(@post).visible? && @post.is_active? && policy(PostFlag).create? %>
         <li id="post-option-flag"><%= link_to "Flag", new_post_flag_path(post_flag: { post_id: @post.id }), remote: true %></li>
-      <% elsif @post.is_appealable? && policy(PostAppeal).create? %>
+      <% elsif policy(@post).visible? && @post.is_appealable? && policy(PostAppeal).create? %>
         <li id="post-option-appeal"><%= link_to "Appeal", new_post_appeal_path(post_appeal: { post_id: @post.id }), remote: true %></li>
       <% end %>
 
@@ -164,9 +164,9 @@
         <% end %>
 
         <% if policy(@post).unban? %>
-          <li id="post-option-unban"><%= link_to "Unban", unban_moderator_post_post_path(@post), method: :post, "data-confirm": "Are you sure you want to unban this post?" %></li>
+          <li id="post-option-unban"><%= link_to "Unban", unban_moderator_post_post_path(@post), remote: true, method: :post, "data-confirm": "Are you sure you want to unban this post?" %></li>
         <% elsif policy(@post).ban? %>
-          <li id="post-option-ban"><%= link_to "Ban", ban_moderator_post_post_path(@post), method: :post, "data-confirm": "Are you sure you want to ban this post?" %></li>
+          <li id="post-option-ban"><%= link_to "Ban", ban_moderator_post_post_path(@post), remote: true, method: :post, "data-confirm": "Are you sure you want to ban this post?" %></li>
         <% end %>
 
         <% if policy(@post).expunge? %>
@@ -210,14 +210,14 @@
   <% if @post.in_modqueue? %>
     <div class="notice notice-small post-notice post-notice-pending">
       <% if @post.is_pending? %>
-        This post is pending approval. (<%= link_to_wiki "learn more", "about:mod_queue" %>)
+        This post is pending approval. (<%= link_to_wiki "learn more", "help:mod_queue" %>)
       <% elsif @post.is_flagged? %>
         This post was flagged and is pending approval (<%= link_to_wiki "learn more", "howto:flag" %>)
         <ul class="list-bulleted">
           <li><%= render "post_flags/reasons", flag: @post.flags.select(&:pending?).last %></li>
         </ul>
       <% elsif @post.is_appealed? %>
-        This post was appealed and is pending approval (<%= link_to_wiki "learn more", "about:mod_queue" %>)
+        This post was appealed and is pending approval (<%= link_to_wiki "learn more", "help:mod_queue" %>)
         <ul class="list-bulleted">
           <li><%= render "post_appeals/reasons", appeal: @post.appeals.select(&:pending?).last %></li>
         </ul>
@@ -276,9 +276,9 @@
     <% elsif @post.safeblocked? -%>
       <p>This image is unavailable on <%= Danbooru.config.app_name %>. Go to <%= link_to "Danbooru", "https://danbooru.donmai.us" %> or disable safe mode to view (<%= link_to_wiki "learn more", "help:safe_mode" %>).</p>
     <% elsif @post.is_flash? -%>
-      <div class="ruffle-container" data-swf="<%= @post.tagged_file_url %>"></div>
+      <%= tag.iframe srcdoc: render("media_assets/flash_player", media_asset: @post.media_asset), sandbox: "allow-scripts", allow: "fullscreen *; autoplay *", width: @post.image_width, height: @post.image_height, class: "flash-player max-w-full h-auto", style: "border: 0; aspect-ratio: #{@post.image_width} / #{@post.image_height}" %>
     <% elsif @post.is_video? || @post.is_ugoira? -%>
-      <%= render VideoComponent.new(@post.media_asset, default_quality: (params.fetch(:size, CurrentUser.user.default_image_size) == "original" ? "original" : "sample"), start_time: params[:time].to_f, html: { id: "image" }) %>
+      <%= render VideoComponent.new(@post.media_asset, default_quality: (params.fetch(:size, CurrentUser.user.default_image_size) == "original" ? "original" : "sample"), start_time: params[:time].to_f, tagged_filenames: !CurrentUser.user.disable_tagged_filenames?, html: { id: "image" }) %>
     <% elsif @post.is_image? -%>
       <picture>
         <%= tag.source media: "(max-width: 660px)", srcset: @post.tagged_large_file_url %>
@@ -286,10 +286,14 @@
       </picture>
     <% end %>
 
+    <% if @post.has_embedded_notes? %>
+      <div class="embedded-notes"></div>
+    <% end %>
+
     <div id="note-preview"></div>
   <% end -%>
 
-  <% if policy(Favorite).create? %>
+  <% if policy(Favorite.new(post: @post)).create? %>
     <div class="fav-buttons-container">
       <%= content_tag(:div, class: "mb-2 fav-buttons fav-buttons-#{@post.favorited_by?(CurrentUser.user)}") do %>
         <%= form_tag(favorites_path(post_id: @post.id), method: "post", id: "add-fav-button", "data-remote": true) do %>
@@ -308,7 +312,7 @@
       <%= f.input :q, as: :hidden, input_html: { id: nil, name: "q", value: params[:q] } %>
       <%= f.input :check_translation, as: :boolean, wrapper: "inline-toggle-switch", input_html: { checked: @post.has_tag?("check_translation") } %>
       <%= f.input :partially_translated, as: :boolean, wrapper: "inline-toggle-switch", input_html: { checked: @post.has_tag?("partially_translated") } %>
-      <%= f.submit "Mark as translated" %>
+      <%= f.submit_button "Mark as translated" %>
     <% end %>
   </section>
 
@@ -327,20 +331,10 @@
       <li class="active"><a href="#comments">Comments</a></li>
     <% end %>
 
-    <% if RecommenderService.available_for_post?(@post) %>
-      <li><a href="#recommended">Recommended</a></li>
-    <% end %>
-
     <% if policy(@post).update? %>
       <li><a href="#edit" id="post-edit-link" data-shortcut="e">Edit</a></li>
     <% end %>
   </menu>
-
-  <% if RecommenderService.available_for_post?(@post) %>
-    <section id="recommended" style="display: none;">
-      <p><em>Loading...</em></p>
-    </section>
-  <% end %>
 
   <% if Danbooru.config.comments_enabled?.to_s.truthy? %>
     <section id="comments">
@@ -369,9 +363,10 @@
   </div>
 <% end %>
 
-<% if policy(ArtistCommentary).create_or_update? %>
+<% artist_commentary = @post.artist_commentary || ArtistCommentary.new(post: @post) %>
+<% if policy(artist_commentary).create_or_update? %>
   <div id="add-commentary-dialog" title="Add artist commentary" style="display: none;">
-    <%= render "artist_commentaries/form", post: @post, artist_commentary: @post.artist_commentary || ArtistCommentary.new(post: @post) %>
+    <%= render "artist_commentaries/form", post: @post, artist_commentary: artist_commentary %>
   </div>
 <% end %>
 
@@ -381,17 +376,11 @@
   </div>
 <% end %>
 
-<% if reportbooru_enabled? %>
-  <script type="text/javascript">
-    $(function() {
-      $.post("<%= Danbooru.config.reportbooru_server %>/post_views", {
-        msg: "<%= generate_reportbooru_signature(params[:id]) %>"
-      });
-    });
-  </script>
-<% end %>
-
 <% content_for(:html_header) do %>
+  <% if reportbooru_enabled? %>
+    <%= reportbooru_beacon_tag("post_views", msg: generate_reportbooru_signature(params[:id])) %>
+  <% end %>
+
   <meta name="post-id" content="<%= @post.id %>">
   <meta name="post-has-embedded-notes" content="<%= @post.has_embedded_notes? %>">
 

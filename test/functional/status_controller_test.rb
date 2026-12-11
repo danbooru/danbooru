@@ -27,7 +27,177 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
     end
 
+    should "show the commit date as the build date" do
+      Rails.application.config.x.stubs(:git_date).returns(Time.utc(2026, 12, 1, 12, 34, 56))
+      get status_path(format: :json)
+
+      assert_response :success
+      assert_equal("2026-12-01T12:34:56.000Z", response.parsed_body.dig("version", "docker_image_build_date"))
+    end
+
+    should "not show the headers added by the proxies" do
+      get status_path(format: :json), headers: { "X-Forwarded-For": "1.2.3.4, 10.42.0.1", "X-Real-IP": "1.2.3.4", "Traceparent": "00-0-0-00", "User-Agent": "test" }
+
+      assert_response :success
+      assert_equal("test", response.parsed_body.dig("headers", "User-Agent"))
+      assert_not(response.parsed_body["headers"].keys.any? { |key| key.match?(/forwarded|real|traceparent/i) })
+    end
+
+    should "use the rightmost IP in X-Forwarded-For that isn't a trusted proxy" do
+      get status_path(format: :json), headers: { "X-Forwarded-For": "1.2.3.4, 10.42.0.1" }
+      assert_equal("1.2.3.4", response.parsed_body["ip"])
+
+      get status_path(format: :json), headers: { "X-Forwarded-For": "5.6.7.8, 1.2.3.4, 192.168.0.1" }
+      assert_equal("1.2.3.4", response.parsed_body["ip"])
+
+      get status_path(format: :json), headers: { "X-Forwarded-For": "2001:db8::1, fd00::1" }
+      assert_equal("2001:db8::1", response.parsed_body["ip"])
+    end
+
+    should "use the leftmost IP in X-Forwarded-For if every IP is a trusted proxy" do
+      get status_path(format: :json), headers: { "X-Forwarded-For": "10.0.0.1, 172.16.0.1" }
+      assert_equal("10.0.0.1", response.parsed_body["ip"])
+    end
+
+    should "work when the parent process isn't visible" do
+      Process.stubs(:ppid).returns(0)
+      get status_path(format: :json)
+
+      assert_response :success
+      assert_nil(response.parsed_body.dig("instance", "instance_uptime"))
+    end
+
     should "work when the database is down" do
+      without_database do
+        get status_path
+        assert_response :success
+      end
+    end
+
+    context "when Redis is unreachable" do
+      setup do
+        Rails.cache.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+      end
+
+      should "show Redis as down in the html response" do
+        get_auth status_path, create(:superadmin_user)
+
+        assert_response :success
+        assert_select "h2", text: /Redis[[:space:]]+Down/
+      end
+
+      should "show Redis as down in the json response" do
+        get_auth status_path(format: :json), create(:superadmin_user)
+
+        assert_response :success
+        assert_equal(false, response.parsed_body.dig("redis", "up"))
+        assert_equal({}, response.parsed_body.dig("redis", "info"))
+      end
+    end
+
+    context "for migrations" do
+      setup do
+        @schema_migration = ApplicationRecord.connection_pool.schema_migration
+        @last_migration = ApplicationRecord.connection_pool.migration_context.migrations.last
+
+        # Remove migrations from other branches that a local test database may have.
+        file_versions = ApplicationRecord.connection_pool.migration_context.migrations.map { |migration| migration.version.to_s }
+        (@schema_migration.versions - file_versions).each { |version| @schema_migration.delete_version(version) }
+      end
+
+      should "show no migrations when the database matches the code" do
+        get status_path(format: :json)
+
+        assert_response :success
+        assert_equal([], response.parsed_body.dig("postgres", "pending_migrations"))
+        assert_equal([], response.parsed_body.dig("postgres", "unknown_migrations"))
+      end
+
+      should "show the migrations that haven't run yet" do
+        @schema_migration.delete_version(@last_migration.version.to_s)
+        get status_path(format: :json)
+
+        assert_response :success
+        assert_equal([{ "version" => @last_migration.version, "name" => @last_migration.name }], response.parsed_body.dig("postgres", "pending_migrations"))
+      end
+
+      should "show the migrations that have run but aren't in the code" do
+        @schema_migration.create_version("29991231000000")
+        get status_path(format: :json)
+
+        assert_response :success
+        assert_equal([29_991_231_000_000], response.parsed_body.dig("postgres", "unknown_migrations"))
+      end
+
+      should "show no migrations when the database is down" do
+        without_database do
+          get status_path(format: :json)
+
+          assert_response :success
+          assert_nil(response.parsed_body.dig("postgres", "pending_migrations"))
+          assert_nil(response.parsed_body.dig("postgres", "unknown_migrations"))
+        end
+      end
+    end
+
+    should "hide sensitive details from non-superadmins" do
+      get_auth status_path(format: :json), create(:admin_user)
+
+      assert_response :success
+      assert_equal(%w[docker_image_build_date danbooru_version], response.parsed_body["version"].keys)
+      assert_equal(%w[up active_connections pending_migrations unknown_migrations], response.parsed_body["postgres"].keys)
+      assert_equal(%w[up used_memory], response.parsed_body["redis"].keys)
+      assert_not(response.parsed_body["server"].key?("kernel_version"))
+    end
+
+    should "show sensitive details to superadmins" do
+      get_auth status_path(format: :json), create(:superadmin_user)
+
+      assert_response :success
+      assert(response.parsed_body["version"].key?("ruby_version"))
+      assert(response.parsed_body["version"].key?("postgres_version"))
+      assert(response.parsed_body["postgres"].key?("connection_stats"))
+      assert(response.parsed_body["postgres"].key?("error"))
+      assert(response.parsed_body["redis"].key?("info"))
+      assert(response.parsed_body["server"].key?("kernel_version"))
+    end
+
+    should "hide sensitive details from non-superadmins in the html response" do
+      get_auth status_path, create(:admin_user)
+
+      assert_response :success
+      assert_select "th", text: "Ruby Version", count: 0
+    end
+
+    should "show sensitive details to superadmins in the html response" do
+      get_auth status_path, create(:superadmin_user)
+
+      assert_response :success
+      assert_select "th", text: "Ruby Version"
+    end
+
+    should "not show the database error when the database is down" do
+      without_database do
+        get status_path
+        assert_response :success
+        assert_select "#c-status", text: /Error:/, count: 0
+      end
+    end
+
+    should "be rate limited" do
+      user = create(:user)
+      Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+      create(:rate_limit, action: "status:show", key: user.cache_key, limited: true)
+
+      get_auth status_path(format: :json), user
+
+      assert_response 429
+    end
+
+    should "not be rate limited when the database is down" do
+      Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+      RateLimiter.expects(:build).never
+
       without_database do
         get status_path
         assert_response :success

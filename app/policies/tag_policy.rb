@@ -4,7 +4,7 @@ class TagPolicy < ApplicationPolicy
   def can_change_category?
     return false if record.artist.present? && record.category == Tag.categories.artist
     return true if user.is_admin?
-    return true if user.is_builder? && record.post_count < 1_000
+    return true if user.is_builder? && record.is_small_tag?
     record.post_count < 50
   end
 
@@ -19,5 +19,9 @@ class TagPolicy < ApplicationPolicy
     permitted << :category if can_change_category?
     permitted << :is_deprecated if can_change_deprecated_status?
     permitted
+  end
+
+  def searchable_attributes
+    %i[id created_at updated_at is_deprecated category post_count name wiki_page artist antecedent_alias consequent_aliases antecedent_implications consequent_implications dtext_links]
   end
 end

@@ -5,8 +5,8 @@
   <% if @source.present? %>
     <table class="source-data-content mt-2">
       <tbody>
-        <% if @source.artists.present? %>
-          <% @source.artists.each do |artist| %>
+        <% if artists.present? %>
+          <% artists.each do |artist| %>
             <tr>
               <th>Artist</th>
               <td>
@@ -31,7 +31,7 @@
               <th>Artist</th>
               <td>
                 <%= external_link_to @source.profile_url, @source.artist_name %>
-                (<%= link_to "Create new artist", new_artist_path(artist: { source: @source.page_url || @source.url }) %>)
+                (<%= link_to "Create new artist", new_artist_path(artist: { source: @source.page_url || @source.url }), target: "_blank" %>)
               </td>
             </tr>
           <% end %>
@@ -45,7 +45,7 @@
             <% else %>
               <div class="flex flex-wrap gap-1">
                 <% @source.tags.each do |tag, href| %>
-                  <%= external_link_to href, tag, class: "source-data-tag chip-primary text-sm truncate" %>
+                  <%= external_link_to href, tag, class: "source-data-tag chip-primary text-sm break-words" %>
                 <% end %>
               </div>
             <% end %>

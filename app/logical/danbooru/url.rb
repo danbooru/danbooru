@@ -33,6 +33,9 @@ module Danbooru
 
     class Error < StandardError; end
 
+    # Longer URLs are rejected before parsing to avoid DoS attacks on the URL parser.
+    MAX_LENGTH = 2000
+
     # @return [String] The original URL as a string.
     attr_reader :original_url, :url
 
@@ -48,15 +51,21 @@ module Danbooru
     # @param schemes [Array<String>] The list of allowed URL schemes.
     def initialize(url, schemes: %w[http https])
       @original_url = url.to_s
-      @url = Addressable::URI.heuristic_parse(original_url)
+      raise Error, "URL is too long (maximum is #{MAX_LENGTH} characters)" if original_url.length > MAX_LENGTH
 
-      @url.authority = @url.normalized_authority
+      if url.is_a?(Danbooru::URL)
+        @url = url.url.dup # Reuse the already parsed URL, because parsing is slow.
+      else
+        @url = Addressable::URI.heuristic_parse(original_url, scheme: "https")
 
-      # Decode percent-encoded paths. Leave percent-encoded if characters are invalid UTF-8 or nonprintable (spaces, control characters).
-      @url.path = Addressable::URI.unencode_component(@url.path, String, "/%")
-      @url.path.force_encoding("ASCII-8BIT").gsub(/[^[:ascii:]]/) { |c| "%%%02X" % c.ord }.force_encoding("UTF-8") if !@url.path.valid_encoding?
-      @url.path = @url.path.gsub(/[^[:graph:]]/) { |c| "%%%02X" % c.ord }
-      @url.path = nil if @url.path == "/"
+        @url.authority = @url.normalized_authority
+
+        # Decode percent-encoded paths. Leave percent-encoded if characters are invalid UTF-8 or nonprintable (spaces, control characters).
+        @url.path = Addressable::URI.unencode_component(@url.path, String, "/%?#")
+        @url.path.force_encoding("ASCII-8BIT").gsub(/[^[:ascii:]]/) { |c| "%%%02X" % c.ord }.force_encoding("UTF-8") if !@url.path.valid_encoding?
+        @url.path = @url.path.gsub(/[^[:graph:]]/) { |c| "%%%02X" % c.ord }
+        @url.path = nil if @url.path == "/"
+      end
 
       raise Error, "#{original_url} is not a #{schemes.map { "#{it}://" }.to_sentence(two_words_connector: " or ", last_word_connector: ", or ")} URL" if !@url.normalized_scheme.in?(schemes)
       raise Error, "#{host} is not a valid hostname" if parsed_domain.nil? && ip_address.nil? && @url.normalized_scheme.in?(%w[http https])
@@ -89,10 +98,11 @@ module Danbooru
     # @example
     #   Danbooru::URL.escape("fate/stay_night") # => "fate%2Fstay_night"
     #   Danbooru::URL.escape("大丈夫?おっぱい揉む?") # => "大丈夫%3Fおっぱい揉む%3F"
+    #   Danbooru::URL.escape("#ef - a tale#") # => "%23ef%20-%20a%20tale%23"
     #
     # @return [String] The escaped string
     def self.escape(string)
-      Addressable::URI.encode_component(string.to_s, /[\/?#&+%]/).force_encoding("UTF-8")
+      Addressable::URI.encode_component(string.to_s, %r{[/?#&+%[:space:][:cntrl:]]}).force_encoding("UTF-8")
     end
 
     # Unescape percent-encoded characters in a string.
@@ -110,6 +120,8 @@ module Danbooru
     # @param base_url [String, nil] The base URL to resolve relative URLs against. If base URL is "https://example.com", then "/path" will become "https://example.com/path".
     # @return [String, nil] The URL in normalized form, or nil if the input string is not a valid URL.
     def self.normalize(url, base_url: nil)
+      return nil if url.length > MAX_LENGTH
+
       url = "https:#{url}" if url.starts_with?("//")
       url = Addressable::URI.join(base_url, url).to_s if base_url.present? && url.starts_with?("/")
 

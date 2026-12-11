@@ -113,7 +113,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           # source: "https://www.pixiv.net/artworks/99176572 [Direct link in description]"
           "https://gelbooru.com/index.php?page=post&s=view&id=7868427",
-          image_urls: [%r{https://video-cdn\d\.gelbooru\.com/images/e7/88/e788470bf83be1e8eba72ca9cca8f738\.mp4}],
+          image_urls: [%r{https://img\d\.gelbooru\.com/images/e7/88/e788470bf83be1e8eba72ca9cca8f738\.mp4}],
           artist_name: nil,
           artist_commentary_title: nil,
           artist_commentary_desc: nil,
@@ -142,7 +142,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://safebooru.org//images/4010/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg?4189916",
           image_urls: ["https://safebooru.org//images/4010/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg?4189916"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim long_hair looking_at_viewer make_up_in_halloween!_(umamusume) official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt skirt_bow solo spider_web_print standing star_ornament twitter_username umamusume violet_eyes white_shirt wings rating:q ウマ娘 ライスシャワー ハロウィンイラスト 二次創作 ウマ娘プリティーダービー ライスシャワー(ウマ娘) 更衣室 Make_up_Vampire! ドラキュライス 困り顔],
           artist_commentary_title: "ハロウィンライス",
@@ -170,7 +170,7 @@ module Source::Tests::Extractor
           "https://safebooru.org//images/4010/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg",
           referer: "https://safebooru.org/index.php?page=post&s=view&id=4189916",
           image_urls: ["https://safebooru.org//images/4010/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim long_hair looking_at_viewer make_up_in_halloween!_(umamusume) official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt skirt_bow solo spider_web_print standing star_ornament twitter_username umamusume violet_eyes white_shirt wings rating:q ウマ娘 ライスシャワー ハロウィンイラスト 二次創作 ウマ娘プリティーダービー ライスシャワー(ウマ娘) 更衣室 Make_up_Vampire! ドラキュライス 困り顔],
           artist_commentary_title: "ハロウィンライス",
@@ -184,7 +184,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://safebooru.org/index.php?page=post&s=view&id=4189916",
           image_urls: ["https://safebooru.org/images/4010/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim long_hair looking_at_viewer make_up_in_halloween!_(umamusume) official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt skirt_bow solo spider_web_print standing star_ornament twitter_username umamusume violet_eyes white_shirt wings rating:q ウマ娘 ライスシャワー ハロウィンイラスト 二次創作 ウマ娘プリティーダービー ライスシャワー(ウマ娘) 更衣室 Make_up_Vampire! ドラキュライス 困り顔],
           artist_commentary_title: "ハロウィンライス",
@@ -198,7 +198,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://safebooru.org/index.php?page=post&s=list&md5=8ca0f76e014175f11085d64932d980a5",
           image_urls: ["https://safebooru.org/images/4010/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim long_hair looking_at_viewer make_up_in_halloween!_(umamusume) official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt skirt_bow solo spider_web_print standing star_ornament twitter_username umamusume violet_eyes white_shirt wings rating:q ウマ娘 ライスシャワー ハロウィンイラスト 二次創作 ウマ娘プリティーダービー ライスシャワー(ウマ娘) 更衣室 Make_up_Vampire! ドラキュライス 困り顔],
           artist_commentary_title: "ハロウィンライス",
@@ -233,7 +233,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://tbib.org//images/10725/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg?11480218",
           image_urls: ["https://tbib.org//images/10725/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg?11480218"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bow_skirt bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim locker locker_room long_hair looking_at_viewer make_up_vampire! official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves purple_eyes rating:q rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt solo spider_web_print standing star_ornament twitter_username umamusume white_shirt wings ウマ娘 ウマ娘プリティーダービー ドラキュライス ハロウィンイラスト ライスシャワー ライスシャワー(ウマ娘) 二次創作 困り顔 更衣室],
           artist_commentary_title: "ハロウィンライス",
@@ -261,7 +261,7 @@ module Source::Tests::Extractor
           "https://tbib.org//images/10725/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg",
           referer: "https://tbib.org/index.php?page=post&s=view&id=11480218",
           image_urls: ["https://tbib.org//images/10725/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bow_skirt bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim locker locker_room long_hair looking_at_viewer make_up_vampire! official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves purple_eyes rating:q rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt solo spider_web_print standing star_ornament twitter_username umamusume white_shirt wings ウマ娘 ウマ娘プリティーダービー ドラキュライス ハロウィンイラスト ライスシャワー ライスシャワー(ウマ娘) 二次創作 困り顔 更衣室],
           artist_commentary_title: "ハロウィンライス",
@@ -275,7 +275,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://tbib.org/index.php?page=post&s=view&id=11480218",
           image_urls: ["https://tbib.org/images/10725/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bow_skirt bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim locker locker_room long_hair looking_at_viewer make_up_vampire! official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves purple_eyes rating:q rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt solo spider_web_print standing star_ornament twitter_username umamusume white_shirt wings ウマ娘 ウマ娘プリティーダービー ドラキュライス ハロウィンイラスト ライスシャワー ライスシャワー(ウマ娘) 二次創作 困り顔 更衣室],
           artist_commentary_title: "ハロウィンライス",
@@ -289,7 +289,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://tbib.org/index.php?page=post&s=list&md5=8ca0f76e014175f11085d64932d980a5",
           image_urls: ["https://tbib.org/images/10725/febe33d5f6d46e21c073289bb9884d4e0630761c.jpg"],
-          artist_name: "チー之介@リクエスト受付中",
+          artist_name: "チー之介",
           profile_url: "https://www.pixiv.net/users/57673194",
           tags: %w[1girl ^^^ animal_ears black_bow black_bowtie black_gloves black_hair black_hairband black_skirt black_wings blue_flower blue_rose bow bow_skirt bowtie brooch center_frills changing_room cheesecake_(artist) collared_shirt commentary dated demon_wings fangs flower flying_sweatdrops frilled_hairband frilled_sleeves frills frown gloves hair_flower hair_ornament hair_over_one_eye hairband halloween halloween_costume high-waist_skirt highres horse_ears horse_girl indoors jack-o'-lantern_ornament jewelry lace-trimmed_gloves lace_trim locker locker_room long_hair looking_at_viewer make_up_vampire! official_alternate_costume open_mouth orange_bow puffy_short_sleeves puffy_sleeves purple_eyes rating:q rice_shower_(make_up_vampire!)_(umamusume) rice_shower_(umamusume) rose shirt short_sleeves skirt solo spider_web_print standing star_ornament twitter_username umamusume white_shirt wings ウマ娘 ウマ娘プリティーダービー ドラキュライス ハロウィンイラスト ライスシャワー ライスシャワー(ウマ娘) 二次創作 困り顔 更衣室],
           artist_commentary_title: "ハロウィンライス",
@@ -300,9 +300,7 @@ module Source::Tests::Extractor
     end
 
     context "Rule34.xxx:" do
-      setup do
-        skip "rule34.xxx extractor is broken (needs an API key: #6295)"
-      end
+      setup { skip "Rule34.xxx credentials not configured" unless SiteCredential.for_site("Rule34.xxx").present? }
 
       # source: https://twitter.com/marushin_0214/status/1590260107405053954
       context "A https://rule34.xxx/index.php?page=post&s=view&id=$post_id URL" do
@@ -310,7 +308,7 @@ module Source::Tests::Extractor
           "https://rule34.xxx/index.php?page=post&s=view&id=6961597",
           image_urls: ["https://api-cdn.rule34.xxx/images/6120/0a8fff70045826d2b39fcde4eed17584.jpeg"],
           artist_name: "丸新(MaruShin)",
-          profile_url: "https://twitter.com/marushin_0214",
+          profile_url: "https://x.com/marushin_0214",
           tags: %w[bangs big_breasts black_shirt bloomers blue_archive blue_eyes blue_hair blue_jacket blush breasts buruma check_commentary commentary commentary_request cowboy_shot curvy female gym_uniform halo highres holding hourglass_figure huge_breasts jacket lanyard large_breasts long_hair looking_at_viewer marushin_(denwa0214) millennium_science_school_logo_(blue_archive) millennium_science_school_student official_alternate_costume parted_lips partially_unzipped rating:e seminar_(blue_archive) shirt short_sleeves shorts simple_background solo student_id sweat thick_thighs thigh_gap undressing voluptuous wet wet_clothes wet_shirt white_background yuuka_(blue_archive) yuuka_(gym_uniform)_(blue_archive)],
           artist_commentary_desc: "いっぱい走ったね… https://t.co/n3ic5BIONP",
           media_files: [{ file_size: 201_643 }],
@@ -323,7 +321,7 @@ module Source::Tests::Extractor
           "https://rule34.xxx/index.php?page=post&s=list&md5=0a8fff70045826d2b39fcde4eed17584",
           image_urls: ["https://api-cdn.rule34.xxx/images/6120/0a8fff70045826d2b39fcde4eed17584.jpeg"],
           artist_name: "丸新(MaruShin)",
-          profile_url: "https://twitter.com/marushin_0214",
+          profile_url: "https://x.com/marushin_0214",
           tags: %w[bangs big_breasts black_shirt bloomers blue_archive blue_eyes blue_hair blue_jacket blush breasts buruma check_commentary commentary commentary_request cowboy_shot curvy female gym_uniform halo highres holding hourglass_figure huge_breasts jacket lanyard large_breasts long_hair looking_at_viewer marushin_(denwa0214) millennium_science_school_logo_(blue_archive) millennium_science_school_student official_alternate_costume parted_lips partially_unzipped rating:e seminar_(blue_archive) shirt short_sleeves shorts simple_background solo student_id sweat thick_thighs thigh_gap undressing voluptuous wet wet_clothes wet_shirt white_background yuuka_(blue_archive) yuuka_(gym_uniform)_(blue_archive)],
           artist_commentary_desc: "いっぱい走ったね… https://t.co/n3ic5BIONP",
           media_files: [{ file_size: 201_643 }],
@@ -336,11 +334,20 @@ module Source::Tests::Extractor
           "https://rule34.xxx//images/6120/0a8fff70045826d2b39fcde4eed17584.jpeg?6961597",
           image_urls: ["https://rule34.xxx//images/6120/0a8fff70045826d2b39fcde4eed17584.jpeg?6961597"],
           artist_name: "丸新(MaruShin)",
-          profile_url: "https://twitter.com/marushin_0214",
+          profile_url: "https://x.com/marushin_0214",
           tags: %w[bangs big_breasts black_shirt bloomers blue_archive blue_eyes blue_hair blue_jacket blush breasts buruma check_commentary commentary commentary_request cowboy_shot curvy female gym_uniform halo highres holding hourglass_figure huge_breasts jacket lanyard large_breasts long_hair looking_at_viewer marushin_(denwa0214) millennium_science_school_logo_(blue_archive) millennium_science_school_student official_alternate_costume parted_lips partially_unzipped rating:e seminar_(blue_archive) shirt short_sleeves shorts simple_background solo student_id sweat thick_thighs thigh_gap undressing voluptuous wet wet_clothes wet_shirt white_background yuuka_(blue_archive) yuuka_(gym_uniform)_(blue_archive)],
           artist_commentary_desc: "いっぱい走ったね… https://t.co/n3ic5BIONP",
           media_files: [{ file_size: 201_643 }],
         )
+      end
+    end
+
+    context "A Gelbooru or Rule34 post listing url" do
+      should "not raise an error" do
+        extractor = Source::Extractor.find("https://rule34.xxx/index.php?page=post&s=list&tags=rei_no_butsu+")
+
+        assert_nil(extractor.api_url)
+        assert_equal([], extractor.profile_urls)
       end
     end
   end

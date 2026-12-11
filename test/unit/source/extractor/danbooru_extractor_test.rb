@@ -75,5 +75,23 @@ module Source::Tests::Extractor
         artist_commentary_title: nil,
       )
     end
+
+    context "A media asset" do
+      strategy_should_work(
+        "https://danbooru.donmai.us/media_assets/1",
+        image_urls: %w[https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg],
+        media_files: [{ file_size: 127_238 }],
+        page_url: "https://danbooru.donmai.us/media_assets/1",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: nil,
+        dtext_artist_commentary_desc: nil,
+      )
+    end
   end
 end

@@ -47,6 +47,14 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         get gallery_pools_path
         assert_response :success
       end
+
+      should "use the first visible post as the cover" do
+        as(@user) { @pool.update!(category: "series", post_ids: [999_999_999, @post.id]) }
+
+        get gallery_pools_path
+        assert_response :success
+        assert_select "article#post_#{@post.id} a[href='#{pool_path(@pool)}']"
+      end
     end
 
     context "new action" do
@@ -57,6 +65,14 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a missing name" do
+        assert_no_difference("Pool.count") do
+          post_auth pools_path, @user, params: { pool: { description: "abc" }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "create a pool" do
         post_auth pools_path, @user, params: { pool: { name: "xxx", description: "abc" }}
 
@@ -143,6 +159,23 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @pool
         assert_equal([@post.id], @pool.reload.post_ids)
         assert_equal("Pool reverted", flash[:notice])
+      end
+
+      should "show an error if the old name is taken" do
+        version = @pool.versions.first
+        as(@mod) { @pool.update!(name: "new_name") }
+        as(@user) { create(:pool, name: version.name) }
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id }
+        assert_response :success
+        assert_match(/Name has already been taken/, response.body)
+        assert_equal("new_name", @pool.reload.name)
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id, format: :js }
+        assert_match(/Notice\.error\(.*Name has already been taken/, response.body)
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id, format: :json }
+        assert_response 422
       end
 
       should "not allow reverting to a previous version of another pool" do

@@ -82,7 +82,7 @@ class Source::Extractor
           media_urls = api_response["media_attachments"].pluck("text_url")
           element.content = nil if element["href"].in?(media_urls)
         end
-      end.strip
+      end
     end
 
     def status_api_url
@@ -90,7 +90,8 @@ class Source::Extractor
     end
 
     memoize def api_response
-      parsed_get(status_api_url) || {}
+      response = parsed_get(status_api_url)
+      response.is_a?(Hash) ? response : {}
     end
 
     def http

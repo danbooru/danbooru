@@ -61,6 +61,16 @@ module PostSets
       tag.artist
     end
 
+    # @return [Artist, nil] The tag's artist entry, if it was deleted.
+    def deleted_artist
+      tag.artist if tag.present? && tag.artist? && tag.artist&.is_deleted?
+    end
+
+    # @return [WikiPage, nil] The tag's wiki page, if it was deleted.
+    memoize def deleted_wiki_page
+      WikiPage.deleted.find_by(title: tag.name) if has_blank_wiki?
+    end
+
     def pool
       pool_names = post_query.select_metatags(:pool, :ordpool).map(&:value)
       name = pool_names.first
@@ -102,7 +112,7 @@ module PostSets
     end
 
     def max_per_page
-      (format.to_sym == :sitemap) ? 10_000 : MAX_PER_PAGE
+      (format.to_sym == :sitemap) ? 1_000 : MAX_PER_PAGE
     end
 
     def posts
@@ -112,7 +122,7 @@ module PostSets
 
     # @return [Integer, nil] The number of posts returned by the search, or nil if unknown.
     def post_count
-      return 0 if artist.present? && artist.is_banned? && !current_user.is_approver?
+      return 0 if banned_artist?
       normalized_query.post_count
     end
 
@@ -142,22 +152,32 @@ module PostSets
       end
     end
 
+    # @return [Boolean] True if the search already includes a `status:deleted` or `is:deleted` metatag.
+    def has_deleted_metatag?
+      post_query.select_metatags("is", "status").any? do |metatag|
+        metatag.value.downcase == "deleted"
+      end
+    end
+
+    # @return [Boolean] True if the search is for a banned artist that the user isn't allowed to search for.
     def banned_artist?
-      artist.present? && artist.is_banned? && !current_user.is_approver?
+      artist.present? && artist.is_banned? && !Pundit.policy!(current_user, artist).can_search_banned?
+    end
+
+    # @return [Boolean] True if every post on the page is banned and the search includes an artist
+    #   tag, so it's not shown for e.g. a character search where the posts are by a banned artist.
+    def show_takedown_notice?
+      banned_posts.size == posts.size && Tag.where(name: post_query.searched_tag_names).any?(&:artist?)
     end
 
     def includes
-      if show_votes?
-        [:media_asset, :vote_by_current_user]
-      else
-        [:media_asset]
-      end
+      [:media_asset, (:vote_by_current_user if show_votes?), (:uploader if format == "atom")].compact
     end
 
     concerning :TagListMethods do
       # @return [Array<Tag>] The list of tags for the sidebar on the post index page.
       def sidebar_tags
-        if artist.present? && artist.is_banned? && !current_user.is_approver?
+        if banned_artist?
           []
         elsif normalized_query.wildcards.one? && normalized_query.tags.none?
           wildcard_tags

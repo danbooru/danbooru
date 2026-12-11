@@ -5,6 +5,7 @@
 # @see https://guides.rubyonrails.org/debugging_rails_applications.html#the-logger
 class DanbooruLogger
   HEADERS = %w[referer sec-fetch-dest sec-fetch-mode sec-fetch-site sec-fetch-user]
+  PARAMETER_FILTER = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 
   attr_reader :logger, :default_level
 
@@ -42,7 +43,7 @@ class DanbooruLogger
     if expected
       Rails.logger.info("#{exception.class}: #{exception.message}")
     else
-      backtrace = Rails.backtrace_cleaner.clean(exception.backtrace).join("\n")
+      backtrace = Rails.backtrace_cleaner.clean(exception.backtrace.to_a).join("\n")
       Rails.logger.error("#{exception.class}: #{exception.message}\n#{backtrace}")
     end
 
@@ -64,7 +65,7 @@ class DanbooruLogger
 
   # Get logged HTTP headers from request.
   def self.header_params(request)
-    headers = request.headers.to_h.select { |header, _value| header.match?(/\AHTTP_/) }
+    headers = request.headers.to_h.select { |header, _value| header.start_with?("HTTP_") }
     headers = headers.transform_keys { |header| header.delete_prefix("HTTP_").downcase }
     headers = headers.slice(*HEADERS)
     headers
@@ -102,8 +103,8 @@ class DanbooruLogger
   end
 
   def self.add_attributes(prefix, hash)
+    hash = PARAMETER_FILTER.filter(hash)
     attributes = flatten_hash(hash).transform_keys { |key| "#{prefix}.#{key}" }
-    attributes.delete_if { |key, value| key.end_with?(*Rails.application.config.filter_parameters.map(&:to_s)) }
     log_attributes(attributes)
   end
 

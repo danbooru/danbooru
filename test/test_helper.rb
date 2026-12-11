@@ -1,7 +1,16 @@
 ENV["RAILS_ENV"] = "test"
 
+# PoolVersion and PostVersion connect with DATABASE_URL directly, so if it doesn't name a database they would connect
+# to the development database instead of the test database.
+require "uri"
+database_url = URI(ENV["DATABASE_URL"].to_s)
+if !database_url.host.to_s.empty? && database_url.path.to_s.empty?
+  database_url.path = "/danbooru_test"
+  ENV["DATABASE_URL"] = database_url.to_s
+end
+
 # Enable coverage only when COVERAGE is set or when running the whole test suite with `bin/rails test`, not when running individual test files.
-if ENV["COVERAGE"].present?
+if !ENV["COVERAGE"].to_s.empty?
   require "simplecov"
   require "simplecov-cobertura"
 
@@ -18,14 +27,14 @@ if ENV["COVERAGE"].present?
   SimpleCov::SourceFile.prepend(SimpleCov::SourceFileErbWarningPatch)
 
   SimpleCov.start "rails" do
-    add_group "Extractors", "app/logical/source"
-    add_group "Libraries", ["app/logical", "lib"]
-    add_group "Components", "app/components"
-    add_group "Policies", "app/policies"
-    add_group "Views", "app/views"
+    group "Extractors", "app/logical/source"
+    group "Libraries", ["app/logical", "lib"]
+    group "Components", "app/components"
+    group "Policies", "app/policies"
+    group "Views", "app/views"
 
     enable_coverage :branch
-    enable_coverage_for_eval
+    enable_coverage :eval
 
     formatter SimpleCov::Formatter::MultiFormatter.new([
       SimpleCov::Formatter::HTMLFormatter,      # tmp/coverage/index.html
@@ -37,16 +46,46 @@ if ENV["COVERAGE"].present?
 end
 
 require_relative "../config/environment"
+require "faker"
 require "rails/test_help"
+
+# Make Shakapacker only compile the packs once, on the first pack lookup. Otherwise Shakapacker hashes every watched
+# file on every lookup, which is slow.
+Shakapacker.compiler.singleton_class.prepend(Module.new do
+  def compile
+    @compile ||= super
+  end
+end)
+
+# Use the cheapest bcrypt cost so that creating users in tests is fast.
+BCrypt::Engine.cost = BCrypt::Engine::MIN_COST
 
 Rails.root.glob("test/factories/*.rb").each { |file| require file }
 Rails.root.glob("test/test_helpers/*.rb").each { |file| require file }
 
 Minitest::Reporters.use!([
-  Minitest::Reporters::ProgressReporter.new,
+  Minitest::Reporters::ProgressReporter.new(detailed_skip: false),
   Minitest::Reporters::HtmlReporter.new(reports_dir: "tmp/html-test-results"),
   Minitest::Reporters::JUnitReporter.new("tmp/junit-test-results"),
-])
+  (GithubReporter.new(summary_path: ENV["GITHUB_STEP_SUMMARY"]) if ENV["GITHUB_STEP_SUMMARY"].present?),
+].compact)
+
+Minitest::Test.prepend(GithubReporter::Metadata) if ENV["GITHUB_STEP_SUMMARY"].present?
+
+# Print the test name and every thread's backtrace when a test takes too long, so a hung test run shows which test hung.
+Minitest::Test.prepend(Module.new do
+  def run
+    watchdog = Thread.new do
+      sleep 2.minutes
+      backtraces = Thread.list.map { |thread| "#{thread.inspect}\n  #{thread.backtrace&.join("\n  ")}" }
+      warn "\n#{self.class}##{name} has been running for over 2 minutes (pid #{Process.pid}):\n\n#{backtraces.join("\n\n")}\n"
+    end
+
+    super
+  ensure
+    watchdog&.kill
+  end
+end)
 
 Shoulda::Matchers.configure do |config|
   config.integrate do |with|
@@ -66,6 +105,7 @@ class ActiveSupport::TestCase
   include BulkUpdateRequestTestHelper
   include DatabaseTestHelper
   include IqdbTestHelper
+  include MediaFileTestHelper
   include ReportbooruHelper
   include UploadTestHelper
   include UrlTestHelper
@@ -79,6 +119,9 @@ class ActiveSupport::TestCase
     parallelize_setup do |worker|
       Rails.application.load_seed
 
+      # Give each worker its own temp dir, so tests running at the same time can't see each other's temp files.
+      ENV["TMPDIR"] = Dir.mktmpdir("danbooru-test-worker-#{worker}-")
+
       if defined?(SimpleCov)
         SimpleCov.command_name "#{SimpleCov.command_name}-#{worker}"
       end
@@ -86,6 +129,8 @@ class ActiveSupport::TestCase
   end
 
   parallelize_teardown do
+    FileUtils.rm_rf(ENV.fetch("TMPDIR")) if ENV["TMPDIR"]&.include?("danbooru-test-worker-")
+
     if defined?(SimpleCov)
       SimpleCov.result
     end
@@ -102,7 +147,6 @@ class ActiveSupport::TestCase
     Danbooru.config.stubs(:autotagger_url).returns(nil)
     Danbooru.config.stubs(:iqdb_url).returns(nil)
     Danbooru.config.stubs(:captcha_site_key).returns(nil)
-    Danbooru.config.stubs(:captcha_site_key).returns(nil)
 
     at_exit { FileUtils.rm_rf(@temp_dir) }
   end
@@ -110,6 +154,18 @@ class ActiveSupport::TestCase
   teardown do
     FileUtils.rm_rf(@temp_dir)
     Cache.clear
+  end
+
+  # Wait for a forked process to exit. A fork of a multithreaded process can hang, so kill it and fail the test instead
+  # of hanging the whole test run.
+  #
+  # @return [Process::Status] The exit status of the process.
+  def wait_for_fork(pid, timeout: 10.seconds)
+    Timeout.timeout(timeout) { Process.wait2(pid).last }
+  rescue Timeout::Error
+    Process.kill(:KILL, pid)
+    Process.wait(pid)
+    flunk("forked process #{pid} didn't exit after #{timeout.inspect}")
   end
 
   def as(user, &block)
@@ -131,25 +187,28 @@ class ActionDispatch::IntegrationTest
   register_encoder :atom, response_parser: ->(body) { Nokogiri.XML(body) }
   register_encoder :html, response_parser: ->(body) { Nokogiri.HTML5(body) }
 
-  def login_as(user)
+  # Log in as the user. If `reauthenticate` is true, also confirm their password (and 2FA code) so they can access
+  # pages that use `requires_reauthentication`.
+  def login_as(user, reauthenticate: false)
     return if user.nil? || user.is_anonymous?
     current_user_id = request&.session&.dig(:user_id)
 
-    if current_user_id == user.id
-      return
-    elsif current_user_id.present? && current_user_id != user.id
-      delete session_path # logout
+    if current_user_id != user.id
+      delete session_path if current_user_id.present? # logout
+      post session_path, params: { session: { name: user.name, password: user.password }}
+
+      if user.totp.present?
+        post verify_totp_session_path, params: { totp: { user_id: user.signed_id(purpose: "verify_totp/#{session[:session_id]}"), code: user.totp.code }}
+      end
     end
 
-    post session_path, params: { session: { name: user.name, password: user.password }}
-
-    if user.totp.present?
-      post verify_totp_session_path, params: { totp: { user_id: user.signed_id(purpose: :verify_totp), code: user.totp.code }}
+    if reauthenticate
+      post reauthenticate_session_path, params: { session: { password: user.password, verification_code: user.totp&.code }}
     end
   end
 
-  def method_authenticated(method_name, url, user, **options)
-    login_as(user)
+  def method_authenticated(method_name, url, user, reauthenticate: false, **options)
+    login_as(user, reauthenticate:)
     send(method_name, url, **options)
   end
 
@@ -167,6 +226,23 @@ class ActionDispatch::IntegrationTest
 
   def delete_auth(url, user, **options)
     method_authenticated(:delete, url, user, **options)
+  end
+
+  # Assert that a .js response consists of a single notice with the given DText message.
+  #
+  # @example
+  #   assert_js_notice(:error, "[[foo]] must have a wiki page")
+  #   # Matches: Danbooru.Notice.error("<a ... href=\"/wiki_pages/foo\" ...>foo<\/a> must have a wiki page");
+  #
+  # @param type [Symbol] The type of notice (`:error` or `:info`).
+  # @param dtext [String] The expected notice message, as DText.
+  def assert_js_notice(type, dtext)
+    match = response.body.strip.match(/\ADanbooru\.Notice\.(error|info)\("(.*)"\);\z/m)
+    assert_not_nil(match, "Expected a Danbooru.Notice call, got: #{response.body}")
+
+    # Undo `escape_javascript`, which turns newlines into `\n` and puts a backslash in front of `\ " ' ` $` and `</`.
+    message = match[2].gsub(/\\(.)/m) { ($1 == "n") ? "\n" : $1 }
+    assert_equal([type.to_s, DText.new(dtext, inline: true).format_text], [match[1], message])
   end
 end
 

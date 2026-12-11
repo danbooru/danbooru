@@ -5,9 +5,8 @@ class WikiPageVersionsController < ApplicationController
   layout "sidebar"
 
   def index
-    set_version_comparison
-    @wiki_page_versions = authorize WikiPageVersion.paginated_search(params)
-    @wiki_page_versions = @wiki_page_versions.includes(:updater) if request.format.html?
+    @wiki_page_versions = authorize WikiPageVersion.paginated_search(params, max_limit: request.format.html? ? 200 : 1_000)
+    @wiki_page_versions = @wiki_page_versions.includes(:updater, :wiki_page) if request.format.html?
 
     respond_with(@wiki_page_versions)
   end
@@ -25,9 +24,8 @@ class WikiPageVersionsController < ApplicationController
         skip_authorization
         return
       end
-      set_version_comparison
       @thispage = authorize WikiPageVersion.find(page_id)
-      @otherpage = @thispage.send(params[:type])
+      @otherpage = @thispage.previous
     else
       @thispage = authorize WikiPageVersion.find(params[:thispage])
       @otherpage = WikiPageVersion.find(params[:otherpage])

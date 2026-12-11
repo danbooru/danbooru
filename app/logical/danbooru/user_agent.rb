@@ -6,12 +6,42 @@ module Danbooru
 
     attr_reader :raw_user_agent, :user_agent
 
-    delegate :to_s, :platform, :version, :os, :mobile?, to: :user_agent
+    delegate :to_s, to: :user_agent
 
     # @param string [String] The user agent string.
     def initialize(string)
       @raw_user_agent = string.to_s
       @user_agent = ::UserAgent.parse(raw_user_agent)
+    end
+
+    # The useragent gem raises errors for some user agents, e.g. "NSPlayer" or "FooMicroMessenger/1.0".
+
+    # @return [String, nil] The platform, e.g. "Windows", "Macintosh", "Android", etc.
+    memoize def platform
+      user_agent.platform
+    rescue NoMethodError, ArgumentError
+      nil
+    end
+
+    # @return [::UserAgent::Version, nil] The browser version.
+    memoize def version
+      user_agent.version
+    rescue NoMethodError, ArgumentError
+      nil
+    end
+
+    # @return [String, nil] The operating system, e.g. "Windows 10", "Android 13", etc.
+    memoize def os
+      user_agent.os
+    rescue NoMethodError, ArgumentError
+      nil
+    end
+
+    # @return [Boolean] True if this is a mobile browser.
+    memoize def mobile?
+      user_agent.mobile?
+    rescue NoMethodError, ArgumentError
+      false
     end
 
     # @return [String, nil] The name of the bot or browser, e.g. "Chrome", "Googlebot", "curl", etc.
@@ -49,7 +79,7 @@ module Danbooru
       # "Mozilla/5.0 (Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/49.0.2623.112 Safari/537.36 OPR/36.0.2128.0 OMI/4.8.0.129.Driver6.32 , _TV_MT5806/092.003.166.031 (Philips, PUG6654, wired)  CE-HTML/1.0 NETTV/4.6.0.2 SignOn/2.0 SmartTvA/5.0.0 WH1.0 en Opera/68.0.3618.31"
       # "Mozilla/5.0 (Windows NT 10.0; WOW64; Trident/7.0; rv:11.0) like Gecko"
       # "Mozilla/4.0 (compatible; MSIE 5.01; Windows NT 5.0)"
-      if raw_user_agent.match("Opera|Trident|MSIE")
+      if raw_user_agent.match?(/Opera|Trident|MSIE/)
         []
 
       # "com.apple.Safari.SearchHelper/16611.2.7.1.4 CFNetwork/1240.0.4 Darwin/20.5.0" => "com.apple.Safari.SearchHelper"
@@ -57,7 +87,7 @@ module Danbooru
       # "Python/3.9 aiohttp/3.6.3" => "aiohttp"
       # "CUMZONATORBOT/1.0 kotb" => "CUMZONATORBOT"
       # "http.rb/3.2.0 (Mastodon/2.4.4; +https://queer.af/)" => "http.rb" # XXX should be Mastodon
-      elsif !raw_user_agent.match?(%r{\AMozilla/[45]\.0})
+      elsif !raw_user_agent.match?(%r{\AMozilla/[45]\.0}) && unknown_segments.present?
         index = unknown_segments.find_index { |segment| segment.version.to_s.present? } || unknown_segments.size
         segments = unknown_segments[0..index]
         name = segments.map(&:product).join(" ")

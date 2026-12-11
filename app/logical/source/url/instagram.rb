@@ -6,9 +6,11 @@
 # https://instagram.fgyn2-1.fna.fbcdn.net/v/t51.2885-15/260126945_125485689990401_3753783352853967169_n.webp?stp=dst-jpg_e35_s750x750_sh0.08&_nc_ht=instagram.fgyn2-1.fna.fbcdn.net&_nc_cat=105&_nc_ohc=7njl7WM7D1cAX_oe4xv&tn=ZvUMUWKqovKgvpX-&edm=AABBvjUBAAAA&ccb=7-4&ig_cache_key=Mjc2NTM3ODUzMDE2MTA4OTMyNw==.2-ccb7-4&oh=00_AT9T3WAiFaHEf1labFFZiXHjy-8nacOA13AWl6hDEPz_EQ&oe=6230B686&_nc_sid=83d603
 
 class Source::URL::Instagram < Source::URL
+  RESERVED_USERNAMES = %w[about accounts direct explore legal p reel reels stories tv uid]
+
   site "Instagram", url: "https://www.instagram.com", domains: %w[instagram.com instagr.am cdninstagram.com]
 
-  attr_reader :username, :user_id, :work_id
+  attr_reader :username, :user_id, :work_id, :story_id, :highlight_id
 
   def self.match?(url)
     url.domain.in?(%w[instagram.com instagr.am cdninstagram.com]) || (url.domain == "fbcdn.net" && url.subdomain.include?("instagram"))
@@ -32,21 +34,34 @@ class Source::URL::Instagram < Source::URL
     in "instagram.com", "uid", user_id
       @user_id = user_id
 
-    # https://www.instagram.com/itomugi/
-    # https://www.instagram.com/itomugi/tagged/
-    in "instagram.com", username, *rest
-      @username = username.delete_prefix("@")
+    # https://www.instagram.com/stories/highlights/17895485201104054/
+    in "instagram.com", "stories", "highlights", /\A\d+\z/ => highlight_id
+      @highlight_id = highlight_id
+
+    # https://www.instagram.com/stories/highlights/
+    in "instagram.com", "stories", "highlights", *rest
+      nil
+
+    # https://www.instagram.com/stories/artgerm/4020743644683831577/
+    in "instagram.com", "stories", username, /\A\d+\z/ => story_id
+      @username = username
+      @story_id = story_id
 
     # https://www.instagram.com/stories/itomugi/
     in "instagram.com", "stories", username, *rest
       @username = username
+
+    # https://www.instagram.com/itomugi/
+    # https://www.instagram.com/itomugi/tagged/
+    in "instagram.com", username, *rest unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
+      @username = username.delete_prefix("@")
 
     # https://instagr.am/p/CJVuiRZjrB9/
     in "instagr.am", "p", work_id
       @work_id = work_id
 
     # https://instagr.am/Zurasuta
-    in "instagr.am", username
+    in "instagr.am", username unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
       @username = username
 
     else
@@ -59,7 +74,13 @@ class Source::URL::Instagram < Source::URL
   end
 
   def page_url
-    "https://www.instagram.com/p/#{work_id}/" if work_id.present?
+    if work_id.present?
+      "https://www.instagram.com/p/#{work_id}/"
+    elsif username.present? && story_id.present?
+      "https://www.instagram.com/stories/#{username}/#{story_id}/"
+    elsif highlight_id.present?
+      "https://www.instagram.com/stories/highlights/#{highlight_id}/"
+    end
   end
 
   def profile_url

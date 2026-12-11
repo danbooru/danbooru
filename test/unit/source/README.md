@@ -2,8 +2,6 @@
 
 This directory contains the tests for the extractors and URL parsers defined in [app/logical/source](../../../app/logical/source).
 
-To quickly run a set of tests for a site, you can run `bin/test-sources <site_name>`: `bin/test-sources pixiv`, `bin/test-sources twitter`, etc.
-
 ## URL Tests
 
 ### URL type matchers

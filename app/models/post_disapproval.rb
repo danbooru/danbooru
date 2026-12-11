@@ -2,7 +2,7 @@
 
 class PostDisapproval < ApplicationRecord
   DELETION_THRESHOLD = 1.month
-  REASONS = %w[breaks_rules poor_quality disinterest]
+  REASONS = %w[disinterest poor_quality breaks_rules]
 
   dtext_attribute :message, inline: true # defines :dtext_message
 
@@ -28,7 +28,7 @@ class PostDisapproval < ApplicationRecord
   concerning :SearchMethods do
     class_methods do
       def search(params, current_user)
-        q = search_attributes(params, [:id, :created_at, :updated_at, :message, :reason, :post, :user], current_user: current_user)
+        q = search_attributes(params, current_user: current_user)
 
         q = q.with_message if params[:has_message].to_s.truthy?
         q = q.without_message if params[:has_message].to_s.falsy?
@@ -50,7 +50,7 @@ class PostDisapproval < ApplicationRecord
   end
 
   def validate_disapproval
-    if post.is_active?
+    if post&.is_active?
       errors.add(:post, "is already active and cannot be disapproved")
     end
   end

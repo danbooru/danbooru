@@ -178,7 +178,7 @@ module Source
     # @param name [String, nil] An artist name to convert to a tag name.
     # @return [String, nil] The tag name, or nil if it can't be converted to a valid tag name.
     def self.normalize_tag_name(name)
-      name.to_s.downcase.gsub(/[^a-z0-9._-]/, "_").squeeze("_").gsub(/^[^a-z0-9]|[^a-z0-9]$/, "").presence
+      name.to_s.downcase.gsub(/[^a-z0-9._-]/, "_").squeeze("_").gsub(/\A[^a-z0-9]+|[^a-z0-9]+\z/, "").presence
     end
 
     # A link to the artist's profile page on the site. This will be used for
@@ -236,28 +236,37 @@ module Source
     # @param url [String] The URL to fetch.
     # @param cache [ActiveSupport::Duration] The duration to cache the response for. Defaults to 1 minute.
     # @param params [Hash] The query params for the URL.
+    # @param headers [Hash] Extra headers to send with this request only.
+    # @param format [Symbol, nil] The format to parse the response as. Defaults to the response's content type. Must be
+    #   :xml for XML responses. Only use :xml for trusted sites.
     # @return [Object, nil] The parsed response. For HTML requests this will be a Nokogiri document; for JSON or XML
-    #   requests it will be a hash or array. If the request fails, returns nil.
-    def parsed_get(url, cache: 1.minute, params: {})
+    #   requests it will be a hash or array. If the request fails or the response can't be parsed, returns nil.
+    def parsed_get(url, cache: 1.minute, params: {}, headers: {}, format: nil)
       return nil if url.blank?
 
-      response = http.cache(cache).get(url, params: params)
+      response = http.cache(cache).headers(headers).get(url, params: params)
       update_credentials!(response)
 
-      response.parse if response.status.success?
+      response.parse(format) if response.status.success?
+    rescue HTTP::ParseError
+      nil
     end
 
     # Called after each HTTP request to track whether the credentials succeeded or failed. Extractors can override this
     # to customize how errors are handled.
     #
     # @param response [HTTP::Response] The response from the HTTP request.
-    def update_credentials!(response)
+    # @param metadata [Hash] Extra metadata to record on the credential.
+    def update_credentials!(response, **metadata)
       return if site_credential.nil?
 
-      if response.status == 429
-        site_credential.error!(:rate_limited)
+      case response.status
+      when 401
+        site_credential.error!(:invalid, **metadata)
+      when 429
+        site_credential.error!(:rate_limited, **metadata)
       else
-        site_credential.success!
+        site_credential.success!(**metadata)
       end
     end
 
@@ -328,7 +337,7 @@ module Source
     end
 
     def translated_tags
-      translated_tags = normalized_tags.flat_map(&method(:translate_tag)).uniq
+      translated_tags = translate_tags(normalized_tags).values.flatten.uniq
       translated_tags = translated_tags.reject(&:artist?).reject(&:is_deprecated?)
 
       translated_tags.sort_by do |tag|
@@ -336,20 +345,9 @@ module Source
       end
     end
 
-    # Given a tag from the source site, should return an array of corresponding Danbooru tags.
-    def translate_tag(untranslated_tag)
-      return [] if untranslated_tag.blank?
-
-      translated_tag_names = WikiPage.active.other_names_include(untranslated_tag).uniq.pluck(:title)
-      translated_tag_names = TagAlias.to_aliased(translated_tag_names)
-      translated_tags = Tag.where(name: translated_tag_names)
-
-      if translated_tags.empty?
-        normalized_name = TagAlias.to_aliased([Tag.normalize_name(untranslated_tag)])
-        translated_tags = Tag.nonempty.where(name: normalized_name)
-      end
-
-      translated_tags
+    # Given a list of tags from the source site, return a hash mapping each tag to an array of corresponding Danbooru tags.
+    def translate_tags(untranslated_tags)
+      Tag.translate(untranslated_tags)
     end
 
     def dtext_artist_commentary_title
@@ -358,17 +356,6 @@ module Source
 
     def dtext_artist_commentary_desc
       self.class.to_dtext(artist_commentary_desc)
-    end
-
-    # A search query that should return any posts that were previously
-    # uploaded from the same source. These may be duplicates, or they may be
-    # other posts from the same gallery.
-    def related_posts_search_query
-      "source:#{url}"
-    end
-
-    def related_posts(limit = 5)
-      Post.system_tag_match(related_posts_search_query).paginate(1, limit: limit, page_limit: limit)
     end
 
     # A hash containing the results of any API calls made by the extractor. For debugging purposes only.
@@ -402,9 +389,14 @@ module Source
       to_h.to_json
     end
 
-    def http_exists?(url)
+    # Check whether a URL exists with a HEAD request. Used to guess full image URLs, so the timeout is short.
+    #
+    # @param url [String] The URL to check.
+    # @param timeout [ActiveSupport::Duration] How long to wait for the response.
+    # @return [Boolean] True if the URL returned a 2xx response, false if it didn't or the request failed.
+    def http_exists?(url, timeout: 5.seconds)
       return false if url.blank?
-      http_downloader.head(url).status.success?
+      http_downloader.timeout(timeout.to_f).head(url).status.success?
     end
 
     # @return [Array<Source::Extractor>] Return the list of image URL extractors.
@@ -431,8 +423,8 @@ module Source
     memoize def test_case
       file_sizes = image_urls.filter_map do |url| # rubocop:disable Lint/UselessAssignment
         response = http_downloader.head(url)
-        file_size = response["Content-Length"] || "0"
-        file_size = "0" if !response.status.in?(200..299)
+        file_size = response.headers["Content-Length"] || "0"
+        file_size = "0" if !response.status.success?
 
         pretty_file_size = file_size.reverse.chars.each_slice(3).map(&:join).join("_").reverse # "1234567" -> "1_234_567"
         "{ file_size: #{pretty_file_size} }"
@@ -510,7 +502,5 @@ module Source
       state = variables.map { |name, value| "@#{name}=#{value.inspect}" }.join(" ")
       "#<#{self.class.name} #{state}>"
     end
-
-    memoize :related_posts
   end
 end

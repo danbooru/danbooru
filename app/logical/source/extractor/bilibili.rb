@@ -67,9 +67,11 @@ module Source
           pub_ts = article_json.dig("modules", "module_author", "pub_ts")
         elsif post_json.present?
           pub_ts = post_json.dig("modules", "module_author", "pub_ts")
+        elsif video_json.present?
+          pub_ts = video_json["pubdate"]
         end
 
-        Time.at(pub_ts).utc if pub_ts
+        Time.at(pub_ts.to_i).utc if pub_ts
       end
 
       def updated_at
@@ -90,11 +92,11 @@ module Source
 
       def artist_commentary_title
         # Is modules.module_dynamic.title supported in t.bilibili.com/:id works?
-        article_json.dig("modules", "module_title", "text") || post_json.dig("modules", "module_dynamic", "title") || post_json.dig("modules", "module_dynamic", "major", "opus", "title")
+        article_json.dig("modules", "module_title", "text") || post_json.dig("modules", "module_dynamic", "title") || post_json.dig("modules", "module_dynamic", "major", "opus", "title") || video_json["title"]
       end
 
       def artist_commentary_desc
-        article_commentary_desc.presence || post_commentary_desc.presence
+        post_commentary_desc.presence || article_commentary_desc.presence || video_commentary_desc.presence
       end
 
       # https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/opus/rich_text_nodes.md
@@ -102,7 +104,11 @@ module Source
         text = CGI.escapeHTML(rich["text"])
         case rich["type"]
         when "RICH_TEXT_NODE_TYPE_BV", "RICH_TEXT_NODE_CV", "RICH_TEXT_NODE_TYPE_AV", "RICH_TEXT_NODE_TYPE_TOPIC", "RICH_TEXT_NODE_TYPE_WEB", "RICH_TEXT_NODE_TYPE_GOODS"
-          %{<a href="#{CGI.escapeHTML(URI.join("https://", rich["jump_url"]))}">#{text}</a>}
+          if rich["jump_url"].present?
+            %{<a href="#{CGI.escapeHTML(URI.join("https://", rich["jump_url"]))}">#{text}</a>}
+          else
+            text
+          end
         when "RICH_TEXT_NODE_TYPE_EMOJI"
           %{<a href="#{rich.dig("emoji", "icon_url")}">#{text}</a>}
         when "RICH_TEXT_NODE_TYPE_AT"
@@ -235,6 +241,41 @@ module Source
         end.join
       end
 
+      # [{"raw_text": "感谢", "type": 1, "biz_id": 0}, {"raw_text": "Structure_Sound", "type": 2, "biz_id": 444407402}]
+      def video_commentary_desc
+        nodes = video_json["desc_v2"].presence || [{ "raw_text" => video_json["desc"].to_s, "type" => 1 }]
+
+        nodes.map do |node|
+          text = CGI.escapeHTML(node["raw_text"].to_s)
+
+          if node["type"] == 2 && node["biz_id"].to_i > 0
+            %{<a href="https://space.bilibili.com/#{node["biz_id"].to_i}/dynamic">@#{text}</a>}
+          else
+            linkify_video_ids(text).gsub("\n", "<br>")
+          end
+        end.join
+      end
+
+      # Auto-link bare video and article IDs (e.g. `BV1aa4y1u7Ct`, `av33103026`, `cv7360489`, `sm33965071`),
+      # leaving URLs untouched.
+      def linkify_video_ids(text)
+        url = %r{https?://\S+}
+        id = %r{(?<![\w/])(?:BV[0-9a-zA-Z]{10}|av\d+|cv\d+|sm\d+)(?!\w)}
+
+        text.gsub(Regexp.union(url, id)) do |match|
+          case match
+          when /\A(?:BV|av)/
+            %{<a href="https://www.bilibili.com/video/#{match}/">#{match}</a>}
+          when /\Acv/
+            %{<a href="https://www.bilibili.com/read/#{match}/">#{match}</a>}
+          when /\Asm/
+            %{<a href="https://www.nicovideo.jp/watch/#{match}">#{match}</a>}
+          else
+            match
+          end
+        end
+      end
+
       def dtext_artist_commentary_desc
         DText.from_html(artist_commentary_desc, base_url: "https://www.bilibili.com")
       end
@@ -286,7 +327,7 @@ module Source
       end
 
       def display_name
-        article_json.dig("modules", "module_author", "name") || post_json.dig("modules", "module_author", "name")
+        article_json.dig("modules", "module_author", "name") || post_json.dig("modules", "module_author", "name") || video_json.dig("owner", "name")
       end
 
       def tag_name
@@ -298,7 +339,7 @@ module Source
       end
 
       def artist_id_from_data
-        article_json.dig("modules", "module_author", "mid") || post_json.dig("modules", "module_author", "mid")
+        article_json.dig("modules", "module_author", "mid") || post_json.dig("modules", "module_author", "mid") || video_json.dig("owner", "mid")
       end
 
       def profile_url
@@ -307,6 +348,10 @@ module Source
 
       def t_work_id
         parsed_url.t_work_id || parsed_referer&.t_work_id
+      end
+
+      def video_id
+        parsed_url.video_id || parsed_referer&.video_id
       end
 
       def article_id
@@ -331,6 +376,23 @@ module Source
         data.dig("data", "item").to_h
       end
 
+      # https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/info.md
+      memoize def video_json
+        case video_id
+        # BV1dY4y1u7Vi
+        when /\ABV[0-9a-zA-Z]+\z/
+          params = { bvid: video_id }
+        # av598699440
+        when /\Aav(\d+)\z/
+          params = { aid: $1 }
+        else
+          return {}
+        end
+
+        data = http.headers("User-Agent": user_agent).cookies(buvid3: buvid3).cache(1.minute).parsed_get("https://api.bilibili.com/x/web-interface/view", params: params) || {}
+        data["data"].to_h
+      end
+
       memoize def article_json
         opus_id = t_work_id
         if article_id.present?
@@ -344,7 +406,7 @@ module Source
 
         modules = data["modules"]
         if modules.present?
-          data["modules"] = modules.each { |mod| mod.delete("module_type") }.reduce({}, :merge)
+          data["modules"] = modules.each { |mod| mod.delete("module_type") }.reduce({}) { |mod, hash| mod.merge(hash) { |_key, v1, v2| v1 || v2 } }
         end
 
         data

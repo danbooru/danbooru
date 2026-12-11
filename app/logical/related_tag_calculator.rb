@@ -81,8 +81,12 @@ class RelatedTagCalculator
   # @return [Array<RelatedTag>] The set of frequent tags, ordered by most frequent first.
   memoize def frequent_tags_for_search
     sample_posts = post_query.posts.reorder(:md5).limit(search_sample_size)
-    search_count = post_query.fast_count(timeout: post_query.current_user.statement_timeout)
     frequent_tags_for_post_relation(sample_posts, search_count)
+  end
+
+  # @return [Integer, nil] The number of posts in the search, or nil if counting timed out.
+  memoize def search_count
+    post_query.fast_count(timeout: post_query.current_user.statement_timeout)
   end
 
   # Return the set of tags most frequently appearing in the given set of posts.
@@ -92,6 +96,9 @@ class RelatedTagCalculator
   # @return [Array<RelatedTag>] The set of related tags, ordered by most frequent first.
   def frequent_tags_for_post_relation(posts, search_count)
     return [] if search_count.nil?
+
+    # The search's count may be cached and out of date, so it may be lower than the number of posts actually sampled.
+    search_count = [search_count, Post.from(posts).count].max if search_count < search_sample_size
 
     tag_counts = Post.from(posts).with_unflattened_tags.group("tag").select("tag, COUNT(*) AS overlap_count")
 

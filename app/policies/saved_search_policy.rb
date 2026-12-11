@@ -22,6 +22,18 @@ class SavedSearchPolicy < ApplicationPolicy
   end
 
   def permitted_attributes
-    [:query, :label_string, :disable_labels]
+    [:query, :label_string]
+  end
+
+  def visible(relation)
+    if user.is_anonymous?
+      relation.none
+    else
+      relation.where(user: user)
+    end
+  end
+
+  def searchable_attributes
+    %i[id created_at updated_at query]
   end
 end

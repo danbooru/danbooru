@@ -20,7 +20,7 @@
 # last. Levels are mapped to upload slots such that levels range from 0 - 35,
 # and upload slots range from 5 - 40.
 #
-# @see https://danbooru.donmai.us/wiki_pages/about:upload_limits
+# @see https://danbooru.donmai.us/wiki_pages/help:upload_limits
 class UploadLimit
   extend Memoist
 
@@ -138,8 +138,6 @@ class UploadLimit
     uploads.each do |is_deleted|
       points += UploadLimit.upload_value(points, is_deleted)
       points = points.clamp(0, MAXIMUM_POINTS)
-
-      # warn "slots: %2d, points: %3d, value: %2d" % [UploadLimit.points_to_level(points) + Danbooru.config.extra_upload_slots.to_i, points, UploadLimit.upload_value(level, is_deleted)]
     end
 
     points
@@ -187,8 +185,8 @@ class UploadLimit
   # @param [Integer] the upload level (0 - 35)
   # @return [Integer] the upload points (0 - 10,000)
   def self.level_to_points(level)
-    (1..level).map do |n|
+    (1..level).sum do |n|
       points_for_next_level(n - 1)
-    end.sum
+    end
   end
 end

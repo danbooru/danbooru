@@ -51,6 +51,16 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 404 for a nonexistent post" do
+        post_auth favorites_path(post_id: 0), @user, as: :json
+        assert_response 404
+      end
+
+      should "return 400 for a missing post" do
+        post_auth favorites_path, @user, as: :json
+        assert_response 400
+      end
+
       should "not allow creating duplicate favorites" do
         create(:favorite, post: @post, user: @user)
 
@@ -58,6 +68,19 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
           post_auth favorites_path(post_id: @post.id), @user, as: :javascript
           assert_response :redirect
         end
+      end
+
+      should "not include records the user can't see with only=" do
+        tag = create(:tag)
+        create(:ai_tag, tag: tag, media_asset: @post.media_asset)
+        mod_topic = create(:mod_up_forum_topic)
+        create(:forum_post, topic: mod_topic, body: "mod-only [[#{tag.name}]]")
+        create(:forum_post, body: "deleted [[#{tag.name}]]", is_deleted: true)
+
+        post_auth favorites_path(post_id: @post.id, only: "id,ai_tags[tag[dtext_links[model[body]]]]"), @user, as: :json
+
+        assert_response :success
+        assert_equal([], response.parsed_body.dig("ai_tags", 0, "tag", "dtext_links"))
       end
 
       should "not allow banned users to create favorites" do
@@ -81,6 +104,58 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
       should "not allow anonymous users to create favorites" do
         assert_no_difference [-> { @post.favorites.count }, -> { @post.reload.fav_count }] do
           post favorites_path(post_id: @post.id), as: :javascript
+          assert_response 403
+        end
+      end
+
+      should "not allow members to favorite a banned post" do
+        @post.update!(is_banned: true)
+
+        assert_no_difference [-> { @post.favorites.count }, -> { @post.reload.fav_count }, -> { @user.reload.favorite_count }] do
+          post_auth favorites_path(post_id: @post.id), @user, as: :json
+          assert_response 403
+        end
+      end
+
+      should "allow approvers to favorite a banned post" do
+        @post.update!(is_banned: true)
+        @approver = create(:approver)
+
+        assert_difference [-> { @post.favorites.count }, -> { @post.reload.fav_count }, -> { @approver.reload.favorite_count }], 1 do
+          post_auth favorites_path(post_id: @post.id), @approver, as: :json
+          assert_response 201
+        end
+      end
+
+      should "not allow members to favorite a level-restricted post" do
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          @post.update!(tag_string: "restricted_tag")
+
+          assert_no_difference [-> { @post.favorites.count }, -> { @post.reload.fav_count }, -> { @user.reload.favorite_count }] do
+            post_auth favorites_path(post_id: @post.id), @user, as: :json
+            assert_response 403
+          end
+        end
+      end
+
+      should "allow gold users to favorite a level-restricted post" do
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          @post.update!(tag_string: "restricted_tag")
+          @gold_user = create(:gold_user)
+
+          assert_difference [-> { @post.favorites.count }, -> { @post.reload.fav_count }, -> { @gold_user.reload.favorite_count }], 1 do
+            post_auth favorites_path(post_id: @post.id), @gold_user, as: :json
+            assert_response 201
+          end
+        end
+      end
+
+      should "not allow favoriting a post hidden by safe mode" do
+        @post.update!(rating: "e")
+        CurrentUser.stubs(:safe_mode?).returns(true)
+
+        assert_no_difference [-> { @post.favorites.count }, -> { @post.reload.fav_count }, -> { @user.reload.favorite_count }] do
+          post_auth favorites_path(post_id: @post.id), @user, as: :json
           assert_response 403
         end
       end

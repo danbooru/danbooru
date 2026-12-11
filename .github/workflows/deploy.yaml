@@ -1,60 +1,61 @@
-# Deploy to betabooru or testbooru after a successful Docker Build workflow.
+# Deploy to testbooru.
+#
+# Called by pipeline.yaml after the images are built,
+# or started by hand from the Actions tab.
 
 name: Deploy
 
 # https://docs.github.com/en/actions/reference/workflow-syntax-for-github-actions#permissions
 permissions: read-all
 
-# https://docs.github.com/en/actions/reference/events-that-trigger-workflows#workflow_run
 on:
-  workflow_run:
-    workflows: ["Docker Build"]
-    branches: [betabooru, testbooru]
-    types: [completed]
+  # https://docs.github.com/en/actions/sharing-automations/reusing-workflows
+  workflow_call:
   workflow_dispatch:
-    inputs:
-      environment:
-        type: choice
-        required: true
-        description: Environment
-        options:
-          - testbooru
-          - betabooru
-        default: "testbooru"
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
 
     # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idenvironment
-    environment: ${{ inputs.environment || github.event.workflow_run.head_branch || 'unknown'}}
+    environment: testbooru
 
     # https://docs.github.com/en/actions/learn-github-actions/workflow-syntax-for-github-actions#concurrency
     concurrency:
-      group: deploy-${{ inputs.environment || github.event.workflow_run.head_branch || 'unknown' }}
+      group: deploy-testbooru
       cancel-in-progress: true
 
     steps:
-      # https://github.com/marketplace/actions/kubectl-tool-installer
-      - name: Install Kubectl
-        uses: Azure/setup-kubectl@v5
+      # The SSH key only has permissions to open a tunnel to the API server, not login or run any commands.
+      - name: Open an SSH tunnel to the Kubernetes API server
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && echo "$KUBE_TUNNEL_KEY" > ~/.ssh/kube-tunnel && echo "$KUBE_TUNNEL_SSH_CONFIG" > ~/.ssh/config)
+          echo "$KUBE_TUNNEL_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "::add-mask::$(ssh -G kube-tunnel | awk '$1 == "hostname" { print $2 }')"
+          ssh -fN kube-tunnel
+        env:
+          KUBE_TUNNEL_KEY: ${{secrets.KUBE_TUNNEL_KEY}}
+          KUBE_TUNNEL_SSH_CONFIG: ${{secrets.KUBE_TUNNEL_SSH_CONFIG}}
+          KUBE_TUNNEL_KNOWN_HOSTS: ${{secrets.KUBE_TUNNEL_KNOWN_HOSTS}}
 
+      # kubectl is preinstalled on GitHub's Ubuntu runners.
+      # https://github.com/actions/runner-images/tree/main/images/ubuntu
       - name: Configure Kubectl
         run: |
           mkdir -p ~/.kube
           echo "$KUBECONFIG_YAML" > ~/.kube/config
           kubectl config set-context --current --namespace=danbooru
+          kubectl config set-cluster "$(kubectl config view --minify -o jsonpath='{.clusters[0].name}')" --server https://127.0.0.1:6443
         env:
           KUBECONFIG_YAML: ${{secrets.KUBECONFIG_YAML}}
 
+      # Betabooru runs the betabooru branch's image, so it may not get the latest version if that branch isn't done building yet.
       - name: Deploy
         run: |
-          if kubectl get deploy/betabooru > /dev/null 2>&1; then
-            kubectl rollout restart deploy/betabooru && kubectl rollout status deploy/betabooru
-          else # no betabooru on testbooru
-            kubectl rollout restart deploy/downbooru && kubectl rollout status deploy/downbooru
-            kubectl rollout restart deploy/danbooru-cron && kubectl rollout status deploy/danbooru-cron
-            kubectl rollout restart deploy/danbooru-jobs && kubectl rollout status deploy/danbooru-jobs
-            kubectl rollout restart deploy/danbooru && kubectl rollout status deploy/danbooru
-          fi
+          kubectl rollout restart deploy/downbooru deploy/danbooru-cron deploy/danbooru-jobs deploy/betabooru deploy/danbooru
+          kubectl rollout status deploy/downbooru
+          kubectl rollout status deploy/danbooru-cron
+          kubectl rollout status deploy/danbooru-jobs
+          kubectl rollout status deploy/betabooru
+          kubectl rollout status deploy/danbooru

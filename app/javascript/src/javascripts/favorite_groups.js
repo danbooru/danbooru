@@ -1,4 +1,4 @@
-import Rails from "@rails/ujs";
+import Utility from "./utility";
 
 let FavoriteGroup = {};
 
@@ -12,24 +12,35 @@ FavoriteGroup.initialize_add_to_favgroup_dialog = function() {
   $("#add-to-favgroup-dialog").dialog({
     autoOpen: false,
     width: 700,
-    buttons: {
-      "Cancel": function() {
-        $(this).dialog("close");
-      }
-    }
+    modal: true,
   });
 
+  // The number keys add the post to the favorite group with that number. They're bound to the dialog, so they only work
+  // while it's open, and don't compete with other page shortcuts like the video player's.
+  $("#add-to-favgroup-dialog").dialog("widget").on("keydown.danbooru", null, "1 2 3 4 5 6 7 8 9 0", FavoriteGroup.add_post_by_number);
+
   $("#open-favgroup-dialog-link").on("click.danbooru", FavoriteGroup.open_favgroup_dialog);
+  $("#add-to-favgroup-dialog .add-to-favgroup").on("click.danbooru", FavoriteGroup.add_post);
+}
+
+FavoriteGroup.add_post = function(e) {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) {
+    return;
+  }
+
+  e.preventDefault();
+  let favgroup_id = $(e.currentTarget).data("favgroup-id");
+  $.ajax({ type: "PUT", url: `/favorite_groups/${favgroup_id}/add_post.js`, data: { post_id: Utility.meta("post-id") } }).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }));
+}
+
+FavoriteGroup.add_post_by_number = function(e) {
+  const number = e.shortcut === "0" ? 10 : e.shortcut;
+  $(`#add-to-favgroup-${number}`).get(0)?.click();
+  e.preventDefault();
 }
 
 FavoriteGroup.open_favgroup_dialog = function(e) {
-  if ($(".add-to-favgroup").length === 1) {
-    // If the user only has one favorite group we don't need to ask which group to add the post to.
-    let favgroup = $(".add-to-favgroup").get(0);
-    Rails.fire(favgroup, "click");
-  } else {
-    $("#add-to-favgroup-dialog").dialog("open");
-  }
+  $("#add-to-favgroup-dialog").dialog("open");
   e.preventDefault();
 }
 

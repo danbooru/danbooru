@@ -102,7 +102,8 @@ class Source::Extractor
         { first: e[0][0], last: e[0][1], text: e[1], html: %{<a href="https://x.com/hashtag/#{CGI.escapeHTML(Danbooru::URL.escape(e[1]))}">##{CGI.escapeHTML(e[1])}</a>} }
       end
 
-      entities += api_entities[:urls].to_a.pluck(:indices, :expanded_url).map do |e|
+      # Old tweets may have autolinked text without an expanded URL, e.g. "D.Va" => { "url": "D.Va", "display_url": "D.Va" }
+      entities += api_entities[:urls].to_a.select { it[:expanded_url].present? }.pluck(:indices, :expanded_url).map do |e|
         { first: e[0][0], last: e[0][1], text: e[1], html: %{<a href="#{CGI.escapeHTML(e[1])}">#{CGI.escapeHTML(e[1])}</a>} }
       end
 
@@ -225,7 +226,7 @@ class Source::Extractor
     def parsed_get(path, cache: 1.minute, **params)
       headers = { "x-client-transaction-id": tid_generator.transaction_id(path) }
       cache_key = "x.com#{path}?#{params.to_query}"
-      response = http.cache(cache, key: cache_key, if: ->(response) { response.status != 429 }).headers(headers).get("https://x.com#{path}", params: params)
+      response = http.cache(cache, key: cache_key).headers(headers).get("https://x.com#{path}", params: params)
 
       # puts ({ status: response.status, **headers, time: tid_generator.time, xor_key: tid_generator.xor_key, key: tid_generator.twitter_site_verification_key, rate_limit: response.headers["x-rate-limit-remaining"] }).to_json
       update_credentials!(response)
@@ -233,8 +234,6 @@ class Source::Extractor
     end
 
     def update_credentials!(response)
-      return if site_credential.blank?
-
       endpoint = response.uri.path.split("/").last # /i/api/graphql/_8aYOgEDz35BrBcBal1-_w/TweetDetail -> TweetDetail
       metadata = {
         rate_limit: {
@@ -247,11 +246,7 @@ class Source::Extractor
       }
 
       # XXX Cached responses still increment the credential usage count, even though it didn't really get used.
-      if response.status == 429
-        site_credential.error!(:rate_limited, **metadata)
-      else
-        site_credential.success!(**metadata)
-      end
+      super(response, **metadata)
     end
 
     def site_credentials

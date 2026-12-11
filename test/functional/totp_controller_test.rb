@@ -6,14 +6,31 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
       context "for a user with 2FA enabled" do
         should "work for the user" do
           @user = create(:user_with_2fa)
-          get_auth edit_user_totp_path(user_id: @user.id), @user
+          get_auth edit_user_totp_path(user_id: @user.id), @user, reauthenticate: true
 
           assert_response :success
+          assert_equal("no-store", response.headers["Cache-Control"])
+        end
+
+        should "not show the current 2FA secret" do
+          @user = create(:user_with_2fa)
+          get_auth edit_user_totp_path(user_id: @user.id), @user, reauthenticate: true
+
+          assert_response :success
+          assert_not_includes(response.body, @user.totp_secret)
+        end
+
+        should "not show the current 2FA secret in the API" do
+          @user = create(:user_with_2fa)
+          get_auth edit_user_totp_path(user_id: @user.id, format: :json), @user, reauthenticate: true
+
+          assert_response :success
+          assert_not_includes(response.body, @user.totp_secret)
         end
 
         should "not allow a user to view a different user's 2FA edit page" do
           @user = create(:user_with_2fa)
-          get_auth edit_user_totp_path(user_id: @user.id), create(:user)
+          get_auth edit_user_totp_path(user_id: @user.id), create(:user), reauthenticate: true
 
           assert_response 403
         end
@@ -22,14 +39,14 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
       context "for a user with 2FA disabled" do
         should "work for the user" do
           @user = create(:user)
-          get_auth edit_user_totp_path(user_id: @user.id), @user
+          get_auth edit_user_totp_path(user_id: @user.id), @user, reauthenticate: true
 
           assert_response :success
         end
 
         should "not allow a user to view a different user's 2FA edit page" do
           @user = create(:user)
-          get_auth edit_user_totp_path(user_id: @user.id), create(:user)
+          get_auth edit_user_totp_path(user_id: @user.id), create(:user), reauthenticate: true
 
           assert_response 403
         end
@@ -51,22 +68,77 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
       context "when given the correct verification code" do
         should "allow a user to enable 2FA" do
           @user = create(:user)
-          @totp = TOTP.new
+          @totp = TOTP.new(username: @user.name)
 
-          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}
+          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}, reauthenticate: true
 
-          assert_redirected_to user_backup_codes_path(@user, url: settings_path)
+          assert_redirected_to user_backup_codes_path(@user, continue: true)
           assert_equal(true, @user.reload.totp.present?)
           assert_equal(true, @user.totp_secret.present?)
           assert_equal(true, @user.backup_codes.present?)
           assert_equal(true, @user.user_events.totp_enable.exists?(login_session_id: @user.login_sessions.last.login_id))
         end
 
+        should "allow a user with 2FA enabled to replace their 2FA secret" do
+          @user = create(:user_with_2fa)
+          @old_secret = @user.totp_secret
+          @totp = TOTP.new(username: @user.name)
+
+          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}, reauthenticate: true
+
+          assert_redirected_to user_backup_codes_path(@user, continue: true)
+          assert_equal(@totp.secret, @user.reload.totp_secret)
+          assert_not_equal(@old_secret, @user.totp_secret)
+          assert_equal(true, @user.user_events.totp_update.exists?)
+          assert_equal("Two-factor authentication updated", flash[:notice])
+        end
+
+        should "replace the backup codes and log the user out on all other devices when replacing the 2FA secret" do
+          @user = create(:user)
+          login_as(@user, reauthenticate: true)
+          @user.update!(totp_secret: TOTP.generate_secret, backup_codes: [1, 2, 3])
+          @totp = TOTP.new(username: @user.name)
+          @other_session = create(:login_session, user: @user)
+
+          put user_totp_path(user_id: @user), params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}
+
+          assert_redirected_to user_backup_codes_path(@user, continue: true)
+          assert_equal(@totp.secret, @user.reload.totp_secret)
+          assert_empty(@user.backup_codes & [1, 2, 3])
+          assert_equal(true, @other_session.reload.revoked?)
+          assert_equal(true, @user.login_sessions.find_by!(login_id: session[:login_id]).active?)
+        end
+
+        should "log the user out on all other devices" do
+          @user = create(:user)
+          @totp = TOTP.new(username: @user.name)
+          login_as(@user, reauthenticate: true)
+          @other_session = create(:login_session, user: @user)
+
+          put user_totp_path(user_id: @user), params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}
+
+          assert_redirected_to user_backup_codes_path(@user, continue: true)
+          assert_equal(true, @other_session.reload.revoked?)
+          assert_equal(true, @user.login_sessions.find_by!(login_id: session[:login_id]).active?)
+        end
+
+        should "not allow a user to enable 2FA with a secret generated for another user" do
+          @user = create(:user)
+          @totp = TOTP.new(username: create(:user).name)
+
+          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}, reauthenticate: true
+
+          assert_response 403
+          assert_equal(false, @user.reload.totp.present?)
+          assert_nil(@user.totp_secret)
+          assert_equal(false, @user.user_events.totp_enable.exists?)
+        end
+
         should "not allow a user to enable 2FA for another user" do
           @user = create(:user)
-          @totp = TOTP.new
+          @totp = TOTP.new(username: @user.name)
 
-          put_auth user_totp_path(user_id: @user), create(:user), params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}
+          put_auth user_totp_path(user_id: @user), create(:user), params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}, reauthenticate: true
 
           assert_response 403
           assert_equal(false, @user.reload.totp.present?)
@@ -92,15 +164,28 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
       context "when given an incorrect verification code" do
         should "not enable 2FA" do
           @user = create(:user)
-          @totp = TOTP.new
+          @totp = TOTP.new(username: @user.name)
 
-          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: "invalid" }}
+          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: "invalid" }}, reauthenticate: true
 
           assert_response :success
           assert_equal(false, @user.reload.totp.present?)
           assert_nil(@user.totp_secret)
           assert_nil(@user.backup_codes)
           assert_equal(false, @user.user_events.totp_enable.exists?)
+        end
+
+        should "not replace the 2FA secret for a user with 2FA enabled" do
+          @user = create(:user_with_2fa)
+          @old_secret = @user.totp_secret
+          @totp = TOTP.new(username: @user.name)
+
+          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: "invalid" }}, reauthenticate: true
+
+          assert_response :success
+          assert_equal(@old_secret, @user.reload.totp_secret)
+          assert_equal(false, @user.user_events.totp_update.exists?)
+          assert_not_includes(response.body, @old_secret)
         end
       end
     end
@@ -109,7 +194,7 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
       should "allow a user to disable 2FA" do
         @user = create(:user_with_2fa)
 
-        delete_auth user_totp_path(user_id: @user), @user
+        delete_auth user_totp_path(user_id: @user), @user, reauthenticate: true
 
         assert_redirected_to settings_path
         assert_equal(false, @user.reload.totp.present?)
@@ -121,7 +206,7 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
       should "not allow a user to disable 2FA for another user" do
         @user = create(:user_with_2fa)
 
-        delete_auth user_totp_path(user_id: @user), create(:user)
+        delete_auth user_totp_path(user_id: @user), create(:user), reauthenticate: true
 
         assert_response 403
         assert_equal(true, @user.reload.totp.present?)

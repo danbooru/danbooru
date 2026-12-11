@@ -1,20 +1,30 @@
-let CurrentUser = {};
+import Alpine from "@alpinejs/csp";
 
-CurrentUser.data = function(key) {
-  return $("body").data(`current-user-${key}`);
-};
+export default class CurrentUser {
+  static data(key) {
+    return $("body").data(`current-user-${key}`);
+  }
 
-CurrentUser.update = function(settings) {
-  return $.ajax(`/users/${CurrentUser.data("id")}.json`, {
-    method: "PUT",
-    data: { user: settings }
-  });
-};
+  static update(settings) {
+    return $.ajax(`/users/${CurrentUser.data("id")}.json`, {
+      method: "PUT",
+      data: { user: settings }
+    });
+  }
 
-CurrentUser.darkMode = function() {
-  let theme = CurrentUser.data("theme");
+  static set theme(theme) {
+    let autoTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.body.dataset.currentUserTheme = theme === 'auto' ? autoTheme : theme;
+  }
 
-  return theme === "dark" || (theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-};
+  static darkMode() {
+    return getComputedStyle(document.body).getPropertyValue("--theme-background").trim() === "dark";
+  }
+}
 
-export default CurrentUser;
+// The theme setting on the settings page. Switches the page to the selected theme before the settings are saved.
+Alpine.data("themePicker", () => ({
+  preview(theme) {
+    CurrentUser.theme = theme;
+  },
+}));

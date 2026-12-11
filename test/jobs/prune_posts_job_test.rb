@@ -3,9 +3,9 @@ require "test_helper"
 class PrunePostsJobTest < ActiveJob::TestCase
   context "PrunePostsJob" do
     should "prune expired posts" do
-      @pending = create(:post, is_pending: true, created_at: 5.days.ago)
+      @pending = create(:pending_post, created_at: 5.days.ago)
       @flagged = create(:post, created_at: 5.days.ago)
-      @appealed = create(:post, is_deleted: true, created_at: 5.days.ago)
+      @appealed = create(:deleted_post, created_at: 5.days.ago)
 
       @flag = create(:post_flag, post: @flagged, created_at: 4.days.ago)
       @appeal = create(:post_appeal, post: @appealed, created_at: 4.days.ago)

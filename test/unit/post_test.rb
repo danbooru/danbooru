@@ -24,10 +24,21 @@ class PostTest < ActiveSupport::TestCase
   context "Deletion:" do
     context "Expunging a post" do
       setup do
-        @post = create(:post_with_file, tag_string: "1girl solo", uploader: @user, filename: "test.jpg")
+        @post = create(:post_with_file, tag_string: "1girl solo", uploader: @user, filename: "jpg/test.jpg")
         Favorite.create!(post: @post, user: @user)
         create(:favorite_group, post_ids: [@post.id])
         perform_enqueued_jobs # perform IqdbAddPostJob
+      end
+
+      should "expunge a post via background job" do
+        assert_enqueued_with(job: ExpungePostJob, args: [{ post: @post, user: @user }]) do
+          @post.expunge_later!(@user)
+        end
+
+        assert_equal(true, Post.exists?(@post.id))
+
+        perform_enqueued_jobs
+        assert_equal(false, Post.exists?(@post.id))
       end
 
       should "log a modaction" do
@@ -157,7 +168,7 @@ class PostTest < ActiveSupport::TestCase
     context "Deleting a post" do
       context "that is pending" do
         setup do
-          @post = create(:post, is_pending: true)
+          @post = create(:pending_post)
         end
 
         should "succeed" do
@@ -214,6 +225,55 @@ class PostTest < ActiveSupport::TestCase
         p3.update(parent: p1)
 
         assert_equal(["Post cannot have itself as a parent"], p3.errors[:base])
+      end
+
+      should "not raise a stack error when editing a post whose parent-child relationship already forms a cycle" do
+        p1 = create(:post)
+        p2 = create(:post)
+
+        # Simulate a race condition where two posts end up with each other as parent (see issue #6324).
+        p1.update_column(:parent_id, p2.id) # rubocop:disable Rails/SkipsModelValidations
+        p2.update_column(:parent_id, p1.id) # rubocop:disable Rails/SkipsModelValidations
+
+        assert_nothing_raised do
+          p1.update(parent_id: nil)
+        end
+
+        assert_equal(true, p1.valid?)
+        assert_nil(p1.reload.parent_id)
+        assert_equal(p1.id, p2.reload.parent_id)
+      end
+
+      should "keep a parent changed by someone else when the parent wasn't changed in the form" do
+        old_parent = create(:post)
+        new_parent = create(:post)
+        post = create(:post, parent: old_parent)
+        post.update!(parent: new_parent)
+
+        post = Post.find(post.id)
+        post.update(parent_id: old_parent.id.to_s, old_parent_id: old_parent.id.to_s)
+
+        assert_equal(new_parent.id, post.reload.parent_id)
+      end
+
+      should "not allow setting a parent whose ancestors form a loop" do
+        p1 = create(:post)
+        p2 = create(:post)
+        p3 = create(:post)
+
+        p1.update_column(:parent_id, p2.id) # rubocop:disable Rails/SkipsModelValidations
+        p2.update_column(:parent_id, p1.id) # rubocop:disable Rails/SkipsModelValidations
+        p3.update(parent: p1)
+
+        assert_equal(["Post cannot have a parent-child chain more than 4 levels deep"], p3.errors[:base])
+        assert_nil(p3.reload.parent_id)
+      end
+
+      should "not load more than 4 ancestors" do
+        posts = create_list(:post, 6)
+        posts.each_cons(2) { |child, parent| child.update_column(:parent_id, parent.id) } # rubocop:disable Rails/SkipsModelValidations
+
+        assert_equal(posts[1..4], posts.first.reload.ancestors)
       end
 
       should "not allow parent-child relationships more than 4 levels deep" do
@@ -402,7 +462,7 @@ class PostTest < ActiveSupport::TestCase
   context "Moderation:" do
     context "A deleted post" do
       should "be appealed" do
-        @post = create(:post, is_deleted: true)
+        @post = create(:deleted_post)
         create(:post_appeal, post: @post)
 
         assert(@post.is_deleted?)
@@ -470,6 +530,16 @@ class PostTest < ActiveSupport::TestCase
         end
       end
 
+      context "using the co: and ch: tag prefixes" do
+        should "add the tags with the right category" do
+          @post.update!(tag_string: "co:abc ch:xyz")
+
+          assert_equal("abc xyz", @post.reload.tag_string)
+          assert_equal(Tag.categories.copyright, Tag.find_by_name("abc").category)
+          assert_equal(Tag.categories.character, Tag.find_by_name("xyz").category)
+        end
+      end
+
       context "using a tag prefix on an aliased tag" do
         setup do
           create(:tag_alias, antecedent_name: "abc", consequent_name: "xyz")
@@ -496,10 +566,13 @@ class PostTest < ActiveSupport::TestCase
         should allow_value("touhou pool:foo").for(:tag_string)
         should allow_value("touhou -pool:foo").for(:tag_string)
         should allow_value("touhou newpool:foo").for(:tag_string)
+        should allow_value("touhou newfavgroup:foo").for(:tag_string)
         should allow_value("touhou fav:self").for(:tag_string)
         should allow_value("touhou -fav:self").for(:tag_string)
         should allow_value("touhou upvote:self").for(:tag_string)
         should allow_value("touhou downvote:self").for(:tag_string)
+        should allow_value("touhou -upvote:self").for(:tag_string)
+        should allow_value("touhou -downvote:self").for(:tag_string)
         should allow_value("touhou parent:1").for(:tag_string)
         should allow_value("touhou child:1").for(:tag_string)
         should allow_value("touhou source:foo").for(:tag_string)
@@ -531,6 +604,7 @@ class PostTest < ActiveSupport::TestCase
           assert_invalid_tag("東方")
           assert_invalid_tag("gen:char:foo")
           assert_invalid_tag("general:newpool:a")
+          assert_invalid_tag("general:newfavgroup:a")
           assert_invalid_tag("general:rating:g")
         end
 
@@ -645,6 +719,34 @@ class PostTest < ActiveSupport::TestCase
             assert_equal(Tag.categories.character, tag.last_version.category)
           end
 
+          should "not change the category of a tag that's too large for a member" do
+            tag = create(:tag, name: "hoge", post_count: 50)
+            as(create(:member_user)) { create(:post, tag_string: "char:hoge") }
+
+            assert_equal(Tag.categories.general, tag.reload.category)
+          end
+
+          should "change the category of a tag that's small enough for a builder" do
+            tag = create(:tag, name: "hoge", post_count: 200)
+            as(create(:builder_user)) { create(:post, tag_string: "char:hoge") }
+
+            assert_equal(Tag.categories.character, tag.reload.category)
+          end
+
+          should "not change the category of a tag that's too large for a builder" do
+            tag = create(:tag, name: "hoge", post_count: 201)
+            as(create(:builder_user)) { create(:post, tag_string: "char:hoge") }
+
+            assert_equal(Tag.categories.general, tag.reload.category)
+          end
+
+          should "change the category of a large tag for an admin" do
+            tag = create(:tag, name: "hoge", post_count: 201)
+            as(create(:admin_user)) { create(:post, tag_string: "char:hoge") }
+
+            assert_equal(Tag.categories.character, tag.reload.category)
+          end
+
           should "update the tag category counts for all posts with the tag" do
             post1 = create(:post, tag_string: "chen")
             post2 = create(:post, tag_string: "chen")
@@ -693,6 +795,16 @@ class PostTest < ActiveSupport::TestCase
             assert_match(/Couldn't add tag: 'newpool:blah' cannot begin with 'newpool:'/, post.warnings[:base].join("\n"))
             assert_equal(["tagme"], post.tag_array)
             assert_equal(false, Tag.exists?(name: "newpool:blah"))
+            assert_equal(0, post.tag_count_character)
+            assert_equal(1, post.tag_count_general)
+          end
+
+          should "not raise an exception for char:newfavgroup:blah" do
+            post = create(:post, tag_string: "tagme char:newfavgroup:blah")
+
+            assert_match(/Couldn't add tag: 'newfavgroup:blah' cannot begin with 'newfavgroup:'/i, post.warnings[:base].join("\n"))
+            assert_equal(["tagme"], post.tag_array)
+            assert_equal(false, Tag.exists?(name: "newfavgroup:blah"))
             assert_equal(0, post.tag_count_character)
             assert_equal(1, post.tag_count_general)
           end
@@ -845,6 +957,17 @@ class PostTest < ActiveSupport::TestCase
             assert_equal([@post.id], @pool.reload.post_ids)
           end
 
+          should "not allow a pool to exceed its max post limit when adding via pool:id" do
+            PoolVersion.stubs(:enabled?).returns(false)
+            @pool = create(:pool, post_ids: (1..Pool::MAX_POST_COUNT).map(&:-@))
+            @post = create(:post)
+
+            @post.update(tag_string: "aaa pool:#{@pool.id}")
+
+            assert_equal(Pool::MAX_POST_COUNT, @pool.reload.post_count)
+            assert_not_includes(@pool.reload.post_ids, @post.id)
+          end
+
           should "remove the post from the pool by id" do
             @pool = create(:pool, post_ids: [@post.id])
             @post.update!(tag_string: "aaa -pool:#{@pool.id}")
@@ -945,6 +1068,39 @@ class PostTest < ActiveSupport::TestCase
           end
         end
 
+        context "for the newfavgroup: metatag" do
+          should "create a new favgroup and add the post to that favgroup" do
+            @post.update(tag_string: "aaa newfavgroup:abc")
+            @favgroup = FavoriteGroup.find_by_name_or_id("abc", @user)
+
+            assert_not_nil(@favgroup)
+            assert_equal([@post.id], @favgroup.post_ids)
+          end
+
+          should "add the post to an existing favgroup with the same name" do
+            @favgroup = create(:favorite_group, creator: @user, name: "abc")
+
+            @post.update(tag_string: "aaa newfavgroup:abc")
+
+            assert_equal([@post.id], @favgroup.reload.post_ids)
+          end
+
+          should "parse a double-quoted name" do
+            @post.update(tag_string: 'aaa newfavgroup:"foo bar baz" bbb')
+            @favgroup = FavoriteGroup.find_by_name_or_id("foo_bar_baz", @user)
+
+            assert_not_nil(@favgroup)
+            assert_equal([@post.id], @favgroup.post_ids)
+            assert_equal("aaa bbb", @post.tag_string)
+          end
+
+          should "not strip special characters from the name" do
+            @post.update(tag_string: "aaa newfavgroup:ichigo_100%")
+
+            assert_not_nil(FavoriteGroup.find_by_name_or_id("ichigo_100%", @user))
+          end
+        end
+
         context "for a rating" do
           context "that is valid" do
             should "update the rating" do
@@ -959,6 +1115,9 @@ class PostTest < ActiveSupport::TestCase
 
               @post.update(tag_string: "aaa rating:g")
               assert_equal("g", @post.reload.rating)
+
+              @post.update(tag_string: "aaa rating:E")
+              assert_equal("e", @post.reload.rating)
             end
 
             should "update the rating for a long name" do
@@ -986,6 +1145,13 @@ class PostTest < ActiveSupport::TestCase
               @post.update(tag_string: "aaa rating:z")
               @post.reload
               assert_equal("q", @post.rating)
+            end
+
+            should "ignore ratings with Unicode characters" do
+              assert_equal(true, @post.update(tag_string: "aaa bbb rating:ſ"))
+              @post.reload
+              assert_equal("q", @post.rating)
+              assert_equal("aaa bbb", @post.tag_string)
             end
           end
 
@@ -1040,15 +1206,77 @@ class PostTest < ActiveSupport::TestCase
           end
         end
 
+        context "for an upvote or downvote" do
+          should "remove the current user's upvote with -upvote:self" do
+            @post.update(tag_string: "aaa upvote:self")
+            assert_equal(1, @post.reload.score)
+
+            @post.update(tag_string: "aaa -upvote:self")
+            assert_equal(0, @post.reload.score)
+            assert_equal(0, @post.votes.active.where(user: @user).count)
+          end
+
+          should "remove the current user's downvote with -downvote:self" do
+            @post.update(tag_string: "aaa downvote:self")
+            assert_equal(-1, @post.reload.score)
+
+            @post.update(tag_string: "aaa -downvote:self")
+            assert_equal(0, @post.reload.score)
+            assert_equal(0, @post.votes.active.where(user: @user).count)
+          end
+
+          should "not remove a downvote with -upvote:self" do
+            @post.update(tag_string: "aaa downvote:self")
+            assert_equal(-1, @post.reload.score)
+
+            @post.update(tag_string: "aaa -upvote:self")
+            assert_equal(-1, @post.reload.score)
+            assert_equal(1, @post.votes.active.where(user: @user).count)
+          end
+
+          should "not remove an upvote with -downvote:self" do
+            @post.update(tag_string: "aaa upvote:self")
+            assert_equal(1, @post.reload.score)
+
+            @post.update(tag_string: "aaa -downvote:self")
+            assert_equal(1, @post.reload.score)
+            assert_equal(1, @post.votes.active.where(user: @user).count)
+          end
+
+          should "do nothing if the user hasn't voted" do
+            @post.update(tag_string: "aaa -upvote:self")
+            assert_equal(0, @post.reload.score)
+
+            @post.update(tag_string: "aaa -downvote:self")
+            assert_equal(0, @post.reload.score)
+          end
+        end
+
         context "for a child" do
           should "add children with child:ids" do
             @children = create_list(:post, 3, parent: nil)
-            @post.update(tag_string: "aaa child:#{@children.first.id}..#{@children.last.id}")
+            @post.update(tag_string: "aaa child:#{@children.map(&:id).join(",")}")
 
             assert_equal(true, @post.reload.has_children?)
             assert_equal(@post.id, @children[0].reload.parent_id)
             assert_equal(@post.id, @children[1].reload.parent_id)
             assert_equal(@post.id, @children[2].reload.parent_id)
+          end
+
+          should "not make the post's parent a child with parent:id child:id" do
+            @other = create(:post)
+            @post.update(tag_string: "aaa parent:#{@other.id} child:#{@other.id}")
+
+            assert_equal(@other.id, @post.reload.parent_id)
+            assert_nil(@other.reload.parent_id)
+          end
+
+          should "not add children with child:any or ranges" do
+            @other = create(:post)
+            @post.update(tag_string: "aaa child:any child:>0 child:#{@other.id}.. child:#{@other.id}..#{@other.id}")
+
+            assert_equal(false, @post.reload.has_children?)
+            assert_nil(@other.reload.parent_id)
           end
 
           should "remove children with -child:ids" do
@@ -1190,6 +1418,21 @@ class PostTest < ActiveSupport::TestCase
 
             assert_equal(0, @post.disapprovals.count)
           end
+
+          should "update the reason if the post was already disapproved by the same user with a different reason" do
+            @user = create(:approver)
+
+            as(@user) do
+              @post.update!(is_pending: true)
+              @post.update(tag_string: "aaa disapproved:disinterest")
+
+              assert_no_difference("@post.disapprovals.count") do
+                @post.update(tag_string: "aaa disapproved:poor_quality")
+              end
+            end
+
+            assert_equal("poor_quality", PostDisapproval.last.reason)
+          end
         end
 
         context "for a source" do
@@ -1214,6 +1457,18 @@ class PostTest < ActiveSupport::TestCase
             @post.update(tag_string: "aaa source:foo\\ bar\\ baz bbb")
             assert_equal("foo bar baz", @post.source)
             assert_equal("aaa bbb non-web_source", @post.tag_string)
+          end
+
+          should "set a source ending in a backslash with a quoted value" do
+            @post.update(tag_string: 'aaa source:"foo\\\\" bbb')
+            assert_equal("foo\\", @post.source)
+            assert_equal("aaa bbb non-web_source", @post.tag_string)
+
+            @post.update(tag_string: "aaa source:'foo\\\\' bbb")
+            assert_equal("foo\\", @post.source)
+
+            @post.update(tag_string: 'aaa source:"foo \\"bar\\" \\\\baz" bbb')
+            assert_equal('foo "bar" \\baz', @post.source)
           end
 
           should 'strip the source with source:"  foo bar baz  "' do
@@ -1252,10 +1507,12 @@ class PostTest < ActiveSupport::TestCase
           end
 
           should "validate the maximum number of tags" do
-            @post.update(tag_string: (1..(Post::MAX_TAG_COUNT + 1)).to_a.join(" "))
+            stub_const(Post, :MAX_TAG_COUNT, 3) do
+              @post.update(tag_string: "a b c d")
 
-            assert_equal(false, @post.valid?)
-            assert_equal(["Post cannot have more than #{Post::MAX_TAG_COUNT} tags"], @post.errors[:base])
+              assert_equal(false, @post.valid?)
+              assert_equal(["Post cannot have more than 3 tags"], @post.errors[:base])
+            end
           end
         end
 
@@ -1332,11 +1589,61 @@ class PostTest < ActiveSupport::TestCase
           @post.update!(tag_string: "aaa hair_ribbon hakurei_reimu -/hr")
           assert_equal("aaa hakurei_reimu", @post.reload.tag_string)
         end
+
+        should "remove the tag when it has a category prefix" do
+          @post.update!(tag_string: "aaa bbb ccc ddd")
+          @post.update!(tag_string: "-char:bbb aaa bbb ccc ddd")
+          assert_equal("aaa ccc ddd", @post.reload.tag_string)
+        end
+      end
+
+      context "tagged with a term that can't be parsed" do
+        should "keep the tags after a negated metatag that can't be negated" do
+          @post.update!(tag_string: "aaa bbb ccc ddd")
+          @post.update!(tag_string: "aaa -rating:s bbb -source:x ccc -newpool:x ddd")
+          assert_equal("aaa bbb ccc ddd", @post.reload.tag_string)
+        end
+
+        should "keep the tags after a metatag with an unclosed quote" do
+          @post.update!(tag_string: "aaa bbb ccc ddd")
+          @post.update!(tag_string: %{aaa source:"xxx bbb ccc ddd})
+          assert_equal("aaa bbb ccc ddd", @post.reload.tag_string)
+          assert_match(/Couldn't add tag: 'source:"xxx' cannot begin with 'source:'/, @post.warnings[:base].join("\n"))
+        end
+
+        should "keep the tags after a lone '-'" do
+          @post.update!(tag_string: "aaa bbb ccc ddd")
+          @post.update!(tag_string: "aaa - bbb ccc -gen: ddd")
+          assert_equal("aaa bbb ccc ddd", @post.reload.tag_string)
+        end
+
+        # 'ſ' (U+017F LATIN SMALL LETTER LONG S) case folds to 's'.
+        should "treat metatags that only match because of Unicode case folding as regular tags" do
+          @post.update!(tag_string: "aaa bbb")
+          @post.update!(tag_string: "aaa bbb ſtatus:active -ſource:x ſource:y -artiſt:aaa")
+          assert_equal("aaa bbb", @post.reload.tag_string)
+          assert_match(/Couldn't add tag: 'ſtatus:active' must consist of only ASCII characters/, @post.warnings[:base].join("\n"))
+          assert_match(/Couldn't add tag: 'ſource:y' must consist of only ASCII characters/, @post.warnings[:base].join("\n"))
+        end
+      end
+
+      context "tagged with uppercase metatags" do
+        should "parse them the same as lowercase metatags" do
+          @post.update!(tag_string: "aaa bbb")
+          @post.update!(tag_string: "-CHAR:aaa bbb CHAR:ccc RATING:e")
+          assert_equal("bbb ccc", @post.reload.tag_string)
+          assert_equal("e", @post.rating)
+          assert_equal(Tag.categories.character, Tag.find_by_name("ccc").category)
+        end
+      end
+
+      should "only have metatag names made of lowercase letters, numbers, and underscores, with an optional leading '-'" do
+        assert_equal([], PostEdit::METATAGS.grep_v(/\A-?[a-z0-9_]+\z/))
       end
 
       context "a static image tagged with animated_gif" do
         should "remove the tag" do
-          @media_asset = create(:media_asset, file: "test/files/test-static-32x32.gif")
+          @media_asset = create(:media_asset, file: "test/files/gif/test-static-32x32.gif")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme animated animated_gif")
           assert_equal("tagme", @post.tag_string)
@@ -1345,7 +1652,7 @@ class PostTest < ActiveSupport::TestCase
 
       context "a static image tagged with animated_png" do
         should "remove the tag" do
-          @media_asset = create(:media_asset, file: "test/files/test.png")
+          @media_asset = create(:media_asset, file: "test/files/png/test.png")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme animated animated_png")
           assert_equal("tagme", @post.tag_string)
@@ -1354,7 +1661,7 @@ class PostTest < ActiveSupport::TestCase
 
       context "an animated gif missing the animated_gif tag" do
         should "automatically add the animated_gif tag" do
-          @media_asset = MediaAsset.upload!("test/files/test-animated-86x52.gif")
+          @media_asset = MediaAsset.upload!("test/files/gif/test-animated-86x52.gif")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme")
           assert_equal("animated animated_gif tagme", @post.tag_string)
@@ -1363,16 +1670,34 @@ class PostTest < ActiveSupport::TestCase
 
       context "an animated png missing the animated_png tag" do
         should "automatically add the animated_png tag" do
-          @media_asset = MediaAsset.upload!("test/files/test-animated-256x256.png")
+          @media_asset = MediaAsset.upload!("test/files/apng/normal-256x256.png")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme")
           assert_equal("animated animated_png tagme", @post.tag_string)
         end
       end
 
+      context "a static image tagged with animated_webp" do
+        should "remove the tag" do
+          @media_asset = create(:media_asset, file: "test/files/webp/test.webp")
+          @post.update!(md5: @media_asset.md5)
+          @post.reload.update!(tag_string: "tagme animated animated_webp")
+          assert_equal("tagme", @post.tag_string)
+        end
+      end
+
+      context "an animated webp missing the animated_webp tag" do
+        should "automatically add the animated_webp tag" do
+          @media_asset = MediaAsset.upload!("test/files/webp/nyancat.webp")
+          @post.update!(md5: @media_asset.md5)
+          @post.reload.update!(tag_string: "tagme")
+          assert_equal("animated animated_webp tagme", @post.tag_string)
+        end
+      end
+
       context "a greyscale image missing the greyscale tag" do
         should "automatically add the greyscale tag for a monochrome JPEG file" do
-          @media_asset = MediaAsset.upload!("test/files/test-grey-no-profile.jpg")
+          @media_asset = MediaAsset.upload!("test/files/jpg/test-grey-no-profile.jpg")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme")
           assert_equal("greyscale tagme", @post.tag_string)
@@ -1388,16 +1713,25 @@ class PostTest < ActiveSupport::TestCase
 
       context "an exif-rotated image missing the exif_rotation tag" do
         should "automatically add the exif_rotation tag" do
-          @media_asset = MediaAsset.upload!("test/files/test-rotation-90cw.jpg")
+          @media_asset = MediaAsset.upload!("test/files/jpg/test-rotation-90cw.jpg")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme")
           assert_equal("exif_rotation tagme", @post.tag_string)
         end
       end
 
-      context "a PNG with the exif orientation flag" do
+      context "a PNG with a valid exif orientation flag" do
+        should "automatically add the exif_rotation tag" do
+          @media_asset = MediaAsset.upload!("test/files/png/test-rotation-good-chunk.png")
+          @post.update!(md5: @media_asset.md5)
+          @post.reload.update!(tag_string: "tagme")
+          assert_equal("exif_rotation tagme", @post.tag_string)
+        end
+      end
+
+      context "a PNG with an invalid exif orientation flag" do
         should "not add the exif_rotation tag" do
-          @media_asset = MediaAsset.upload!("test/files/test-rotation-90cw.png")
+          @media_asset = MediaAsset.upload!("test/files/png/test-rotation-bad-chunk.png")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme")
           assert_equal("tagme", @post.tag_string)
@@ -1406,12 +1740,12 @@ class PostTest < ActiveSupport::TestCase
 
       context "a non-repeating GIF missing the non-repeating_animation tag" do
         should "automatically add the non-repeating_animation tag" do
-          @media_asset = MediaAsset.upload!("test/files/test-animated-86x52-loop-1.gif")
+          @media_asset = MediaAsset.upload!("test/files/gif/test-animated-86x52-loop-1.gif")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme")
           assert_equal("animated animated_gif non-repeating_animation tagme", @post.tag_string)
 
-          @media_asset = MediaAsset.upload!("test/files/test-animated-86x52-loop-2.gif")
+          @media_asset = MediaAsset.upload!("test/files/gif/test-animated-86x52-loop-2.gif")
           @post.update!(md5: @media_asset.md5)
           @post.reload.update!(tag_string: "tagme")
           assert_equal("animated animated_gif non-repeating_animation tagme", @post.tag_string)
@@ -1649,6 +1983,17 @@ class PostTest < ActiveSupport::TestCase
           assert_match(/'little_red_riding_hood_\(cosplay\)' is not allowed because 'little_red_riding_hood' is not a character tag/, @post.warnings.full_messages.join)
         end
 
+        should "not add the _(cosplay) tag if the character tag is deprecated" do
+          create(:tag, name: "hijiri_byakuren", category: Tag.categories.character, is_deprecated: true)
+          @post = create(:post, tag_string: "hijiri_byakuren_(cosplay)")
+
+          assert_equal(false, @post.has_tag?("hijiri_byakuren_(cosplay)"))
+          assert_equal(false, @post.has_tag?("hijiri_byakuren"))
+          assert_equal(false, @post.has_tag?("cosplay"))
+          assert_equal(true, @post.warnings[:base].grep(/Couldn't add tag/).present?)
+          assert_match(/'hijiri_byakuren_\(cosplay\)' is not allowed because 'hijiri_byakuren' is deprecated/, @post.warnings.full_messages.join)
+        end
+
         should "allow creating a _(cosplay) tag for an empty general tag" do
           @tag = create(:tag, name: "hatsune_miku", post_count: 0, category: Tag.categories.general)
           @post = create(:post, tag_string: "hatsune_miku_(cosplay)")
@@ -1715,8 +2060,8 @@ class PostTest < ActiveSupport::TestCase
         end
 
         should "increment the updater's post_update_count" do
-          PostVersion.sqs_service.stubs(:merge?).returns(false)
           post = create(:post, tag_string: "aaa bbb ccc")
+          travel(2.hours)
 
           # XXX in the test environment the update count gets bumped twice: and
           # once by Post#post_update_count, and once by the counter cache. in
@@ -2075,6 +2420,15 @@ class PostTest < ActiveSupport::TestCase
     end
   end
 
+  context "PostPolicy#update?" do
+    should "check whether the policy's user can see the post, not the current user" do
+      post = create(:post, is_banned: true)
+
+      assert_equal(true, PostPolicy.new(create(:approver), post).update?)
+      assert_equal(false, PostPolicy.new(create(:user), post).update?)
+    end
+  end
+
   context "Uploading:" do
     context "Uploading a post" do
       should "capture who uploaded the post" do
@@ -2177,12 +2531,14 @@ class PostTest < ActiveSupport::TestCase
   context "Reverting: " do
     context "a post that has been updated" do
       setup do
-        PostVersion.sqs_service.stubs(:merge?).returns(false)
         @post = create(:post, rating: "q", tag_string: "aaa", source: "")
+        travel(2.hours)
         @post.reload
         @post.update(tag_string: "aaa bbb ccc ddd")
+        travel(2.hours)
         @post.reload
         @post.update(tag_string: "bbb xxx yyy", source: "http://xyz.com")
+        travel(2.hours)
         @post.reload
         @post.update(tag_string: "bbb mmm yyy", source: "http://abc.com")
         @post.reload
@@ -2190,7 +2546,7 @@ class PostTest < ActiveSupport::TestCase
 
       context "and then reverted to an early version" do
         setup do
-          @post.revert_to(@post.versions[1])
+          @post.revert_to(@post.versions[1], attributes: %i[tag_string rating source parent_id])
         end
 
         should "correctly revert all fields" do
@@ -2200,9 +2556,20 @@ class PostTest < ActiveSupport::TestCase
         end
       end
 
+      context "and then reverted with only some attributes allowed" do
+        setup do
+          @post.revert_to(@post.versions[1], attributes: %i[tag_string])
+        end
+
+        should "only revert the allowed attributes" do
+          assert_equal("aaa bbb ccc ddd", @post.tag_string)
+          assert_equal("http://abc.com", @post.source)
+        end
+      end
+
       context "and then reverted to a later version" do
         setup do
-          @post.revert_to(@post.versions[-2])
+          @post.revert_to(@post.versions[-2], attributes: %i[tag_string rating source parent_id])
         end
 
         should "correctly revert all fields" do
@@ -2216,7 +2583,7 @@ class PostTest < ActiveSupport::TestCase
 
   context "URLs:" do
     should "generate the correct urls for animated gifs" do
-      @post = create(:post_with_file, filename: "test-animated-86x52.gif")
+      @post = create(:post_with_file, filename: "gif/test-animated-86x52.gif")
 
       assert_equal("https://www.example.com/data/180x180/77/d8/77d89bda37ea3af09158ed3282f8334f.jpg", @post.preview_file_url)
       assert_equal("https://www.example.com/data/original/77/d8/77d89bda37ea3af09158ed3282f8334f.gif", @post.large_file_url)
@@ -2227,8 +2594,8 @@ class PostTest < ActiveSupport::TestCase
   context "Searching:" do
     context "the user_tag_match method" do
       should "should not negate conditions before the search" do
-        @post1 = create(:post, tag_string: "solo", is_pending: true)
-        @post2 = create(:post, tag_string: "touhou", is_deleted: true)
+        @post1 = create(:pending_post, tag_string: "solo")
+        @post2 = create(:deleted_post, tag_string: "touhou")
 
         assert_equal([@post1.id], Post.pending.anon_tag_match("solo").pluck(:id))
         assert_equal([], Post.pending.anon_tag_match("-solo").pluck(:id))

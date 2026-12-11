@@ -3,6 +3,32 @@
 require "test_helper"
 
 class RangeParserTest < ActiveSupport::TestCase
+  context "RangeParser.parse with a list of items" do
+    should "allow up to MAX_ITEMS items" do
+      ids = (1..RangeParser::MAX_ITEMS).to_a
+
+      assert_equal([:in, ids], RangeParser.parse(ids.join(",")))
+      assert_equal([:in, ids], RangeParser.parse(ids.join(" ")))
+      assert_equal([:union, ids.map { [:gt, it] }], RangeParser.parse(ids.map { ">#{it}" }.join(",")))
+      assert_equal([:in, ids.map(&:to_s)], RangeParser.parse(ids.join(","), :enum))
+      assert_equal([:in, ids], RangeParser.parse(",#{ids.join(",")},"))
+    end
+
+    should "ignore empty items" do
+      assert_equal([:in, [1, 2]], RangeParser.parse("1,2,"))
+      assert_equal([:in, [1, 2]], RangeParser.parse(",1,,2"))
+      assert_equal([:in, [1, 2]], RangeParser.parse("1, 2"))
+    end
+
+    should "raise ParseError when there are more than `max_items` items" do
+      assert_equal([:in, [1, 2]], RangeParser.parse("1,2", max_items: 2))
+      assert_equal([:union, [[:gt, 1], [:lt, 2]]], RangeParser.parse(">1,<2", max_items: 2))
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1,2,3", max_items: 2) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(">1,<2,3", max_items: 2) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("a,b,c", :enum, max_items: 2) }
+    end
+  end
+
   context "RangeParser.parse with type :duration" do
     should "parse instants with 5% tolerance" do
       assert_equal([:between, (57.0..63.0)], RangeParser.parse("1min", :duration))
@@ -38,6 +64,112 @@ class RangeParserTest < ActiveSupport::TestCase
   context "RangeParser.parse with type :interval" do
     should "not parse timecodes for :interval type" do
       assert_raises(RangeParser::ParseError) { RangeParser.parse("1:30", :interval) }
+    end
+  end
+
+  context "RangeParser.parse with type :date" do
+    should "treat dates without a time as whole days" do
+      assert_equal([:between, (Time.zone.parse("2026-11-01")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-01..2026-11-21", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-01")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-21..2026-11-01", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-21")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-21..2026-11-21", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-01")...Time.zone.parse("2026-11-21"))], RangeParser.parse("2026-11-01...2026-11-21", :date))
+      assert_equal([:gteq, Time.zone.parse("2026-11-21")], RangeParser.parse(">=2026-11-21", :date))
+      assert_equal([:gteq, Time.zone.parse("2026-11-21")], RangeParser.parse("2026-11-21..", :date))
+      assert_equal([:gteq, Time.zone.parse("2026-11-22")], RangeParser.parse(">2026-11-21", :date))
+      assert_equal([:lt, Time.zone.parse("2026-11-22")], RangeParser.parse("<=2026-11-21", :date))
+      assert_equal([:lt, Time.zone.parse("2026-11-22")], RangeParser.parse("..2026-11-21", :date))
+      assert_equal([:lt, Time.zone.parse("2026-11-21")], RangeParser.parse("<2026-11-21", :date))
+      assert_equal([:between, Time.zone.parse("2026-11-21").all_day], RangeParser.parse("2026-11-21", :date))
+      assert_equal([:union, [[:lt, Time.zone.parse("2026-11-02")], [:gteq, Time.zone.parse("2026-11-22")]]], RangeParser.parse("<=2026-11-01,>2026-11-21", :date))
+    end
+
+    should "treat dates with a time as exact times" do
+      assert_equal([:between, (Time.zone.parse("2026-11-01 06:00")..Time.zone.parse("2026-11-21 15:00"))], RangeParser.parse("2026-11-01T06:00..2026-11-21T15:00", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-01 06:00")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-01T06:00..2026-11-21", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-01")..Time.zone.parse("2026-11-21 15:00"))], RangeParser.parse("2026-11-01..2026-11-21T15:00", :date))
+      assert_equal([:gt, Time.zone.parse("2026-11-21 15:00")], RangeParser.parse(">2026-11-21T15:00", :date))
+      assert_equal([:lteq, Time.zone.parse("2026-11-21 15:00")], RangeParser.parse("<=2026-11-21T15:00", :date))
+      assert_equal([:lteq, Time.zone.parse("2026-11-21 00:00")], RangeParser.parse("..2026-11-21T00:00", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-21 12:00")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-21T12:00..2026-11-21", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-21")..Time.zone.parse("2026-11-22 12:00"))], RangeParser.parse("2026-11-22T12:00..2026-11-21", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-20")..Time.zone.parse("2026-11-21"))], RangeParser.parse("2026-11-21T00:00..2026-11-20", :date))
+    end
+
+    should "swap reversed date ranges" do
+      assert_equal([:between, (Time.zone.parse("2026-11-01")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-21..2026-11-01", :date))
+      assert_equal([:between, (Time.zone.parse("2026-11-20")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-21..2026-11-20", :date))
+    end
+
+    should "include the whole day for each date in a list" do
+      days = [[:between, Time.zone.parse("2026-11-01").all_day], [:between, Time.zone.parse("2026-11-21").all_day]]
+
+      assert_equal([:union, days], RangeParser.parse("2026-11-01,2026-11-21", :date))
+      assert_equal([:union, days], RangeParser.parse("2026-11-01,2026-11-21", :datetime))
+      assert_equal([:union, [days.first, [:eq, Time.zone.parse("2026-11-21 15:00")]]], RangeParser.parse("2026-11-01,2026-11-21T15:00", :datetime))
+    end
+
+    should "include the whole day for each age in a list" do
+      travel_to(Time.zone.parse("2026-11-21 12:00")) do
+        days = [[:between, Time.zone.parse("2026-11-20").all_day], [:between, Time.zone.parse("2026-11-19").all_day]]
+
+        assert_equal([:union, days], RangeParser.parse("1d,2d", :age))
+      end
+    end
+
+    should "parse a date and time separated by a space as one value" do
+      assert_equal([:eq, Time.zone.parse("2026-11-01 15:00")], RangeParser.parse("2026-11-01 15:00", :datetime))
+      assert_equal([:gt, Time.zone.parse("2026-11-01 09:00")], RangeParser.parse(">2026-11-01 9:00", :datetime))
+      assert_equal([:union, [[:eq, Time.zone.parse("2026-11-01 15:00")], [:between, Time.zone.parse("2026-11-21").all_day]]], RangeParser.parse("2026-11-01 15:00 2026-11-21", :datetime))
+    end
+
+    should "match nothing for an empty list" do
+      assert_equal([:in, []], RangeParser.parse(",", :date))
+      assert_equal([:in, []], RangeParser.parse(",", :datetime))
+      assert_equal([:in, []], RangeParser.parse(",", :age))
+    end
+
+    should "use whole days for type :datetime" do
+      assert_equal([:between, (Time.zone.parse("2026-11-01")...Time.zone.parse("2026-11-22"))], RangeParser.parse("2026-11-01..2026-11-21", :datetime))
+      assert_equal([:lt, Time.zone.parse("2026-11-22")], RangeParser.parse("<=2026-11-21", :datetime))
+      assert_equal([:gt, Time.zone.parse("2026-11-21 15:00")], RangeParser.parse(">2026-11-21T15:00", :datetime))
+      assert_equal([:between, Time.zone.parse("2026-11-21").all_day], RangeParser.parse("2026-11-21", :datetime))
+      assert_equal([:eq, Time.zone.parse("2026-11-21 15:00")], RangeParser.parse("2026-11-21T15:00", :datetime))
+    end
+
+    should "use whole days in the current time zone" do
+      Time.use_zone("Asia/Tokyo") do
+        assert_equal([:between, (Time.utc(2026, 10, 31, 15)...Time.utc(2026, 11, 21, 15))], RangeParser.parse("2026-11-01..2026-11-21", :date))
+        assert_equal([:lt, Time.utc(2026, 11, 21, 15)], RangeParser.parse("<=2026-11-21", :date))
+        assert_equal([:gteq, Time.utc(2026, 11, 21, 15)], RangeParser.parse(">2026-11-21", :date))
+      end
+    end
+
+    should "end the day at the next midnight across a DST change" do
+      Time.use_zone("America/New_York") do
+        assert_equal([:between, (Time.utc(2026, 11, 1, 4)...Time.utc(2026, 11, 2, 5))], RangeParser.parse("2026-11-01..2026-11-01", :date))
+      end
+
+      # Midnight doesn't exist on Sept 6, 2026 in Santiago, because DST starts at 00:00.
+      Time.use_zone("America/Santiago") do
+        assert_equal([:lt, Time.utc(2026, 9, 6, 4)], RangeParser.parse("<=2026-09-05", :date))
+        assert_equal([:lt, Time.utc(2026, 9, 7, 3)], RangeParser.parse("<=2026-09-06", :date))
+        assert_equal([:gteq, Time.utc(2026, 9, 7, 3)], RangeParser.parse(">2026-09-06", :date))
+      end
+    end
+
+    should "raise ParseError for invalid or overlong dates" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("<=foo", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(">2026-13-01", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2026-11-01..foo", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("<=2026-11-0100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2026-11-01..2026-11-0100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", :date) }
+    end
+
+    should "not change :age ranges" do
+      travel_to(Time.zone.parse("2026-11-28 12:00")) do
+        assert_equal([:gt, 1.week.ago], RangeParser.parse("<1w", :age))
+        assert_equal([:between, (2.weeks.ago..1.week.ago)], RangeParser.parse("1w..2w", :age))
+      end
     end
   end
 end

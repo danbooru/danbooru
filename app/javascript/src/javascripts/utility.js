@@ -1,8 +1,8 @@
-import Rails from '@rails/ujs';
 import { delegate, hideAll } from 'tippy.js';
 import Notice from './notice';
 import capitalize from "lodash/capitalize";
-import Alpine from 'alpinejs';
+import escape from "lodash/escape";
+import Alpine from '@alpinejs/csp';
 
 let Utility = {};
 
@@ -45,26 +45,16 @@ Utility.dialog = function(title, html) {
     title: title,
     width: 700,
     modal: true,
+    open: function() {
+      // Move the cursor to the end of the field instead of the jQuery UI default
+      // of leaving it at the start when the field is pre-filled (e.g. when editing).
+      $(this).find("[autofocus]").selectEnd();
+    },
     close: function() {
       // Defer removing the dialog to avoid detaching the <form> tag before the
       // form is submitted (which would prevent the submission from going through).
       $(() => $dialog.dialog("destroy"));
     },
-    buttons: {
-      "Submit": function() {
-        let form = $dialog.find("form").get(0);
-
-        if (form.requestSubmit) {
-          form.requestSubmit();
-        } else {
-          form.submit();
-          Rails.fire(form, "submit");
-        }
-      },
-      "Cancel": function() {
-        $dialog.dialog("close");
-      }
-    }
   });
 
   $dialog.find("form").on("submit.danbooru", function() {
@@ -75,9 +65,26 @@ Utility.dialog = function(title, html) {
   hideAll({ duration: 0 });
 }
 
+Utility.closeDialog = function() {
+  $(this).closest(".ui-dialog-content").dialog("close");
+};
+
+// Don't submit dialog forms when Enter is pressed in a text field. Ctrl+Enter submits them instead.
+Utility.preventDialogSubmitOnEnter = function(event) {
+  if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+  }
+};
+
 Utility.keydown = function(keys, namespace, handler, selector = document) {
   $(selector).on("keydown.danbooru." + namespace, null, keys, handler);
 };
+
+// @returns {Boolean} True if the emoji or reaction name matches the search term in an emoji picker. Punctuation
+//   in the search term is ignored, so `:smile:` matches `smile`.
+export function emojiMatches(name, search) {
+  return name.toLowerCase().includes(search.toLowerCase().replace(/[^a-zA-Z0-9]/g, ''));
+}
 
 export function splitWords(string) {
   return string?.match(/\S+/g) || [];
@@ -160,7 +167,7 @@ export async function createUpload(params, pollDelay = 250) {
 
   let response = await fetch("/uploads.json", {
     method: "POST",
-    headers: { "X-CSRF-Token": document.querySelector("meta[name='csrf-token']").content },
+    headers: { "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content },
     body: formData
   });
 
@@ -178,17 +185,28 @@ export async function createUpload(params, pollDelay = 250) {
   return upload;
 }
 
-// Return the error message for a failed upload.
+// Return the error message for a failed upload, HTML-escaped because it may contain the user's source URL or text
+// from the source site, and it's shown as HTML by Notice.
 export function uploadError(upload) {
   // The upload failed during processing (normally because the URL didn't contain any images)
   if (upload.status === "error") {
-    return upload.error;
+    let sourceCodeUrl = $("#source-code-link").attr("href");
+
+    if (upload.error.includes("is not a supported site") && sourceCodeUrl) {
+      return `${escape(upload.error)}, or open an issue on <a href="${escape(sourceCodeUrl)}/issues/new" target="_blank" rel="noopener noreferrer">GitHub</a> to request support for this site`;
+    }
+
+    return escape(upload.error);
   // The upload failed with a 4xx or 5xx error (normally rate limiting)
   } else if (upload.success === false && upload.message) {
-    return upload.message;
+    return escape(upload.message);
   // The upload failed with a validation error (normally an invalid URL or too many queued assets)
   } else if (upload.errors) {
-    return errorFromResponse(upload);
+    return escape(errorFromResponse(upload));
+  } else if (upload.cloudflare_error === true) {
+    return escape(`Cloudflare: ${upload.title}`);
+  } else if (typeof upload === "string") {
+    return escape(upload);
   } else {
     return null;
   }
@@ -250,5 +268,10 @@ $.fn.selectEnd = function() {
 Utility.copyToClipboard = copyToClipboard;
 Utility.printPage = printPage;
 Utility.alpineReady = alpineReady;
+
+$(function() {
+  $(document).on("click.danbooru", ".ui-dialog-content button[name=cancel]", Utility.closeDialog);
+  $(document).on("keydown.danbooru", ".ui-dialog-content form input[type=text]", Utility.preventDialogSubmitOnEnter);
+});
 
 export default Utility

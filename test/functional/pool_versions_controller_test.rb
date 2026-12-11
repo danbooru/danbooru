@@ -7,6 +7,31 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for a post_id param that isn't a string or integer" do
+        get pool_versions_path, params: { search: { post_id: ["1"] }}, as: :json
+        assert_response 422
+        assert_equal("post_id must be an integer", response.parsed_body["message"])
+      end
+
+      should "return 422 for name and updater params that aren't strings" do
+        get pool_versions_path, params: { search: { name_contains: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("name_contains must be a string", response.parsed_body["message"])
+
+        get pool_versions_path, params: { search: { updater_name: ["a"] }}, as: :json
+        assert_response 422
+      end
+
+      should "return nothing for post IDs that are too large" do
+        get pool_versions_path, params: { search: { post_id: "2147483648" }}, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get pool_versions_path, params: { search: { post_id: "99999999999999999999" }}, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       setup do
         @pool = as(@user) { create(:pool) }
         @user2 = create(:user)
@@ -32,6 +57,15 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#pool-version-#{@versions[0].id}", false
         assert_select "#pool-version-#{@versions[1].id}"
         assert_select "#pool-version-#{@versions[2].id}", false
+      end
+
+      should "show reordered posts as a change" do
+        as(@user) { @pool.update!(post_ids: "4 3 2 1") }
+        version = @pool.versions.last
+
+        get pool_versions_path, params: { search: { pool_id: @pool.id }}
+        assert_response :success
+        assert_select "#pool-version-#{version.id} .version-statuses", text: /Posts/
       end
     end
 

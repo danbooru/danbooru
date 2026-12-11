@@ -12,9 +12,9 @@ class UserEvent < ApplicationRecord
   # include failed login attempts, password reset requests, or other events that may not have been performed by the user.
   AUTHORIZED_EVENTS = %i[
     login login_verification reauthenticate logout user_creation user_deletion user_undeletion
-    password_reset password_change email_change totp_enable totp_update totp_disable
+    password_reset password_change email_change email_verification totp_enable totp_update totp_disable
     totp_login totp_reauthenticate backup_code_generate backup_code_login backup_code_reauthenticate
-    api_key_create api_key_update api_key_delete
+    api_key_create api_key_update api_key_delete account_verification
   ]
 
   attribute :id
@@ -48,6 +48,7 @@ class UserEvent < ApplicationRecord
     password_reset: 450,                  # The user changed their password after requesting a password reset email.
     password_change: 500,                 # The user changed their password.
     email_change: 600,
+    email_verification: 610,
     totp_enable: 700,                     # The user enabled 2FA.
     totp_update: 710,                     # The user changed their 2FA secret.
     totp_disable: 720,                    # The user disabled 2FA.
@@ -62,6 +63,7 @@ class UserEvent < ApplicationRecord
     api_key_create: 900,                  # The user created a new API key.
     api_key_update: 910,                  # The user changed the permissions of an API key.
     api_key_delete: 920,                  # The user deleted an API key.
+    account_verification: 1010,           # The user's account was promoted from Restricted.
   }
 
   normalizes :user_agent, with: ->(user_agent) { user_agent.to_s.truncate(800, separator: " ", omission: " ...") }
@@ -70,23 +72,16 @@ class UserEvent < ApplicationRecord
 
   scope :authorized, -> { where(category: AUTHORIZED_EVENTS) }
 
-  def self.visible(user)
-    if user.is_moderator?
-      all
-    elsif user.is_anonymous?
-      none
-    else
-      where(user: user)
-    end
-  end
-
   concerning :SockpuppetMethods do
     class_methods do
       # @return [ActiveRecord::Relation<UserEvent>] A list of user events that share a session ID with the given user.
       def shared_session_ids_for(user)
+        session_ids = authorized.where(user: user).where.not(session_id: nil).distinct.pluck(:session_id)
+        return none if session_ids.empty?
+
         authorized
           .where.not(user_id: user.id)
-          .where(session_id: authorized.where(user: user).select(:session_id))
+          .where(session_id: session_ids)
           .group([:session_id, :user_id])
           .select(:session_id, :user_id)
       end
@@ -94,10 +89,12 @@ class UserEvent < ApplicationRecord
       # @return [ActiveRecord::Relation<UserEvent>] A list of user events that share an IP /24 or /64 subnet with the given user.
       def shared_ip_addresses_for(user)
         subnet = "network(set_masklen(user_events.ip_addr, CASE WHEN family(user_events.ip_addr) = 4 THEN 24 ELSE 64 END))"
+        subnets = authorized.where(user: user).joins(:ip_geolocation).where(ip_geolocation: { is_proxy: false }).distinct.pluck(Arel.sql(subnet)).map(&:to_s)
+        return none if subnets.empty?
 
         authorized
           .where.not(user_id: user.id)
-          .where("#{subnet} IN (?)", authorized.where(user: user).joins(:ip_geolocation).where(ip_geolocation: { is_proxy: false }).select(subnet))
+          .where("#{subnet} IN (?)", subnets)
           .group([subnet, :ip_addr, :user_id])
           .select(Arel.sql("#{subnet} AS subnet, ip_addr, user_id"))
       end
@@ -105,7 +102,7 @@ class UserEvent < ApplicationRecord
   end
 
   def self.search(params, current_user)
-    q = search_attributes(params, %i[id created_at updated_at category user ip_addr session_id user_agent metadata ip_geolocation], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
     q.apply_default_order(params)
   end
 
@@ -122,7 +119,7 @@ class UserEvent < ApplicationRecord
       def create_from_request!(user, category, request, login_session: nil)
         login_session_id = login_session&.login_id || request.session[:login_id]
         ip_addr = request.remote_ip
-        IpGeolocation.create_or_update!(ip_addr)
+        IpGeolocation.find_or_lookup!(ip_addr)
 
         create!(user: user, category: category, ip_addr: ip_addr, login_session_id: login_session_id, session_id: request.session[:session_id], user_agent: request.user_agent)
       end

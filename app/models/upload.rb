@@ -8,8 +8,11 @@ class Upload < ApplicationRecord
   # The list of allowed archive file types.
   ARCHIVE_FILE_TYPES = %i[zip rar 7z]
 
-  # The maximum number of files allowed per upload.
+  # The maximum number of files allowed per upload. If you change this, you should also change `RACK_MULTIPART_FILE_LIMIT` in config/puma.rb.
   MAX_FILES_PER_UPLOAD = 100
+
+  # The maximum number of images allowed per source upload. Higher than MAX_FILES_PER_UPLOAD because Pixiv posts can have up to 200 images.
+  MAX_IMAGES_PER_SOURCE_UPLOAD = 200
 
   # The maximum number of 'pending' or 'processing' media assets a single user can have at once.
   MAX_QUEUED_ASSETS = 250
@@ -17,19 +20,22 @@ class Upload < ApplicationRecord
   attr_accessor :files
 
   belongs_to :uploader, class_name: "User"
-  has_many :upload_media_assets, dependent: :destroy
+  has_many :upload_media_assets, -> { order(:id) }, dependent: :destroy
   has_many :media_assets, through: :upload_media_assets
   has_many :posts, through: :media_assets
 
   # Decode percent-encoded Unicode characters in the URL
   normalizes :source, with: ->(url) { Danbooru::URL.parse(url)&.to_normalized_s.presence || url }
+  normalizes :error, with: ->(error) { error.truncate_bytes(2000) } # Long errors can't be saved because the column is indexed.
 
-  validates :source, format: { with: %r{\Ahttps?://}i, message: "is not a valid URL" }, length: { maximum: 2000 }, if: -> { source.present? && source_changed? }
-  validates :referer_url, format: { with: %r{\Ahttps?://}i, message: "is not a valid URL" }, length: { maximum: 2000 }, if: -> { referer_url.present? && referer_url_changed? }
+  validate :validate_source, if: :source_changed?
+  validates :referer_url, length: { maximum: 2000 }, allow_nil: true, if: :referer_url_changed?
+  validates :referer_url, format: { with: %r{\Ahttps?://}i, message: "is not a valid URL" }, allow_blank: true, if: :referer_url_changed?
   validates :status, inclusion: { in: %w[pending processing completed error] }
   validate :validate_file_and_source, on: :create
-  validate :validate_archive_files, on: :create
   validate :validate_uploader_is_not_limited, on: :create
+  validates :files, uploaded_filename: true, on: :create
+  validate :validate_archive_files, on: :create # Last, because it's the slowest.
 
   after_create :async_process_upload!
 
@@ -39,11 +45,19 @@ class Upload < ApplicationRecord
   scope :failed, -> { where(status: "error") }
   scope :expired, -> { processing.where(created_at: ..4.hours.ago) }
 
-  def self.visible(user)
-    if user.is_moderator?
-      all
+  # Only show expected errors to users so that unexpected errors don't expose internal details.
+  def self.error_message(error)
+    # Errors raised by `parallel_each`, like when generating variants.
+    error = error.errors.first if error.is_a?(Concurrent::MultipleErrors) && error.errors.present?
+
+    case error
+    when Upload::Error, MediaAsset::Error, PostReplacementProcessor::Error, Danbooru::Http::Error, Danbooru::Archive::Error,
+         MediaFile::Image::Error, MediaFile::Ugoira::Error, ExternalCommand::SyscallError, ExternalCommand::TimeoutError, ExternalCommand::OutputLimitError,
+         FFmpeg::Error, AutotaggerClient::Error, ActiveRecord::RecordInvalid
+      error.message
     else
-      where(uploader: user)
+      DanbooruLogger.log(error)
+      "Unexpected error while processing the file"
     end
   end
 
@@ -74,6 +88,14 @@ class Upload < ApplicationRecord
   end
 
   concerning :ValidationMethods do
+    def validate_source
+      if source.to_s.length > 2000
+        errors.add(:source, "is too long (maximum is 2000 characters)")
+      elsif source.present? && (!source.match?(%r{\Ahttps?://}i) || Danbooru::URL.parse(source).nil?)
+        errors.add(:source, "is not a valid URL")
+      end
+    end
+
     def validate_file_and_source
       if files.present? && source.present?
         errors.add(:base, "Can't give both a file and a source")
@@ -91,35 +113,67 @@ class Upload < ApplicationRecord
     end
 
     def validate_archive_files
-      return unless files.present?
+      # Don't read the archives if the upload is already invalid, because reading them starts a process for them.
+      return if files.blank? || errors.any?
+
+      begin
+        Danbooru::Archive.list!(archive_files.map(&:first))
+      rescue Danbooru::Archive::Error => e
+        errors.add(:base, "#{archive_files.map { |_archive, filename| "'#{filename}'" }.to_sentence} couldn't be read (#{e.message})")
+        return
+      rescue ExternalCommand::SyscallError => e
+        handle_blocked_archives(e, archive_files, action: "Upload")
+        errors.add(:base, "#{archive_files.map { |_archive, filename| "'#{filename}'" }.to_sentence} couldn't be read (#{Danbooru::Archive::INVALID_ARCHIVE})")
+        return
+      end
+
+      invalid_archive = false
 
       archive_files.each do |archive, filename|
         if !archive.file_ext.in?(ARCHIVE_FILE_TYPES)
           errors.add(:base, "'#{filename}' is not a supported file type")
+        elsif archive.file_count == 0
+          errors.add(:base, "'#{filename}' doesn't contain any files")
         elsif archive.exists? { |_, count| count > MAX_FILES_PER_UPLOAD }
           # XXX Potential zip bomb containing thousands of files; don't process it any further.
           errors.add(:base, "'#{filename}' contains too many files (max #{MAX_FILES_PER_UPLOAD} files per upload)")
           next
+        # The sizes come from the archive's headers, but extracting fails if a file is bigger than its header says.
         elsif archive.uncompressed_size > MediaAsset::MAX_FILE_SIZE
           errors.add(:base, "'#{filename}' is too large (uncompressed size: #{archive.uncompressed_size.to_fs(:human_size)}; max size: #{MediaAsset::MAX_FILE_SIZE.to_fs(:human_size)})")
+        elsif archive.entries.any?(&:pathname_too_long?)
+          errors.add(:base, "'#{filename}' contains a path that's too long (max #{Danbooru::Archive::MAX_PATHNAME_SIZE} bytes)")
         elsif (entry = archive.entries.find { |entry| entry.pathname.starts_with?("/") })
-          errors.add(:base, "'#{entry.pathname_utf8}' in '#{filename}' can't start with '/'")
-        elsif (entry = archive.entries.find { |entry| entry.directory_traversal? })
-          errors.add(:base, "'#{entry.pathname_utf8}' in '#{filename}' can't contain '..' components")
+          errors.add(:base, "'#{entry.pathname}' in '#{filename}' can't start with '/'")
+        elsif (entry = archive.entries.find(&:directory_traversal?))
+          errors.add(:base, "'#{entry.pathname}' in '#{filename}' can't contain '..' components")
         elsif (entry = archive.entries.find { |entry| !entry.file? && !entry.directory? })
-          errors.add(:base, "'#{entry.pathname_utf8}' in '#{filename}' isn't a regular file")
+          errors.add(:base, "'#{entry.pathname}' in '#{filename}' isn't a regular file")
         end
+      rescue Danbooru::Archive::Error => e
+        invalid_archive = true
+        errors.add(:base, "'#{filename}' couldn't be read (#{e.message})")
       end
+
+      # The file count of an invalid archive is unknown.
+      return if invalid_archive
 
       total_files = archive_files.map(&:first).sum(&:file_count) + (files.size - archive_files.size)
       if total_files > MAX_FILES_PER_UPLOAD
         errors.add(:base, "Can't upload more than #{MAX_FILES_PER_UPLOAD} files at a time (total: #{total_files})")
       end
+
+      # Each archive is limited to the max file size, but they're also limited together, so an upload with many
+      # archives can't extract much more data than the upload itself.
+      total_size = archive_files.map(&:first).sum(&:uncompressed_size)
+      if archive_files.size > 1 && total_size > MediaAsset::MAX_FILE_SIZE
+        errors.add(:base, "The archives are too large (uncompressed size: #{total_size.to_fs(:human_size)}; max size: #{MediaAsset::MAX_FILE_SIZE.to_fs(:human_size)})")
+      end
     end
   end
 
-  def self.ai_tags_match(tag_string, score_range: (50..))
-    upload_media_assets = MediaAssetQuery.search(tag_string, relation: UploadMediaAsset.joins(:media_asset), foreign_key: :media_asset_id, score_range: score_range)
+  def self.ai_tags_match(tag_string, current_user:, score_range: (50..))
+    upload_media_assets = MediaAssetQuery.search(tag_string, relation: UploadMediaAsset.joins(:media_asset), foreign_key: :media_asset_id, score_range: score_range, current_user: current_user)
     where(upload_media_assets.where("upload_media_assets.upload_id = uploads.id").arel.exists)
   end
 
@@ -132,11 +186,11 @@ class Upload < ApplicationRecord
   end
 
   def self.search(params, current_user)
-    q = search_attributes(params, %i[id created_at updated_at source referer_url status media_asset_count uploader upload_media_assets media_assets posts], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
     if params[:ai_tags_match].present?
-      min_score = params.fetch(:min_score, 50).to_i
-      q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..))
+      min_score = parse_search_params!(params, min_score: :integer)[:min_score] || 50
+      q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..), current_user: current_user)
     end
 
     if params[:is_posted].to_s.truthy?
@@ -145,8 +199,10 @@ class Upload < ApplicationRecord
       q = q.where(id: Upload.where.missing(:posts))
     end
 
-    if params[:any_source_matches].present?
-      q = q.any_source_matches(params[:any_source_matches])
+    parsed = parse_search_params!(params, any_source_matches: :string)
+
+    if parsed[:any_source_matches]
+      q = q.any_source_matches(parsed[:any_source_matches])
     end
 
     case params[:order]
@@ -184,7 +240,7 @@ class Upload < ApplicationRecord
       raise Error, "No file or source given" # Should never happen
     end
   rescue Exception => e
-    update!(status: "error", error: e.message)
+    update!(status: "error", error: Upload.error_message(e))
   end
 
   def process_source_upload!
@@ -193,13 +249,21 @@ class Upload < ApplicationRecord
 
     if image_urls.empty?
       raise Error, "#{source} doesn't contain any images"
+    elsif image_urls.size > MAX_IMAGES_PER_SOURCE_UPLOAD
+      raise Error, "#{source} has too many images (images: #{image_urls.size}; max: #{MAX_IMAGES_PER_SOURCE_UPLOAD})"
     end
 
     upload_media_assets = image_urls.map do |image_url|
       UploadMediaAsset.new(upload: self, source_url: image_url, page_url: page_url, media_asset: nil)
     end
 
-    transaction do
+    # Lock the uploader so concurrent uploads can't all pass the queued assets check at once.
+    uploader.with_lock do
+      queued_asset_count = uploader.upload_media_assets.unfinished.count
+      if queued_asset_count + upload_media_assets.size > MAX_QUEUED_ASSETS
+        raise Error, "You have too many images queued for upload (queued: #{queued_asset_count}; new: #{upload_media_assets.size}; limit: #{MAX_QUEUED_ASSETS}). Try again later."
+      end
+
       update!(media_asset_count: upload_media_assets.size)
       upload_media_assets.each(&:save!)
     end
@@ -210,12 +274,18 @@ class Upload < ApplicationRecord
 
     upload_media_assets = uploaded_files.flat_map do |file, original_filename|
       if file.is_a?(Danbooru::Archive)
-        tmpdir, filenames = file.extract!
+        begin
+          tmpdir, extracted_files = file.extract!
+        rescue Danbooru::Archive::Error => e
+          raise Error, "'#{original_filename}' couldn't be extracted (#{e.message})"
+        rescue ExternalCommand::SyscallError => e
+          handle_blocked_archives(e, [[file, original_filename]], action: "Upload ##{id}")
+          raise Error, "'#{original_filename}' couldn't be extracted (#{Danbooru::Archive::INVALID_ARCHIVE})"
+        end
         tmpdirs << tmpdir
 
-        Danbooru.natural_sort(filenames).map do |filename|
-          name = "file://#{original_filename}/#{Pathname.new(filename).relative_path_from(tmpdir)}" # "file://foo.zip/foo/1.jpg"
-          UploadMediaAsset.new(upload: self, file: filename, source_url: name)
+        Danbooru.natural_sort_by(extracted_files, &:last).map do |path, name|
+          UploadMediaAsset.new(upload: self, file: path, source_url: "file://#{original_filename}/#{name}") # "file://foo.zip/foo/1.jpg"
         end
       else
         UploadMediaAsset.new(upload: self, file: file, source_url: "file://#{original_filename}")
@@ -234,10 +304,24 @@ class Upload < ApplicationRecord
   def uploaded_files
     files.map do |_index, file|
       if FileTypeDetector.new(file.tempfile).file_ext.in?(ARCHIVE_FILE_TYPES)
-        [Danbooru::Archive.open!(file.tempfile), file.original_filename]
+        # Only read one more file than the limit, enough to tell if the archive has too many files.
+        [Danbooru::Archive.open!(file.tempfile, max_entries: MAX_FILES_PER_UPLOAD + 1), file.original_filename]
       else
         [MediaFile.open(file.tempfile), file.original_filename]
       end
+    end
+  end
+
+  # Log and quarantine the archives if bin/archive was killed by the sandbox, because they may be an attempt to exploit
+  # libarchive or rubyzip. When several archives are listed by one process, all of them are quarantined, because we
+  # don't know which one did it.
+  #
+  # @param error [ExternalCommand::SyscallError] The error from bin/archive.
+  # @param archives [Array<(Danbooru::Archive, String)>] The archives bin/archive was reading, with their filenames.
+  # @param action [String] What the user was doing, like "Upload #123".
+  def handle_blocked_archives(error, archives, action:)
+    archives.each do |archive, filename|
+      MediaAsset.handle_blocked_file(error, media_file: MediaFile.new(archive.file), user: uploader, action:, source: "file://#{filename}")
     end
   end
 

@@ -104,6 +104,23 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
+      context "for a deleted vote" do
+        setup do
+          @user = create(:user)
+          @post_vote = create(:post_vote, user: @user, score: 1, is_deleted: true)
+        end
+
+        should "not show the vote to the voter" do
+          get_auth post_vote_path(@post_vote), @user, as: :json
+          assert_response 403
+        end
+
+        should "show the vote to admins" do
+          get_auth post_vote_path(@post_vote), create(:admin_user), as: :json
+          assert_response :success
+        end
+      end
+
       context "for a public upvote" do
         setup do
           @user = create(:user, enable_private_favorites: false)
@@ -183,6 +200,29 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @post.reload.score)
       end
 
+      should "return 404 for a nonexistent post" do
+        post_auth post_post_votes_path(post_id: 0, score: 1), @user, as: :json
+        assert_response 404
+      end
+
+      should "return 400 for a score param that's missing or isn't a string or integer" do
+        post_auth post_post_votes_path(post_id: @post.id, score: ["1"]), @user, as: :json
+        assert_response 400
+
+        post_auth post_post_votes_path(post_id: @post.id, score: { a: 1 }), @user, as: :json
+        assert_response 400
+
+        post_auth post_post_votes_path(post_id: @post.id), @user, as: :json
+        assert_response 400
+        assert_equal(0, @post.reload.score)
+      end
+
+      should "return an error for an invalid score" do
+        post_auth post_post_votes_path(post_id: @post.id, score: 5), @user, as: :json
+        assert_response 422
+        assert_equal(0, @post.reload.score)
+      end
+
       should "not allow anonymous users to vote" do
         post post_post_votes_path(post_id: @post.id, score: 1), xhr: true
 
@@ -209,6 +249,51 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal(1, @post.reload.score)
+      end
+
+      should "not allow members to vote on a banned post" do
+        @post.update!(is_banned: true)
+        post_auth post_post_votes_path(post_id: @post.id, score: 1), create(:user), as: :json
+
+        assert_response 403
+        assert_equal(0, @post.reload.score)
+      end
+
+      should "allow approvers to vote on a banned post" do
+        @post.update!(is_banned: true)
+        post_auth post_post_votes_path(post_id: @post.id, score: 1), create(:approver), as: :json
+
+        assert_response 201
+        assert_equal(1, @post.reload.score)
+      end
+
+      should "not allow members to vote on a level-restricted post" do
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          @post.update!(tag_string: "restricted_tag")
+          post_auth post_post_votes_path(post_id: @post.id, score: 1), create(:user), as: :json
+
+          assert_response 403
+          assert_equal(0, @post.reload.score)
+        end
+      end
+
+      should "allow gold users to vote on a level-restricted post" do
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          @post.update!(tag_string: "restricted_tag")
+          post_auth post_post_votes_path(post_id: @post.id, score: 1), create(:gold_user), as: :json
+
+          assert_response 201
+          assert_equal(1, @post.reload.score)
+        end
+      end
+
+      should "not allow voting on a post hidden by safe mode" do
+        @post.update!(rating: "e")
+        CurrentUser.stubs(:safe_mode?).returns(true)
+        post_auth post_post_votes_path(post_id: @post.id, score: 1), create(:user), as: :json
+
+        assert_response 403
+        assert_equal(0, @post.reload.score)
       end
 
       should "not allow invalid scores" do

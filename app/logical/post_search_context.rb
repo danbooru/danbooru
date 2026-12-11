@@ -16,11 +16,17 @@ class PostSearchContext
     @tags = params[:q].presence || params[:tags].presence || "status:any"
   end
 
+  # Skips posts the user can't see (banned, taken down, or restricted posts). Only checks the next 20 posts to bound
+  # the cost; if none of them are visible, returns the adjacent post.
   memoize def post_id
+    posts = Post.user_tag_match(tags)
+
     if seq == "prev"
-      Post.user_tag_match(tags).where("posts.id > ?", id).reorder("posts.id asc").first.try(:id)
+      posts = posts.where(id: (id + 1)..).reorder("posts.id asc").limit(20).to_a
     else
-      Post.user_tag_match(tags).where("posts.id < ?", id).reorder("posts.id desc").first.try(:id)
+      posts = posts.where(id: ...id).reorder("posts.id desc").limit(20).to_a
     end
+
+    (posts.find(&:visible?) || posts.first)&.id
   end
 end

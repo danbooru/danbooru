@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "aws-sdk-sqs"
+
 # A wrapper for the Amazon SQS API. Used by the PostArchive and PoolArchive
 # service to record post and pool versions.
 #

@@ -17,14 +17,102 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
     end
 
     context "when approving a BUR" do
+      context "with small and large tags" do
+        setup do
+          @mod = create(:mod_user)
+          create(:tag, name: "gen1a", category: Tag.categories.general, post_count: 10)
+          create(:tag, name: "gen1b", category: Tag.categories.general, post_count: 1000)
+          create(:tag, name: "gen1c", category: Tag.categories.general, post_count: 5)
+          create(:wiki_page, title: "gen1a")
+          create(:wiki_page, title: "gen1c")
+        end
+
+        should "not change anything in the database or the cache if the approver doesn't have the level to approve it" do
+          bur = create(:bulk_update_request, script: "imply gen1a -> gen1c\ncategory gen1a -> character\nalias gen1a -> gen1b")
+
+          table_counts = -> { ApplicationRecord.connection.tables.index_with { |table| ApplicationRecord.connection.select_value("SELECT COUNT(*) FROM #{table}") } }
+          rows = -> { [Tag.order(:id).map(&:attributes), BulkUpdateRequest.order(:id).map(&:attributes), ForumTopic.order(:id).map(&:attributes), ForumPost.order(:id).map(&:attributes)] }
+          counts_before = table_counts.call
+          rows_before = rows.call
+
+          # Simulated lines are rolled back in the database, but cache writes aren't (see 9ff162afe).
+          %i[write write_multi delete delete_multi increment decrement].each { |method| Rails.cache.expects(method).never }
+          assert_no_enqueued_jobs { assert_cannot_approve_bur(bur, @mod, "Can't approve create alias [[gen1a]] -> [[gen1b]] (requires Admin)") }
+
+          assert_equal(counts_before, table_counts.call)
+          assert_equal(rows_before, rows.call)
+        end
+
+        context "while another BUR with the same tags is still processing" do
+          setup do
+            @alias = create(:bulk_update_request, script: "alias gen1a -> gen1b")
+            @imply = assert_can_approve_bur("imply gen1a -> gen1c", @mod)
+          end
+
+          should "not let a mod approve it" do
+            @alias.approve!(@mod)
+
+            assert_includes(@alias.errors.full_messages, "Can't approve this request while BUR ##{@imply.id} is still being processed")
+            assert_equal("pending", @alias.reload.status)
+
+            perform_enqueued_jobs
+            assert_equal(false, TagImplication.active.exists?(antecedent_name: "gen1b", consequent_name: "gen1c"))
+          end
+
+          should "not let an admin approve it" do
+            @alias.approve!(@admin)
+
+            assert_includes(@alias.errors.full_messages, "Can't approve this request while BUR ##{@imply.id} is still being processed")
+            assert_equal("pending", @alias.reload.status)
+          end
+
+          should "let a mod approve it once the other BUR is processed" do
+            perform_enqueued_jobs
+            assert_cannot_approve_bur(@alias, @mod, "Can't approve create alias [[gen1a]] -> [[gen1b]] ([[gen1a]] has implications; requires Admin)")
+            assert_not_includes(@alias.errors.full_messages, "Can't approve this request while BUR ##{@imply.id} is still being processed")
+          end
+        end
+      end
+
+      context "while another BUR with the same pool is still processing" do
+        setup do
+          @pool = create(:pool, name: "cute_pool")
+          @other_pool = create(:pool, name: "other_pool")
+        end
+
+        should "not allow approving a BUR that searches a pool another BUR searches" do
+          processing = assert_can_approve_bur("update pool:cute_pool -> foo", @admin)
+          bur = create(:bulk_update_request, script: "convert pool:#{@pool.id} -> cute")
+
+          bur.approve!(@admin)
+
+          assert_includes(bur.errors.full_messages, "Can't approve this request while BUR ##{processing.id} is still being processed")
+          assert_equal("pending", bur.reload.status)
+        end
+
+        should "not allow approving a BUR that searches a pool another BUR adds posts to" do
+          processing = assert_can_approve_bur("update bar -> pool:cute_pool", @admin)
+          bur = create(:bulk_update_request, script: "update pool:cute_pool -> foo")
+
+          bur.approve!(@admin)
+
+          assert_includes(bur.errors.full_messages, "Can't approve this request while BUR ##{processing.id} is still being processed")
+          assert_equal("pending", bur.reload.status)
+        end
+
+        should "allow approving a BUR that uses a different pool" do
+          assert_can_approve_bur("update pool:other_pool -> foo", @admin)
+          assert_can_approve_bur("update pool:cute_pool -> baz", @admin)
+        end
+      end
+
       context "that has both implications and unimplications" do
         should "process them sequentially" do
-          @bur = create_bur!("imply foo -> bar\nunimply foo -> bar", @admin)
+          create_bur!("imply foo -> bar\nunimply foo -> bar", @admin)
 
           @ti = TagImplication.find_by(antecedent_name: "foo", consequent_name: "bar")
           assert_equal(true, @ti.present?)
           assert_equal(true, @ti.is_deleted?)
-          assert_equal("approved", @bur.reload.status)
         end
 
         should "allow the flattening of an implication tree, ie (a -> b -> c) to (a -> c)" do
@@ -56,22 +144,20 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
           @p1 = create(:post, tag_string: "maid_dress")
           @p2 = create(:post, tag_string: "maid")
 
-          @bur = create_bur!("mass update maid_dress -> maid dress\nalias maid_dress -> maid", @admin)
+          create_bur!("mass update maid_dress -> maid dress\nalias maid_dress -> maid", @admin)
 
           assert_equal("dress maid", @p1.reload.tag_string)
           assert_equal("maid", @p2.reload.tag_string)
-          assert_equal("approved", @bur.reload.status)
         end
       end
 
       context "that reverses an alias by removing and recreating it" do
         should "not fail with an alias conflict" do
           @ta = create(:tag_alias, antecedent_name: "rabbit", consequent_name: "bunny")
-          @bur = create_bur!("unalias rabbit -> bunny\nalias bunny -> rabbit", @admin)
+          create_bur!("unalias rabbit -> bunny\nalias bunny -> rabbit", @admin)
 
           assert_equal("deleted", @ta.reload.status)
           assert_equal("active", TagAlias.find_by(antecedent_name: "bunny", consequent_name: "rabbit").status)
-          assert_equal("approved", @bur.reload.status)
         end
       end
     end
@@ -89,6 +175,52 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
             script: @script,
             errors: ["Invalid line: create alias bbb > 111"],
           )
+        end
+      end
+
+      context "a script that searches a pool after an earlier line changes it" do
+        should "fail" do
+          pool = create(:pool, name: "cute_pool")
+
+          assert_invalid_bur(
+            script: "update bar -> pool:#{pool.id}\nupdate pool:cute_pool -> foo",
+            errors: ["Can't use {{pool:cute_pool}} after an earlier line changes it (move this line before the change, or split it into separate requests)"],
+          )
+          assert_invalid_bur(
+            script: "convert pool:cute_pool -> cute\nupdate pool:#{pool.id} -> foo",
+            errors: ["Can't use {{pool:cute_pool}} after an earlier line changes it (move this line before the change, or split it into separate requests)"],
+          )
+        end
+      end
+
+      context "a script that changes the same pool in more than one line" do
+        should "fail" do
+          create(:pool, name: "cute_pool")
+
+          assert_invalid_bur(
+            script: "update bar -> pool:cute_pool\nupdate baz -> -pool:cute_pool",
+            errors: ["Can't change {{pool:cute_pool}} in more than one line (split it into separate requests)"],
+          )
+        end
+      end
+
+      context "a script that searches a pool before changing it, or in more than one line" do
+        should "validate" do
+          pool = create(:pool, name: "cute_pool")
+
+          assert_equal(true, build(:bulk_update_request, script: "update pool:cute_pool -> foo\nconvert pool:#{pool.id} -> cute").valid?)
+          assert_equal(true, build(:bulk_update_request, script: "update pool:cute_pool -> foo\nnuke pool:cute_pool").valid?)
+          assert_equal(true, build(:bulk_update_request, script: "update pool:cute_pool -> foo\nupdate pool:#{pool.id} bar -> baz").valid?)
+        end
+
+        should "process a search of a pool followed by converting it" do
+          post = create(:post, tag_string: "bar")
+          pool = create(:pool, name: "cute_pool", post_ids: [post.id])
+
+          create_bur!("update pool:cute_pool -> foo\nconvert pool:#{pool.id} -> cute", @admin)
+
+          assert_equal("bar cute foo", post.reload.tag_string)
+          assert_equal(true, pool.reload.is_deleted?)
         end
       end
 
@@ -254,6 +386,15 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       assert_equal(user, bur.forum_post.updater)
     end
 
+    should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS - 1} tag request embeds in the reason" do
+      bur = build(:bulk_update_request, reason: "[bur:1]\n[ta:2]", script: "create alias aaa -> bbb")
+      assert_equal(true, bur.save)
+
+      invalid_bur = build(:bulk_update_request, reason: "[bur:1]\n[ta:2]\n[ti:3]", script: "create alias ccc -> ddd")
+      assert_equal(false, invalid_bur.save)
+      assert_includes(invalid_bur.errors[:reason], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS - 1} [bur], [ta], or [ti] embeds")
+    end
+
     context "with an associated forum topic" do
       setup do
         @topic = create(:forum_topic, title: "[bulk] hoge", creator: @admin)
@@ -262,7 +403,7 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       end
 
       should "leave the BUR pending if there is a validation error during approval" do
-        @req.stubs(:update!).raises(BulkUpdateRequestProcessor::Error.new("blah"))
+        @req.stubs(:update!).raises(BulkUpdateRequest::Processor::Error.new("blah"))
         assert_equal("pending", @req.reload.status)
       end
 
@@ -295,24 +436,57 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
     end
 
     context "that doesn't belong to a forum post" do
+      setup do
+        @bur = create(:bulk_update_request)
+        @bur.update!(forum_post: nil)
+      end
+
       should "not fail to be rejected" do
-        bur = create(:bulk_update_request)
-        bur.update!(forum_post: nil)
+        @bur.reject!
 
-        assert_nil(bur.forum_post)
-        bur.reject!
-
-        assert_equal("rejected", bur.status)
+        assert_equal("rejected", @bur.status)
       end
 
       should "not fail to be approved" do
+        assert_can_approve_bur(@bur, @admin)
+      end
+    end
+
+    context "in a deleted forum topic" do
+      should "create a deleted forum post on rejection" do
         bur = create(:bulk_update_request)
-        bur.update!(forum_post: nil)
+        bur.forum_topic.update!(is_deleted: true, updater: create(:moderator_user))
 
-        assert_nil(bur.forum_post)
-        bur.approve!(create(:admin_user))
+        assert_difference("ForumPost.count", 1) { bur.reject! }
+        assert_equal(true, bur.forum_topic.forum_posts.last.is_deleted?)
+      end
+    end
 
-        assert_equal("processing", bur.status)
+    context "with a reason that the forum post can't be created with" do
+      setup do
+        @user = create(:user)
+        @reason = 11.times.map { |i| "@user_#{i}" }.join(" ")
+      end
+
+      should "not create the BUR, topic, or post in a new topic" do
+        bur = build(:bulk_update_request, user: @user, reason: @reason)
+
+        assert_no_difference(["BulkUpdateRequest.count", "ForumTopic.count", "ForumPost.count"]) do
+          assert_equal(false, as(@user) { bur.save })
+        end
+
+        assert_equal(["Reason can't mention more than 10 users"], bur.errors.full_messages)
+      end
+
+      should "not create the BUR or post in an existing topic" do
+        topic = create(:forum_topic)
+        bur = build(:bulk_update_request, user: @user, forum_topic: topic, reason: @reason)
+
+        assert_no_difference(["BulkUpdateRequest.count", "ForumPost.count"]) do
+          assert_equal(false, as(@user) { bur.save })
+        end
+
+        assert_equal(["Reason can't mention more than 10 users"], bur.errors.full_messages)
       end
     end
 
@@ -382,6 +556,56 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
 
         should "search and order by score" do
           assert_search_equals([@bur2, @bur1], order: "score_asc", score: ">-20")
+        end
+      end
+
+      context "by can_approve" do
+        setup do
+          @artist_tag = create(:artist_tag, name: "some_artist", post_count: 10)
+          @character_tag1 = create(:character_tag, name: "some_character", post_count: 50)
+          @character_tag2 = create(:character_tag, name: "another_character", post_count: 100)
+          @small_tag = create(:tag, name: "small_tag", post_count: 200)
+          @large_tag = create(:tag, name: "large_tag", post_count: 201)
+          create(:wiki_page, title: @character_tag1.name)
+          create(:wiki_page, title: @character_tag2.name)
+
+          @builder = create(:builder_user)
+          @mod = create(:mod_user)
+
+          @bur3 = create(:bulk_update_request, script: "create alias #{@artist_tag.name} -> some_other_artist")
+
+          @bur4 = create(:bulk_update_request, script: "create implication #{@character_tag1.name} -> #{@character_tag2.name}")
+
+          @bur5 = create(:bulk_update_request, script: "category #{@small_tag.name} -> character")
+
+          @bur6 = create(:bulk_update_request, script: "category #{@large_tag.name} -> character")
+        end
+
+        should "find BURs the user can approve" do
+          assert_search_equals(@bur3, can_approve: "true", current_user: @builder)
+          assert_search_equals([@bur2, @bur3, @bur4, @bur5], can_approve: "true", current_user: @mod, order: "id_asc")
+          assert_search_equals([@bur2, @bur3, @bur4, @bur5, @bur6], can_approve: "true", current_user: @admin, order: "id_asc")
+        end
+
+        should "find BURs the user can't approve" do
+          assert_search_equals([@bur2, @bur4, @bur5, @bur6], can_approve: "false", current_user: @builder, order: "id_asc")
+          assert_search_equals(@bur6, can_approve: "false", current_user: @mod)
+          assert_search_equals([], can_approve: "false", current_user: @admin)
+        end
+
+        should "exclude BURs that aren't pending" do
+          assert_not_includes(BulkUpdateRequest.search({ can_approve: "true" }, @admin).ids, @bur1.id)
+          assert_not_includes(BulkUpdateRequest.search({ can_approve: "false" }, @admin).ids, @bur1.id)
+        end
+
+        should "only check what a small -> big alias moves when approving, not when showing the Approve button" do
+          create(:tag, name: "#{@character_tag1.name}_(cosplay)", post_count: 1000)
+          create(:character_tag, name: "large_character", post_count: 1000)
+          bur = create(:bulk_update_request, script: "alias #{@character_tag1.name} -> large_character")
+
+          assert_equal(true, Pundit.policy!(@mod, bur).approve?)
+
+          assert_cannot_approve_bur(bur, @mod, "Can't approve create alias [[#{@character_tag1.name}]] -> [[large_character]] ([[#{@character_tag1.name}_(cosplay)]] is too large; requires Admin)")
         end
       end
     end

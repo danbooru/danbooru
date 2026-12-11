@@ -9,16 +9,24 @@ class ForumTopicPolicy < ApplicationPolicy
     user.level >= record.min_level_id
   end
 
+  def create?
+    unbanned? && (moderate? || !record.is_a?(ForumTopic) || record.category != "Contests")
+  end
+
   def update?
-    unbanned? && show? && (user.is_moderator? || (record.creator_id == user.id && !record.is_locked?))
+    return false unless unbanned? && show?
+    return true if user.is_moderator?
+    return false if record.category_changed? && (record.category == "Contests" || record.category_was == "Contests")
+
+    record.creator_id == user.id && !record.is_locked? && !record.is_deleted?
   end
 
   def destroy?
-    unbanned? && show? && user.is_moderator?
+    unbanned? && show? && !record.is_deleted? && user.is_moderator?
   end
 
   def undelete?
-    unbanned? && show? && user.is_moderator?
+    unbanned? && show? && record.is_deleted? && user.is_moderator?
   end
 
   def mark_all_as_read?
@@ -36,10 +44,27 @@ class ForumTopicPolicy < ApplicationPolicy
   def rate_limit_for_create(**_options)
     if record.invalid?
       { action: "forum_topics:create:invalid", rate: 1.0 / 1.second, burst: 5 }
-    elsif user.forum_topics.exists?(created_at: ..24.hours.ago)
-      { rate: 1.0 / 1.minute, burst: 2 }
     else
-      { rate: 1.0 / 3.minutes, burst: 1 }
+      valid_create_rate_limit
+    end
+  end
+
+  # The rate limit for creating a valid topic. Also used for BURs, which create a topic.
+  def valid_create_rate_limit
+    if user.forum_topics.exists?(created_at: ..24.hours.ago)
+      { action: "forum_topics:create", rate: 1.0 / 1.minute, burst: 2 }
+    else
+      { action: "forum_topics:create", rate: 1.0 / 3.minutes, burst: 1 }
+    end
+  end
+
+  def permitted_categories
+    if moderate?
+      ForumTopic.categories.keys
+    elsif record.category_in_database == "Contests"
+      ["Contests"]
+    else
+      ForumTopic.categories.keys - ["Contests"]
     end
   end
 
@@ -52,5 +77,13 @@ class ForumTopicPolicy < ApplicationPolicy
 
   def html_data_attributes
     super + [:is_read?]
+  end
+
+  def visible(relation)
+    relation.where(min_level: ..user.level)
+  end
+
+  def searchable_attributes
+    %i[id created_at updated_at is_sticky is_locked is_deleted category min_level title response_count creator updater forum_posts bulk_update_requests tag_aliases tag_implications]
   end
 end

@@ -2,7 +2,7 @@ require "test_helper"
 
 class UploadTest < ActiveSupport::TestCase
   def assert_tag_match(uploads, query)
-    assert_equal(uploads.map(&:id), Upload.ai_tags_match(query).order(id: :desc).pluck("id"))
+    assert_equal(uploads.map(&:id), Upload.ai_tags_match(query, current_user: User.anonymous).order(id: :desc).pluck("id"))
   end
 
   context "Upload" do
@@ -24,6 +24,11 @@ class UploadTest < ActiveSupport::TestCase
 
       should "return assets for the md5: metatag" do
         assert_tag_match([@upload1], "md5:#{@asset1.md5}")
+      end
+
+      should "return nothing for searches with too many terms" do
+        assert_tag_match([@upload1], (1..9).map { "nomatch#{it}" }.push("id:#{@upload1.upload_media_assets.sole.id}").join(" or "))
+        assert_tag_match([], (1..10).map { "nomatch#{it}" }.push("id:#{@upload1.upload_media_assets.sole.id}").join(" or "))
       end
 
       should "return assets for the width: metatag" do
@@ -91,6 +96,45 @@ class UploadTest < ActiveSupport::TestCase
 
       should_not allow_value("https://example.com/#{"x" * 2000}.jpg").for(:source)
       should_not allow_value("https://example.com/#{"x" * 2000}.jpg").for(:referer_url)
+      should_not allow_value("https://<img src=x onerror=alert(1)>").for(:source)
+      should_not allow_value('https://a"><svg/onload=alert(1)>').for(:source)
+      should allow_value("https://example.com/image.jpg").for(:source)
+
+      should "limit the length of blank URLs on file uploads" do
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+        upload = build(:upload, source: " " * 2000, referer_url: " " * 2000, files: { "0" => file })
+
+        assert_equal(true, upload.valid?)
+        upload.assign_attributes(source: " " * 2001, referer_url: " " * 2001)
+
+        assert_equal(false, upload.valid?)
+        assert_equal(["is too long (maximum is 2000 characters)"], upload.errors[:source])
+        assert_equal(["is too long (maximum is 2000 characters)"], upload.errors[:referer_url])
+      end
+
+      should "not allow files with filenames that aren't valid UTF-8" do
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
+        upload = build(:upload, source: nil, files: { "0" => file })
+
+        assert_equal(false, upload.valid?)
+        assert_equal(["'a\uFFFD.jpg' isn't a valid filename (filenames must be UTF-8)"], upload.errors[:base])
+      end
+
+      should "not allow files with filenames that contain NUL bytes" do
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+        file.stubs(:original_filename).returns("a\0b.jpg")
+        upload = build(:upload, source: nil, files: { "0" => file })
+
+        assert_equal(false, upload.valid?)
+        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], upload.errors[:base])
+      end
+
+      should "not allow files that aren't files" do
+        upload = build(:upload, source: nil, files: { "0" => "foo" })
+
+        assert_equal(false, upload.valid?)
+        assert_equal(["must be a file"], upload.errors[:files])
+      end
     end
   end
 end

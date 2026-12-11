@@ -2,9 +2,9 @@
 #include "url.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
-#include <regex>
 
 #ifdef DEBUG
 #undef g_debug
@@ -16,10 +16,43 @@
 #define g_debug(...)
 #endif
 
+// Counts how much work the parser does, to find inputs that make it do superlinear work. Only enabled when built with
+// -DDTEXT_COUNT_WORK. Each parse resets the count, and `DText.work` returns it.
+#ifdef DTEXT_COUNT_WORK
+thread_local size_t dtext_work = 0;
+thread_local size_t dtext_work_limit = SIZE_MAX;
+static thread_local const char *dtext_last_read = nullptr;
+#define DTEXT_WORK(n) ((dtext_work += (n)) > dtext_work_limit ? throw DTextError("work limit") : (void)0)
+// Count each byte the scanners read once, even when the generated code compares it several times.
+#define DTEXT_READ(p) ((p) != dtext_last_read ? (dtext_last_read = (p), DTEXT_WORK(1)) : (void)0, *(p))
+#else
+#define DTEXT_WORK(n) ((void)0)
+#define DTEXT_READ(p) (*(p))
+#endif
+
 static const size_t MAX_STACK_DEPTH = 512;
 
+// The max number of elements that can be nested inside each other. Tags past this depth are treated as plain text.
+static const size_t MAX_NESTING_DEPTH = 100;
+
 // Strip qualifier from tag: "Artoria Pendragon (Lancer) (Fate)" -> "Artoria Pendragon (Lancer)"
-static const std::regex tag_qualifier_regex("[ _]\\([^)]+?\\)$");
+//
+// The qualifier is the first ` (` or `_(` that's followed by a non-empty string with no `)` in it, then a `)` at the end
+// of the tag. This is done by hand instead of with std::regex because std::regex overflows the stack on long tags.
+static std::string_view strip_tag_qualifier(std::string_view tag) {
+  if (tag.size() < 4 || !tag.ends_with(')')) {
+    return tag;
+  }
+
+  // The qualifier must start after the last `)` before the one at the end, and must end two characters before the end so
+  // that the qualifier isn't empty, i.e. `foo ()` isn't stripped.
+  auto previous_paren = tag.find_last_of(')', tag.size() - 2);
+  auto end = tag.end() - 2;
+  auto start = previous_paren == std::string_view::npos ? tag.begin() : std::min(tag.begin() + previous_paren + 1, end);
+  auto qualifier = std::adjacent_find(start, end, [](char a, char b) { return (a == ' ' || a == '_') && b == '('; });
+
+  return qualifier == end ? tag : tag.substr(0, qualifier - tag.begin());
+}
 
 // Permitted HTML attribute names.
 static const std::unordered_map<std::string_view, const std::unordered_set<std::string_view>> permitted_attribute_names = {
@@ -32,19 +65,32 @@ static const std::unordered_map<std::string_view, const std::unordered_set<std::
   { "colgroup", {} },
 };
 
+static unsigned char ascii_tolower(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') ? c ^ 0x20 : c;
+}
+
+static bool ascii_isdigit(unsigned char c) {
+  return c >= '0' && c <= '9';
+}
+
+static bool ascii_isalnum(unsigned char c) {
+  return ascii_isdigit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
 // Permitted HTML attribute values.
 static const std::unordered_set<std::string_view> align_values = { "left", "center", "right", "justify" };
 static const std::unordered_map<std::string_view, std::function<bool(std::string_view)>> permitted_attribute_values = {
   { "align",   [](auto value) { return align_values.find(value) != align_values.end(); } },
-  { "span",    [](auto value) { return std::all_of(value.begin(), value.end(), isdigit); } },
-  { "colspan", [](auto value) { return std::all_of(value.begin(), value.end(), isdigit); } },
-  { "rowspan", [](auto value) { return std::all_of(value.begin(), value.end(), isdigit); } },
+  { "span",    [](auto value) { return std::all_of(value.begin(), value.end(), ascii_isdigit); } },
+  { "colspan", [](auto value) { return std::all_of(value.begin(), value.end(), ascii_isdigit); } },
+  { "rowspan", [](auto value) { return std::all_of(value.begin(), value.end(), ascii_isdigit); } },
 };
-
-static unsigned char ascii_tolower(unsigned char c);
 
 %%{
 machine dtext;
+
+# Count every byte the scanners read, including bytes read again after backtracking.
+getkey DTEXT_READ(p);
 
 variable p p;
 variable pe pe;
@@ -91,7 +137,8 @@ action media_embeds_enabled { options.f_media_embeds }
 action in_quote { dstack_is_open(BLOCK_QUOTE) }
 action in_expand { dstack_is_open(BLOCK_EXPAND) }
 action in_spoiler { dstack_is_open(BLOCK_SPOILER) }
-action is_allowed_emoji { options.is_allowed_emoji({ f1, f2 + 1 }) }
+action below_max_depth { parent_depth + dstack.size() < MAX_NESTING_DEPTH }
+action is_allowed_emoji { is_allowed_emoji({ f1, f2 + 1 }) }
 action save_tag_attribute { tag_attributes[{ a1, a2 }] = { b1, b2 }; }
 
 # Matches the beginning or the end of the string. The input string has null bytes prepended and appended to mark the ends of the string.
@@ -163,7 +210,7 @@ mention_char = nonspace - (punct - [._/'\-+!]);
 bare_username = ([_.]? mention_nonboundary_char mention_char* mention_nonboundary_char) - (char '@') - (char* '\'' [sd]);
 
 bare_mention = ('@' when after_mention_boundary) (bare_username >mark_a1 @mark_a2);
-delimited_mention = '<@' (nonspace nonnewline*) >mark_a1 @mark_a2 :>> '>';
+delimited_mention = '<@' ((nonspace nonnewline*) -- '<@') >mark_a1 @mark_a2 :>> '>';
 
 # The list of tags that can appear in brackets (e.g. [quote]).
 bracket_tags = (
@@ -196,35 +243,35 @@ bare_relative_url = (path query? fragment? | fragment) - (char* url_boundary_cha
 delimited_absolute_url = scheme nonspace+;
 delimited_relative_url = [/#] nonspace*;
 
-delimited_url = '<' delimited_absolute_url >mark_a1 %mark_a2 :>> '>';
+delimited_url = '<' (delimited_absolute_url -- ('<' scheme)) >mark_a1 %mark_a2 :>> '>';
 basic_textile_link = '"' ^'"'+ >mark_a1 %mark_a2 '"' ':' (bare_absolute_url | bare_relative_url) >mark_b1 @mark_b2;
-bracketed_textile_link = '"' ^'"'+ >mark_a1 %mark_a2 '"' ':[' (delimited_absolute_url | delimited_relative_url) >mark_b1 %mark_b2 :>> ']';
+bracketed_textile_link = '"' ^'"'+ >mark_a1 %mark_a2 '"' ':[' ((delimited_absolute_url | delimited_relative_url) -- '":[') >mark_b1 %mark_b2 :>> ']';
 
-backwards_markdown_link = '[' (delimited_absolute_url | ((delimited_relative_url -- ']') - '/' bracket_tags)) >mark_a1 %mark_a2 :>> '](' nonnewline+ >mark_b1 %mark_b2 :>> ')';
-markdown_link = (('[' nonnewline+ >mark_f1 %mark_f2 :>> ']') - ('[' '/'? bracket_tags ']')) '(' (delimited_absolute_url | delimited_relative_url) >mark_g1 %mark_g2 :>> ')';
-html_link = '<a'i ws+ 'href="'i (delimited_absolute_url | delimited_relative_url) >mark_a1 %mark_a2 :>> '">' nonnewline+ >mark_b1 %mark_b2 :>> '</a>'i;
+backwards_markdown_link = '[' ((delimited_absolute_url | ((delimited_relative_url -- ']') - '/' bracket_tags)) -- ('[' ([/#] | scheme))) >mark_a1 %mark_a2 :>> '](' (nonnewline+ -- ('[' ([/#] | scheme) nonspace* '](')) >mark_b1 %mark_b2 :>> ')';
+markdown_link = (('[' (nonnewline - '[')+ >mark_f1 %mark_f2 :>> ']') - ('[' '/'? bracket_tags ']')) '(' ((delimited_absolute_url | delimited_relative_url) -- '](') >mark_g1 %mark_g2 :>> ')';
+html_link = '<a'i ws+ 'href="'i (delimited_absolute_url | delimited_relative_url) >mark_a1 %mark_a2 :>> '">' (nonnewline+ -- ('<a'i ws)) >mark_b1 %mark_b2 :>> '</a>'i;
 
-unquoted_bbcode_url = delimited_absolute_url | delimited_relative_url;
+unquoted_bbcode_url = (delimited_absolute_url | delimited_relative_url) -- '[url'i;
 double_quoted_bbcode_url = '"' unquoted_bbcode_url >mark_b1 %mark_b2 :>> '"';
 single_quoted_bbcode_url = "'" unquoted_bbcode_url >mark_b1 %mark_b2 :>> "'";
 bbcode_url = double_quoted_bbcode_url | single_quoted_bbcode_url | unquoted_bbcode_url >mark_b1 %mark_b2;
-bbcode_title = nonnewline+ - (ws any* | any* ws);
+bbcode_title = (nonnewline+ - (ws any* | any* ws)) -- '[url'i;
 named_bbcode_link   = '[url'i ws* '=' ws* (bbcode_url :>> ws* ']') ws* (bbcode_title >mark_a1 %mark_a2 ws* :>> '[/url]'i);
 unnamed_bbcode_link = '[url]'i ws* unquoted_bbcode_url >mark_a1 %mark_a2 ws* :>> '[/url]'i;
 
 emoticon_tags = '|' alnum | ':|' | '|_|' | '||_||' | '\\||/' | '<|>_<|>' | '>:|' | '>|3' | '|w|' | ':{' | ':}';
 wiki_prefix = alnum* >mark_a1 %mark_a2;
 wiki_suffix = alnum* >mark_e1 %mark_e2;
-wiki_target = (nonpipebracket* (nonpipebracket - space) | emoticon_tags) >mark_b1 %mark_b2;
+wiki_target = ((nonpipebracket* (nonpipebracket - space) -- '[[') | emoticon_tags) >mark_b1 %mark_b2;
 wiki_anchor_id = ([A-Z] ([ _\-]* alnum+)*) >mark_c1 %mark_c2;
-wiki_title = (ws* (nonpipebracket - space)+)* >mark_d1 %mark_d2;
+wiki_title = ((ws* (nonpipebracket - space)+)* -- '[[') >mark_d1 %mark_d2;
 
-basic_wiki_link = wiki_prefix '[[' ws* wiki_target ws* :>> ('#' wiki_anchor_id ws*)? ']]' wiki_suffix;
-aliased_wiki_link = wiki_prefix '[[' ws* wiki_target ws* :>> ('#' wiki_anchor_id ws*)? '|' ws* wiki_title ws* ']]' wiki_suffix;
+basic_wiki_link = wiki_prefix '[[' >mark_c1 >mark_c2 ws* wiki_target ws* :>> ('#' wiki_anchor_id ws*)? ']]' wiki_suffix;
+aliased_wiki_link = wiki_prefix '[[' >mark_c1 >mark_c2 ws* wiki_target ws* :>> ('#' wiki_anchor_id ws*)? '|' ws* wiki_title ws* ']]' wiki_suffix;
 
 tag = (nonspace - [|{}])+ | ([~\-]? emoticon_tags);
 tags = (tag (ws+ tag)*) >mark_b1 %mark_b2;
-search_title = ((nonnewline* nonspace) -- '}')? >mark_c1 %mark_c2;
+search_title = ((nonnewline* nonspace) -- ('}' | '{{'))? >mark_c1 %mark_c2;
 search_prefix = alnum* >mark_a1 %mark_a2;
 search_suffix = alnum* >mark_d1 %mark_d2;
 
@@ -233,6 +280,7 @@ aliased_post_search_link = search_prefix '{{' ws* tags ws* '|' ws* search_title 
 
 id = digit+ >mark_a1 %mark_a2;
 alnum_id = alnum+ >mark_a1 %mark_a2;
+hex_id = xdigit+ >mark_a1 %mark_a2;
 page = digit+ >mark_b1 %mark_b2;
 dmail_key = (alnum | '=' | '-')+ >mark_b1 %mark_b2;
 
@@ -244,19 +292,20 @@ tag_request_embed = '[' ('ta' | 'ti' | 'bur') >mark_b1 %mark_b2 ':' id ']';
 # !post #1234: This is a caption.
 # * !post #1: This is the first image in a media gallery.
 # * !post #2: This is the second image in a media gallery.
-media_embed = '* '? >mark_d1 %mark_d2 ('!' ('post' | 'asset') >mark_b1 %mark_b2 ' #' id (':' ws+ ((nonspace nonnewline*) >mark_c1 %mark_c2))? ws* eol) when media_embeds_enabled;
+media_embed = '* '? >mark_d1 %mark_d2 ('!' >mark_c1 >mark_c2 ('post' | 'asset') >mark_b1 %mark_b2 ' #' id (':' ws+ ((nonspace nonnewline*) >mark_c1 %mark_c2))? ws* eol) when media_embeds_enabled;
 
 header_id = (alnum | [_/#!:&\-])+; # XXX '/', '#', '!', ':', and '&' are grandfathered in for old wiki versions.
 header = 'h'i [123456] >mark_a1 %mark_a2 '.' >mark_b1 >mark_b2 ws*;
 header_with_id = 'h'i [123456] >mark_a1 %mark_a2 '#' header_id >mark_b1 %mark_b2 '.' ws*;
-aliased_expand = ('[expand'i (ws* '=' ws* | ws+) ((nonnewline - ']')* >mark_a1 %mark_a2) ']')
-               | ('<expand'i (ws* '=' ws* | ws+) ((nonnewline - '>')* >mark_a1 %mark_a2) '>');
+aliased_expand = (('[expand'i (ws* '=' ws* | ws+) ((nonnewline - ']')* >mark_a1 %mark_a2) ']')
+               | ('<expand'i (ws* '=' ws* | ws+) ((nonnewline - '>')* >mark_a1 %mark_a2) '>')) when below_max_depth;
 
 list_item = '*'+ >mark_e1 %mark_e2 ws+ nonnewline+ >mark_f1 %mark_f2;
 
 hr = ws* ('[hr]'i | '<hr>'i) ws* eol+;
 
-code_fence = ('```' ws* (alnum* >mark_a1 %mark_a2) ws* eol) (any* >mark_b1 %mark_b2) :>> (eol '```' ws* eol);
+code_fence = '```' ws* (alnum* >mark_a1 %mark_a2) ws* newline;
+close_code_fence = '```' ws* eol;
 
 emoji_name = ([a-zA-Z0-9_]{3,32}) - ('http'i | 'https'i | [0-9]+);
 emoji = ':' emoji_name >mark_f1 @mark_f2 (':' when is_allowed_emoji); # %mark_f2 doesn't work because it doesn't run until after is_allowed_emoji is called.
@@ -268,27 +317,27 @@ tag_attribute_value = double_quoted_value | single_quoted_value | unquoted_value
 tag_attribute = ws+ (alnum+ >mark_a1 %mark_a2) ws* '=' ws* tag_attribute_value %save_tag_attribute;
 tag_attributes = tag_attribute*;
 
-open_spoilers = ('[spoiler'i 's'i? ']') | ('<spoiler'i 's'i? '>');
-open_nodtext = '[nodtext]'i | '<nodtext>'i;
-open_quote = '[quote]'i | '<quote>'i | '<blockquote>'i;
-open_expand = '[expand]'i | '<expand>'i;
-open_code = '[code]'i | '<code>'i;
-open_code_lang = '[code'i ws* '=' ws* (alnum+ >mark_a1 %mark_a2) ']' | '<code'i ws* '=' ws* (alnum+ >mark_a1 %mark_a2) '>';
-open_table = '[table]'i | '<table>'i;
-open_colgroup = '[colgroup'i tag_attributes :>> ']' | '<colgroup'i tag_attributes :>> '>';
-open_col = '[col'i tag_attributes :>> ']' | '<col'i tag_attributes :>> '>';
-open_thead = '[thead'i tag_attributes :>> ']' | '<thead'i tag_attributes :>> '>';
-open_tbody = '[tbody'i tag_attributes :>> ']' | '<tbody'i tag_attributes :>> '>';
-open_tr = '[tr'i tag_attributes :>> ']' | '<tr'i tag_attributes :>> '>';
-open_th = '[th'i tag_attributes :>> ']' | '<th'i tag_attributes :>> '>';
-open_td = '[td'i tag_attributes :>> ']' | '<td'i tag_attributes :>> '>';
+open_spoilers = (('[spoiler'i 's'i? ']') | ('<spoiler'i 's'i? '>')) when below_max_depth;
+open_nodtext = ('[nodtext]'i | '<nodtext>'i) when below_max_depth;
+open_quote = ('[quote]'i | '<quote>'i | '<blockquote>'i) when below_max_depth;
+open_expand = ('[expand]'i | '<expand>'i) when below_max_depth;
+open_code = ('[code]'i | '<code>'i) when below_max_depth;
+open_code_lang = ('[code'i ws* '=' ws* (alnum+ >mark_a1 %mark_a2) ']' | '<code'i ws* '=' ws* (alnum+ >mark_a1 %mark_a2) '>') when below_max_depth;
+open_table = ('[table]'i | '<table>'i) when below_max_depth;
+open_colgroup = ('[colgroup'i tag_attributes :>> ']' | '<colgroup'i tag_attributes :>> '>') when below_max_depth;
+open_col = ('[col'i tag_attributes :>> ']' | '<col'i tag_attributes :>> '>') when below_max_depth;
+open_thead = ('[thead'i tag_attributes :>> ']' | '<thead'i tag_attributes :>> '>') when below_max_depth;
+open_tbody = ('[tbody'i tag_attributes :>> ']' | '<tbody'i tag_attributes :>> '>') when below_max_depth;
+open_tr = ('[tr'i tag_attributes :>> ']' | '<tr'i tag_attributes :>> '>') when below_max_depth;
+open_th = ('[th'i tag_attributes :>> ']' | '<th'i tag_attributes :>> '>') when below_max_depth;
+open_td = ('[td'i tag_attributes :>> ']' | '<td'i tag_attributes :>> '>') when below_max_depth;
 open_br = '[br]'i | '<br>'i;
 
-open_tn = '[tn]'i | '<tn>'i;
-open_b = '[b]'i | '<b>'i | '<strong>'i;
-open_i = '[i]'i | '<i>'i | '<em>'i;
-open_s = '[s]'i | '<s>'i;
-open_u = '[u]'i | '<u>'i;
+open_tn = ('[tn]'i | '<tn>'i) when below_max_depth;
+open_b = ('[b]'i | '<b>'i | '<strong>'i) when below_max_depth;
+open_i = ('[i]'i | '<i>'i | '<em>'i) when below_max_depth;
+open_s = ('[s]'i | '<s>'i) when below_max_depth;
+open_u = ('[u]'i | '<u>'i) when below_max_depth;
 
 close_spoilers = ('[/spoiler'i 's'i? ']') | ('</spoiler'i 's'i? '>');
 close_nodtext = '[/nodtext]'i | '</nodtext>'i;
@@ -367,7 +416,7 @@ inline := |*
 
   'issue #'i id            => { append_id_link("issue", "github", "https://github.com/danbooru/danbooru/issues/", { a1, a2 }); };
   'pull #'i id             => { append_id_link("pull", "github-pull", "https://github.com/danbooru/danbooru/pull/", { a1, a2 }); };
-  'commit #'i id           => { append_id_link("commit", "github-commit", "https://github.com/danbooru/danbooru/commit/", { a1, a2 }); };
+  'commit #'i hex_id       => { append_id_link("commit", "github-commit", "https://github.com/danbooru/danbooru/commit/", { a1, a2 }); };
   'artstation #'i alnum_id => { append_id_link("artstation", "artstation", "https://www.artstation.com/artwork/", { a1, a2 }); };
   'deviantart #'i id       => { append_id_link("deviantart", "deviantart", "https://www.deviantart.com/deviation/", { a1, a2 }); };
   'nijie #'i id            => { append_id_link("nijie", "nijie", "https://nijie.info/view.php?id=", { a1, a2 }); };
@@ -613,6 +662,11 @@ inline := |*
     append({ ts, te });
   };
 
+  # Match whitespace runs in one token so they're scanned once by `blank_lines`, not once per character.
+  ws+ => {
+    append({ ts, te });
+  };
+
   any => {
     append_html_escaped(fc);
   };
@@ -620,6 +674,19 @@ inline := |*
 
 code := |*
   newline? close_code => {
+    dstack_rewind();
+    fret;
+  };
+
+  eos;
+
+  any => {
+    append_html_escaped(fc);
+  };
+*|;
+
+fenced_code := |*
+  newline close_code_fence => {
     dstack_rewind();
     fret;
   };
@@ -712,7 +779,7 @@ main := |*
     dstack_open_element(BLOCK_QUOTE, "<blockquote>");
   };
 
-  space* close_quote ws* => {
+  (ws | newline)* close_quote ws* => {
     dstack_close_until(BLOCK_QUOTE);
   };
 
@@ -721,7 +788,7 @@ main := |*
     dstack_open_element(BLOCK_SPOILER, "<div class=\"spoiler\">");
   };
 
-  space* (close_spoilers when in_spoiler) ws* => {
+  (ws | newline)* (close_spoilers when in_spoiler) ws* => {
     dstack_close_until(BLOCK_SPOILER);
   };
 
@@ -735,9 +802,14 @@ main := |*
     fcall code;
   };
 
+  code_fence close_code_fence => {
+    append_block_code({ a1, a2 });
+    dstack_rewind();
+  };
+
   code_fence => {
-    dstack_close_leaf_blocks();
-    append_code_fence({ b1, b2 }, { a1, a2 });
+    append_block_code({ a1, a2 });
+    fcall fenced_code;
   };
 
   open_expand space* => {
@@ -755,7 +827,7 @@ main := |*
     append_block("</summary><div>");
   };
 
-  space* close_expand ws* => {
+  (ws | newline)* close_expand ws* => {
     dstack_close_until(BLOCK_EXPAND);
   };
 
@@ -863,15 +935,25 @@ bool StateMachine::dstack_check(element_t expected_element) {
 
 // Return true if the given tag is currently open.
 bool StateMachine::dstack_is_open(element_t element) {
+  DTEXT_WORK(dstack.size());
   return std::find(dstack.begin(), dstack.end(), element) != dstack.end();
 }
 
 int StateMachine::dstack_count(element_t element) {
+  DTEXT_WORK(dstack.size());
   return std::count(dstack.begin(), dstack.end(), element);
 }
 
 bool StateMachine::is_inline_element(element_t type) {
   return type >= INLINE;
+}
+
+bool StateMachine::is_allowed_emoji(const std::string_view name) {
+  DTEXT_WORK(options.emojis.size() * (name.size() + 1));
+  std::string lowercase_name(name);
+  std::transform(name.begin(), name.end(), lowercase_name.begin(), &ascii_tolower);
+
+  return std::ranges::find(options.emojis, lowercase_name) != options.emojis.end();
 }
 
 bool StateMachine::is_internal_url(const std::string_view url) {
@@ -880,12 +962,22 @@ bool StateMachine::is_internal_url(const std::string_view url) {
   } else if (options.domain.empty() || url.empty()) {
     return false;
   } else {
-    // Matches the domain name part of a URL.
-    static const std::regex url_regex("^https?://(?:[^/?#]*@)?([^/?#:]+)", std::regex_constants::icase);
+    // Get the domain name part of the URL (`https://user@danbooru.donmai.us:443/posts` => `danbooru.donmai.us`). This is
+    // done by hand instead of with std::regex because std::regex recurses once per character and overflows the stack on long URLs.
+    auto starts_with_ignore_case = [&](std::string_view prefix) {
+      return url.size() >= prefix.size() && std::equal(prefix.begin(), prefix.end(), url.begin(), [](char a, char b) { return a == ascii_tolower(b); });
+    };
 
-    std::match_results<std::string_view::const_iterator> matches;
-    std::regex_search(url.begin(), url.end(), matches, url_regex);
-    return matches[1] == options.domain;
+    size_t scheme_size = starts_with_ignore_case("http://") ? 7 : starts_with_ignore_case("https://") ? 8 : 0;
+    if (scheme_size == 0) {
+      return false;
+    }
+
+    auto authority = url.substr(scheme_size, url.find_first_of("/\\?#", scheme_size) - scheme_size);
+    auto userinfo_end = authority.find_last_of('@');
+    auto host = userinfo_end == std::string_view::npos ? authority : authority.substr(userinfo_end + 1);
+
+    return host.substr(0, host.find(':')) == options.domain;
   }
 }
 
@@ -1009,7 +1101,7 @@ void StateMachine::append_bare_unnamed_url(const std::string_view url) {
 void StateMachine::append_unnamed_url(const std::string_view url) {
   DText::URL parsed_url(url);
 
-  if (options.internal_domains.find(std::string(parsed_url.domain)) != options.internal_domains.end()) {
+  if (std::ranges::find(options.internal_domains, parsed_url.domain) != options.internal_domains.end()) {
     append_internal_url(parsed_url);
   } else if (parsed_url.scheme == "mailto") {
     auto title = url;
@@ -1029,7 +1121,7 @@ void StateMachine::append_internal_url(const DText::URL& url) {
     auto controller = path_components.at(0);
     auto id = path_components.at(1);
 
-    if (!id.empty() && std::all_of(id.begin(), id.end(), ::isdigit)) {
+    if (!id.empty() && std::all_of(id.begin(), id.end(), ascii_isdigit)) {
       if (controller == "posts" && fragment.empty()) {
         // https://danbooru.donmai.us/posts/6000000#comment_2288996
         return append_id_link("post", "post", "/posts/", id);
@@ -1066,7 +1158,7 @@ void StateMachine::append_internal_url(const DText::URL& url) {
     auto action = path_components.at(1);
     auto id = path_components.at(2);
 
-    if (!id.empty() && std::all_of(id.begin(), id.end(), ::isdigit)) {
+    if (!id.empty() && std::all_of(id.begin(), id.end(), ascii_isdigit)) {
       if (controller == "post" && action == "show") {
         return append_id_link("post", "post", "/posts/", id);
       }
@@ -1079,8 +1171,8 @@ void StateMachine::append_internal_url(const DText::URL& url) {
 void StateMachine::append_named_url(const std::string_view url, const std::string_view title) {
   auto parsed_title = parse_basic_inline(title);
 
-  // protocol-relative url; treat `//example.com` like `http://example.com`
-  if (url.size() > 2 && url.starts_with("//")) {
+  // protocol-relative url; treat `//example.com` like `http://example.com`. Browsers treat `/\` like `//`.
+  if (url.size() > 2 && (url.starts_with("//") || url.starts_with("/\\"))) {
     auto full_url = "http:" + std::string(url);
     append_absolute_link(full_url, parsed_title, is_internal_url(full_url), false);
   } else if (url[0] == '/' || url[0] == '#') {
@@ -1117,7 +1209,7 @@ void StateMachine::append_post_search_link(const std::string_view prefix, const 
 
   // {{pokemon_(creature)|}} -> {{pokemon_(creature)|pokemon}}
   if (title.empty()) {
-    std::regex_replace(std::back_inserter(normalized_title), search.begin(), search.end(), tag_qualifier_regex, "");
+    normalized_title.append(strip_tag_qualifier(search));
   }
 
   // {{cat}}s -> {{cat|cats}}
@@ -1139,13 +1231,13 @@ void StateMachine::append_wiki_link(const std::string_view prefix, const std::st
   std::transform(normalized_tag.cbegin(), normalized_tag.cend(), normalized_tag.begin(), [](unsigned char c) { return c == ' ' ? '_' : ascii_tolower(c); });
 
   // [[2019]] -> [[~2019]]
-  if (std::all_of(normalized_tag.cbegin(), normalized_tag.cend(), ::isdigit)) {
+  if (std::all_of(normalized_tag.cbegin(), normalized_tag.cend(), ascii_isdigit)) {
     normalized_tag.insert(0, "~");
   }
 
   // Pipe trick: [[Kaga (Kantai Collection)|]] -> [[kaga_(kantai_collection)|Kaga]]
   if (title_string.empty()) {
-    std::regex_replace(std::back_inserter(title_string), tag.cbegin(), tag.cend(), tag_qualifier_regex, "");
+    title_string.append(strip_tag_qualifier(tag));
   }
 
   // 19[[60s]] -> [[60s|1960s]]
@@ -1164,7 +1256,7 @@ void StateMachine::append_wiki_link(const std::string_view prefix, const std::st
 
   if (!anchor.empty()) {
     std::string normalized_anchor(anchor);
-    std::transform(normalized_anchor.begin(), normalized_anchor.end(), normalized_anchor.begin(), [](char c) { return isalnum(c) ? ascii_tolower(c) : '-'; });
+    std::transform(normalized_anchor.begin(), normalized_anchor.end(), normalized_anchor.begin(), [](unsigned char c) { return ascii_isalnum(c) ? ascii_tolower(c) : '-'; });
     append_html_escaped("#dtext-");
     append_html_escaped(normalized_anchor);
   }
@@ -1204,20 +1296,6 @@ void StateMachine::append_dmail_key_link(const std::string_view dmail_id, const 
   append("</a>");
 }
 
-void StateMachine::append_code_fence(const std::string_view code, const std::string_view language) {
-  if (language.empty()) {
-    append_block("<pre>");
-    append_html_escaped(code);
-    append_block("</pre>");
-  } else {
-    append_block("<pre class=\"language-");
-    append_html_escaped(language);
-    append_block("\">");
-    append_html_escaped(code);
-    append_block("</pre>");
-  }
-}
-
 void StateMachine::append_inline_code(const std::string_view language) {
   if (language.empty()) {
     dstack_open_element(INLINE_CODE, "<code>");
@@ -1252,7 +1330,7 @@ void StateMachine::append_header(char header, const std::string_view id) {
     append_block(">");
   } else {
     auto normalized_id = std::string(id);
-    std::transform(id.begin(), id.end(), normalized_id.begin(), [](char c) { return isalnum(c) ? ascii_tolower(c) : '-'; });
+    std::transform(id.begin(), id.end(), normalized_id.begin(), [](unsigned char c) { return ascii_isalnum(c) ? ascii_tolower(c) : '-'; });
 
     dstack_open_element(block, "<h");
     append_block(header);
@@ -1381,6 +1459,7 @@ bool StateMachine::dstack_close_element(element_t type, const std::string_view t
 
 // Close the last open tag.
 void StateMachine::dstack_rewind() {
+  DTEXT_WORK(1);
   element_t element = dstack_pop();
   g_debug("dstack rewind %s", element_names[element]);
 
@@ -1463,11 +1542,15 @@ void StateMachine::dstack_open_list(int depth) {
     dstack_close_leaf_blocks();
   }
 
-  while (dstack_count(BLOCK_UL) < depth) {
+  // Lists nested more than MAX_NESTING_DEPTH levels deep are flattened.
+  int list_depth = std::min(depth, static_cast<int>(MAX_NESTING_DEPTH));
+  int open_lists = dstack_count(BLOCK_UL);
+
+  for (; open_lists < list_depth; open_lists++) {
     dstack_open_element(BLOCK_UL, "<ul>");
   }
 
-  while (dstack_count(BLOCK_UL) > depth) {
+  for (; open_lists > list_depth; open_lists--) {
     dstack_close_until(BLOCK_UL);
   }
 
@@ -1519,22 +1602,23 @@ static bool is_mention_boundary(unsigned char c) {
 
 // Trim trailing unbalanced ')' characters from the URL.
 std::tuple<std::string_view, std::string_view> StateMachine::trim_url(const std::string_view url) {
+  DTEXT_WORK(url.size());
   std::string_view trimmed = url;
+  auto open_parens = std::count(url.begin(), url.end(), '(');
+  auto close_parens = std::count(url.begin(), url.end(), ')');
 
-  while (!trimmed.empty() && trimmed.back() == ')' && std::count(trimmed.begin(), trimmed.end(), ')') > std::count(trimmed.begin(), trimmed.end(), '(')) {
+  while (!trimmed.empty() && trimmed.back() == ')' && close_parens > open_parens) {
     trimmed.remove_suffix(1);
+    close_parens--;
   }
 
   return { trimmed, { trimmed.end(), url.end() } };
 }
 
-static unsigned char ascii_tolower(unsigned char c) {
-  return (c >= 'A' && c <= 'Z') ? c ^ 0x20 : c;
-}
-
-// Replace CRLF sequences with LF.
+// Replace CRLF sequences and vertical tabs with LF, and form feeds with spaces.
 static void replace_newlines(const std::string_view input, std::string& output) {
   size_t pos, last = 0;
+  size_t start = output.size();
 
   while (std::string::npos != (pos = input.find("\r\n", last))) {
     output.append(input, last, pos - last);
@@ -1543,6 +1627,9 @@ static void replace_newlines(const std::string_view input, std::string& output) 
   }
 
   output.append(input, last, pos - last);
+
+  std::replace(output.begin() + start, output.end(), '\v', '\n');
+  std::replace(output.begin() + start, output.end(), '\f', ' ');
 }
 
 StateMachine::StateMachine(const auto string, int initial_state, const DTextOptions options) : options(options) {
@@ -1563,17 +1650,18 @@ StateMachine::StateMachine(const auto string, int initial_state, const DTextOpti
   cs = initial_state;
 }
 
-std::string StateMachine::parse_inline(const std::string_view dtext) {
-  StateMachine sm(dtext, dtext_en_inline, options);
-  return sm.parse();
-}
-
 std::string StateMachine::parse_basic_inline(const std::string_view dtext) {
   StateMachine sm(dtext, dtext_en_basic_inline, options);
+  sm.parent_depth = parent_depth + dstack.size();
   return sm.parse();
 }
 
 StateMachine::ParseResult StateMachine::parse_dtext(const std::string_view dtext, DTextOptions options) {
+#ifdef DTEXT_COUNT_WORK
+  dtext_work = 0;
+  dtext_last_read = nullptr;
+#endif
+
   StateMachine sm(dtext, dtext_en_main, options);
   return { sm.parse(), sm.wiki_pages };
 }

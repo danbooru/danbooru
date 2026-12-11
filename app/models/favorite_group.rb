@@ -1,14 +1,16 @@
 # frozen_string_literal: true
 
 class FavoriteGroup < ApplicationRecord
+  MAX_POST_COUNT = 10_000
+
   belongs_to :creator, class_name: "User"
 
   normalizes :name, with: ->(name) { name.unicode_normalize(:nfc).normalize_whitespace.gsub(/[[:space:]]+/, "_").squeeze("_").gsub(/\A_|_\z/, "") }
 
-  validates :name, visible_string: true, uniqueness: { case_sensitive: false, scope: :creator_id }, length: { maximum: 170 }, if: :name_changed?
+  validates :name, visible_string: true, uniqueness: { case_sensitive: false, scope: :creator_id }, length: { maximum: 170 }, if: -> { new_record? || name_changed? }
   validate :validate_name, if: :name_changed?
   validate :creator_can_create_favorite_groups, on: :create
-  validate :validate_number_of_posts
+  validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
   validate :validate_posts
   validate :validate_can_enable_privacy
 
@@ -28,18 +30,8 @@ class FavoriteGroup < ApplicationRecord
       where_ilike(:name, name)
     end
 
-    def visible(user)
-      if user.is_owner?
-        all
-      elsif user.is_anonymous?
-        is_public
-      else
-        is_public.or(where(creator: user))
-      end
-    end
-
     def search(params, current_user)
-      q = search_attributes(params, [:id, :created_at, :updated_at, :name, :is_public, :post_ids, :creator], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       if params[:name_contains].present?
         q = q.name_contains(params[:name_contains])
@@ -71,12 +63,6 @@ class FavoriteGroup < ApplicationRecord
         error += " Upgrade your account to create more."
       end
       errors.add(:base, error)
-    end
-  end
-
-  def validate_number_of_posts
-    if post_count > 10_000
-      errors.add(:base, "Favorite groups can have up to 10,000 posts each")
     end
   end
 
@@ -143,8 +129,8 @@ class FavoriteGroup < ApplicationRecord
   end
 
   def posts
-    favgroup_posts = FavoriteGroup.where(id: id).joins("CROSS JOIN unnest(favorite_groups.post_ids) WITH ORDINALITY AS row(post_id, favgroup_index)").select(:post_id, :favgroup_index)
-    Post.joins("JOIN (#{favgroup_posts.to_sql}) favgroup_posts ON favgroup_posts.post_id = posts.id").order("favgroup_posts.favgroup_index ASC")
+    favgroup_posts = FavoriteGroup.where(id: id).joins("CROSS JOIN unnest(favorite_groups.post_ids) WITH ORDINALITY AS row(post_id, favgroup_index)").select(:post_id, :favgroup_index).arel.as("favgroup_posts")
+    Post.joins(Post.arel_table.join(favgroup_posts).on(favgroup_posts[:post_id].eq(Post.arel_table[:id])).join_sources).order("favgroup_posts.favgroup_index ASC")
   end
 
   def add(post)

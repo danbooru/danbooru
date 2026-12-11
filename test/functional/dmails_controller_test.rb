@@ -15,6 +15,11 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "render for json" do
+        get_auth new_dmail_path(format: :json), @user
+        assert_response :success
+      end
+
       context "with a respond_to_id" do
         should "not allow users to quote dmails belonging to unrelated users " do
           get_auth new_dmail_path, @unrelated_user, params: { respond_to_id: @dmail.id }
@@ -45,6 +50,24 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth dmails_path, @user
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "return 422 for a message_matches param that isn't a string" do
+        get_auth dmails_path, @user, params: { search: { message_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("message_matches must be a string", response.parsed_body["message"])
+
+        get_auth dmails_path, @user, params: { search: { message_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
+      should "not list reported dmails owned by other users to moderators" do
+        create(:moderation_report, model: @received_dmail, creator: @user)
+
+        get_auth dmails_path(search: { folder: "all" }), @unrelated_user, as: :json
+        assert_response :success
+        assert_not_includes(response.parsed_body.pluck("id"), @received_dmail.id)
       end
 
       search = respond_to_search.as_user { @user }
@@ -78,10 +101,20 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
       should "show dmails owned by the current user" do
         get_auth dmail_path(@dmail), @dmail.owner
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
 
         assert_select "#dmail-respond", count: 1, text: "Respond"
         assert_select "#dmail-forward", count: 1, text: "Forward"
         assert_select "#dmail-share", count: 1, text: "Share"
+      end
+
+      should "copy the share link to the clipboard" do
+        get_auth dmail_path(@dmail), @dmail.owner
+        assert_response :success
+
+        share_url = dmail_url(@dmail, key: @dmail.key)
+        assert_select "[x-data] #dmail-share[href=?]", share_url
+        assert_select "#dmail-share[x-on\\:click\\.prevent=?]", "$copyToClipboard('#{share_url}', 'Share link copied to clipboard')"
       end
 
       should "not show dmails not owned by the current user" do
@@ -99,9 +132,42 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "show dmails to the site owner" do
-        get_auth dmail_path(@dmail), create(:owner_user)
+      should "show reported dmails to moderators" do
+        create(:moderation_report, model: @dmail, creator: @user)
+
+        get_auth dmail_path(@dmail), @unrelated_user
         assert_response :success
+
+        get_auth dmail_path(@dmail), create(:user)
+        assert_response 403
+      end
+
+      should "include the share key in the api for the owner" do
+        get_auth dmail_path(@dmail), @user, as: :json
+
+        assert_response :success
+        assert_equal(@dmail.key, response.parsed_body["key"])
+      end
+
+      should "not include the share key in the api for moderators viewing reported dmails" do
+        create(:moderation_report, model: @dmail, creator: @user)
+        get_auth dmail_path(@dmail), @unrelated_user, as: :json
+
+        assert_response :success
+        assert_equal(@dmail.id, response.parsed_body["id"])
+        assert_not(response.parsed_body.key?("key"))
+      end
+
+      should "not include the share key in the api for other users viewing a dmail with a key" do
+        get_auth dmail_path(@dmail, key: @dmail.key), @unrelated_user, as: :json
+
+        assert_response :success
+        assert_not(response.parsed_body.key?("key"))
+      end
+
+      should "not show dmails to superadmins" do
+        get_auth dmail_path(@dmail), create(:superadmin_user)
+        assert_response 403
       end
 
       should "not show reply/report buttons for system dmails" do
@@ -138,6 +204,14 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a missing title and body" do
+        assert_no_difference("Dmail.count") do
+          post_auth dmails_path, @user, params: { dmail: { to_id: create(:user).id }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       setup do
         @user2 = create(:user)
       end
@@ -225,6 +299,30 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal(0, @recipient.reload.unread_dmail_count)
         assert_equal(true, [@dmail1, @dmail2, @dmail3, @dmail4].map(&:reload).all?(&:is_read))
+      end
+
+      should "not mark any dmails as read if updating the unread dmail count fails" do
+        login_as(@recipient)
+        User.any_instance.stubs(:with_lock).raises(ActiveRecord::Deadlocked)
+        post mark_all_as_read_dmails_path(format: :js)
+
+        assert_response 500
+        assert_equal(2, @recipient.dmails.active.unread.count)
+        assert_equal(2, @recipient.reload.unread_dmail_count)
+
+        User.any_instance.unstub(:with_lock)
+        post mark_all_as_read_dmails_path(format: :js)
+
+        assert_response :success
+        assert_equal(0, @recipient.dmails.active.unread.count)
+        assert_equal(0, @recipient.reload.unread_dmail_count)
+      end
+
+      should "work for a JSON request" do
+        post_auth mark_all_as_read_dmails_path(format: :json), @recipient
+
+        assert_response :success
+        assert_equal(0, @recipient.reload.unread_dmail_count)
       end
     end
 

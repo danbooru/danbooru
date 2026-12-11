@@ -14,7 +14,7 @@ module Source
         #
         # https://i.pximg.net/img-zip-ugoira/img/2024/10/17/12/31/43/123406986_ugoira1920x1080.zip
         # https://i.pximg.net/img-zip-ugoira/img/2024/10/22/02/32/43/123406986_ugoira1920x1080.zip
-        if parsed_url.ugoira_zip_url? && parsed_url.date != ugoira_zip_url.date
+        if parsed_url.ugoira_zip_url? && parsed_url.date != ugoira_zip_url&.date
           [] # Return nothing because the ugoira has been revised, so we can't be sure we have the correct frame delays.
         # If it's a full image URL, then use it as-is instead of looking it up in the API, because it could be the
         # original version of an image that has since been revised.
@@ -233,18 +233,13 @@ module Source
         })
       end
 
-      def translate_tag(tag)
-        translated_tags = super(tag)
+      # Translate tags like "伊19/陸奥" by their parts if the whole tag can't be translated.
+      def translate_tags(tags)
+        translated_tags = super(tags)
+        split_tags = translated_tags.select { |tag, translated| translated.empty? && tag.include?("/") }.keys
+        translated_parts = super(split_tags.flat_map { it.split("/") })
 
-        if translated_tags.empty? && tag.include?("/")
-          translated_tags = tag.split("/").flat_map { |translated_tag| super(translated_tag) }
-        end
-
-        translated_tags
-      end
-
-      def related_posts_search_query
-        illust_id.present? ? "pixiv:#{illust_id}" : "source:#{url}"
+        translated_tags.merge(split_tags.index_with { |tag| tag.split("/").flat_map { translated_parts.fetch(it, []) } })
       end
 
       def is_ugoira?

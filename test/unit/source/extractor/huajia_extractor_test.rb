@@ -121,10 +121,6 @@ module Source::Tests::Extractor
         tags: [],
         dtext_artist_commentary_title: "❤️72h会动的小Q人！",
         dtext_artist_commentary_desc: <<~EOS.chomp,
-          加价服务清单
-          加一个人人物（双人互动） ¥30
-          商用 x1.5
-
           有时开限量特价，可以蹲蹲捏
           节日的时候会改节日窗但是需要相关主题麻烦说一下，不然我可能就画成日常窗了(♡>𖥦<)/♥
 
@@ -148,10 +144,10 @@ module Source::Tests::Extractor
 
     context "A Huajia commission with only character settings" do
       strategy_should_work(
-        "https://huajia.163.com/main/projects/details/1rxjP93B",
+        "https://huajia.163.com/main/projects/details/V82ZD9z8",
         image_urls: [],
         media_files: [],
-        page_url: "https://huajia.163.com/main/projects/details/1rxjP93B",
+        page_url: "https://huajia.163.com/main/projects/details/V82ZD9z8",
         profile_url: nil,
         profile_urls: [],
         display_name: nil,
@@ -159,17 +155,21 @@ module Source::Tests::Extractor
         published_at: nil,
         updated_at: nil,
         tags: [],
-        dtext_artist_commentary_title: "想吃平价小零食😋🤲🏻（拖家带口版）",
-        dtext_artist_commentary_desc: "想要出图快的😭🫳🏻🫳🏻 🥬的😭 预算10~80其实是",
+        dtext_artist_commentary_title: "给小鱼约点图…",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          比较想吃点大头/服设之类的……能画人鱼/双人互动的大大欢迎！
+          当然其他业务也都可，会优先挑比较戳我的画风来吃🥺🙌🏻🙌🏻
+          有两个形态，大人们可以提前说明想画白的/黑的。
+        EOS
       )
     end
 
-    context "A Huajjia commission with no images" do
+    context "A Huajia commission with no images" do
       strategy_should_work(
-        "https://huajia.163.com/main/projects/details/LBpxo0wB",
+        "https://huajia.163.com/main/projects/details/JEoyKqK8",
         image_urls: [],
         media_files: [],
-        page_url: "https://huajia.163.com/main/projects/details/LBpxo0wB",
+        page_url: "https://huajia.163.com/main/projects/details/JEoyKqK8",
         profile_url: nil,
         profile_urls: [],
         display_name: nil,
@@ -177,24 +177,20 @@ module Source::Tests::Extractor
         published_at: nil,
         updated_at: nil,
         tags: [],
-        dtext_artist_commentary_title: "［文手老师来］我想要建设一个梦女角色",
+        dtext_artist_commentary_title: "文字设定制oc",
         dtext_artist_commentary_desc: <<~EOS.chomp,
-          是1999中阿莱夫的梦女
-          想要约文设，要求尽量贴合我现实中的性格
-          外貌可以随意设计
-          预算无上限，价格合理就好，必须有一定文字与设计功底，拒绝坐地起价
-          希望可以有一点耐心，我打字慢
-          过程流畅，作品高质￼我会狠狠打奶茶钱
+          文字设
+          描点等设定我这边会提供
         EOS
       )
     end
 
     context "A Huajia commission with a description image" do
       strategy_should_work(
-        "https://huajia.163.com/main/projects/details/K85e1RO8",
-        image_urls: %w[https://huajia.fp.ps.netease.com/file/687273cd28649e056788f746SCrk3M6r06],
-        media_files: [{ file_size: 215_082 }],
-        page_url: "https://huajia.163.com/main/projects/details/K85e1RO8",
+        "https://huajia.163.com/main/projects/details/jBeyoGZB",
+        image_urls: %w[https://huajia.fp.ps.netease.com/file/6af96bee414542dcc2016834NGale7G607],
+        media_files: [{ file_size: 314_513 }],
+        page_url: "https://huajia.163.com/main/projects/details/jBeyoGZB",
         profile_url: nil,
         profile_urls: [],
         display_name: nil,
@@ -202,8 +198,8 @@ module Source::Tests::Extractor
         published_at: nil,
         updated_at: nil,
         tags: [],
-        dtext_artist_commentary_title: "我想约古早插",
-        dtext_artist_commentary_desc: "看对眼我就约（不要模版）🥴",
+        dtext_artist_commentary_title: "约上色和细化",
+        dtext_artist_commentary_desc: "想要完善这幅画，狮子有参考呀",
       )
     end
 

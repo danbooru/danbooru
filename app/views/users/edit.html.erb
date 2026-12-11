@@ -7,7 +7,7 @@
 
     <%= render(TabPanelComponent.new(classes: "horizontal-tab-panel fixed-width-container") do |t| %>
       <% t.panel("Basic", active: true) do %>
-        <%= edit_form_for @user do |f| %>
+        <%= edit_form_for @user, formatted_errors: true do |f| %>
           <div id="basic-settings-section">
             <div class="input">
               <label>Name</label>
@@ -31,7 +31,22 @@
               </p>
             </div>
 
-            <%= f.input :theme, collection: User.themes.keys, include_blank: false, hint: "The site's colorscheme (light mode or dark mode)." %>
+            <%= f.input :theme,
+              as: :radio_buttons,
+              boolean_style: :nested,
+              collection: User.themes.keys,
+              collection_wrapper_tag: "div",
+              collection_wrapper_class: "flex flex-wrap",
+              item_wrapper_class: "theme-swatch w-16",
+              item_label_class: "cursor-pointer !m-0",
+              wrapper_html: { "x-data": "themePicker" },
+              input_html: { class: "hidden", "x-on:change": "preview($el.value)" },
+              label_method: ->(theme) {
+                tag.div(class: "theme-swatch-preview mx-auto w-12 h-12 rounded-lg", data: { current_user_theme: theme }) +
+                  tag.div(theme.titleize, class: "mt-2 text-xs text-center text-balance leading-normal")
+              }
+            %>
+
             <%= f.input :enable_safe_mode, as: :boolean, wrapper: "stacked-toggle-switch", label: "Safe mode", hint: "Show only safe images. Hide sensitive, questionable and explicit images." %>
             <%= f.input :per_page, label: "Posts per page", hint: "Number of thumbnails per page (max: #{PostSets::Post::MAX_PER_PAGE})", input_html: { min: 1, max: PostSets::Post::MAX_PER_PAGE } %>
             <%= f.input :default_image_size, hint: "Show full original images or resized #{Danbooru.config.large_image_width}px width samples.", label: "Default image width", collection: [["850px", "large"], ["original", "original"]], include_blank: false %>
@@ -41,12 +56,12 @@
             <%= f.input :blacklisted_tags, hint: "Posts with these tags will be hidden. Put each tag on a separate line. <a href='/wiki_pages/help:blacklists'>View help.</a>".html_safe, :input_html => { :data => {:autocomplete => "tag-query"}} %>
           </div>
 
-          <%= f.button :submit, "Submit" %>
+          <%= f.submit_button %>
         <% end %>
       <% end %>
 
       <% t.panel("Advanced") do %>
-        <%= edit_form_for @user do |f| %>
+        <%= edit_form_for @user, formatted_errors: true do |f| %>
           <div id="advanced-settings-section">
             <div class="input">
               <label>Account</label>
@@ -59,7 +74,6 @@
             <%= f.input :new_post_navigation_layout, :as => :select, :label => "Navigation bar position", :include_blank => false, :collection => [["Below", "true"], ["Above", "false"]], :hint => "When browsing pools or posts, place navigation links above or below the image" %>
             <%= f.input :show_deleted_posts, as: :boolean, wrapper: "stacked-toggle-switch", hint: "Show deleted posts in searches" %>
             <%= f.input :show_deleted_children, as: :boolean, wrapper: "stacked-toggle-switch", hint: "Show thumbnail borders on parent posts even if the children are deleted" %>
-            <%= f.input :disable_categorized_saved_searches, as: :boolean, wrapper: "stacked-toggle-switch", hint: "Don't show dialog box when creating a new saved search" %>
             <% if policy(@user).can_enable_private_favorites? %>
               <%= f.input :enable_private_favorites, label: "Private favorites and votes", as: :boolean, wrapper: "stacked-toggle-switch", hint: "Make your favorites and upvotes private" %>
             <% elsif @user.enable_private_favorites? %>
@@ -75,7 +89,19 @@
             <%= f.input :favorite_tags, :label => "Frequent tags", :hint => "A list of tags that you use often. They will appear when using the list of Related Tags.", :input_html => { :data => { :autocomplete => "tag-query" } } %>
             <%= f.input :custom_style, :label => "Custom <a href='https://en.wikipedia.org/wiki/Cascading_Style_Sheets'>CSS</a> style".html_safe, :hint => "CSS rules to apply to the whole site." %>
           </div>
-          <%= f.button :submit, "Submit" %>
+          <%= f.submit_button %>
+        <% end %>
+      <% end %>
+
+      <% if BetaFeature.all.any? %>
+        <% t.panel("Beta") do %>
+          <%= simple_form_for(:beta_features, url: "#", html: { "x-data": "betaFeatureToggles" }) do |f| %>
+            <p class="fineprint mb-4">Try out new features before they're enabled for everyone. These settings are saved in this browser only.</p>
+
+            <% BetaFeature.all.each do |feature| %>
+              <%= f.input feature.name, as: :boolean, wrapper: "stacked-toggle-switch", label: feature.label, hint: feature.description, input_html: { checked: feature.enabled?(cookies), "data-beta-feature": feature.name, "data-cookie-name": feature.cookie_name, "x-on:change": "toggle($el)" } %>
+            <% end %>
+          <% end %>
         <% end %>
       <% end %>
 
@@ -109,7 +135,7 @@
 
             <div>
               <% if @user.totp.present? %>
-                <%= link_to "Disable", edit_user_totp_path(user_id: @user.id), class: "button-outline-danger" %>
+                <%= link_to "Manage", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
               <% else %>
                 <%= link_to "Enable", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
               <% end %>
@@ -128,6 +154,17 @@
               </div>
             </div>
           <% end %>
+
+          <div class="flex justify-between gap-4">
+            <div>
+              <span class="font-bold leading-normal">API keys</span>
+              <p class="fineprint max-w-360px">Give programs access to your account through the <%= link_to_wiki "API", "help:api" %>.</p>
+            </div>
+
+            <div>
+              <%= link_to "View", user_api_keys_path(@user), class: "button-primary" %>
+            </div>
+          </div>
 
           <div class="flex justify-between gap-4">
             <div>

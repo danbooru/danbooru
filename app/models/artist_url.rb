@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 class ArtistURL < ApplicationRecord
+  MAX_URL_LENGTH = 300
+
   normalizes :url, with: ->(url) { ArtistURL.normalize_url(url) }
 
-  validates :url, presence: true, length: { maximum: 300, message: "'%{value}' is too long (maximum is 300 characters)" }, uniqueness: { scope: :artist_id }
-  validate :validate_url_format
+  validates :url, presence: true, length: { maximum: MAX_URL_LENGTH, message: "'%{value}' is too long (maximum is #{MAX_URL_LENGTH} characters)" }, uniqueness: { scope: :artist_id }
+  validate :validate_url_format, if: :url_changed?
   belongs_to :artist, touch: true
 
   scope :active, -> { where(is_active: true) }
@@ -17,11 +19,11 @@ class ArtistURL < ApplicationRecord
   end
 
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :url, :is_active, :artist], current_user: current_user)
-    q = q.urls_match(params[:url_matches])
+    q = search_attributes(params, current_user: current_user)
+    q = q.urls_match(parse_search_params!(params, url_matches: [:string])[:url_matches])
 
     case params[:order]
-    when /\A(id|artist_id|url|is_active|created_at|updated_at)(?:_(asc|desc))?\z/i
+    when /\A(id|artist_id|url|is_active|created_at|updated_at)(?:_(asc|desc))?\z/
       dir = $2 || :desc
       q = q.order($1 => dir).order(id: :desc)
     else
@@ -33,6 +35,7 @@ class ArtistURL < ApplicationRecord
 
   def self.urls_match(urls)
     urls = Array.wrap(urls).flat_map(&:split)
+    raise Searchable::SearchError, "url_matches can't have more than 10 URLs" if urls.size > 10 # limit to prevent DoS with huge searches
     return all if urls.empty?
 
     urls.map do |url|
@@ -50,6 +53,8 @@ class ArtistURL < ApplicationRecord
     elsif url =~ %r{\Ahttps?://}i
       profile_url = Source::URL.profile_url(url) || Source::Extractor.find(url).profile_url || normalize_url(url)
       normalized_url_like(profile_url)
+    elsif (profile_url = Source::URL.profile_url("https://#{url}")) # "twitter.com/foo" => "https://x.com/foo"
+      normalized_url_like(profile_url)
     else
       where_ilike(:url, "*#{url.escape_wildcards}*")
     end
@@ -58,7 +63,7 @@ class ArtistURL < ApplicationRecord
   def self.normalized_url_like(url)
     url = url.downcase.gsub(%r{\Ahttps?://|/\z}i, "") # "https://example.com/A/B/C/" => "example.com/a/b/c"
     url += "/" unless url.include?("*")
-    where_like("regexp_replace(lower(artist_urls.url), '^https?://|/$', '', 'g') || '/'", url) # this is indexed
+    where_like(Arel.sql("regexp_replace(lower(artist_urls.url), '^https?://|/$', '', 'g') || '/'"), url) # this is indexed
   end
 
   def self.normalized_url_equals_any(urls)
@@ -81,15 +86,8 @@ class ArtistURL < ApplicationRecord
   end
 
   # The sort order of sites in artist URL lists.
-  def priority
-    sites = %w[
-      Pixiv Twitter
-      Anifty ArtStation Baraag Bilibili BCY Booth Deviant\ Art Fantia Foundation Furaffinity Hentai\ Foundry Huashijie Lofter Newgrounds Nico\ Seiga Nijie Pawoo Fanbox Pixiv\ Sketch Plurk Reddit Arca.live DC\ Inside Skeb Tinami Tumblr Weibo Misskey.io Misskey.art Misskey.design Xfolio
-      Ask.fm Facebook FC2 Gumroad Huajia Instagram Ko-fi Livedoor Mihuashi Mixi.jp Patreon Piapro.jp Picarto Privatter Sakura.ne.jp Stickam Twitch Youtube
-      Amazon Circle.ms DLSite Doujinshi.org Erogamescape Mangaupdates Melonbooks Toranoana Wikipedia
-    ]
-
-    sites.index(site_name) || 1000
+  def sorting_priority
+    parsed_url&.sorting_priority || 1000
   end
 
   def self.normalize_url(url)
@@ -113,16 +111,8 @@ class ArtistURL < ApplicationRecord
     end
   end
 
-  # @return [Array<Artist>] The list of other artists that also contain this URL.
-  def duplicate_artists
-    ArtistFinder.find_artists(url).without(artist)
-  end
-
   def validate_url_format
-    uri = Addressable::URI.parse(url)
-    Source::URL.parse!(url)
-
-    if !uri.host&.include?(".")
+    if Source::URL.parse!(url).host.exclude?(".")
       errors.add(:url, "'#{url}' is not a valid URL")
     end
   rescue StandardError

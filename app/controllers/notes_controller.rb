@@ -4,7 +4,7 @@ class NotesController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    @notes = authorize Note.paginated_search(params)
+    @notes = authorize Note.paginated_search(params, max_limit: request.format.html? ? 200 : 1_000)
     @notes = @notes.includes(:post) if request.format.html?
 
     respond_with(@notes)
@@ -57,13 +57,25 @@ class NotesController < ApplicationController
   def revert
     @note = authorize Note.find(params[:id])
     @version = @note.versions.find(params[:version_id])
-    @note.revert_to!(@version)
-    respond_with(@note)
+    @note.revert_to(@version, attributes: policy(@note).permitted_attributes_for_update)
+
+    respond_with(@note) do |format|
+      format.html { redirect_to post_path(@note.post, anchor: "note-#{@note.id}") }
+    end
   end
 
   def preview
-    @note = authorize Note.new(body: params[:body])
+    @note = authorize Note.new(permitted_attributes(Note))
+    @note.validate
 
-    respond_with(@note, methods: [:sanitized_body])
+    respond_with(@note) do |format|
+      format.json do
+        if @note.errors.any?
+          render json: { success: false, reasons: @note.errors.full_messages }.to_json, status: 422
+        else
+          render json: @note.to_json(methods: [:sanitized_body])
+        end
+      end
+    end
   end
 end

@@ -10,14 +10,17 @@ class ServerStatus
   include ActiveModel::Serializers::JSON
   include ActiveModel::Serializers::Xml
 
-  attr_reader :request
+  attr_reader :request, :include_sensitive_info
 
-  def initialize(request = nil)
+  # @param request [ActionDispatch::Request] The current HTTP request.
+  # @param include_sensitive_info [Boolean] If true, include sensitive server info, such as software versions or Postgres info.
+  def initialize(request = nil, include_sensitive_info: false)
     @request = request
+    @include_sensitive_info = include_sensitive_info
   end
 
   def serializable_hash(options = {})
-    {
+    hash = {
       ip: request.remote_ip,
       headers: http_headers,
       instance: {
@@ -33,34 +36,53 @@ class ServerStatus
       version: {
         docker_image_build_date: docker_image_build_date,
         danbooru_version: danbooru_version,
-        ruby_version: ruby_version,
-        rails_version: rails_version,
-        puma_version: puma_version,
-        distro_version: distro_version,
-        libvips_version: libvips_version,
-        ffmpeg_version: ffmpeg_version,
-        mkvmerge_version: mkvmerge_version,
-        exiftool_version: exiftool_version,
-        jemalloc_version: jemalloc_version,
-        redis_version: redis_version,
-        postgres_version: postgres_version,
       },
       server: {
         node_name: node_name,
         node_uptime: node_uptime,
         loadavg: loadavg,
-        kernel_version: kernel_version,
       },
       postgres: {
         up: postgres_up?,
-        error: postgres_error,
-        connection_stats: postgres_connection_stats,
+        active_connections: postgres_active_connections,
+        pending_migrations: pending_migrations,
+        unknown_migrations: unknown_migrations,
       },
       redis: {
         up: redis_up?,
-        info: redis_info,
+        used_memory: redis_used_memory,
       },
     }
+
+    if include_sensitive_info
+      hash.deep_merge!(
+        version: {
+          ruby_version: ruby_version,
+          rails_version: rails_version,
+          puma_version: puma_version,
+          distro_version: distro_version,
+          libvips_version: libvips_version,
+          ffmpeg_version: ffmpeg_version,
+          mkvmerge_version: mkvmerge_version,
+          exiftool_version: exiftool_version,
+          jemalloc_version: jemalloc_version,
+          redis_version: redis_version,
+          postgres_version: postgres_version,
+        },
+        server: {
+          kernel_version: kernel_version,
+        },
+        postgres: {
+          error: postgres_error,
+          connection_stats: postgres_connection_stats,
+        },
+        redis: {
+          info: redis_info,
+        },
+      )
+    end
+
+    hash
   end
 
   concerning :InfoMethods do
@@ -68,8 +90,9 @@ class ServerStatus
 
     def http_headers
       headers = request.headers.env.select { |key| key.starts_with?("HTTP_") }
+      headers = headers.reject { |key, _value| key.match?(/\AHTTP_(FORWARDED|X_FORWARDED_.*|X_ORIGINAL_FORWARDED_FOR|X_REAL_IP|X_REQUEST_START|TRACEPARENT)\z/) } # Added by the proxies; they show internal addresses.
       headers = headers.transform_keys { |key| key.delete_prefix("HTTP_").tr("_", "-").startcase }
-      headers = headers.except("Cookie")
+      headers = headers.except("Cookie") # Authorization is kept: it's the requester's own header, and the page isn't cached.
       headers = headers.transform_values { |v| v.encode("UTF-8", invalid: :replace, undef: :replace) }
       headers = headers.compact_blank
       headers
@@ -138,6 +161,8 @@ class ServerStatus
       started_at = File.stat("/proc/#{Process.ppid}").mtime
       uptime = Time.zone.now - started_at
       Danbooru::Helpers.distance_of_time_in_words(uptime)
+    rescue Errno::ENOENT # The parent process is outside our PID namespace, e.g. when started by `docker exec`.
+      nil
     end
 
     def worker_uptime
@@ -160,8 +185,9 @@ class ServerStatus
       Rails.application.config.x.git_hash
     end
 
+    # Images are built reproducibly, so the build date is the date of the commit the image was built from.
     def docker_image_build_date
-      Time.zone.parse(ENV["DOCKER_IMAGE_BUILD_DATE"]) if ENV["DOCKER_IMAGE_BUILD_DATE"].present?
+      Rails.application.config.x.git_date
     end
 
     def kernel_version
@@ -185,7 +211,10 @@ class ServerStatus
     end
 
     def libvips_version
-      Vips::LIBRARY_VERSION
+      version = `vips --version`
+      version[/vips-([0-9.]+)/, 1]
+    rescue StandardError
+      nil
     end
 
     def ffmpeg_version
@@ -243,7 +272,10 @@ class ServerStatus
   concerning :RedisMethods do
     def redis_info
       return {} if Rails.cache.try(:redis).nil?
-      Rails.cache.redis.with(&:info)
+      Rails.cache.redis.with { |redis| redis.info("all") }
+    rescue ::Redis::BaseError, ConnectionPool::TimeoutError => e
+      DanbooruLogger.log(e, expected: true)
+      {}
     end
 
     def redis_used_memory
@@ -255,7 +287,7 @@ class ServerStatus
     end
 
     def redis_up?
-      redis_version.present?
+      redis_version.present? && redis_info["loading"] == "0"
     end
   end
 
@@ -272,18 +304,46 @@ class ServerStatus
     end
 
     def postgres_version
+      return nil unless postgres_up?
+
       ApplicationRecord.connection.select_value("SELECT version()")
     rescue ActiveRecord::ActiveRecordError
       nil
     end
 
     def postgres_active_connections
+      return nil unless postgres_up?
+
       ApplicationRecord.connection.select_value("SELECT COUNT(*) FROM pg_stat_activity WHERE state = 'active'")
     rescue ActiveRecord::ActiveRecordError
       nil
     end
 
+    # @return [Array<Hash>, nil] The migrations in this instance's code that haven't run on the database yet.
+    def pending_migrations
+      return nil unless postgres_up?
+
+      ApplicationRecord.connection_pool.migration_context.open.pending_migrations.map do |migration|
+        { version: migration.version, name: migration.name }
+      end
+    rescue ActiveRecord::ActiveRecordError
+      nil
+    end
+
+    # @return [Array<Integer>, nil] The versions of the migrations that have run on the database but aren't in this
+    #   instance's code, as when the database was migrated by newer code.
+    def unknown_migrations
+      return nil unless postgres_up?
+
+      migration_context = ApplicationRecord.connection_pool.migration_context
+      migration_context.get_all_versions - migration_context.migrations.map(&:version)
+    rescue ActiveRecord::ActiveRecordError
+      nil
+    end
+
     def postgres_connection_stats
+      return nil unless postgres_up?
+
       result = ApplicationRecord.connection.select_all("SELECT now() - xact_start AS transaction_duration, now() - query_start AS query_duration, application_name AS source, wait_event FROM pg_stat_activity WHERE state = 'active' ORDER BY 2 DESC, pid")
       serialize_result(result)
     rescue ActiveRecord::ActiveRecordError
@@ -305,5 +365,6 @@ class ServerStatus
     end
   end
 
-  memoize :redis_info, :kernel_version, :distro_version, :ffmpeg_version
+  memoize :redis_info, :kernel_version, :distro_version, :ffmpeg_version, :libvips_version
+  memoize :postgres_error
 end

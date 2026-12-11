@@ -37,8 +37,16 @@ class ArtistURLTest < ActiveSupport::TestCase
       # should_not allow_value("https://foo@gmail.com").for(:url)
     end
 
+    should "not parse URLs that are too long" do
+      Addressable::URI.expects(:parse).never
+      Addressable::URI.expects(:heuristic_parse).never
+
+      artist_url = build(:artist_url, url: "https://example.com/#{"a" * 1_000_000}")
+      assert_equal(false, artist_url.valid?)
+    end
+
     context "when normalizing URLs" do
-      should normalize_attribute(:url).from("example.com").to("http://example.com")
+      should normalize_attribute(:url).from("example.com").to("https://example.com")
       should normalize_attribute(:url).from("http://example.com").to("http://example.com")
       should normalize_attribute(:url).from("https://example.com").to("https://example.com")
       should normalize_attribute(:url).from("http://example.com/").to("http://example.com")
@@ -73,6 +81,7 @@ class ArtistURLTest < ActiveSupport::TestCase
       should normalize_attribute(:url).from("http://www.pawoo.net/@evazion/19451018").to("https://pawoo.net/@evazion")
       should normalize_attribute(:url).from("http://www.pawoo.net/users/evazion/media").to("https://pawoo.net/@evazion")
       should normalize_attribute(:url).from("http://baraag.net/@curator/102270656480174153").to("https://baraag.net/@curator")
+      should normalize_attribute(:url).from("https://baraag.net/ap/users/117595784873325209").to("https://baraag.net/web/accounts/117595784873325209")
       should normalize_attribute(:url).from("http://instagram.com/itomugi").to("https://www.instagram.com/itomugi/")
       should normalize_attribute(:url).from("http://mesh-mesh.booth.pm/items/746971").to("https://mesh-mesh.booth.pm")
     end
@@ -95,6 +104,9 @@ class ArtistURLTest < ActiveSupport::TestCase
         assert_search_equals([@bkub_url], url_matches: "http://BKUB.com/")
         assert_search_equals([@masao_url, @bkub_url], url_matches: "https://bkub.com https://masao.com")
         assert_search_equals([@masao_url, @bkub_url], url_matches: ["https://bkub.com", "https://masao.com"])
+        assert_raises(Searchable::SearchError) { ArtistURL.search({ url_matches: { "a" => "x" }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ArtistURL.search({ url_matches: [["a"]] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ArtistURL.search({ url_matches: (1..10).map { "nomatch#{it}" }.push("bkub").join(" ") }, User.anonymous).load }
 
         assert_search_equals([@bkub_url], url: "https://bkub.com")
         assert_search_equals([@bkub_url], url_eq: "https://bkub.com")
@@ -105,6 +117,16 @@ class ArtistURLTest < ActiveSupport::TestCase
         assert_search_equals([@bkub_url], url_not_ilike: "*MASAO*")
         assert_search_equals([@bkub_url], url_regex: "bkub")
         assert_search_equals([@bkub_url], url_not_regex: "masao")
+      end
+
+      should "work when searching for profile URLs without a scheme" do
+        @url = create(:artist_url, url: "https://twitter.com/bkub")
+        create(:artist_url, url: "https://twitter.com/bkub_2")
+
+        assert_search_equals([@url], url_matches: "twitter.com/bkub")
+        assert_search_equals([@url], url_matches: "x.com/bkub")
+        assert_search_equals([@url], url_matches: "x.com/BKUB/")
+        assert_no_match(/ILIKE/i, ArtistURL.url_matches("twitter.com/bkub").to_sql)
       end
 
       should "work when searching for URLs containing backslashes" do

@@ -80,6 +80,11 @@ class Source::Extractor::URLShortener < Source::Extractor
       url = http.redirect_url(https_url)&.to_s
       url unless url.in?(%w[https://www.postype.com https://www.postype.com/404])
 
+    # curl -v https://kre.pe/E0f0
+    # Returns 302 on success and 404 on error.
+    in "kre.pe", id
+      http.redirect_url(https_url, method: "GET")&.to_s
+
     # curl -I https://skfb.ly/GXzZ
     # https://skfb.ly/GXzZ -> https://sketchfab.com:443/s/GXzZa -> https://sketchfab.com/3d-models/my-dnd-map-falkirk-91a1199bda5e45cb84260bac20502f28
     in "skfb.ly", id
@@ -89,7 +94,7 @@ class Source::Extractor::URLShortener < Source::Extractor
     # HEAD not supported; returns an HTML page with the URL in `<input id="target" value="...">`.
     in "reurl.cc", id
       response = http.no_follow.get(https_url)
-      response.parse.at("#target")&.attr("value") if response.status.code == 200
+      response.parse&.at("#target")&.attr("value") if response.status.code == 200
 
     # curl -I https://ow.ly/WmrYu
     # Returns 301 on success and 301 redirect to https://www.hootsuite.com/error/lost-owly on error.
@@ -105,8 +110,9 @@ class Source::Extractor::URLShortener < Source::Extractor
       url unless url == "https://www.shorturl.at/"
 
     # curl -v http://xhslink.com/o/3y3uwYYeyHn
+    # curl -v http://xhslink.cn/m/EXCcWbUXnl
     # Returns 307 on success, 307 redirect to https://www.xiaohongshu.com on error, and 500 if id is too long.
-    in "xhslink.com", *rest
+    in "xhslink.com" | "xhslink.cn", *rest
       url = http.redirect_url(https_url, method: "GET")&.to_s
       url unless url == "http://www.xiaohongshu.com"
 

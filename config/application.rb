@@ -30,6 +30,9 @@ Dotenv::Rails.load
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+# Only load BetterErrors when running the server, since it takes ~200ms to load.
+require "better_errors" if Rails.env.development? && defined?(Rails::Server)
+
 # Load the default Danbooru configuration from config/danbooru_default_config.rb
 # and the custom config from config/danbooru_local_config.rb.
 begin
@@ -58,6 +61,10 @@ module Danbooru
     config.load_defaults 8.0
     config.active_record.schema_format = :sql
 
+    # Leave out comments on extensions, since only the extension's owner can set them when loading the schema. This also
+    # leaves out comments on tables and columns.
+    ActiveRecord::Tasks::DatabaseTasks.structure_dump_flags = ["--no-comments"]
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
@@ -76,14 +83,39 @@ module Danbooru
     config.active_model.i18n_customize_full_message = true
 
     # Hide sensitive model attributes and request params in exception messages
-    # and logs. These are substring matches, so they match any attribute or
+    # and logs. Symbols are substring matches, so they match any attribute or
     # request param containing the word 'password' etc.
     #
     # https://guides.rubyonrails.org/configuring.html#config-filter-parameters
-    config.filter_parameters += [:password, :api_key, :secret, :ip_addr, :address, :email_verification_key, :signed_id] if !Rails.env.local?
+    if !Rails.env.local?
+      config.filter_parameters += [
+        :password,               # Login and password change params, and users.bcrypt_password_hash.
+        :api_key,                # The `api_key` param used for API authentication.
+        :secret,                 # The signed 2FA secret used during 2FA setup, and users.totp_secret.
+        :token,                  # The CSRF authenticity token.
+        :code,                   # 2FA codes, backup codes, and upgrade codes.
+        :credential,             # Site credentials (cookies, tokens, and passwords for source sites).
+        :ip_addr,                # IP addresses in params and columns (users.last_ip_addr, user_events.ip_addr, etc).
+        :address,                # Email addresses in params and columns (email_addresses.address, etc).
+        :email_verification_key, # The token in email verification links.
+        :signed_id,              # The token in password reset links.
+        :signed_login_event,     # The token in login verification links.
+      ]
+    end
+
+    # Trust the same proxies as Rails' default list, but parse each IP once instead of once per trusted IP range.
+    config.action_dispatch.trusted_proxies = [lambda do |ip|
+      addr = IPAddr.new(ip) if ip.is_a?(String)
+      !addr.nil? && ActionDispatch::RemoteIp::TRUSTED_PROXIES.any? { |proxy| proxy.include?(addr) }
+    end]
 
     raise "Danbooru.config.secret_key_base not configured" if Danbooru.config.secret_key_base.blank?
     config.secret_key_base = Danbooru.config.secret_key_base
+
+    # https://guides.rubyonrails.org/active_record_encryption.html
+    config.active_record.encryption.primary_key = Danbooru.config.active_record_encryption_primary_key
+    config.active_record.encryption.deterministic_key = Danbooru.config.active_record_encryption_deterministic_key
+    config.active_record.encryption.key_derivation_salt = Danbooru.config.active_record_encryption_key_derivation_salt
 
     # https://guides.rubyonrails.org/action_mailer_basics.html#intercepting-and-observing-emails
     # app/logical/email_delivery_logger.rb
@@ -112,8 +144,27 @@ module Danbooru
       config.x.git_hash = nil
     end
 
+    config.x.git_date = begin
+      if ENV["DOCKER_IMAGE_COMMIT_DATE"].present?
+        Time.iso8601(ENV["DOCKER_IMAGE_COMMIT_DATE"]).utc
+      elsif system("type git > /dev/null && git rev-parse --show-toplevel > /dev/null")
+        Time.at(Integer(`git show --no-patch --format=%ct HEAD`, 10)).utc
+      end
+    rescue ArgumentError
+      nil
+    end
+
     # In development mode, allow the site to be embedded in an <iframe> so that it can be viewed inside things like VS Code or Github Codespaces.
     config.action_dispatch.default_headers.delete("X-Frame-Options") if Rails.env.local?
+
+    # Don't let other sites keep a reference to windows they open Danbooru in.
+    config.action_dispatch.default_headers["Cross-Origin-Opener-Policy"] = "same-origin"
+
+    # Turn off browser features the site doesn't use. Rails' `permissions_policy` config isn't used because it sends the old
+    # Feature-Policy header. Don't add `fullscreen=(self)` or `autoplay=(self)`; it would block them in the Flash player's iframe.
+    config.action_dispatch.default_headers["Permissions-Policy"] = %w[
+      accelerometer bluetooth camera display-capture geolocation gyroscope hid magnetometer microphone midi payment serial usb
+    ].map { |feature| "#{feature}=()" }.join(", ")
 
     # Disable the origin check to fix `HTTP Origin header didn't match request.base_url` errors when running behind a reverse
     # proxy. This is necessary because some reverse proxies (such as Github Codespaces) set the Origin header incorrectly.
@@ -124,11 +175,15 @@ module Danbooru
     canonical_url = Danbooru::URL.parse!(Danbooru.config.canonical_url)
     config.relative_url_root = canonical_url.path.presence
 
-    Rails.application.routes.default_url_options = {
-      host: canonical_url.host,
-      port: canonical_url.port,
-    }
+    # Set this in an initializer because calling `Rails.application.routes` here would prevent routes from being lazy loaded.
+    initializer "danbooru.default_url_options" do |app|
+      app.routes.default_url_options = {
+        host: canonical_url.host,
+        port: canonical_url.port,
+      }
+    end
   end
 
   I18n.enforce_available_locales = false
+  Regexp.timeout = 0.1
 end

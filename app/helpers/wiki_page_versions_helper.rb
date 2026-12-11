@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 module WikiPageVersionsHelper
-  def wiki_version_show_diff(wiki_page_version, type)
-    other = wiki_page_version.send(type)
-    other.present? && ((wiki_page_version.body != other.body) || wiki_page_version.other_names_changed(type))
+  def wiki_version_show_diff?(wiki_page_version)
+    return false if wiki_page_version.previous.nil?
+
+    wiki_page_version.body != wiki_page_version.previous.body || wiki_page_version.other_names_edited?
   end
 
   def wiki_version_other_names_diff(this_version, other_version)
@@ -13,17 +14,10 @@ module WikiPageVersionsHelper
     diff_list_html(this_names, other_names, ul_class: ["wiki-other-names-diff-list flex flex-wrap gap-1"], li_class: ["wiki-other-name chip-primary text-sm truncate"])
   end
 
-  def wiki_version_title_diff(wiki_page_version, type)
-    other = wiki_page_version.send(type)
-    if other.present? && (wiki_page_version.title != other.title)
-      if type == "previous"
-        name_diff = diff_name_html(wiki_page_version.title, other.title)
-      else
-        name_diff = diff_name_html(other.title, wiki_page_version.title)
-      end
-      %{(<b>Rename:</b>&ensp;#{name_diff})}.html_safe
-    else
-      ""
-    end
+  def wiki_version_title_diff(wiki_page_version)
+    return "" if wiki_page_version.previous.nil? || wiki_page_version.title == wiki_page_version.previous.title
+
+    name_diff = diff_name_html(wiki_page_version.title, wiki_page_version.previous.title)
+    %{(<b>Rename:</b>&ensp;#{name_diff})}.html_safe
   end
 end

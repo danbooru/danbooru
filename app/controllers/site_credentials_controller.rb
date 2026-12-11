@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
 class SiteCredentialsController < ApplicationController
+  requires_reauthentication
+  after_action :no_store
   respond_to :html, :xml, :json, :js
 
   def index
-    @site_credentials = authorize SiteCredential.paginated_search(params, count_pages: true)
+    @site_credentials = authorize SiteCredential.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @site_credentials = @site_credentials.includes(:creator) if request.format.html?
     respond_with(@site_credentials)
   end
 

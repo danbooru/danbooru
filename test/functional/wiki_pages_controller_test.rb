@@ -26,6 +26,23 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 422 for search params with the wrong type" do
+        get wiki_pages_path, params: { search: { title_or_body_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("title_or_body_matches must be a string", response.parsed_body["message"])
+
+        get wiki_pages_path, params: { search: { title_or_body_matches: { a: "b" }}}, as: :json
+        assert_response 422
+
+        get wiki_pages_path, params: { search: { embedded_post_id: { a: "1" }}}, as: :json
+        assert_response 422
+        assert_equal("embedded_post_id must be an integer", response.parsed_body["message"])
+
+        get wiki_pages_path, params: { search: { embedded_media_asset_id: { a: "1" }}}, as: :json
+        assert_response 422
+        assert_equal("embedded_media_asset_id must be an integer", response.parsed_body["message"])
+      end
+
       should "render for a sitemap" do
         get wiki_pages_path(format: :sitemap)
         assert_response :success
@@ -39,9 +56,35 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("application/json", response.media_type)
       end
 
+      should "return an error for list params with too many items" do
+        names = (1..(Searchable::MAX_SEARCH_LIST_ITEMS + 1)).map { "name#{it}" }
+
+        get wiki_pages_path(format: :json, search: { other_names_match: names })
+        assert_response 422
+
+        get wiki_pages_path(format: :json, search: { other_names_include_any: names.join(" ") })
+        assert_response 422
+
+        get wiki_pages_path(format: :json, search: { other_names_include_any: names.take(Searchable::MAX_SEARCH_LIST_ITEMS).join(" ") })
+        assert_response :success
+      end
+
       should "redirect the legacy title param to the show page" do
         get wiki_pages_path(title: "tagme")
         assert_redirected_to wiki_pages_path(search: { title_normalize: "tagme" }, redirect: true)
+      end
+
+      should "follow the quick search link to the show page" do
+        get wiki_pages_path(redirect: true, search: { title_normalize: "tagme" })
+        assert_redirected_to wiki_page_path(@tagme)
+
+        follow_redirect!
+        assert_response :success
+      end
+
+      should "return 400 for a variant param that's a hash" do
+        get wiki_pages_path(redirect: true, search: { title_normalize: "tagme" }, variant: { x: "y" })
+        assert_response 400
       end
 
       should respond_to_search.with { [@picasso, @miku, @vocaloid, @deleted, @tagme] }
@@ -51,6 +94,18 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
       should respond_to_search(hide_deleted: "true").with { [@picasso, @miku, @vocaloid, @tagme] }
       should respond_to_search(linked_to: "vocaloid").with { @miku }
+
+      should "search by embedded post ID or media asset ID without mixing them up" do
+        asset_wiki = as(@user) { create(:wiki_page, title: "asset_wiki", body: "* !asset ##{@post.id}") }
+
+        get wiki_pages_path, params: { search: { embedded_post_id: @post.id.to_s }}, as: :json
+        assert_response :success
+        assert_equal([@miku.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path, params: { search: { embedded_media_asset_id: @post.id.to_s }}, as: :json
+        assert_response :success
+        assert_equal([asset_wiki.id], response.parsed_body.pluck("id"))
+      end
       should respond_to_search(not_linked_to: "vocaloid").with { [@picasso, @vocaloid, @deleted, @tagme] }
 
       should respond_to_search(other_names_match: "初音ミク").with { @miku }
@@ -167,6 +222,30 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 451
       end
+
+      should "link to aliased artist tags" do
+        create(:artist_tag, name: @wiki_page.title)
+        create(:artist_tag, name: "new_name")
+        as(@user) { create(:tag_alias, antecedent_name: @wiki_page.title, consequent_name: "new_name", status: "active") }
+
+        get wiki_page_path(@wiki_page.title)
+
+        assert_response :success
+        assert_select ".fineprint", text: /This tag has been aliased to new_name/
+        assert_select ".fineprint a.wiki-link[href=?]", show_or_new_artists_path(name: "new_name")
+      end
+
+      should "link to aliased wikis" do
+        create(:general_tag, name: @wiki_page.title)
+        create(:general_tag, name: "new_name")
+        as(@user) { create(:tag_alias, antecedent_name: @wiki_page.title, consequent_name: "new_name", status: "active") }
+
+        get wiki_page_path(@wiki_page.title)
+
+        assert_response :success
+        assert_select ".fineprint", text: /This tag has been aliased to new_name/
+        assert_select ".fineprint a.wiki-link[href=?]", wiki_page_path("new_name")
+      end
     end
 
     context "show_or_new action" do
@@ -188,12 +267,34 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get show_or_new_wiki_pages_path
         assert_redirected_to new_wiki_page_path
       end
+
+      should "return 400 for a title param that's a hash" do
+        get show_or_new_wiki_pages_path, params: { title: { x: "y" }}
+        assert_response 400
+      end
+    end
+
+    context "for a nonexistent wiki page" do
+      should "return 404" do
+        get_auth edit_wiki_page_path("nonexistent"), @mod
+        assert_response 404
+
+        put_auth wiki_page_path("nonexistent"), @mod, params: { wiki_page: { body: "x" }}
+        assert_response 404
+
+        put_auth revert_wiki_page_path("nonexistent"), @mod, params: { version_id: 1 }
+        assert_response 404
+
+        delete_auth wiki_page_path("nonexistent"), create(:admin_user)
+        assert_response 404
+      end
     end
 
     context "new action" do
       should "render" do
         get_auth new_wiki_page_path, @mod, params: { wiki_page: { title: "test" }}
         assert_response :success
+        assert_select "input.button-primary[type=submit][value=Create]"
       end
 
       should "render without a title" do
@@ -207,6 +308,7 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         @wiki_page = as(@user) { create(:wiki_page) }
         get_auth edit_wiki_page_path(@wiki_page), @user
         assert_response :success
+        assert_select "input.button-primary[type=submit][value=Update]"
       end
     end
 
@@ -303,6 +405,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("1", @wiki_page.body)
       end
 
+      should "show an error if the old title is taken" do
+        version = @wiki_page.versions.first
+        as(@user) { @wiki_page.update!(title: "new_title") }
+        as(@user) { create(:wiki_page, title: version.title) }
+
+        put_auth revert_wiki_page_path(@wiki_page), @user, params: { version_id: version.id }
+        assert_response :success
+        assert_match(/Title has already been taken/, response.body)
+        assert_equal("new_title", @wiki_page.reload.title)
+      end
+
       should "not allow reverting to a previous version of another wiki page" do
         @wiki_page2 = as(@user) { create(:wiki_page) }
 
@@ -311,6 +424,47 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         assert_not_equal(@wiki_page.body, @wiki_page2.body)
         assert_response :missing
+      end
+
+      should "not lock the page when reverting to a locked version" do
+        @builder = create(:builder_user)
+        as(@builder) { @wiki_page.update!(is_locked: true) }
+        locked_version = @wiki_page.versions.last
+        travel(2.hours)
+        as(@builder) { @wiki_page.update!(is_locked: false, body: "unlocked") }
+
+        put_auth revert_wiki_page_path(@wiki_page), @user, params: { version_id: locked_version.id }
+
+        assert_redirected_to @wiki_page
+        assert_equal(true, locked_version.reload.is_locked)
+        assert_equal("1 2 3", @wiki_page.reload.body)
+        assert_equal(false, @wiki_page.is_locked?)
+      end
+
+      should "unlock the page when a builder reverts to an unlocked version" do
+        @builder = create(:builder_user)
+        version = @wiki_page.versions.first
+        as(@builder) { @wiki_page.update!(is_locked: true) }
+
+        put_auth revert_wiki_page_path(@wiki_page), @builder, params: { version_id: version.id }
+
+        assert_redirected_to @wiki_page
+        assert_equal("1", @wiki_page.reload.body)
+        assert_equal(false, @wiki_page.is_locked?)
+      end
+
+      should "lock the page when a builder reverts to a locked version" do
+        @builder = create(:builder_user)
+        as(@builder) { @wiki_page.update!(is_locked: true) }
+        locked_version = @wiki_page.versions.last
+        travel(2.hours)
+        as(@builder) { @wiki_page.update!(is_locked: false, body: "unlocked") }
+
+        put_auth revert_wiki_page_path(@wiki_page), @builder, params: { version_id: locked_version.id }
+
+        assert_redirected_to @wiki_page
+        assert_equal("1 2 3", @wiki_page.reload.body)
+        assert_equal(true, @wiki_page.is_locked?)
       end
     end
   end

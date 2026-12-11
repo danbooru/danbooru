@@ -75,10 +75,10 @@ module PostSets
         end
       end
 
-      context "a set for the 'a b c' tag query" do
+      context "a set for the 'a b c d' tag query" do
         context "for a non-gold user" do
           should "fail" do
-            @set = PostSets::Post.new("a b c", user: create(:user))
+            @set = PostSets::Post.new("a b c d", user: create(:user))
 
             assert_raises(PostQuery::TagLimitError) do
               @set.posts
@@ -88,7 +88,7 @@ module PostSets
 
         context "for a gold user" do
           should "pass" do
-            @set = PostSets::Post.new("a b c", user: create(:gold_user))
+            @set = PostSets::Post.new("a b c d", user: create(:gold_user))
 
             assert_nothing_raised do
               @set.posts
@@ -133,6 +133,38 @@ module PostSets
             assert_not_nil(set.artist)
             assert_equal(artist, set.artist)
           end
+        end
+      end
+
+      context "a set for a banned artist" do
+        setup do
+          @artist = create(:artist, is_banned: true)
+          @post = create(:post, tag_string: "#{@artist.name} 1girl")
+        end
+
+        should "hide the posts from regular users" do
+          set = PostSets::Post.new(@artist.name, user: @user)
+
+          assert_equal(true, set.banned_artist?)
+          assert_equal(0, set.post_count)
+          assert_equal([], set.sidebar_tags)
+        end
+
+        should "not hide the posts from approvers" do
+          set = PostSets::Post.new(@artist.name, user: create(:approver))
+
+          assert_equal(false, set.banned_artist?)
+          assert_equal(1, set.post_count)
+          assert_not_equal([], set.sidebar_tags)
+        end
+
+        should "use the policy to decide who can search for the artist" do
+          ArtistPolicy.any_instance.stubs(:can_search_banned?).returns(true)
+          set = PostSets::Post.new(@artist.name, user: @user)
+
+          assert_equal(false, set.banned_artist?)
+          assert_equal(1, set.post_count)
+          assert_not_equal([], set.sidebar_tags)
         end
       end
 

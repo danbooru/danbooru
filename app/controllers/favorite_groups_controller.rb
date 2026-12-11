@@ -12,10 +12,8 @@ class FavoriteGroupsController < ApplicationController
   end
 
   def show
-    limit = params[:limit].presence || CurrentUser.user.per_page
-
     @favorite_group = authorize FavoriteGroup.find(params[:id])
-    @posts = @favorite_group.posts.paginate(params[:page], limit: limit, count: @favorite_group.post_count)
+    @posts = @favorite_group.posts.paginate(params[:page], limit: per_page, count: @favorite_group.post_count)
 
     respond_with(@favorite_group)
   end
@@ -52,7 +50,7 @@ class FavoriteGroupsController < ApplicationController
 
   def add_post
     @favorite_group = authorize FavoriteGroup.find(params[:id])
-    @post = Post.find(params[:post_id])
+    @post = Post.find(params.expect(:post_id))
     @favorite_group.add(@post)
 
     respond_with(@favorite_group)
@@ -60,7 +58,7 @@ class FavoriteGroupsController < ApplicationController
 
   def remove_post
     @favorite_group = authorize FavoriteGroup.find(params[:id])
-    @post = Post.find(params[:post_id])
+    @post = Post.find(params.expect(:post_id))
     @favorite_group.remove(@post)
 
     respond_with(@favorite_group)

@@ -1,15 +1,290 @@
 require "application_system_test_case"
 
-class BlacklistTest < ApplicationSystemTestCase
-  context "Blacklists" do
+class BlacklistSystemTest < ApplicationSystemTestCase
+  run_in :chromium, :firefox
+
+  # Click the "..." button on the blacklist box, then click one of the options in the popup menu
+  # (e.g. "Autoclose", "Show all", "Blur images").
+  def toggle_blacklist_option(label)
+    find("#blacklist-box .popup-menu-button").click
+    find("#blacklist-box label", text: label).click
+  end
+
+  # Click the "Blacklisted" checkbox that enables or disables the entire blacklist.
+  def toggle_blacklist_enabled
+    find("#blacklist-box label", text: "Blacklisted").click
+  end
+
+  def assert_post_hidden(post)
+    selector = post_selector(post)
+    assert_hidden "#{selector}.blacklisted-hidden"
+  end
+
+  def assert_post_blurred(post)
+    selector = post_selector(post)
+    assert_visible "#{selector}.blacklisted-blurred"
+    assert_no_selector "#{selector}.blacklisted-hidden"
+  end
+
+  def assert_post_not_blacklisted(post)
+    selector = post_selector(post)
+    assert_visible selector
+    assert_no_selector "#{selector}.blacklisted-active"
+  end
+
+  context "Blacklists:" do
+    setup do
+      # Stub the blacklist everyone (including anonymous users) starts out with, so tests don't need to create
+      # and sign in as a user just to control what's blacklisted.
+      User.any_instance.stubs(:blacklisted_tags).returns("1girl\n2girls")
+
+      @user = create(:user)
+      @blacklisted_post = create(:post, tag_string: "1girl")
+      @safe_post = create(:post, tag_string: "safe")
+    end
+
+    context "on the /posts page" do
+      setup do
+        visit posts_path
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        assert_post_hidden @blacklisted_post
+        assert_post_not_blacklisted @safe_post
+      end
+
+      context "blacklist.blurimages" do
+        should "blur blacklisted posts instead of hiding them when enabled" do
+          toggle_blacklist_option("Blur images")
+
+          assert_post_blurred @blacklisted_post
+        end
+
+        should "blur posts for newly added rules" do
+          toggle_blacklist_option("Blur images")
+          assert_post_blurred @blacklisted_post
+
+          User.any_instance.stubs(:blacklisted_tags).returns("1girl\n2girls\nsafe")
+          visit posts_path
+
+          assert_post_blurred @blacklisted_post
+          assert_post_blurred @safe_post
+        end
+
+        should "remove the blur setting of rules removed from the blacklist" do
+          toggle_blacklist_option("Blur images")
+          assert_post_blurred @blacklisted_post
+          assert_not_nil page.evaluate_script(%{localStorage.getItem("blacklist.hideMethod:2girls")})
+
+          User.any_instance.stubs(:blacklisted_tags).returns("1girl")
+          visit posts_path
+
+          assert_post_blurred @blacklisted_post
+          assert_nil page.evaluate_script(%{localStorage.getItem("blacklist.hideMethod:2girls")})
+        end
+      end
+
+      context "the blacklist box" do
+        should "show the number of posts matching each rule" do
+          create(:post, tag_string: "1girl")
+          visit posts_path
+          toggle_blacklist_enabled
+
+          assert_selector "#blacklist-box a", text: "1girl"
+          assert_equal "2", find("#blacklist-box a", text: "1girl").sibling(".post-count").text
+        end
+
+        should "show the Blacklisted toggle as partially checked when some rules are disabled" do
+          create(:post, tag_string: "2girls")
+          visit posts_path
+          toggle_blacklist_enabled
+          assert_post_not_blacklisted @blacklisted_post
+
+          toggle = find("#blacklist-box input[data-shortcut='b']", visible: :all)
+          assert_equal false, toggle.evaluate_script("this.indeterminate")
+
+          find("#blacklist-box a", text: "1girl").click
+          assert_post_hidden @blacklisted_post
+          assert_equal true, toggle.evaluate_script("this.indeterminate")
+        end
+
+        should "hide rules for posts that were removed from the page when the blacklist is reapplied" do
+          toggle_blacklist_enabled
+          assert_selector "#blacklist-box a", text: "1girl"
+
+          page.execute_script(%{$("#{post_selector(@blacklisted_post)}").remove(); $("#blacklist-box").get(0).blacklist.apply();})
+
+          assert_no_selector "#blacklist-box a", text: "1girl"
+        end
+      end
+
+      context "blacklist.showall" do
+        should "only show rules matching posts by default, and all rules when enabled" do
+          toggle_blacklist_enabled
+
+          assert_visible "#blacklist-box a", text: "1girl"
+          assert_no_selector "#blacklist-box a", text: "2girls"
+
+          toggle_blacklist_option("Show all")
+
+          assert_visible "#blacklist-box a", text: "1girl"
+          assert_visible "#blacklist-box a", text: "2girls"
+        end
+      end
+
+      context "blacklist.autocollapse" do
+        should "automatically collapse the blacklist box when toggling the blacklist, by default" do
+          assert_hidden "#blacklist-box a", text: "1girl"
+
+          toggle_blacklist_enabled
+          assert_visible "#blacklist-box a", text: "1girl"
+
+          toggle_blacklist_enabled
+          assert_hidden "#blacklist-box a", text: "1girl"
+        end
+
+        should "not collapse the blacklist box when toggling the blacklist, when disabled" do
+          toggle_blacklist_option("Autoclose")
+          assert_hidden "#blacklist-box a", text: "1girl"
+
+          toggle_blacklist_enabled
+          assert_hidden "#blacklist-box a", text: "1girl"
+
+          toggle_blacklist_enabled
+          assert_hidden "#blacklist-box a", text: "1girl"
+        end
+      end
+
+      context "toggling the blacklist" do
+        should "toggle all rules, including rules not matching any posts on the current page" do
+          @other_post = create(:post, tag_string: "2girls")
+
+          visit posts_path(tags: "1girl")
+          toggle_blacklist_enabled
+          assert_post_not_blacklisted @blacklisted_post
+
+          visit posts_path(tags: "2girls")
+          assert_post_not_blacklisted @other_post
+          toggle_blacklist_enabled
+          assert_post_hidden @other_post
+
+          visit posts_path(tags: "1girl")
+          assert_post_hidden @blacklisted_post
+        end
+      end
+    end
+
     context "on the /comments page" do
-      should "hide the entire post" do
-        user = create(:user, created_at: 1.month.ago)
-        post = create(:post, tag_string: "spoilers")
-        comment = as(user) { create(:comment, post: post) }
+      setup do
+        as(@user) { create(:comment, post: @blacklisted_post) }
+        as(@user) { create(:comment, post: @safe_post) }
 
         visit comments_path
-        assert_selector ".post", visible: :hidden
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        assert_post_hidden @blacklisted_post
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
+    context "on the /comments page, grouped by comment" do
+      setup do
+        as(@user) { create(:comment, post: @blacklisted_post) }
+        as(@user) { create(:comment, post: @safe_post) }
+
+        visit comments_path(group_by: "comment")
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        assert_post_hidden @blacklisted_post
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
+    context "on the /favorites page" do
+      setup do
+        create(:favorite, user: @user, post: @blacklisted_post)
+        create(:favorite, user: @user, post: @safe_post)
+
+        visit favorites_path
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        assert_post_hidden @blacklisted_post
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
+    context "on the /post_votes page" do
+      setup do
+        create(:post_vote, user: @user, post: @blacklisted_post)
+        create(:post_vote, user: @user, post: @safe_post)
+
+        fast_signin @user
+        visit post_votes_path
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        assert_post_hidden @blacklisted_post
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
+    context "on the /comment_votes page" do
+      setup do
+        blacklisted_comment = as(@user) { create(:comment, post: @blacklisted_post) }
+        safe_comment = as(@user) { create(:comment, post: @safe_post) }
+
+        create(:comment_vote, user: @user, comment: blacklisted_comment)
+        create(:comment_vote, user: @user, comment: safe_comment)
+
+        fast_signin @user
+        visit comment_votes_path
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        assert_post_hidden @blacklisted_post
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
+    context "on the /artist_commentaries page" do
+      setup do
+        create(:artist_commentary, post: @blacklisted_post)
+        create(:artist_commentary, post: @safe_post)
+
+        visit artist_commentaries_path
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        assert_post_hidden @blacklisted_post
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
+    context "on the move favorites page" do
+      setup do
+        fast_signin create(:approver)
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        visit confirm_move_favorites_moderator_post_post_path(@blacklisted_post)
+        assert_post_hidden @blacklisted_post
+
+        visit confirm_move_favorites_moderator_post_post_path(@safe_post)
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
+    context "on the /post/ID page" do
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        visit post_path(@blacklisted_post)
+        assert_hidden ".image-container.blacklisted-hidden"
+
+        visit post_path(@safe_post)
+        assert_visible ".image-container"
+        assert_no_selector ".image-container.blacklisted-active"
       end
     end
   end

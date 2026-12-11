@@ -10,8 +10,9 @@ class ArtistCommentaryVersion < ApplicationRecord
   belongs_to_updater
 
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :original_title, :original_description, :translated_title, :translated_description, :post, :updater], current_user: current_user)
-    q = q.where_text_matches(%i[original_title original_description translated_title translated_description], params[:text_matches])
+    q = search_attributes(params, current_user: current_user)
+    parsed = parse_search_params!(params, text_matches: :string)
+    q = q.where_text_matches(%i[original_title original_description translated_title translated_description], parsed[:text_matches])
 
     q.apply_default_order(params)
   end
@@ -19,11 +20,6 @@ class ArtistCommentaryVersion < ApplicationRecord
   def previous
     @previous ||= ArtistCommentaryVersion.where("post_id = ? and updated_at < ?", post_id, updated_at).order(updated_at: :desc).limit(1).to_a
     @previous.first
-  end
-
-  def current
-    @current ||= ArtistCommentaryVersion.where(post_id: post_id).order(updated_at: :desc).limit(1).to_a
-    @current.first
   end
 
   def self.status_fields

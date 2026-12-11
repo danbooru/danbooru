@@ -67,7 +67,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://static1.e621.net/data/94/c3/94c307b4e9c680f99e85f7cc5c212b58.png],
         media_files: [{ file_size: 376_646 }],
         page_url: "https://e621.net/posts/5497488",
-        profile_urls: %w[https://e621.net/users/103838 https://www.deviantart.com/marsminer/ https://inkbunny.net/MarsMiner https://martian-canine.newgrounds.com/ https://twitter.com/MarsMinerNsfw https://marsminersfw.newtumbl.com/ https://marsminernsfw.newtumbl.com/ https://mars-venussfw.tumblr.com/ https://marsminer-venusspring.tumblr.com/ https://foxearedastronaut.tumblr.com/ https://ouremptyworld.tumblr.com/ https://www.furaffinity.net/user/marsminer/ https://beta.furrynetwork.com/otterastronaut/ https://volsk.sofurry.com/ https://twitter.com/xVenusSpringx https://www.facebook.com/marsminervenusspring https://keefkeefthings.tumblr.com/ https://picarto.tv/MarsMiner https://www.twitch.tv/martiancanine https://derpibooru.org/profiles/marsminer https://www.patreon.com/martiancanine https://ko-fi.com/J3J35DMV https://streamlabs.com/MarsMiner https://discord.gg/0zeschOe4893oaue https://www.pillowfort.social/MarsMiner https://bsky.app/profile/marsminernsfw.bsky.social https://x.com/mars_miner https://x.com/i/user/729707557],
+        profile_urls: %w[https://e621.net/users/103838 https://inkbunny.net/MarsMiner https://twitter.com/MarsMinerNsfw https://twitter.com/xVenusSpringx https://www.facebook.com/marsminervenusspring https://picarto.tv/MarsMiner https://www.twitch.tv/martiancanine https://derpibooru.org/profiles/marsminer https://www.patreon.com/martiancanine https://ko-fi.com/J3J35DMV https://streamlabs.com/MarsMiner https://www.pillowfort.social/MarsMiner https://bsky.app/profile/marsminernsfw.bsky.social https://www.deviantart.com/marsminer https://martian-canine.newgrounds.com https://marsminer-venusspring.tumblr.com https://ouremptyworld.tumblr.com https://www.furaffinity.net/user/marsminer https://beta.furrynetwork.com/otterastronaut https://keefkeefthings.tumblr.com https://x.com/mars_miner https://x.com/i/user/729707557],
         display_name: "MarsMiner",
         username: "mars_miner",
         dtext_artist_commentary_title: "",
@@ -84,7 +84,6 @@ module Source::Tests::Extractor
         profile_urls: %w[
           https://e621.net/users/366015
           https://www.furaffinity.net/user/bnbigus
-          https://twitter.com/bnbigus
           https://bnbigus.newgrounds.com
           https://bsky.app/profile/bnbigus.bsky.social
           https://www.patreon.com/Bnbigus
@@ -92,6 +91,7 @@ module Source::Tests::Extractor
           https://discord.com/invite/8kpwCUm
           https://linktr.ee/bnbigus
           https://bnbigus.tumblr.com
+          https://x.com/bnbigus
         ],
         display_name: nil,
         username: "bnbigus",
@@ -155,6 +155,17 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A deleted or nonexistent post" do
+      strategy_should_work(
+        "https://e621.net/posts/1",
+        deleted: true,
+        image_urls: [],
+        page_url: "https://e621.net/posts/1",
+        profile_urls: [],
+        tags: [],
+      )
+    end
+
     context "A post with a non-web source" do
       strategy_should_work(
         "https://e621.net/posts/5473882",
@@ -162,6 +173,28 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 21_211 }],
         page_url: "https://e621.net/posts/5473882",
       )
+    end
+    context "Error responses" do
+      should "not raise an error when api_response has no file metadata" do
+        extractor = Source::Extractor::E621.new("https://e621.net/posts/3728701")
+        extractor.stubs(:request).returns({ "success" => false }.with_indifferent_access)
+
+        assert_equal([], extractor.image_urls)
+      end
+
+      should "not raise an error when the artists endpoint returns a hash or HTML" do
+        extractor = Source::Extractor::E621.new("https://e621.net/posts/3728701")
+        extractor.stubs(:api_response).returns({ uploader_id: 123, tags: ["artist"] }.with_indifferent_access)
+        extractor.stubs(:request).returns({ "success" => false })
+
+        assert_equal([], extractor.uploader_linked_artists)
+
+        extractor2 = Source::Extractor::E621.new("https://e621.net/posts/3728701")
+        extractor2.stubs(:api_response).returns({ uploader_id: 123, tags: ["artist"] }.with_indifferent_access)
+        extractor2.stubs(:request).returns(Nokogiri::HTML5.parse("<html><body>Cloudflare</body></html>"))
+
+        assert_equal([], extractor2.uploader_linked_artists)
+      end
     end
   end
 end

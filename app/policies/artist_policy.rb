@@ -9,12 +9,34 @@ class ArtistPolicy < ApplicationPolicy
     user.is_admin? && record.is_banned?
   end
 
+  def destroy?
+    update? && can_rename_or_delete?
+  end
+
   def revert?
     unbanned?
   end
 
+  # Only admins can ban and unban artists, so only admins can rename or delete banned ones.
+  def can_rename_or_delete?
+    user.is_admin? || !record.is_banned?
+  end
+
   def can_view_banned?
     !user.is_anonymous?
+  end
+
+  def rate_limit_for_index(**_options)
+    if user.is_anonymous?
+      { rate: 1.0 / 1.second, burst: 30 }
+    else
+      { rate: 2.0 / 1.second, burst: 40 }
+    end
+  end
+
+  # Whether the user can see posts when searching for a banned artist.
+  def can_search_banned?
+    user.is_approver?
   end
 
   def rate_limit_for_write(**_options)
@@ -31,9 +53,17 @@ class ArtistPolicy < ApplicationPolicy
     [:name, :other_names, :other_names_string, :group_name, :url_string, :is_deleted]
   end
 
+  def permitted_attributes_for_update
+    can_rename_or_delete? ? permitted_attributes : permitted_attributes - [:name, :is_deleted]
+  end
+
   def permitted_attributes_for_new
     permitted_attributes + [:source]
   end
 
   alias_method :show_or_new?, :show?
+
+  def searchable_attributes
+    %i[id created_at updated_at is_deleted is_banned name group_name other_names urls wiki_page tag_alias tag]
+  end
 end

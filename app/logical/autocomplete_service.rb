@@ -11,6 +11,8 @@ class AutocompleteService
   extend Memoist
 
   POST_STATUSES = %w[active deleted pending flagged appealed banned modqueue unmoderated]
+  DEFAULT_LIMIT = 10 # The default number of results to return
+  MAX_LIMIT = 100 # The max limit on the number of results to return
 
   STATIC_METATAGS = {
     is: %w[parent child sfw nsfw wiki_image] + POST_STATUSES + MediaAsset::FILE_TYPES + Post::RATINGS.values.map(&:downcase),
@@ -27,6 +29,12 @@ class AutocompleteService
   }
 
   TAG_PREFIXES = TagCategory.mapping.keys.map { |prefix| "#{prefix}:" }
+
+  # Metatags that complete usernames. The results depend on the current user, because the current user is listed first.
+  USER_METATAGS = %i[user approver commenter comm noter noteupdater commentaryupdater artcomm fav ordfav ordvote appealer flagger upvote downvote]
+
+  # Metatags whose completions are private to the current user.
+  PRIVATE_METATAGS = %i[favgroup ordfavgroup search]
 
   attr_reader :query, :type, :limit, :current_user, :enabled
   alias_method :enabled?, :enabled
@@ -46,12 +54,14 @@ class AutocompleteService
   # @param query [String] the string being completed
   # @param type [String] the type of completion being performed
   # @param current_user [User] the user we're performing completion for
-  # @param limit [Integer] the max number of results to return
-  def initialize(query, type, current_user: User.anonymous, limit: 10, enabled: Danbooru.config.autocomplete_enabled?.to_s.truthy?)
+  # @param limit [Integer] the number of results to return
+  # @param max_limit [Integer] the max limit on the number of results to return
+  # @param enabled [Boolean] whether autocomplete is enabled
+  def initialize(query, type, current_user: User.anonymous, limit: DEFAULT_LIMIT, max_limit: MAX_LIMIT, enabled: Danbooru.config.autocomplete_enabled?.to_s.truthy?)
     @query = query.to_s
     @type = type.to_s.to_sym
     @current_user = current_user
-    @limit = limit
+    @limit = (limit || DEFAULT_LIMIT).to_i.clamp(1, max_limit)
     @enabled = enabled
   end
 
@@ -143,8 +153,8 @@ class AutocompleteService
     query = Tag.parse_query(string)
 
     name_matches = Tag.nonempty.where_all_in_array_like(:words, query)
-    alias_matches = Tag.nonempty.where(name: TagAlias.active.joins(:antecedent_tag).where_all_in_array_like("tags.words", query).select(:consequent_name))
-    union = "((#{name_matches.to_sql}) UNION (#{alias_matches.to_sql})) AS tags"
+    alias_matches = Tag.nonempty.where(name: TagAlias.active.joins(:antecedent_tag).where_all_in_array_like(Tag.arel_table[:words], query).select(:consequent_name))
+    union = Arel::Nodes::TableAlias.new(Arel::Nodes::Union.new(name_matches.arel, alias_matches.arel), "tags")
     tags = Tag.from(union).includes(:consequent_aliases).order(post_count: :desc, name: :asc).limit(100)
 
     results = tags.map do |tag|
@@ -188,7 +198,7 @@ class AutocompleteService
   def tag_wildcard_matches(string)
     name_matches = Tag.nonempty.name_matches(string).order(post_count: :desc).limit(limit)
     alias_matches = Tag.nonempty.alias_matches(string).order(post_count: :desc).limit(limit)
-    union = "((#{name_matches.to_sql}) UNION (#{alias_matches.to_sql})) AS tags"
+    union = Arel::Nodes::TableAlias.new(Arel::Nodes::Union.new(name_matches.arel, alias_matches.arel), "tags")
     tags = Tag.from(union).order(post_count: :desc).limit(limit).includes(:consequent_aliases)
 
     tags.map do |tag|
@@ -244,7 +254,9 @@ class AutocompleteService
   def tag_other_name_matches(string)
     artists = Artist.undeleted.where_any_in_array_starts_with(:other_names, string)
     wikis = WikiPage.undeleted.where_any_in_array_starts_with(:other_names, string)
-    tags = Tag.where(name: wikis.select(:title)).or(Tag.where(name: artists.select(:name)))
+    # A UNION is much faster than an OR here when few tags match.
+    names = Arel::Nodes::UnionAll.new(wikis.select(:title).arel, artists.select(:name).arel)
+    tags = Tag.where(Tag.arel_table[:name].in(names))
     tags = tags.nonempty.order(post_count: :desc).limit(limit).includes(:wiki_page, :artist)
 
     tags.map do |tag|
@@ -260,8 +272,7 @@ class AutocompleteService
   # @return [Array<Hash>] the autocomplete results
   def autocomplete_metatag(metatag, value)
     results = case metatag.to_sym
-    when :user, :approver, :commenter, :comm, :noter, :noteupdater, :commentaryupdater,
-         :artcomm, :fav, :ordfav, :appealer, :flagger, :upvote, :downvote
+    when *USER_METATAGS
       autocomplete_user(value)
     when :pool, :ordpool
       autocomplete_pool(value)
@@ -382,7 +393,7 @@ class AutocompleteService
     normalized_emoji = emoji.downcase.chomp(":")
     emojis = Danbooru.config.dtext_emojis.keys
 
-    results = emojis.grep(/#{normalized_emoji}/i).sort_by do |match|
+    results = emojis.select { |emoji| emoji.downcase.include?(normalized_emoji) }.sort_by do |match|
       exact = match.casecmp?(normalized_emoji) ? 1 : 0
       prefix = match.downcase.starts_with?(normalized_emoji) ? 1 : 0
 
@@ -418,7 +429,7 @@ class AutocompleteService
   # Whether the results can be safely cached with `Cache-Control: public`.
   # Queries that don't depend on the current user are safe to cache publicly.
   def cache_publicly?
-    if type == :tag_query && parsed_query.tag_names.one?
+    if type == :tag_query && parsed_query.tag_names.one? && !metatag&.name&.to_sym&.in?(USER_METATAGS + PRIVATE_METATAGS)
       true
     elsif type.in?(%i[tag artist wiki_page pool emoji opensearch])
       true

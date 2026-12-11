@@ -13,10 +13,10 @@
     <%= f.input :title, error: false, input_html: { data: { autocomplete: "tag" } } %>
     <%= f.input :other_names_string, as: :string, label: "Other names (#{link_to_wiki "help", "help:translated_tags"})".html_safe, hint: "Names used for this tag on other sites such as Pixiv. Separate with spaces." %>
     <%= f.input :body, as: :dtext, editor_html: { class: "dtext-editor-large" } %>
-    <%= f.submit "Submit" %>
+    <%= f.submit_button %>
   <% end %>
 
-  <%= render "tag_relationships/alias_and_implication_list", tag: @wiki_page.tag %>
+  <%= render TagRelationshipsComponent.new(tag: @wiki_page.tag) %>
 
   <% if @wiki_page.tag&.is_deprecated? %>
     <p class="fineprint">This tag is <%= link_to "deprecated", wiki_page_path("help:deprecation_notice") %> and can't be added to new posts.</p>

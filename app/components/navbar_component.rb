@@ -3,11 +3,31 @@
 class NavbarComponent < ApplicationComponent
   attr_reader :current_user
 
-  delegate :li_link_to, :unread_dmail_indicator, :close_icon, :menu_icon, :main_app, :image_pack_tag, to: :helpers
+  delegate :li_link_to, :unread_dmail_indicator, :close_icon, :menu_icon, :main_app, :image_pack_tag, :halloween?, to: :helpers
 
   def initialize(current_user:)
     super
     @current_user = current_user
+  end
+
+  def app_name
+    if halloween? && Danbooru.config.app_name.include?("booru")
+      Danbooru.config.app_name.gsub("booru", "-BOO-ru")
+    else
+      Danbooru.config.app_name
+    end
+  end
+
+  def logo_filename
+    if halloween?
+      "halloween-logo-128x128.png"
+    else
+      "danbooru-logo-128x128.png"
+    end
+  end
+
+  def pending_report_count
+    @pending_report_count ||= ModerationReport.pending.count
   end
 
   def nav_link_to(*args, **options, &block)

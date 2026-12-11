@@ -55,8 +55,8 @@ module Source::Tests::Extractor
     context "A page with a single image" do
       strategy_should_work(
         "https://amyahue.carrd.co/#about",
-        image_urls: %w[https://amyahue.carrd.co/assets/images/gallery01/4a05ad8e.png],
-        media_files: [{ file_size: 153_385 }],
+        image_urls: %w[https://amyahue.carrd.co/assets/images/image05.jpg],
+        media_files: [{ file_size: 67_540 }],
         page_url: "https://amyahue.carrd.co/#about",
         profile_urls: %w[https://amyahue.carrd.co],
         display_name: nil,
@@ -66,13 +66,17 @@ module Source::Tests::Extractor
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
-          hello !! i'm [b]aya[/b] ⭐
+          h2. [b]Amyahue[/b]  Illustrator & Comic Artist
 
-          * "Untitled":[https://amyahue.carrd.co/assets/images/gallery01/4a05ad8e.png]
+          [hr]
 
-          i'm a 20 year old artist based in california! i've been doing digital art for about 10 years, and am just getting started with selling my work!
+          Hello, my name is Aya! I'm an illustrator and webcomic artist based on California, working full-time as a WEBTOON Originals author.I've been drawing for over eleven years, building up my following through making fanart for various TV shows and comics. I began making webcomics in 2020, getting my start on the Canvas self-publishing side of WEBTOON. Getting picked up as a WEBTOON Originals creator in 2025 was one of my biggest accomplishments to date, and my current series The Egg Project is my successful ongoing BL series! I plan to continue working on comics for the forseeable future.Contact me: [email protected]
+
+          "[image]":[https://amyahue.carrd.co/assets/images/image05.jpg]
+
+          [hr]
         EOS
-      )
+    )
     end
 
     context "A page with multiple images that don't have separate pages" do
@@ -524,50 +528,54 @@ module Source::Tests::Extractor
     context "For a custom domain:" do
       context "A page URL" do
         strategy_should_work(
-          "https://hyphensam.com/#test-image",
-          image_urls: %w[https://hyphensam.com/assets/images/image04.jpg],
-          media_files: [{ file_size: 14_413 }],
-          page_url: "https://hyphensam.com/#test-image",
-          profile_url: "https://hyphensam.com",
-          profile_urls: %w[https://hyphensam.com],
+          "https://toasterkiwi.com/#aboutme",
+          image_urls: %w[https://toasterkiwi.com/assets/images/image02.jpg],
+          media_files: [{ file_size: 399_540 }],
+          page_url: "https://toasterkiwi.com/#aboutme",
+          profile_url: "https://toasterkiwi.com",
+          profile_urls: %w[https://toasterkiwi.com],
           username: nil,
           other_names: [],
           tags: [],
           dtext_artist_commentary_title: "",
           dtext_artist_commentary_desc: <<~EOS.chomp,
-            "[image]":[https://hyphensam.com/assets/images/image04.jpg]
+            "[image]":[https://toasterkiwi.com/assets/images/image02.jpg]
 
-            Test text blah blah blah
+            [b]About me[/b]
+
+            I'm Kiwi, and I am a Canadian illustrator! Drawing has been my passion all my life! My art is deeply influenced by glossy texture, bright colors, cute aesthetic, and video games. Along with illustrations, I also design merchandise which I sell on my online shop and events that allow me to keep doing what I love. Thank you so much for your support~!
           EOS
         )
       end
 
       context "An image URL with a referer" do
         strategy_should_work(
-          "https://hyphensam.com/assets/images/image04.jpg?v=2cc95429",
-          referer: "https://hyphensam.com/#test-image",
-          image_urls: %w[https://hyphensam.com/assets/images/image04.jpg],
-          media_files: [{ file_size: 14_413 }],
-          page_url: "https://hyphensam.com/#test-image",
-          profile_url: "https://hyphensam.com",
-          profile_urls: %w[https://hyphensam.com],
+          "https://toasterkiwi.com/assets/images/image02.jpg?v=ab180d5e",
+          referer: "https://toasterkiwi.com/#aboutme",
+          image_urls: %w[https://toasterkiwi.com/assets/images/image02.jpg],
+          media_files: [{ file_size: 399_540 }],
+          page_url: "https://toasterkiwi.com/#aboutme",
+          profile_url: "https://toasterkiwi.com",
+          profile_urls: %w[https://toasterkiwi.com],
           username: nil,
           other_names: [],
           tags: [],
           dtext_artist_commentary_title: "",
           dtext_artist_commentary_desc: <<~EOS.chomp,
-            "[image]":[https://hyphensam.com/assets/images/image04.jpg]
+            "[image]":[https://toasterkiwi.com/assets/images/image02.jpg]
 
-            Test text blah blah blah
+            [b]About me[/b]
+
+            I'm Kiwi, and I am a Canadian illustrator! Drawing has been my passion all my life! My art is deeply influenced by glossy texture, bright colors, cute aesthetic, and video games. Along with illustrations, I also design merchandise which I sell on my online shop and events that allow me to keep doing what I love. Thank you so much for your support~!
           EOS
         )
       end
 
       context "An image URL without a referer" do
         strategy_should_work(
-          "https://hyphensam.com/assets/images/image04.jpg?v=2cc95429",
-          image_urls: %w[https://hyphensam.com/assets/images/image04.jpg?v=2cc95429],
-          media_files: [{ file_size: 14_413 }],
+          "https://toasterkiwi.com/assets/images/image02.jpg?v=ab180d5e",
+          image_urls: %w[https://toasterkiwi.com/assets/images/image02.jpg?v=ab180d5e],
+          media_files: [{ file_size: 399_540 }],
           page_url: nil,
           profile_url: nil,
         )

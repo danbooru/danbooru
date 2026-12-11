@@ -9,13 +9,40 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 400 for a post_id param that isn't a string or integer for .js" do
+        get comments_path(post_id: [@post.id]), xhr: true
+        assert_response 400
+      end
+
       context "grouped by post" do
+        should "not show more than 200 posts per page" do
+          @post.update_columns(last_comment_bumped_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+          md5s = Array.new(200) { SecureRandom.hex(16) }
+          media_asset_ids = MediaAsset.insert_all!(md5s.map { |md5| @post.media_asset.attributes.except("id").merge("md5" => md5, "file_key" => MediaAsset.generate_file_key) }, returning: :id).pluck("id") # rubocop:disable Rails/SkipsModelValidations
+          MediaMetadata.insert_all!(media_asset_ids.map { |id| { media_asset_id: id } }) # rubocop:disable Rails/SkipsModelValidations
+          Post.insert_all!(md5s.map { |md5| @post.attributes.except("id").merge("md5" => md5) }) # rubocop:disable Rails/SkipsModelValidations
+
+          get comments_path(group_by: "post", limit: 1000)
+          assert_response :success
+          assert_select "#p-index-by-post > div.post", count: 200
+        end
+
         should "render all comments for .js" do
           @comment = create(:comment, post: @post)
           get comments_path(post_id: @post.id), xhr: true
 
           assert_response :success
           assert_equal("text/javascript", response.media_type)
+        end
+
+        should "cut off old comments that are over the line limit" do
+          comment = create(:comment, post: @post)
+          comment.update_columns(body: "[expand]#{"a\n\n" * 1000}[/expand]\n\n" * 2)
+          get comments_path(group_by: "post")
+
+          assert_response :success
+          assert_select "#comment_#{comment.id} .body details", count: 1
+          assert_select "#comment_#{comment.id} .body p.dtext-truncated", count: 1
         end
 
         should "show posts with visible comments" do
@@ -53,6 +80,63 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
           get comments_path(group_by: "comment")
           assert_response :success
+        end
+
+        should "only keep the page and group_by params in the login links for anonymous users" do
+          create(:comment)
+          get comments_path(group_by: "comment", page: 1, limit: 10)
+
+          assert_response :success
+          assert_select "a.comment-upvote-link[href=?]", login_path(url: comments_path(group_by: "comment", page: 1))
+        end
+
+        should "leave invalid page params out of the login links for anonymous users" do
+          create(:comment)
+          get comments_path(group_by: "comment", page: "1#{"x" * 200}")
+
+          assert_response :success
+          assert_select "a.comment-upvote-link[href=?]", login_path(url: comments_path(group_by: "comment"))
+        end
+
+        should "keep sequential page params in the login links for anonymous users" do
+          comment = create(:comment)
+          get comments_path(group_by: "comment", page: "b#{comment.id + 1}")
+
+          assert_response :success
+          assert_select "a.comment-upvote-link[href=?]", login_path(url: comments_path(group_by: "comment", page: "b#{comment.id + 1}"))
+        end
+
+        should "not return more than 200 comments per page in HTML, or 1000 in the API" do
+          comment = create(:comment)
+          Comment.insert_all!(Array.new(200) { comment.attributes.except("id") }) # rubocop:disable Rails/SkipsModelValidations
+
+          get comments_path(group_by: "comment", limit: 1000), as: :json
+          assert_response :success
+          assert_equal(201, response.parsed_body.size)
+
+          get comments_path(group_by: "comment", limit: 1000)
+          assert_response :success
+          assert_select "article.comment", count: 200
+
+          get comments_path(limit: 1000, format: :atom)
+          assert_response :success
+          assert_equal(200, Nokogiri::XML(response.body).remove_namespaces!.xpath("//entry").size)
+        end
+
+        should "be the default for .json" do
+          comment = create(:comment)
+          get comments_path, as: :json
+
+          assert_response :success
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
+        end
+
+        should "be the default for .xml" do
+          comment = create(:comment)
+          get comments_path(format: :xml)
+
+          assert_response :success
+          assert_equal([comment.id.to_s], response.parsed_body.xpath("/comments/comment/id").map(&:text))
         end
       end
 
@@ -121,6 +205,30 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "title entries with the post's characters, copyrights and artists" do
+          create(:tag, name: "cirno", category: Tag.categories.character)
+          create(:tag, name: "touhou", category: Tag.categories.copyright)
+          create(:tag, name: "bkub", category: Tag.categories.artist)
+          @post.update!(tag_string: "cirno touhou bkub solo")
+          @comment = create(:comment, post: @post)
+          get comments_path(format: "atom"), params: { search: { post_id: @post.id }}
+
+          assert_response :success
+          assert_equal(["@#{@comment.creator.name} on post ##{@post.id} (cirno (touhou) drawn by bkub)"], response.parsed_body.css("entry title").map(&:text))
+        end
+
+        should "not show deleted comments to users who can't see them" do
+          @comment = create(:comment, post: @post, body: "secret deleted comment", is_deleted: true)
+
+          get comments_path(format: "atom")
+          assert_response :success
+          assert_equal(0, response.parsed_body.css("entry").size)
+          assert_not_includes(response.body, "secret deleted comment")
+
+          get_auth comments_path(format: "atom"), create(:moderator_user)
+          assert_equal(1, response.parsed_body.css("entry").size)
+        end
+
         should "not show comments on restricted posts" do
           @post.update!(is_banned: true)
           @comment = create(:comment, post: @post)
@@ -178,6 +286,37 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       should "not render for anyone else" do
         @comment = create(:comment)
         get_auth edit_comment_path(@comment.id), create(:user)
+
+        assert_response 403
+      end
+
+      should "render the edit form for an xhr request" do
+        @comment = create(:comment, body: "the original comment")
+        get_auth edit_comment_path(@comment.id), @comment.creator, xhr: true
+
+        assert_response :success
+        assert_equal "text/javascript", response.media_type
+        assert_includes response.body, "the original comment"
+        assert_includes response.body, 'name=\"cancel\"'
+      end
+
+      should "not render the edit form for an xhr request from anyone else" do
+        @comment = create(:comment)
+        get_auth edit_comment_path(@comment.id), create(:user), xhr: true
+
+        assert_response 403
+      end
+
+      should "not render the edit form for an xhr request from a banned creator" do
+        @comment = create(:comment, creator: create(:banned_user))
+        get_auth edit_comment_path(@comment.id), @comment.creator, xhr: true
+
+        assert_response 403
+      end
+
+      should "not render the edit form for an xhr request from an anonymous user" do
+        @comment = create(:comment)
+        get edit_comment_path(@comment.id), xhr: true
 
         assert_response 403
       end
@@ -245,6 +384,23 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
           assert_not_equal("blah", @comment.reload.body)
         end
+
+        should "not allow the creator to undelete and edit the comment" do
+          @comment.update!(is_deleted: true)
+          put_auth comment_path(@comment.id), @comment.creator, params: { comment: { body: "blah", is_deleted: false }}, xhr: true
+
+          assert_response 403
+          assert_equal(true, @comment.reload.is_deleted?)
+          assert_not_equal("blah", @comment.body)
+        end
+
+        should "allow a moderator to undelete the comment" do
+          @comment.update!(is_deleted: true)
+          put_auth comment_path(@comment.id), create(:moderator_user), params: { comment: { is_deleted: false }}, xhr: true
+
+          assert_response :success
+          assert_equal(false, @comment.reload.is_deleted?)
+        end
       end
 
       should "update the body" do
@@ -281,6 +437,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       should "work" do
         get_auth new_comment_path, @user
         assert_response :success
+        assert_select "button[name=cancel]", false
       end
 
       should "work when quoting a post" do
@@ -297,6 +454,14 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a missing body" do
+        assert_no_difference("Comment.count") do
+          post_auth comments_path, @user, params: { comment: { post_id: @post.id }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "create a comment" do
         assert_difference("Comment.count", 1) do
           post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah" }}
@@ -309,7 +474,61 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_difference("Comment.count", 0) do
           post_auth comments_path, @user, params: { comment: { post_id: -1, body: "blah" }}
         end
-        assert_redirected_to comments_path
+        assert_response :success
+      end
+
+      should "not allow commenting on banned posts" do
+        @post.update!(is_banned: true)
+
+        assert_no_difference("Comment.count") do
+          post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah" }}
+        end
+        assert_response 403
+      end
+
+      should "allow approvers to comment on banned posts" do
+        @post.update!(is_banned: true)
+
+        assert_difference("Comment.count", 1) do
+          post_auth comments_path, create(:approver), params: { comment: { post_id: @post.id, body: "blah" }}
+        end
+      end
+
+      should "keep the comment text when the comment is invalid" do
+        body = "too many images\n!post ##{@post.id}\n!post ##{@post.id}"
+
+        assert_no_difference("Comment.count") do
+          post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: body }}
+        end
+
+        assert_response :success
+        assert_select "textarea[name='comment[body]']", text: body
+        assert_select "#notice", text: /can't include more than 1 image/
+
+        get post_path(@post)
+        assert_response :success
+        assert_select "#notice", text: /can't include more than 1 image/, count: 0
+      end
+
+      context "that mentions a user" do
+        setup do
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+          @user2 = create(:user)
+        end
+
+        should "charge the mention limit once" do
+          post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "hi @#{@user2.name}" }}
+
+          assert_redirected_to post_path(@post)
+          assert_in_delta(Mentionable::MENTION_BURST - 1, RateLimit.find_by!(action: "mentions", key: @user.cache_key).points, 0.1)
+        end
+
+        should "not charge the mention limit if the comment is invalid" do
+          post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "hi @#{@user2.name}\n!post ##{@post.id}\n!post ##{@post.id}" }}
+
+          assert_response :success
+          assert_nil(RateLimit.find_by(action: "mentions", key: @user.cache_key))
+        end
       end
     end
 

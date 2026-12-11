@@ -14,12 +14,115 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
 
   context "The post versions controller" do
     context "index action" do
+      should "return 422 for tag change params that aren't strings" do
+        get_auth post_versions_path, @user, params: { search: { changed_tags: ["tagme"] }}, as: :json
+        assert_response 422
+        assert_equal("changed_tags must be a string", response.parsed_body["message"])
+
+        get_auth post_versions_path, @user, params: { search: { all_changed_tags: ["tagme"] }}, as: :json
+        assert_response 422
+
+        get_auth post_versions_path, @user, params: { search: { any_changed_tags: { a: "tagme" }}}, as: :json
+        assert_response 422
+
+        get_auth post_versions_path, @user, params: { search: { tag_matches: ["tagme"] }}, as: :json
+        assert_response 422
+        assert_equal("tag_matches must be a string", response.parsed_body["message"])
+
+        get_auth post_versions_path, @user, params: { search: { tag_matches: { a: "tagme" }}}, as: :json
+        assert_response 422
+      end
+
+      should "return 422 for an updater_name param that isn't a string" do
+        get_auth post_versions_path, @user, params: { search: { updater_name: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("updater_name must be a string", response.parsed_body["message"])
+      end
+
+      should "list edits by other users to a user's uploads for search[uploader_name] and search[updater_id_not]" do
+        uploader = create(:user)
+        other_user = create(:user)
+        post = as(uploader) { create(:post, uploader: uploader, tag_string: "tagme") }
+        as(other_user) { post.update!(tag_string: "tagme other") }
+        as(uploader) { post.update!(tag_string: "tagme other mine") }
+
+        get post_versions_path(search: { uploader_name: uploader.name, updater_id_not: uploader.id }), as: :json
+        assert_response :success
+        assert_equal([post.versions.second.id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { uploader_name: uploader.name }), as: :json
+        assert_response :success
+        assert_equal(post.versions.ids.sort, response.parsed_body.pluck("id").sort)
+
+        get post_versions_path(search: { uploader_name: "nonexistent" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "keep the uploader and edits by others filters in the search form" do
+        get post_versions_path(search: { uploader_name: @user.name, updater_id_not: @user.id, is_new: false })
+
+        assert_response :success
+        assert_select "form input[name='search[uploader_name]'][value=?]", @user.name
+        assert_select "form input[type=hidden][name='search[updater_id_not]'][value=?]", @user.id.to_s
+        assert_select "form input[type=hidden][name='search[is_new]'][value=?]", "false"
+      end
+
+      should "not add hidden filters to the search form when they aren't used" do
+        get post_versions_path
+
+        assert_response :success
+        assert_select "form input[name='search[uploader_name]']"
+        assert_select "form input[name='search[updater_id_not]']", count: 0
+        assert_select "form input[name='search[is_new]']", count: 0
+      end
+
+      should "return 422 for an uploader_name param that isn't a string" do
+        get post_versions_path, params: { search: { uploader_name: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("uploader_name must be a string", response.parsed_body["message"])
+      end
+
+      should "not count the total number of pages for searches" do
+        get post_versions_path(search: { post_id: @post.id }, limit: 3)
+
+        assert_response :success
+        assert_select "a.paginator-next"
+      end
+
       should "list all versions" do
         get_auth post_versions_path, @user
         assert_response :success
         assert_select "#post-version-#{@post.versions[0].id}"
         assert_select "#post-version-#{@post.versions[1].id}"
         assert_select "#post-version-#{@post.versions[2].id}"
+      end
+
+      should "mark tags that were changed by a later version as obsolete" do
+        get post_versions_path(search: { post_id: @post.id })
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[1].id} ins.diff-obsolete", text: "1"
+        assert_select "#post-version-#{@post.versions[1].id} ins:not(.diff-obsolete)", text: "2"
+        assert_select "#post-version-#{@post.versions[1].id} del:not(.diff-obsolete)", text: "tagme"
+      end
+
+      should "show the tags added by the first version" do
+        get post_versions_path(search: { post_id: @post.id })
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "tagme"
+        assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "rating:s"
+      end
+
+      should "show every post when searching for multiple post IDs" do
+        get_auth post_versions_path, @user, params: { search: { post_id: "#{@post.id},#{@post2.id}" }}
+
+        assert_response :success
+        assert_select "h1", text: "Post History"
+        assert_select "#p-standard-listing"
+        assert_select "#post-versions-table #post_#{@post.id}"
+        assert_select "#post-versions-table #post_#{@post2.id}"
       end
 
       should "list all versions that match the search criteria" do
@@ -39,11 +142,59 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal @post.versions[1].id, response.parsed_body[0]["id"].to_i
       end
 
+      should "not allow searching for more than 100 changed tags" do
+        tags = (1..101).map { |n| "t#{n}" }
+
+        get post_versions_path(search: { changed_tags: tags.first(100).join(" ") }), as: :json
+        assert_response :success
+
+        get post_versions_path(search: { changed_tags: tags.join(" ") }), as: :json
+        assert_response 422
+
+        get post_versions_path(search: { all_changed_tags: tags.join(" ") }), as: :json
+        assert_response 422
+
+        get post_versions_path(search: { any_changed_tags: tags.join(" ") }), as: :json
+        assert_response 422
+      end
+
       should "list all versions for search[tag_matches]" do
         get post_versions_path(search: { tag_matches: "tagme" }), as: :json
         assert_response :success
         assert_equal @post.versions[0].id, response.parsed_body[0]["id"].to_i
         assert_equal 1, response.parsed_body.length
+      end
+
+      should "match whole tags for search[tag_matches]" do
+        get post_versions_path(search: { post_id: @post.id, tag_matches: "tag" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { post_id: @post.id, tag_matches: "TAG*" }), as: :json
+        assert_response :success
+        assert_equal([@post.versions[0].id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { post_id: @post.id, tag_matches: "2" }), as: :json
+        assert_response :success
+        assert_equal([@post.versions[2].id, @post.versions[1].id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { post_id: @post.id, tag_matches: "　2　" }), as: :json
+        assert_response :success
+        assert_equal([@post.versions[2].id, @post.versions[1].id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { post_id: @post.id, tag_matches: "1*3" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body.pluck("id"))
+      end
+
+      should "include source changes in added_tags and removed_tags in the API" do
+        [nil, "id,added_tags,removed_tags"].each do |only|
+          get post_versions_path(search: { id: @post.versions[1].id }, only: only), as: :json
+
+          assert_response :success
+          assert_equal(%w[1 2 source:http://xxx.com], response.parsed_body[0]["added_tags"].sort)
+          assert_equal(%w[source:http://blah.com tagme], response.parsed_body[0]["removed_tags"].sort)
+        end
       end
     end
 
@@ -54,6 +205,13 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("e", @post.reload.rating)
         assert_equal("3 tagme", @post.tag_string)
         assert_equal("http://blah.com", @post.source)
+      end
+
+      should "not allow undoing edits to posts the user can't see" do
+        @post.update!(is_banned: true)
+        put_auth undo_post_version_path(@post.versions.second), create(:user)
+        assert_response 403
+        assert_equal("2 3", @post.reload.tag_string)
       end
 
       should "not allow non-members to undo edits" do

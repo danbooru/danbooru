@@ -8,9 +8,12 @@
       <h1 class="pb-4">Two-Factor Authentication</h1>
 
       <% if @user.totp.present? %>
-        <p class="w-full">Two-factor authentication (2FA) is <b>enabled</b> for your account. To add a new device, scan the QR code below.</p>
+        <p class="w-full">Two-factor authentication (2FA) is <b>enabled</b> for your account.</p>
 
-        <p class="w-full">To disable 2FA, click <b>Disable</b> below.</p>
+        <p class="w-full">
+          To move 2FA to a new device, scan the new QR code below and enter the code from your app. This replaces your
+          current 2FA code, so your old device will stop working.
+        </p>
       <% else %>
         <p class="w-full">
           Enable two-factor authentication (2FA) to make it so you need both a password and a security code to login to your
@@ -29,12 +32,19 @@
       </div>
 
       <div x-data="{ open: false }">
-        <a href="javascript:void(0)" @click="open = true" class="text-xs" x-show="!open">Can't scan the code?</a>
+        <a href="#" @click.prevent="open = true" class="text-xs" x-show="!open">Can't scan the code?</a>
 
         <div class="prose" x-show="open" x-cloak>
           <p>If you can't scan the QR code, then you can enter this code into your app instead:</p>
 
-          <code class="block text-center"><%= @totp.secret %></code>
+          <div class="flex items-center justify-center gap-2">
+            <% groups = @totp.secret.scan(/.{1,4}/).map { |group| tag.span(group) } %>
+            <code class="space-x-2 text-center"><%= safe_join(groups.each_slice(groups.size.fdiv(2).ceil).map { |half| safe_join(half) }, tag.wbr) %></code>
+
+            <%= link_to "#", class: "inactive-link p-1", title: "Copy code", "aria-label": "Copy code", "x-on:click.prevent": "$copyToClipboard('#{j @totp.secret}', 'Code copied to clipboard')" do %>
+              <%= copy_icon %>
+            <% end %>
+          </div>
         </div>
       </div>
 
@@ -42,15 +52,27 @@
         <hr>
       </div>
 
-      <% if @user.totp.present? %>
-        <%= edit_form_for(@totp, url: user_totp_path(@user), method: "delete", html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
-          <%= f.submit "Disable", class: "button-outline-danger" %>
+      <%= edit_form_for(@totp, url: user_totp_path(@user), method: "put", html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
+        <%= f.input :signed_secret, as: :hidden, input_html: { value: @totp.signed_secret } %>
+        <%= f.input :verification_code, placeholder: "123456", hint: "Enter the 6-digit code from your app", required: true, minlength: 6, maxlength: 6, pattern: '\d+', input_html: { value: nil } %>
+
+        <% if @user.totp.present? %>
+          <p class="text-sm text-muted">Replacing your 2FA code will log you out on all other devices and replace your backup codes.</p>
+          <%= f.submit_button "Replace", disabled: true %>
+        <% else %>
+          <p class="text-sm text-muted">Enabling 2FA will log you out on all other devices.</p>
+          <%= f.submit_button "Enable", disabled: true %>
         <% end %>
-      <% else %>
-        <%= edit_form_for(@totp, url: user_totp_path(@user), method: "put", html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
-          <%= f.input :signed_secret, as: :hidden, input_html: { value: @totp.signed_secret } %>
-          <%= f.input :verification_code, placeholder: "123456", hint: "Enter the 6-digit code from your app", required: true, minlength: 6, maxlength: 6, pattern: '\d+', input_html: { value: nil } %>
-          <%= f.submit "Enable", class: "button-primary", disabled: true %>
+      <% end %>
+
+      <% if @user.totp.present? %>
+        <div class="prose w-full my-4">
+          <hr>
+          <p>To disable 2FA, click <b>Disable</b> below.</p>
+        </div>
+
+        <%= edit_form_for(@totp, url: user_totp_path(@user), method: "delete", namespace: "disable", error_notice: false, html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
+          <%= f.submit "Disable", class: "button-outline-danger" %>
         <% end %>
       <% end %>
     </div>

@@ -128,7 +128,7 @@ module Source
       end
 
       def secondary_url?
-        profile_url? && user_id.blank?
+        profile_url? && username.blank?
       end
 
       def parsed_date

@@ -3,23 +3,29 @@ require "test_helper"
 class PasswordsControllerTest < ActionDispatch::IntegrationTest
   context "The passwords controller" do
     setup do
-      @user = create(:user, password: "12345")
+      @user = create(:user, password: "12345678")
     end
 
     context "edit action" do
       should "work for a user viewing their own change password page" do
         get_auth edit_user_password_path(@user), @user
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
       end
 
       should "not work for a user viewing another users's change password page" do
-        get_auth edit_user_password_path(@user), create(:owner_user)
+        get_auth edit_user_password_path(@user), create(:superadmin_user)
         assert_response 403
       end
 
       should "redirect to the login page for a logged out user" do
         get edit_password_path
         assert_redirected_to login_path(url: edit_password_path)
+      end
+
+      should "return an error for an invalid user_id param" do
+        get_auth edit_password_path(user_id: [@user.id]), @user
+        assert_response 400
       end
     end
 
@@ -32,74 +38,146 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
     context "update action" do
       should "update the password when given a valid old password" do
-        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345", password: "abcde", password_confirmation: "abcde" }}
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 
         assert_redirected_to @user
-        assert_equal(false, @user.reload.authenticate_password("12345"))
-        assert_equal(@user, @user.authenticate_password("abcde"))
+        assert_equal(false, @user.reload.authenticate_password("12345678"))
+        assert_equal(@user, @user.authenticate_password("abcdefgh"))
         assert_equal(true, @user.user_events.password_change.exists?(login_session_id: @user.login_sessions.last.login_id))
       end
 
-      should "not allow users to change the password of other users" do
-        @owner = create(:owner_user)
-        put_auth user_password_path(@user), @owner, params: { user: { current_password: "12345", password: "abcde", password_confirmation: "abcde" }}
+      should "revoke the user's other login sessions" do
+        login_as(@user)
+        @other_session = create(:login_session, user: @user)
+        put user_password_path(@user), params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+
+        assert_redirected_to @user
+        assert_equal(true, @other_session.reload.revoked?)
+        assert_equal(true, @user.login_sessions.find_by!(login_id: session[:login_id]).active?)
+      end
+
+      should "not work for a logged out user" do
+        put password_path, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 
         assert_response 403
-        assert_equal(@user, @user.reload.authenticate_password("12345"))
-        assert_equal(false, @user.authenticate_password("abcde"))
+      end
+
+      should "return an error for invalid user params" do
+        put_auth user_password_path(@user), @user, params: { user: "foo" }
+
+        assert_response 400
+      end
+
+      should "not allow users to change the password of other users" do
+        @superadmin = create(:superadmin_user)
+        put_auth user_password_path(@user), @superadmin, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+
+        assert_response 403
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.authenticate_password("abcdefgh"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
 
       should "not update the password when given an invalid old password" do
-        put_auth user_password_path(@user), @user, params: { user: { current_password: "3qoirjqe", password: "abcde", password_confirmation: "abcde" }}
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "3qoirjqe", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345"))
-        assert_equal(false, @user.authenticate_password("abcde"))
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.authenticate_password("abcdefgh"))
         assert_equal(false, @user.user_events.password_change.exists?)
         assert_equal(true, @user.user_events.failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
       end
 
       should "not update the password when password confirmation fails for the new password" do
-        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345", password: "abcde", password_confirmation: "qerogijqe" }}
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "qerogijqe" }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345"))
-        assert_equal(false, @user.authenticate_password("abcde"))
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.authenticate_password("abcdefgh"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
+      should "not update the password when the new password is blank" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "", password_confirmation: "" }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
+      should "not update the password when the new password is missing" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678" }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
+      should "not update the password when the new password is an array" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: ["a"] * 8, password_confirmation: ["a"] * 8 }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(false, @user.user_events.password_change.exists?)
+      end
+
+      should "not update the password when the password confirmation is missing" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh" }}
+
+        assert_response :success
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
 
       context "for a user with 2FA enabled" do
         setup do
-          @user = create(:user_with_2fa, password: "12345")
+          @user = create(:user_with_2fa, password: "12345678")
         end
 
         should "change the user's password when the verification code is correct" do
-          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345", password: "abcde", password_confirmation: "abcde", verification_code: @user.totp.code }}
+          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: @user.totp.code }}
 
           assert_redirected_to @user
-          assert_equal(true, @user.reload.authenticate_password("abcde").present?)
+          assert_equal(true, @user.reload.authenticate_password("abcdefgh").present?)
           assert_equal(true, @user.user_events.password_change.exists?(login_session_id: @user.login_sessions.last.login_id))
         end
 
         should "not change the user's password when given a backup code" do
           backup_code = @user.backup_codes.first
-          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345", password: "abcde", password_confirmation: "abcde", verification_code: backup_code }}
+          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: backup_code }}
 
           assert_response :success
-          assert_equal(true, @user.reload.authenticate_password("12345").present?)
+          assert_equal(true, @user.reload.authenticate_password("12345678").present?)
           assert_equal(false, @user.user_events.password_change.exists?)
           assert_equal(true, @user.backup_codes.include?(backup_code))
           assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
         end
 
         should "not change the user's password when the verification code is incorrect" do
-          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345", password: "abcde", password_confirmation: "abcde", verification_code: "wrong" }}
+          put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: "wrong" }}
 
           assert_response :success
-          assert_equal(true, @user.reload.authenticate_password("12345").present?)
+          assert_equal(true, @user.reload.authenticate_password("12345678").present?)
           assert_equal(false, @user.user_events.password_change.exists?)
           assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
+        end
+
+        should "not change the user's password if the account has made too many 2FA attempts" do
+          login_as(@user)
+          User.any_instance.stubs(:limit_2fa_attempts!).raises(RateLimiter::RateLimitError)
+          put user_password_path(@user), params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: @user.totp.code }}
+
+          assert_response 429
+          assert_equal(true, @user.reload.authenticate_password("12345678").present?)
+          assert_equal(false, @user.user_events.password_change.exists?)
+        end
+
+        should "not count a wrong current password as a 2FA attempt" do
+          login_as(@user)
+          User.any_instance.expects(:limit_2fa_attempts!).never
+          put user_password_path(@user), params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: "wrong" }}
+
+          assert_response :success
         end
       end
     end

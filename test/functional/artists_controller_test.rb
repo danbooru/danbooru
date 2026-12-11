@@ -101,6 +101,16 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show tag aliases for an artist tag that doesn't have an artist entry" do
+        create(:artist_tag, name: "new_name")
+        as(@user) { create(:tag_alias, antecedent_name: @masao.name, consequent_name: "new_name", status: "active") }
+
+        get_auth show_or_new_artists_path(name: "new_name"), @user
+
+        assert_response :success
+        assert_select ".fineprint", text: /The following tags are aliased to this tag:\s+#{@masao.name}/
+      end
+
       should "redirect to the new artist page for a blank artist" do
         get_auth show_or_new_artists_path, @user
         assert_redirected_to new_artist_path
@@ -151,6 +161,48 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for name params that aren't strings" do
+        get artists_path, params: { search: { any_name_matches: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("any_name_matches must be a string", response.parsed_body["message"])
+
+        get artists_path, params: { search: { any_name_or_url_matches: ["a"] }}, as: :json
+        assert_response 422
+
+        get artists_path, params: { search: { any_other_name_like: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("any_other_name_like must be a string", response.parsed_body["message"])
+
+        get artists_path, params: { search: { any_other_name_like: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
+      should "return 422 for search params with the wrong type" do
+        get artists_path, params: { search: { name_like: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("name_like must be a string or integer", response.parsed_body["message"])
+
+        get artists_path(format: :json, search: { name_lower_array: "a" })
+        assert_response :success
+
+        get artists_path, params: { search: { url_matches: { a: "x" }}}, as: :json
+        assert_response 422
+        assert_equal("url_matches must be a list of strings", response.parsed_body["message"])
+
+        get artists_path, params: { search: { url_matches: [["a"]] }}, as: :json
+        assert_response 422
+
+        get artists_path, params: { search: { url_matches: ["a", "b"] }}, as: :json
+        assert_response :success
+      end
+
+      should "return 422 for an invalid regex" do
+        get artists_path(format: :json, search: { name_regex: "*x" })
+        assert_response 422
+        assert_match(/Invalid regular expression/, response.parsed_body["message"])
+        assert_no_match(/SELECT/, response.parsed_body["message"])
+      end
+
       should "render" do
         get artists_path
         assert_response :success
@@ -178,12 +230,10 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(is_banned: "true").with { @banned }
         should respond_to_search(is_deleted: "true").with { @deleted }
         should respond_to_search(any_name_matches: "masao", order: "post_count").with { @masao }
-        should respond_to_search(url_matches: "http://i2.pixiv.net/img04/img/syounen_no_uta/46170939_m.jpg").with { @masao }
-        should respond_to_search(url_matches: "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939").with { @masao }
-        should respond_to_search(url_matches: "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939 https://example.com/1234").with { @masao }
+        should respond_to_search(url_matches: "https://www.pixiv.net/users/32777 https://example.com/1234").with { @masao }
 
         context "ignoring whitespace" do
-          should respond_to_search(url_matches: " http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939 ").with { @masao }
+          should respond_to_search(url_matches: " https://www.pixiv.net/users/32777 ").with { @masao }
         end
 
         context "using includes" do
@@ -195,10 +245,32 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
           should respond_to_search(has_urls: "false").with { [@banned, @deleted, @artist] }
           should respond_to_search(urls: { url: "https://www.pixiv.net/users/32777" }).with { @masao }
         end
+
+        context "using url_count" do
+          should respond_to_search(url_count: "0").with { [@banned, @deleted, @artist] }
+          should respond_to_search(url_count: "1").with { [@artgerm, @masao] }
+          should respond_to_search(url_count: ">0").with { [@artgerm, @masao] }
+        end
       end
     end
 
     context "create action" do
+      should "return an error for a missing name" do
+        assert_no_difference("Artist.count") do
+          post_auth artists_path, @user, params: { artist: { group_name: "xxx" }}, as: :json
+        end
+
+        assert_response 422
+      end
+
+      should "not overflow the session cookie when warning about many duplicate artists" do
+        urls = 10.times.map { |i| "https://www.pixiv.net/users/#{i}" }
+        urls.product([1, 2, 3]).each { |url, n| create(:artist, name: "artist#{n}_#{url.split("/").last}_#{"a" * 150}", url_string: url) }
+        post_auth artists_path, @user, params: { artist: { name: "test", url_string: urls.join("\n") }}
+
+        assert_response :redirect
+      end
+
       should "create an artist" do
         assert_difference("Artist.count", 1) do
           post_auth artists_path, @user, params: { artist: { name: "test" }}
@@ -223,9 +295,26 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(artist_path(@artist.id))
         assert_equal(true, @artist.reload.is_deleted)
       end
+
+      should "only allow admins to delete banned artists" do
+        as(@admin) { @artist.update!(is_banned: true) }
+
+        delete_auth artist_path(@artist), create(:moderator_user)
+        assert_response 403
+        assert_equal(false, @artist.reload.is_deleted)
+
+        delete_auth artist_path(@artist), @admin
+        assert_redirected_to @artist
+        assert_equal(true, @artist.reload.is_deleted)
+      end
     end
 
     context "update action" do
+      should "not overflow the session cookie when adding a very long URL" do
+        put_auth artist_path(@artist.id), @user, params: { artist: { url_string: "https://example.com/#{"a" * 3000}" }}
+        assert_response :success
+      end
+
       should "undelete an artist" do
         put_auth artist_path(@artist.id), create(:builder_user), params: { artist: { is_deleted: false }}
         assert_redirected_to(artist_path(@artist.id))
@@ -239,6 +328,57 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @artist2
         assert_equal("Potential duplicate of [[artist1]]", flash[:notice])
+      end
+    end
+
+    context "for a banned artist" do
+      setup do
+        @banned = as(@admin) { create(:artist, name: "banned", is_banned: true) }
+      end
+
+      should "only allow admins to rename it" do
+        put_auth artist_path(@banned), create(:moderator_user), params: { artist: { name: "renamed" }}
+        assert_response 403
+        assert_equal("banned", @banned.reload.name)
+
+        put_auth artist_path(@banned), @admin, params: { artist: { name: "renamed" }}
+        assert_redirected_to @banned
+        assert_equal("renamed", @banned.reload.name)
+      end
+
+      should "only allow admins to undelete it" do
+        as(@admin) { @banned.update!(is_deleted: true) }
+
+        put_auth artist_path(@banned), create(:moderator_user), params: { artist: { is_deleted: false }}
+        assert_response 403
+        assert_equal(true, @banned.reload.is_deleted)
+
+        put_auth artist_path(@banned), @admin, params: { artist: { is_deleted: false }}
+        assert_redirected_to @banned
+        assert_equal(false, @banned.reload.is_deleted)
+      end
+
+      should "allow members to edit the other fields" do
+        get_auth edit_artist_path(@banned), @user
+        assert_response :success
+        assert_select "input[name='artist[name]'][disabled]"
+
+        put_auth artist_path(@banned), @user, params: { artist: { group_name: "group" }}
+        assert_redirected_to @banned
+        assert_equal("group", @banned.reload.group_name)
+      end
+
+      should "only revert the name and deleted status for admins" do
+        version = @banned.versions.first
+        as(@admin) { travel(2.hours) { @banned.update!(name: "renamed", group_name: "group", is_deleted: true) } }
+
+        put_auth revert_artist_path(@banned), @user, params: { version_id: version.id }
+        assert_redirected_to @banned
+        assert_equal(["renamed", "", true], [@banned.reload.name, @banned.group_name, @banned.is_deleted])
+
+        put_auth revert_artist_path(@banned), @admin, params: { version_id: version.id }
+        assert_redirected_to @banned
+        assert_equal(["banned", false], [@banned.reload.name, @banned.is_deleted])
       end
     end
 
@@ -257,35 +397,27 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
       should "not allow reverting to a previous version of another artist" do
         @artist2 = as(@user) { create(:artist) }
-        put_auth artist_path(@artist.id), @user, params: { version_id: @artist2.versions.first.id }
-        assert_redirected_to(artist_path(@artist.id))
+        put_auth revert_artist_path(@artist.id), @user, params: { version_id: @artist2.versions.first.id }
+        assert_response 404
         assert_not_equal(@artist.reload.name, @artist2.name)
+      end
+
+      should "show an error if the old name is taken" do
+        version = @artist.versions.first
+        as(@user) { travel(2.hours) { @artist.update!(name: "new_name", url_string: "https://www.example.com") } }
+        as(@user) { create(:artist, name: version.name) }
+
+        put_auth revert_artist_path(@artist.id), @user, params: { version_id: version.id }
+        assert_response :success
+        assert_match(/Name has already been taken/, response.body)
+        assert_equal("new_name", @artist.reload.name)
+        assert_equal(["https://www.example.com"], @artist.url_array)
       end
     end
 
     context "when finding an artist" do
       should "find nothing for unknown URLs" do
         assert_artist_not_found("http://www.example.com")
-      end
-
-      should "find deviantart artists" do
-        assert_artist_found("artgerm", "http://artgerm.deviantart.com/art/Peachy-Princess-Ver-2-457220550")
-      end
-
-      should_eventually "find deviantart artists for image URLs" do
-        assert_artist_found("artgerm", "http://fc06.deviantart.net/fs71/f/2014/150/d/c/peachy_princess_by_artgerm-d7k7tmu.jpg")
-      end
-
-      should "find pixiv artists for img##" do
-        assert_artist_found("masao", "http://i2.pixiv.net/img04/img/syounen_no_uta/46170939.jpg")
-      end
-
-      should "find pixiv artists for img-original" do
-        assert_artist_found("masao", "http://i2.pixiv.net/img-original/img/2014/09/25/00/57/24/46170939_p0.jpg")
-      end
-
-      should "find pixiv artists for member_illust.php" do
-        assert_artist_found("masao", "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=46170939")
       end
 
       should "fail for nonexisting illust ids" do
@@ -296,8 +428,9 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_artist_not_found("http://www.pixiv.net/wharrgarbl")
       end
 
-      should "not fail for Pixiv bad IDs" do
-        assert_artist_not_found("http://www.pixiv.net/member_illust.php?mode=medium&illust_id=0")
+      should "find the artist for a post URL" do
+        artist = create(:artist, url_string: "https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6")
+        assert_artist_found(artist.name, "https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
       end
 
       should "find an artist with an inactive artist URL" do

@@ -3,9 +3,10 @@
 class UserNameChangeRequest < ApplicationRecord
   belongs_to :user
 
-  attr_accessor :updater, :is_deletion
+  attr_accessor :updater, :is_deletion, :skip_dmail
 
   validate :not_limited, on: :create
+  validate :validate_not_system_user, on: :create
   validates :original_name, presence: true
   validates :desired_name, presence: true, user_name: true, on: :create, unless: :is_deletion
 
@@ -13,18 +14,8 @@ class UserNameChangeRequest < ApplicationRecord
   after_create :create_mod_action
   after_create :send_dmail
 
-  def self.visible(user)
-    if user.is_moderator?
-      all
-    elsif user.is_anonymous?
-      none
-    else
-      where(user: User.undeleted)
-    end
-  end
-
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :user, :original_name, :desired_name], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
     if params[:old_name].present?
       q = q.where("lower(original_name) = ?", User.normalize_name(params[:old_name]))
@@ -39,6 +30,10 @@ class UserNameChangeRequest < ApplicationRecord
 
   def update_name!
     user.update!(name: desired_name)
+  end
+
+  def validate_not_system_user
+    errors.add(:base, "The system account can't be renamed") if user&.is_system?
   end
 
   def not_limited
@@ -57,7 +52,7 @@ class UserNameChangeRequest < ApplicationRecord
   end
 
   def send_dmail
-    return if updater.nil? || user == updater
+    return if skip_dmail || updater.nil? || user == updater
     Dmail.create_automated(to: user, disable_email_notifications: true, title: "Your username has been changed", body: <<~EOS)
       Your username has been changed from #{original_name} to #{desired_name}. Your old name was either no longer valid or it violated site rules. You can change it to something else after one week. Please make sure your name follows the [[help:community rules|community rules]].
     EOS

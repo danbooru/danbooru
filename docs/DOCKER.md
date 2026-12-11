@@ -53,7 +53,7 @@ sudo docker version
 sudo docker compose version
 ```
 
-Make sure you have at least Docker Compose v2.21.0.
+Make sure you have at least Docker Compose v2.23.1.
 
 # Running Danbooru
 
@@ -186,7 +186,7 @@ proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-For $remote_addr;
 ```
 
-You can check that the headers are being sent correctly by doing `curl http://localhost:3000/nginx/headers` and `curl http://localhost:3000/status.json` (replacing `localhost:3000` with the URL for your site).
+You can check that the headers are being sent correctly by doing `curl http://localhost:3000/status.json` (replacing `localhost:3000` with the URL for your site).
 
 The headers should look something like this:
 
@@ -198,7 +198,7 @@ X-Forwarded-Port: 443
 X-Forwarded-Proto: https
 ```
 
-You can compare your headers with http://danbooru.donmai.us/nginx/headers and http://danbooru.donmai.us/status.json to see what a working example looks like.
+You can compare your headers with http://danbooru.donmai.us/status.json to see what a working example looks like.
 
 # Working with Docker
 
@@ -231,22 +231,7 @@ sudo docker compose down
 sudo docker compose up
 ```
 
-To backup your data:
-
-```bash
-sudo docker compose run --rm -T danbooru bin/rails danbooru:database:backup > danbooru-database.pg_dump
-sudo docker compose run --rm -T danbooru bin/rails danbooru:images:backup > danbooru-images.tar
-sudo docker compose cp iqdb:/iqdb/data/iqdb.sqlite ./
-```
-
-To restore your data:
-
-```bash
-sudo docker compose down --volumes
-sudo docker compose run --rm -T danbooru bin/rails danbooru:database:restore < danbooru-database.pg_dump
-sudo docker compose run --rm -T danbooru bin/rails danbooru:images:restore < danbooru-images.tar
-sudo docker compose cp ./iqdb.sqlite iqdb:/iqdb/data/iqdb.sqlite
-```
+To back up, restore, or manage your instance from the command line, see [Managing your instance](#managing-your-instance).
 
 To start a Bash shell inside your instance (for debugging).
 
@@ -308,6 +293,117 @@ To run a Danbooru container by itself without Docker Compose:
 sudo docker run --rm -it ghcr.io/danbooru/danbooru bash
 ```
 
+# Managing your instance
+
+Use `bin/booructl` to manage your instance from the command line: create users, back up and restore your data,
+regenerate thumbnails, and so on. It runs inside the `danbooru` container, so it's easiest to make an alias for it:
+
+```bash
+alias booructl="sudo docker compose exec danbooru bin/booructl" # In production mode
+alias booructl="bin/dev exec danbooru bin/booructl"             # In development mode
+```
+
+Run `booructl help` to list all commands, and `booructl user help create` (for example) to show help for a command.
+
+## Cheatsheet
+
+```bash
+booructl status                                    # Check that Postgres, Redis, IQDB, and storage are working
+
+# Users
+booructl user create alice --level Admin           # Create a user (prompts for the password)
+booructl user set-level alice Moderator            # Promote or demote a user
+booructl user show alice                           # Show a user's level, email, 2FA, bans, and sessions
+booructl user show alice@example.com               # Look up a user by email (or by ID with "#123" or id:123)
+booructl user ban alice --duration 3days --reason "Spam"  # Ban a user (1day, 3days, 7days, 1month, ..., forever)
+booructl user unban alice                          # Unban a user
+booructl user rename alice alicia                  # Change a user's name (use --no-dmail to not notify them)
+booructl user set-email alice alice@example.com    # Change a user's email (or remove it with --remove)
+booructl user deactivate alice                     # Deactivate a user's account
+
+# Account recovery
+booructl user reset-link alice                     # Print a password reset link to send to the user
+booructl user set-password alice                   # Set a user's password (prompts for the password)
+booructl user disable-2fa alice                    # Disable 2FA for a user who lost their 2FA device and backup codes
+booructl user send-backup-code alice               # Email one of the user's 2FA backup codes to them
+booructl user logout alice --api-keys              # Log a user out everywhere and delete their API keys
+
+# Backing up
+booructl db backup > danbooru-database.pg_dump     # Back up the database
+booructl images backup > danbooru-images.tar       # Back up all images
+booructl instance backup /backup                   # Back up the database and images to a directory (needs -v, see below)
+
+# Checking backups
+booructl db check < danbooru-database.pg_dump      # Check a database backup
+booructl images check < danbooru-images.tar        # Check an image backup
+booructl instance check /backup                    # Check a backup made by `instance backup`
+
+# Restoring
+booructl db restore < danbooru-database.pg_dump    # Restore the database (it must be empty, or use --force)
+booructl images restore < danbooru-images.tar      # Restore images
+booructl instance restore /backup                  # Restore a backup made by `instance backup`
+
+# Resetting
+booructl db reset                                  # Delete the database and create a fresh one
+booructl images reset                              # Delete all images
+booructl instance reset                            # Delete the database and all images
+
+# Maintenance
+booructl media regenerate "id:1..1000"             # Regenerate thumbnails, metadata, and AI tags
+booructl media regenerate "filetype:mp4" --no-ai-tags
+booructl iqdb reindex                              # Rebuild the IQDB index
+```
+
+Add `--dry-run` to any backup, check, restore, or reset command to see the commands it would run without running
+them.
+
+When reading from or writing to a file with `<` or `>`, add `-T` after `exec` or `run` to make sure Docker doesn't
+attach a terminal, which can corrupt the file. For example:
+
+```bash
+sudo docker compose exec -T danbooru bin/booructl db backup > danbooru-database.pg_dump
+```
+
+## Backing up and restoring
+
+To back up your instance:
+
+```bash
+sudo docker compose exec -T danbooru bin/booructl db backup > danbooru-database.pg_dump
+sudo docker compose exec -T danbooru bin/booructl images backup > danbooru-images.tar
+sudo docker compose cp iqdb:/iqdb/data/iqdb.sqlite ./
+```
+
+If the app isn't running, start Postgres with `sudo docker compose up -d --wait postgres`, then use `run --rm --no-deps`
+instead of `exec`.
+
+Or, to back up the database and images to a directory:
+
+```bash
+sudo docker compose up -d --wait postgres
+sudo docker compose run --rm --no-deps -v "$PWD/backup:/backup" danbooru bin/booructl instance backup /backup
+sudo docker compose run --rm --no-deps -v "$PWD/backup:/backup" danbooru bin/booructl instance check /backup
+```
+
+To restore your instance:
+
+```bash
+sudo docker compose exec danbooru bin/booructl db reset --empty --yes
+sudo docker compose exec -T postgres pg_restore -U danbooru -d danbooru --no-owner --no-acl --no-comments --single-transaction < danbooru-database.pg_dump
+sudo docker compose run --rm -T danbooru bin/booructl images restore < danbooru-images.tar
+sudo docker compose cp ./iqdb.sqlite iqdb:/iqdb/data/iqdb.sqlite
+```
+
+`db reset --empty` deletes the current database before restoring the backup. If you don't have a backup of the IQDB
+database, rebuild it with `booructl iqdb reindex` instead.
+
+If `pg_restore` says `permission denied to create extension "pgstattuple"`, it's an old backup. Create the extension
+as the Postgres superuser, then run `pg_restore` again:
+
+```bash
+sudo docker compose exec postgres psql -U postgres danbooru -c "CREATE EXTENSION pgstattuple"
+```
+
 # Development tips
 
 Here are some tips for working with the code under Docker.
@@ -332,6 +428,15 @@ To run the test suite:
 ```bash
 bin/dev run --rm danbooru bin/rails test
 ```
+
+For the SFTP and browser tests, start the optional test services first:
+
+```bash
+bin/dev --profile test up -d sftp playwright
+bin/dev run --rm danbooru bin/rails test:system:chromium
+```
+
+CI uses these same services and the development image, with a separate database and test results for each suite.
 
 To run the tests for a single file:
 

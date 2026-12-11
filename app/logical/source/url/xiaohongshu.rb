@@ -4,12 +4,7 @@
 class Source::URL::Xiaohongshu < Source::URL
   site "Xiaohongshu" do
     url "https://www.xiaohongshu.com"
-    domains %w[xiaohongshu.com rednote.com xhscdn.com rednotecdn.com xhslink.com]
-
-    credential :api_host, help: %{Your Xiaohongshu site host. Can be either "www.xiaohongshu.com" or "www.rednote.com".}
-    credential :session_cookie, help: %{Your Xiaohongshu `gid` cookie.}
-    credential :webid_cookie, help: %{Your Xiaohongshu `webId` cookie.}
-    credential :web_session_cookie, help: %{Your Xiaohongshu `web_session` cookie.}
+    domains %w[xiaohongshu.com rednote.com xhscdn.com rednotecdn.com xhslink.com xhslink.cn]
   end
 
   extractors { [Source::Extractor::Xiaohongshu, Source::Extractor::URLShortener] }
@@ -17,7 +12,7 @@ class Source::URL::Xiaohongshu < Source::URL
   attr_reader :user_id, :post_id, :full_image_url, :xsec_token, :redirect_id
 
   def self.match?(url)
-    url.domain.in?(%w[xiaohongshu.com rednote.com xhscdn.com rednotecdn.com xhslink.com])
+    url.domain.in?(%w[xiaohongshu.com rednote.com xhscdn.com rednotecdn.com xhslink.com xhslink.cn])
   end
 
   def parse
@@ -47,18 +42,18 @@ class Source::URL::Xiaohongshu < Source::URL
     # https://www.xiaohongshu.com/explore/6421b331000000002702901f
     in _, ("xiaohongshu.com" | "rednote.com"), ("explore" | "search_result"), post_id
       @post_id = post_id
-      @xsec_token = params[:xsec_token]
+      @xsec_token = params[:xsec_token] if params[:xsec_token].to_s.match?(%r{\A[\w+/=-]+\z})
 
     # https://www.xiaohongshu.com/discovery/item/65880524000000000700a643
     in _, ("xiaohongshu.com" | "rednote.com"), "discovery", "item", post_id
       @post_id = post_id
-      @xsec_token = params[:xsec_token]
+      @xsec_token = params[:xsec_token] if params[:xsec_token].to_s.match?(%r{\A[\w+/=-]+\z})
 
     # https://www.xiaohongshu.com/user/profile/6234917d0000000010008cf8/6421b331000000002702901f
     in _, ("xiaohongshu.com" | "rednote.com"), "user", "profile", user_id, post_id
       @user_id = user_id
       @post_id = post_id
-      @xsec_token = params[:xsec_token]
+      @xsec_token = params[:xsec_token] if params[:xsec_token].to_s.match?(%r{\A[\w+/=-]+\z})
 
     # https://www.xiaohongshu.com/user/profile/6234917d0000000010008cf8
     in _, ("xiaohongshu.com" | "rednote.com"), "user", "profile", user_id
@@ -67,7 +62,8 @@ class Source::URL::Xiaohongshu < Source::URL
     # https://xhslink.com/WNd9gI
     # https://xhslink.com/o/3y3uwYYeyHn
     # https://xhslink.com/a/jqL6B32eU0F7，复制本条信息，打开
-    in _, "xhslink.com", *_subdirs, redirect_id
+    # https://xhslink.cn/m/EXCcWbUXnl
+    in _, ("xhslink.com" | "xhslink.cn"), *_subdirs, redirect_id
       @redirect_id = redirect_id
 
     # http://sns-video-bd.xhscdn.com/stream/110/258/01e62cb7e42033da010370018f1eb04fee_258.mp4 (video sample)
@@ -88,16 +84,10 @@ class Source::URL::Xiaohongshu < Source::URL
   end
 
   def page_url
-    if user_id.present? && post_id.present?
-      url = "https://www.xiaohongshu.com/user/profile/#{user_id}/#{post_id}"
-    elsif post_id.present?
-      url = "https://www.xiaohongshu.com/explore/#{post_id}"
-    end
+    return nil if post_id.blank?
 
-    if url.present? && xsec_token.present?
-      url += "?xsec_token=#{xsec_token}"
-    end
-
+    url = "https://www.rednote.com/discovery/item/#{post_id}"
+    url += "?xsec_token=#{xsec_token}" if xsec_token.present?
     url
   end
 

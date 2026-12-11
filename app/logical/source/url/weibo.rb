@@ -135,7 +135,7 @@ class Source::URL::Weibo < Source::URL
   end
 
   def secondary_url?
-    profile_url? && artist_short_id.blank?
+    profile_url? && username.blank? && display_name.blank?
   end
 
   def illust_id

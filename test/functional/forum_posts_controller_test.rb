@@ -64,6 +64,58 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         create(:bulk_update_request, forum_post: @bur_forum, script: "alias xxx -> yyy")
       end
 
+      should "search for posts linked to any of a list of wiki pages" do
+        zzz_forum = as(@user) { create(:forum_post, body: "[[zzz]]") }
+
+        get forum_posts_path, params: { search: { linked_to: ["Yyy", "zzz"] }}, as: :json
+        assert_response :success
+        assert_equal([zzz_forum.id, @bur_forum.id, @linked_forum.id].sort, response.parsed_body.pluck("id").sort)
+      end
+
+      should "return 422 for a linked_to param that isn't a string or a list of strings" do
+        get forum_posts_path, params: { search: { linked_to: [{ a: "yyy" }] }}, as: :json
+        assert_response 422
+        assert_equal("linked_to must be a list of strings", response.parsed_body["message"])
+
+        get forum_posts_path, params: { search: { linked_to: { a: "yyy" }}}, as: :json
+        assert_response 422
+      end
+
+      should "search for posts that reply to a forum post or to its topic" do
+        target = as(@user) { create(:forum_post, body: "See forum #1") }
+        as(@user) { target.update!(body: "See forum ##{target.id} and topic ##{target.topic_id}") }
+        post_reply = as(@user) { create(:forum_post, body: "See forum ##{target.id}") }
+        topic_reply = as(@user) { create(:forum_post, body: "See topic ##{target.topic_id}") }
+        as(@user) { create(:forum_post, body: "See forum ##{target.id}", is_deleted: true) }
+        later_reply = as(@user) { create(:forum_post, topic: target.topic, body: "See forum ##{target.id}") }
+
+        get forum_posts_path, params: { search: { linked_to_forum_post: target.id }}, as: :json
+        assert_response :success
+        assert_equal([later_reply.id, topic_reply.id, post_reply.id], response.parsed_body.pluck("id"))
+
+        get forum_posts_path, params: { search: { linked_to_forum_post: later_reply.id }}, as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+      end
+
+      should "not show replies to forum posts the user can't see" do
+        reply = as(@user) { create(:forum_post, body: "See forum ##{@mod_forum.id}") }
+
+        get_auth forum_posts_path, @user, params: { search: { linked_to_forum_post: @mod_forum.id }}, as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+
+        get_auth forum_posts_path, @mod, params: { search: { linked_to_forum_post: @mod_forum.id }}, as: :json
+        assert_equal([reply.id], response.parsed_body.pluck("id"))
+      end
+
+      should "return 422 for a linked_to_forum_post param that isn't an integer" do
+        get forum_posts_path, params: { search: { linked_to_forum_post: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("linked_to_forum_post must be an integer", response.parsed_body["message"])
+
+        get forum_posts_path, params: { search: { linked_to_forum_post: [1] }}, as: :json
+        assert_response 422
+      end
+
       context "as a user" do
         should "render" do
           get_auth comment_votes_path, @user
@@ -77,6 +129,7 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         should forum_posts.search_params(body_matches: "bababa").with { [] }
         should forum_posts.search_params(is_deleted: "true").with { [] }
         should forum_posts.search_params(linked_to: "yyy").with { [@bur_forum, @linked_forum] }
+        should forum_posts.search_params(linked_to: "Yyy").with { [@bur_forum, @linked_forum] }
 
         should forum_posts.search_params(topic: { title_matches: "my forum topic" }).with { @forum_post }
         should forum_posts.search_params(topic: { category_id: 1 }).with { @linked_forum }
@@ -153,6 +206,28 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth new_forum_post_path, @user, params: { topic_id: @forum_topic.id }
         assert_response :success
+        assert_select "input.button-primary[type=submit][value=Post]"
+        assert_select "button[name=cancel]", false
+      end
+
+      should "return 400 for a missing topic" do
+        get_auth new_forum_post_path, @user
+        assert_response 400
+
+        get_auth new_forum_post_path(format: :json), @user
+        assert_response 400
+      end
+
+      should "return 404 for a nonexistent topic" do
+        get_auth new_forum_post_path(format: :json), @user, params: { topic_id: 0 }
+        assert_response 404
+      end
+
+      should "return 404 for a topic the user can't see" do
+        hidden_topic = as(@mod) { create(:mod_up_forum_topic) }
+        get_auth new_forum_post_path(format: :json), @user, params: { topic_id: hidden_topic.id }
+
+        assert_response 404
       end
 
       should "not allow unauthorized users to quote posts in private forum topics" do
@@ -161,9 +236,56 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "not allow unauthorized users to quote deleted posts" do
+        @deleted_post = create(:forum_post, creator: @other_user, topic: @forum_topic, body: "deleted body", is_deleted: true)
+        get_auth new_forum_post_path(format: :json), @user, params: { post_id: @deleted_post.id }
+
+        assert_response 403
+        assert_not_includes(response.body, "deleted body")
+      end
+
+      should "allow moderators to quote deleted posts" do
+        @deleted_post = create(:forum_post, creator: @other_user, topic: @forum_topic, body: "deleted body", is_deleted: true)
+        get_auth new_forum_post_path(format: :json), @mod, params: { post_id: @deleted_post.id }
+
+        assert_response :success
+        assert_includes(response.parsed_body["body"], "deleted body")
+      end
     end
 
     context "create action" do
+      should "return an error for a missing body" do
+        assert_no_difference("ForumPost.count") do
+          post_auth forum_posts_path, @user, params: { forum_post: { topic_id: @forum_topic.id }}, as: :json
+        end
+
+        assert_response 422
+      end
+
+      should "return an error for a missing topic" do
+        assert_no_difference("ForumPost.count") do
+          post_auth forum_posts_path, @user, params: { forum_post: { body: "xxx" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal({ "errors" => { "topic" => ["must exist"] }}, response.parsed_body)
+      end
+
+      should "return an error for a nonexistent topic" do
+        post_auth forum_posts_path, @user, params: { forum_post: { body: "xxx", topic_id: 0 }}, as: :json
+
+        assert_response 422
+        assert_equal({ "errors" => { "topic" => ["must exist"] }}, response.parsed_body)
+      end
+
+      should "show the form with an error for a missing topic in HTML" do
+        post_auth forum_posts_path, @user, params: { forum_post: { body: "xxx" }}
+
+        assert_response :success
+        assert_select "textarea", text: "xxx"
+      end
+
       should "create a new forum post" do
         assert_difference("ForumPost.count", 1) do
           post_auth forum_posts_path, @user, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
@@ -177,8 +299,13 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
       should "not allow unauthorized users to create posts in private topics" do
         as(@user) { @forum_post.topic.update!(min_level: User::Levels::ADMIN) }
 
-        post_auth forum_posts_path, @user, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
-        assert_response 403
+        assert_no_difference("ForumPost.count") do
+          post_auth forum_posts_path, @user, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}, as: :json
+        end
+
+        # Return the same error as for a nonexistent topic, so the response doesn't reveal that the topic exists.
+        assert_response 422
+        assert_equal({ "errors" => { "topic" => ["must exist"] }}, response.parsed_body)
       end
 
       should "not allow non-moderators to create posts in locked topics" do

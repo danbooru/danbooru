@@ -11,11 +11,12 @@ Gem::Specification.new do |spec|
   spec.summary = "Danbooru DText Parser"
   spec.homepage = "https://github.com/danbooru/dtext_rb"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 2.6.0"
+  spec.required_ruby_version = ">= 4.0"
   spec.extensions = ["ext/dtext/extconf.rb"]
 
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["rubygems_mfa_required"] = "true"
 
   spec.files = %w[
     lib/dtext.rb
@@ -23,9 +24,4 @@ Gem::Specification.new do |spec|
     lib/dtext/ruby.rb
     lib/dtext/version.rb
   ]
-
-  spec.add_development_dependency("minitest", ["~> 6"])
-  spec.add_development_dependency("rake", ["~> 13"])
-  spec.add_development_dependency("cgi", ["~> 0.5"])
-  spec.add_development_dependency("benchmark-ips", ["~> 2.10"])
 end

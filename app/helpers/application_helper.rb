@@ -11,8 +11,16 @@ module ApplicationHelper
     post_preview_show_votes
   ]
 
+  # @return [String] The hint for submitting a form with Ctrl+Enter, or Cmd+Return on macOS.
+  def submit_shortcut_hint
+    tag.span("Ctrl+Enter to submit", class: "desktop-only", data: { mac_text: "⌘Return to submit" })
+  end
+
+  # Use the revert listing when searching for the versions of a single record (e.g. `search[post_id]=1234`), or the
+  # standard listing otherwise (e.g. `search[post_id]=1,2,3`).
   def listing_type(*fields, member_check: true, types: [:revert, :standard])
-    ((fields.reduce(false) { |acc, field| acc || params.dig(:search, field).present? } && (!member_check || CurrentUser.is_member?)) ? types[0] : types[1])
+    single_record = fields.any? { |field| params.dig(:search, field).to_s.match?(/\A\d+\z/) }
+    (single_record && (!member_check || CurrentUser.is_member?)) ? types[0] : types[1]
   end
 
   def diff_list_html(this_list, other_list, ul_class: ["diff-list"], li_class: [], show_unchanged: true)
@@ -25,49 +33,53 @@ module ApplicationHelper
   end
 
   def diff_body_html(record, other, field)
-    if record.blank? || other.blank?
-      diff_record = other.presence || record
-      return h(diff_record[field]).gsub(/\r?\n/, '<span class="paragraph-mark">¶</span><br>').html_safe
+    if other.blank?
+      return h(record[field]).gsub(/\r?\n/, '<span class="paragraph-mark">¶</span><br>').html_safe
     end
 
-    pattern = /(?:<.+?>)|(?:\w+)|(?:[ \t]+)|(?:\r?\n)|(?:.+?)/
+    # Split text into HTML tags, words, spaces, newlines, and single characters. Example:
+    # "Hello <b>world</b>,  a < b\r\n!" => ["Hello", " ", "<b>", "world", "</b>", ",", "  ", "a", " ", "<", " ", "b", "\r\n", "!"]
+    pattern = /(?:<[^<>\n]+>)|(?:\w+)|(?:[ \t]+)|(?:\r?\n)|(?:.+?)/
     DiffBuilder.new(record[field], other[field], pattern).build
   end
 
-  def status_diff_html(record, type)
-    other = record.send(type)
+  def status_diff_html(record)
+    return "New" if record.previous.blank?
 
-    if other.blank?
-      return (type == "previous") ? "New" : ""
+    statuses = record.class.status_fields.filter_map do |field, status|
+      changed = record.has_attribute?(field) ? record[field] != record.previous[field] : record.send(field)
+      status if changed
     end
 
-    changed_fields = record.class.status_fields.select do |field, _status|
-      (record.has_attribute?(field) && record[field] != other[field]) ||
-        (!record.has_attribute?(field) && record.send(field, type))
-    end
-
-    statuses = changed_fields.map { |field, status| status }
-    altered = record.updater_id != other.updater_id
-
-    tag.div(class: "version-statuses", "data-altered": altered) do
+    tag.div(class: "version-statuses") do
       safe_join(statuses, tag.br)
     end
   end
 
-  def version_type_links(params)
-    html = []
-    %w[previous current].each do |type|
-      if type == params[:type]
-        html << %{<span>#{type}</span>}
-      else
-        html << tag.li(link_to(type, params.except(:controller, :action).merge(type: type).permit!))
-      end
-    end
-    html.join(" | ").html_safe
+  # Ignore options like `protocol` or `host` when building a URL from the request params. Otherwise a URL like
+  # `/tags?protocol=javascript&host=...` could change the generated link into a `javascript:` URL.
+  def url_for(options = nil)
+    options = options.except(*ActionDispatch::Routing::RouteSet::RESERVED_OPTIONS) if options.is_a?(ActionController::Parameters)
+    super
   end
 
   def current_page_path(**params)
-    url_for(request.query_parameters.merge(params))
+    url_for(ActionController::Parameters.new(request.query_parameters).merge(params).permit!)
+  end
+
+  # The path of the current page with only the given params.
+  #
+  # @param params [Hash] The params to keep. Values that are blank, aren't strings, or are over 300 characters are left out.
+  # @return [String] The path, with the params as the query string.
+  def current_path_with(**params)
+    query = params.select { |_name, value| value.is_a?(String) && value.present? && value.length <= 300 }.to_query
+    query.present? ? "#{request.path}?#{query}" : request.path
+  end
+
+  # @return [String, nil] The current `page` param, if it's a valid page like `2`, `a1234`, or `b1234`.
+  def current_page_param
+    page = request.query_parameters["page"]
+    page if page.is_a?(String) && page.match?(/\A[ab]?\d{1,10}\z/)
   end
 
   def subnav_link_to(*args, **options, &block)
@@ -89,10 +101,6 @@ module ApplicationHelper
 
   def format_text(text, references: DText.preprocess([text]), **options)
     DText.new(text, **options).format_text(references:)
-  end
-
-  def strip_dtext(text)
-    DText.new(text).strip_dtext
   end
 
   def time_tag(content, time, **options)
@@ -209,12 +217,6 @@ module ApplicationHelper
     end
   end
 
-  def link_to_ip(ip, shorten: false, **options)
-    ip_addr = IPAddr.new(ip.to_s)
-    ip_addr.prefix = 64 if ip_addr.ipv6? && shorten
-    link_to ip_addr.to_s, user_events_path(search: { ip_addr: ip }), **options
-  end
-
   def link_to_search(tag, **options)
     link_to tag.pretty_name, posts_path(tags: tag.name), class: tag_class(tag), **options
   end
@@ -222,6 +224,16 @@ module ApplicationHelper
   def link_to_wiki(text, title = text, classes: nil, **options)
     title = "~#{title}" if title =~ /\A\d+\z/
     link_to text, wiki_page_path(title), class: "wiki-link #{classes}", **options
+  end
+
+  def link_to_wiki_or_artist(tag, classes: nil, **options)
+    classes = "#{tag_class(tag)} #{classes}"
+
+    if tag.artist?
+      link_to tag.name, show_or_new_artists_path(name: tag.name), class: "wiki-link #{classes}", **options
+    else
+      link_to_wiki(tag.name, classes: classes, **options)
+    end
   end
 
   def link_to_wikis(*wiki_titles, **options)
@@ -264,7 +276,7 @@ module ApplicationHelper
 
   def quick_search_form_for(attribute, url, name, autocomplete: nil, redirect: false, &block)
     search_form_for(url, classes: "quick-search-form one-line-form py-1.5 px-3 md:w-180px w-full") do |f|
-      out  = f.input attribute, label: false, placeholder: "Search #{name}", input_html: { "id": nil, "data-autocomplete": autocomplete }
+      out  = f.input attribute, label: false, placeholder: "Search #{name}", input_html: { "id": nil, "data-autocomplete": autocomplete, "data-shortcut": "q" }
       out += tag.input type: :hidden, name: :redirect, value: redirect
       out += capture { yield f } if block_given?
       out
@@ -287,7 +299,7 @@ module ApplicationHelper
     options[:html] = { autocomplete: "off", novalidate: !validate, **options[:html].to_h }
     options[:authenticity_token] = true if options[:remote] == true
 
-    simple_form_for(model, **options) do |form|
+    simple_form_for(model, builder: Danbooru::FormBuilder, **options) do |form|
       if error_notice && model.try(:errors).try(:any?)
         error_msg = formatted_errors ? format_errors(model.errors) : model.errors.full_messages.join("; ")
         concat tag.div(format_text(error_msg), class: "notice notice-error notice-small prose")
@@ -298,7 +310,7 @@ module ApplicationHelper
         concat tag.div(format_text(warning_msg), class: "notice notice-info notice-small prose")
       end
 
-      block.call(form)
+      yield(form)
     end
   end
 
@@ -311,6 +323,11 @@ module ApplicationHelper
   def table_for(...)
     table = TableBuilder.new(...)
     render "table_builder/table", table: table
+  end
+
+  def halloween?
+    date = Date.current
+    Danbooru.config.enable_easter_eggs?.to_s.truthy? && date.month == 10 && date.day == 31
   end
 
   def body_attributes(current_user, params, current_item, exception)
@@ -336,6 +353,7 @@ module ApplicationHelper
         "layout": layout,
         "current-user-ip-addr": request.remote_ip,
         "current-user-save-data": CurrentUser.save_data,
+        "beta-features": BetaFeature.enabled_features(cookies).map(&:name).join(" "),
         **data_attributes_for(current_user, "current-user", USER_DATA_ATTRIBUTES),
         **data_attributes_for(cookies, "cookie", COOKIE_DATA_ATTRIBUTES),
         **extra_attributes,
@@ -424,10 +442,9 @@ module ApplicationHelper
     elsif content_for(:seo_canonical_url).present?
       content_for(:seo_canonical_url)
     else
-      request_params = request.params.sort.to_h.with_indifferent_access
+      request_params = ActionController::Parameters.new(request.params.sort.to_h).except(:limit).permit!
       request_params.delete(:page) if request_params[:page].to_i == 1
-      request_params.delete(:limit)
-      root_url.chomp("/") + url_for(**request_params, only_path: true)
+      root_url.chomp("/") + url_for(request_params)
     end
   end
 

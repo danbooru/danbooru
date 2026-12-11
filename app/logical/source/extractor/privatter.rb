@@ -47,7 +47,7 @@ class Source::Extractor::Privatter < Source::Extractor
     # Keep image location in commentary, unless the post has no text.
     return "" if commentary.text.strip.blank?
 
-    DText.from_html(commentary) do |element|
+    DText.from_html(commentary.to_html, base_url: "https://privatter.net") do |element|
       case element.name
       in "span" if element.css("a img").present? && element.next&.css("a img").present?
         element.after("<br>")

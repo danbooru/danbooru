@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 class PostAppeal < ApplicationRecord
+  MAX_LENGTH = 140
+
   dtext_attribute :reason, inline: true # defines :dtext_reason
 
   belongs_to :creator, class_name: "User"
   belongs_to :post
 
-  validates :reason, visible_string: { allow_empty: true }, length: { maximum: 140 }
-  validate :validate_post_is_appealable, on: :create
+  validates :reason, visible_string: { allow_empty: true }, length: { maximum: MAX_LENGTH }
+  validate :validate_post_is_appealable, on: :create, if: :post
   validate :validate_creator_is_not_limited, on: :create
   validates :creator, uniqueness: { scope: :post, message: "have already appealed this post" }, on: :create
   after_create :prune_disapprovals
@@ -26,7 +28,7 @@ class PostAppeal < ApplicationRecord
 
   module SearchMethods
     def search(params, current_user)
-      q = search_attributes(params, [:id, :created_at, :updated_at, :reason, :status, :creator, :post], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       q.apply_default_order(params)
     end
@@ -39,7 +41,7 @@ class PostAppeal < ApplicationRecord
   end
 
   def validate_post_is_appealable
-    errors.add(:post, "cannot be appealed") if !post.is_appealable?
+    errors.add(:post, "cannot be appealed") if !post.is_appealable? || !post.visible?(creator)
   end
 
   def self.available_includes

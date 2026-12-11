@@ -10,6 +10,7 @@ class ApplicationJob < ActiveJob::Base
   queue_as :default
 
   # Jobs with lower numbers are processed first. Lower number = higher priority.
+  # ExpungePostJob:             priority -30
   # ProcessUploadJob:           priority -20
   # ProcessUploadMediaAssetJob: priority -10
   # Other jobs:                 priority 0
@@ -31,6 +32,7 @@ class ApplicationJob < ActiveJob::Base
       # This could be inaccurate due to clocks moving forward or backwards, or machines having unsynchronized clocks.
       queue_duration = Time.zone.now - enqueued_at
       ApplicationMetrics[:rails_jobs_queue_duration_seconds][job_labels].increment(queue_duration)
+      ApplicationMetrics[:rails_jobs_queue_latency_seconds].observe(queue_duration.clamp(0..), job: self.class.name)
     end
 
     ApplicationMetrics[:rails_jobs_duration_seconds][job_labels].increment_duration(&block)

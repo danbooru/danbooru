@@ -1,23 +1,72 @@
 <% if inline? %>
-  <%= form.text_field(input_name, input_html) %>
+  <% max_length = input_html[:maxlength] %>
+  <% if max_length.present? %>
+    <span class="dtext-input-counter-text text-xs pointer-events-none select-none"
+          x-text="length + '/<%= max_length %>'"
+          x-bind:class="{ 'text-error': length > <%= max_length %> }"><%= current_length %>/<%= max_length %></span>
+  <% end %>
+
+  <div class="dtext-editor dtext-editor-inline"
+       x-data="dtextEditorComponent($root)"
+       x-init="editor.initialize(<%= { inline: true, domains: domains.join(","), previewTimeout: PREVIEW_TIMEOUT_MS }.to_json %>)"
+       x-on:keydown="editor.onRootKeyDown($event, $refs.preview)"
+       spellcheck="true">
+    <%= form.text_field(input_name, input_html.except(:maxlength).merge(
+      "x-model.fill": "editor.dtext",
+      "x-bind:class": "{ invisible: editor.previewMode }",
+      "x-on:keydown.capture": "editor.onKeyDown($event)",
+      "x-on:pointerdown": "editor.autocomplete.close()",
+      "x-on:paste": "editor.onPaste($event)",
+      "x-on:input": ("length = editor.countCharacters($event.target.value)" if max_length.present?),
+    )) %>
+    <div class="dtext-preview prose" x-ref="preview" tabindex="-1" x-show="editor.previewMode" x-cloak>
+      <div class="dtext-preview-content whitespace-nowrap thin-scrollbar" x-effect="editor.previewMode && editor.renderInlineHtml($el)"></div>
+    </div>
+
+    <a class="dtext-inline-toggle inactive-link" x-show="editor.editMode" x-on:mousedown.prevent x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Preview (Ctrl+P)" data-mac-title="Preview (⌘P)">
+      <%= eye_icon(class: "text-sm") %>
+    </a>
+    <a class="dtext-inline-toggle inactive-link" x-show="editor.previewMode" x-on:mousedown.prevent x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Edit (Ctrl+P)" data-mac-title="Edit (⌘P)" x-cloak>
+      <%= edit_icon(class: "text-sm") %>
+    </a>
+  </div>
 <% else %>
   <div class="dtext-editor relative w-fit <%= editor_html[:class] %>"
        x-bind:class="{ 'dtext-editor-loading inert': editor.loading }"
-       x-data="{ editor: new Danbooru.DTextEditor($root) }"
-       x-init="editor.initialize(<%= { inline: inline?, mediaEmbeds: media_embeds?, domains: domains }.to_json %>)"
+       x-data="dtextEditorComponent($root)"
+       x-on:keydown="editor.onRootKeyDown($event, $refs.preview)"
+       x-init="editor.initialize(<%= { inline: inline?, mediaEmbeds: media_embeds?, domains: domains.join(","), previewTimeout: PREVIEW_TIMEOUT_MS }.to_json %>)"
        <% if media_embeds? %>
         x-on:dragover.prevent="true"
         x-on:drop="editor.insertImages($event.dataTransfer.files)"
        <% end %>
        spellcheck="true">
     <div class="dtext-editor-menu flex justify-between border-t border-x rounded-t w-full">
-      <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.editMode" x-on:click="editor.toggleMode()" title="Preview (Ctrl+P)"><%= eye_icon(class: "text-sm") %> Preview</a>
-      <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.previewMode" x-on:click="editor.toggleMode()" data-shortcut="ctrl+p" title="Edit (Ctrl+P)" x-cloak><%= edit_icon(class: "text-sm") %> Edit</a>
+      <div class="flex items-center">
+        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.editMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Preview (Ctrl+P)" data-mac-title="Preview (⌘P)"><%= eye_icon(class: "text-sm") %> Preview</a>
+        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.previewMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Edit (Ctrl+P)" data-mac-title="Edit (⌘P)" x-cloak><%= edit_icon(class: "text-sm") %> Edit</a>
+
+        <% if input_html[:maxlength].present? %>
+          <span class="dtext-input-counter-text ml-4 text-xs pointer-events-none select-none"
+                x-show="editor.dtext.length >= <%= input_html[:maxlength] %> * 0.8"
+                x-text="editor.dtext.length + '/<%= input_html[:maxlength] %>'"
+                x-bind:class="{ 'text-error': editor.dtext.length > <%= input_html[:maxlength] %> }"
+                x-cloak><%= current_length %>/<%= input_html[:maxlength] %></span>
+        <% end %>
+
+        <% if max_embeds.present? %>
+          <span class="dtext-embed-counter-text ml-4 text-xs pointer-events-none select-none"
+                x-show="editor.embedCount > 0"
+                x-text="editor.embedCount + '/<%= max_embeds %> embeds'"
+                x-bind:class="{ 'text-error': editor.embedCount > <%= max_embeds %> }"
+                x-cloak><%= dtext.embedded_media.count %>/<%= max_embeds %> embeds</span>
+        <% end %>
+      </div>
 
       <div class="flex items-center" x-show="editor.editMode">
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleBold()" title="Bold (Ctrl+B)"><%= bold_icon %></a>
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleItalic()" title="Italics (Ctrl+I)"><%= italic_icon %></a>
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleWikiLink()" title="Wiki link (Ctrl+K)"><%= double_brackets_icon %></a>
+        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleBold()" title="Bold (Ctrl+B)" data-mac-title="Bold (⌘B)"><%= bold_icon %></a>
+        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleItalic()" title="Italics (Ctrl+I)" data-mac-title="Italics (⌘I)"><%= italic_icon %></a>
+        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleWikiLink()" title="Wiki link (Ctrl+K)" data-mac-title="Wiki link (⌘K)"><%= double_brackets_icon %></a>
 
         <span class="mx-2 py-2 border-l"></span>
 
@@ -25,12 +74,12 @@
           <span x-data="{ imageCaption: '', imageSize: 'small' }">
             <%= render PopupMenuComponent.new(hide_on_click: false, button_html: { title: "Insert image", tabindex: -1 }) do |menu| %>
               <% menu.with_button do %>
-                <%= image_icon("x-on:click": "$nextTick(() => $refs?.imageUrl?.focus())") %>
+                <%= image_icon %>
               <% end %>
 
               <% menu.with_item do %>
                 <div class="flex flex-col w-320px gap-2">
-                  <input type="text" placeholder="Paste image URL" class="w-full" x-ref="imageUrl" x-on:paste.prevent="editor.insertImages($event.clipboardData.getData('text'), imageSize, imageCaption)">
+                  <input type="text" placeholder="Paste image URL" class="w-full" data-autofocus x-on:paste.prevent="editor.insertImages($event.clipboardData.getData('text'), imageSize, imageCaption)">
                   <input type="file" id="file-picker-<%= object_id %>" class="hidden" x-on:change="editor.insertImages($event.target.files, imageSize, imageCaption)" accept="image/*,video/*" multiple>
                   <input type="text" placeholder="Enter image caption (optional)" class="w-full" x-model="imageCaption">
 
@@ -59,12 +108,12 @@
 
         <%= render PopupMenuComponent.new(hide_on_click: false, button_html: { title: "Insert emoji", tabindex: -1 }) do |menu| %>
           <% menu.with_button do %>
-            <%= add_reaction_icon("x-on:click": "$nextTick(() => $refs?.emojiPicker?.focus())") %>
+            <%= add_reaction_icon %>
           <% end %>
 
           <% menu.with_item do %>
             <div>
-              <input type="text" placeholder="Search emoji..." class="emoji-search w-full mb-2" x-ref="emojiPicker" x-model="editor.emojiSearch" x-on:keyup.escape="Danbooru.Shortcuts.hide_tooltips()">
+              <input type="text" placeholder="Search emoji..." class="emoji-search w-full mb-2" data-autofocus x-model="editor.emojiSearch">
 
               <div class="h-225px w-320px thin-scrollbar prose">
                 <% DText::DEFAULT_EMOJI_MAP.each do |name, value| %>
@@ -81,12 +130,12 @@
 
         <%= render PopupMenuComponent.new(button_html: { tabindex: -1 }) do |menu| %>
           <% menu.with_item do %>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleStrikethrough()" title="Strikethrough (Ctrl+S)"><%= strikethrough_icon %>Strikethrough</a>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleUnderline()" title="Underline (Ctrl+U)"><%= underline_icon %>Underline</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleStrikethrough()" title="Strikethrough (Ctrl+S)" data-mac-title="Strikethrough (⌘S)"><%= strikethrough_icon %>Strikethrough</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleUnderline()" title="Underline (Ctrl+U)" data-mac-title="Underline (⌘U)"><%= underline_icon %>Underline</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleNamedLink()" title="External link (Ctrl+L)"><%= link_icon %>External link</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSearchLink()" title="Search link (Ctrl+{)"><%= search_icon %>Search link</a>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSpoiler()" title="Spoiler (Ctrl+/)"><%= exclamation_icon %>Spoiler</a>
-            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleExpand()" title="Expand (Ctrl+E)"><%= folder_open_icon %>Expand</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSpoiler()" title="Spoiler (Ctrl+/)" data-mac-title="Spoiler (⌘/)"><%= exclamation_icon %>Spoiler</a>
+            <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleExpand()" title="Expand (Ctrl+E)" data-mac-title="Expand (⌘E)"><%= folder_open_icon %>Expand</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleQuote()" title="Quote (Ctrl+Q)"><%= quote_icon %>Quote</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleCode()" title="Code (Ctrl+M)"><%= code_icon %>Code</a>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.insertRule()" title="Horizontal rule"><%= horizontal_line_icon %>Horizontal rule</a>
@@ -101,7 +150,7 @@
     <div class="dtext-editor-body relative resize overflow-hidden">
       <%= form.text_area(
         input_name,
-        input_html.merge(class: [*input_html[:class], "w-full h-full m-0 p-1 resize-none thin-scrollbar"],
+        input_html.except(:maxlength).merge(class: [*input_html[:class], "w-full h-full m-0 p-1 resize-none thin-scrollbar"],
         "x-model.fill": "editor.dtext",
         "x-show": "editor.editMode",
         "x-on:keydown.capture": "editor.onKeyDown($event)",
@@ -111,7 +160,7 @@
       ) %>
       <div class="dtext-mirror absolute top-0 w-full h-full p-1 border overflow-auto thin-scrollbar whitespace-pre-wrap border pointer-events-none select-none invisible" x-text="editor.dtext"></div>
 
-      <div class="dtext-preview prose w-full h-full p-1 border overflow-auto thin-scrollbar" x-show="editor.previewMode" x-html="editor.html()" x-cloak></div>
+      <div class="dtext-preview prose w-full h-full p-1 border overflow-auto thin-scrollbar" x-ref="preview" tabindex="-1" x-show="editor.previewMode" x-effect="editor.renderHtml($el)" x-cloak></div>
       <div class="dtext-loading absolute inset-0 flex items-center justify-center" x-show="editor.loading" x-cloak>
         <%= spinner_icon(class: "text-xxl") %>
       </div>

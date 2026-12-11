@@ -1,25 +1,38 @@
 import Autocomplete from "./autocomplete";
 import Notice from "./notice";
-import { uploadFilesOrURL } from "./utility";
+import Shortcuts from "./shortcuts";
+import { emojiMatches, uploadFilesOrURL } from "./utility";
+import Alpine from "@alpinejs/csp";
 import { computePosition, autoPlacement, inline, shift } from "@floating-ui/dom";
 
 // @see app/components/dtext_editor_component.rb
 export default class DTextEditor {
-  // The key bindings for the DText editor.
-  static KEYS = {
-    "p": (editor) => editor.toggleMode(),
-    "b": (editor) => editor.toggleBold(),
-    "i": (editor) => editor.toggleItalic(),
-    "u": (editor) => editor.toggleUnderline(),
-    "s": (editor) => editor.toggleStrikethrough(),
-    "k": (editor) => editor.toggleWikiLink(),
-    "l": (editor) => editor.toggleNamedLink(),
-    "{": (editor) => editor.toggleSearchLink(),
-    "/": (editor) => editor.toggleSpoiler(),
-    "q": (editor) => editor.toggleQuote(),
-    "e": (editor) => editor.toggleExpand(),
-    "m": (editor) => editor.toggleCode(),
+  // The key bindings for inline markup. These work in both the full editor and the single-line inline editor. "mod" is
+  // Cmd on macOS and Ctrl elsewhere. The ones that use Ctrl everywhere would be Cmd+L, Cmd+Shift+[, Cmd+Q, and Cmd+M on
+  // macOS, which the browser or macOS keeps for itself.
+  static INLINE_KEYS = {
+    "mod+b": (editor) => editor.toggleBold(),
+    "mod+i": (editor) => editor.toggleItalic(),
+    "mod+u": (editor) => editor.toggleUnderline(),
+    "mod+s": (editor) => editor.toggleStrikethrough(),
+    "mod+k": (editor) => editor.toggleWikiLink(),
+    "ctrl+l": (editor) => editor.toggleNamedLink(),
+    "ctrl+{": (editor) => editor.toggleSearchLink(),
+    "mod+/": (editor) => editor.toggleSpoiler(),
+    '"': (editor) => editor.toggleQuotes(),
   }
+
+  // The key bindings that only work in the full editor. Block tags need newlines, which the inline editor's <input>
+  // can't hold.
+  static BLOCK_KEYS = {
+    "ctrl+q": (editor) => editor.toggleQuote(),
+    "mod+e": (editor) => editor.toggleExpand(),
+    "ctrl+m": (editor) => editor.toggleCode(),
+  }
+
+  // The key binding for switching between edit and preview mode. It's handled on the editor's root element instead of
+  // the input, so it works in preview mode too.
+  static PREVIEW_KEY = "mod+p";
 
   // The list of URLs that will be converted to DText links when pasted into the editor.
   static SHORTLINKS = new Map([
@@ -51,10 +64,12 @@ export default class DTextEditor {
   inline = false; // If true, the editor is in inline mode (only uses a single line <input> field instead of a <textarea>).
   mediaEmbeds = false; // Whether to enable media embeds in the preview.
   domains = []; // The list of the domains for the current site. Used for determining which links belong to the current site.
+  previewTimeout = null; // How long to wait for the preview HTML to load, in milliseconds, before giving up. @see DtextEditorComponent::PREVIEW_TIMEOUT_MS
 
   // @param {HTMLElement} root - The root <div class="dtext-editor"> element of the DText editor.
   constructor(root) {
     this.root = root;
+    Shortcuts.showMacLabels(root);
     this.input = root.querySelector("input.dtext, textarea.dtext");
     this.mirror = root.querySelector(".dtext-mirror");
     this.mirrorRange = document.createRange();
@@ -62,12 +77,14 @@ export default class DTextEditor {
 
   // @param {Boolean} inline - Whether the editor is in inline mode.
   // @param {Boolean} mediaEmbeds - Whether to enable media embeds in the preview.
-  // @param {String[]} domains - The list of the domains for the current site.
-  initialize({ inline = false, mediaEmbeds = false, domains = [] } = {}) {
+  // @param {String} domains - A comma-separated list of the domains for the current site.
+  // @param {Number} previewTimeout - How long to wait for the preview HTML to load, in milliseconds, before giving up.
+  initialize({ inline = false, mediaEmbeds = false, domains = "", previewTimeout } = {}) {
     this.root.editor = this;
     this.inline = inline;
     this.mediaEmbeds = mediaEmbeds;
-    this.domains = domains;
+    this.domains = domains.split(",").filter(Boolean);
+    this.previewTimeout = previewTimeout;
 
     this.initializeAutocomplete();
   }
@@ -89,6 +106,22 @@ export default class DTextEditor {
     this.mode = this.mode === "edit" ? "preview" : "edit";
   }
 
+  // Toggle between edit and preview modes, then focus the input or the preview, so that Ctrl+P can switch back.
+  //
+  // @param {HTMLElement} preview - The preview element.
+  async toggleModeAndFocus(preview) {
+    this.toggleMode();
+    // focus() does nothing on hidden elements, and x-show shows elements in an animation frame requested on the next
+    // tick. Wait for the tick, then for a frame requested after x-show's, so it runs after the element is shown.
+    await Alpine.nextTick();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    if (this.editMode) {
+      this.focus();
+    } else {
+      preview.focus();
+    }
+  }
+
   // @returns {Boolean} True if the editor is in edit mode.
   get editMode() {
     return this.mode === "edit";
@@ -97,6 +130,17 @@ export default class DTextEditor {
   // @returns {Boolean} True if the editor is in preview mode.
   get previewMode() {
     return this.mode === "preview";
+  }
+
+  // Count Unicode code points to match Ruby's String#length.
+  countCharacters(text) {
+    return Array.from(text).length;
+  }
+
+  // @returns {Number} The number of media embeds in the editor.
+  // @see lib/dtext_rb/ext/dtext/dtext.cpp.rl:247
+  get embedCount() {
+    return this.dtext.match(/^(\* )?!(post|asset) #\d+(:[ \t]+\S.*)?[ \t]*$/gm)?.length ?? 0;
   }
 
   // Toggle the specified markup around the currently selected text.
@@ -137,7 +181,7 @@ export default class DTextEditor {
     } else if (selectedText.startsWith(startTag) && selectedText.endsWith(endTag)) {
       this.insertText(selectedText.substring(startTag.length, selectedText.length - endTag.length), start, end);
     // If the selected text is immediately surrounded by the tags, remove them.
-    } else if (this.dtext.substring(start - startTag.length, end + endTag.length) === `${startTag}${selectedText}${endTag}`) {
+    } else if (this.input.value.substring(start - startTag.length, end + endTag.length) === `${startTag}${selectedText}${endTag}`) {
       this.insertText(selectedText, start - startTag.length, end + endTag.length);
     // Otherwise, insert the tags around the selected text or the current word.
     } else {
@@ -147,6 +191,15 @@ export default class DTextEditor {
 
   toggleBlock(startTag, endTag) {
     this.toggleInline(`\n${startTag}\n`, `\n${endTag}\n`);
+  }
+
+  toggleQuotes() {
+    if (this.selectedText.trim().length === 0) {
+      return false;
+    }
+
+    this.insertMarkup('"', '"');
+    return true;
   }
 
   // Insert `startTag` and `endTag` around the currently selected text, or around the current word if no text is
@@ -180,27 +233,71 @@ export default class DTextEditor {
 
   // Handle keyboard shortcuts.
   onKeyDown(event) {
-    let handler = DTextEditor.KEYS[event.key.toLowerCase()];
+    let shortcut = Object.keys(this.keyBindings).find(key => Shortcuts.isShortcut(event, key));
 
-    if (event.ctrlKey && !event.shiftKey && handler) {
-      handler(this);
-      event.preventDefault();
-    } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-      // XXX Hack to prevent the autocomplete menu from popping up when the user is navigating with the keyboard.
-      event.stopPropagation();
+    if (shortcut) {
+      const handled = this.keyBindings[shortcut](this);
+      if (handled !== false) {
+        event.preventDefault();
+      }
     }
   }
 
-  // Handle paste events. Convert links to DText format and inserts pasted images as embedded media assets.
-  onPaste(event) {
-    let text = event.clipboardData.getData("text");
+  // Switch between edit and preview mode with Ctrl+P, or Cmd+P on macOS, anywhere in the editor.
+  //
+  // @param {KeyboardEvent} event - The keydown event on the editor's root element.
+  // @param {HTMLElement} preview - The preview element.
+  onRootKeyDown(event, preview) {
+    if (Shortcuts.isShortcut(event, DTextEditor.PREVIEW_KEY)) {
+      event.preventDefault();
+      this.toggleModeAndFocus(preview);
+    }
+  }
 
+  // @returns {Object} The key bindings for this editor. The inline editor doesn't have the block ones.
+  get keyBindings() {
+    if (this.inline) {
+      return DTextEditor.INLINE_KEYS;
+    } else {
+      return { ...DTextEditor.INLINE_KEYS, ...DTextEditor.BLOCK_KEYS };
+    }
+  }
+
+  // Handle paste events. Convert links to DText format and insert pasted images as embedded media assets.
+  onPaste(event) {
     if (event.clipboardData.files.length > 0) {
       this.insertImages(event.clipboardData.files);
-    } else if (URL.canParse(text) && this.domains.includes(URL.parse(text).hostname)) {
+      return;
+    }
+
+    let text = (event.clipboardData.getData("text") || event.clipboardData.getData("text/uri-list")).trim();
+    if (!this.isUrl(text)) {
+      return;
+    }
+
+    // Make a named link from the selected text, unless it's a URL or spans lines. Line breaks are lost in link text,
+    // and a blank line breaks the link.
+    // Quotes are escaped, e.g. `say "hi"` => `"say &quot;hi&quot;":[https://example.com]`.
+    let selected = this.selectedText.trim();
+    if (selected.length > 0 && !this.isUrl(selected) && !/[\r\n]/.test(selected)) {
+      let name = selected.replace(/"/g, "&quot;");
+      let url = text.replace(/\[/g, "%5B").replace(/\]/g, "%5D");
+      let start = this.selectionStart + (this.selectedText.length - this.selectedText.trimStart().length);
+
+      this.insertText(`"${name}":[${url}]`, start, start + selected.length);
+      this.setSelectionRange(start + 1, start + 1 + name.length);
+      event.preventDefault();
+    } else if (this.domains.includes(URL.parse(text).hostname)) {
       this.insertUrl(text);
       event.preventDefault();
     }
+  }
+
+  // @param {String} text - The text to check.
+  // @returns {Boolean} True if `text` is a valid HTTP(S) URL.
+  isUrl(text) {
+    let url = URL.parse(text);
+    return url !== null && !/\s/.test(text) && ["http:", "https:"].includes(url.protocol);
   }
 
   // Insert a URL. If the URL is a full link (e.g. "https://example.com/posts/123"), it will be converted to a shortlink (e.g. "post #123").
@@ -304,7 +401,7 @@ export default class DTextEditor {
 
   // @returns {Boolean} True if the given emoji matches the current search term in the emoji picker.
   emojiMatches(emoji) {
-    return emoji.toLowerCase().includes(this.emojiSearch.toLowerCase().replace(/[^a-zA-Z0-9]/g, ''));
+    return emojiMatches(emoji, this.emojiSearch);
   }
 
   // @returns {Boolean} True if the editor is currently loading (either uploading files or loading the preview).
@@ -340,17 +437,17 @@ export default class DTextEditor {
 
   // @returns {String} The currently selected text in the <textarea> element.
   get selectedText() {
-    return this.dtext.substring(this.selectionStart, this.selectionEnd);
+    return this.input.value.substring(this.selectionStart, this.selectionEnd);
   }
 
   // @returns {String} The text before the current selection.
   get selectionPrefix() {
-    return this.dtext.substring(0, this.selectionStart);
+    return this.input.value.substring(0, this.selectionStart);
   }
 
   // @returns {String} The text after the current selection.
   get selectionSuffix() {
-    return this.dtext.substring(this.selectionEnd);
+    return this.input.value.substring(this.selectionEnd);
   }
 
   // @returns {String} The line of text before the current selection.
@@ -385,60 +482,139 @@ export default class DTextEditor {
 
   // @returns {Object} - The autocompletion type and context for the current word, if it's autocompleteable, or nothing if the word can't be autocompleted.
   get autocompletionQuery() {
-    let match = null;
-    let prefix = "";
-    let suffix = "";
-    let fullPrefix = "";
-    let fullSuffix = "";
-    let formatCompletion = word => word;
+    return this.getTag() ??
+           this.getTagQuery() ??
+           this.getEmoji() ??
+           this.getMention() ??
+           {};
+  }
 
-    if (match = this.selectionPrefixLine.match(/(\[\[)([^\[\]\|]+?)$/)) {
-      let label = "";
-      prefix = match[2];
-      fullPrefix = `${match[1]}${prefix}`;
-
-      if (match = this.selectionSuffixLine.match(/^([^\[\]\|]*?)(\|[^\]]*?)?\]\]/)) {
-        suffix = match[1];
-        fullSuffix = match[0];
-        label = match[2] || "";
-      } else if (match = this.selectionSuffixLine.match(/^\S*/)) {
-        suffix = match[0];
-        fullSuffix = suffix;
-      }
-
-      return { type: "tag", term: `${prefix}${suffix}`.toLowerCase(), fullTerm: `${fullPrefix}${fullSuffix}`, prefix, fullPrefix, formatCompletion: (_word, properName) => `[[${properName}${label}]]` };
-    } else if (match = this.selectionPrefixLine.match(/(\{\{[^\{\}\|]*?)(\S*)$/)) {
-      let label = "";
-      let lhs = match[1];
-      prefix = match[2];
-      fullPrefix = `${lhs}${prefix}`;
-
-      if (match = this.selectionSuffixLine.match(/^([^\{\}\|]*?)(\|[^\}]*?)?\}\}/)) {
-        suffix = match[1];
-        fullSuffix = match[0];
-        label = match[2] || "";
-      } else if (match = this.selectionSuffixLine.match(/^\S*/)) {
-        suffix = match[0];
-        fullSuffix = suffix;
-      }
-
-      return { type: "tag_query", term: `${prefix}${suffix}`.toLowerCase(), fullTerm: `${fullPrefix}${fullSuffix}`, prefix, fullPrefix, formatCompletion: word => `${lhs}${word}${label}}}` };
-    } else if (match = this.selectionPrefixLine.match(/([ \r\n/\\()[\]{}<>]|^):([a-zA-Z0-9_]*)$/)) {
-      prefix = match[2];
-      suffix = this.selectionSuffixLine.match(/^\S*/)[0];
-      fullPrefix = `:${prefix}`;
-
-      return { type: "emoji", term: `${prefix}${suffix}`, fullTerm: `${fullPrefix}${suffix}`, prefix, fullPrefix, formatCompletion };
-    // See user_name_validator.rb for the username rules.
-    } else if (match = this.selectionPrefixLine.match(/([^a-zA-Z0-9\[\{]|^)@([a-zA-Z0-9_.\-\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]+)$/u)) {
-      prefix = match[2];
-      suffix = this.selectionSuffixLine.match(/^\S*/)[0];
-      fullPrefix = `@${prefix}`;
-
-      return { type: "mention", term: `${prefix}${suffix}`, fullTerm: `${fullPrefix}${suffix}`, prefix, fullPrefix, formatCompletion };
-    } else {
-      return {};
+  // @returns {Object} - The autocompletion query for a wiki link (e.g. `[[touhou`), or null if the cursor isn't inside one.
+  getTag() {
+    // Look for "[[" right before the cursor, then grab whatever's been typed after it so far.
+    // Example: "foo [[touho" -> lhs is "[[", prefix is "touho"
+    let match = this.selectionPrefixLine.match(/(?<lhs>\[\[)(?<prefix>[^\[\]\|]+?)$/);
+    if (!match) {
+      return null;
     }
+
+    let label = "";
+    let prefix = match.groups.prefix;
+    let fullPrefix = `${match.groups.lhs}${prefix}`;
+    let suffix = "";
+    let fullSuffix = "";
+
+    // Look for the rest of the tag name after the cursor, followed by the closing "]]". There can also be a
+    // "|label" part right before the "]]", for links that show custom text.
+    // Example: "touho]]" -> suffix is "touho"
+    // Example: "touho|Touhou Project]]" -> suffix is "touho", label is "|Touhou Project"
+    if (match = this.selectionSuffixLine.match(/^(?<suffix>[^\[\]\|]*?)(?<label>\|[^\]]*?)?\]\]/)) {
+      suffix = match.groups.suffix;
+      fullSuffix = match[0];
+      label = match.groups.label || "";
+    // There's no closing "]]" on this line, so just grab the rest of the word after the cursor instead.
+    } else if (match = this.selectionSuffixLine.match(/^\S*/)) {
+      suffix = match[0];
+      fullSuffix = suffix;
+    }
+
+    return {
+      type: "tag",
+      term: `${prefix}${suffix}`.toLowerCase(),
+      fullTerm: `${fullPrefix}${fullSuffix}`,
+      prefix,
+      fullPrefix,
+      formatCompletion: (_word, properName) => `[[${properName}${label}]]`
+    };
+  }
+
+  // @returns {Object} - The autocompletion query for a search link (e.g. `{{-1gi`), or null if the cursor isn't inside one.
+  getTagQuery() {
+    // Look for "{{" before the cursor, then everything typed after it. A search link can hold more than one tag
+    // (e.g. "{{tag1 tag2"), so `lhs` keeps any earlier tags as-is, and `word` is just the last one, the one
+    // that's still being typed. Its operator and category prefix get split out from `word` below.
+    // Example: "{{1girl -1gi" -> lhs is "{{1girl ", word is "-1gi"
+    let match = this.selectionPrefixLine.match(/(?<lhs>\{\{[^\{\}\|]*?)(?<word>\S*)$/);
+    if (!match) {
+      return null;
+    }
+
+    let label = "";
+    let lhs = match.groups.lhs;
+    let { operator, category, term: prefix } = Autocomplete.parseTerm(match.groups.word);
+    let fullPrefix = `${lhs}${operator}${category}${prefix}`;
+    let suffix = "";
+    let fullSuffix = "";
+
+    // Look for the rest of the tag name after the cursor, followed by the closing "}}". There can also be a
+    // "|label" part right before the "}}", for links that show custom text.
+    // Example: "1girl}}" -> suffix is "1girl"
+    // Example: "1girl|solo}}" -> suffix is "1girl", label is "|solo"
+    if (match = this.selectionSuffixLine.match(/^(?<suffix>[^\{\}\|]*?)(?<label>\|[^\}]*?)?\}\}/)) {
+      suffix = match.groups.suffix;
+      fullSuffix = match[0];
+      label = match.groups.label || "";
+    // There's no closing "}}" on this line, so just grab the rest of the word after the cursor instead.
+    } else if (match = this.selectionSuffixLine.match(/^\S*/)) {
+      suffix = match[0];
+      fullSuffix = suffix;
+    }
+
+    return {
+      type: "tag_query",
+      term: `${prefix}${suffix}`.toLowerCase(),
+      fullTerm: `${fullPrefix}${fullSuffix}`,
+      prefix,
+      fullPrefix,
+      formatCompletion: word => `${lhs}${operator}${category}${word}${label}}}`
+    };
+  }
+
+  // @returns {Object} - The autocompletion query for an :emoji: reference, or null if the cursor isn't inside one.
+  getEmoji() {
+    // Look for a ":" that's starting a new word, followed by the emoji name typed so far.
+    // Example: "foo :smi" -> prefix is "smi"
+    let match = this.selectionPrefixLine.match(/(?:[ \r\n/\\()[\]{}<>]|^):(?<prefix>[a-zA-Z0-9_]*)$/);
+    if (!match) {
+      return null;
+    }
+
+    let prefix = match.groups.prefix;
+    let suffix = this.selectionSuffixLine.match(/^\S*/)[0];
+    let fullPrefix = `:${prefix}`;
+
+    return {
+      type: "emoji",
+      term: `${prefix}${suffix}`,
+      fullTerm: `${fullPrefix}${suffix}`,
+      prefix,
+      fullPrefix,
+      formatCompletion: word => word
+    };
+  }
+
+  // @returns {Object} - The autocompletion query for an @mention, or null if the cursor isn't inside one.
+  // See user_name_validator.rb for the username rules.
+  getMention() {
+    // Look for an "@" that's starting a new word, followed by the username typed so far.
+    // Example: "hi @evaz" -> prefix is "evaz"
+    let match = this.selectionPrefixLine.match(/(?:[^a-zA-Z0-9\[\{]|^)@(?<prefix>[a-zA-Z0-9_.\-\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]+)$/u);
+    if (!match) {
+      return null;
+    }
+
+    let prefix = match.groups.prefix;
+    let suffix = this.selectionSuffixLine.match(/^\S*/)[0];
+    let fullPrefix = `@${prefix}`;
+
+    return {
+      type: "mention",
+      term: `${prefix}${suffix}`,
+      fullTerm: `${fullPrefix}${suffix}`,
+      prefix,
+      fullPrefix,
+      formatCompletion: word => word
+    };
   }
 
   // @return {Array} - The autocompletions for the currently typed word, or nothing if the word can't be autocompleted.
@@ -478,7 +654,7 @@ export default class DTextEditor {
 
     // Add a space after the completion. If there's already a space, move the cursor past it instead.
     formattedCompletion += " ";
-    if (this.dtext[end] === " ") {
+    if (this.input.value[end] === " ") {
       end += 1;
     }
 
@@ -486,11 +662,11 @@ export default class DTextEditor {
     event.preventDefault();
   }
 
-  // Position the autocompletion menu below the cursor.
+  // Position the autocompletion menu below the cursor, or below the whole input in inline mode.
   positionAutocompleteMenu() {
     let menu = this.autocomplete.menu.element.get(0);
 
-    computePosition(this.queryRange, menu, {
+    computePosition(this.inline ? this.input : this.queryRange, menu, {
       placement: "bottom-start",
       middleware: [
         inline(),
@@ -530,26 +706,52 @@ export default class DTextEditor {
     return this.mirrorRange;
   }
 
-  // @returns {String} The HTML representation of the DText input.
-  async html() {
-    if (this.previewMode) {
-      return await this.fetchHtml();
-    } else {
-      return "";
-    }
+  // Render the preview HTML into `element` in preview mode, or clear it in edit mode.
+  //
+  // @param {HTMLElement} element - The element to render the preview into.
+  async renderHtml(element) {
+    element.innerHTML = this.previewMode ? await this.fetchHtml() : "";
   }
 
-  // @returns {String} The HTML representation of the DText input.
+  // Render the inline editor's preview HTML into `element`, scrolled to the same relative position as the input.
+  // Also copy the input's line height, because Firefox doesn't let inputs have a line height below `normal`.
+  //
+  // @param {HTMLElement} element - The element to render the preview into.
+  async renderInlineHtml(element) {
+    let scrolled = this.input.scrollLeft / Math.max(1, this.input.scrollWidth - this.input.clientWidth);
+
+    element.style.lineHeight = getComputedStyle(this.input).lineHeight;
+    element.innerHTML = await this.fetchHtml();
+    element.scrollLeft = scrolled * (element.scrollWidth - element.clientWidth);
+  }
+
+  // @returns {String} The HTML representation of the DText input. If the request fails or times out, shows an
+  // error notice and reverts to edit mode.
   async fetchHtml() {
     this.previewLoading = true;
 
-    let html = await $.post("/dtext_preview", {
-      body: this.dtext,
-      inline: this.inline,
-      media_embeds: this.mediaEmbeds,
-    });
-
-    this.previewLoading = false;
-    return html;
+    try {
+      return await $.ajax({
+        type: "POST",
+        url: "/dtext_preview",
+        data: {
+          body: this.dtext,
+          inline: this.inline,
+          media_embeds: this.mediaEmbeds,
+        },
+        timeout: this.previewTimeout,
+      });
+    } catch (error) {
+      Notice.error("Failed to load preview");
+      this.mode = "edit";
+      return "";
+    } finally {
+      this.previewLoading = false;
+    }
   }
 }
+
+// The DText editor. Used as `x-data="dtextEditorComponent($root)"`.
+Alpine.data("dtextEditorComponent", (root) => ({
+  editor: new DTextEditor(root),
+}));

@@ -1,18 +1,14 @@
-import CurrentUser from './current_user'
 import Utility from './utility'
-import { delay, isMobile } from './utility'
+import { isMobile } from './utility'
 import Notice from './notice'
-import Hammer from 'hammerjs'
+import escape from 'lodash/escape'
 import Cookie from './cookie'
 import Note from './notes'
-import Rails from '@rails/ujs'
+import Swipeable from './swipeable'
 
 let Post = {};
 
 Post.pending_update_count = 0;
-Post.SWIPE_THRESHOLD = 60;
-Post.SWIPE_VELOCITY = 0.6;
-Post.MAX_RECOMMENDATIONS = 45; // 3 rows of 9 posts at 1920x1080.
 Post.LOW_TAG_COUNT = 10;
 Post.HIGH_TAG_COUNT = 20;
 Post.EDIT_DIALOG_WIDTH = 640;
@@ -26,9 +22,11 @@ Post.initialize_all = function() {
 
   if ($("#c-posts").length && $("#a-index").length) {
     this.initialize_excerpt();
-    this.initialize_gestures();
-    this.initialize_post_preview_size_menu();
     this.initialize_post_preview_options_menu();
+  }
+
+  if ($("#c-posts #a-index, #c-posts #a-show").length) {
+    Swipeable.navigateOnSwipe(document.body);
   }
 
   if ($("#c-posts").length && $("#a-show").length) {
@@ -36,50 +34,15 @@ Post.initialize_all = function() {
     this.initialize_post_relationship_previews();
     this.initialize_post_sections();
     this.initialize_post_image_resize_links();
-    this.initialize_recommended();
   }
 
   if ($("#c-posts #a-show, #c-uploads #a-show").length) {
     this.initialize_edit_dialog();
   }
 
-  this.initialize_ruffle_player();
-
   $(window).on('danbooru:initialize_saved_seraches', () => {
     Post.initialize_saved_searches();
   });
-}
-
-Post.initialize_gestures = function() {
-  if (!isMobile() || CurrentUser.data("disable-mobile-gestures")) {
-    return;
-  }
-  var $body = $("body");
-  if ($body.data("hammer")) {
-    return;
-  }
-  $(".image-container").css({overflow: "visible"});
-  var hasPrev = $(".paginator a[rel~=prev]").length;
-  var hasNext = $(".paginator a[rel~=next]").length;
-
-  var hammer = new Hammer($body[0], {touchAction: 'pan-y', recognizers: [[Hammer.Swipe, { threshold: Post.SWIPE_THRESHOLD, velocity: Post.SWIPE_VELOCITY, direction: Hammer.DIRECTION_HORIZONTAL }]], inputClass: Hammer.TouchInput});
-  $body.data("hammer", hammer);
-
-  if (hasPrev) {
-    hammer.on("swiperight", async function(e) {
-      $("body").css({"transition-timing-function": "ease", "transition-duration": "0.2s", "opacity": "0", "transform": "translateX(150%)"});
-      await delay(200);
-      Post.swipe_prev(e);
-    });
-  }
-
-  if (hasNext) {
-    hammer.on("swipeleft", async function(e) {
-      $("body").css({"transition-timing-function": "ease", "transition-duration": "0.2s", "opacity": "0", "transform": "translateX(-150%)"});
-      await delay(200);
-      Post.swipe_next(e);
-    });
-  }
 }
 
 Post.initialize_edit_dialog = function() {
@@ -168,22 +131,6 @@ Post.close_edit_dialog = function(e, ui) {
   $(document).trigger("danbooru:close-post-edit-dialog");
 }
 
-Post.swipe_prev = function(e) {
-  if ($(".paginator a[rel~=prev]").length) {
-    location.href = $("a[rel~=prev]").attr("href");
-  }
-
-  e.preventDefault();
-}
-
-Post.swipe_next = function(e) {
-  if ($(".paginator a[rel~=next ]").length) {
-    location.href = $(".paginator a[rel~=next]").attr("href");
-  }
-
-  e.preventDefault();
-}
-
 Post.initialize_links = function() {
   $("#copy-notes").on("click.danbooru", function(e) {
     var current_post_id = $("meta[name=post-id]").attr("content");
@@ -202,7 +149,7 @@ Post.initialize_links = function() {
           if (data.status === 404) {
             Notice.error("Error: Invalid destination post");
           } else if (data.responseJSON && data.responseJSON.reason) {
-            Notice.error("Error: " + data.responseJSON.reason);
+            Notice.error("Error: " + escape(data.responseJSON.reason));
           } else {
             Notice.error("There was an error copying notes to <a href='" + other_post_id + "'>post #" + other_post_id + "</a>");
           }
@@ -266,19 +213,6 @@ Post.scroll_relationship_preview = function($post) {
   let max_scroll_left = Math.max(0, post_container.scrollWidth - post_container.clientWidth);
 
   post_container.scrollLeft = Math.max(0, Math.min(target_scroll_left, max_scroll_left));
-}
-
-Post.initialize_post_preview_size_menu = function() {
-  $(document).on("click.danbooru", ".post-preview-size-menu .popup-menu-content a", (e) => {
-    let url = new URL($(e.target).get(0).href);
-    let size = url.searchParams.get("size");
-
-    Cookie.put("post_preview_size", size);
-    url.searchParams.delete("size");
-    location.replace(url);
-
-    e.preventDefault();
-  });
 }
 
 Post.initialize_post_preview_options_menu = function() {
@@ -389,22 +323,14 @@ Post.initialize_post_sections = function() {
     if (e.target.hash === "#comments") {
       $("#comments").show();
       $("#edit").hide();
-      $("#recommended").hide();
     } else if (e.target.hash === "#edit") {
       $("#edit").show();
       $("#comments").hide();
-      $("#post_tag_string").focus().selectEnd();
-      $("#recommended").hide();
+      $("#post_tag_string").selectEnd()[0].scrollIntoView({ block: "nearest" });
       $(document).trigger("danbooru:open-post-edit-tab");
-    } else if (e.target.hash === "#recommended") {
-      $("#comments").hide();
-      $("#edit").hide();
-      $("#recommended").show();
-      $.get("/recommended_posts.js", { search: { post_id: Utility.meta("post-id") }, limit: Post.MAX_RECOMMENDATIONS });
     } else {
       $("#edit").hide();
       $("#comments").hide();
-      $("#recommended").hide();
     }
 
     $("#post-sections li").removeClass("active");
@@ -413,23 +339,11 @@ Post.initialize_post_sections = function() {
   });
 }
 
-Post.initialize_ruffle_player = function() {
-  let $container = $(".ruffle-container[data-swf]");
-
-  if ($container.length) {
-    let ruffle = window.RufflePlayer.newest();
-    let player = ruffle.createPlayer();
-    let src = $container.attr("data-swf");
-    $container.get(0).appendChild(player);
-    player.load(src);
-  }
-};
-
 Post.show_pending_update_notice = function() {
   if (Post.pending_update_count === 0) {
     Notice.info("Posts updated");
   } else {
-    Notice.info(`Updating posts (${Post.pending_update_count} pending)...`, false);
+    Notice.info(`Updating posts (${Post.pending_update_count} pending)...`);
   }
 }
 
@@ -437,6 +351,18 @@ Post.tag = function(post_id, tags) {
   tags ??= "";
   const tag_string = (Array.isArray(tags) ? tags.join(" ") : String(tags));
   Post.update(post_id, "tag-script", { post: { old_tag_string: "", tag_string: tag_string }});
+}
+
+// Favorite or unfavorite a post. This uses the favorites endpoint instead of a `fav:me` tag edit, so it doesn't create a
+// post version or add automatic tags.
+Post.favorite = async function(post_id, favorite) {
+  try {
+    let request = favorite ? { type: "POST", url: "/favorites.js", data: { post_id } } : { type: "DELETE", url: `/favorites/${post_id}.js` };
+    let script = await $.ajax(request);
+    $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+  } catch (err) {
+    Notice.error(`Couldn't ${favorite ? "favorite" : "unfavorite"} post #${post_id}`);
+  }
 }
 
 Post.update = async function(post_id, mode, params) {
@@ -448,7 +374,8 @@ Post.update = async function(post_id, mode, params) {
     let show_votes = urlParams.get("show_votes");
     let size = urlParams.get("size");
 
-    await $.ajax({ type: "PUT", url: `/posts/${post_id}.js`, data: { mode, show_votes, size, ...params }});
+    let script = await $.ajax({ type: "PUT", url: `/posts/${post_id}.js`, data: { mode, show_votes, size, ...params }});
+    $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
 
     Post.pending_update_count -= 1;
     Post.show_pending_update_notice();
@@ -462,48 +389,20 @@ Post.initialize_saved_searches = function() {
     width: 700,
     modal: true,
     autoOpen: false,
-    buttons: {
-      "Submit": function() {
-        let form = $("#save-search-dialog form").get(0);
-        Rails.fire(form, "submit");
-        $(this).dialog("close");
-      },
-      "Cancel": function() {
-        $(this).dialog("close");
-      }
-    }
+  });
+
+  $("#save-search-dialog form").on("submit.danbooru", function() {
+    $("#save-search-dialog").dialog("close");
   });
 
   $("#save-search").on("click.danbooru", function(e) {
     $("#save-search-dialog #saved_search_query").val($("#tags").val());
 
-    if (CurrentUser.data("disable-categorized-saved-searches") === false) {
-      $("#save-search-dialog").dialog("open");
-    } else {
-      $.post(
-        "/saved_searches.js",
-        {
-          "saved_search": {
-            "query": $("#tags").val()
-          }
-        }
-      );
-    }
+    $("#save-search-dialog").dialog("open");
 
     e.preventDefault();
   });
 }
-
-Post.initialize_recommended = function() {
-  $(document).on("click.danbooru", ".post-preview .more-recommended-posts", async function (event) {
-    event.preventDefault();
-
-    let post_id = $(this).parents(".post-preview").data("id");
-    $("#recommended").addClass("loading-recommended-posts");
-    await $.get("/recommended_posts.js", { search: { post_id: post_id }, limit: Post.MAX_RECOMMENDATIONS });
-    $("#recommended").removeClass("loading-recommended-posts");
-  });
-};
 
 $(document).ready(function() {
   Post.initialize_all();

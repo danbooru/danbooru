@@ -20,6 +20,32 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 422 for a text_matches param that isn't a string" do
+        get artist_commentaries_path, params: { search: { text_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("text_matches must be a string", response.parsed_body["message"])
+
+        get artist_commentaries_path, params: { search: { text_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
+      should "not return more than 200 commentaries per page in HTML, or 1000 in the API" do
+        post = @commentary.post
+        md5s = Array.new(200) { SecureRandom.hex(16) }
+        media_asset_ids = MediaAsset.insert_all!(md5s.map { |md5| post.media_asset.attributes.except("id").merge("md5" => md5, "file_key" => MediaAsset.generate_file_key) }, returning: :id).pluck("id") # rubocop:disable Rails/SkipsModelValidations
+        MediaMetadata.insert_all!(media_asset_ids.map { |id| { media_asset_id: id } }) # rubocop:disable Rails/SkipsModelValidations
+        post_ids = Post.insert_all!(md5s.map { |md5| post.attributes.except("id").merge("md5" => md5) }, returning: :id).pluck("id") # rubocop:disable Rails/SkipsModelValidations
+        ArtistCommentary.insert_all!(post_ids.map { |post_id| @commentary.attributes.except("id").merge("post_id" => post_id) }) # rubocop:disable Rails/SkipsModelValidations
+
+        get artist_commentaries_path(limit: 1000), as: :json
+        assert_response :success
+        assert_operator(response.parsed_body.size, :>, 200)
+
+        get artist_commentaries_path(limit: 1000)
+        assert_response :success
+        assert_select "tbody tr", count: 200
+      end
+
       should respond_to_search.with { [@deleted_commentary, @other_commentary, @commentary] }
       should respond_to_search(text_matches: "ot1").with { @commentary }
       should respond_to_search(original_present: "true").with { [@other_commentary, @commentary] }
@@ -43,6 +69,22 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create_or_update action" do
+      should "return 404 for a missing or nonexistent post" do
+        put_auth create_or_update_artist_commentaries_path(format: :json), @user
+        assert_response 404
+
+        put_auth create_or_update_artist_commentaries_path(artist_commentary: { post_id: 0, original_title: "foo" }, format: :json), @user
+        assert_response 404
+      end
+
+      should "return 400 for a post_id param that isn't a string or integer" do
+        put_auth create_or_update_artist_commentaries_path, @user, params: { artist_commentary: { post_id: [create(:post).id], original_title: "foo" }}, as: :json
+        assert_response 400
+
+        put_auth create_or_update_artist_commentaries_path, @user, params: { post_id: { a: 1 }, artist_commentary: { original_title: "foo" }}, as: :json
+        assert_response 400
+      end
+
       should "render for create" do
         assert_difference("ArtistCommentary.count", 1) do
           put_auth create_or_update_artist_commentaries_path(artist_commentary: { original_title: "foo", post_id: create(:post).id }, format: "js"), @user, as: :js
@@ -55,6 +97,23 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal("foo", @commentary.reload.original_title)
+      end
+
+      should "not create commentary on a banned post" do
+        post = create(:post, is_banned: true)
+
+        assert_no_difference("ArtistCommentary.count") do
+          put_auth create_or_update_artist_commentaries_path(artist_commentary: { original_title: "foo", post_id: post.id }, format: "json"), @user
+        end
+        assert_response 403
+      end
+
+      should "not update commentary on a banned post" do
+        @commentary.post.update!(is_banned: true)
+        put_auth create_or_update_artist_commentaries_path(artist_commentary: { post_id: @commentary.post_id, original_title: "foo" }, format: "json"), @user
+
+        assert_response 403
+        assert_equal("ot1", @commentary.reload.original_title)
       end
 
       should "work for /posts/:post_id/artist_commentary/create_or_update" do
@@ -74,6 +133,21 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         put_auth revert_artist_commentary_path(@commentary.post_id, version_id: @commentary.versions.first.id, format: "js"), @user
         assert_response :success
         assert_equal(original_title, @commentary.reload.original_title)
+      end
+
+      should "show an error if the old version is invalid" do
+        version = @commentary.versions.first
+        version.update_columns(original_title: "x" * 601)
+
+        put_auth revert_artist_commentary_path(@commentary.post_id, version_id: version.id), @user
+        assert_redirected_to @commentary.post
+        assert_match(/Original title is too long/, flash[:notice])
+
+        put_auth revert_artist_commentary_path(@commentary.post_id, version_id: version.id, format: "js"), @user
+        assert_match(/Notice\.error\(.*Original title is too long/, response.body)
+
+        put_auth revert_artist_commentary_path(@commentary.post_id, version_id: version.id, format: "json"), @user
+        assert_response 422
       end
 
       should "return 404 when trying to revert a nonexistent commentary" do

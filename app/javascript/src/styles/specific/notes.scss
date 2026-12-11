@@ -7,6 +7,20 @@
     visibility: hidden;
   }
 
+  /* Embedded notes may overflow their note box, but not the image. `contain: paint` also clips fixed-position content. */
+  div.embedded-notes {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    contain: paint;
+    pointer-events: none;
+    z-index: 100;
+
+    div.note-box {
+      pointer-events: auto;
+    }
+  }
+
   div.note-body {
     display: none;
     position: absolute;
@@ -30,7 +44,7 @@
     box-sizing: content-box;
 
     h1, h2, h3, h4, h5, h6, a, span, div, blockquote, p, ul, li, ol, em,
-    strong, small, big, b, i, font, u, s, code, center {
+    strong, small, big, b, i, font, u, s, code, center { // stylelint-disable-line selector-no-deprecated
       line-height: 1.25;
     }
 
@@ -58,9 +72,15 @@
       word-break: initial;
     }
 
-    .tn {
+    tn, .tn { // stylelint-disable-line selector-type-no-unknown
       font-size: 0.8em;
       color: var(--note-tn-color);
+    }
+
+    // Translator notes look like paragraphs.
+    tn { // stylelint-disable-line selector-type-no-unknown
+      display: block;
+      margin-bottom: 1em;
     }
 
     ruby {
@@ -97,7 +117,7 @@
     justify-content: center;
     align-items: center;
     text-align: center;
-    position: absolute !important;
+    position: absolute;
     border: 1px solid var(--note-box-border-color);
     min-width: 5px;
     min-height: 5px;
@@ -161,7 +181,7 @@
       &:not(:hover).level-4 { z-index: 104; }
       &:not(:hover).level-5 { z-index: 105; }
 
-      &:not(:hover) div.ui-resizable-handle {
+      &:not(:hover) div.note-resize-handle {
         display: none !important;
       }
     }
@@ -170,8 +190,34 @@
       outline: 1px solid var(--note-highlight-color);
     }
 
-    div.ui-resizable-handle {
+    /* At most 40% of the note's size, so small notes still have room in the middle to move them. */
+    div.note-resize-handle {
       position: absolute;
+      width: min(16px, 40%);
+      height: min(16px, 40%);
+    }
+
+    div.note-resize-handle-nw {
+      top: 0;
+      left: 0;
+      transform: translate(-50%, -50%);
+      cursor: nw-resize;
+    }
+
+    div.note-resize-handle-se {
+      right: 0;
+      bottom: 0;
+      transform: translate(50%, 50%);
+      cursor: se-resize;
+      background: linear-gradient(135deg, transparent calc(50% - 0.5px), var(--note-box-border-color) calc(50% + 0.5px)) top left / 50% 50% no-repeat;
+    }
+
+    /* Bigger handles for fingers. */
+    @media (pointer: coarse) {
+      div.note-resize-handle {
+        width: min(24px, 40%);
+        height: min(24px, 40%);
+      }
     }
   }
 }

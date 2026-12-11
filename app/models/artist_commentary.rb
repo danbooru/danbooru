@@ -10,8 +10,6 @@ class ArtistCommentary < ApplicationRecord
     "untranslatable_commentary",
   ]
 
-  class RevertError < StandardError; end
-
   dtext_attribute :original_title, disable_mentions: true, inline: true
   dtext_attribute :translated_title, disable_mentions: true, inline: true
   dtext_attribute :original_description, disable_mentions: true
@@ -43,10 +41,12 @@ class ArtistCommentary < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, [:id, :created_at, :updated_at, :original_title, :original_description, :translated_title, :translated_description, :post], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
-      if params[:text_matches].present?
-        q = q.text_matches(params[:text_matches])
+      parsed = parse_search_params!(params, text_matches: :string)
+
+      if parsed[:text_matches]
+        q = q.text_matches(parsed[:text_matches])
       end
 
       if params[:original_present].to_s.truthy?
@@ -131,20 +131,18 @@ class ArtistCommentary < ApplicationRecord
       )
     end
 
-    def revert_to(version)
-      if post_id != version.post_id
-        raise RevertError, "You cannot revert to a previous artist commentary of another post."
-      end
-
-      self.original_description = version.original_description
-      self.original_title = version.original_title
-      self.translated_description = version.translated_description
-      self.translated_title = version.translated_title
-    end
-
-    def revert_to!(version)
-      revert_to(version)
-      save!
+    # Revert to a previous version.
+    #
+    # @param version [ArtistCommentaryVersion] The version to revert to.
+    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+    # @return [Boolean] False if the old version is no longer valid.
+    def revert_to(version, attributes:)
+      update({
+        original_title: version.original_title,
+        original_description: version.original_description,
+        translated_title: version.translated_title,
+        translated_description: version.translated_description,
+      }.slice(*attributes))
     end
   end
 

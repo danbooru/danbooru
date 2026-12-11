@@ -3,6 +3,41 @@ require "test_helper"
 class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
   context "The post replacements controller" do
     context "create action" do
+      context "replacing a post with a file that makes a program call a blocked syscall" do
+        should "fail, log the replacement, quarantine the file, and delete its stored files" do
+          @post = create(:post)
+          user = create(:moderator_user)
+          md5 = Digest::MD5.file("test/files/mp4/test-300x300-av1.mp4").hexdigest
+          MediaFile::Video.any_instance.stubs(:preview!).raises(ExternalCommand::SyscallError, "ffmpeg called a blocked syscall")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with { |message| message.start_with?("Replacement of post ##{@post.id} by user ##{user.id} (#{user.name}) was blocked by the sandbox: ffmpeg called a blocked syscall") }
+
+          file = Rack::Test::UploadedFile.new(Rails.root.join("test/files/mp4/test-300x300-av1.mp4"))
+          post_auth post_replacements_path, user, params: { post_id: @post.id, post_replacement: { replacement_file: file }}
+
+          assert_not_equal(md5, @post.reload.md5)
+          stored_files = Dir.glob("#{Danbooru.config.storage_manager.base_dir}/**/*#{md5}*").map { it.delete_prefix(Danbooru.config.storage_manager.base_dir.to_s) }
+          assert_equal(["/trash/quarantine/#{md5}.mp4"], stored_files)
+        end
+      end
+
+      context "replacing a post when an unexpected error happens" do
+        should "show a generic error and log the error" do
+          @post = create(:post, file_size: 789)
+          MediaFile::Image.any_instance.stubs(:preview!).raises(NoMethodError, "undefined method 'secret_internal_detail'")
+          DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
+
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+          assert_no_difference("PostReplacement.count") do
+            post_auth post_replacements_path(format: :json), create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_file: file }}
+          end
+
+          assert_response 422
+          assert_equal(["Unexpected error while processing the file"], response.parsed_body.dig("errors", "base"))
+          assert_equal(789, @post.reload.file_size)
+        end
+      end
+
       context "replacing a post from a source url" do
         should "replace the post" do
           assert_difference("PostReplacement.count") do
@@ -53,7 +88,7 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
           post_auth post_replacements_path, create(:moderator_user), params: {
             post_id: @post.id,
             post_replacement: {
-              replacement_file: Rack::Test::UploadedFile.new("test/files/test.png"),
+              replacement_file: Rack::Test::UploadedFile.new("test/files/png/test.png"),
               final_source: "blah",
             },
           }
@@ -61,6 +96,73 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to @post
           assert_equal("Post replaced", flash[:notice])
           assert_equal("blah", @post.reload.source)
+        end
+      end
+
+      context "replacing a post with an image that is too small" do
+        should "fail" do
+          @post = create(:post, file_size: 789)
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+          MediaFile::Image.any_instance.stubs(:dimensions).returns([9, 9])
+
+          assert_no_difference("PostReplacement.count") do
+            post_auth post_replacements_path(format: :json), create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_file: file }}
+          end
+
+          assert_response 422
+          assert_equal(["File dimensions are too small (size: 9x9; min size: 10x10)"], response.parsed_body.dig("errors", "base"))
+          assert_equal(789, @post.reload.file_size)
+        end
+      end
+
+      context "replacing a post with a file with an invalid filename" do
+        should "fail if the filename isn't valid UTF-8" do
+          @post = create(:post, file_size: 789)
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
+
+          assert_no_difference("PostReplacement.count") do
+            post_auth post_replacements_path(format: :json), create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_file: file }}
+          end
+
+          assert_response 422
+          assert_equal(["'a�.jpg' isn't a valid filename (filenames must be UTF-8)"], response.parsed_body.dig("errors", "base"))
+          assert_equal(789, @post.reload.file_size)
+        end
+
+        should "show the error on the post page after redirecting" do
+          @post = create(:post, file_size: 789)
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
+
+          post_auth post_replacements_path, create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_file: file }}
+          assert_redirected_to post_path(@post)
+
+          follow_redirect!
+          assert_select "#notice", text: /isn't a valid filename/
+        end
+
+        should "fail if the filename contains a NUL byte" do
+          @post = create(:post, file_size: 789)
+          body = "--xyz\r\nContent-Disposition: form-data; name=\"post_replacement[replacement_file]\"; filename=\"a%00b.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".b + File.binread("test/files/jpg/test.jpg") + "\r\n--xyz--\r\n".b
+
+          assert_no_difference("PostReplacement.count") do
+            post_auth post_replacements_path(post_id: @post.id, format: :json), create(:moderator_user), headers: { "Content-Type": "multipart/form-data; boundary=xyz" }, params: body
+          end
+
+          assert_response 422
+          assert_equal(["'a�b.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], response.parsed_body.dig("errors", "base"))
+          assert_equal(789, @post.reload.file_size)
+        end
+
+        should "succeed if the filename has non-ASCII characters" do
+          @post = create(:post)
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "あ.jpg")
+
+          assert_difference("PostReplacement.count", 1) do
+            post_auth post_replacements_path, create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_file: file }}
+          end
+
+          assert_redirected_to @post
+          assert_equal("file://あ.jpg", PostReplacement.last.replacement_url)
         end
       end
 
@@ -72,7 +174,7 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
           post_auth post_replacements_path, create(:moderator_user), params: {
             post_id: @post2.id,
             post_replacement: {
-              replacement_file: Rack::Test::UploadedFile.new("test/files/test.jpg"),
+              replacement_file: Rack::Test::UploadedFile.new("test/files/jpg/test.jpg"),
             },
           }
 
@@ -136,26 +238,48 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      context "replacing a post with notes" do
-        should "rescale the notes" do
-          skip "Pixiv credentials not configured" unless Source::Extractor::Pixiv.enabled?
+      context "replacing a post with a danbooru media asset" do
+        should "replace with the full size image" do
+          # XXX Stub the https://danbooru.donmai.us/media_assets/:id response.
+          image_url = "https://cdn.donmai.us/original/ec/ef/ecef68c44edb8a0d6a3070b5f8e8ee76.jpg"
+          Source::Extractor::Danbooru2.any_instance.stubs(:api_response).returns({ media_asset: { variants: [{ type: "original", url: image_url }] }})
+          Source::Extractor::Danbooru2.any_instance.stubs(:download_file!).with(image_url).returns(MediaFile.open("test/files/jpg/test.jpg"))
 
+          @post = create(:post)
+
+          post_auth post_replacements_path, create(:moderator_user), params: {
+            post_id: @post.id,
+            post_replacement: {
+              replacement_url: "https://danbooru.donmai.us/media_assets/1",
+            },
+          }
+
+          assert_redirected_to @post
+          assert_equal("Post replaced", flash[:notice])
+          assert_equal("ecef68c44edb8a0d6a3070b5f8e8ee76", @post.reload.md5)
+          # XXX: this should really change the source to the media_asset instead.
+          assert_equal(image_url, @post.replacements.last.replacement_url)
+          assert_equal(image_url, @post.source)
+        end
+      end
+
+      context "replacing a post containing notes" do
+        should "rescale the notes" do
           as(create(:user)) do
-            @post = create(:post, image_width: 160, image_height: 164)
+            @post = create(:post, image_width: 1000, image_height: 670)
             @note = @post.notes.create!(x: 80, y: 82, width: 80, height: 82, body: "test", created_at: 1.day.ago)
           end
 
           post_auth post_replacements_path, create(:moderator_user), params: {
             post_id: @post.id,
             post_replacement: {
-              replacement_url: "https://i.pximg.net/img-original/img/2017/04/04/08/54/15/62247350_p0.png",
+              replacement_file: Rack::Test::UploadedFile.new("test/files/jpg/test.jpg"),
             },
           }
 
           assert_redirected_to @post
           assert_equal("Post replaced", flash[:notice])
 
-          # replacement image is 80x82, so we're downscaling by 50% (160x164 -> 80x82).
           assert_equal([40, 41, 40, 41], [@note.reload.x, @note.y, @note.width, @note.height])
         end
       end
@@ -223,6 +347,26 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "new action" do
+      should "render" do
+        get_auth new_post_replacement_path, create(:moderator_user), params: { post_id: create(:post).id }
+        assert_response :success
+      end
+
+      should "return 400 for a missing post" do
+        get_auth new_post_replacement_path, create(:moderator_user)
+        assert_response 400
+
+        get_auth new_post_replacement_path(format: :json), create(:moderator_user)
+        assert_response 400
+      end
+
+      should "return 404 for a nonexistent post" do
+        get_auth new_post_replacement_path(post_id: 0, format: :json), create(:moderator_user)
+        assert_response 404
+      end
+    end
+
     context "update action" do
       should "update the replacement" do
         @post_replacement = create(:post_replacement)
@@ -247,8 +391,8 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         @admin = create(:admin_user)
         @mod = create(:moderator_user)
 
-        @post_replacement = create(:post_replacement, creator: @mod, post: create(:post, tag_string: "touhou"), replacement_file: Rack::Test::UploadedFile.new("test/files/test.png"))
-        @admin_replacement = create(:post_replacement, creator: @admin, replacement_file: Rack::Test::UploadedFile.new("test/files/test.jpg"))
+        @post_replacement = create(:post_replacement, creator: @mod, post: create(:post, tag_string: "touhou"))
+        @admin_replacement = create(:post_replacement, creator: @admin)
       end
 
       should "render" do
@@ -260,6 +404,74 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(post_tags_match: "touhou").with { @post_replacement }
       should respond_to_search(creator: { level: User::Levels::ADMIN }).with { @admin_replacement }
       should respond_to_search(creator_name: -> { @mod.name }).with { @post_replacement }
+
+      context "for a replacement on a post the user can't see" do
+        setup do
+          @hidden_replacement = create(:post_replacement, creator: @mod)
+          @hidden_replacement.post.update!(is_banned: true)
+        end
+
+        should "not show the md5s in the API" do
+          get post_replacement_path(@hidden_replacement), as: :json
+
+          assert_response :success
+          assert_not(response.parsed_body.key?("md5"))
+          assert_not(response.parsed_body.key?("old_md5"))
+        end
+
+        should "not show the md5s in the HTML" do
+          get post_replacements_path(search: { id: @hidden_replacement.id })
+
+          assert_response :success
+          assert_no_match(@hidden_replacement.md5, response.body)
+          assert_no_match(@hidden_replacement.old_md5, response.body)
+        end
+
+        should "not show the old media asset's image in the API" do
+          get post_replacements_path(search: { post_id: @hidden_replacement.post_id }, only: "id,old_media_asset"), as: :json
+
+          assert_response :success
+          old_asset = response.parsed_body.first["old_media_asset"]
+          assert_equal(@hidden_replacement.old_media_asset_id, old_asset["id"])
+          assert_not(old_asset.key?("md5"))
+          assert_not(old_asset.key?("file_key"))
+          assert_not(old_asset.key?("variants"))
+        end
+
+        should "show the md5s to users who can see the post" do
+          get_auth post_replacement_path(@hidden_replacement), create(:approver), as: :json
+
+          assert_response :success
+          assert_equal(@hidden_replacement.md5, response.parsed_body["md5"])
+          assert_equal(@hidden_replacement.old_md5, response.parsed_body["old_md5"])
+        end
+
+        should "not allow partial md5 searches by non-moderators" do
+          [
+            [@hidden_replacement.md5, ->(prefix) { { md5_like: "#{prefix}*" } }],
+            [@hidden_replacement.old_md5, ->(prefix) { { old_md5_like: "#{prefix}*" } }],
+            [@hidden_replacement.md5, ->(prefix) { { media_asset: { md5_like: "#{prefix}*" }} }],
+          ].each do |md5, search|
+            get post_replacements_path(search: search.call(md5.first(4))), as: :json
+            right_ids = response.parsed_body.pluck("id")
+            get post_replacements_path(search: search.call("!!!!")), as: :json
+
+            assert_equal(right_ids, response.parsed_body.pluck("id"))
+          end
+        end
+
+        should "allow exact md5 searches by non-moderators" do
+          get post_replacements_path(search: { md5: @hidden_replacement.md5 }), as: :json
+
+          assert_equal([@hidden_replacement.id], response.parsed_body.pluck("id"))
+        end
+
+        should "allow partial md5 searches by moderators" do
+          get_auth post_replacements_path(search: { md5_like: "#{@hidden_replacement.md5.first(4)}*" }), @mod, as: :json
+
+          assert_equal([@hidden_replacement.id], response.parsed_body.pluck("id"))
+        end
+      end
     end
 
     context "show action" do

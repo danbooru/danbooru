@@ -9,6 +9,7 @@ class UserDeletionTest < ActiveSupport::TestCase
     @request.stubs(:query_parameters).returns({})
     @request.stubs(:delete).with(:user_id).returns(nil)
     @request.stubs(:delete).with(:last_authenticatd_at).returns(nil)
+    @request.stubs(:reset_csrf_token)
   end
 
   context "an invalid user deletion" do
@@ -39,6 +40,15 @@ class UserDeletionTest < ActiveSupport::TestCase
         @deletion.delete!
         assert_includes(@deletion.errors[:base], "Admins cannot delete their account")
         assert_equal(false, @user.reload.is_deleted)
+      end
+    end
+
+    context "for the system user" do
+      should "fail" do
+        @deletion = UserDeletion.new(user: User.system, deleter: create(:superadmin_user), request: @request)
+        @deletion.delete!
+        assert_includes(@deletion.errors[:base], "The system account can't be deleted")
+        assert_equal(false, User.system.is_deleted)
       end
     end
 
@@ -189,9 +199,9 @@ class UserDeletionTest < ActiveSupport::TestCase
   end
 
   context "deleting another user's account" do
-    should "work for the owner-level user" do
+    should "work for a superadmin" do
       @user = create(:user)
-      @deletion = UserDeletion.new(user: @user, deleter: create(:owner_user))
+      @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user))
 
       @deletion.delete!
       assert_equal("user_#{@user.id}", @user.reload.name)
@@ -219,13 +229,13 @@ class UserDeletionTest < ActiveSupport::TestCase
 
   context "undeleting a user's account" do
     should "restore the user's name and reset their password" do
-      @user = create(:user, name: "fumimi", password: "hunter2")
-      @deletion = UserDeletion.new(user: @user, deleter: create(:owner_user), password: "hunter2")
+      @user = create(:user, name: "fumimi", password: "hunter22")
+      @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user), password: "hunter22")
 
       @deletion.delete!
       assert_equal("user_#{@user.id}", @user.reload.name)
       assert_equal(true, @user.is_deleted)
-      assert_equal(false, @user.authenticate_password("hunter2").present?)
+      assert_equal(false, @user.authenticate_password("hunter22").present?)
       assert_equal("deleted user ##{@user.id}", ModAction.last.description)
       assert_equal("user_delete", ModAction.last.category)
       assert_equal(@deletion.deleter, ModAction.last.creator)
@@ -234,11 +244,21 @@ class UserDeletionTest < ActiveSupport::TestCase
       @deletion.undelete!
       assert_equal("fumimi", @user.reload.name)
       assert_equal(false, @user.is_deleted)
-      assert_equal(true, @user.authenticate_password("hunter2").present?)
+      assert_equal(true, @user.authenticate_password("hunter22").present?)
       assert_equal("undeleted user ##{@user.id}", ModAction.last.description)
       assert_equal("user_undelete", ModAction.last.category)
       assert_equal(@deletion.deleter, ModAction.last.creator)
       assert_equal(@user, ModAction.last.subject)
+    end
+
+    should "not work without a new password" do
+      @user = create(:user, name: "fumimi")
+      @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user))
+      @user.update!(is_deleted: true)
+
+      assert_raises(ActiveRecord::RecordInvalid) { @deletion.undelete! }
+      assert_equal(true, @user.reload.is_deleted)
+      assert_equal(0, ModAction.user_undelete.count)
     end
   end
 end

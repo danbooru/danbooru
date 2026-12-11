@@ -1,11 +1,16 @@
 # frozen_string_literal: true
 
+require "objspace" # for ObjectSpace.count_objects_size
+
 # Calculates metrics for the /metrics and /metrics/instance endpoints.
 #
 # @see app/logical/danbooru/metric.rb
 # @see app/controllers/metrics_controller.rb
 class ApplicationMetrics
   extend Memoist
+
+  # How frequently the Puma master process polls the workers for their counter values.
+  MASTER_POLL_INTERVAL = 30
 
   delegate :[], to: :process_metrics
 
@@ -14,6 +19,11 @@ class ApplicationMetrics
   #
   # Set in config/puma.rb.
   attr_accessor :puma_worker_id
+
+  def initialize
+    @counters_mutex = Mutex.new
+    @last_counter_snapshots = {}
+  end
 
   # @param [ApplicationMetrics] The singleton instance. Class methods are delegated to this.
   def self.instance
@@ -25,10 +35,10 @@ class ApplicationMetrics
   # @return [Danbooru::Metric::Set] The set of application metrics.
   def application_metrics
     metrics = Danbooru::Metric::Set.new([
-      { name: :danbooru_info,                                type: :counter, help: "Information about the current application build." },
+      { name: :danbooru_info,                                type: :gauge,   help: "Information about the current application build." },
       { name: :danbooru_artists_total,                       type: :gauge,   help: "The total number of artists." },
-      { name: :danbooru_artist_commentaries_total,           type: :counter, help: "The total number of artist commentaries." },
-      { name: :danbooru_artist_commentary_versions_total,    type: :counter, help: "The total number of artist commentary versions." },
+      { name: :danbooru_artist_commentaries_total,           type: :gauge,   help: "The total number of artist commentaries." },
+      { name: :danbooru_artist_commentary_versions_total,    type: :gauge,   help: "The total number of artist commentary versions." },
       { name: :danbooru_artist_urls_total,                   type: :gauge,   help: "The total number of artist URLs." },
       { name: :danbooru_artist_versions_total,               type: :counter, help: "The total number of artist versions." },
       { name: :danbooru_background_jobs_total,               type: :gauge,   help: "The total number of background jobs." },
@@ -40,21 +50,21 @@ class ApplicationMetrics
       { name: :danbooru_favorites_total,                     type: :gauge,   help: "The total number of favorites." },
       { name: :danbooru_favorite_groups_total,               type: :gauge,   help: "The total number of favorite groups." },
       { name: :danbooru_forum_posts_total,                   type: :gauge,   help: "The total number of forum posts." },
-      { name: :danbooru_forum_post_votes_total,              type: :counter, help: "The total number of forum post votes." },
+      { name: :danbooru_forum_post_votes_total,              type: :gauge,   help: "The total number of forum post votes." },
       { name: :danbooru_forum_topics_total,                  type: :gauge,   help: "The total number of forum topics." },
       { name: :danbooru_media_assets_total,                  type: :gauge,   help: "The total number of media assets. Excludes processing or failed assets." },
       { name: :danbooru_media_assets_file_size_bytes_total,  type: :gauge,   help: "The total file size of all active media assets. Does not include thumbnails." },
       { name: :danbooru_media_assets_pixels_total,           type: :gauge,   help: "The total number of pixels in all active media assets (that is, the sum of width * height for all images). Does not account for animated images." },
       { name: :danbooru_media_assets_duration_seconds_total, type: :gauge,   help: "The total runtime of all active media assets. Includes videos, animated GIFs and PNGs, and ugoiras." },
-      { name: :danbooru_mod_actions_total,                   type: :counter, help: "The total number of moderation actions." },
+      { name: :danbooru_mod_actions_total,                   type: :gauge,   help: "The total number of moderation actions." },
       { name: :danbooru_post_votes_total,                    type: :gauge,   help: "The total number of post votes." },
       { name: :danbooru_posts_total,                         type: :gauge,   help: "The total number of posts." },
       { name: :danbooru_post_appeals_total,                  type: :gauge,   help: "The total number of post appeals." },
-      { name: :danbooru_post_approvals_total,                type: :counter, help: "The total number of post approvals." },
+      { name: :danbooru_post_approvals_total,                type: :gauge,   help: "The total number of post approvals." },
       { name: :danbooru_post_flags_total,                    type: :gauge,   help: "The total number of post flags." },
-      { name: :danbooru_post_replacements_total,             type: :counter, help: "The total number of post replacements." },
+      { name: :danbooru_post_replacements_total,             type: :gauge,   help: "The total number of post replacements." },
       { name: :danbooru_notes_total,                         type: :gauge,   help: "The total number of notes." },
-      { name: :danbooru_note_versions_total,                 type: :counter, help: "The total number of note versions." },
+      { name: :danbooru_note_versions_total,                 type: :gauge,   help: "The total number of note versions." },
       { name: :danbooru_pools_total,                         type: :gauge,   help: "The total number of pools." },
       { name: :danbooru_pools_post_count_total,              type: :gauge,   help: "The total number of posts in pools." },
       { name: :danbooru_pool_versions_total,                 type: :counter, help: "The total number of pool versions." },
@@ -113,17 +123,10 @@ class ApplicationMetrics
     wiki_page_versions = WikiPageVersion.async_pluck(Arel.sql("COUNT(*)"))
 
     status = ServerStatus.new
+    # Don't include other software versions. They're only shown to the owner on /status.
     versions = {
       danbooru_version: status.danbooru_version,
-      ruby_version: status.ruby_version,
-      rails_version: status.rails_version,
-      puma_version: status.puma_version,
-      distro_version: status.distro_version,
-      libvips_version: status.libvips_version,
-      ffmpeg_version: status.ffmpeg_version,
-      exiftool_version: status.exiftool_version,
-      jemalloc_version: status.jemalloc_version,
-      docker_image_build_date: status.docker_image_build_date.utc.to_s,
+      docker_image_build_date: status.docker_image_build_date&.utc.to_s,
     }
     metrics[:danbooru_info][versions].set(1)
 
@@ -328,14 +331,6 @@ class ApplicationMetrics
       pod_name:         status.container_name,
       node_name:        status.node_name,
       danbooru_version: status.danbooru_version,
-      ruby_version:     status.ruby_version,
-      rails_version:    status.rails_version,
-      puma_version:     status.puma_version,
-      distro_version:   status.distro_version,
-      libvips_version:  status.libvips_version,
-      ffmpeg_version:   status.ffmpeg_version,
-      exiftool_version: status.exiftool_version,
-      jemalloc_version: status.jemalloc_version,
     }].set(1)
 
     if puma_running?
@@ -358,6 +353,7 @@ class ApplicationMetrics
     metrics.register([
       { name: :rails_http_requests_total,                         type: :counter, help: "Total number of HTTP requests processed by Rails. Does not include requests processed by Rack middleware or by the Rails router before they got to Rails, such as redirects." },
       { name: :rails_http_request_duration_seconds,               type: :counter, help: "Time spent processing HTTP requests. Total time is CPU time plus idle time. View time is a subset of CPU time. DB time is a subset of idle time." },
+      { name: :rails_http_request_queue_duration_seconds,         type: :histogram, buckets: [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10], help: "Time HTTP requests spent waiting between the reverse proxy (nginx) and Rails, from the X-Request-Start header. This is mostly time spent waiting for a free Puma thread or worker." },
       { name: :rails_view_renders_total,                          type: :counter, help: "Total number of view templates rendered." },
       { name: :rails_view_render_duration_seconds,                type: :counter, help: "Time spent rendering view templates." },
       { name: :rails_cache_operations_total,                      type: :counter, help: "Total number of Redis cache operations." },
@@ -379,6 +375,7 @@ class ApplicationMetrics
       { name: :rails_jobs_exceptions_total,                       type: :counter, help: "Total number of jobs failed due to an exception." },
       { name: :rails_jobs_duration_seconds,                       type: :counter, help: "Time spent working jobs. Does not include time spent enqueuing jobs, or waiting for queued jobs to be worked." },
       { name: :rails_jobs_queue_duration_seconds,                 type: :counter, help: "Time spent waiting on jobs to be worked. Does not include time spent enqueuing jobs." },
+      { name: :rails_jobs_queue_latency_seconds,                  type: :histogram, buckets: [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300, 600, 1800, 3600], help: "How long each background job waited to be worked, by job class. Does not include time spent enqueuing jobs." },
       { name: :rails_jobs_enqueue_duration_seconds,               type: :counter, help: "Time spent adding jobs to the queue." },
 
       { name: :rails_connection_pool_size,                        type: :gauge,   help: "Maximum number of database connections in the pool." },
@@ -398,9 +395,6 @@ class ApplicationMetrics
       { name: :ruby_vm_constant_cache_misses,                     type: :counter, help: "Total number of constant cache misses." },
       { name: :ruby_objects_count,                                type: :gauge,   help: "Current number of Ruby objects by type." },
       { name: :ruby_objects_size_bytes,                           type: :gauge,   help: "Current approximate size of all Ruby objects." },
-      { name: :ruby_objects_symbols_count,                        type: :gauge,   help: "Current number of symbol objects. Immortal symbols aren't garbage collected." },
-      { name: :ruby_objects_tdata_count,                          type: :gauge,   help: "Current number of T_DATA objects. TypedData objects are Ruby wrappers around C structs." },
-      { name: :ruby_objects_imemo_count,                          type: :gauge,   help: "Current number of T_IMEMO objects." },
 
       { name: :ruby_gc_total,                                     type: :counter, help: "Total number of garbage collections since process start." },
       { name: :ruby_gc_duration_seconds,                          type: :counter, help: "Time spent in garbage collection since process start." },
@@ -440,10 +434,6 @@ class ApplicationMetrics
       { name: :ruby_yjit_code_gc_count,                           type: :counter, help: "Total number of code garbage collections." },
       { name: :ruby_yjit_code_region_size,                        type: :gauge,   help: "Size in bytes of memory region allocated for JIT code." },
       { name: :ruby_yjit_object_shape_count,                      type: :gauge,   help: "Current number of object shapes." },
-
-      { name: :vips_memory_bytes,                                 type: :gauge,   help: "Current amount of memory allocated by libvips." },
-      { name: :vips_allocations,                                  type: :gauge,   help: "Current number of active memory allocations by libvips." },
-      { name: :vips_files,                                        type: :gauge,   help: "Current number of files opened by libvips." },
     ], labels: { worker: puma_worker_id })
 
     if Jemalloc.enabled?
@@ -475,30 +465,38 @@ class ApplicationMetrics
     metrics[:rails_connection_pool_checkout_timeout][{}].set(conn_pool_stats[:checkout_timeout])
 
     if puma_running?
-      resp = Danbooru::Http.internal.timeout(1).get("http://localhost:9293/stats")
-      puma_stats = (resp.code == 200) ? resp.parse.with_indifferent_access : {}
-
-      metrics.set({
-        puma_started_at: Time.zone.parse(puma_stats[:started_at].to_s).to_i,
-        puma_workers:    puma_stats[:workers],
-      }, { worker: "master" })
-
-      puma_stats[:worker_status].to_a.each do |worker|
-        max_threads = worker.dig(:last_status, :max_threads)
-        cur_threads = worker.dig(:last_status, :running)
-        idle_threads = worker.dig(:last_status, :pool_capacity) - (max_threads - cur_threads)
-        busy_threads = cur_threads - idle_threads
+      # Only the master process has stats for every worker.
+      if puma_worker_id == "master"
+        puma_stats = Puma.stats_hash
 
         metrics.set({
-          puma_started_at:          Time.parse(worker[:started_at]).to_i,
-          puma_last_checkin:        Time.parse(worker[:last_checkin]).to_i,
-          puma_max_threads:         max_threads,
-          puma_thread_backlog:      worker.dig(:last_status, :backlog),
-          puma_http_requests_total: worker.dig(:last_status, :requests_count),
-        }, { worker: worker[:index] })
+          puma_started_at: Time.parse(puma_stats[:started_at]).to_i,
+          puma_workers:    puma_stats[:workers],
+        }, { worker: "master" })
 
-        metrics[:puma_threads][worker: worker[:index], state: "idle"].set(idle_threads)
-        metrics[:puma_threads][worker: worker[:index], state: "busy"].set(busy_threads)
+        puma_stats[:worker_status].each do |worker|
+          metrics.set({
+            puma_started_at:   Time.parse(worker[:started_at]).to_i,
+            puma_last_checkin: Time.parse(worker[:last_checkin]).to_i,
+          }, { worker: worker[:index] })
+
+          # Workers that are still booting haven't sent their first status update yet.
+          next if worker[:last_status].empty?
+
+          max_threads = worker.dig(:last_status, :max_threads)
+          cur_threads = worker.dig(:last_status, :running)
+          idle_threads = worker.dig(:last_status, :pool_capacity) - (max_threads - cur_threads)
+          busy_threads = cur_threads - idle_threads
+
+          metrics.set({
+            puma_max_threads:         max_threads,
+            puma_thread_backlog:      worker.dig(:last_status, :backlog),
+            puma_http_requests_total: worker.dig(:last_status, :requests_count),
+          }, { worker: worker[:index] })
+
+          metrics[:puma_threads][worker: worker[:index], state: "idle"].set(idle_threads)
+          metrics[:puma_threads][worker: worker[:index], state: "busy"].set(busy_threads)
+        end
       end
 
       # XXX The Puma server object is in a thread local variable, which may be in another thread, so we have to search for it.
@@ -523,18 +521,6 @@ class ApplicationMetrics
     ObjectSpace.count_objects_size.each do |type, size|
       next if type == :TOTAL
       metrics[:ruby_objects_size_bytes][type: type.to_s.delete_prefix("T_").downcase].set(size)
-    end
-
-    ObjectSpace.count_tdata_objects.each do |type, count|
-      metrics[:ruby_objects_tdata_count][type: type.to_s].set(count)
-    end
-
-    ObjectSpace.count_symbols.each do |type, count|
-      metrics[:ruby_objects_symbols_count][type: type].set(count)
-    end
-
-    ObjectSpace.count_imemo_objects.each do |type, count|
-      metrics[:ruby_objects_imemo_count][type: type].set(count)
     end
 
     ruby_yjit_stats = defined?(RubyVM::YJIT) ? RubyVM::YJIT.runtime_stats : Hash.new { 0 }
@@ -596,12 +582,6 @@ class ApplicationMetrics
       metrics[:ruby_gc_pool_heap_slots][slot_size: pool_stats[:slot_size], type: :eden].set(pool_stats[:heap_eden_slots])
       metrics[:ruby_gc_pool_heap_slots][slot_size: pool_stats[:slot_size], type: :tomb].set(pool_stats[:heap_tomb_slots])
     end
-
-    metrics.set({
-      vips_memory_bytes: Vips.tracked_mem,
-      vips_allocations:  Vips.tracked_allocs,
-      vips_files:        Vips.tracked_files,
-    })
 
     %i[io fast].each do |name|
       pool = Concurrent.executor(name)
@@ -737,13 +717,107 @@ class ApplicationMetrics
     end
   end
 
+  # Used by the master to hold counter values from the workers. They are held in the master because workers periodically
+  # lose their counters when they restart. Histograms are included because they're stored as counters.
+  #
+  # Other counters, like puma_http_requests_total and puma_restarts_total, are already tracked by the master.
+  def aggregated_counters
+    process_metrics.metrics.values.select { |metric| metric.type.in?([:counter, :histogram]) && metric.name.match?(/\A(rails_|puma_exceptions_total\z)/) }
+  end
+
+  # Used by the master to get the worker's current counter values. See `#poll_worker_counters`.
+  #
+  # @return [Array(Integer, Hash{Symbol => Hash{Hash => Numeric}})] This process's PID and its counter values.
+  def counter_snapshot
+    snapshot = aggregated_counters.to_h do |metric|
+      [metric.name, metric.values.to_h { |value| [value.labels.except(:worker), value.value] }]
+    end
+
+    [Process.pid, snapshot]
+  end
+
+  # Used by the master process to add a worker's counter values to the totals in the master.
+  #
+  # @param pid [Integer] The worker's PID.
+  # @param snapshot [Hash{Symbol => Hash{Hash => Numeric}}] The worker's counter values, keyed by metric name and labels.
+  def absorb_counter_snapshot(pid, snapshot)
+    @counters_mutex.synchronize do
+      last_snapshot = @last_counter_snapshots.fetch(pid, {})
+
+      snapshot.each do |name, values|
+        values.each do |labels, value|
+          counter_totals[name][labels].increment([value - (last_snapshot.dig(name, labels) || 0), 0].max)
+        end
+      end
+
+      @last_counter_snapshots[pid] = snapshot
+    end
+  end
+
+  # Runs in the master process while holding @counter_mutex. The aggregated counter totals from the workers.
+  def counter_totals
+    @counter_totals ||= Danbooru::Metric::Set.new(aggregated_counters.map { |metric| { name: metric.name, type: metric.type, help: metric.help, buckets: metric.buckets } })
+  end
+
+  # Runs in the master process. Collects the counters from each worker and adds them to the totals.
+  def poll_worker_counters
+    Dir.glob(metrics_socket_path("*")).without(metrics_socket_path("master")).each do |filename|
+      absorb_counter_snapshot(*DRbObject.new_with_uri("drbunix:#{filename}").counter_snapshot)
+    rescue IOError, DRb::DRbConnError
+      # The worker may have just exited.
+    end
+
+    @counters_mutex.synchronize do
+      @last_counter_snapshots.select! do |pid, _|
+        Process.kill(0, pid)
+      rescue SystemCallError
+        false
+      end
+    end
+  end
+
+  # Starts a background thread in the master process that polls the workers' counters. Called in config/puma.rb.
+  def start_counter_poller(interval: MASTER_POLL_INTERVAL)
+    Thread.new do
+      loop do
+        sleep interval
+        poll_worker_counters
+      rescue StandardError => e
+        warn "Error polling worker metrics: #{e.class}: #{e.message}"
+      end
+    end
+  end
+
+  # Called by a Puma worker when it shuts down. Sends the worker's final counts to the master, so counts since the last poll aren't lost.
+  def retire_worker_metrics
+    DRbObject.new_with_uri("drbunix:#{metrics_socket_path("master")}").absorb_counter_snapshot(*counter_snapshot)
+  rescue IOError, DRb::DRbConnError
+    # The master may already be shutting down.
+  end
+
+  # Returns the metrics this process contributes to /metrics/instance. The master reports the aggregated counters for
+  # the whole instance, so the workers leave them out.
+  #
+  # @return [Danbooru::Metric::Set] The set of metrics for this process.
+  def instance_process_metrics
+    metrics = update_process_metrics
+
+    if puma_worker_id == "master"
+      @counters_mutex.synchronize { metrics.merge(counter_totals) }
+    elsif puma_running?
+      metrics.except(*aggregated_counters.map(&:name))
+    else
+      metrics
+    end
+  end
+
   # Collects metrics from each Puma worker process and combines them into a single set of metrics for /metrics/instance.
   #
   # @return [Danbooru::Metric::Set] The combined set of metrics from each Puma worker process.
   def instance_metrics
-    metrics = Dir.glob("tmp/drb-process-metrics-*.sock").map do |filename|
+    metrics = Dir.glob(metrics_socket_path("*")).map do |filename|
       application_metrics = DRbObject.new_with_uri("drbunix:#{filename}")
-      application_metrics.update_process_metrics
+      application_metrics.instance_process_metrics
     rescue IOError, DRb::DRbConnError
       # XXX Ignore any errors we may receive when fetching metrics from a remote process that has shut down (usually by the Puma worker killer)
       Danbooru::Metric::Set.new
@@ -752,12 +826,21 @@ class ApplicationMetrics
     metrics.reduce(&:merge) || Danbooru::Metric::Set.new
   end
 
+  # The path of the Unix domain socket that a Puma process serves its metrics on.
+  #
+  # @param worker_id [String] The Puma worker ID ("master", "0", "1", etc), or "*" for a glob matching every process.
+  # @return [String] The socket path, e.g. "tmp/drb-process-metrics-1234-master.sock".
+  def metrics_socket_path(worker_id)
+    master_pid = puma_worker_id.in?([nil, "master"]) ? Process.pid : Process.ppid
+    "tmp/drb-process-metrics-#{master_pid}-#{worker_id}.sock"
+  end
+
   # Makes metrics for the current process available to other Puma worker processes. Starts a background thread serving process
   # metrics on a Unix domain socket under tmp/. Called by each process on startup in config/puma.rb.
   def serve_process_metrics
-    filename = "tmp/drb-process-metrics-#{puma_worker_id}.sock"
+    filename = metrics_socket_path(puma_worker_id)
     FileUtils.rm_f(filename)
-    DRb.start_service("drbunix:#{filename}", ApplicationMetrics.instance)
+    DRb.start_service("drbunix:#{filename}", ApplicationMetrics.instance, UNIXFileMode: 0o600)
   end
 
   class << self

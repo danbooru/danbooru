@@ -6,12 +6,12 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
       as(create(:user)) { create(:post, tag_string: "copy:touhou") }
     end
 
-    context "show action" do
-      should "work" do
-        get related_tag_path, params: { query: "touhou" }
-        assert_response :success
-      end
+    should "return 404 for actions that don't exist" do
+      put_auth "/related_tag", create(:user)
+      assert_response 404
+    end
 
+    context "show action" do
       should "work for .json responses" do
         get related_tag_path(format: :json), params: { query: "touhou" }
         assert_response :success
@@ -35,6 +35,86 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
 
         get related_tag_path(format: :js), params: { query: "chen" }, xhr: true
         assert_response :success
+      end
+
+      should "return a 422 error for searches with too many tags" do
+        get related_tag_path(format: :json), params: { query: "aaa bbb ccc ddd" }
+        assert_response 422
+      end
+
+      should "cache .json responses" do
+        get related_tag_path(format: :json), params: { query: "touhou" }
+
+        assert_response :success
+        assert_equal(4.hours.to_i, response.cache_control[:max_age].to_i)
+      end
+
+      should "not include the user's rate limit keys in publicly cached responses" do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+        get_auth related_tag_path(format: :json), create(:user), params: { query: "touhou" }
+
+        assert_response :success
+        assert_equal(true, response.cache_control[:public])
+        assert_nil(response.headers["X-Rate-Limit"])
+      end
+
+      should "not publicly cache .json responses when the search times out" do
+        PostQuery.any_instance.stubs(:fast_count).returns(nil)
+
+        get related_tag_path(format: :json), params: { query: "touhou" }
+
+        assert_response :success
+        assert_not_equal(true, response.cache_control[:public])
+      end
+
+      should "not cache error pages" do
+        RelatedTagQuery.any_instance.stubs(:related_tags).raises(ActiveRecord::QueryCanceled)
+
+        get related_tag_path(format: :json), params: { query: "touhou" }
+
+        assert_response 500
+        assert_not_equal(true, response.cache_control[:public])
+        assert_equal(0, response.cache_control[:max_age].to_i)
+      end
+
+      should "not cache .json responses for the current user's tags" do
+        get related_tag_path(format: :json), params: { user_tags: true }
+
+        assert_response :success
+        assert_equal(0, response.cache_control[:max_age].to_i)
+      end
+
+      should "not cache .js responses for the current user's tags" do
+        user = create(:user, favorite_tags: "touhou")
+
+        get_auth related_tag_path(format: :js), user, params: { user_tags: true }, xhr: true
+        assert_response :success
+        assert_not_equal(true, response.cache_control[:public])
+        assert_equal(0, response.cache_control[:max_age].to_i)
+        assert_match(/frequent-related-tags-column/, response.body)
+
+        get_auth related_tag_path(format: :js), user, params: { user_tags: "" }, xhr: true
+        assert_response :success
+        assert_not_equal(true, response.cache_control[:public])
+        assert_equal(0, response.cache_control[:max_age].to_i)
+      end
+
+      should "not cache .html responses" do
+        get related_tag_path, params: { query: "touhou" }
+
+        assert_response :success
+        assert_equal(0, response.cache_control[:max_age].to_i)
+      end
+
+      should "be rate limited" do
+        user = create(:user)
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        create(:rate_limit, action: "related_tags:show", key: user.cache_key, limited: true)
+
+        get_auth related_tag_path(format: :json), user, params: { query: "touhou" }
+
+        assert_response 429
       end
     end
   end

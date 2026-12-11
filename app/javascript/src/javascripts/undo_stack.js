@@ -105,13 +105,13 @@ class UndoStack {
       e.target.undoStack.updateCurrent();
     });
 
-    Utility.keydown("ctrl+z", "undo", e => {
+    Utility.keydown("mod+z", "undo", e => {
       let target = e.target;
       target.undoStack.undo();
       e.preventDefault();
     }, $fields);
 
-    Utility.keydown("ctrl+shift+z", "redo", e => {
+    Utility.keydown("mod+shift+z", "redo", e => {
       let target = e.target;
       target.undoStack.redo();
       e.preventDefault();

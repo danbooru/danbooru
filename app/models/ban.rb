@@ -22,6 +22,7 @@ class Ban < ApplicationRecord
   after_create :create_feedback
   after_create :create_dmail
   after_create :delete_user_data
+  after_create :demote_staff
   before_destroy -> { throw :abort if invalid? } # Validations don't run on destroy normally, so we have to do it manually
   after_destroy :create_unban_mod_action
   after_destroy :update_user_on_save
@@ -45,7 +46,7 @@ class Ban < ApplicationRecord
   scope :active, -> { unexpired }
 
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :duration, :reason, :user, :banner], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
     q = q.expired if params[:expired].to_s.truthy?
     q = q.unexpired if params[:expired].to_s.falsy?
@@ -72,6 +73,7 @@ class Ban < ApplicationRecord
   end
 
   def validate_user_is_bannable
+    errors.add(:user, "is the system account and can't be banned") if user&.is_system?
     errors.add(:user, "is already banned") if user&.is_banned? || user&.bans&.active&.exists?
   end
 
@@ -148,6 +150,12 @@ class Ban < ApplicationRecord
       end
       ModAction.log(%{updated ban #{changes.to_sentence} for <@#{user_name}>}, :user_ban_update, subject: user, user: updater)
     end
+  end
+
+  # Staff powers don't check is_banned, so banned mods and admins are demoted to Member. Unbanning doesn't restore their level.
+  # The ban itself was already authorized, so skip the promotion checks, which fail when the banner is the system user.
+  def demote_staff
+    UserPromotion.new(user, banner, User::Levels::MEMBER).promote!(validate: false) if user.is_moderator?
   end
 
   def create_unban_mod_action

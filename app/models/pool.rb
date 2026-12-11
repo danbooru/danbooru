@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
 class Pool < ApplicationRecord
-  class RevertError < StandardError; end
-
   RESERVED_NAMES = %w[none any series collection]
   POOL_ORDER_LIMIT = 1000
   MAX_DESCRIPTION_LENGTH = 20_000
+  MAX_POST_COUNT = 25_000
 
   array_attribute :post_ids, parse: /\d+/, cast: :to_i
   dtext_attribute :description # defines :dtext_description
@@ -13,12 +12,13 @@ class Pool < ApplicationRecord
   normalizes :name, with: ->(name) { name.unicode_normalize(:nfc).normalize_whitespace.gsub(/[[:space:]]+/, "_").squeeze("_").gsub(/\A_|_\z/, "") }
   normalizes :post_ids, with: ->(post_ids) { post_ids.uniq }
 
-  validates :name, visible_string: true, uniqueness: { case_sensitive: false }, length: { minimum: 3, maximum: 170 }, if: :name_changed?
+  validates :name, visible_string: true, uniqueness: { case_sensitive: false }, length: { minimum: 3, maximum: 170 }, if: -> { new_record? || name_changed? }
   validate :validate_name, if: :name_changed?
   validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, if: :description_changed?
+  validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
   validates :category, inclusion: { in: %w[series collection] }
   validate :updater_can_edit_deleted
-  after_save :create_version
+  after_save :create_version, if: :saved_changes?
 
   has_many :mod_actions, as: :subject, dependent: :destroy
   has_many :reactions, as: :model, dependent: :destroy
@@ -47,7 +47,7 @@ class Pool < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, [:id, :created_at, :updated_at, :is_deleted, :name, :description, :post_ids, :dtext_links], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       if params[:post_tags_match]
         q = q.post_tags_match(params[:post_tags_match])
@@ -94,7 +94,7 @@ class Pool < ApplicationRecord
   end
 
   def self.named(name)
-    if name =~ /^\d+$/
+    if name.to_s.match?(/\A\d+\z/)
       where(id: name.to_i)
     elsif name
       where_ilike(:name, normalize_name_for_search(name))
@@ -128,15 +128,17 @@ class Pool < ApplicationRecord
     category.titleize
   end
 
-  def revert_to!(version)
-    if id != version.pool_id
-      raise RevertError, "You cannot revert to a previous version of another pool."
-    end
-
-    self.post_ids = version.post_ids
-    self.name = version.name
-    self.description = version.description
-    save!
+  # Revert to a previous version.
+  #
+  # @param version [PoolVersion] The version to revert to.
+  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+  # @return [Boolean] False if the old version is no longer valid.
+  def revert_to(version, attributes:)
+    update({
+      post_ids: version.post_ids,
+      name: version.name,
+      description: version.description,
+    }.slice(*attributes))
   end
 
   def contains?(post_id)
@@ -181,8 +183,8 @@ class Pool < ApplicationRecord
 
   # XXX unify with PostQueryBuilder ordpool search
   def posts
-    pool_posts = Pool.where(id: id).joins("CROSS JOIN unnest(pools.post_ids) WITH ORDINALITY AS row(post_id, pool_index)").select(:post_id, :pool_index)
-    Post.joins("JOIN (#{pool_posts.to_sql}) pool_posts ON pool_posts.post_id = posts.id").order("pool_posts.pool_index ASC")
+    pool_posts = Pool.where(id: id).joins("CROSS JOIN unnest(pools.post_ids) WITH ORDINALITY AS row(post_id, pool_index)").select(:post_id, :pool_index).arel.as("pool_posts")
+    Post.joins(Post.arel_table.join(pool_posts).on(pool_posts[:post_id].eq(Post.arel_table[:id])).join_sources).order("pool_posts.pool_index ASC")
   end
 
   def post_count
@@ -212,8 +214,23 @@ class Pool < ApplicationRecord
     post_ids[n]
   end
 
-  def cover_post
-    (post_count > 0) ? Post.find(post_ids.first) : nil
+  # Get the cover post for each pool. The cover post is the first visible post in the pool
+  # that the user can see.
+  #
+  # @param pools [Array<Pool>] The pools to get the cover posts for.
+  # @param user [User] The user viewing the pools.
+  # @return [Hash<Pool, Post>] A hash of pools to their cover posts, or nil if the user can't see any posts.
+  def self.cover_posts(pools, user)
+    first_posts = Post.includes(:media_asset).where(id: pools.filter_map { |pool| pool.post_ids.first }).index_by(&:id)
+
+    # After we fetched all the first posts, we make sure they're all visible to the current user.
+    # If not, we fetch in batches until we find the first visible post.
+    pools.index_with do |pool|
+      first_post = first_posts[pool.post_ids.first]
+      next first_post if first_post&.visible?(user)
+
+      pool.post_ids.first(100).drop(1).each_slice(20).lazy.flat_map { |ids| Post.includes(:media_asset).where(id: ids).in_order_of(:id, ids).to_a }.find { |post| post.visible?(user) }
+    end
   end
 
   def create_version(updater: CurrentUser.user)

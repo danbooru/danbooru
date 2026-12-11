@@ -3,25 +3,59 @@
 class ApplicationController < ActionController::Base
   class PageRemovedError < StandardError; end
   class RequestBodyNotAllowedError < StandardError; end
+  class ParamTooLongError < StandardError; end
+
+  # Max length of a GET parameter value.
+  MAX_GET_PARAMETER_LENGTH = 16.kilobytes
+
+  # How long authentication for sensitive actions lasts
+  AUTHENTICATION_TIMEOUT = 15.minutes
 
   include Pundit::Authorization
 
-  helper_method :search_params, :permitted_attributes
+  helper_method :search_params, :permitted_attributes, :show_votes?, :preview_size
 
   self.responder = ApplicationResponder
 
+  # The actions that use `requires_reauthentication`, or :all for every action.
+  class_attribute :reauthenticated_actions, instance_accessor: false, default: Set.new.freeze
+
+  # Make the user reenter their password before these actions. This needs a login session, so API keys can't use them.
+  #
+  # @param only [Array<Symbol>, Symbol, nil] The actions to protect, or nil for every action.
+  def self.requires_reauthentication(only: nil)
+    if only.nil? || reauthenticated_actions == :all
+      self.reauthenticated_actions = :all
+    else
+      self.reauthenticated_actions = (reauthenticated_actions | Array(only).map(&:to_s)).freeze
+    end
+
+    before_action :requires_reauthentication, only: only
+  end
+
+  # @param action [String, Symbol] The action's name.
+  # @return [Boolean] True if the action uses `requires_reauthentication`.
+  def self.requires_reauthentication?(action)
+    reauthenticated_actions == :all || action.to_s.in?(reauthenticated_actions)
+  end
+
   skip_forgery_protection if: -> { SessionLoader.new(request).has_api_authentication? }
   before_action :check_get_body
+  before_action :check_oversized_get_params
+  before_action :check_pagination_params
+  before_action :check_model_params
+  before_action :check_null_bytes
   before_action :reset_current_user
+  before_action :delete_host_only_session_cookie
   before_action :set_current_user
   before_action :normalize_search
   before_action :ip_ban_check
   before_action :set_variant
   before_action :add_headers
-  before_action :cause_error
   before_action :redirect_if_name_invalid?
   after_action :verify_authorized, if: -> { Rails.env.local? }
   after_action :skip_session_if_publicly_cached
+  after_action :delete_stale_beta_feature_cookies
   after_action :reset_current_user
   layout "default"
 
@@ -33,11 +67,19 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  # Mark an action as for anonymous users only. The current user won't be loaded, instead the user will be set to the anonymous user.
-  def self.anonymous_only(*actions, **options)
+  # Mark an action as for anonymous users only. The current user won't be loaded, instead the user will be set to the
+  # anonymous user. The session cookie won't be sent back, so the response can't overwrite a newer login cookie.
+  #
+  # The user is set before any other callbacks run, so that error pages raised by earlier callbacks have a current user.
+  def self.anonymous_only(*_actions, **options)
+    skip_before_action :reset_current_user, **options
     skip_before_action :set_current_user, **options
     skip_before_action :redirect_if_name_invalid?, **options
-    before_action -> { CurrentUser.user = User.anonymous }, **options
+    prepend_before_action(**options) do
+      reset_current_user
+      CurrentUser.user = User.anonymous
+      request.session_options[:skip] = true
+    end
   end
 
   def self.verify_captcha(**options)
@@ -54,14 +96,31 @@ class ApplicationController < ActionController::Base
   # @param notice [String, nil] An optional notice message to display for HTML or JS responses. The notice should be in DText.
   #
   # @see https://github.com/heartcombo/responders
-  def respond_with(subject, *args, model: model_name, notice: nil, **options, &block)
+  def respond_with(subject, *args, notice: nil, **options, &block)
     if params[:redirect].to_s.present? && params[:action] == "index" && action_methods.include?("show")
       redirect_to_show(subject) and return
     end
 
-    if subject.respond_to?(:includes) && (request.format.json? || request.format.xml?)
-      associations = ParameterBuilder.includes_parameters(params[:only], model)
-      subject = subject.includes(associations)
+    # Preload the associations included with `only=` and hide the included records the user can't see.
+    if params[:only].present? && (request.format.json? || request.format.xml?)
+      records = subject.is_a?(ActiveRecord::Relation) ? subject.load.to_a : Array.wrap(subject)
+
+      if records.present? && records.all?(ApplicationRecord)
+        includes = records.group_by(&:class).map do |model, model_records|
+          associations = ParameterBuilder.new(params[:only], model).includes_parameters
+          ActiveRecord::Associations::Preloader.new(records: model_records, associations: associations).call
+          [model_records, associations]
+        end
+
+        # Serializing included records is slow, so limit how many can be included to prevent DoS with huge responses.
+        if includes.sum { |model_records, associations| ApplicationRecord.included_records(model_records, associations).size } > ParameterBuilder::MAX_INCLUDED_RECORDS
+          raise ParameterBuilder::Error, "Too many included records (max: #{ParameterBuilder::MAX_INCLUDED_RECORDS}). Use a lower limit or fewer includes."
+        end
+
+        includes.each do |model_records, associations|
+          ApplicationRecord.hide_invisible_includes!(model_records, associations, CurrentUser.user)
+        end
+      end
     end
 
     if subject.respond_to?(:errors) && subject.errors.present?
@@ -81,26 +140,22 @@ class ApplicationController < ActionController::Base
     @current_item = subject
 
     super
+
+    # If the action rendered a page instead of redirecting (e.g. a form that failed validation), show the notice on this
+    # page only, not again on the next page.
+    flash.discard(:notice) if request.format.html? && !request.get? && !response.redirect?
   end
 
   # Used to redirect a search directly to the result page when a search returns only one result.
   # Example: /wiki_pages?search[title]=touhou&redirect=true.
   def redirect_to_show(items)
-    if params[:redirect].to_s.truthy? && items.one? && item_matches_params(items.sole)
+    if params[:redirect].to_s.truthy? && items.one? && item_matches_params(items.first)
       format = request.format.symbol unless request.format.html?
-      redirect_to send("#{controller_path.singularize}_path", items.sole, variant: params[:variant], format: format)
+      redirect_to send("#{controller_path.singularize}_path", items.first, variant: params[:variant], format: format)
       true
     else
       false
     end
-  end
-
-  def set_version_comparison(default_type = "previous")
-    params[:type] = %w[previous current].include?(params[:type]) ? params[:type] : default_type
-  end
-
-  def model_name
-    controller_name.classify
   end
 
   def item_matches_params(*)
@@ -115,20 +170,32 @@ class ApplicationController < ActionController::Base
   end
 
   concerning :ExceptionHandlingMethods do
+    private
+
     def rescue_exception(exception)
       case exception
       when ActionView::Template::Error
         rescue_exception(exception.cause)
       when ActiveRecord::QueryCanceled
         render_error_page(500, exception, template: "static/search_timeout", message: "The database timed out running your query.")
-      when ActionController::BadRequest
+      when ActionDispatch::Http::Parameters::ParseError
+        # Discard the unparseable request body, otherwise rendering the error page raises the same error again when it
+        # reads the params. Also clear the cached format, which may have fallen back to the Accept header because the
+        # params couldn't be read.
+        request.request_parameters = {}
+        request.delete_header("action_dispatch.request.formats")
+        render_error_page(400, exception, message: exception.message)
+      when ActionController::BadRequest, ActionController::ParameterMissing, ActionController::UnfilteredParameters
         render_error_page(400, exception, message: exception.message)
       when RequestBodyNotAllowedError
         render_error_page(400, exception, message: "Request body not allowed for #{request.method} request")
       when SessionLoader::AuthenticationFailure, CaptchaService::Error
         render_error_page(401, exception, message: exception.message)
-      when ActionController::InvalidAuthenticityToken, ActionController::UnpermittedParameters, ActionController::InvalidCrossOriginRequest, ActionController::Redirecting::UnsafeRedirectError
+      when ActionController::InvalidAuthenticityToken, ActionController::UnpermittedParameters, ActionController::Redirecting::UnsafeRedirectError
         render_error_page(403, exception, message: exception.message)
+      when ActionController::InvalidCrossOriginRequest
+        # Raised after rendering when another site loads a .js page in a <script> tag. Don't send the error page as Javascript either.
+        render_error_page(403, exception, message: exception.message, format: :html)
       when ActiveSupport::MessageVerifier::InvalidSignature, # raised by `find_signed!`
           User::PrivilegeError,
           Pundit::NotAuthorizedError
@@ -143,10 +210,10 @@ class ApplicationController < ActionController::Base
         render_error_page(410, exception, template: "static/pagination_error", message: exception.message)
       when PostQuery::TagLimitError
         render_error_page(422, exception, template: "static/tag_limit_error", message: "You cannot search for more than #{CurrentUser.tag_query_limit} tags at a time.")
-      when PostQuery::Error
+      when ParamTooLongError, Date::Error, Searchable::SearchError, Aggregatable::Error, DText::Error, PostQuery::Error, PostVersion::SearchError, ParameterBuilder::Error, UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
         render_error_page(422, exception, message: exception.message)
-      when UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
-        render_error_page(422, exception, message: exception.message)
+      when ->(e) { e.is_a?(ActiveRecord::StatementInvalid) && e.cause.is_a?(PG::InvalidRegularExpression) }
+        render_error_page(422, exception, message: exception.cause.message.squish.delete_prefix("ERROR: ").upcase_first)
       when RateLimiter::RateLimitError
         render_error_page(429, exception, message: "You're doing that too fast. Wait a minute and try again.")
       when PageRemovedError
@@ -186,6 +253,16 @@ class ApplicationController < ActionController::Base
         ].increment
       end
 
+      # Discard the response if the exception was raised after rendering, e.g. by an after_action.
+      if performed?
+        self.response_body = nil
+        @_response_body = nil
+        response.delete_header("Content-Type")
+      end
+
+      # Don't cache errors, even if the action called `expires_in` before raising the error.
+      response.cache_control.clear
+
       render template, layout: layout, status: status, formats: format
     rescue ActionView::MissingTemplate
       render "static/error", layout: layout, status: status, formats: format
@@ -193,6 +270,8 @@ class ApplicationController < ActionController::Base
   end
 
   concerning :AuthenticationMethods do
+    private
+
     def set_current_user
       CurrentUser.request = request
       SessionLoader.new(request).load
@@ -203,9 +282,20 @@ class ApplicationController < ActionController::Base
       CurrentUser.safe_mode = false
       CurrentUser.request = nil
     end
+
+    def requires_reauthentication
+      return if CurrentUser.user.is_anonymous?
+
+      last_authenticated_at = session[:last_authenticated_at]
+      if session[:user_id] != CurrentUser.id || last_authenticated_at.blank? || Time.zone.parse(last_authenticated_at) < AUTHENTICATION_TIMEOUT.ago
+        redirect_to main_app.confirm_password_session_path(url: request.fullpath)
+      end
+    end
   end
 
   concerning :AuthorizationMethods do
+    private
+
     # Checks whether the current user is authorized to perform the current action. Also checks the rate limit for the action.
     #
     # @param record [ActiveRecord::Base, ActiveRecord::Relation] The record to authorize.
@@ -245,12 +335,30 @@ class ApplicationController < ActionController::Base
     end
   end
 
+  # If the session cookie domain is set (e.g. `.donmai.us`), delete any old session cookie set for the current host only
+  # (e.g. `danbooru.donmai.us`). Otherwise the browser sends both cookies and we may read the stale one.
+  def delete_host_only_session_cookie
+    name = Danbooru.config.session_cookie_name
+    session_cookies = request.get_header("HTTP_COOKIE").to_s.split(";").count { it.strip.start_with?("#{name}=") }
+
+    if Danbooru.config.session_cookie_domain.present? && session_cookies > 1
+      response.delete_cookie(name, path: request.session_options[:path] || "/")
+    end
+  end
+
   # Skip setting the session cookie if the response is being publicly cached to
-  # prevent the user's session cookie from being leaked to other users.
+  # prevent the user's session cookie from being leaked to other users. Also drop
+  # the rate limit header, which contains the user's ID, IP subnet, and session ID.
   def skip_session_if_publicly_cached
     if response.cache_control[:public] == true
       request.session_options[:skip] = true
+      response.headers.delete("X-Rate-Limit")
     end
+  end
+
+  # Don't delete cookies in publicly cached responses, because the Set-Cookie header would be sent to other users.
+  def delete_stale_beta_feature_cookies
+    BetaFeature.delete_stale_cookies(cookies) unless response.cache_control[:public] == true
   end
 
   def set_variant
@@ -260,23 +368,59 @@ class ApplicationController < ActionController::Base
     request.format = :html if request.format == Mime::ALL
   end
 
+  # Reject GET requests with a request body. Sometimes users write scripts that accidentally send the params in the body
+  # instead of the URL, which is against spec.
   def check_get_body
     if request.body&.size.to_i > 0 && (request.get? || request.head? || request.options?) && request.method == request.request_method
       raise RequestBodyNotAllowedError
     end
   end
 
-  # allow api clients to force errors for testing purposes.
-  def cause_error
-    return unless params[:cause_error].present?
+  # Reject GET parameter values that are too long. Normally GET parameters limited by the overall URL length, but
+  # it's possible to use POST with `X-HTTP-Method-Override: GET` to send oversized parameters in the request body.
+  def check_oversized_get_params
+    return unless request.get? || request.head?
 
-    status = params[:cause_error].to_i
-    raise ArgumentError, "invalid status code" unless status.in?(400..599)
+    params.except(:controller, :action, :format).each do |name, value|
+      check_param_length!(name.to_s, value)
+    end
+  end
 
-    error = StandardError.new(params[:message])
-    error.set_backtrace(caller)
+  def check_param_length!(name, value)
+    case value
+    when String
+      raise ParamTooLongError, "#{name} parameter is too long (max: #{MAX_GET_PARAMETER_LENGTH} bytes)" if value.bytesize > MAX_GET_PARAMETER_LENGTH
+    when ActionController::Parameters
+      value.each_value { |item| check_param_length!(name, item) }
+    when Array
+      value.each { |item| check_param_length!(name, item) }
+    end
+  end
 
-    render_error_page(status, error)
+  # Reject `page` and `limit` params that aren't strings or integers, like `limit[]=1` or `{"limit": true}` in a JSON body.
+  def check_pagination_params
+    params.slice(:page, :limit).each do |name, value|
+      raise ActionController::BadRequest, "#{name} parameter must be a string or an integer" unless value.nil? || value.is_a?(String) || value.is_a?(Integer)
+    end
+  end
+
+  # Reject parameters containing null bytes. PostgreSQL doesn't allow null bytes in strings, so otherwise they cause
+  # errors in any search or form that uses the parameter.
+  def check_null_bytes
+    raise ActionController::BadRequest, "Parameters can't contain null bytes" if contains_null_byte?(params.to_unsafe_h)
+  end
+
+  def contains_null_byte?(value)
+    case value
+    when String
+      value.include?("\0")
+    when Hash
+      value.any? { |name, item| contains_null_byte?(name.to_s) || contains_null_byte?(item) }
+    when Array
+      value.any? { |item| contains_null_byte?(item) }
+    else
+      false
+    end
   end
 
   def redirect_if_name_invalid?
@@ -287,24 +431,36 @@ class ApplicationController < ActionController::Base
   end
 
   def ip_ban_check
-    raise User::PrivilegeError if !request.get? && IpBan.hit!(:full, request.remote_ip)
+    raise User::PrivilegeError if !request.get? && !CurrentUser.user.is_moderator? && IpBan.hit!(:full, request.remote_ip)
   end
 
   def pundit_user
     CurrentUser.user
   end
 
-  def pundit_params_for(record)
-    params.fetch(Pundit::PolicyFinder.new(record).param_key, {})
+  # Reject requests where the model's params aren't a hash (e.g. `POST /comments?comment=foo`). Most controllers expect
+  # `params[:comment]` to be a hash and raise an error otherwise.
+  def check_model_params
+    return if request.get? || request.head?
+
+    key = controller_name.singularize
+    raise ActionController::BadRequest, "#{key} parameter must be a hash" if params.key?(key) && !params[key].is_a?(ActionController::Parameters)
   end
 
-  def requires_reauthentication
-    return if CurrentUser.user.is_anonymous?
+  # Used by Pundit's `permitted_attributes`. Reject model params that aren't a hash (e.g. `comment=foo` or `comment[]=foo`),
+  # which would otherwise raise an error when they're permitted.
+  def pundit_params_for(record)
+    key = Pundit::PolicyFinder.new(record).param_key
+    model_params = params.fetch(key, {})
+    raise ActionController::BadRequest, "#{key} parameter must be a hash" unless model_params.is_a?(ActionController::Parameters)
 
-    last_authenticated_at = session[:last_authenticated_at]
-    if last_authenticated_at.blank? || Time.zone.parse(last_authenticated_at) < 60.minutes.ago
-      redirect_to confirm_password_session_path(url: request.fullpath)
-    end
+    model_params
+  end
+
+  # Return the URL if it's a local path, or nil otherwise. `url_from` isn't enough because it allows `javascript://<host>/...`.
+  # Control characters are rejected because browsers ignore tabs and newlines in URLs, so `/<tab>/host` means `//host`.
+  def local_path(url)
+    url.to_s if url.to_s.match?(%r{\A/(?![/\\])[^[:cntrl:]]*\z})
   end
 
   # Remove blank `search` params from the url.
@@ -328,5 +484,29 @@ class ApplicationController < ActionController::Base
 
   def search_params
     params.fetch(:search, {}).permit!
+  end
+
+  # Whether to show the score and vote buttons under post thumbnails. Taken from the `show_votes` URL param if
+  # present, otherwise from the `post_preview_show_votes` cookie set by the "Show scores" option.
+  #
+  # @return [Boolean] True if votes should be shown, false by default.
+  def show_votes?
+    (params[:show_votes].presence || cookies[:post_preview_show_votes].presence || "false").truthy?
+  end
+
+  # The size of post and media asset thumbnails. Taken from the `size` URL param if present, otherwise from the
+  # `post_preview_size` cookie set by the thumbnail size menu.
+  #
+  # @return [String] The thumbnail size. Defaults to `PostGalleryComponent::DEFAULT_SIZE`.
+  def preview_size
+    params[:size].presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
+  end
+
+  # The number of items per page. Taken from the `limit` URL param if present, otherwise from the user's "Posts per
+  # page" setting.
+  #
+  # @return [String, Integer] The number of items per page. The paginator clamps it to its maximum.
+  def per_page
+    params[:limit].presence || CurrentUser.user.per_page
   end
 end

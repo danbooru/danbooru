@@ -30,10 +30,10 @@ module Source::Tests::URL
         "https://pic.twitter.com/Dxn7CuVErW",
       )
 
-      should_not be_bad_source(
+      should parse_url(
         "http://ow.ly/i/3oHVc",
         "http://ow.ly/user/coppelion_anime",
-      )
+      ).into(bad_source?: nil)
 
       should parse_url("https://amzn.asia/bGjatHL").into(site_name: "Amazon")
       should parse_url("https://bit.ly/4aAVa4y").into(site_name: "Bitly")

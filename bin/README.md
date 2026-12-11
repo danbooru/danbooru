@@ -9,6 +9,8 @@ These scripts are specific to this project.
 
 | Script | Description |
 |--------|-------------|
+| `archive` | Read, extract, and create archive files. Run in the upload sandbox by `Danbooru::Archive` and `MediaFile::Ugoira`. |
+| `booructl` | Manage a Danbooru instance: create users, back up and restore data, regenerate thumbnails, etc. Run `bin/booructl help`. |
 | `build-docker-image` | Build a Docker image from the current Git commit. |
 | `danbooru-dev-entrypoint` | Entrypoint for containers started with `bin/dev` / `docker-compose.dev.yaml`. |
 | `dev` | Shortcut for `docker compose -f docker-compose.dev.yaml`. |
@@ -16,7 +18,8 @@ These scripts are specific to this project.
 | `find-untested-urls` | Find commented URLs in `app/logical/source/url/` that have no parser test coverage. |
 | `generate-changelog` | Generate a changelog from Git commits between two refs. |
 | `generate-source-tests` | Generate skeleton parsing and extracting tests for a URL strategy. |
-| `github-print-test-results` | Parse JUnit test output and print GitHub workflow annotations and a summary. |
+| `image` | Read and resize images with libvips. Run in the upload sandbox by `MediaFile::Image`. |
+| `media-bench` | Measure how long it takes to process media files like an upload does. |
 | `media-conv` | Convert media files using Danbooru's media conversion logic. |
 | `media-ls` | List properties of media files (like `ls`, but using Danbooru's media file logic). |
 | `setup` | Install Docker and Git, clone the repo, and initialize config files for a fresh install. |

@@ -1,6 +1,6 @@
 <%= tag.div id: "post_#{post.id}", **PostPreviewComponent.new(post: post, classes: "post card mod-queue-preview md:flex gap-4 p-4").article_attrs do %>
   <div class="sm:text-center">
-    <%= render(PostPreviewComponent.new(post: post, classes: "mod-queue-preview", size: @preview_size, fit: :fixed, show_deleted: true)) do |component| %>
+    <%= render(PostPreviewComponent.new(post: post, classes: "mod-queue-preview", size: preview_size, fit: :fixed, show_deleted: true)) do |component| %>
       <% component.with_footer do %>
         <%= render "modqueue/post_preview_footer", post: post %>
       <% end %>
@@ -25,16 +25,16 @@
       </span>
     </div>
 
-    <% if post.has_active_pools? %>
+    <% if pools.present? %>
       <div>
         <strong>Pools</strong>
-        <%= render "pools/inline_list", pools: post.pools.undeleted %>
+        <%= render "pools/inline_list", pools: pools %>
       </div>
     <% end %>
 
     <div>
       <strong>Tags</strong>
-      <%= render_inline_tag_list(post) %>
+      <%= render_inline_tag_list(post, tags_by_name:) %>
     </div>
 
     <div class="mt-4">

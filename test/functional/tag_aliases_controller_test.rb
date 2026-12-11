@@ -7,6 +7,31 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "search by a list of categories" do
+        get tag_aliases_path, params: { search: { category: [Tag.categories.artist.to_s, Tag.categories.general.to_s] }}, as: :json
+        assert_response :success
+        assert_includes(response.parsed_body.pluck("id"), @tag_alias.id)
+
+        get tag_aliases_path, params: { search: { category: [Tag.categories.artist.to_s] }}, as: :json
+        assert_response :success
+        assert_not_includes(response.parsed_body.pluck("id"), @tag_alias.id)
+      end
+
+      should "return 422 for a name_matches param that isn't a string" do
+        get tag_aliases_path, params: { search: { name_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("name_matches must be a string", response.parsed_body["message"])
+
+        get tag_aliases_path, params: { search: { name_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
+      should "return 422 for a category param that's a hash" do
+        get tag_aliases_path, params: { search: { category: { a: "1" }}}, as: :json
+        assert_response 422
+        assert_equal("category must be a list of integers", response.parsed_body["message"])
+      end
+
       setup do
         @user = create(:builder_user)
         as(@user) do
@@ -52,6 +77,31 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
       should "work" do
         get tag_alias_path(@tag_alias)
         assert_response :success
+      end
+    end
+
+    context "including forum posts" do
+      setup do
+        @topic = create(:mod_up_forum_topic)
+        @hidden_alias = create(:tag_alias, forum_topic: @topic, forum_post: create(:forum_post, topic: @topic))
+        @deleted_alias = create(:tag_alias, forum_post: create(:forum_post, is_deleted: true))
+      end
+
+      should "not include forum posts or topics the user can't see" do
+        get_auth tag_aliases_path(search: { id: @hidden_alias.id }, only: "id,forum_topic[title],forum_post[body]"), create(:user), as: :json
+        assert_equal(%w[id], response.parsed_body.sole.keys)
+
+        get_auth tag_alias_path(@hidden_alias, only: "id,forum_topic[title],forum_post[body]"), create(:user), as: :json
+        assert_equal(%w[id], response.parsed_body.keys)
+
+        get_auth tag_aliases_path(search: { id: @deleted_alias.id }, only: "id,forum_post[body]"), create(:user), as: :json
+        assert_equal(%w[id], response.parsed_body.sole.keys)
+      end
+
+      should "include forum posts and topics the user can see" do
+        get_auth tag_aliases_path(search: { id: @hidden_alias.id }, only: "id,forum_topic[title],forum_post[body]"), create(:moderator_user), as: :json
+        assert_equal(@topic.title, response.parsed_body.sole.dig("forum_topic", "title"))
+        assert_equal(@topic.forum_posts.sole.body, response.parsed_body.sole.dig("forum_post", "body"))
       end
     end
 

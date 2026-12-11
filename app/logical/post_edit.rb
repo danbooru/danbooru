@@ -8,7 +8,15 @@ class PostEdit
   extend Memoist
 
   Tag = Struct.new(:name, :negated, keyword_init: true)
-  Metatag = Struct.new(:name, :value, keyword_init: true)
+  Metatag = Struct.new(:name, :value, keyword_init: true) do
+    def category
+      TagCategory.mapping[name]
+    end
+
+    def to_s
+      "#{name}:#{value}"
+    end
+  end
 
   # Metatags that change the tag's category: `art:bkub`, `char:chen`, `copy:touhou`, `gen:1girl`, `meta:animated`.
   CATEGORIZATION_METATAGS = TagCategory.mapping.keys
@@ -17,10 +25,12 @@ class PostEdit
   PRE_METATAGS = %w[parent -parent rating source status] + CATEGORIZATION_METATAGS
 
   # Post-metatags rely on the post's ID, so they must be applied after the post is saved to ensure the ID has been created.
-  POST_METATAGS = %w[newpool pool -pool favgroup -favgroup fav -fav child -child upvote downvote disapproved status -status]
+  POST_METATAGS = %w[newpool newfavgroup pool -pool favgroup -favgroup fav -fav child -child upvote downvote -upvote -downvote disapproved status -status]
 
   METATAGS = PRE_METATAGS + POST_METATAGS
-  METATAG_NAME_REGEX = /(#{METATAGS.join("|")}):/io
+
+  # Matches a metatag name, like `rating:` or `-pool:`, with an optional leading '-'. Don't use /i, because that matches Unicode characters.
+  METATAG_NAME_REGEX = /-?[a-zA-Z0-9_]+:/
 
   private attr_reader :post, :current_tag_names, :old_tag_names, :new_tag_string, :parser
   private delegate :accept, :expect, :error, :skip, :zero_or_more, :one_of, to: :parser
@@ -77,6 +87,30 @@ class PostEdit
       metatag_terms.select { |term| term.name.in?(TagCategory.categories) }
     end
 
+    # @return [Metatag, nil] The single tag categorization term (e.g. `artist:bkub`) if the edit consists solely of one with a non-empty tag name.
+    def single_categorization_term
+      term = tag_categorization_terms.first
+      term if terms.one? && term&.value.present?
+    end
+
+    # @return [Boolean] True if the edit adds a single tag, like `tag` or `char:tag`, but not `-tag`, `tag1 tag2`, or `rating:g`.
+    def adds_single_tag?
+      tag_name = single_categorization_term&.value || @new_tag_string
+      # Aliases don't change whether it's a single tag. Skip them to avoid an alias lookup query for each BUR on the BUR index.
+      PostQuery.normalize(tag_name, apply_aliases: false).is_simple_tag?
+    end
+
+    # @param tags [Array<Tag>, nil] Preloaded tags to look up instead of querying the database.
+    # @return [Boolean] True if the edit changes the category of a large tag, like `char:large_tag` when `large_tag` is a general tag.
+    def changes_large_tag_category?(tags: nil)
+      term = single_categorization_term
+      return false if term.nil?
+
+      tag_name = ::Tag.normalize_name(term.value)
+      tag = tags.present? ? tags.find { |tag| tag.name == tag_name } : ::Tag.find_by_name(tag_name)
+      tag.present? && !tag.is_small_tag? && tag.category != term.category
+    end
+
     # @return [Array<String>] The list of tags actually added by the user, excluding invalid or deprecated tags.
     def effective_added_tag_names
       user_added_tag_names - invalid_added_tags.map(&:name) - deprecated_added_tag_names
@@ -114,6 +148,28 @@ class PostEdit
     def deprecated_added_tag_names
       ::Tag.deprecated.where(name: user_added_tag_names).map(&:name)
     end
+
+    # @return [Array<String>] Metatags in the edit that aren't valid edit metatags (e.g. `score:5`, `-rating:s`, `-newpool:foo`).
+    def invalid_metatags
+      tag_terms.filter_map do |tag|
+        prefix, colon, value = tag.name.partition(":")
+        next unless colon.present? && (prefix.in?(METATAGS) || prefix.in?(PostQueryBuilder::METATAGS))
+
+        name = tag.negated ? "-#{prefix}" : prefix
+        name unless name.in?(METATAGS) && value.start_with?('"', "'")
+      end.uniq
+    end
+
+    # @return [Array<String>] Valid edit metatags in the edit that failed to parse because of an unclosed quote (e.g. `pool:"foo`).
+    def unclosed_metatags
+      tag_terms.filter_map do |tag|
+        prefix, colon, value = tag.name.partition(":")
+        next unless colon.present? && value.start_with?('"', "'")
+
+        name = tag.negated ? "-#{prefix}" : prefix
+        name if name.in?(METATAGS)
+      end.uniq
+    end
   end
 
   concerning :ParserMethods do
@@ -123,24 +179,26 @@ class PostEdit
     end
 
     private def term
-      one_of([method(:tag), method(:metatag)])
+      one_of([method(:metatag), method(:tag)])
     end
 
+    # Matches anything that isn't a valid metatag, so that a bad term never stops the rest of the tags from being parsed.
     private def tag
-      negated = accept("-").present?
-      error("Invalid tag name") if accept(METATAG_NAME_REGEX)
+      negated = accept(/-(?=[^[:space:]])/).present? # Extract a leading `-` if followed by non-spaces
       name = expect(/[^[:space:]]+/)
+      category, rest = name.split(":", 2)
+      name = rest if negated && rest.present? && category.downcase(:ascii).in?(CATEGORIZATION_METATAGS) # `-char:chen` is the same as `-chen`
 
       Tag.new(name: name.downcase, negated: negated)
     end
 
     private def metatag
-      name = expect(METATAG_NAME_REGEX)
+      name = expect(METATAG_NAME_REGEX).delete_suffix(":").downcase
+      error { "Unknown metatag: #{name}" } unless name.in?(METATAGS)
       value = quoted_string
 
-      name = name.delete_suffix(":").downcase
-      name = TagCategory.short_name_mapping.fetch(name, name) # 'art:bkub' => 'artist:bkub'
-      value = value.downcase unless name.in?(["newpool", "source"])
+      name = TagCategory.reverse_mapping.fetch(TagCategory.mapping[name], name) # 'art:bkub' => 'artist:bkub'
+      value = value.downcase unless name.in?(["newpool", "newfavgroup", "source"])
       value = value.gsub(/[[:space:]]/, "_") unless name == "source"
 
       Metatag.new(name: name, value: value)
@@ -148,11 +206,11 @@ class PostEdit
 
     private def quoted_string
       if accept('"')
-        string = expect(/(\\"|[^"])*/).gsub(/\\"/, '"') # handle backslash escaped quotes
+        string = expect(/([^"\\]|\\.)*/).gsub(/\\(["\\])/, '\1') # handle backslash escaped quotes and backslashes
         expect('"')
         string
       elsif accept("'")
-        string = expect(/(\\'|[^'])*/).gsub(/\\'/, "'") # handle backslash escaped quotes
+        string = expect(/([^'\\]|\\.)*/).gsub(/\\(['\\])/, '\1') # handle backslash escaped quotes and backslashes
         expect("'")
         string
       else
@@ -161,5 +219,5 @@ class PostEdit
     end
   end
 
-  memoize :tag_names, :new_tag_names, :user_added_tag_names, :user_removed_tag_names, :invalid_added_tags, :deprecated_added_tag_names, :terms, :tag_terms, :metatag_terms
+  memoize :tag_names, :new_tag_names, :user_added_tag_names, :user_removed_tag_names, :invalid_added_tags, :deprecated_added_tag_names, :invalid_metatags, :unclosed_metatags, :terms, :tag_terms, :metatag_terms
 end

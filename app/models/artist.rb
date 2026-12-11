@@ -3,8 +3,6 @@
 class Artist < ApplicationRecord
   extend Memoist
 
-  class RevertError < StandardError; end
-
   attr_accessor :url_string_changed
 
   deletable
@@ -17,7 +15,7 @@ class Artist < ApplicationRecord
   validate :validate_artist_name
   validate :validate_other_names, if: :other_names_changed?
   validate :validate_urls
-  validates :name, tag_name: true, uniqueness: true, if: :name_changed?
+  validates :name, tag_name: true, uniqueness: true, if: -> { new_record? || name_changed? }
   validates :group_name, length: { maximum: 80 }, if: :group_name_changed?
   validates :other_names, length: { maximum: 50, too_long: "can't have more than 50 names" }, if: :other_names_changed?
   after_validation :add_url_warnings
@@ -43,7 +41,7 @@ class Artist < ApplicationRecord
 
     def sorted_urls
       Danbooru.natural_sort_by(urls, &:url).sort_by.with_index do |url, i|
-        [url.is_active? ? 0 : 1, url.priority, url.domain, url.secondary_url? ? 1 : 0, i]
+        [url.is_active? ? 0 : 1, url.sorting_priority, url.site_name.downcase, url.secondary_url? ? 1 : 0, url.domain, i]
       end
     end
 
@@ -60,7 +58,7 @@ class Artist < ApplicationRecord
 
       self.urls = string.to_s.scan(/[^[:space:]]+/).map do |url|
         is_active, url = ArtistURL.parse_prefix(url)
-        self.urls.find_or_initialize_by(url: url, is_active: is_active)
+        urls.find_or_initialize_by(url: url).tap { it.is_active = is_active }
       end.uniq(&:url)
 
       self.url_string_changed = (url_string_was != url_string)
@@ -79,7 +77,7 @@ class Artist < ApplicationRecord
     class_methods do
       # Find all artist URLs matching `regex`, and replace the `from` regex with the `to` string.
       def rewrite_urls(regex, from, to)
-        Artist.joins(:urls).where_regex("artist_urls.url", regex).find_each do |artist|
+        Artist.joins(:urls).where_regex(ArtistURL.arel_table[:url], regex).find_each do |artist|
           artist.update!(url_string: artist.url_string.gsub(from, to))
         end
       end
@@ -89,7 +87,7 @@ class Artist < ApplicationRecord
   concerning :NameMethods do
     class_methods do
       def normalize_name(name)
-        name.to_s.downcase.strip.gsub(/ /, "_").to_s
+        name.to_s.downcase.strip.tr(" ", "_").to_s
       end
 
       def normalize_other_names(other_names)
@@ -146,17 +144,19 @@ class Artist < ApplicationRecord
       prev && prev.updater_id == CurrentUser.user.id && prev.updated_at > 1.hour.ago
     end
 
-    def revert_to!(version)
-      if id != version.artist_id
-        raise RevertError, "You cannot revert to a previous version of another artist."
-      end
-
-      self.name = version.name
-      self.url_string = version.urls.join("\n")
-      self.is_deleted = version.is_deleted
-      self.other_names = version.other_names
-      self.group_name = version.group_name
-      save
+    # Revert to a previous version.
+    #
+    # @param version [ArtistVersion] The version to revert to.
+    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+    # @return [Boolean] False if the old version is no longer valid.
+    def revert_to(version, attributes:)
+      update({
+        name: version.name,
+        url_string: version.urls.join("\n"),
+        is_deleted: version.is_deleted,
+        other_names: version.other_names,
+        group_name: version.group_name,
+      }.slice(*attributes))
     end
   end
 
@@ -217,7 +217,7 @@ class Artist < ApplicationRecord
   module BanMethods
     def unban!(current_user)
       with_lock do
-        BulkUpdateRequestProcessor.mass_update(name, "-status:banned", user: current_user)
+        BulkUpdateRequest::Command::MassUpdate.mass_update(name, "-status:banned", user: current_user)
 
         CurrentUser.scoped(current_user) { update!(is_banned: false) }
         ModAction.log("unbanned artist ##{id}", :artist_unban, subject: self, user: current_user)
@@ -226,7 +226,7 @@ class Artist < ApplicationRecord
 
     def ban!(banner)
       with_lock do
-        BulkUpdateRequestProcessor.mass_update(name, "status:banned", user: banner)
+        BulkUpdateRequest::Command::MassUpdate.mass_update(name, "status:banned", user: banner)
 
         CurrentUser.scoped(banner) { update!(is_banned: true) }
         ModAction.log("banned artist ##{id}", :artist_ban, subject: self, user: banner)
@@ -240,11 +240,11 @@ class Artist < ApplicationRecord
     end
 
     def any_other_name_matches(regex)
-      where(id: Artist.from("unnest(other_names) AS other_name").where_regex("other_name", regex))
+      where(id: Artist.from("unnest(other_names) AS other_name").where_regex(Arel.sql("other_name"), regex))
     end
 
     def any_other_name_like(name)
-      where(id: Artist.from("unnest(other_names) AS other_name").where_ilike("other_name", name))
+      where(id: Artist.from("unnest(other_names) AS other_name").where_ilike(Arel.sql("other_name"), name))
     end
 
     def any_name_matches(query)
@@ -255,12 +255,13 @@ class Artist < ApplicationRecord
         where_ilike(:name, normalized_name).or(any_other_name_like(normalized_name)).or(where_ilike(:group_name, normalized_name))
       else
         normalized_name = normalize_name(query)
-        where_array_includes_any("lower(ARRAY[artists.name, artists.group_name]::text[] || artists.other_names)", [normalized_name])
+        where_array_includes_any(Arel.sql("lower(ARRAY[artists.name, artists.group_name]::text[] || artists.other_names)"), [normalized_name])
       end
     end
 
     def urls_match(urls)
       urls = Array.wrap(urls).flat_map(&:split)
+      raise Searchable::SearchError, "url_matches can't have more than 10 URLs" if urls.size > 10 # limit to prevent DoS with huge searches
       return all if urls.empty?
 
       urls.map do |url|
@@ -282,6 +283,12 @@ class Artist < ApplicationRecord
       where(id: ArtistURL.normalized_url_equals_any(urls).select(:artist_id))
     end
 
+    def with_url_count
+      subquery = left_outer_joins(:urls).group(:id).select("artists.*")
+      subquery = subquery.select("COUNT(artist_urls.id) AS url_count")
+      from(subquery.arel.as("artists"))
+    end
+
     def any_name_or_url_matches(query)
       query = query.strip
 
@@ -293,22 +300,28 @@ class Artist < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_deleted is_banned name group_name other_names urls wiki_page tag_alias tag], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
-      if params[:any_other_name_like]
-        q = q.any_other_name_like(params[:any_other_name_like])
+      parsed = parse_search_params!(params, any_other_name_like: :string, any_name_matches: :string, any_name_or_url_matches: :string, url_matches: [:string])
+
+      if parsed[:any_other_name_like]
+        q = q.any_other_name_like(parsed[:any_other_name_like])
       end
 
-      if params[:any_name_matches].present?
-        q = q.any_name_matches(params[:any_name_matches])
+      if parsed[:any_name_matches]
+        q = q.any_name_matches(parsed[:any_name_matches])
       end
 
-      if params[:any_name_or_url_matches].present?
-        q = q.any_name_or_url_matches(params[:any_name_or_url_matches])
+      if parsed[:any_name_or_url_matches]
+        q = q.any_name_or_url_matches(parsed[:any_name_or_url_matches])
       end
 
-      if params[:url_matches].present?
-        q = q.urls_match(params[:url_matches])
+      if parsed[:url_matches]
+        q = q.urls_match(parsed[:url_matches])
+      end
+
+      if params[:url_count].present?
+        q = q.with_url_count.where_numeric_matches(arel_table[:url_count], params[:url_count])
       end
 
       case params[:order]
@@ -327,7 +340,7 @@ class Artist < ApplicationRecord
   end
 
   def add_url_warnings
-    duplicate_artists = urls.select(&:new_record?).flat_map(&:duplicate_artists).sort.uniq.without(self)
+    duplicate_artists = ArtistFinder.find_artists(urls.select(&:new_record?).map(&:url)).order(:id).without(self)
 
     if duplicate_artists.present?
       names = duplicate_artists.map { |artist| "[[#{artist.name}]]" }
@@ -342,8 +355,8 @@ class Artist < ApplicationRecord
   include BanMethods
   extend SearchMethods
 
-  def self.model_restriction(table)
-    super.where(table[:is_deleted].eq(false))
+  def self.model_restriction
+    undeleted
   end
 
   def self.available_includes

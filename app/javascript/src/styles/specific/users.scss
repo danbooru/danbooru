@@ -21,5 +21,15 @@ div#c-users {
     div.input {
       margin-bottom: 2em;
     }
+
+    .theme-swatch {
+      .theme-swatch-preview {
+        background: var(--theme-swatch-background);
+      }
+
+      input:checked + .theme-swatch-preview {
+        outline: 2px solid var(--focus-ring-color);
+      }
+    }
   }
 }

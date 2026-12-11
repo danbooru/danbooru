@@ -42,7 +42,7 @@ module Source
       end
 
       def image_urls_from_gallery
-        script = page&.css("script")&.find { |node| node.text.match?(/let imageData =/) }
+        script = page&.css("script")&.find { |node| node.text.include?("let imageData =") }
         images = script&.text.to_s[/let imageData =(.*?);/m, 1]&.parse_json || []
         images.pluck("image")
       end
@@ -88,7 +88,7 @@ module Source
       end
 
       def dtext_artist_commentary_desc
-        DText.from_html(artist_commentary_desc, base_url: "https://www.newgrounds.com").strip
+        DText.from_html(artist_commentary_desc, base_url: "https://www.newgrounds.com")
       end
 
       def illust_title
@@ -112,8 +112,13 @@ module Source
       end
 
       memoize def video_data
+        return nil if video_page_url.blank?
+
         # flash files return {"error"=>{"code"=>404, "msg"=>"The submission you are looking for does not have a video."}}
-        http.headers("X-Requested-With": "XMLHttpRequest").cache(1.minute).parsed_get(video_page_url, format: :json)
+        response = http.headers("X-Requested-With": "XMLHttpRequest").cache(1.minute).get(video_page_url, format: :json)
+        update_credentials!(response)
+
+        response.parse if response.status.success?
       end
     end
   end

@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "zip" # rubyzip
-
 # A MediaFile represents an image, video, or flash file. It contains methods for
 # detecting the file type, for generating a preview image, for getting metadata,
 # and for resizing images.
@@ -28,16 +26,16 @@ class MediaFile
     if file.is_a?(MediaFile)
       media_file = file
     else
-      file = Kernel.open(file, "r", binmode: true) unless file.respond_to?(:read)
+      file = File.open(file, "r", binmode: true) unless file.respond_to?(:read) # rubocop:disable Style/FileOpen
       media_file = new_from_file(file, **options)
     end
 
-    if block_given?
-      result = yield media_file
+    return media_file unless block_given?
+
+    begin
+      yield media_file
+    ensure
       media_file.close
-      result
-    else
-      media_file
     end
   end
 
@@ -81,6 +79,7 @@ class MediaFile
   # @param file [File] The image file.
   def initialize(file, **options)
     @file = file
+    @exif_lock = Mutex.new
   end
 
   # Close the file if it is open.
@@ -92,6 +91,11 @@ class MediaFile
   # @return [Array<(Integer, Integer)>] the width and height of the file
   def dimensions
     [0, 0]
+  end
+
+  # @return [Array<(Integer, Integer)>] the raw width and height of the file, before aspect ratio scaling
+  def raw_dimensions
+    dimensions
   end
 
   # @return [Integer] the width of the file
@@ -106,7 +110,7 @@ class MediaFile
 
   # @return [Integer] the resolution of the file
   def resolution
-    width * height
+    width.to_i * height.to_i
   end
 
   # @return [String] The MD5 hash of the file, as a hex string.
@@ -129,6 +133,22 @@ class MediaFile
     md5
   end
 
+  # @return [Integer] The size in bytes of the decoded file if it's decoded all at once, or 0 if it isn't (see
+  #   `MediaAsset::MAX_IN_MEMORY_SIZE`).
+  def in_memory_size
+    0
+  end
+
+  # Save a copy of the file in the trash folder of the image storage, so a file that may be an attempt to exploit
+  # ffmpeg, exiftool, or another program can be looked at later. Files in the trash folder aren't served.
+  #
+  # @return [String] The path of the copy in the image storage.
+  def quarantine!
+    path = "/trash/quarantine/#{md5}.#{file_ext}"
+    Danbooru.config.storage_manager.store(file, path)
+    path
+  end
+
   # @return [Symbol] the detected file extension
   def file_ext
     MediaFile.file_ext(file)
@@ -146,9 +166,12 @@ class MediaFile
     exif_metadata
   end
 
-  # @return [ExifTool::Metadata] The metadata for the file, as returned by ExifTool.
+  # @return [ExifTool::Metadata] The metadata for the file, as returned by ExifTool. It's locked so that ExifTool only
+  #   runs once when it's read from several threads, like during upload validation.
   def exif_metadata
-    ExifTool.new(file).metadata
+    @exif_lock.synchronize do
+      @exif_metadata ||= ExifTool.new(file).metadata
+    end
   end
 
   # @return [Mime::Type] The MIME type of the file, or "application/octet-stream" if unknown.
@@ -242,9 +265,11 @@ class MediaFile
     nil
   end
 
-  # Like `preview`, but raises an exception if generating the preview fails for any reason.
-  def preview!(width, height, **options)
-    raise NotImplementedError
+  # Like `preview`, but raises an exception if generating the preview fails for any reason. Videos and ugoiras resize
+  # their preview frame, a single frame made by ffmpeg. It's resized directly, without checking if it's animated.
+  def preview!(max_width, max_height, **options)
+    w, h = MediaFile.scale_dimensions(*preview_frame.dimensions, max_width, max_height)
+    preview_frame.resize!(w, h, **options)
   end
 
   # Return a set of AI-inferred tags for this image. Performs an API call to
@@ -268,11 +293,35 @@ class MediaFile
       pixel_hash: pixel_hash,
       is_corrupt?: is_corrupt?,
       is_supported?: is_supported?,
+      is_animated?: is_animated?,
       duration: duration,
       frame_count: frame_count,
       frame_rate: frame_rate,
       metadata: metadata,
     }.stringify_keys
+  end
+
+  memoize def test_case
+    template = Erubi::Engine.new <<~TEST.chomp
+      should "be parsed correctly" do
+        file = MediaFile.open(<%= path.inspect %>)
+
+      <% attributes.except("path").each do |key, value| -%>
+      <% if value.is_a?(ExifTool::Metadata) -%>
+      <% entries = value.to_h.map { |k, v| "    \#{k.inspect} => \#{v.inspect}," }.join("\n") -%>
+        assert_equal({
+      <%= entries %>
+        }, file.<%= key %>.to_h)
+      <% elsif value.nil? -%>
+        assert_nil(file.<%= key %>)
+      <% else -%>
+        assert_equal(<%= value.inspect %>, file.<%= key %>)
+      <% end -%>
+      <% end -%>
+      end
+    TEST
+
+    eval(template.src)
   end
 
   # Scale `width` and `height` to fit within `max_width` and `max_height`.
@@ -288,5 +337,12 @@ class MediaFile
     end
   end
 
-  memoize :file_ext, :file_size, :md5, :mime_type, :exif_metadata
+  private
+
+  # @return [MediaFile::Image] The frame that previews are made from.
+  def preview_frame
+    raise NotImplementedError
+  end
+
+  memoize :file_ext, :file_size, :md5, :mime_type
 end

@@ -29,10 +29,228 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       Danbooru.config.stubs(:canonical_url).returns("http://www.example.com")
     end
 
+    should "return 404 for actions that don't exist" do
+      get_auth "/posts/new", @user
+      assert_response 404
+    end
+
     context "index action" do
       setup do
         mock_post_search_rankings(Date.today, [["1girl", 100], ["original", 50]])
         create_list(:post, 2)
+      end
+
+      should "render the quick edit form buttons" do
+        get posts_path
+        assert_response :success
+        assert_select "#quick-edit-form input.button-primary[type=submit][value=Update]"
+        assert_select "#quick-edit-form button.button-outline-primary[type=button][name=cancel]", text: "Cancel"
+      end
+
+      context "the deleted sidebar link" do
+        should "append status:deleted to searches without a deleted metatag" do
+          get posts_path
+          assert_response :success
+          assert_select "#related-list a[href=?]", posts_path(tags: "status:deleted"), text: "Deleted"
+
+          get posts_path(tags: "aaaa")
+          assert_response :success
+          assert_select "#related-list a[href=?]", posts_path(tags: "aaaa status:deleted"), text: "Deleted"
+        end
+
+        should "not be shown when the search already includes status:deleted or is:deleted" do
+          get posts_path(tags: "status:deleted")
+          assert_response :success
+          assert_select "#related-list a", text: "Deleted", count: 0
+
+          get posts_path(tags: "aaaa is:deleted")
+          assert_response :success
+          assert_select "#related-list a", text: "Deleted", count: 0
+
+          get posts_path(tags: "aaaa -status:deleted")
+          assert_response :success
+          assert_select "#related-list a", text: "Deleted", count: 0
+        end
+      end
+
+      context "the limit param" do
+        setup do
+          @user = create(:user, per_page: 2)
+        end
+
+        should "use the user's per page setting for a blank limit param" do
+          get_auth posts_path(limit: ""), @user
+
+          assert_response :success
+          assert_select ".post-preview", count: 2
+        end
+
+        should "use the limit param" do
+          get_auth posts_path(limit: 1), @user
+
+          assert_response :success
+          assert_select ".post-preview", count: 1
+        end
+      end
+
+      context "thumbnail settings" do
+        should "use the default size and hide votes by default" do
+          get posts_path
+
+          assert_response :success
+          assert_select ".post-preview-180"
+          assert_select ".post-preview-score", count: 0
+          assert_select "a.post-preview-show-votes"
+        end
+
+        should "use the size and show_votes URL params" do
+          get posts_path(size: 225, show_votes: true)
+
+          assert_response :success
+          assert_select ".post-preview-225"
+          assert_select ".post-preview-score"
+          assert_select "a.post-preview-hide-votes"
+        end
+
+        should "only keep the page and tags params in the vote login links for anonymous users" do
+          get posts_path(tags: "order:id", page: 1, show_votes: true, size: 225)
+
+          assert_response :success
+          assert_select "a.post-upvote-link[href=?]", login_path(url: posts_path(page: 1, tags: "order:id")), count: Post.count
+        end
+
+        should "leave long searches out of the vote login links for anonymous users" do
+          tags = "id:#{([Post.last.id] + ([0] * 200)).join(",")}"
+          get posts_path(tags: tags, page: 1, show_votes: true)
+
+          assert_response :success
+          assert_select "a.post-upvote-link[href=?]", login_path(url: posts_path(page: 1)), count: 1
+        end
+
+        should "include the search in the thumbnail links" do
+          get posts_path(tags: "order:id")
+
+          assert_response :success
+          assert_select "a.post-preview-link[href=?]", post_path(Post.last, q: "order:id")
+        end
+
+        should "leave long searches out of the thumbnail links" do
+          tags = "id:#{([Post.last.id] + ([0] * 500)).join(",")}"
+          get posts_path(tags: tags)
+
+          assert_response :success
+          assert_select "a.post-preview-link[href=?]", post_path(Post.last), count: 1
+        end
+
+        should "list the enabled beta features on the body" do
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            cookies[:beta_feature_test_feature] = "true"
+            get posts_path
+
+            assert_response :success
+            assert_select "body[data-beta-features='test_feature']"
+          end
+        end
+
+        should "not list beta features that aren't enabled" do
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            cookies[:beta_feature_test_feature] = "false"
+            cookies[:beta_feature_nonexistent_feature] = "true"
+            get posts_path
+
+            assert_response :success
+            assert_select "body[data-beta-features='']"
+          end
+        end
+
+        should "enable beta features by default on betabooru" do
+          BetaFeature.stubs(:release_stage).returns("betabooru")
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "betabooru")]) do
+            get posts_path
+
+            assert_response :success
+            assert_select "body[data-beta-features='test_feature']"
+          end
+        end
+
+        should "not enable beta features that aren't released to this site, even with the cookie" do
+          BetaFeature.stubs(:release_stage).returns("production")
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")]) do
+            cookies[:beta_feature_test_feature] = "true"
+            get posts_path
+
+            assert_response :success
+            assert_select "body[data-beta-features='']"
+          end
+        end
+
+        should "delete the cookies of beta features that don't exist on this site" do
+          BetaFeature.stubs(:release_stage).returns("production")
+          features = [
+            BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production"),
+            BetaFeature.new(name: "testbooru_feature", label: "Testbooru feature", description: "A feature for testing.", released_to: "testbooru"),
+          ]
+          stub_const(BetaFeature, :FEATURES, features) do
+            cookies[:beta_feature_test_feature] = "false"
+            cookies[:beta_feature_testbooru_feature] = "true"
+            cookies[:beta_feature_removed_feature] = "true"
+            cookies[:post_preview_size] = "225"
+            get posts_path
+
+            assert_response :success
+            assert_equal("false", cookies[:beta_feature_test_feature])
+            assert_equal("", cookies[:beta_feature_testbooru_feature].to_s)
+            assert_equal("", cookies[:beta_feature_removed_feature].to_s)
+            assert_equal("225", cookies[:post_preview_size])
+          end
+        end
+
+        should "ignore beta feature cookies with names we can't have set" do
+          get posts_path, headers: { "Cookie" => "beta_feature_x y=true; beta_feature_X=true; beta_feature_=true" }
+
+          assert_response :success
+          assert_no_match(/beta_feature/, response.headers["Set-Cookie"].to_s)
+        end
+
+        should "not crash when a beta feature cookie has an invalid UTF-8 value" do
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            get posts_path, headers: { "Cookie" => "beta_feature_test_feature=%FF" }
+
+            assert_response :success
+            assert_select "body[data-beta-features='']"
+          end
+        end
+
+        should "not send any cookies when there aren't any stale beta feature cookies" do
+          stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+            cookies[:beta_feature_test_feature] = "true"
+            get posts_path
+
+            assert_response :success
+            assert_no_match(/beta_feature/, response.headers["Set-Cookie"].to_s)
+          end
+        end
+
+        should "use the size and show_votes cookies" do
+          cookies[:post_preview_size] = "225"
+          cookies[:post_preview_show_votes] = "true"
+          get posts_path
+
+          assert_response :success
+          assert_select ".post-preview-225"
+          assert_select ".post-preview-score"
+          assert_select "a.post-preview-hide-votes"
+        end
+
+        should "prefer the URL params over the cookies" do
+          cookies[:post_preview_size] = "225"
+          cookies[:post_preview_show_votes] = "true"
+          get posts_path(size: 150, show_votes: false)
+
+          assert_response :success
+          assert_select ".post-preview-150"
+          assert_select ".post-preview-score", count: 0
+        end
       end
 
       context "when using sequential pagination" do
@@ -137,6 +355,27 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response 451
         end
 
+        should "not show the takedown artist notice for a non-artist search where all posts are banned" do
+          artist = create(:artist, is_banned: true)
+          create(:post, tag_string: "#{artist.name} character_a")
+
+          get posts_path, params: { tags: "character_a" }
+
+          assert_response :success
+          assert_select "#show-excerpt-link", text: "Artist", count: 0
+          assert_select ".hidden-posts-notice", text: /takedown request/, count: 0
+        end
+
+        should "show the takedown notice for an artist search where all posts are banned" do
+          create(:artist, name: "bkub")
+          as(@user) { create(:post, tag_string: "bkub", is_banned: true) }
+
+          get posts_path, params: { tags: "bkub" }
+
+          assert_response :success
+          assert_select ".hidden-posts-notice", text: /takedown request/, count: 1
+        end
+
         should "render for a tag with a wiki page" do
           as(@user) { create(:post, tag_string: "char:fumimi", rating: "s") }
           get posts_path, params: { tags: "fumimi" }
@@ -178,6 +417,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "return no posts for a search:all search when Redis is down" do
+          create(:saved_search, user: @user, query: "aaa")
+          create(:post, tag_string: "aaa")
+          SavedSearch.stubs(:redis).returns(Redis.new(url: "redis://127.0.0.1:1"))
+          get_auth posts_path(tags: "search:all"), @user
+
+          assert_response :success
+          assert_select ".post-preview", count: 0
+        end
+
         should "show the wiki excerpt for a wiki page without a tag" do
           as(@user) { create(:wiki_page, title: "no_tag") }
           get posts_path(tags: "no_tag")
@@ -206,7 +455,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "show deleted posts for a status:DELETED search" do
-          create(:post, is_deleted: true)
+          create(:deleted_post)
           get_auth posts_path(tags: "status:DELETED"), @user
           assert_select ".post-preview.post-status-deleted", count: 1
         end
@@ -222,6 +471,26 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get posts_path, params: { tags: "1girl solo" }
           assert_response :success
           assert_select "#show-excerpt-link", count: 0
+        end
+
+        should "show the takedown notice for a search that includes a banned artist tag" do
+          artist = create(:artist, is_banned: true)
+          create(:post, tag_string: "#{artist.name} 1girl")
+
+          get posts_path, params: { tags: "#{artist.name} 1girl" }
+
+          assert_response :success
+          assert_select ".hidden-posts-notice", text: /takedown request/, count: 1
+        end
+
+        should "not show the takedown notice when the artist tag in the search is negated" do
+          create(:artist, name: "bkub", is_banned: true)
+          create(:post, tag_string: "1girl", is_banned: true)
+
+          get posts_path, params: { tags: "-bkub 1girl" }
+
+          assert_response :success
+          assert_select ".hidden-posts-notice", text: /takedown request/, count: 0
         end
 
         should "show the wiki excerpt if the search has a tag with a wiki" do
@@ -241,11 +510,56 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "a.blank-wiki-excerpt-link", count: 1
         end
 
+        should "link to the deleted wiki page instead of creating a new one if the tag's wiki page was deleted" do
+          wiki_page = as(@user) { create(:wiki_page, title: "1girl", is_deleted: true) }
+          create(:post, tag_string: "1girl rating:s")
+          get posts_path, params: { tags: "1girl rating:s" }
+
+          assert_response :success
+          assert_select "#excerpt", text: /The wiki page for the tag 1girl was deleted/
+          assert_select "#excerpt a[href=?]", wiki_page_path(wiki_page), text: "View deleted wiki page"
+          assert_select "a[href^=?]", new_wiki_page_path, count: 0
+        end
+
+        should "link to the deleted artist entry instead of creating a new one if the tag's artist entry was deleted" do
+          artist = create(:artist, name: "bkub", is_deleted: true)
+          create(:post, tag_string: "bkub rating:s")
+          get posts_path, params: { tags: "bkub rating:s" }
+
+          assert_response :success
+          assert_select "#excerpt", text: /The artist entry for bkub was deleted/
+          assert_select "#excerpt a[href=?]", artist_path(artist), text: "View deleted artist entry"
+          assert_select "a[href^=?]", new_artist_path, count: 0
+        end
+
         should "render an error when searching for too many tags" do
-          get posts_path, params: { tags: "1 2 3" }
+          get posts_path, params: { tags: "1 2 3 4" }
 
           assert_response 422
           assert_select "h1", "Search Error"
+        end
+
+        should "render an error for a random: metatag that isn't a number" do
+          get posts_path(format: :json), params: { tags: "random:abc" }
+
+          assert_response 422
+          assert_equal("'random:abc' must be a number", response.parsed_body["message"])
+        end
+
+        should "tell anonymous users to sign up when searching for too many tags" do
+          get posts_path, params: { tags: "1 2 3" }
+
+          assert_response 422
+          assert_select "#page a[href=?]", new_user_path, text: "Sign up"
+          assert_select "#page a[href=?]", new_user_upgrade_path, count: 0
+        end
+
+        should "tell members to upgrade when searching for too many tags" do
+          get_auth posts_path, create(:user), params: { tags: "1 2 3 4" }
+
+          assert_response 422
+          assert_select "#page a[href=?]", new_user_upgrade_path, text: "Upgrade your account"
+          assert_select "#page a[href=?]", new_user_path, count: 0
         end
 
         should "render an error when exceeding the page limit" do
@@ -341,6 +655,64 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "searching for the md5 of a post the user can't see" do
+        setup do
+          @hidden_post = create(:post, is_banned: true)
+        end
+
+        should "not allow range searches on the md5: and pixelhash: metatags by non-moderators" do
+          %w[md5 pixelhash].each do |metatag|
+            get posts_path(tags: "id:#{@hidden_post.id} #{metatag}:>=#{"0" * 32}"), as: :json
+            assert_equal([], response.parsed_body.pluck("id"), metatag)
+
+            get posts_path(tags: "id:#{@hidden_post.id} #{metatag}:#{"0" * 32}..#{"f" * 32}"), as: :json
+            assert_equal([], response.parsed_body.pluck("id"), metatag)
+          end
+        end
+
+        should "allow range searches on the md5: metatag by moderators" do
+          get_auth posts_path(tags: "id:#{@hidden_post.id} md5:>=#{"0" * 32}"), create(:moderator_user), as: :json
+          assert_equal([@hidden_post.id], response.parsed_body.pluck("id"))
+        end
+
+        should "use the policy's searchable attributes for the md5: and pixelhash: metatags" do
+          PostPolicy.any_instance.stubs(:searchable_attributes).returns([:md5])
+          MediaAssetPolicy.any_instance.stubs(:searchable_attributes).returns([:pixel_hash])
+
+          %w[md5 pixelhash].each do |metatag|
+            get posts_path(tags: "id:#{@hidden_post.id} #{metatag}:>=#{"0" * 32}"), as: :json
+            assert_equal([@hidden_post.id], response.parsed_body.pluck("id"), metatag)
+          end
+        end
+
+        should "allow exact searches on the md5: metatag by non-moderators" do
+          get posts_path(tags: "id:#{@hidden_post.id} md5:#{@hidden_post.md5}"), as: :json
+          assert_equal([@hidden_post.id], response.parsed_body.pluck("id"))
+        end
+
+        should "not allow partial md5 searches through nested searches by non-moderators" do
+          %w[like ilike regex not_like not_ilike not_regex].each do |op|
+            right, wrong = [@hidden_post.md5.first(4), "!!!!"].map { |prefix| op.end_with?("regex") ? "^#{prefix}" : "#{prefix}*" }
+
+            get users_path(search: { posts: { id: @hidden_post.id, "md5_#{op}": right }}), as: :json
+            right_ids = response.parsed_body.pluck("id")
+            get users_path(search: { posts: { id: @hidden_post.id, "md5_#{op}": wrong }}), as: :json
+
+            assert_equal(right_ids, response.parsed_body.pluck("id"), op)
+          end
+        end
+
+        should "allow exact md5 searches through nested searches by non-moderators" do
+          get users_path(search: { posts: { md5: @hidden_post.md5 }}), as: :json
+          assert_equal([@hidden_post.uploader_id], response.parsed_body.pluck("id"))
+        end
+
+        should "allow partial md5 searches through nested searches by moderators" do
+          get_auth users_path(search: { posts: { md5_like: "#{@hidden_post.md5.first(4)}*" }}), create(:moderator_user), as: :json
+          assert_equal([@hidden_post.uploader_id], response.parsed_body.pluck("id"))
+        end
+      end
+
       context "with a random search" do
         should "render" do
           get posts_path, params: { tags: "order:random" }
@@ -389,6 +761,37 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "entry", 1
+        end
+
+        should "title entries with the post's characters, copyrights and artists" do
+          create(:tag, name: "cirno", category: Tag.categories.character)
+          create(:tag, name: "touhou", category: Tag.categories.copyright)
+          create(:tag, name: "bkub", category: Tag.categories.artist)
+          post = create(:post, tag_string: "cirno touhou bkub solo")
+          get posts_path(format: :atom), params: { tags: "id:#{post.id}" }
+
+          assert_response :success
+          assert_select "entry title", text: "cirno (touhou) drawn by bkub"
+        end
+
+        should "include the post's rating in each entry" do
+          post = create(:post, tag_string: "1girl solo", rating: "e")
+          get posts_path(format: :atom), params: { tags: "id:#{post.id}" }
+
+          assert_response :success
+          assert_select "entry category[term='rating:explicit'][label='Explicit']"
+          assert_select "entry summary", text: "1girl solo rating:explicit"
+          assert_equal(["1girl solo", "rating:explicit"], response.parsed_body.css("atom|entry atom|content xhtml|p", atom: "http://www.w3.org/2005/Atom", xhtml: "http://www.w3.org/1999/xhtml").map(&:text))
+        end
+
+        should "return a 429 error when the user is rate limited" do
+          user = create(:user)
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+          create(:rate_limit, action: "posts:index:atom", key: user.cache_key, limited: true)
+
+          get_auth posts_path(format: :atom), user, params: { tags: "touhou" }
+
+          assert_response 429
         end
 
         should "hide restricted posts" do
@@ -519,6 +922,46 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         get show_seq_post_path(posts[1].id), params: { seq: "next" }
         assert_redirected_to(posts[0])
       end
+
+      should "skip banned posts the user can't see" do
+        posts = create_list(:post, 5)
+        posts[1].update!(is_banned: true)
+        posts[3].update!(is_banned: true)
+
+        get_auth show_seq_post_path(posts[2].id), @user, params: { seq: "next" }
+        assert_redirected_to(posts[0])
+
+        get_auth show_seq_post_path(posts[2].id), @user, params: { seq: "prev" }
+        assert_redirected_to(posts[4])
+      end
+
+      should "fall back to the adjacent post if no visible posts are found" do
+        posts = create_list(:post, 3)
+        posts[1].update!(is_banned: true)
+
+        get_auth show_seq_post_path(posts[2].id), @user, params: { seq: "next", q: "status:banned" }
+        assert_redirected_to(post_path(posts[1], q: "status:banned"))
+      end
+
+      should "not skip banned posts for approvers" do
+        posts = create_list(:post, 3)
+        posts[1].update!(is_banned: true)
+
+        get_auth show_seq_post_path(posts[2].id), create(:approver), params: { seq: "next" }
+        assert_redirected_to(posts[1])
+      end
+
+      should "skip levelblocked posts" do
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          posts = [create(:post), create(:post, tag_string: "restricted_tag"), create(:post)]
+
+          get_auth show_seq_post_path(posts[2].id), @user, params: { seq: "next" }
+          assert_redirected_to(posts[0])
+
+          get_auth show_seq_post_path(posts[2].id), create(:gold_user), params: { seq: "next" }
+          assert_redirected_to(posts[1])
+        end
+      end
     end
 
     context "random action" do
@@ -534,6 +977,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(post_path(@post, q: "ordfav:#{@user.name}"))
       end
 
+      should "render for a ordvote: search" do
+        @post = as(@user) { create(:post, tag_string: "downvote:me") }
+        get_auth random_posts_path(tags: "ordvote:#{@user.name}"), @user
+
+        assert_redirected_to(post_path(@post, q: "ordvote:#{@user.name}"))
+      end
+
       should "return a 404 when no random posts can be found" do
         get random_posts_path, params: { tags: "qoigjegoi" }
         assert_response 404
@@ -544,6 +994,96 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get post_path(@post), params: { id: @post.id }
         assert_response :success
+      end
+
+      should "not repeat the search query in the login links for anonymous users" do
+        create_list(:comment, 2, post: @post)
+        get post_path(@post, q: "touhou")
+
+        assert_response :success
+        assert_select "a.post-upvote-link[href=?]", login_path(url: post_path(@post))
+        assert_select "a.comment-upvote-link[href=?]", login_path(url: post_path(@post)), count: 2
+        assert_select "a.comment-downvote-link[href=?]", login_path(url: post_path(@post)), count: 2
+        assert_select "a[href=?]", login_path(url: post_path(@post, q: "touhou")), count: 1 # the navbar's login link
+      end
+
+      should "leave invalid page and group_by params out of the comment login links for anonymous users" do
+        create_list(:comment, 2, post: @post)
+        get post_path(@post, page: "1#{"x" * 200}", group_by: "x" * 200)
+
+        assert_response :success
+        assert_select "a.comment-upvote-link[href=?]", login_path(url: post_path(@post)), count: 2
+      end
+
+      should "show previews of the child posts" do
+        create_list(:post, 3, parent: @post)
+
+        get post_path(@post)
+
+        assert_response :success
+        assert_select ".post-notice-parent .post-preview", count: 4
+      end
+
+      should "say when the parent post is deleted" do
+        parent = create(:deleted_post)
+        child = create(:post, parent: parent)
+
+        get post_path(child)
+
+        assert_response :success
+        assert_select ".post-notice-child", text: /belongs to a parent \(deleted\)/
+      end
+
+      should "use singular verbs when one approver disapproved of the post for each reason" do
+        post = create(:pending_post)
+        create(:post_disapproval, post: post, reason: "breaks_rules")
+        create(:post_disapproval, post: post, reason: "poor_quality")
+        get_auth post_path(post), create(:approver_user)
+
+        assert_response :success
+        assert_select ".post-notice-pending p", text: /reviewed by 2 approvers\.\s+1 believes it breaks the rules\.\s+1 believes it has poor quality\./
+      end
+
+      should "use plural verbs when several approvers disapproved of the post for each reason" do
+        post = create(:pending_post)
+        create_list(:post_disapproval, 2, post: post, reason: "breaks_rules")
+        create_list(:post_disapproval, 2, post: post, reason: "poor_quality")
+        get_auth post_path(post), create(:approver_user)
+
+        assert_response :success
+        assert_select ".post-notice-pending p", text: /reviewed by 4 approvers\.\s+2 believe it breaks the rules\.\s+2 believe it has poor quality\./
+      end
+
+      should "embed Flash files in a sandboxed iframe" do
+        post = create(:post, file_ext: "swf", media_asset: build(:media_asset, file_ext: "swf"))
+        get post_path(post)
+
+        assert_response :success
+        assert_select "iframe.flash-player[sandbox=allow-scripts][srcdoc*=?]", post.media_asset.variant(:original).file_url
+      end
+
+      should "render the add to pool form" do
+        get_auth post_path(@post), @user
+        assert_response :success
+        assert_select "#add-to-pool-dialog form[action=?]", "/pool_element.js" do
+          assert_select "input[type=hidden][name=post_id][value=?]", @post.id.to_s
+          assert_select "input[name=pool_name]"
+          assert_select "input.button-primary[type=submit][value=Add]"
+          assert_select "button[name=cancel]", text: "Cancel"
+        end
+      end
+
+      should "render the mark as translated form" do
+        get_auth post_path(@post), @user
+        assert_response :success
+        assert_select "#mark-as-translated-section input.button-primary[type=submit][value=?]", "Mark as translated"
+      end
+
+      should "show a cancel button on the new comment form" do
+        get_auth post_path(@post), @user
+
+        assert_response :success
+        assert_select ".new-comment form button[name=cancel]", text: "Cancel"
       end
 
       context "with everything" do
@@ -573,6 +1113,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
             create(:favorite, post: @post, user: @user)
             create(:moderation_report, model: @comment, creator: @approver)
           end
+        end
+
+        should "render a post whose artist commentary has deeply nested DText" do
+          @post.artist_commentary.update!(original_description: %{#{"[expand]\n" * 100}#{"*" * 100} "#{"[b]" * 100}x":[http://example.com]})
+          get post_path(@post)
+
+          assert_response :success
+        end
+
+        should "render a post that has a note with too many HTML attributes" do
+          as(@user) { create(:note, post: @post, body: "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>") }
+          get post_path(@post)
+
+          assert_response :success
         end
 
         should "render for an anonymous user" do
@@ -633,6 +1187,29 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
             assert_equal @user.level.to_s, element.attribute("data-current-user-level").value
           end
         end
+
+        should "escape quotes and backslashes in the source search link in the tooltip" do
+          @post.update!(source: 'a "b" c\\')
+          get_auth post_path(@post, variant: "tooltip", preview: "true"), @user
+
+          assert_response :success
+          assert_select "a.post-tooltip-source[href=?]", posts_path(tags: 'source:"a \"b\" c\\\\"')
+        end
+
+        should "escape quotes and backslashes in the file source search link in the tooltip" do
+          @post.update!(source: 'file://C:\\a "b"\\')
+          get_auth post_path(@post, variant: "tooltip", preview: "true"), @user
+
+          assert_response :success
+          assert_select "a.post-tooltip-source[href=?]", posts_path(tags: 'source:"file://C:\\\\a \"b\"\\\\"')
+        end
+
+        should "render the tooltip without the preview param" do
+          get_auth post_path(@post, variant: "tooltip"), @user
+
+          assert_response :success
+          assert_select ".post-tooltip-body:not(.has-preview)"
+        end
       end
 
       context "a deleted post" do
@@ -671,7 +1248,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       context "a deleted post uploaded by an admin" do
         should "be approvable by the same admin" do
           admin = create(:admin_user)
-          post = create(:post, uploader: admin, is_deleted: true)
+          post = create(:deleted_post, uploader: admin)
 
           get_auth post_path(post), admin
 
@@ -697,6 +1274,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#image.video-component"
           assert_not_select "#translate"
         end
+
+        should "include the tags in the video filenames unless tagged filenames are disabled" do
+          post = create(:post, file_ext: "mp4", tag_string: "touhou chen", media_asset: build(:media_asset, file_ext: "mp4", duration: 1.0))
+          Danbooru.config.stubs(:media_asset_file_url).returns("/untagged.mp4")
+          Danbooru.config.stubs(:media_asset_file_url).with(anything, post.seo_tags).returns("/tagged.mp4")
+
+          get_auth post_path(post), @user
+          assert_response :success
+          assert_select "#image video.video-variant[src$='/tagged.mp4']"
+
+          @user.update!(disable_tagged_filenames: true)
+          get_auth post_path(post), @user
+          assert_response :success
+          assert_select "#image video.video-variant[src$='/untagged.mp4']"
+          assert_not_select "#image video.video-variant[src$='/tagged.mp4']"
+        end
       end
 
       context "with pools" do
@@ -709,19 +1302,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      context "when the recommend service is enabled" do
-        setup do
-          @post2 = create(:post)
-          RecommenderService.stubs(:enabled?).returns(true)
-          RecommenderService.stubs(:available_for_post?).returns(true)
-        end
-
-        should "not error out" do
-          get_auth post_path(@post), @user
-          assert_response :success
-        end
-      end
-
       context "in api responses" do
         should "not include restricted attributes" do
           Post.any_instance.stubs(:visible?).returns(false)
@@ -730,6 +1310,8 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_nil(response.parsed_body["md5"])
           assert_nil(response.parsed_body["file_url"])
+          assert_nil(response.parsed_body.dig("media_asset", "md5"))
+          assert_nil(response.parsed_body.dig("media_asset", "pixel_hash"))
         end
       end
 
@@ -760,6 +1342,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("test", @post.tag_string)
       end
 
+      should "not allow upload or media asset IDs inside the post params" do
+        assert_no_difference("Post.count") do
+          create_post!(upload_media_asset_id: 1, media_asset_id: 1, upload_id: 1)
+        end
+
+        assert_response 403
+      end
+
       should "re-render the upload page if the upload fails" do
         @post = create_post!(rating: "z", tag_string: "tagme")
         assert_response :success
@@ -787,6 +1377,26 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to post1
         assert_equal("post1 post2", post1.reload.tag_string)
         assert_equal("e", post1.rating)
+      end
+
+      should "not let a user remove restricted tags from a duplicate they can't see" do
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          media_asset = create(:media_asset)
+          post1 = create_post!(user: create(:gold_user), rating: "s", tag_string: "restricted_tag", media_asset: media_asset)
+          create_post!(rating: "g", tag_string: "-restricted_tag", media_asset: media_asset)
+
+          assert_equal("restricted_tag", post1.reload.tag_string)
+          assert_equal("s", post1.rating)
+        end
+      end
+
+      should "not let a user in safe mode change the rating of a duplicate they can't see" do
+        media_asset = create(:media_asset)
+        post1 = create_post!(rating: "e", tag_string: "post1", media_asset: media_asset)
+        create_post!(user: create(:user, enable_safe_mode: true), rating: "g", tag_string: "post2", media_asset: media_asset)
+
+        assert_equal("e", post1.reload.rating)
+        assert_equal("post1", post1.tag_string)
       end
 
       should "not clobber the parent_id of a duplicate" do
@@ -1019,6 +1629,34 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("bbb", @post.tag_string)
       end
 
+      should "not overflow the session cookie when adding many new tags" do
+        tags = 40.times.map { |i| "tag#{i}_#{"a" * 150}" }.join(" ")
+        put_auth post_path(@post), @user, params: { post: { tag_string: "bbb #{tags}" }}
+        assert_redirected_to post_path(@post)
+      end
+
+      should "not overflow the session cookie when adding a very long tag" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "bbb #{"a" * 2000}" }}
+        assert_redirected_to post_path(@post)
+        assert_equal("bbb", @post.reload.tag_string)
+      end
+
+      should "return a 422 error if the update fails in the API" do
+        put_auth post_path(@post, format: :json), @user, params: { post: { rating: "z" }}
+
+        assert_response 422
+        assert_equal(["must be G, S, Q, or E"], response.parsed_body.dig("errors", "rating"))
+        assert_not_equal("z", @post.reload.rating)
+      end
+
+      should "redraw the post preview with the size and show_votes params" do
+        put_auth post_path(@post, format: :js), @user, xhr: true, params: { mode: "tag-script", size: 225, show_votes: true, post: { old_tag_string: "", tag_string: "bbb" }}
+
+        assert_response :success
+        assert_match(/post-preview-225/, response.body)
+        assert_match(/post-preview-score/, response.body)
+      end
+
       should "ignore restricted params" do
         put_auth post_path(@post), @user, params: { post: { last_noted_at: 1.minute.ago }}
         assert_nil(@post.reload.last_noted_at)
@@ -1029,6 +1667,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         put_auth post_path(@post), @user, params: { post: { tag_string: "blah" }}
         assert_response 403
         assert_not_equal("blah", @post.reload.tag_string)
+      end
+
+      should "not allow unprivileged users to change the parent of restricted posts with the child: metatag" do
+        banned_post = create(:post, is_banned: true)
+        banned_child = create(:post, is_banned: true, parent: @post)
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa child:#{banned_post.id}" }}
+        assert_nil(banned_post.reload.parent_id)
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa -child:#{banned_child.id}" }}
+        assert_equal(@post.id, banned_child.reload.parent_id)
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa child:none" }}
+        assert_equal(@post.id, banned_child.reload.parent_id)
       end
 
       should "not allow unverified users to update posts" do
@@ -1110,11 +1762,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal(false, @post.is_deleted?)
       end
+
+      should "not raise an exception and should show an error notice if the reason is blank" do
+        delete_auth post_path(@post), @approver, xhr: true, params: { commit: "Delete", post: { reason: "" }}
+
+        assert_response :success
+        assert_equal(false, @post.reload.is_deleted?)
+        assert_equal(0, @post.flags.count)
+        assert_match(/Danbooru\.Utility\.error/, response.body)
+      end
     end
 
     context "revert action" do
       setup do
-        PostVersion.sqs_service.stubs(:merge?).returns(false)
+        travel(2.hours)
         as(@user) { @post.update(tag_string: "zzz") }
       end
 
@@ -1125,6 +1786,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to post_path(@post)
         @post.reload
         assert_equal("aaaa", @post.tag_string)
+      end
+
+      should "show an error if the old version is invalid" do
+        version = @post.versions.first
+        version.update_columns(source: "x" * 1201)
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id }
+        assert_redirected_to @post
+        assert_match(/Source is too long/, flash[:notice])
+        assert_equal("zzz", @post.reload.tag_string)
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id, format: :js }
+        assert_match(/Notice\.error\(.*Source is too long/, response.body)
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id, format: :json }
+        assert_response 422
       end
 
       should "not allow reverting to a previous version of another post" do
@@ -1138,6 +1815,11 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "copy_notes action" do
+      should "return 400 for an other_post_id param that isn't a string or integer" do
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: [@dst.id] }, as: :json
+        assert_response 400
+      end
+
       setup do
         as(@user) do
           @src = create(:post, image_width: 100, image_height: 100, tag_string: "translated partially_translated", has_embedded_notes: true)
@@ -1156,12 +1838,34 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("lowres partially_translated translated", @dst.tag_string)
       end
 
+      should "copy notes from a banned post" do
+        @src.update!(is_banned: true)
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+        assert_response :success
+        assert_equal(1, @dst.reload.notes.active.length)
+      end
+
       should "rescale notes" do
         put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
         assert_response :success
 
         note = @dst.notes.active.first
         assert_equal([20, 20, 20, 20], [note.x, note.y, note.width, note.height])
+      end
+
+      should "be rate limited" do
+        freeze_time
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        login_as(@user)
+
+        10.times do
+          put copy_notes_post_path(@src), params: { other_post_id: @dst.id }
+          assert_response :success
+        end
+
+        put copy_notes_post_path(@src), params: { other_post_id: @dst.id }
+        assert_response 429
       end
     end
 

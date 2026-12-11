@@ -1,18 +1,21 @@
 # frozen_string_literal: true
 
 class EmailsController < ApplicationController
-  before_action :requires_reauthentication, only: [:edit, :update, :destroy]
+  requires_reauthentication only: [:edit, :update, :destroy]
+  after_action :no_store
   respond_to :html, :xml, :json
 
   def index
     @email_addresses = authorize EmailAddress.visible(CurrentUser.user).paginated_search(params, count_pages: true)
-    @email_addresses = @email_addresses.includes(:user)
-    respond_with(@email_addresses, model: "EmailAddress")
+    @email_addresses = @email_addresses.includes(:user) if request.format.html?
+    respond_with(@email_addresses)
   end
 
   def show
     if params[:user_id]
-      @email_address = authorize EmailAddress.find_by_user_id!(params[:user_id])
+      @user = User.find(params.expect(:user_id))
+      authorize EmailAddress.new(user_id: @user.id)
+      @email_address = @user.email_address || raise(ActiveRecord::RecordNotFound)
     else
       @email_address = authorize EmailAddress.find(params[:id])
     end
@@ -22,7 +25,7 @@ class EmailsController < ApplicationController
 
   def edit
     @email_address = authorize email_address
-    @user = @email_address.user
+    @user = @email_address.user if request.format.html?
 
     respond_with(@email_address)
   end
@@ -51,20 +54,26 @@ class EmailsController < ApplicationController
   end
 
   def verify
-    @user = User.find(params[:user_id])
-    @email_address = @user.email_address
+    @user = User.find(params.expect(:user_id))
 
-    if @email_address.blank?
+    if params[:email_verification_key].present?
+      @email_address = EmailAddress.find_by_token_for(:verification, params[:email_verification_key].to_s)
+      raise Pundit::NotAuthorizedError unless @email_address.present? && @email_address.user_id == @user.id
+
       skip_authorization
-      redirect_to edit_user_email_path(@user)
-    elsif params[:email_verification_key].present? && @email_address == EmailAddress.find_signed!(params[:email_verification_key], purpose: "verify")
-      skip_authorization
+      @email_address.request = request
       @email_address.verify!
       flash[:notice] = "Email address verified"
       redirect_to @email_address.user
     else
-      authorize @email_address
-      respond_with(@user)
+      authorize EmailAddress.new(user_id: @user.id)
+      @email_address = @user.email_address
+
+      if @email_address.blank?
+        redirect_to edit_user_email_path(@user)
+      else
+        respond_with(@user)
+      end
     end
   end
 
@@ -80,7 +89,7 @@ class EmailsController < ApplicationController
 
   def email_address
     if params[:user_id]
-      EmailAddress.find_or_initialize_by(user_id: params[:user_id])
+      EmailAddress.find_or_initialize_by(user: User.find(params.expect(:user_id)))
     else
       EmailAddress.find(params[:id])
     end

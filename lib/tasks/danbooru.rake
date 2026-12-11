@@ -11,130 +11,28 @@ namespace :danbooru do
     Clockwork.run
   end
 
+  # These tasks are kept for backwards compatibility. Use bin/booructl instead.
   namespace :images do
-    desc 'Reindex posts in IQDB. Usage: COND="created_at > \'2024-01-01\'" DRY_RUN=false bin/rails danbooru:images:reindex_iqdb'
+    desc "Reindex posts in IQDB (deprecated, use `bin/booructl iqdb reindex`)"
     task reindex_iqdb: :environment do
-      condition = ENV.fetch("COND", "TRUE")
-      dry_run = ENV.fetch("DRY_RUN", "false").truthy?
-
-      if dry_run
-        warn "Not making any changes. Do `DRY_RUN=false bin/rails danbooru:images:reindex_iqdb` to reindex the posts."
-      end
-
-      Post.where(condition).parallel_find_each do |post|
-        puts "post ##{post.id}"
-        post.update_iqdb unless dry_run
-      end
+      abort "COND is no longer supported (deprecated, use `bin/booructl iqdb reindex SEARCH`)" if ENV["COND"].present?
+      Danbooru::CLI.start(["iqdb", "reindex", *("--dry-run" if ENV.fetch("DRY_RUN", "false").truthy?)])
     end
 
-    desc 'Regenerate metadata for media assets. Usage: COND="created_at > \'2024-01-01\'" DRY_RUN=false bin/rails danbooru:images:regenerate_metadata'
+    desc "Regenerate metadata for media assets (deprecated, use `bin/booructl media regenerate --no-files --no-ai-tags`)"
     task regenerate_metadata: :environment do
-      CurrentUser.user = User.system
-      condition = ENV.fetch("COND", "TRUE")
-      dry_run = ENV.fetch("DRY_RUN", "true").truthy?
-
-      if dry_run
-        warn "Not making any changes. Do `DRY_RUN=false bin/rails danbooru:images:regenerate_metadata` to actually update the metadata."
-      end
-
-      MediaAsset.active.where(condition).parallel_find_each do |asset|
-        variant = asset.variant(:original)
-        media_file = variant.open_file
-
-        if media_file.nil?
-          puts ({ id: asset.id, error: "file doesn't exist", path: variant.file_path }).to_json
-          next
-        end
-
-        # Setting `file` updates the metadata if it's different.
-        asset.file = media_file
-        asset.media_metadata.file = media_file
-        asset.post&.assign_attributes(image_width: asset.image_width, image_height: asset.image_height, file_ext: asset.file_ext, file_size: asset.file_size)
-
-        old = asset.media_metadata.metadata_was.to_h
-        new = asset.media_metadata.metadata.to_h
-        metadata_changes = { added_metadata: (new.to_a - old.to_a).to_h, removed_metadata: (old.to_a - new.to_a).to_h }.compact_blank
-        puts ({ id: asset.id, **asset.changes, **metadata_changes }).to_json
-
-        unless dry_run
-          asset.post.save! if asset.post&.changed?
-          asset.save! if asset.changed?
-          asset.media_metadata.save! if asset.media_metadata.changed?
-        end
-
-        media_file.close
-      end
+      abort "COND is no longer supported (deprecated, use `bin/booructl media regenerate SEARCH --no-files --no-ai-tags`)" if ENV["COND"].present?
+      Danbooru::CLI.start(["media", "regenerate", "--no-files", "--no-ai-tags", *("--dry-run" if ENV.fetch("DRY_RUN", "true").truthy?)])
     end
 
-    task validate: :environment do
-      MediaAsset.active.parallel_find_each do |asset|
-        media_file = asset.variant(:original).open_file
-
-        raise if asset.md5 != media_file.md5
-        raise if asset.image_width != media_file.width
-        raise if asset.image_height != media_file.height
-        raise if asset.file_size != media_file.file_size
-        raise if asset.file_ext != media_file.file_ext.to_s
-
-        asset.variants.each do |variant|
-          f = variant.open_file
-          raise if f.is_corrupt?
-          f.close
-        end
-
-        hash = { id: asset.id, md5: asset.md5 }.to_json
-        puts hash
-      rescue RuntimeError => e
-        hash = {
-          asset: {
-            id: asset.id,
-            md5: asset.md5,
-            width: asset.image_width,
-            height: asset.image_height,
-            size: asset.file_size,
-            ext: asset.file_ext,
-          },
-          media_file: media_file.as_json.except("metadata"),
-          error: e.to_s,
-        }
-        warn hash.to_json
-      rescue StandardError => e
-        hash = { id: asset.id, error: e.to_s }
-        warn hash.to_json
-      ensure
-        media_file&.close
-      end
-    end
-
-    # Usage: bin/rails danbooru:images:populate_metadata
-    task populate_metadata: :environment do
-      StorageManager::Local.new(base_url: "/", base_dir: ENV.fetch("DIR", Rails.public_path.join("data")))
-
-      MediaMetadata.joins(:media_asset).where(metadata: {}).find_each do |metadata|
-        asset = metadata.media_asset
-        media_file = asset.variant(:original).open_file
-
-        metadata.update!(metadata: media_file.metadata)
-        puts "metadata[id=#{metadata.id}, md5=#{asset.md5}]: #{media_file.metadata.count}"
-      rescue StandardError => e
-        puts "error[id=#{metadata.id}]: #{e}"
-      end
-    end
-
-    desc "Backup images to an archive file. Usage: bin/rails danbooru:images:backup > danbooru-images.tar"
+    desc "Backup images to an archive file (deprecated, use `bin/booructl images backup`)"
     task backup: :environment do
-      manager = Danbooru.config.storage_manager
-      raise "Can't backup images since images aren't stored locally. Backup your images manually." if !manager.is_a?(StorageManager::Local)
-
-      system(*%W[tar -cvC #{manager.base_dir} .])
+      Danbooru::CLI.start(%w[images backup])
     end
 
-    desc "Restore images from backup. Usage: bin/rails danbooru:images:restore < danbooru-images.tar"
+    desc "Restore images from backup (deprecated, use `bin/booructl images restore`)"
     task restore: :environment do
-      manager = Danbooru.config.storage_manager
-      raise "Can't restore images since images aren't stored locally. Restore your images manually." if !manager.is_a?(StorageManager::Local)
-
-      system(*%W[tar -xv -C #{manager.base_dir}])
+      Danbooru::CLI.start(%w[images restore])
     end
   end
 
@@ -187,21 +85,21 @@ namespace :danbooru do
     end
   end
 
+  # These tasks are kept for backwards compatibility. Use bin/booructl instead.
   namespace :database do
-    desc "Backup the database to a file. Usage: bin/rails danbooru:database:backup > danbooru-backup.pg_dump"
+    desc "Back up the database (deprecated, use `bin/booructl db backup`)"
     task backup: :environment do
-      postgres_url = Addressable::URI.parse(ActiveRecord::Base.configurations.find_db_config(Rails.env).url)
-      postgres_url.query_values = postgres_url.query_values.without("pool").presence
-      warn "pg_dumpall --clean --if-exists --verbose --dbname #{postgres_url}"
-      system(*%W[pg_dumpall --clean --if-exists --verbose --dbname #{postgres_url}])
+      Danbooru::CLI.start(%w[db backup])
     end
 
-    desc "Restore the database from a backup. Usage: bin/rails danbooru:database:restore < danbooru-backup.pg_dump"
+    desc "Check a database backup (deprecated, use `bin/booructl db check`)"
+    task check: :environment do
+      Danbooru::CLI.start(%w[db check])
+    end
+
+    desc "Restore the database from a backup (deprecated, use `bin/booructl db restore`)"
     task restore: :environment do
-      postgres_url = Addressable::URI.parse(ActiveRecord::Base.configurations.find_db_config(Rails.env).url)
-      postgres_url.query_values = postgres_url.query_values.without("pool").presence
-      warn "psql --echo-all #{postgres_url}"
-      system(*%W[psql --echo-all #{postgres_url}])
+      Danbooru::CLI.start(%w[db restore])
     end
   end
 end

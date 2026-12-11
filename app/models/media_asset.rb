@@ -12,6 +12,26 @@ class MediaAsset < ApplicationRecord
   MAX_IMAGE_RESOLUTION = Danbooru.config.max_image_resolution
   MAX_IMAGE_WIDTH = Danbooru.config.max_image_width
   MAX_IMAGE_HEIGHT = Danbooru.config.max_image_height
+  MIN_IMAGE_SIZE = 10
+
+  # Images are decoded by bin/image, which can use at most 4 GB of memory (`ExternalCommand::MEMORY_LIMIT`). An image
+  # that needs more fails partway through decoding, which looks the same as a corrupt file. The two limits below reject
+  # images that would need too much memory before they're decoded, so they're reported as too large instead.
+  #
+  # Most JPEGs and PNGs are decoded a few rows at a time, so their size in memory is 0 and only the limits above apply.
+  # Progressive JPEGs, interlaced PNGs, rotated JPEGs and PNGs, GIFs, WebPs, and AVIFs are decoded all at once, so the
+  # whole decoded image has to fit in memory. This is the max size of that decoded image (see
+  # `MediaFile::Image#in_memory_size`).
+  #
+  # Measured with libvips 8.18 at this limit, PNGs need about 1.8 GB and progressive JPEGs under 3 GB. The largest GIF
+  # (46 MP) and AVIF (36 MP) on Danbooru need 1 GB and 2.3 GB.
+  MAX_IN_MEMORY_SIZE = 1.gigabyte
+
+  # The max resolution of WebPs. libvips' WebP loader keeps about five copies of the image in memory while decoding it,
+  # so WebPs run out of memory long before they reach MAX_IN_MEMORY_SIZE. Measured with libvips 8.18, 12803x12803 is the
+  # largest WebP that fits, and 12900x12900 runs out of memory.
+  MAX_WEBP_RESOLUTION = 12_800 * 12_800
+
   LARGE_IMAGE_WIDTH = Danbooru.config.large_image_width
 
   attribute :id
@@ -28,6 +48,8 @@ class MediaAsset < ApplicationRecord
   attribute :pixel_hash, :md5
 
   has_one :post, foreign_key: :md5, primary_key: :md5, inverse_of: :media_asset
+  has_many :old_post_replacements, class_name: "PostReplacement", foreign_key: :old_media_asset_id, inverse_of: :old_media_asset
+  has_many :replaced_posts, through: :old_post_replacements, source: :post
   has_one :media_metadata, dependent: :destroy
   has_many :upload_media_assets, dependent: :destroy
   has_many :uploads, through: :upload_media_assets
@@ -95,8 +117,14 @@ class MediaAsset < ApplicationRecord
     end
 
     def trash_file!
-      storage_service.move(file_path, "/trash/#{file_path}")
-      backup_storage_service.move(file_path, "/trash/#{file_path}")
+      [storage_service, backup_storage_service].each do |service|
+        service.move(file_path, "/trash/#{file_path}")
+      rescue StandardError
+        # If a previous failed attempt already moved the file to the trash, just make sure the original is gone.
+        # Raises (with the original error as the cause) if the file isn't in the trash.
+        service.open("/trash/#{file_path}").close
+        service.delete(file_path)
+      end
     end
 
     def delete_file!
@@ -125,7 +153,9 @@ class MediaAsset < ApplicationRecord
       in :"720x720"
         media_file.preview!(width, height, format: :webp, quality: 75)
       in :sample if media_asset.is_ugoira?
-        media_file.convert
+        # Open a new handle to the webm, because `store_file!` closes the file after storing it, and the ugoira still
+        # uses the webm for its preview frame.
+        MediaFile.open(media_file.webm.path)
       in :sample | :full if media_asset.is_static_image?
         media_file.preview!(width, height, format: :jpeg, quality: 85)
       in :original
@@ -215,8 +245,8 @@ class MediaAsset < ApplicationRecord
 
   concerning :SearchMethods do
     class_methods do
-      def ai_tags_match(tag_string, score_range: (50..))
-        MediaAssetQuery.search(tag_string, relation: self, score_range: score_range)
+      def ai_tags_match(tag_string, current_user:, score_range: (50..), max_terms: MediaAssetQuery::MAX_TERMS)
+        MediaAssetQuery.search(tag_string, relation: self, score_range: score_range, current_user: current_user, max_terms: max_terms)
       end
 
       def is_matches(value)
@@ -235,23 +265,23 @@ class MediaAsset < ApplicationRecord
         if string.include?("=")
           key, value = string.split("=", 2)
           hash = { key => value }
-          joins(:media_metadata).where_json_contains("media_metadata.metadata", hash)
+          joins(:media_metadata).where_json_contains(MediaMetadata.arel_table[:metadata], hash)
         # string = File:ColorComponents
         else
-          joins(:media_metadata).where_json_has_key("media_metadata.metadata", string)
+          joins(:media_metadata).where_json_has_key(MediaMetadata.arel_table[:metadata], string)
         end
       end
 
       def search(params, current_user)
-        q = search_attributes(params, %i[id created_at updated_at status md5 pixel_hash file_ext file_size image_width image_height duration file_key is_public], current_user: current_user)
+        q = search_attributes(params, current_user: current_user)
 
         if params[:metadata].present?
           q = q.joins(:media_metadata).merge(MediaMetadata.search({ metadata: params[:metadata] }, current_user))
         end
 
         if params[:ai_tags_match].present?
-          min_score = params.fetch(:min_score, 50).to_i
-          q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..))
+          min_score = parse_search_params!(params, min_score: :integer)[:min_score] || 50
+          q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..), current_user: current_user)
         end
 
         if params[:is_posted].to_s.truthy?
@@ -296,8 +326,8 @@ class MediaAsset < ApplicationRecord
         media_asset = create!(file: media_file, status: :processing)
         yield media_asset if block_given?
 
-        # XXX shouldn't generate thumbnail twice (very slow for ugoira)
-        task1 = Danbooru.async { media_asset.update!(ai_tags: media_file.preview!(360, 360).ai_tags) }
+        # XXX shouldn't generate the 360x360 thumbnail twice
+        task1 = Danbooru.async { media_asset.update!(ai_tags: media_file.preview!(360, 360).ai_tags) if media_asset.has_variant?(:"360x360") }
         task2 = Danbooru.async { media_asset.update!(media_metadata: MediaMetadata.new(file: media_file)) }
         media_asset.distribute_files!(media_file)
         task1.wait!
@@ -331,31 +361,106 @@ class MediaAsset < ApplicationRecord
         end
 
         media_asset
-      rescue Exception
+      rescue Exception => e
         # If resizing or distributing the file to the backend servers failed, then mark the asset as
         # failed so the user can try the upload again later.
         media_asset&.update!(status: :failed)
+
+        # If the file was blocked by the sandbox, delete any of its files that were already stored, so it can't be
+        # downloaded from the site. Other failed uploads keep their files.
+        if media_asset && ExternalCommand::SyscallError.find_in(e)
+          begin
+            media_asset.delete_files!
+          rescue StandardError => delete_error
+            Rails.logger.error("Failed to delete the files of media asset ##{media_asset.id} after it was blocked by the sandbox: #{delete_error.message}")
+          end
+        end
+
         raise
+      end
+
+      # If `error` is because a program called a blocked syscall while processing `media_file`, log who did it and save
+      # a copy of the file in quarantine, because the file may be an attempt to exploit the program. The details are
+      # escaped, so they can't add fake lines to the log.
+      #
+      # @param error [Exception] The error from processing the file.
+      # @param media_file [MediaFile, nil] The file.
+      # @param user [User] The user who uploaded or searched for the file.
+      # @param action [String] What the user was doing, like "Upload #123".
+      # @param details [Hash] Other things to log, like the source URL.
+      def handle_blocked_file(error, media_file:, user:, action:, **details)
+        blocked_error = ExternalCommand::SyscallError.find_in(error)
+        return if blocked_error.nil?
+
+        begin
+          quarantine_path = media_file&.quarantine!
+        rescue StandardError => e
+          quarantine_path = "failed to save: #{e.message}"
+        end
+
+        details = details.compact.map { |name, value| "#{name}: #{value.to_s.truncate(500).inspect}" }
+        file_details = ["md5: #{media_file&.md5}", "type: #{media_file&.file_ext}", "size: #{media_file&.file_size}", "quarantined file: #{quarantine_path}"]
+        Rails.logger.error("#{action} by user ##{user.id} (#{user.name}) was blocked by the sandbox: #{blocked_error.message} (#{(details + file_details).join(", ")})")
       end
 
       def validate_media_file!(media_file, uploader)
         if !media_file.mime_type.to_s.in?(FILE_MIME_TYPES)
           raise Error, "File is not an image or video"
+        elsif media_file.is_flash?
+          raise Error, "Flash files are not supported"
+        # Check the file size before reading the file. Reading the dimensions only decodes images that are within the
+        # limits checked below (see `MediaFile::Image.read!`).
+        elsif media_file.file_size > MAX_FILE_SIZE
+          raise Error, "File size too large (size: #{media_file.file_size.to_fs(:human_size)}; max size: #{MAX_FILE_SIZE.to_fs(:human_size)})"
+        # Check the frame count before the dimensions, because getting a video's dimensions requires reading every frame.
+        elsif media_file.is_video? && media_file.packet_count > FFmpeg::MAX_PACKET_COUNT
+          raise Error, "Video has too many frames (max: #{FFmpeg::MAX_PACKET_COUNT})"
+        end
+
+        # Read the file and its metadata at the same time, because both start an external program. Wait for both
+        # before checking them, so neither is still running if a check fails.
+        reads = [Danbooru.async { media_file.dimensions }, Danbooru.async { media_file.exif_metadata }]
+        reads.each(&:wait)
+        reads.each(&:value!)
+
+        # These are the same limits `bin/image` checks before decoding an image (see `within_limits?`). Change both together.
+        [media_file.dimensions, media_file.raw_dimensions].uniq.each do |width, height|
+          resolution = width.to_i * height.to_i
+
+          if resolution > MAX_IMAGE_RESOLUTION
+            raise Error, "Image resolution is too large (resolution: #{(resolution / 1_000_000.0).round(1)} megapixels (#{width}x#{height}); max: #{MAX_IMAGE_RESOLUTION / 1_000_000} megapixels)"
+          elsif width.to_i > MAX_IMAGE_WIDTH
+            raise Error, "Image width is too large (width: #{width}; max width: #{MAX_IMAGE_WIDTH})"
+          elsif height.to_i > MAX_IMAGE_HEIGHT
+            raise Error, "Image height is too large (height: #{height}; max height: #{MAX_IMAGE_HEIGHT})"
+          end
+        end
+
+        if media_file.in_memory_size > MAX_IN_MEMORY_SIZE && media_file.is_ugoira?
+          raise Error, "Ugoira is too large to decode"
+        elsif media_file.in_memory_size > MAX_IN_MEMORY_SIZE
+          raise Error, "Image is too large to decode"
+        elsif media_file.file_ext == :webp && media_file.resolution > MAX_WEBP_RESOLUTION
+          raise Error, "Image is too large to decode (resolution: #{(media_file.resolution / 1_000_000.0).round(1)} megapixels (#{media_file.width}x#{media_file.height}); max: #{MAX_WEBP_RESOLUTION / 1_000_000} megapixels)"
+        # Check the metadata before `is_supported?`, which needs the metadata to check AVIFs.
+        elsif media_file.exif_metadata["Danbooru:ExifToolError"].present?
+          raise Error, "File has too much metadata"
         elsif !media_file.is_supported?
           raise Error, "File type is not supported"
         elsif media_file.is_corrupt?
           raise Error, "File is corrupt"
-        elsif media_file.file_size > MAX_FILE_SIZE
-          raise Error, "File size too large (size: #{media_file.file_size.to_fs(:human_size)}; max size: #{MAX_FILE_SIZE.to_fs(:human_size)})"
-        elsif media_file.resolution > MAX_IMAGE_RESOLUTION
-          raise Error, "Image resolution is too large (resolution: #{(media_file.resolution / 1_000_000.0).round(1)} megapixels (#{media_file.width}x#{media_file.height}); max: #{MAX_IMAGE_RESOLUTION / 1_000_000} megapixels)"
-        elsif media_file.width > MAX_IMAGE_WIDTH
-          raise Error, "Image width is too large (width: #{media_file.width}; max width: #{MAX_IMAGE_WIDTH})"
-        elsif media_file.height > MAX_IMAGE_HEIGHT
-          raise Error, "Image height is too large (height: #{media_file.height}; max height: #{MAX_IMAGE_HEIGHT})"
+        # Checked after `is_corrupt?`, because corrupt files often have no dimensions, and "corrupt" is the better error.
+        elsif media_file.width.to_i <= 0 || media_file.height.to_i <= 0
+          raise Error, "Couldn't read the file's dimensions"
+        elsif media_file.width < MIN_IMAGE_SIZE || media_file.height < MIN_IMAGE_SIZE
+          raise Error, "File dimensions are too small (size: #{media_file.width}x#{media_file.height}; min size: #{MIN_IMAGE_SIZE}x#{MIN_IMAGE_SIZE})"
         elsif media_file.duration.to_i > MAX_VIDEO_DURATION && !uploader.is_admin?
-          raise Error, "Duration must be less than #{MAX_VIDEO_DURATION} seconds"
+          raise Error, "File duration must be less than #{MAX_VIDEO_DURATION} seconds"
         end
+      rescue MediaFile::Ugoira::Error, MediaFile::Image::TimeoutError => e
+        raise Error, e.message
+      rescue FFmpeg::TimeoutError
+        raise Error, "Video took too long to process"
       end
     end
 
@@ -493,18 +598,16 @@ class MediaAsset < ApplicationRecord
     end
 
     def variants
-      @variants ||= variant_types.map { |type| variant(type) }
+      variant_types.map { |type| variant(type) }
     end
 
     def variant_types
-      @variant_types ||= begin
-        variants = []
-        variants = %i[180x180 360x360 720x720] unless is_flash?
-        variants << :sample if is_ugoira? || (is_static_image? && image_width > LARGE_IMAGE_WIDTH)
-        variants << :full if is_webp? || is_avif?
-        variants << :original
-        variants
-      end
+      variants = []
+      variants = %i[180x180 360x360 720x720] unless is_flash?
+      variants << :sample if is_ugoira? || (is_static_image? && image_width > LARGE_IMAGE_WIDTH)
+      variants << :full if (is_webp? || is_avif?) && is_static_image?
+      variants << :original
+      variants
     end
   end
 
@@ -548,6 +651,10 @@ class MediaAsset < ApplicationRecord
     def is_animated_png?
       is_animated? && file_ext == "png"
     end
+
+    def is_animated_webp?
+      is_animated? && file_ext == "webp"
+    end
   end
 
   concerning :RatingMethods do
@@ -577,7 +684,7 @@ class MediaAsset < ApplicationRecord
 
     # @param tags [String] The AI tag query.
     def ai_tags_match?(tags)
-      MediaAsset.where(id: id).ai_tags_match(tags).exists?
+      MediaAsset.where(id: id).ai_tags_match(tags, current_user: User.system, max_terms: PostQuery::Parser::MAX_TERMS).exists?
     end
   end
 

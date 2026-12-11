@@ -22,10 +22,7 @@ class ApplicationMailer < ActionMailer::Base
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
     headers["X-Danbooru-User"] = "#{user.name} <#{user_url(user)}>"
-    if params.to_h[:request]
-      headers["X-Danbooru-URL"] = params[:request][:url]
-      headers["X-Request-Id"] = params[:request][:request_id]
-    end
+    headers["X-Request-Id"] = params[:request_id] if params.to_h[:request_id]
 
     headers(params.to_h[:headers].to_h)
 
@@ -35,12 +32,8 @@ class ApplicationMailer < ActionMailer::Base
   end
 
   def self.with_request(request, **params)
-    with(
-      request: {
-        url: "#{request.method} #{request.url}",
-        request_id: request.request_id.to_s,
-      },
-      **params,
-    )
+    return with(params) if request.nil?
+
+    with(request_id: request.request_id.to_s, **params)
   end
 end

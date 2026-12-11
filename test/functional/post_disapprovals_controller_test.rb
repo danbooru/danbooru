@@ -4,7 +4,17 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
   context "The post disapprovals controller" do
     setup do
       @approver = create(:approver)
-      @post = create(:post, tag_string: "touhou", is_pending: true, uploader: build(:user, created_at: 2.weeks.ago))
+      @post = create(:pending_post, tag_string: "touhou", uploader: build(:user, created_at: 2.weeks.ago))
+    end
+
+    should "return 404 for actions that don't exist" do
+      @post_disapproval = create(:post_disapproval, post: @post, user: @approver)
+
+      get_auth "/post_disapprovals/new", @approver
+      assert_response 404
+
+      delete_auth "/post_disapprovals/#{@post_disapproval.id}", @approver
+      assert_response 404
     end
 
     context "create action" do
@@ -13,6 +23,15 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
           post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: @post.id, reason: "breaks_rules" }, format: "js" }
           assert_response :success
         end
+      end
+
+      should "escape HTML in the error message" do
+        ActiveModel::Errors.any_instance.stubs(:any?).returns(true)
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["<b>bad</b>"])
+        post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: @post.id, reason: "breaks_rules" }, format: "js" }
+
+        assert_response :success
+        assert_no_match(/<b>|\\u003cb/, response.body)
       end
 
       should "render for json" do
@@ -36,6 +55,13 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
       end
+
+      should "update existing disapprovals" do
+        @disapproval = create(:post_disapproval, post: @post, user: @approver, reason: "disinterest")
+        post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: @post.id, reason: "breaks_rules" }, format: "js" }
+        assert_response :success
+        assert_equal("breaks_rules", @disapproval.reload.reason)
+      end
     end
 
     context "index action" do
@@ -48,6 +74,12 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get post_disapprovals_path
         assert_response :success
+      end
+
+      should "render the post link as dtext so it has a tooltip" do
+        get post_disapprovals_path
+        assert_response :success
+        assert_select "tr#post-disapproval-#{@post_disapproval.id} a.dtext-post-id-link[href=?]", post_path(@post), true
       end
 
       should respond_to_search.with { [@unrelated_disapproval, @user_disapproval, @post_disapproval] }
@@ -104,7 +136,7 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
 
     context "update action" do
       setup do
-        @post = create(:post, is_pending: true)
+        @post = create(:pending_post)
         @approver = create(:approver)
         @another_approver = create(:approver)
         @post_disapproval = create(:post_disapproval, post: @post, user: @approver, reason: "poor_quality")

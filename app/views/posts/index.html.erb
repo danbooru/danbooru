@@ -44,7 +44,9 @@
           <li><%= link_to "Viewed", viewed_explore_posts_path %></li>
         <% end %>
 
-        <li><%= link_to "Deleted", posts_path(tags: "#{params[:tags]} status:deleted"), rel: "nofollow" %></li>
+        <% unless @post_set.has_deleted_metatag? %>
+          <li><%= link_to "Deleted", posts_path(tags: "#{params[:tags].to_s.strip} status:deleted".strip), rel: "nofollow" %></li>
+        <% end %>
         <li><%= link_to "Random", random_posts_path(tags: params[:tags]), id: "random-post", "data-shortcut": "r", rel: "nofollow" %></li>
         <% if @post_set.post_query.has_single_tag? %>
           <li><%= link_to "History", post_versions_path(search: { changed_tags: @post_set.post_query.tag_name }), rel: "nofollow" %></li>
@@ -67,6 +69,8 @@
         <%# no-op %>
       <% elsif @post_set.artist.present? %>
         <%= link_to "Artist", artist_path(@post_set.artist), id: "show-excerpt-link", class: "artist-excerpt-link" %>
+      <% elsif @post_set.deleted_artist.present? %>
+        <%= link_to "Artist", artist_path(@post_set.deleted_artist), id: "show-excerpt-link", class: "artist-excerpt-link" %>
       <% elsif @post_set.tag&.artist? %>
         <%= link_to "Artist", new_artist_path(artist: { name: @post_set.tag.name }), id: "show-excerpt-link", class: "artist-excerpt-link", rel: "nofollow" %>
       <% elsif @post_set.wiki_page.present? %>
@@ -75,6 +79,8 @@
         <%= link_to "Pool", pool_path(@post_set.pool), id: "show-excerpt-link", class: "pool-excerpt-link" %>
       <% elsif @post_set.favgroup.present? %>
         <%= link_to "Favorite Group", favorite_group_path(@post_set.favgroup), id: "show-excerpt-link", class: "favgroup-excerpt-link" %>
+      <% elsif @post_set.deleted_wiki_page.present? %>
+        <%= link_to "Wiki", wiki_page_path(@post_set.deleted_wiki_page), id: "show-excerpt-link", class: "wiki-excerpt-link" %>
       <% elsif @post_set.has_blank_wiki? %>
         <%= link_to "Wiki", new_wiki_page_path(wiki_page: { title: @post_set.tag.name }), id: "show-excerpt-link", class: "blank-wiki-excerpt-link" %>
       <% end %>
@@ -83,11 +89,11 @@
     </li>
 
     <li class="flex items-center gap-2">
-      <%= render PreviewSizeMenuComponent.new(current_size: @preview_size) %>
+      <%= render PreviewSizeMenuComponent.new(current_size: preview_size) %>
 
       <%= render PopupMenuComponent.new(classes: "post-preview-options-menu") do |menu| %>
         <% menu.with_item do %>
-          <% if @post_set.show_votes %>
+          <% if show_votes? %>
             <%= link_to "Hide scores", posts_path(tags: params[:tags], page: params[:page], limit: params[:limit], show_votes: nil, size: params[:size]), class: "post-preview-hide-votes", rel: "nofollow" %>
           <% else %>
             <%= link_to "Show scores", posts_path(tags: params[:tags], page: params[:page], limit: params[:limit], show_votes: true, size: params[:size]), class: "post-preview-show-votes", rel: "nofollow" %>
@@ -103,8 +109,8 @@
     <%= edit_form_for(:post, html: { id: "quick-edit-form" }) do |f| %>
       <%= f.input :old_tag_string, as: :hidden %>
       <%= f.input :tag_string, label: "Tags", as: :text, input_html: { class: "text-sm", "data-autocomplete": "tag-edit" } %>
-      <%= f.submit "Submit", data: { disable_with: false } %>
-      <%= f.button :button, "Cancel", name: :cancel, type: :button %>
+      <%= f.submit_button "Update", data: { disable_with: false } %>
+      <%= f.cancel_button %>
     <% end %>
   </div>
 
@@ -116,10 +122,14 @@
         <%= link_to "", edit_artist_path(@post_set.artist), "data-shortcut": "e", style: "display: none;" %>
       <% end %>
       <%= render "artists/summary", artist: @post_set.artist %>
+    <% elsif @post_set.deleted_artist.present? %>
+      <p>The artist entry for <%= @post_set.tag.name %> was deleted. <%= link_to "View deleted artist entry", artist_path(@post_set.deleted_artist) %>.</p>
+
+      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
     <% elsif @post_set.tag&.artist? %>
       <p>There is no artist entry yet for the artist <%= link_to @post_set.tag.name, new_artist_path(artist: { name: @post_set.tag.name }), rel: "nofollow" %>. <%= link_to "Create new artist entry", new_artist_path(artist: { name: @post_set.tag.name }), rel: "nofollow" %>.</p>
 
-      <%= render "tag_relationships/alias_and_implication_list", tag: @post_set.tag %>
+      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
     <% elsif @post_set.wiki_page.present? %>
       <% @post_set.wiki_page.tap do |wiki_page| %>
         <% if policy(wiki_page).edit? %>
@@ -130,7 +140,7 @@
         <% end %>
         <div class="prose">
           <%= wiki_page.dtext_body.format_text %>
-          <%= render "tag_relationships/alias_and_implication_list", tag: wiki_page.tag %>
+          <%= render TagRelationshipsComponent.new(tag: wiki_page.tag) %>
 
           <% if wiki_page.tag&.is_deprecated? %>
             <p class="fineprint">This tag is <%= link_to "deprecated", wiki_page_path("help:deprecation_notice") %> and can't be added to new posts.</p>
@@ -173,10 +183,14 @@
         <%= link_to @post_set.favgroup.pretty_name, favorite_group_path(@post_set.favgroup) %>
       </h2>
       Creator: <%= link_to_user @post_set.favgroup.creator %>
+    <% elsif @post_set.deleted_wiki_page.present? %>
+      <p>The wiki page for the tag <%= @post_set.tag.pretty_name %> was deleted. <%= link_to "View deleted wiki page", wiki_page_path(@post_set.deleted_wiki_page) %>.</p>
+
+      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
     <% elsif @post_set.has_blank_wiki? %>
       <p>There is no wiki page yet for the tag <%= link_to_wiki @post_set.tag.pretty_name %>. <%= link_to "Create new wiki page", new_wiki_page_path(wiki_page: { title: @post_set.tag.name }), rel: "nofollow" %>.</p>
 
-      <%= render "tag_relationships/alias_and_implication_list", tag: @post_set.tag %>
+      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
 
       <% if @post_set.tag&.is_deprecated? %>
         <p class="fineprint">This tag is <%= link_to "deprecated", wiki_page_path("help:deprecation_notice") %> and can't be added to new posts.</p>
@@ -187,11 +201,11 @@
   </div>
 
   <div id="posts">
-    <%= render_post_gallery(@post_set.posts, show_deleted: @post_set.show_deleted?, tags: @post_set.tag_string, show_votes: @post_set.show_votes?, size: @preview_size) do |gallery, posts| %>
+    <%= render_post_gallery(@post_set.posts, show_deleted: @post_set.show_deleted?, tags: @post_set.tag_string, show_votes: show_votes?, size: preview_size) do |gallery, posts| %>
       <% gallery.with_footer do %>
         <% if @post_set.hidden_posts.present? %>
           <div class="fineprint hidden-posts-notice">
-            <% if @post_set.banned_posts.size == @post_set.posts.size %>
+            <% if @post_set.show_takedown_notice? %>
               This page has been removed because of a takedown request.<br>
             <% end %>
 
@@ -225,15 +239,15 @@
   <%= render "posts/partials/common/secondary_links" %>
 <% end %>
 
-<% if reportbooru_enabled? && @post_set.post_query.is_simple_tag? && @post_set.current_page == 1 %>
-  <% if @post_set.post_count == 0 %>
-    <%= missed_post_search_count_js(@post_set.post_query.to_s) %>
-  <% else %>
-    <%= post_search_count_js(@post_set.post_query.to_s) %>
-  <% end %>
-<% end %>
-
 <% content_for(:html_header) do %>
+  <% if reportbooru_enabled? && @post_set.post_query.is_simple_tag? && @post_set.current_page == 1 %>
+    <% if @post_set.post_count == 0 %>
+      <%= reportbooru_beacon_tag("missed_searches", sig: generate_reportbooru_signature(@post_set.post_query.to_s)) %>
+    <% else %>
+      <%= reportbooru_beacon_tag("post_searches", sig: generate_reportbooru_signature("ps-#{@post_set.post_query}")) %>
+    <% end %>
+  <% end %>
+
   <% if @post_set.post_query.is_empty_search? %>
     <% if Danbooru.config.site_tagline.present? %>
       <% page_title "#{Danbooru.config.app_name}: #{Danbooru.config.site_tagline}", suffix: nil %>

@@ -124,7 +124,7 @@ class PostPreviewComponentTest < ViewComponent::TestCase
 
     context "for a deleted post" do
       setup do
-        @post = create(:post, is_deleted: true)
+        @post = create(:deleted_post)
       end
 
       should "should be visible when the show_deleted flag is set" do

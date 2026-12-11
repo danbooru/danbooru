@@ -66,16 +66,16 @@ module Source::Tests::Extractor
         other_names: ["VincentCCart", "vincentmcart"],
         tags: [
           ["badass", "https://vincentmcart.blogspot.com/search/label/badass"],
-          ["Big Breasts", "https://vincentmcart.blogspot.com/search/label/Big Breasts"],
+          ["Big Breasts", "https://vincentmcart.blogspot.com/search/label/Big%20Breasts"],
           ["bigtits", "https://vincentmcart.blogspot.com/search/label/bigtits"],
           ["cum", "https://vincentmcart.blogspot.com/search/label/cum"],
           ["cumshot", "https://vincentmcart.blogspot.com/search/label/cumshot"],
-          ["Final Fight", "https://vincentmcart.blogspot.com/search/label/Final Fight"],
+          ["Final Fight", "https://vincentmcart.blogspot.com/search/label/Final%20Fight"],
           ["futa", "https://vincentmcart.blogspot.com/search/label/futa"],
           ["heels", "https://vincentmcart.blogspot.com/search/label/heels"],
-          ["hentai art", "https://vincentmcart.blogspot.com/search/label/hentai art"],
+          ["hentai art", "https://vincentmcart.blogspot.com/search/label/hentai%20art"],
           ["pegging", "https://vincentmcart.blogspot.com/search/label/pegging"],
-          ["pink hair.", "https://vincentmcart.blogspot.com/search/label/pink hair."],
+          ["pink hair.", "https://vincentmcart.blogspot.com/search/label/pink%20hair."],
           ["Poison", "https://vincentmcart.blogspot.com/search/label/Poison"],
           ["porn", "https://vincentmcart.blogspot.com/search/label/porn"],
           ["Roxy", "https://vincentmcart.blogspot.com/search/label/Roxy"],
@@ -262,6 +262,19 @@ module Source::Tests::Extractor
         username: "benbotport",
         tag_name: "benbotport",
         other_names: ["benbotport"],
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A blog post URL containing query parameters in the path" do
+      strategy_should_work(
+        "https://benbotport.blogspot.com/2099/06/x&path=%2F2011%2F06%2Fmass-effect-2.html",
+        image_urls: [],
+        page_url: "https://benbotport.blogspot.com/2099/06/x&path=%2F2011%2F06%2Fmass-effect-2.html",
+        profile_url: "https://benbotport.blogspot.com",
+        username: "benbotport",
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",

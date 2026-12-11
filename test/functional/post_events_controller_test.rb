@@ -5,7 +5,7 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
     context "index action" do
       setup do
         @user = create(:user)
-        @post = create(:post, uploader: @user, is_pending: true, created_at: 1.hour.ago)
+        @post = create(:pending_post, uploader: @user, created_at: 1.hour.ago)
 
         @approval = create(:post_approval, post: @post)
         @flag = create(:post_flag, post: @post, creator: @user, is_deletion: true)
@@ -27,10 +27,26 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         create(:mod_action, category: :post_rating_lock_delete, description: "unlocked ratineg for post ##{@post.id}", subject: @post)
       end
 
+      should "return 422 for a category param that isn't a string" do
+        get post_events_path, params: { search: { category: ["Approval"] }}, as: :json
+        assert_response 422
+        assert_equal("category must be a string", response.parsed_body["message"])
+      end
+
       should "render for a global listing" do
         get post_events_path
 
         assert_response :success
+      end
+
+      should "not show the old md5 of a replacement on a post the user can't see" do
+        @hidden_replacement = create(:post_replacement)
+        @hidden_replacement.post.update!(is_banned: true)
+        @hidden_replacement.update!(old_file_size: nil, old_media_asset: nil)
+        get post_post_events_path(@hidden_replacement.post_id)
+
+        assert_response :success
+        assert_no_match(@hidden_replacement.old_md5, response.body)
       end
 
       should "render for a single post listing" do
@@ -93,7 +109,6 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(category: "Upload").with { PostEvent.find_by!(model: @post) }
         should respond_to_search(category: "Flag").with { PostEvent.find_by!(model: @flag) }
         should respond_to_search(category: "Delete").with { PostEvent.find_by!(model: ModAction.post_delete.first) }
-        should respond_to_search(category: "Blah").with { [] }
       end
     end
   end

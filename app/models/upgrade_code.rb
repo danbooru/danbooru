@@ -22,18 +22,8 @@ class UpgradeCode < ApplicationRecord
     redeemed: 200,
   }
 
-  def self.visible(user)
-    if user.is_owner?
-      all
-    elsif user.is_anonymous?
-      none
-    else
-      where(redeemer: user).or(where(creator: user))
-    end
-  end
-
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :code, :status, :creator, :redeemer, :user_upgrade], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
     q.apply_default_order(params)
   end
 
@@ -42,6 +32,8 @@ class UpgradeCode < ApplicationRecord
   end
 
   def self.redeem!(code:, redeemer:)
+    raise InvalidCodeError, "This upgrade code is invalid" unless code.is_a?(String)
+
     upgrade_code = UpgradeCode.find_by(code: code)
     raise InvalidCodeError, "This upgrade code is invalid" if upgrade_code.nil?
 
@@ -49,7 +41,8 @@ class UpgradeCode < ApplicationRecord
   end
 
   def redeem!(redeemer)
-    transaction do
+    with_lock do
+      raise InvalidCodeError, "This upgrade code is invalid" if unsold?
       raise RedeemedCodeError, "This upgrade code has already been used" if redeemed?
       raise AlreadyUpgradedError, "Your account is already Gold or higher" if redeemer.is_gold?
 

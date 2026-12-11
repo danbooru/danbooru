@@ -8,7 +8,7 @@ class EmailAddress < ApplicationRecord
 
   belongs_to :user, inverse_of: :email_address
 
-  validates :address, presence: true, format: { message: "is invalid", with: Danbooru::EmailAddress::EMAIL_REGEX, multiline: true }, length: { maximum: 100 }, if: :address_changed?
+  validates :address, presence: true, format: { message: "is invalid", with: Danbooru::EmailAddress::EMAIL_REGEX }, length: { maximum: 100 }, if: :address_changed?
   validates :normalized_address, presence: true, uniqueness: true
   validates :user_id, uniqueness: true
   validate :validate_deliverable, on: :deliverable
@@ -16,14 +16,6 @@ class EmailAddress < ApplicationRecord
   after_destroy :create_mod_action
   after_save :create_mod_action, if: :saved_change_to_address?
   after_save :update_email_address, if: :saved_change_to_address?
-
-  def self.visible(user)
-    if user.is_moderator?
-      where(user: User.where(level: ...user.level).or(User.where(id: user.id)))
-    else
-      none
-    end
-  end
 
   def address=(value)
     value = Danbooru::EmailAddress.correct(value)&.to_s || value
@@ -54,7 +46,7 @@ class EmailAddress < ApplicationRecord
   end
 
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :user, :address, :normalized_address, :is_verified, :is_deliverable], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
     q = q.restricted(params[:is_restricted])
 
@@ -70,9 +62,11 @@ class EmailAddress < ApplicationRecord
   def verify!
     transaction do
       update!(is_verified: true)
+      UserEvent.create_from_request!(user, :email_verification, request) if saved_change_to_is_verified?
 
       if user.is_restricted? && !is_restricted?
         user.update!(level: User::Levels::MEMBER, is_verified: is_verified?)
+        UserEvent.create_from_request!(user, :account_verification, request)
       end
     end
   end
@@ -88,6 +82,8 @@ class EmailAddress < ApplicationRecord
 
     if user == updater
       UserEvent.create_from_request!(user, :email_change, request)
+    elsif destroyed? && updater.present?
+      ModAction.log("removed user ##{user.id}'s email #{address}", :email_address_update, subject: user, user: updater)
     elsif address_before_last_save.present? && updater.present?
       ModAction.log("changed user ##{user.id}'s email from #{address_before_last_save} to #{address}", :email_address_update, subject: user, user: updater)
     elsif updater.present?
@@ -95,8 +91,14 @@ class EmailAddress < ApplicationRecord
     end
   end
 
+  # The token includes a digest of the address, so it stops working if the address changes. The token isn't encrypted,
+  # so it uses a digest instead of the address itself.
+  generates_token_for :verification, expires_in: 1.week do
+    Digest::SHA256.hexdigest(address).first(16)
+  end
+
   def verification_key
-    signed_id(purpose: "verify")
+    generate_token_for(:verification)
   end
 
   def self.available_includes

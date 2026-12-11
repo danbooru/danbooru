@@ -10,23 +10,17 @@
   <%= tag.link rel: "search", type: "application/opensearchdescription+xml", href: main_app.opensearch_url(format: :xml, version: 2), title: "Search posts" %>
 
   <%= csrf_meta_tag %>
+  <%= csp_meta_tag %>
   <% unless CurrentUser.enable_desktop_mode? %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
   <% end %>
 
   <%= tag.meta name: "autocomplete-tag-prefixes", content: AutocompleteService::TAG_PREFIXES.to_json %>
 
-  <%# XXX hack to only load Ruffle on Flash posts %>
-  <% if controller_name == "posts" && action_name == "show" && @post&.is_flash? %>
-    <%= javascript_pack_tag "application", "flash", defer: false %>
-  <% elsif controller_name == "media_assets" && action_name == "show" && @media_asset&.is_flash? %>
-    <%= javascript_pack_tag "application", "flash", defer: false %>
-  <% else %>
-    <%= javascript_pack_tag "application", defer: false %>
-  <% end %>
+  <%= javascript_pack_tag "application", defer: false %>
 
   <%= stylesheet_pack_tag "application" %>
-  <% if CurrentUser.user.custom_style.present? && params.fetch(:css, "true").truthy?  %>
+  <% if CurrentUser.user.custom_style.present? && !params[:css].to_s.falsy? %>
     <%= stylesheet_link_tag main_app.custom_style_users_path(md5: Digest::MD5.hexdigest(CurrentUser.user.custom_style)) %>
   <% end %>
 
@@ -57,6 +51,23 @@
 </head>
 
 <%= tag.body **body_attributes(CurrentUser.user, params, @current_item, @exception) do %>
+  <% if CurrentUser.user.theme == "auto" %>
+    <script nonce="<%= content_security_policy_nonce %>">
+      var darkMode = matchMedia("(prefers-color-scheme: dark)");
+
+      function applySystemTheme(darkMode) {
+        <% if halloween? %>
+          document.body.dataset.currentUserTheme = darkMode.matches ? "halloween_night" : "pumpkin_spice";
+        <% else %>
+          document.body.dataset.currentUserTheme = darkMode.matches ? "dark" : "light";
+        <% end %>
+      }
+
+      applySystemTheme(darkMode);
+      darkMode.addEventListener("change", applySystemTheme);
+    </script>
+  <% end %>
+
   <%= render NewsUpdateComponent.new(cookies: cookies) %>
 
   <%= render NavbarComponent.new(current_user: CurrentUser.user) %>
@@ -135,7 +146,7 @@
     / <%= link_to "Contact", main_app.contact_path %>
     /
     <% if Danbooru.config.source_code_url.present? %>
-      <%= link_to Danbooru.config.source_code_url, title: "Running commit: #{Rails.application.config.x.git_hash&.first(9)}", class: "social-icon" do %>
+      <%= link_to Danbooru.config.source_code_url, id: "source-code-link", title: "Running commit: #{Rails.application.config.x.git_hash&.first(9)}", class: "social-icon" do %>
         <%= github_icon(class: "h-4") %>
       <% end %>
     <% end %>

@@ -4,11 +4,17 @@ class PostRegenerationsControllerTest < ActionDispatch::IntegrationTest
   context "The post regenerations controller" do
     setup do
       @mod = create(:moderator_user, created_at: 1.month.ago)
-      @post = create(:post_with_file, filename: "test.jpg")
+      @post = create(:post_with_file)
       perform_enqueued_jobs # add post to iqdb
     end
 
     context "create action" do
+      should "return 400 for a post_id param that isn't a string or integer" do
+        post_auth post_regenerations_path, @mod, params: { post_id: [@post.id], category: "iqdb" }, as: :json
+        assert_response 400
+        assert_no_enqueued_jobs(only: RegeneratePostJob)
+      end
+
       should "render" do
         post_auth post_regenerations_path, @mod, params: { post_id: @post.id, category: "iqdb" }
 
@@ -65,7 +71,7 @@ class PostRegenerationsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "fix the width and height of exif-rotated images" do
-          @post = create(:post_with_file, filename: "test-rotation-90cw.jpg")
+          @post = create(:post_with_file, filename: "jpg/test-rotation-90cw.jpg")
 
           post_auth post_regenerations_path, @mod, params: { post_id: @post.id }
           perform_enqueued_jobs
@@ -75,6 +81,23 @@ class PostRegenerationsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(128, @post.image_height)
           assert_equal(96, @post.media_asset.image_width)
           assert_equal(128, @post.media_asset.image_height)
+        end
+
+        should "fix large animated PNGs that were incorrectly detected as static" do
+          stub_const(MediaAsset, :LARGE_IMAGE_WIDTH, 500) do
+            @post = create(:post_with_file, filename: "apng/ezgif-apng.png")
+            @post.media_asset.update!(duration: nil)
+            @post.update!(tag_string: "animated")
+            assert_equal(true, MediaAsset.find(@post.media_asset.id).has_variant?(:sample))
+
+            post_auth post_regenerations_path, @mod, params: { post_id: @post.id }
+            perform_enqueued_jobs
+            @post.reload
+
+            assert_equal(true, @post.media_asset.is_animated_png?)
+            assert_equal(false, @post.media_asset.has_variant?(:sample))
+            assert_equal(true, @post.has_tag?("animated_png"))
+          end
         end
       end
     end

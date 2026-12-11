@@ -14,7 +14,7 @@ class PostQuery
   ]
 
   # Metatags that define the order of search results. These metatags can't be used more than once per query.
-  ORDER_METATAGS = %w[order ordfav ordfavgroup ordpool]
+  ORDER_METATAGS = %w[order ordfav ordvote ordfavgroup ordpool]
 
   # Metatags that can't be used more than once per query, and that can't be used with OR or NOT operators.
   SINGLETON_METATAGS = ORDER_METATAGS + %w[limit random]
@@ -22,7 +22,7 @@ class PostQuery
   attr_reader :current_user
   private attr_reader :tag_limit, :safe_mode, :builder
 
-  delegate :tag?, :metatag?, :wildcard?, :metatags, :wildcards, :tag_names, :to_infix, :to_pretty_string, to: :ast
+  delegate :tag?, :metatag?, :wildcard?, :metatags, :wildcards, :tag_names, :searched_tag_names, :to_infix, :to_pretty_string, to: :ast
   alias_method :safe_mode?, :safe_mode
   alias_method :to_s, :to_infix
 
@@ -83,12 +83,12 @@ class PostQuery
 
   def posts
     validate_metatags!
-    builder.posts(to_cnf)
+    builder.posts(to_nnf)
   end
 
   def paginated_posts(...)
     validate_metatags!
-    builder.paginated_posts(to_cnf, ...)
+    builder.paginated_posts(to_nnf, ...)
   end
 
   # Perform a search and return N posts, or none if the search times out.
@@ -96,9 +96,9 @@ class PostQuery
   # @param n [Integer] The number of posts to return.
   # @param timeout [Integer] The search timeout, in milliseconds.
   # @param count [Integer] The number of posts matched by the search. An optional optimization if the search count is known ahead of time.
-  # @return [Array<Post>]
+  # @return [Array<Post>, nil] The posts, or nil if the search timed out.
   def posts_with_timeout(n, timeout: current_user.statement_timeout, count: post_count, **options)
-    Post.with_timeout(timeout, []) do
+    Post.with_timeout(timeout, nil) do
       paginated_posts(1, limit: n, count: count, **options).to_a
     end
   end
@@ -121,6 +121,11 @@ class PostQuery
   # The only pool in the query, if the query contains a single pool.
   def pool
     Pool.find_by_name(find_metatag(:pool)) if is_single_pool?
+  end
+
+  # The only favorite group in the query, if the query contains a single favorite group.
+  def favgroup
+    FavoriteGroup.visible(current_user).find_by_name_or_id(find_metatag(:favgroup), current_user) if is_single_favgroup?
   end
 
   # True if this search would return all posts (normally because the search is the empty string).
@@ -149,7 +154,10 @@ class PostQuery
 
   # True if this search consists only of a single non-negated tag, with no other metatags or operators.
   def is_simple_tag?
-    ast.tag?
+    return false unless ast.tag?
+
+    prefix, colon = ast.name.partition(":")
+    !(colon.present? && prefix.in?(PostEdit::METATAGS))
   end
 
   # True if the search contains a single tag. It may have other metatags or wildcards, and the tag may be negated.
@@ -161,18 +169,28 @@ class PostQuery
     is_metatag?(:pool)
   end
 
+  def is_single_favgroup?
+    is_metatag?(:favgroup)
+  end
+
+  # True if the search is a list of post IDs, like `id:1` or `id:1,2,3`, but not `id:>1` or `id:1..10`.
+  def is_list_of_ids?
+    is_metatag?(:id) && find_metatag(:id).match?(/\A[0-9]+(,[0-9]+)*\z/)
+  end
+
   # True if the search depends on the current user because of permissions or privacy settings.
   def is_user_dependent_search?
     metatags.any? do |metatag|
       # XXX date: is user dependent because it depends on the current user's time zone
-      metatag.name.in?(%w[date upvoter upvote downvoter downvote commenter comm search flagger fav ordfav favgroup ordfavgroup]) ||
+      metatag.name.in?(%w[date upvoter upvote downvoter downvote commenter comm comment search flagger fav ordfav ordvote favgroup ordfavgroup]) ||
       metatag.name == "status" && metatag.value == "unmoderated" ||
       metatag.name == "disapproved" && !metatag.value.downcase.in?(PostDisapproval::REASONS)
     end
   end
 
   def select_metatags(*names)
-    metatags.select { |metatag| metatag.name.in?(names.map(&:to_s).map(&:downcase)) }
+    names = names.map { it.to_s.downcase }
+    metatags.select { |metatag| metatag.name.in?(names) }
   end
 
   def has_metatag?(*names)
@@ -210,9 +228,9 @@ class PostQuery
     build(ast.sort)
   end
 
-  # Return a new PostQuery converted to conjunctive normal form.
-  def to_cnf
-    build(ast.to_cnf)
+  # Return a new PostQuery converted to negation normal form.
+  def to_nnf
+    build(ast.to_nnf)
   end
 
   # Return a hash mapping aliased tag names to real tag names.
@@ -325,14 +343,17 @@ class PostQuery
       return if is_empty_search? || is_simple_tag?
       return if metatags.empty?
 
-      order_metatags = select_metatags(*ORDER_METATAGS).map(&:to_s).map(&:downcase).uniq
+      order_metatags = select_metatags(*ORDER_METATAGS).map { it.to_s.downcase }.uniq
       raise Error, "#{order_metatags.to_sentence} can't be used together." if order_metatags.size > 1
 
       SINGLETON_METATAGS.each do |name|
-        metatag = select_metatags(name).first
-        raise Error, "'#{name}:' can't be used more than once." if select_metatags(name).map(&:to_s).map(&:downcase).uniq.size > 1
-        raise Error, "'#{metatag}' can't be negated." if metatag&.parents&.any?(&:not?)
-        raise Error, "'#{metatag}' can't be used with the 'or' operator." if metatag&.parents&.any?(&:or?)
+        nodes = select_metatags(name)
+        raise Error, "'#{name}:' can't be used more than once." if nodes.map { it.to_s.downcase }.uniq.size > 1
+
+        nodes.each do |metatag|
+          raise Error, "'#{metatag}' can't be negated." if metatag.parents.any?(&:not?)
+          raise Error, "'#{metatag}' can't be used with the 'or' operator." if metatag.parents.any?(&:or?)
+        end
       end
     end
 
@@ -347,5 +368,5 @@ class PostQuery
     end
   end
 
-  memoize :tags, :replace_aliases, :with_implicit_metatags, :to_cnf, :aliases, :implicit_metatags, :term_count
+  memoize :tags, :replace_aliases, :with_implicit_metatags, :to_nnf, :aliases, :implicit_metatags, :term_count
 end

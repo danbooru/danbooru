@@ -1,42 +1,34 @@
 # frozen_string_literal: true
 
 module PostVersionsHelper
-  def post_version_diff(post_version, type)
-    return "" if type == "previous" && post_version.version == 1
-
-    other = post_version.send(type)
-
+  def post_version_diff(post_version)
     added_tags = post_version.added_tags.compact
     added_tags << "rating:#{post_version_value(post_version.rating)}" if post_version.rating_changed
     added_tags << "parent:#{post_version_value(post_version.parent_id)}" if post_version.parent_changed
     added_tags << "source:#{post_version_source(post_version.source)}" if post_version.source_changed
-
     removed_tags = post_version.removed_tags.compact
 
-    if type == "previous" || other.nil?
-      obsolete_added_tags = []
-      obsolete_removed_tags = []
-    else
-      other_tags = other.tags.split
-      other_tags << "rating:#{post_version_value(other.rating)}"
-      other_tags << "parent:#{post_version_value(other.parent_id)}"
-      other_tags << "source:#{post_version_source(other.source)}"
-      obsolete_added_tags = added_tags - other_tags
-      obsolete_removed_tags = removed_tags & other_tags
-    end
-    html = '<span class="diff-list break-words">'.dup
+    # Changes that a later edit undid are marked as obsolete.
+    post = post_version.post
+    current_tags = post.tag_array + [
+      "rating:#{post_version_value(post.rating)}",
+      "parent:#{post_version_value(post.parent_id)}",
+      "source:#{post_version_source(post.source)}",
+    ]
 
-    added_tags.each do |tag|
-      obsolete_class = (obsolete_added_tags.include?(tag) ? "diff-obsolete" : "")
-      html << %{<ins class="#{obsolete_class}">#{link_to tag, posts_path(tags: tag)}</ins> }
-    end
-    removed_tags.each do |tag|
-      obsolete_class = (obsolete_removed_tags.include?(tag) ? "diff-obsolete" : "")
-      html << %{<del class="#{obsolete_class}">#{link_to tag, posts_path(tags: tag)}</del> }
+    added = added_tags.map do |name|
+      obsolete = current_tags.exclude?(name)
+      tag.ins(link_to(name, posts_path(tags: name)), class: ("diff-obsolete" if obsolete))
     end
 
-    html << "</span>"
-    html.html_safe
+    removed = removed_tags.map do |name|
+      obsolete = current_tags.include?(name)
+      tag.del(link_to(name, posts_path(tags: name)), class: ("diff-obsolete" if obsolete))
+    end
+
+    tag.span(class: "diff-list break-words") do
+      safe_join(added + removed, " ")
+    end
   end
 
   def post_version_field(post_version, field)

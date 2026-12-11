@@ -20,6 +20,23 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "display reordered other names" do
+        as(@user) { @artist.update!(other_names: %w[alpha beta]) }
+        as(@builder) { @artist.update!(other_names: %w[beta alpha]) }
+        reordered = @artist.versions.order(:id).last
+
+        get artist_versions_path, params: { search: { id: reordered.id }}
+        assert_response :success
+        assert_select "td.diff-body .diff-list li.unchanged", count: 2 do |names|
+          assert_equal %w[beta alpha], names.map(&:text)
+        end
+      end
+
+      should "ignore orders with Unicode characters" do
+        get artist_versions_path(search: { order: "id_aſc" })
+        assert_response :success
+      end
+
       should respond_to_search.with { @versions.reverse }
       should respond_to_search(name: "masao").with { [@versions[2], @versions[0]] }
       should respond_to_search(group_name: "the_best").with { @versions[2] }
@@ -40,6 +57,12 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
 
         get artist_version_path(@artist.versions.first), as: :json
         assert_response :success
+      end
+
+      should "not show versions of banned artists to anonymous users" do
+        as(@builder) { @artist.update!(is_banned: true) }
+        get artist_version_path(@artist.versions.first), as: :json
+        assert_response 404
       end
     end
   end

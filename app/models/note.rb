@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class Note < ApplicationRecord
-  class RevertError < StandardError; end
+  MAX_NOTES_PER_POST = 1200
+  MIN_NOTE_SIZE = 10
 
   attr_accessor :html_id
 
@@ -13,9 +14,12 @@ class Note < ApplicationRecord
   validates :y, presence: true
   validates :width, presence: true
   validates :height, presence: true
-  validates :body, visible_string: true, length: { maximum: 5000 }, if: :body_changed?
+  validates :is_active, inclusion: { in: [true, false] }
+  validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
+  validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }
   validate :validate_note_within_image
   validate :validate_post_can_have_notes, on: :create
+  validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }
   after_save :update_post
   after_save :create_version
 
@@ -23,7 +27,7 @@ class Note < ApplicationRecord
 
   module SearchMethods
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_active x y width height body version post], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       q.apply_default_order(params)
     end
@@ -38,16 +42,41 @@ class Note < ApplicationRecord
     end
   end
 
+  # Notes must be at least 10x10, or the size of the whole image if the image is smaller than that.
+  def validate_note_size
+    min_width = [MIN_NOTE_SIZE, post&.image_width].compact.min
+    min_height = [MIN_NOTE_SIZE, post&.image_height].compact.min
+
+    errors.add(:width, "must be at least #{min_width} pixels") if width.present? && width < min_width
+    errors.add(:height, "must be at least #{min_height} pixels") if height.present? && height < min_height
+  end
+
   def validate_post_can_have_notes
     errors.add(:post, "cannot have notes") if post.present? && !post.can_have_notes?
   end
 
+  def validate_notes_per_post
+    return if post.blank?
+
+    errors.add(:post, "can't have more than #{MAX_NOTES_PER_POST} notes") if post.notes.active.where.not(id: id).count >= MAX_NOTES_PER_POST
+  end
+
   def rescale!(x_scale, y_scale)
-    self.x *= x_scale
-    self.y *= y_scale
-    self.width *= x_scale
-    self.height *= y_scale
+    scale(x_scale, y_scale, post.image_width, post.image_height)
     save!
+  end
+
+  # Scale the note by the given ratios, keeping it at least the minimum size and inside an image of the given size.
+  #
+  # @param x_scale [Float] The horizontal scaling ratio.
+  # @param y_scale [Float] The vertical scaling ratio.
+  # @param image_width [Integer] The width of the image the note will be on.
+  # @param image_height [Integer] The height of the image the note will be on.
+  def scale(x_scale, y_scale, image_width, image_height)
+    self.width = (width * x_scale).round.clamp([MIN_NOTE_SIZE, image_width].min, image_width)
+    self.height = (height * y_scale).round.clamp([MIN_NOTE_SIZE, image_height].min, image_height)
+    self.x = (x * x_scale).round.clamp(0, image_width - width)
+    self.y = (y * y_scale).round.clamp(0, image_height - height)
   end
 
   def update_post
@@ -100,23 +129,20 @@ class Note < ApplicationRecord
     prev && prev.updater_id == updater_id && prev.updated_at > 1.hour.ago
   end
 
-  def revert_to(version)
-    if id != version.note_id
-      raise RevertError, "You cannot revert to a previous version of another note."
-    end
-
-    self.x = version.x
-    self.y = version.y
-    self.post_id = version.post_id
-    self.body = version.body
-    self.width = version.width
-    self.height = version.height
-    self.is_active = version.is_active
-  end
-
-  def revert_to!(version)
-    revert_to(version)
-    save!
+  # Revert to a previous version.
+  #
+  # @param version [NoteVersion] The version to revert to.
+  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+  # @return [Boolean] False if the old version is no longer valid.
+  def revert_to(version, attributes:)
+    update({
+      x: version.x,
+      y: version.y,
+      width: version.width,
+      height: version.height,
+      body: version.body,
+      is_active: version.is_active,
+    }.slice(*attributes))
   end
 
   def copy_to(new_post)
@@ -126,10 +152,7 @@ class Note < ApplicationRecord
 
     width_ratio = new_post.image_width.to_f / post.image_width
     height_ratio = new_post.image_height.to_f / post.image_height
-    new_note.x = x * width_ratio
-    new_note.y = y * height_ratio
-    new_note.width = width * width_ratio
-    new_note.height = height * height_ratio
+    new_note.scale(width_ratio, height_ratio, new_post.image_width, new_post.image_height)
 
     new_note.save
   end

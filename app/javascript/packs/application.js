@@ -7,16 +7,14 @@ function importAll(r) {
 // everything. See @babel/preset-env.
 import "core-js";
 
-require('hammerjs');
-require('jquery-hotkeys');
-import Alpine from 'alpinejs';
+import jQuery from 'jquery';
+import Alpine from '@alpinejs/csp';
 import morph from '@alpinejs/morph';
 import persist from '@alpinejs/persist'
 
 require.context("../../../public/images", true);
 require.context("../../../public/logos", true, /\.png$/);
 
-import jQuery from 'jquery';
 require("jquery-ui/ui/widgets/autocomplete");
 require("jquery-ui/ui/widgets/button");
 require("jquery-ui/ui/widgets/dialog");
@@ -32,6 +30,7 @@ importAll(require.context('../../components', true, /\.s?css(?:\.erb)?$/));
 
 import Autocomplete from "../src/javascripts/autocomplete.js";
 import ArtistCommentary from "../src/javascripts/artist_commentaries.js";
+import BetaFeature from "../src/javascripts/beta_feature.js";
 import Blacklist from "../src/javascripts/blacklists.js";
 import CommentComponent from "../src/javascripts/comment_component.js";
 import CommentVotesTooltipComponent from "../src/javascripts/comment_votes_tooltip_component.js";
@@ -49,6 +48,7 @@ import Links from "../src/javascripts/links.js";
 import Note from "../src/javascripts/notes.js";
 import Notice from "../src/javascripts/notice.js";
 import MediaAssetComponent from "../src/javascripts/media_asset_component.js";
+import PaginatorComponent from "../src/javascripts/paginator_component.js";
 import PopupMenuComponent from "../src/javascripts/popup_menu_component.js";
 import Post from "../src/javascripts/posts.js";
 import PostModeMenu from "../src/javascripts/post_mode_menu.js";
@@ -58,17 +58,20 @@ import PreviewSizeMenuComponent from "../src/javascripts/preview_size_menu_compo
 import RelatedTag from "../src/javascripts/related_tag.js";
 import Shortcuts from "../src/javascripts/shortcuts.js";
 import SidebarComponent from "../src/javascripts/sidebar_component.js";
+import Swipeable from "../src/javascripts/swipeable.js";
 import TagCounter from "../src/javascripts/tag_counter.js";
 import TimeSeriesComponent from "../src/javascripts/time_series_component.js";
 import UploadPostComponent from "../src/javascripts/upload_post_component.js";
 import UploadMediaAsset from "../src/javascripts/upload_media_assets.js";
 import UserTooltip from "../src/javascripts/user_tooltips.js";
-import Utility from "../src/javascripts/utility.js";
+import Utility, { emojiMatches } from "../src/javascripts/utility.js";
+import escape from "lodash/escape";
 import VideoPlayer from "../src/javascripts/video_player.js";
 
 let Danbooru = {};
 Danbooru.Autocomplete = Autocomplete;
 Danbooru.ArtistCommentary = ArtistCommentary;
+Danbooru.BetaFeature = BetaFeature;
 Danbooru.Blacklist = Blacklist;
 Danbooru.CommentComponent = CommentComponent;
 Danbooru.CommentVotesTooltipComponent = CommentVotesTooltipComponent;
@@ -86,6 +89,7 @@ Danbooru.Links = Links;
 Danbooru.MediaAssetComponent = MediaAssetComponent;
 Danbooru.Note = Note;
 Danbooru.Notice = Notice;
+Danbooru.PaginatorComponent = PaginatorComponent;
 Danbooru.PopupMenuComponent = PopupMenuComponent;
 Danbooru.Post = Post;
 Danbooru.PostModeMenu = PostModeMenu;
@@ -95,6 +99,7 @@ Danbooru.PreviewSizeMenuComponent = PreviewSizeMenuComponent;
 Danbooru.RelatedTag = RelatedTag;
 Danbooru.Shortcuts = Shortcuts;
 Danbooru.SidebarComponent = SidebarComponent;
+Danbooru.Swipeable = Swipeable;
 Danbooru.TagCounter = TagCounter;
 Danbooru.TimeSeriesComponent = TimeSeriesComponent;
 Danbooru.UploadPostComponent = UploadPostComponent;
@@ -116,6 +121,19 @@ window.Danbooru = Danbooru;
 
 Alpine.plugin(morph);
 Alpine.plugin(persist)
+
+// Let Alpine expressions call these as `$copyToClipboard(text)`, `$printPage(url)`, `$emojiMatches(name, search)`,
+// and `$notice(text)`. `$notice` takes plain text, not HTML.
+Alpine.magic("copyToClipboard", () => Utility.copyToClipboard);
+Alpine.magic("printPage", () => Utility.printPage);
+Alpine.magic("emojiMatches", () => emojiMatches);
+Alpine.magic("notice", () => (text) => Notice.info(escape(text)));
+
+// The news ticker. Used as `x-data="newsUpdateComponent(id)"`. Remembers the last dismissed news update in a cookie.
+Alpine.data("newsUpdateComponent", (id) => ({
+  id,
+  seen: Alpine.$persist(0).as("news-ticker").using(Cookie),
+}));
 
 $(document).on("alpine:initialized", () => { Alpine._initialized = true; });
 $(() => Alpine.start());

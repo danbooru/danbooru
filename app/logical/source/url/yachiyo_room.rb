@@ -3,7 +3,7 @@
 class Source::URL::YachiyoRoom < Source::URL
   site "Yachiyo's Room", url: "https://yachiyo-room.com/", domains: %w[yachiyo-room.com cloudfront.net]
 
-  attr_reader :image_id, :timestamp, :hash, :artist_name
+  attr_reader :image_id, :timestamp, :image_hash, :artist_name
 
   def self.match?(url)
     url.domain == "yachiyo-room.com" || url.host == "d3icawwrjcmhat.cloudfront.net"
@@ -22,14 +22,20 @@ class Source::URL::YachiyoRoom < Source::URL
       @artist_name = params["name"]
 
     # https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png
-    in "d3icawwrjcmhat", "cloudfront.net", "prod", "oekaki", filename
-      m = filename.match(/^(\d+)-(.+)\.png$/)
-      @timestamp = m[1].to_i
-      @hash = m[2]
+    in "d3icawwrjcmhat", "cloudfront.net", "prod", "oekaki", /\A\d+-[a-zA-Z0-9]+\.png\z/ => filename
+      parse_filename(filename)
+
+    # https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png
+    in _, "yachiyo-room.com", "img", "prod", "oekaki", /\A\d+-[a-zA-Z0-9]+\.png\z/ => filename
+      parse_filename(filename)
 
     else
       nil
     end
+  end
+
+  def full_image_url
+    "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/#{@filename}" if image_url?
   end
 
   def page_url
@@ -37,7 +43,7 @@ class Source::URL::YachiyoRoom < Source::URL
   end
 
   def profile_url
-    "https://yachiyo-room.com/gallery?name=#{artist_name}" if @artist_name.present?
+    "https://yachiyo-room.com/gallery?name=#{Danbooru::URL.escape(artist_name)}" if @artist_name.present?
   end
 
   def image_url?
@@ -50,5 +56,14 @@ class Source::URL::YachiyoRoom < Source::URL
 
   def profile_url?
     @artist_name.present?
+  end
+
+  private
+
+  # "1774796101015-w8euiu.png" => timestamp 1774796101015, image_hash "w8euiu"
+  def parse_filename(filename)
+    @filename = filename
+    timestamp, @image_hash = filename.delete_suffix(".png").split("-", 2)
+    @timestamp = timestamp.to_i
   end
 end

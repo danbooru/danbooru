@@ -69,7 +69,7 @@
         <tr>
           <td>Tag Limit</td>
           <td><%= User.tag_query_limit(User::Levels::MEMBER) %></td>
-          <td><%= User.tag_query_limit(User::Levels::GOLD) %></td>
+          <td>Unlimited</td>
         </tr>
         <tr>
           <td>Page Limit</td>
@@ -94,7 +94,7 @@
         <tr>
           <td>Max Search Duration</td>
           <td>3 seconds</td>
-          <td>6 seconds</td>
+          <td>9 seconds</td>
         </tr>
         <tr>
           <td></td>
@@ -110,7 +110,7 @@
               <%= link_to "Upgrade to Gold", new_user_path(url: new_user_upgrade_path), class: "button-primary block mb-2" %>
               <%= link_to "Redeem upgrade code", redeem_upgrade_codes_path, class: "text-sm block" %>
             <% elsif @user_upgrade.recipient.level <= User::Levels::MEMBER %>
-              <%= button_to "Upgrade to Gold", user_upgrades_path(user_id: @recipient.id, upgrade_type: "gold", country: params[:country], promo: params[:promo], payment_processor: "shopify"), class: "button-primary mb-2", remote: true, disable_with: "Redirecting..." %>
+              <%= button_to "Upgrade to Gold", user_upgrades_path(user_id: @recipient.id, upgrade_type: "gold", country: params[:country], promo: params[:promo], payment_processor: "shopify"), class: "button-primary mb-2", remote: true, disable_with: "Redirecting...", disabled: !policy(@user_upgrade).create? %>
               <%= link_to "Redeem upgrade code", redeem_upgrade_codes_path, class: "text-sm" %>
             <% else %>
               <%= link_to "Upgrade to Gold", user_upgrades_path(user_id: @recipient.id), class: "button-primary", disabled: true %>
@@ -148,8 +148,8 @@
         <summary>What is the tag limit?</summary>
 
         <p>The tag limit is how many tags you can search for at once. Normal users can only search for
-        <%= User.tag_query_limit(User::Levels::MEMBER) %> tags at once. Gold users can search for up
-        to <%= User.tag_query_limit(User::Levels::GOLD) %> tags at once.</p>
+        <%= User.tag_query_limit(User::Levels::MEMBER) %> tags at once. Gold users can search for an
+        unlimited number of tags at once.</p>
 
         <p>See <%= link_to_wiki "help:cheatsheet" %> for more information on searches.</p>
       </details>

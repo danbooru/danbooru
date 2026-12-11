@@ -24,7 +24,8 @@ class UserTest < ActiveSupport::TestCase
         @builder = create(:builder_user)
         @mod = create(:moderator_user)
         @admin = create(:admin_user)
-        @owner = create(:owner_user)
+        @owner = create(:superadmin_user)
+        @superadmin = create(:superadmin_user)
       end
 
       should "allow moderators to promote users up to approver level" do
@@ -36,29 +37,50 @@ class UserTest < ActiveSupport::TestCase
 
         assert_not_promoted_to(User::Levels::MODERATOR, @user, @mod)
         assert_not_promoted_to(User::Levels::ADMIN, @user, @mod)
-        assert_not_promoted_to(User::Levels::OWNER, @user, @mod)
+        assert_not_promoted_to(User::Levels::SUPERADMIN, @user, @mod)
       end
 
       should "allow admins to promote users up to moderator level" do
         assert_promoted_to(User::Levels::GOLD, @user, @admin)
         assert_promoted_to(User::Levels::PLATINUM, @user, @admin)
         assert_promoted_to(User::Levels::BUILDER, @user, @admin)
-        assert_promoted_to(User::Levels::CONTRIBUTOR, @user, @mod)
+        assert_promoted_to(User::Levels::CONTRIBUTOR, @user, @admin)
         assert_promoted_to(User::Levels::APPROVER, @user, @admin)
         assert_promoted_to(User::Levels::MODERATOR, @user, @admin)
 
         assert_not_promoted_to(User::Levels::ADMIN, @user, @admin)
-        assert_not_promoted_to(User::Levels::OWNER, @user, @admin)
+        assert_not_promoted_to(User::Levels::SUPERADMIN, @user, @admin)
       end
 
-      should "allow the owner to promote users up to admin level" do
-        assert_promoted_to(User::Levels::GOLD, @user, @owner)
-        assert_promoted_to(User::Levels::PLATINUM, @user, @owner)
-        assert_promoted_to(User::Levels::BUILDER, @user, @owner)
-        assert_promoted_to(User::Levels::MODERATOR, @user, @owner)
-        assert_promoted_to(User::Levels::ADMIN, @user, @owner)
+      should "not allow anyone to promote or demote the system user" do
+        assert_not_promoted_to(User::Levels::MEMBER, User.system, @owner)
+        assert_not_promoted_to(User::Levels::ADMIN, User.system, @owner)
+      end
 
-        assert_not_promoted_to(User::Levels::OWNER, @user, @owner)
+      should "allow a superadmin to promote users up to admin level" do
+        assert_promoted_to(User::Levels::GOLD, @user, @superadmin)
+        assert_promoted_to(User::Levels::PLATINUM, @user, @superadmin)
+        assert_promoted_to(User::Levels::BUILDER, @user, @superadmin)
+        assert_promoted_to(User::Levels::MODERATOR, @user, @superadmin)
+        assert_promoted_to(User::Levels::ADMIN, @user, @superadmin)
+
+        assert_not_promoted_to(User::Levels::SUPERADMIN, @user, @superadmin)
+      end
+
+      should "not allow a superadmin to promote users to superadmin or demote superadmins" do
+        assert_not_promoted_to(User::Levels::SUPERADMIN, @user, @owner)
+        assert_not_promoted_to(User::Levels::ADMIN, @superadmin, @owner)
+      end
+
+      should "allow promoting users to superadmin and demoting superadmins when skipping validation" do
+        UserPromotion.new(@user, User.system, User::Levels::SUPERADMIN).promote!(validate: false)
+        assert_equal(User::Levels::SUPERADMIN, @user.reload.level)
+        assert_equal(true, ModAction.user_level_change.exists?(subject: @user, description: %{promoted "#{@user.name}":/users/#{@user.id} from Member to Superadmin}))
+        assert_equal(true, @user.feedback.exists?)
+
+        UserPromotion.new(@user, User.system, User::Levels::MEMBER).promote!(validate: false)
+        assert_equal(User::Levels::MEMBER, @user.reload.level)
+        assert_equal(true, ModAction.user_level_change.exists?(subject: @user, description: %{demoted "#{@user.name}":/users/#{@user.id} from Superadmin to Member}))
       end
 
       should "not allow non-moderators to promote other users" do
@@ -67,27 +89,28 @@ class UserTest < ActiveSupport::TestCase
         assert_not_promoted_to(User::Levels::BUILDER, @user, @builder)
         assert_not_promoted_to(User::Levels::MODERATOR, @user, @builder)
         assert_not_promoted_to(User::Levels::ADMIN, @user, @builder)
-        assert_not_promoted_to(User::Levels::OWNER, @user, @builder)
+        assert_not_promoted_to(User::Levels::SUPERADMIN, @user, @builder)
       end
 
       should "not allow users to promote or demote other users at their rank or above" do
         assert_not_promoted_to(User::Levels::ADMIN, create(:moderator_user), @mod)
         assert_not_promoted_to(User::Levels::BUILDER, create(:moderator_user), @mod)
 
-        assert_not_promoted_to(User::Levels::OWNER, create(:admin_user), @admin)
+        assert_not_promoted_to(User::Levels::SUPERADMIN, create(:admin_user), @admin)
         assert_not_promoted_to(User::Levels::MODERATOR, create(:admin_user), @admin)
 
-        assert_not_promoted_to(User::Levels::ADMIN, create(:owner_user), @owner)
+        assert_not_promoted_to(User::Levels::ADMIN, create(:superadmin_user), @superadmin)
       end
 
       should "not allow users to promote themselves" do
         assert_not_promoted_to(User::Levels::ADMIN, @mod, @mod)
-        assert_not_promoted_to(User::Levels::OWNER, @admin, @admin)
+        assert_not_promoted_to(User::Levels::SUPERADMIN, @admin, @admin)
       end
 
       should "not allow users to demote themselves" do
         assert_not_promoted_to(User::Levels::MEMBER, @mod, @mod)
         assert_not_promoted_to(User::Levels::MEMBER, @admin, @admin)
+        assert_not_promoted_to(User::Levels::MEMBER, @superadmin, @superadmin)
         assert_not_promoted_to(User::Levels::MEMBER, @owner, @owner)
       end
 
@@ -134,32 +157,171 @@ class UserTest < ActiveSupport::TestCase
       assert_equal(false, @user.authenticate_password("password2"))
     end
 
+    should "check bcrypt even when authenticating a deleted user" do
+      @user.update!(is_deleted: true)
+      BCrypt::Password.any_instance.expects(:==).once.returns(true)
+      assert_equal(false, @user.authenticate_password("password"))
+    end
+
+    should "not authenticate the system user" do
+      Danbooru.config.stubs(:system_user).returns(@user.name)
+      api_key = create(:api_key, user: @user)
+
+      assert_equal(false, @user.authenticate_password("password"))
+      assert_equal(false, @user.authenticate_api_key(api_key.key))
+    end
+
+    should "verify a dummy password against bcrypt and always return false" do
+      BCrypt::Password.any_instance.expects(:==).once.returns(true)
+      assert_equal(false, User.verify_dummy_password?(""))
+    end
+
+    context "password" do
+      should "be at least 8 characters long for new users" do
+        assert_equal(["Password is too short (minimum is 8 characters)"], build(:user, password: "1234567").tap(&:validate).errors.full_messages)
+        assert_equal(true, build(:user, password: "12345678").valid?)
+      end
+
+      should "be at least 8 characters long when changed" do
+        @user.password = "1234567"
+        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
+      end
+
+      should "not be blank when changed" do
+        @user.password = "   "
+        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
+
+        @user.password = nil
+        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
+      end
+
+      should "not be revalidated for existing users with short passwords" do
+        @user.update_columns(bcrypt_password_hash: BCrypt::Password.create(@user.hash_password("12345"))) # rubocop:disable Rails/SkipsModelValidations
+        @user.reload
+
+        assert_equal(@user, @user.authenticate_password("12345"))
+        assert_equal(true, @user.update(comment_threshold: -10))
+      end
+    end
+
     should "normalize its level" do
-      user = create(:user, level: User::Levels::OWNER)
-      assert(user.is_owner?)
-      assert(user.is_admin?)
-      assert(user.is_moderator?)
-      assert(user.is_gold?)
+      user = create(:user, level: User::Levels::SUPERADMIN)
+      assert_equal(true, user.is_superadmin?)
+      assert_equal(true, user.is_moderator?)
+      assert_equal(true, user.is_gold?)
 
       user = create(:user, level: User::Levels::ADMIN)
-      assert_equal(false, user.is_owner?)
+      assert_equal(false, user.is_superadmin?)
       assert_equal(true, user.is_moderator?)
       assert_equal(true, user.is_gold?)
 
       user = create(:user, level: User::Levels::MODERATOR)
+      assert_equal(false, user.is_superadmin?)
       assert_equal(false, user.is_admin?)
       assert_equal(true, user.is_moderator?)
       assert_equal(true, user.is_gold?)
 
       user = create(:user, level: User::Levels::GOLD)
+      assert_equal(false, user.is_superadmin?)
       assert_equal(false, user.is_admin?)
       assert_equal(false, user.is_moderator?)
       assert_equal(true, user.is_gold?)
 
       user = create(:user)
+      assert_equal(false, user.is_superadmin?)
       assert_equal(false, user.is_admin?)
       assert_equal(false, user.is_moderator?)
       assert_equal(false, user.is_gold?)
+    end
+
+    context "#limit_2fa_attempts! method" do
+      setup do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+      end
+
+      should "allow 10 attempts, then 1 per 30 minutes" do
+        RateLimit.uncached do
+          10.times { assert_nothing_raised { @user.limit_2fa_attempts! } }
+          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
+
+          travel 61.minutes
+          assert_nothing_raised { @user.limit_2fa_attempts! }
+        end
+      end
+
+      should "limit each account separately" do
+        RateLimit.uncached do
+          10.times { @user.limit_2fa_attempts! }
+
+          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
+          assert_nothing_raised { create(:user).limit_2fa_attempts! }
+        end
+      end
+    end
+
+    context "#verify_backup_code! method" do
+      setup do
+        @user = create(:user_with_2fa, backup_codes: [1111_1111, 2222_2222, 3333_3333])
+      end
+
+      should "accept a backup code and replace it with a new one" do
+        assert_equal(true, @user.verify_backup_code!("11111111"))
+        assert_equal(false, @user.reload.backup_codes.include?(1111_1111))
+        assert_equal(3, @user.backup_codes.size)
+      end
+
+      should "reject an incorrect backup code" do
+        assert_equal(false, @user.verify_backup_code!("99999999"))
+        assert_equal([1111_1111, 2222_2222, 3333_3333], @user.reload.backup_codes)
+      end
+
+      should "reject a backup code that was used by a concurrent request" do
+        User.find(@user.id).verify_backup_code!("11111111")
+
+        assert_equal(false, @user.verify_backup_code!("11111111"))
+      end
+    end
+
+    context "#reset_password method" do
+      setup do
+        @user = create(:user_with_2fa, backup_codes: [1111_1111, 2222_2222, 3333_3333])
+        @request = mock
+        @request.stubs(:remote_ip).returns("1.1.1.1")
+        @request.stubs(:user_agent).returns("Firefox")
+        @request.stubs(:session).returns(session_id: "1234")
+      end
+
+      should "reject a backup code that was used by a concurrent request" do
+        User.find(@user.id).verify_backup_code!("11111111")
+
+        assert_equal(false, @user.reset_password(new_password: "newpassword", password_confirmation: "newpassword", verification_code: "11111111", request: @request))
+        assert_equal(false, @user.reload.authenticate_password("newpassword"))
+      end
+    end
+
+    context "#recently_verified_account?" do
+      should "be true within 24 hours of an account_verification event" do
+        create(:user_event, user: @user, category: :account_verification)
+
+        assert_equal(true, @user.recently_verified_account?)
+      end
+
+      should "be false more than 24 hours after an account_verification event" do
+        create(:user_event, user: @user, category: :account_verification, created_at: 25.hours.ago)
+
+        assert_equal(false, @user.recently_verified_account?)
+      end
+
+      should "be false for a plain email_verification event that wasn't a promotion" do
+        create(:user_event, user: @user, category: :email_verification)
+
+        assert_equal(false, @user.recently_verified_account?)
+      end
+
+      should "be false for a user with no verification events" do
+        assert_equal(false, @user.recently_verified_account?)
+      end
     end
 
     context "name" do
@@ -175,6 +337,15 @@ class UserTest < ActiveSupport::TestCase
         user = build(:user, name: "BKUB")
         user.save
         assert_equal(["Name already taken"], user.errors.full_messages)
+      end
+
+      should "not conflict with a name another user recently changed away from" do
+        user = create(:user, name: "bkub")
+        create(:user_name_change_request, user: user, original_name: "bkub", desired_name: "bkub2")
+
+        new_user = build(:user, name: "BKUB")
+        new_user.save
+        assert_equal(["Name was recently used by another user"], new_user.errors.full_messages)
       end
 
       should "be less than 25 characters long" do
@@ -213,10 +384,55 @@ class UserTest < ActiveSupport::TestCase
         assert_equal(["Name must contain only basic letters or numbers"], user.errors.full_messages)
       end
 
+      should "not allow Kangxi radicals that look like Han characters" do
+        user = build(:user, name: "⼭田")
+        user.save
+        assert_equal(["Name must be written as '山田'"], user.errors.full_messages)
+      end
+
+      should "not allow halfwidth Katakana" do
+        user = build(:user, name: "ﾊﾝｶｸ")
+        user.save
+        assert_equal(["Name must be written as 'ハンカク'"], user.errors.full_messages)
+      end
+
+      should "not make existing names with halfwidth Katakana invalid" do
+        user = create(:user)
+        user.update!(name: "ﾊﾝｶｸ")
+        assert_equal(false, user.reload.name_invalid?)
+      end
+
+      should "not allow renaming to halfwidth Katakana" do
+        user = create(:user)
+        request = build(:user_name_change_request, user: user, original_name: user.name, desired_name: "ﾊﾝｶｸ")
+        request.save
+        assert_equal(["Desired name must be written as 'ハンカク'"], request.errors.full_messages)
+      end
+
+      should "not allow CJK compatibility ideographs" do
+        user = build(:user, name: "豈a")
+        user.save
+        assert_equal(["Name must be written as '豈a'"], user.errors.full_messages)
+      end
+
+      should "allow normal Han, Hangul, Hiragana, and Katakana characters" do
+        assert(create(:user, name: "山田").valid?)
+        assert(create(:user, name: "한국어").valid?)
+        assert(create(:user, name: "ひらがな").valid?)
+        assert(create(:user, name: "ハンカク").valid?)
+      end
+
       should "not allow names ending in file extensions" do
         user = build(:user, name: "evazion.json")
         user.save
         assert_equal(["Name can't end with a file extension"], user.errors.full_messages)
+      end
+
+      should "not allow the system user's name" do
+        Danbooru.config.stubs(:system_user).returns("SystemBot")
+        user = build(:user, name: "systembot")
+        user.save
+        assert_equal(["Name is a reserved name and can't be used"], user.errors.full_messages)
       end
 
       should "not be in the same format as a deleted user" do
@@ -339,11 +555,70 @@ class UserTest < ActiveSupport::TestCase
         should allow_value(User::Levels::APPROVER).for(:level)
         should allow_value(User::Levels::MODERATOR).for(:level)
         should allow_value(User::Levels::ADMIN).for(:level)
-        should allow_value(User::Levels::OWNER).for(:level)
+        should allow_value(User::Levels::SUPERADMIN).for(:level)
 
         should_not allow_value(User::Levels::ANONYMOUS).for(:level)
         should_not allow_value(-1).for(:level)
         should_not allow_value(1).for(:level)
+      end
+
+      context "of the time zone" do
+        should allow_value("Pacific Time (US & Canada)").for(:time_zone)
+        should allow_value("America/Chicago").for(:time_zone)
+
+        should "reject unknown and blank time zones" do
+          [nil, "", "Unknown Time Zone"].each do |time_zone|
+            assert_equal(false, @user.update(time_zone: time_zone))
+            assert_includes(@user.errors[:time_zone], "must be a recognized time zone. Choose one from the list.")
+          end
+        end
+
+        should "reject time zones longer than 100 characters" do
+          assert_equal(false, @user.update(time_zone: "x" * 101))
+          assert_includes(@user.errors[:time_zone], "is too long (maximum is 100 characters)")
+        end
+
+        should "allow unrelated updates when the saved time zone is invalid" do
+          @user.update_column(:time_zone, "Unknown Time Zone") # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
+
+          assert_equal(true, @user.update(per_page: 30))
+        end
+      end
+
+      context "of posts per page" do
+        should allow_value(1).for(:per_page)
+        should allow_value(200).for(:per_page)
+
+        should_not allow_value(0).for(:per_page)
+        should_not allow_value(201).for(:per_page)
+
+        should "have a readable error message" do
+          user = build(:user, per_page: 1000).tap(&:validate)
+          assert_includes(user.errors.full_messages, "Posts per page must be between 1 and 200")
+        end
+      end
+
+      context "of comment threshold" do
+        should allow_value(-100).for(:comment_threshold)
+        should allow_value(5).for(:comment_threshold)
+
+        should_not allow_value(-101).for(:comment_threshold)
+        should_not allow_value(6).for(:comment_threshold)
+
+        should "have a readable error message" do
+          user = build(:user, comment_threshold: 6).tap(&:validate)
+          assert_includes(user.errors.full_messages, "Comment threshold must be between -100 and 5")
+        end
+      end
+
+      context "of private favorites" do
+        should "not allow enabling private favorites without a Gold account" do
+          user = create(:user, enable_private_favorites: false)
+          user.enable_private_favorites = true
+
+          assert_equal(false, user.valid?)
+          assert_equal(["Private favorites and votes require a Gold account"], user.errors.full_messages_for(:enable_private_favorites))
+        end
       end
 
       context "of blacklisted tags" do
@@ -381,6 +656,52 @@ class UserTest < ActiveSupport::TestCase
         should allow_value(".#{"x" * 39_900} { color: blue; }").for(:custom_style)
 
         should_not allow_value(".#{"x" * 40_001} { color: blue; }").for(:custom_style)
+      end
+    end
+
+    context "#sockpuppet_accounts method" do
+      should "return at most `limit` accounts" do
+        user = create(:user)
+        mod = create(:moderator_user)
+        event = create(:user_event, user: user, category: :login, ip_addr: "1.2.3.4")
+        create(:ip_geolocation, ip_addr: "1.2.3.4", is_proxy: false)
+        create_list(:user, 3).each { |other| create(:user_event, user: other, category: :login, session_id: event.session_id, ip_addr: "1.2.3.5") }
+
+        accounts = user.sockpuppet_accounts(mod, limit: 2)
+
+        assert_equal(2, accounts[:session_ids][event.session_id].size)
+      end
+
+      should "not match other users on nil session IDs" do
+        user = create(:user)
+        other = create(:user)
+        mod = create(:moderator_user)
+        create(:user_event, user: user, category: :login, session_id: nil, login_session: nil, ip_addr: "1.2.3.4")
+        create(:user_event, user: other, category: :login, session_id: nil, login_session: nil, ip_addr: "5.6.7.8")
+
+        accounts = user.sockpuppet_accounts(mod)
+
+        assert_empty(accounts[:session_ids])
+        assert_empty(accounts[:ip_addresses])
+      end
+
+      should "find accounts sharing a non-proxy IP subnet and ignore proxy IPs" do
+        user = create(:user)
+        other = create(:user)
+        proxy_other = create(:user)
+        mod = create(:moderator_user)
+
+        create(:ip_geolocation, ip_addr: "1.2.3.4", is_proxy: false)
+        create(:ip_geolocation, ip_addr: "5.6.7.8", is_proxy: true)
+        create(:user_event, user: user, category: :login, ip_addr: "1.2.3.4")
+        create(:user_event, user: user, category: :login, ip_addr: "5.6.7.8")
+        create(:user_event, user: other, category: :login, ip_addr: "1.2.3.99")
+        create(:user_event, user: proxy_other, category: :login, ip_addr: "5.6.7.99")
+
+        accounts = user.sockpuppet_accounts(mod)
+
+        assert_equal([other], accounts[:ip_addresses][Danbooru::IpAddress.new("1.2.3.0/24")])
+        assert_nil(accounts[:ip_addresses][Danbooru::IpAddress.new("5.6.7.0/24")])
       end
     end
   end

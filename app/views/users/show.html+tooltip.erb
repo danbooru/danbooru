@@ -26,9 +26,6 @@
 
     <div class="user-tooltip-header-bottom">
       <%= time_tag @user.created_at.to_date.iso8601, @user.created_at, class: "user-tooltip-created-at" %>
-      <% if @user.last_ip_addr.present? && policy(:ip_address).show? %>
-        · <%= link_to_ip @user.last_ip_addr, shorten: true, class: "link-plain" %>
-      <% end %>
 
       <% @user.user_name_change_requests.visible(CurrentUser.user).count.tap do |name_change_count| %>
         <% if name_change_count > 0 %>
@@ -90,9 +87,16 @@
       <% end %>
     </li>
     <li class="user-tooltip-stat-item">
-      <%= link_to posts_path(tags: "ordfav:#{@user.name}"), class: "link-plain" do %>
-        <div class="user-tooltip-stat-value"><%= humanized_number(@user.favorite_count) %></div>
-        <div class="user-tooltip-stat-name">Favorites</div>
+      <% if policy(@user).can_see_favorites? %>
+        <%= link_to posts_path(tags: "ordfav:#{@user.name}"), class: "link-plain" do %>
+          <div class="user-tooltip-stat-value"><%= humanized_number(@user.favorite_count) %></div>
+          <div class="user-tooltip-stat-name">Favorites</div>
+        <% end %>
+      <% else %>
+        <div title="This user's favorites are private">
+          <div class="user-tooltip-stat-value">?</div>
+          <div class="user-tooltip-stat-name">Favorites</div>
+        </div>
       <% end %>
     </li>
     <% if Danbooru.config.comments_enabled?.to_s.truthy? %>

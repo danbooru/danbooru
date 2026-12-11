@@ -5,14 +5,15 @@ class SavedSearch < ApplicationRecord
   QUERY_LIMIT = 1000
   MAX_TAGS = 150
 
-  attr_reader :disable_labels
+  # Cached in place of the post IDs for searches with no results, because Redis can't store empty sets.
+  NO_RESULTS = 0
 
   belongs_to :user
 
   normalizes :query, with: ->(query) { SavedSearch.normalize_query(query) }
   normalizes :labels, with: ->(labels) { SavedSearch.normalize_labels(labels) }
 
-  validates :query, visible_string: true, length: { maximum: 3000 }, if: :query_changed?
+  validates :query, visible_string: true, length: { maximum: 3000 }, if: -> { new_record? || query_changed? }
   validates :labels, length: { maximum: 20, too_long: "can't have more than 20 labels" }, if: :labels_changed?
   validate :validate_query, if: :query_changed?
   validate :validate_labels, if: :labels_changed?
@@ -21,25 +22,18 @@ class SavedSearch < ApplicationRecord
   scope :labeled, ->(label) { where_array_includes_any_lower(:labels, [normalize_label(label)]) }
   scope :has_tag, ->(name) { where_regex(:query, "(^| )[~-]?#{Regexp.escape(name)}( |$)", flags: "i") }
 
-  def self.visible(user)
-    if user.is_anonymous?
-      none
-    else
-      where(user: user)
-    end
-  end
-
   concerning :Redis do
     extend Memoist
 
     class_methods do
       extend Memoist
 
-      def redis
+      memoize def redis
         return nil if Danbooru.config.redis_url.blank?
-        ::Redis.new(url: Danbooru.config.redis_url)
+
+        # After two connection errors within 5 seconds, fail immediately for the next 5 seconds instead of waiting for more timeouts.
+        ::Redis.new(url: Danbooru.config.redis_url, circuit_breaker: { error_threshold: 2, error_timeout: 5 })
       end
-      memoize :redis
 
       def post_ids_for(user_id, label: nil)
         return [] if redis.nil?
@@ -49,13 +43,16 @@ class SavedSearch < ApplicationRecord
         queries.each do |query|
           redis_key = "search:#{query}"
           if redis.exists?(redis_key)
-            sub_ids = redis.smembers(redis_key).map(&:to_i)
+            sub_ids = redis.smembers(redis_key).map(&:to_i) - [NO_RESULTS]
             post_ids.merge(sub_ids)
           else
             PopulateSavedSearchJob.perform_later(query)
           end
         end
         post_ids.to_a.sort.last(QUERY_LIMIT)
+      rescue ::Redis::BaseError => e
+        DanbooruLogger.log(e)
+        []
       end
     end
 
@@ -65,13 +62,22 @@ class SavedSearch < ApplicationRecord
       ttl = SavedSearch.redis.ttl("search:#{normalized_query}")
       return nil if ttl < 0
       (REDIS_EXPIRY.to_i - ttl).seconds.ago
+    rescue ::Redis::BaseError => e
+      DanbooruLogger.log(e)
+      nil
     end
     memoize :refreshed_at
 
     def cached_size
       return 0 if SavedSearch.redis.nil?
 
-      SavedSearch.redis.scard("search:#{normalized_query}")
+      redis_key = "search:#{normalized_query}"
+      return 0 if SavedSearch.redis.sismember(redis_key, NO_RESULTS)
+
+      SavedSearch.redis.scard(redis_key)
+    rescue ::Redis::BaseError => e
+      DanbooruLogger.log(e)
+      0
     end
     memoize :cached_size
   end
@@ -115,7 +121,7 @@ class SavedSearch < ApplicationRecord
   concerning :Search do
     class_methods do
       def search(params, current_user)
-        q = search_attributes(params, [:id, :created_at, :updated_at, :query], current_user: current_user)
+        q = search_attributes(params, current_user: current_user)
 
         if params[:label]
           q = q.labeled(params[:label])
@@ -141,11 +147,13 @@ class SavedSearch < ApplicationRecord
 
         post_ids = Post.with_timeout(timeout, [], query: query) do
           Post.anon_tag_match(query).limit(QUERY_LIMIT).pluck(:id)
+        rescue PostQuery::Error
+          []
         end
 
-        if post_ids.present?
-          redis.sadd(redis_key, post_ids)
-          redis.expire(redis_key, REDIS_EXPIRY.to_i)
+        redis.multi do |transaction|
+          transaction.sadd(redis_key, post_ids.presence || [NO_RESULTS])
+          transaction.expire(redis_key, REDIS_EXPIRY.to_i)
         end
       end
     end
@@ -199,6 +207,14 @@ class SavedSearch < ApplicationRecord
   def validate_query
     if post_query.total_term_count > MAX_TAGS
       errors.add(:query, "can't have more than #{MAX_TAGS} tags")
+    elsif user.present? && post_query.term_count > user.tag_query_limit
+      errors.add(:query, "can't have more than #{user.tag_query_limit} tags")
+    else
+      begin
+        Post.anon_tag_match(query)
+      rescue PostQuery::Error => e
+        errors.add(:query, e.message)
+      end
     end
   end
 
@@ -212,9 +228,5 @@ class SavedSearch < ApplicationRecord
     if user.saved_searches.count >= user.max_saved_searches
       errors.add(:user, "can only have up to #{user.max_saved_searches} " + "saved search".pluralize(user.max_saved_searches))
     end
-  end
-
-  def disable_labels=(value)
-    user.update(disable_categorized_saved_searches: true) if value.to_s.truthy?
   end
 end

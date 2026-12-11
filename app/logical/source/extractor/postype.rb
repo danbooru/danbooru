@@ -36,6 +36,10 @@ class Source::Extractor::Postype < Source::Extractor
     parsed_url.blogname || parsed_referer&.blogname || post.dig(:channel, :name)
   end
 
+  def published_at
+    Time.at(post[:firstPublishedAt]).utc if post[:firstPublishedAt].is_a?(Integer)
+  end
+
   def artist_commentary_title
     post[:title]
   end
@@ -52,9 +56,6 @@ class Source::Extractor::Postype < Source::Extractor
 
     DText.from_html(artist_commentary_desc, base_url: "https://www.postype.com") do |element|
       case element.name
-      in "figure"
-        element.name = "p"
-
       # <a target="_blank" href="https://d2ufj6gm1gtdrc.cloudfront.net/2024/02/24/03/14/b74199027c683bb5b66e8a1bb1d5b7b1.png?w=1200&amp;q=90" data-width="751" data-height="553" data-caption="" class="photo" data-full-path="https://d2ufj6gm1gtdrc.cloudfront.net/2024/02/24/03/14/b74199027c683bb5b66e8a1bb1d5b7b1.png?w=1200&amp;q=90" style="width: 700px; height: 515.446px; margin-left: 0px;"><img src="https://d2ufj6gm1gtdrc.cloudfront.net/2024/02/24/03/14/b74199027c683bb5b66e8a1bb1d5b7b1.png?w=1200&amp;q=90" alt=""></a>
       in "a" if element.children.any? { it.name == "img" } && element.next&.name == "a" && element.next.children.any? { it.name == "img" }
         element.after("<br>")
@@ -96,6 +97,25 @@ class Source::Extractor::Postype < Source::Extractor
 
   def http
     super.cookies(PSE3: credentials[:session_cookie]).headers(Referer: "https://postype.com")
+  end
+
+  # Postype doesn't reject expired cookies, it treats the user as logged out instead. The post page includes the
+  # logged in user's settings when the cookie works:
+  #
+  #   {"id":7898141,"email":"...","currentProfile":{...},"useContentsBlind":false,"adultReadable":true,...}
+  def update_credentials!(response, **metadata)
+    return if site_credential.nil?
+    return super unless response.status.success?
+    return unless response.mime_type == "text/html"
+
+    case response.to_s[/\\?"adultReadable\\?":(true|false)/, 1]
+    in "true"
+      site_credential.success!(**metadata)
+    in "false" # The "Viewing adult content by foreigners" setting is disabled.
+      site_credential.error!(:invalid, **metadata)
+    in nil
+      site_credential.error!(:expired, **metadata)
+    end
   end
 
   memoize def post_content

@@ -2,9 +2,10 @@
 
 require "dtext"
 require "cgi"
+require "benchmark"
 require "minitest/autorun"
 
-class DTextTest < Minitest::Test
+class DTextParserTest < Minitest::Test
   def parse(*args, **options)
     DText.parse(*args, **options)
   end
@@ -44,6 +45,11 @@ class DTextTest < Minitest::Test
 
   def assert_wiki_pages(expected, dtext)
     assert_equal(expected.sort, DText.c_parse_wiki_pages(dtext).sort)
+  end
+
+  def assert_fast_parse(input, max_time: 0.5)
+    elapsed = Benchmark.realtime { parse(input) }
+    assert_operator(elapsed, :<, max_time, "Parsing #{input[0, 20].inspect}... (#{input.size} chars) took #{elapsed.round(3)}s")
   end
 
   def test_relative_urls
@@ -273,6 +279,7 @@ class DTextTest < Minitest::Test
   def test_wiki_links
     assert_parse("<p>a <a class=\"dtext-link dtext-wiki-link\" href=\"/wiki_pages/b\">b</a> c</p>", "a [[b]] c")
     assert_parse("<p><a class=\"dtext-link dtext-wiki-link\" href=\"/wiki_pages/%E6%9D%B1%E6%96%B9\">東方</a></p>", "[[東方]]")
+    assert_parse("<p><a class=\"dtext-link dtext-wiki-link\" href=\"/wiki_pages/%EF%BC%91%EF%BC%92%EF%BC%93\">１２３</a></p>", "[[１２３]]")
   end
 
   def test_wiki_link_spacing
@@ -301,6 +308,19 @@ class DTextTest < Minitest::Test
     assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%7Cd">blah</a></p>', '[[|D|blah]]')
     assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%7C_%7C">blah</a></p>', '[[|_||blah]]')
     assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%7C%7C_%7C%7C">blah</a></p>', '[[||_|||blah]]')
+
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%5Bfoo">[foo</a>]</p>', '[[[foo]]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a%5Bb">a[b</a></p>', '[[a[b]]')
+    assert_parse('<p>[[a <a class="dtext-link dtext-wiki-link" href="/wiki_pages/b">b</a></p>', '[[a [[b]]')
+    assert_parse('<p>[[a|b <a class="dtext-link dtext-wiki-link" href="/wiki_pages/c">c</a></p>', '[[a|b [[c]]')
+
+    # An unclosed wiki link followed by a valid one links the valid one.
+    assert_parse('<p>create implication [[hydra_70 -&gt; <a class="dtext-link dtext-wiki-link" href="/wiki_pages/missile">missile</a></p>', 'create implication [[hydra_70 -> [[missile]]')
+    assert_parse('<p>[[original|original character by <a class="dtext-link dtext-wiki-link" href="/wiki_pages/haishiki">Haishiki</a>.</p>', '[[original|original character by [[Haishiki]].')
+    assert_parse('<p>Old blog([[Sonic the Hedgehog): <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com">http://example.com</a> <a class="dtext-link dtext-wiki-link" href="/wiki_pages/naruto">NARUTO</a></p>', 'Old blog([[Sonic the Hedgehog): http://example.com [[NARUTO]]')
+
+    # Wiki links with doubled brackets link to a title starting with a single '['.
+    assert_parse('<p>create alias [<a class="dtext-link dtext-wiki-link" href="/wiki_pages/%5Bwarship_girls">[warship_girls</a>]] -&gt; [<a class="dtext-link dtext-wiki-link" href="/wiki_pages/%5Bzhan_jian_shao_nyu">[zhan_jian_shao_nyu</a>]]</p>', 'create alias [[[[warship_girls]]]] -> [[[[zhan_jian_shao_nyu]]]]')
 
     #assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%3A%7C">blah</a></p>', '[[:||blah]]') # XXX should work
     #assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%5C%7C%7C%2F">blah</a></p>', '[[\||/|blah]]') # XXX should work
@@ -337,6 +357,18 @@ class DTextTest < Minitest::Test
 
     assert_parse('<p>[[long hair|<br>long]]</p>', "[[long hair|\nlong]]")
     assert_parse('<p>[[|long hair]]</p>', "[[|long hair]]")
+
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b%29_%28c%29">a (b)</a></p>', '[[a (b) (c)|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b">a (b</a></p>', '[[a (b|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28%29">a ()</a></p>', '[[a ()|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b%29c">a (b)c</a></p>', '[[a (b)c|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b_%28c%29">a</a></p>', '[[a (b (c)|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b%29_c_%28d%29">a (b) c</a></p>', '[[a (b) c (d)|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b%29%29">a (b))</a></p>', '[[a (b))|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b%28c%29%29">a (b(c))</a></p>', '[[a (b(c))|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28b%29_%28c%29">a_(b)</a></p>', '[[a_(b)_(c)|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a%28b%29">a(b)</a></p>', '[[a(b)|]]')
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%29_%28b%29">a )</a></p>', '[[a ) (b)|]]')
   end
 
   def test_wiki_links_anchor
@@ -573,6 +605,25 @@ class DTextTest < Minitest::Test
     assert_parse("<blockquote><p>a</p><blockquote><p>b</p></blockquote><p>c</p></blockquote>", "[quote]\na\n[quote]\nb\n[/quote]\nc\n[/quote]")
   end
 
+  def test_max_nesting_depth
+    # Tags nested more than 100 levels deep are treated as plain text.
+    assert_parse("<p>#{"<strong>" * 99}#{"[b]" * 51}x#{"</strong>" * 99}</p>", "#{"[b]" * 150}x")
+    assert_parse("#{"<blockquote>" * 100}<p>#{"[quote]" * 50}x</p>#{"</blockquote>" * 100}", "#{"[quote]" * 150}x")
+    assert_parse("#{'<div class="spoiler">' * 100}<p>#{"[spoiler]" * 50}x</p>#{"</div>" * 100}", "#{"[spoiler]" * 150}x")
+    assert_parse("#{"<details><summary>Show</summary><div>" * 100}<p>#{"[expand]" * 50}x</p>#{"</div></details>" * 100}", "#{"[expand]" * 150}x")
+    assert_parse(%{<table class="striped">#{"<tr>" * 99}#{"</tr>" * 99}</table>}, "[table]#{"[tr]" * 150}x")
+
+    # Tags in link titles count towards the same limit as the tags around the link.
+    link = '<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">'
+    assert_parse("<p>#{"<strong>" * 99}#{link}[i]x[/i]</a>#{"</strong>" * 99}</p>", %{#{"[b]" * 99}"[i]x[/i]":[http://example.com]})
+    assert_parse("<p>#{"<strong>" * 98}#{link}<em>[u]x</em></a>#{"</strong>" * 98}</p>", %{#{"[b]" * 98}"[i][u]x":[http://example.com]})
+    assert_parse("<p>#{"<strong>" * 99}#{link}[i]x[/i]</a>#{"</strong>" * 99}</p>", "#{"[b]" * 99}[url=http://example.com][i]x[/i][/url]")
+
+    # Tags nested less than 100 levels deep still work.
+    assert_parse("<p>#{"<strong>" * 50}x#{"</strong>" * 50}</p>", "#{"[b]" * 50}x#{"[/b]" * 50}")
+    assert_parse("#{"<blockquote>" * 50}<p>x</p>#{"</blockquote>" * 50}", "#{"[quote]" * 50}x#{"[/quote]" * 50}")
+  end
+
   def test_quote_blocks_nested_spoiler
     assert_parse("<blockquote><p>a<br><span class=\"spoiler\">blah</span><br>c</p></blockquote>", "[quote]\na\n[spoiler]blah[/spoiler]\nc[/quote]")
     assert_parse("<blockquote><p>a</p><div class=\"spoiler\"><p>blah</p></div><p>c</p></blockquote>", "[quote]\na\n\n[spoiler]blah[/spoiler]\n\nc[/quote]")
@@ -647,11 +698,13 @@ class DTextTest < Minitest::Test
     assert_parse('<pre class="language-ruby">code</pre><pre>code</pre>', "```ruby\ncode\n```\n\n```\ncode\n```")
 
     assert_parse('<p>````<br>code<br>```</p>', "````\ncode\n```")
-    assert_parse('<p>```<br>code<br>````</p>', "```\ncode\n````")
+    assert_parse("<pre>code\n````</pre>", "```\ncode\n````")
     assert_parse('<p>````<br>code<br>```</p>', "````\r\ncode\r\n```")
-    assert_parse('<p>```<br>code<br>````</p>', "```\r\ncode\r\n````")
+    assert_parse("<pre>code\n````</pre>", "```\r\ncode\r\n````")
 
-    assert_parse('<p>```<br>```</p>', "```\n```") # XXX wrong? should allow empty code blocks
+    assert_parse('<pre></pre>', "```\n```")
+    assert_parse('<pre class="language-ruby"></pre>', "```ruby\n```")
+    assert_parse('<pre></pre>', "```\n")
     assert_parse('<pre></pre>', "```\n\n```")
 
     assert_parse('<pre>&lt;b&gt;</pre>', "```\n<b>\n```")
@@ -674,10 +727,10 @@ class DTextTest < Minitest::Test
     assert_parse('<p>x ```<br>code<br>```</p>', "x ```\ncode\n```")
     assert_parse('<p> ```<br>code<br>```</p>', " ```\ncode\n```")
     assert_parse('<p>```code```</p>', "```code```")
-    assert_parse('<p>```<br>code```</p>', "```\ncode```")
-    assert_parse('<p>```code<br>```</p>', "```code\n```")
+    assert_parse('<pre>code```</pre>', "```\ncode```")
+    assert_parse('<pre class="language-code"></pre>', "```code\n```")
     assert_parse('<p>```code</p>', "```code")
-    assert_parse('<p>```<br>code</p>', "```\ncode")
+    assert_parse('<pre>code</pre>', "```\ncode")
     assert_parse('<p>```</p>', "```")
 
     assert_parse('<h4>Code</h4><pre>code</pre>', "h4. Code\n```\ncode\n```")
@@ -716,6 +769,44 @@ class DTextTest < Minitest::Test
     assert_parse('<p>foo <strong>bar</strong></p><pre>blah</pre>', "foo [b]bar\n```\nblah\n```")
   end
 
+  def test_unclosed_code_fences
+    # Unclosed code fences continue to the end of the text, like in CommonMark.
+    assert_parse("<pre>code\n\nmore [b]text[/b]</pre>", "```\ncode\n\nmore [b]text[/b]")
+    assert_parse('<p>text</p><pre class="language-ruby">code</pre>', "text\n```ruby\ncode")
+    assert_parse('<pre>one</pre><p>two</p><pre>three</pre>', "```\none\n```\ntwo\n```\nthree")
+    assert_parse("<blockquote><pre>code\n[/quote]\ntext</pre></blockquote>", "[quote]\n```\ncode\n[/quote]\ntext")
+    assert_parse("<pre>code\n```x\nmore</pre>", "```\ncode\n```x\nmore")
+
+    assert_fast_parse("```x\n" * 50_000)
+    assert_fast_parse("a\n```x\n" * 50_000)
+    assert_fast_parse("* a\n```x\n" * 50_000)
+    assert_fast_parse("x```\n" * 50_000)
+  end
+
+  def test_long_urls
+    host = "http://#{"a" * 200_000}.com"
+    path = "http://a.com/#{"b" * 200_000}"
+    internal = "https://danbooru.donmai.us/posts?tags=#{"a" * 200_000}"
+
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="#{host}">#{host}</a></p>}, host)
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="#{path}">#{path}</a></p>}, path)
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="#{path}">#{path}</a></p>}, "<#{path}>")
+    assert_parse(%{<p><a class="dtext-link" href="#{internal}">#{internal}</a></p>}, internal, domain: "danbooru.donmai.us", internal_domains: ["danbooru.donmai.us"])
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="#{host}">x</a></p>}, %{"x":[#{host}]}, domain: "danbooru.donmai.us")
+  end
+
+  def test_backslash_urls
+    evil = 'https://evil.com\@danbooru.donmai.us/'
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="#{evil}">x</a></p>}, %{[x](#{evil})}, domain: "danbooru.donmai.us")
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="#{evil}">x</a></p>}, %{"x":[#{evil}]}, domain: "danbooru.donmai.us")
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="#{evil}">#{evil}</a></p>}, %{<#{evil}>}, domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us\posts">x</a></p>', '"x":[https://danbooru.donmai.us\posts]', domain: "danbooru.donmai.us")
+
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http:/\evil.com">x</a></p>', '[x](/\evil.com)', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http:/\evil.com">x</a></p>', '"x":/\evil.com', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http:/\evil.com">x</a></p>', '"x":[/\evil.com]', domain: "danbooru.donmai.us")
+  end
+
   def test_urls
     assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a> b</p>', 'a http://test.com b')
     assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="Http://test.com">Http://test.com</a> b</p>', 'a Http://test.com b')
@@ -726,6 +817,10 @@ class DTextTest < Minitest::Test
     assert_parse('<p>a {<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a>} b</p>', 'a {http://test.com} b')
     assert_parse('<p>a(<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a>) b</p>', 'a(http://test.com) b')
     assert_parse('<p>(at <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com/1234?page=42">http://test.com/1234?page=42</a>). blah</p>', '(at http://test.com/1234?page=42). blah')
+    assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com/(a)">http://test.com/(a)</a>)) b</p>', 'a http://test.com/(a))) b')
+    assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com/((a))">http://test.com/((a))</a>) b</p>', 'a http://test.com/((a))) b')
+    assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com/">http://test.com/</a>))) b</p>', 'a http://test.com/))) b')
+    assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com/a)(b">http://test.com/a)(b</a>) b</p>', 'a http://test.com/a)(b) b')
     assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com/~bob/image.jpg">http://test.com/~bob/image.jpg</a> b</p>', 'a http://test.com/~bob/image.jpg b')
     assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com/home.html#toc">http://test.com/home.html#toc</a> b</p>', 'a http://test.com/home.html#toc b')
 
@@ -796,6 +891,19 @@ class DTextTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="http://danbooru.donmai.us/post/show/810829/arms_behind_back-ayanami_rei">http://danbooru.donmai.us/post/show/810829/arms_behind_back-ayanami_rei</a></p>', 'http://danbooru.donmai.us/post/show/810829/arms_behind_back-ayanami_rei', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="http://danbooru.donmai.us/post/show/#">http://danbooru.donmai.us/post/show/#</a>###</p>', 'http://danbooru.donmai.us/post/show/####', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="http://danbooru.donmai.us/posts/#">http://danbooru.donmai.us/posts/#</a>###</p>', 'http://danbooru.donmai.us/posts/####', domain: "danbooru.donmai.us")
+
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us:443/posts">x</a></p>', '"x":[https://danbooru.donmai.us:443/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="HTTPS://danbooru.donmai.us/posts">x</a></p>', '"x":[HTTPS://danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://DANBOORU.donmai.us/posts">x</a></p>', '"x":[https://DANBOORU.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://user@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://user:pass@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user:pass@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://evil.com@danbooru.donmai.us/posts">x</a></p>', '"x":[https://evil.com@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://danbooru.donmai.us@evil.com/posts">x</a></p>', '"x":[https://danbooru.donmai.us@evil.com/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://danbooru.donmai.us.evil.com/posts">x</a></p>', '"x":[https://danbooru.donmai.us.evil.com/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://evil.com/danbooru.donmai.us">x</a></p>', '"x":[https://evil.com/danbooru.donmai.us]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://evil.com?@danbooru.donmai.us">x</a></p>', '"x":[https://evil.com?@danbooru.donmai.us]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://evil.com#@danbooru.donmai.us">x</a></p>', '"x":[https://evil.com#@danbooru.donmai.us]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://danbooru.donmai.us@/posts">x</a></p>', '"x":[https://danbooru.donmai.us@/posts]', domain: "danbooru.donmai.us")
   end
 
   def test_internal_link_to_shortlink_conversion
@@ -833,6 +941,9 @@ class DTextTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/touhou#dtext-see-also">https://danbooru.donmai.us/wiki_pages/touhou#dtext-see-also</a></p>', 'https://danbooru.donmai.us/wiki_pages/touhou#dtext-see-also', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
 
     assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/touhou">touhou</a></p>', 'https://danbooru.donmai.us/wiki_pages/touhou', internal_domains: %w[danbooru.donmai.us])
+
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts/１２３">https://danbooru.donmai.us/posts/１２３</a></p>', "https://danbooru.donmai.us/posts/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/post/show/１２３">https://danbooru.donmai.us/post/show/１２３</a></p>', "https://danbooru.donmai.us/post/show/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
   end
 
   def test_old_style_links
@@ -866,7 +977,13 @@ class DTextTest < Minitest::Test
     assert_parse('<p>&quot;1&quot; <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://three.com">2 &amp; 3</a></p>', '"1" "2 & 3":http://three.com')
   end
 
+  def test_many_unclosed_new_style_links
+    assert_fast_parse('"a":[http://a' * 20_000)
+    assert_fast_parse('"a":[/a' * 30_000)
+  end
+
   def test_new_style_links
+    assert_inline_parse('&quot;a&quot;:[<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://a.com">http://a.com</a><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://b.com">b</a>', '"a":[http://a.com"b":[http://b.com]')
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://test.com">test</a></p>', '"test":[http://test.com]')
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="Http://test.com">test</a></p>', '"test":[Http://test.com]')
 
@@ -893,6 +1010,12 @@ class DTextTest < Minitest::Test
   end
 
   def test_backwards_markdown_links
+    assert_parse('<p>[/a](x <a class="dtext-link" href="/c">y</a></p>', "[/a](x [/c](y)")
+    assert_parse('<p><a class="dtext-link" href="/a">x <strong>y</strong> z</a></p>', "[/a](x [b]y[/b] z)")
+    assert_parse('<p><a class="dtext-link" href="/a"><em>x</em></a></p>', "[/a]([i]x[/i])")
+    assert_parse('<p>[/a<a class="dtext-link" href="/c">title</a></p>', "[/a[/c](title)")
+    assert_parse('<p>[<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://a.com">http://a.com</a><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://b.com">title</a></p>', "[http://a.com[http://b.com](title)")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://a.com/x[1]">title</a></p>', "[http://a.com/x[1]](title)")
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">test</a>', '[http://example.com](test)')
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="Http://example.com">test</a>', '[Http://example.com](test)')
     assert_inline_parse('<em>one</em>(two)', '[i]one[/i](two)')
@@ -921,7 +1044,15 @@ class DTextTest < Minitest::Test
     assert_inline_parse(CGI.escapeHTML('[](test)'), '[](test)')
   end
 
+  def test_many_unclosed_markdown_links
+    assert_fast_parse("[a](/a" * 30_000)
+    assert_fast_parse("[a](http://a" * 20_000)
+  end
+
   def test_markdown_links
+    assert_inline_parse('[a](/a<a class="dtext-link" href="/b">c</a>', "[a](/a[c](/b)")
+    assert_inline_parse('[a <a class="dtext-link" href="/posts">c</a>', "[a [c](/posts)")
+    assert_inline_parse('[[a <a class="dtext-link" href="/posts">c</a>', "[[a [c](/posts)")
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">test</a>', "[test](http://example.com)")
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="Http://example.com">test</a>', "[test](Http://example.com)")
 
@@ -956,7 +1087,14 @@ class DTextTest < Minitest::Test
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://foo.com">http://bar.com</a>', "[http://foo.com](http://bar.com)")
   end
 
+  def test_many_unclosed_html_links
+    assert_fast_parse('<a href="/a">' * 15_000)
+    assert_fast_parse('<a href="/a">b ' * 15_000)
+  end
+
   def test_html_links
+    assert_parse('<p>&lt;a href=&quot;/a&quot;&gt;x <a class="dtext-link" href="/b">y</a></p>', '<a href="/a">x <a href="/b">y</a>')
+    assert_parse('<p><a class="dtext-link" href="/a">&lt;abbr&gt;x&lt;/abbr&gt;</a></p>', '<a href="/a"><abbr>x</abbr></a>')
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">test</a>', '<a href="http://example.com">test</a>')
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="Http://example.com">test</a>', '<a href="Http://example.com">test</a>')
     assert_inline_parse('<a class="dtext-link" href="/x">a <em>b</em> c</a>', '<a href="/x">a [i]b[/i] c</a>')
@@ -1003,6 +1141,11 @@ class DTextTest < Minitest::Test
 
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://buzmon.net">Hentai</a>Story</p>', '[URL=http://buzmon.net]Hentai [/URL]Story')
     assert_parse('<p>foo<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://google.com">foo  bar</a>bar</p>', 'foo[url=http://google.com] foo  bar [/url]bar')
+
+    assert_parse('<p>[url=/a]foo <a class="dtext-link" href="/b">bar</a></p>', '[url=/a]foo [url=/b]bar[/url]')
+    assert_parse('<p>[url=/a]<a class="dtext-link" href="/b">bar</a></p>', '[url=/a][url=/b]bar[/url]')
+    assert_parse('<p>[url=/a]foo <a class="dtext-link" href="/b">/b</a> bar[/url]</p>', '[url=/a]foo [url]/b[/url] bar[/url]')
+    assert_parse('<p>[url]/a<a class="dtext-link" href="/b">/b</a></p>', '[url]/a[url]/b[/url]')
 
     assert_parse('<p>[url]nonurl[/url]</p>', '[url]nonurl[/url]')
     assert_parse('<p>[url=nonurl]blah[/url]</p>', '[url=nonurl]blah[/url]')
@@ -1166,6 +1309,19 @@ class DTextTest < Minitest::Test
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:foo_bar.baz+qux@test-mail.example.com">foo_bar.baz+qux@test-mail.example.com</a>', "mailto:foo_bar.baz+qux@test-mail.example.com")
   end
 
+  def test_max_list_depth
+    # Lists nested more than 100 levels deep are flattened to 100 levels.
+    assert_parse("#{"<ul>" * 100}<li>a</li>#{"</ul>" * 100}", "#{"*" * 150} a")
+    assert_parse("#{"<ul>" * 100}<li>a</li>#{"</ul>" * 99}<li>b</li></ul>", "#{"*" * 150} a\n* b")
+    assert_parse("<ul>#{"<ul>" * 49}<li>a</li>#{"</ul>" * 49}<li>b</li></ul>", "#{"*" * 50} a\n* b")
+  end
+
+  def test_deeply_nested_lists
+    assert_fast_parse("#{"*" * 100_000} a")
+    assert_fast_parse("#{"*" * 1_000} a\n" * 100)
+    assert_fast_parse("#{"*" * 100} a\n* b\n" * 2_000)
+  end
+
   def test_lists
     assert_parse('<ul><li>a</li></ul>', '* a')
     assert_parse('<ul><li>a</li><li>b</li></ul>', "* a\n* b")
@@ -1230,7 +1386,33 @@ class DTextTest < Minitest::Test
     assert_parse('<p>* </p>', '* ')
   end
 
+  def test_many_unclosed_post_search_links
+    assert_fast_parse("{{a|" * 50_000)
+    assert_fast_parse("{{a|b " * 40_000)
+  end
+
+  def test_post_search_links_pipe_trick
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28b%29%20%28c%29">a (b)</a></p>', '{{a (b) (c)|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28b">a (b</a></p>', '{{a (b|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28%29">a ()</a></p>', '{{a ()|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28b%29c">a (b)c</a></p>', '{{a (b)c|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28b%20%28c%29">a</a></p>', '{{a (b (c)|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28b%29%20c%20%28d%29">a (b) c</a></p>', '{{a (b) c (d)|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28b%29%29">a (b))</a></p>', '{{a (b))|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28b%28c%29%29">a (b(c))</a></p>', '{{a (b(c))|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a_%28b%29_%28c%29">a_(b)</a></p>', '{{a_(b)_(c)|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%28b%29">a(b)</a></p>', '{{a(b)|}}')
+    assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%29%20%28b%29">a )</a></p>', '{{a ) (b)|}}')
+  end
+
+  def test_long_pipe_trick_links
+    title = "a (#{"b" * 200_000}"
+    assert_parse(%{<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a_%28#{"b" * 200_000}">#{title}</a></p>}, "[[#{title}|]]")
+    assert_parse(%{<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=a%20%28#{"b" * 200_000}">#{title}</a></p>}, "{{#{title}|}}")
+  end
+
   def test_post_search_links
+    assert_parse('<p>{{a|b <a class="dtext-link dtext-post-search-link" href="/posts?tags=c">c</a></p>', "{{a|b {{c}}")
     assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=tag">tag</a></p>', "{{tag}}")
     assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=tag">tag</a></p>', "{{ tag}}")
     assert_parse('<p><a class="dtext-link dtext-post-search-link" href="/posts?tags=tag">tag</a></p>', "{{tag }}")
@@ -1432,6 +1614,8 @@ class DTextTest < Minitest::Test
     assert_parse('<table class="striped"><td colspan="2">foo</td></table>', "[table][td colspan='2']foo[/td][/table]")
     assert_parse('<table class="striped"><td colspan="2">foo</td></table>', '[table][td colspan = "2"]foo[/td][/table]')
     assert_parse('<table class="striped"><td colspan="3">foo</td></table>', '[table][td colspan=2 colspan=3]foo[/td][/table]')
+    assert_parse('<table class="striped"><td>foo</td></table>', '[table][td colspan="２"]foo[/td][/table]')
+    assert_parse('<table class="striped"><td>foo</td></table>', '[table][td rowspan="١"]foo[/td][/table]')
 
     assert_parse('<table class="striped"><td colspan="2" rowspan="3">foo</td></table>', '[table][td colspan=2 rowspan=3]foo[/td][/table]')
     assert_parse('<table class="striped"><td colspan="2" rowspan="3">foo</td></table>', '[table][td rowspan=3 colspan=2]foo[/td][/table]')
@@ -1515,6 +1699,10 @@ class DTextTest < Minitest::Test
     assert_parse_id_link("dtext-github-id-link", "https://github.com/danbooru/danbooru/issues/1234", "issue #1234")
     assert_parse_id_link("dtext-github-pull-id-link", "https://github.com/danbooru/danbooru/pull/1234", "pull #1234")
     assert_parse_id_link("dtext-github-commit-id-link", "https://github.com/danbooru/danbooru/commit/1234", "commit #1234")
+    assert_parse_id_link("dtext-github-commit-id-link", "https://github.com/danbooru/danbooru/commit/1234abc", "commit #1234abc")
+    assert_parse_id_link("dtext-github-commit-id-link", "https://github.com/danbooru/danbooru/commit/eeda1977f", "commit #eeda1977f")
+    assert_parse_id_link("dtext-github-commit-id-link", "https://github.com/danbooru/danbooru/commit/DEADBEEF", "commit #DEADBEEF")
+    assert_parse(%{<p>commit #xyz</p>}, "commit #xyz")
     assert_parse_id_link("dtext-artstation-id-link", "https://www.artstation.com/artwork/A1", "artstation #A1")
     assert_parse_id_link("dtext-deviantart-id-link", "https://www.deviantart.com/deviation/1234", "deviantart #1234")
     assert_parse_id_link("dtext-nijie-id-link", "https://nijie.info/view.php?id=1234", "nijie #1234")
@@ -1563,6 +1751,14 @@ class DTextTest < Minitest::Test
 
     assert_parse('<tag-request-embed data-type="bulk-update-request" data-id="1"></tag-request-embed><p> foo</p>', '[bur:1] foo') # XXX
     assert_parse('<blockquote><tag-request-embed data-type="bulk-update-request" data-id="1"></tag-request-embed></blockquote>', '[quote][bur:1][/quote]') # XXX wrong?
+  end
+
+  def test_stale_match_marks
+    assert_parse('<p>{{a|b<br><a class="dtext-link dtext-wiki-link" href="/wiki_pages/foo">foo</a></p>', "{{a|b\n[[foo]]")
+    assert_parse('<p>{{a|b c<br><a class="dtext-link dtext-wiki-link" href="/wiki_pages/foo">foo</a></p>', "{{a|b c\n[[foo]]")
+    assert_parse('<p>[[a#B<br><a class="dtext-link dtext-wiki-link" href="/wiki_pages/foo">bar</a></p>', "[[a#B\n[[foo|bar]]")
+    assert_parse('<p>{{a|b</p><media-embed data-type="post" data-id="1"></media-embed>', "{{a|b\n!post #1", media_embeds: true)
+    assert_parse('<p>[[a#B</p><media-embed data-type="post" data-id="1"></media-embed>', "[[a#B\n!post #1", media_embeds: true)
   end
 
   def test_media_embeds
@@ -1810,6 +2006,8 @@ class DTextTest < Minitest::Test
     assert_parse('<p>foo<emoji data-name="smile" data-mode="inline"></emoji>bar</p>', "foo:smile:bar", emoji_list:)
     assert_parse('<p>:foo<emoji data-name="smile" data-mode="inline"></emoji></p>', ":foo:smile:", emoji_list:)
     assert_parse('<h4><emoji data-name="smile" data-mode="inline"></emoji></h4>', "h4.:smile:", emoji_list:)
+
+    assert_wiki_pages(["foo"], ":smile: [[foo]]")
   end
 
   def test_inline_mode
@@ -1840,6 +2038,7 @@ class DTextTest < Minitest::Test
     assert_parse('<p><a class="dtext-link dtext-user-mention-link" data-user-name="_evazion" href="/users?name=_evazion">@_evazion</a></p>', "<@_evazion>")
     assert_parse('<p><a class="dtext-link dtext-user-mention-link" data-user-name="evazion_" href="/users?name=evazion_">@evazion_</a></p>', "<@evazion_>")
     assert_parse('<p><a class="dtext-link dtext-user-mention-link" data-user-name="evazion" href="/users?name=evazion">@evazion</a>blah&gt;</p>', "<@evazion>blah>")
+    assert_parse('<p>&lt;@foo <a class="dtext-link dtext-user-mention-link" data-user-name="bar" href="/users?name=bar">@bar</a></p>', "<@foo <@bar>")
 
     assert_parse('<p>&lt;@ evazion&gt;</p>', "<@ evazion>")
     assert_parse('<p>&lt;@<br>evazion&gt;</p>', "<@\nevazion>")
@@ -1855,7 +2054,12 @@ class DTextTest < Minitest::Test
     assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://www.example.com/\u0097">\u0097</a></p>}, %{"\u0097":https://www.example.com/\u0097})
   end
 
+  def test_many_unclosed_delimited_links
+    assert_fast_parse("<http://a" * 20_000)
+  end
+
   def test_delimited_links
+    assert_parse('<p>&lt;<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://a.com">http://a.com</a><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://b.com">http://b.com</a></p>', "<http://a.com<http://b.com>")
     dtext = '(blah <https://en.wikipedia.org/wiki/Orange_(fruit)>).'
     html = '<p>(blah <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://en.wikipedia.org/wiki/Orange_(fruit)">https://en.wikipedia.org/wiki/Orange_(fruit)</a>).</p>'
     assert_parse(html, dtext)
@@ -1976,11 +2180,22 @@ class DTextTest < Minitest::Test
       "gameplay mechanics", "grimoire_of_marisa", "grimoire_of_usami", "lotus eaters", "parody",
     ]
 
-    assert_wiki_pages(touhou_tags, File.read("test/files/touhou-wiki.txt"))
+    assert_wiki_pages(touhou_tags, File.read(File.join(__dir__, "files/touhou-wiki.txt")))
   end
 
   def test_null_bytes
     assert_raises(DText::Error) { parse("foo\0bar") }
+    assert_raises(DText::Error) { DText.c_parse_wiki_pages("foo\0bar") }
+    assert_raises(ArgumentError) { parse("foo", base_url: "foo\0bar") }
+    assert_raises(ArgumentError) { parse("foo", domain: "foo\0bar") }
+  end
+
+  def test_invalid_options
+    assert_raises(TypeError) { parse("foo", base_url: 42) }
+    assert_raises(TypeError) { parse("foo", internal_domains: "foo") }
+    assert_raises(TypeError) { parse("foo", internal_domains: [42]) }
+    assert_raises(TypeError) { parse("foo", emoji_list: "foo") }
+    assert_raises(TypeError) { parse("foo", emoji_list: [42]) }
   end
 
   def test_encodings
@@ -2007,5 +2222,101 @@ class DTextTest < Minitest::Test
     assert_raises(DText::Error) do
       parse(%("url":/page\xF4">x\xFA<b>xss\xFA</b>))
     end
+  end
+
+  def test_url_with_many_trailing_parentheses
+    assert_fast_parse("http://a.co/#{")" * 200_000}")
+    assert_fast_parse(%{"a":http://a.co/#{")" * 200_000}})
+  end
+
+  def test_many_unclosed_brackets
+    assert_fast_parse("[" * 50_000)
+    assert_fast_parse("[[" * 50_000)
+    assert_fast_parse("[a" * 50_000)
+    assert_fast_parse("[[a" * 50_000)
+    assert_fast_parse("[[a|" * 50_000)
+    assert_fast_parse("[[a|b" * 50_000)
+  end
+
+  def test_whitespace_runs
+    assert_parse("<p>a \t b</p>", "a \t b")
+    assert_parse("<p>  a  </p>", "  a  ")
+    assert_parse("<p>a  <br>b</p>", "a  \nb")
+    assert_parse("<p>a</p><p>b</p>", "a  \n\nb")
+    assert_parse("<p>a</p><p>  b</p>", "a  \n  \n  b")
+    assert_parse("<ul><li>a  b</li><li>c</li></ul>", "* a  b\n* c")
+    assert_parse("<blockquote><p>a  </p></blockquote><p>b</p>", "[quote]  a  [/quote]  b")
+    assert_parse('<table class="striped"><tr><td>  a  </td></tr></table>', "[table][tr][td]  a  [/td][/tr][/table]")
+  end
+
+  def test_vertical_tabs_and_form_feeds
+    assert_parse("<p>a<br>b</p>", "a\vb")
+    assert_parse("<p>a</p><p>b</p>", "a\v\vb")
+    assert_parse("<p>a</p><p>b</p>", "a\v\r\nb")
+    assert_parse("<p>a b</p>", "a\fb")
+    assert_parse("<p>a<br> b</p>", "a\v\fb")
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com">http://example.com</a></p><ul><li>b</li></ul>}, "http://example.com\v* b")
+    assert_parse("<pre>a\nb</pre>", "[code]a\vb[/code]")
+    assert_inline_parse("a b", "a\fb")
+  end
+
+  def test_control_whitespace_before_closing_tags
+    assert_parse("<blockquote><p>a</p><p> </p></blockquote><p>b</p>", "[quote]a\n\n\r[/quote]b")
+    assert_parse("<blockquote><p>a</p><p>  </p></blockquote><p>b</p>", "[quote]a\n\n\r [/quote]b")
+    assert_parse("<blockquote><p>a</p><p>  \t</p></blockquote><p>b</p>", "[quote]a\n\n \r\t[/quote]b")
+    assert_parse("<blockquote><p>a </p></blockquote><p>b</p>", "[quote]a\r[/quote]b")
+    assert_parse("<div class=\"spoiler\"><p>a</p><p> </p></div><p>b</p>", "[spoiler]a\n\n\r[/spoiler]b")
+    assert_parse("<details><summary>Show</summary><div><p>a</p><p>  </p></div></details><p>b</p>", "[expand]a\n\n\r [/expand]b")
+    assert_parse("<blockquote></blockquote>", "[quote]\r[/quote]")
+    assert_parse("<blockquote><p>a</p><p>  </p></blockquote>", "[quote]a\n\n\r \n[/quote]")
+  end
+
+  def test_work_count
+    skip "build with DTEXT_COUNT_WORK=true to test the work counter" unless DText.respond_to?(:work)
+
+    DText.parse("a" * 1_000)
+    assert_operator(DText.work, :>=, 1_000)
+
+    DText.parse("a")
+    assert_operator(DText.work, :<, 100)
+  end
+
+  def test_long_whitespace_runs
+    assert_fast_parse("a#{" " * 100_000}b")
+    assert_fast_parse("a#{"\t" * 100_000}b")
+    assert_fast_parse("#{" " * 100_000}b")
+    assert_fast_parse("a#{" " * 100_000}")
+    assert_fast_parse("a#{" " * 100_000}\nb")
+    assert_fast_parse("a\n#{" " * 100_000}b")
+    assert_fast_parse("[b]a#{" " * 100_000}b")
+    assert_fast_parse("* a#{" " * 100_000}b")
+    assert_fast_parse("[quote]a#{" " * 100_000}b")
+    assert_fast_parse("[table][tr][td]a#{" " * 100_000}b")
+    assert_fast_parse("a #{"\n" * 1_000}" * 100)
+    assert_fast_parse("a#{" \n" * 50_000}b")
+    assert_fast_parse("a#{"\n\n\r\r\r" * 30_000}b")
+    assert_fast_parse("[quote]a#{"\n\n\r\r\r" * 30_000}b")
+  end
+
+  def test_many_unclosed_bbcode_links
+    assert_fast_parse("[url=/a]" * 50_000)
+    assert_fast_parse("[url=/a]b " * 50_000)
+    assert_fast_parse("[url=/a" * 50_000)
+    assert_fast_parse("[url]/a" * 50_000)
+    assert_fast_parse("[url]http://a.com" * 50_000)
+  end
+
+  def test_many_unclosed_delimited_mentions
+    assert_fast_parse("<@" * 100_000)
+    assert_fast_parse("<@a " * 50_000)
+  end
+
+  def test_many_unclosed_backwards_markdown_links
+    assert_fast_parse("[/a" * 50_000)
+    assert_fast_parse("[#a" * 50_000)
+    assert_fast_parse("[/quote" * 20_000)
+    assert_fast_parse("[http://a" * 20_000)
+    assert_fast_parse("[/a](" * 40_000)
+    assert_fast_parse("[/a](b " * 30_000)
   end
 end

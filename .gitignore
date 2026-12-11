@@ -26,3 +26,8 @@ lib/dtext_rb/ext/dtext/dtext.cpp
 
 # devcontainer features lock
 .devcontainer/devcontainer-lock.json
+
+# agent local files
+.claude/settings.local.json
+.agents/artifacts/*
+!.agents/artifacts/.gitkeep

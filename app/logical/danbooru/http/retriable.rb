@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # A HTTP::Feature that automatically retries requests that return a 429 error
-# or a Retry-After header.
+# or a Retry-After header, or that time out or fail to connect.
 #
 # @example
 #   Danbooru::Http.use(:retriable).get(url)
@@ -14,6 +14,7 @@ module Danbooru
       attr_reader :max_retries, :max_delay
 
       def initialize(max_retries: 2, max_delay: 5.seconds)
+        super()
         @max_retries = max_retries
         @max_delay = max_delay
       end
@@ -27,7 +28,8 @@ module Danbooru
 
         retries = max_retries
         while retriable?(response) && retries > 0 && retry_delay(response) <= max_delay
-          DanbooruLogger.info "Retrying url=#{request.uri} status=#{response.status} retries=#{retries} delay=#{retry_delay(response)}"
+          # Omit the query string and userinfo because they may contain API keys or other credentials.
+          DanbooruLogger.info "Retrying url=#{request.uri.omit(:user, :password, :query, :fragment)} status=#{response.status} retries=#{retries} delay=#{retry_delay(response)}"
 
           retries -= 1
           sleep(retry_delay(response))
@@ -38,8 +40,8 @@ module Danbooru
       end
 
       def retriable?(response)
-        # >=597 errors are fake errors returned by us in app/logical/danbooru/http.rb when the HTTP connection fails.
-        response.status == 429 || response.status >= 597
+        # 597 and 598 are fake errors returned when the request times out or the connection fails.
+        response.status.in?([429, 597, 598])
       end
 
       def retry_delay(response, current_time: Time.zone.now)

@@ -2,6 +2,9 @@
 
 module Admin
   class UsersController < ApplicationController
+    requires_reauthentication only: [:update]
+    after_action :no_store
+
     def edit
       @user = authorize User.find(params[:id]), :promote?
     end

@@ -73,7 +73,6 @@
       <ul>
         <li><h2>Reports</h2></li>
         <li><%= link_to("Reports", reports_path) %></li>
-        <li><%= link_to("User Reports", "https://isshiki.donmai.us/user-reports") %></li>
         <li><%= link_to("Top Searches", searches_explore_posts_path) %></li>
         <li><%= link_to("Missed Searches", missed_searches_explore_posts_path) %></li>
       </ul>
@@ -116,7 +115,7 @@
         <li><%= link_to("Site Status", status_path) %></li>
         <li><%= link_to("Site Statistics", statistics_path) %></li>
         <li><%= link_to("Source Code", Danbooru.config.source_code_url) %></li>
-        <li><%= link_to_wiki "User Scripts", "about:userscripts" %></li>
+        <li><%= link_to_wiki "User Scripts", "help:user_scripts" %></li>
         <li><%= link_to("Keyboard Shortcuts", keyboard_shortcuts_path) %></li>
         <li><%= link_to_wiki "API Documentation", "help:api" %></li>
         <li><%= link_to("Background Jobs", jobs_path) %></li>

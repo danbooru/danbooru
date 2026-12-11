@@ -35,8 +35,7 @@ PostModeMenu.change_tag_script = function(e) {
   if ($("#mode-box select").val() === "tag-script") {
     var old_tag_script_id = localStorage.getItem("current_tag_script_id") || "1";
 
-    var keycode = e.which >= 96 ? e.which - 48 : e.which;
-    var new_tag_script_id = String.fromCharCode(keycode);
+    var new_tag_script_id = e.shortcut;
     var new_tag_script = localStorage.getItem("tag-script-" + new_tag_script_id);
 
     $("#tag-script-field").val(new_tag_script);
@@ -148,9 +147,9 @@ PostModeMenu.click = function(e) {
   var post_id = $(e.target).closest("article").data("id");
 
   if (s === "add-fav") {
-    Post.tag(post_id, "fav:me");
+    Post.favorite(post_id, true);
   } else if (s === "remove-fav") {
-    Post.tag(post_id, "-fav:me");
+    Post.favorite(post_id, false);
   } else if (s === "edit") {
     PostModeMenu.open_edit(post_id);
   } else if (s === "tag-script") {

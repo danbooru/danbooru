@@ -8,7 +8,7 @@
 # * Cookies are automatically remembered
 # * Requests can be cached
 # * Rate limited requests can be automatically retried
-# * HTML and XML responses are automatically parsed
+# * HTML and JSON responses are automatically parsed
 # * Sites using Cloudflare Polish are automatically bypassed
 # * SSRF attempts are blocked
 #
@@ -19,7 +19,15 @@
 #
 module Danbooru
   class Http
-    class Error < StandardError; end
+    class Error < StandardError
+      attr_reader :response
+
+      def initialize(message = nil, response: nil)
+        super(message)
+        @response = response
+      end
+    end
+
     class DownloadError < Error; end
     class FileTooLargeError < Error; end
 
@@ -28,6 +36,7 @@ module Danbooru
     Danbooru::Http::XmlAdapter.register
     Danbooru::Http::Cache.register
     Danbooru::Http::Logger.register
+    Danbooru::Http::MaxSize.register
     Danbooru::Http::Redirector.register
     Danbooru::Http::Retriable.register
     Danbooru::Http::Session.register
@@ -36,13 +45,27 @@ module Danbooru
 
     DEFAULT_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:108.0) Gecko/20100101 Firefox/108.0"
 
+    DEFAULT_MAX_SIZE = 10.megabytes # The max size of response bodies, after decompression. Media downloads use a larger limit.
     DEFAULT_TIMEOUT = 20
     MAX_REDIRECTS = 5
 
-    attr_accessor :max_size, :http
+    # The fake status codes returned when a request raises an exception. Ordered from most to least specific.
+    ERROR_STATUSES = {
+      OpenSSL::SSL::SSLError => 590,
+      ValidatingSocket::ProhibitedIpError => 591,
+      FileTooLargeError => 595,
+      HTTP::Redirector::TooManyRedirectsError => 596,
+      Danbooru::Http::Redirector::CrossOriginRedirectError => 596,
+      HTTP::TimeoutError => 597,
+      HTTP::ConnectionError => 598,
+      Resolv::ResolvError => 598,
+      HTTP::Error => 599,
+    }.freeze
+
+    attr_accessor :http
 
     class << self
-      delegate :get, :head, :put, :post, :delete, :parsed_get, :parsed_post, :redirect_url, :cache, :follow, :max_size, :timeout, :auth, :basic_auth, :headers, :cookies, :use, :proxy, :public_only, :with_legacy_ssl, :download_media, to: :new
+      delegate :get, :head, :put, :post, :delete, :parsed_get, :parsed_post, :redirect_url, :cache, :follow, :max_size, :timeout, :auth, :basic_auth, :headers, :cookies, :use, :proxy, :public_only, :download_media, to: :new
     end
 
     # The default HTTP client.
@@ -51,7 +74,7 @@ module Danbooru
         .timeout(DEFAULT_TIMEOUT)
         .headers("Accept-Encoding": "gzip")
         .use(normalize_uri: { normalizer: method(:normalize_uri) })
-        .use(:auto_inflate)
+        .use(max_size: { max_size: DEFAULT_MAX_SIZE })
         .use(redirector: { max_redirects: MAX_REDIRECTS })
         .use(:session)
     end
@@ -86,7 +109,10 @@ module Danbooru
 
       HTTP::URI.new(
         scheme: parsed_uri.scheme,
-        authority: parsed_uri.authority,
+        user: parsed_uri.user,
+        password: parsed_uri.password,
+        host: parsed_uri.host,
+        port: parsed_uri.port,
         path: normalized_path,
         query: Addressable::URI.encode_component(parsed_uri.query, "[[:ascii:]&&[^ ]]"),
         fragment: parsed_uri.fragment,
@@ -146,7 +172,7 @@ module Danbooru
     end
 
     def max_size(size)
-      dup.tap { |o| o.max_size = size }
+      use(max_size: { max_size: size })
     end
 
     def timeout(*args)
@@ -184,7 +210,7 @@ module Danbooru
     # @param expires_in [Integer] The number of seconds to cache the response for.
     # @param key [String, Proc] The cache key to use. If a Proc, it will be called with the request as an argument.
     # @param if [Proc] A condition to check before caching the response. If it returns false, the response won't be
-    #   cached. By default, everything but 5xx responses is cached.
+    #   cached. By default, only 2xx and 3xx responses are cached, so errors like 403s and 429s aren't.
     # @return [Danbooru::Http] A new HTTP client with caching enabled.
     def cache(expires_in, key: nil, if: nil)
       use(cache: { expires_in: expires_in, key: key, if: binding.local_variable_get(:if) })
@@ -208,18 +234,6 @@ module Danbooru
       end
     end
 
-    # allow requests to sites using unsafe legacy renegotiations (such as dic.nicovideo.jp)
-    # see https://github.com/openssl/openssl/commit/72d2670bd21becfa6a64bb03fa55ad82d6d0c0f3
-    def with_legacy_ssl
-      dup.tap do |o|
-        o.http = o.http.dup.tap do |http|
-          ctx = OpenSSL::SSL::SSLContext.new
-          ctx.options |= OpenSSL::SSL::OP_LEGACY_SERVER_CONNECT
-          http.default_options = http.default_options.with_ssl_context(ctx)
-        end
-      end
-    end
-
     # Return the URL that the given URL redirects to, or nil on error. This does not follow multiple redirects.
     #
     # @param method [String] The HTTP method to use, GET or HEAD. HEAD may be faster, but may fail for some sites.
@@ -228,6 +242,15 @@ module Danbooru
       response = no_follow.request(method.downcase, url)
       return nil unless response.status.redirect?
       Danbooru::URL.parse(response.headers["Location"])
+    end
+
+    # Convert an exception raised by a request into a fake 5xx response.
+    #
+    # @param error [Exception] the exception, one of the keys of {ERROR_STATUSES}
+    # @return [HTTP::Response] a fake response with an empty body
+    def self.error_response(error, method, url)
+      status = ERROR_STATUSES.find { |klass, _| error.is_a?(klass) }.last
+      ::HTTP::Response.new(status: status, version: "1.1", body: "", request: ::HTTP::Request.new(verb: method, uri: url))
     end
 
     concerning :DownloadMethods do
@@ -239,20 +262,16 @@ module Danbooru
       # @raise [FileTooLargeError] if the file exceeds Danbooru's maximum download size.
       # @return [Array<(HTTP::Response, MediaFile)>] the HTTP response and the downloaded file
       def download_media(url, file: Danbooru::Tempfile.new("danbooru-download-#{url.parameterize.truncate(96)}-", binmode: true))
-        response = get(url)
+        response = request(:get, url, buffer: false)
+        raise DownloadError.new("#{url} failed with code #{response.status}", response: response) if response.status != 200
 
-        raise DownloadError, "#{url} failed with code #{response.status}" if response.status != 200
-        raise FileTooLargeError, "File size too large (size: #{response.content_length.to_i.to_fs(:human_size)}; max size: #{@max_size.to_fs(:human_size)})" if @max_size && response.content_length.to_i > @max_size
-
-        size = 0
-        response.body.each do |chunk|
-          size += chunk.size
-          raise FileTooLargeError, "File size too large (max size: #{@max_size.to_fs(:human_size)})" if @max_size && size > @max_size
-          file.write(chunk)
-        end
+        response.body.each { |chunk| file.write(chunk) }
 
         file.rewind
         [response, MediaFile.open(file)]
+      rescue StandardError
+        file.close
+        raise
       end
     end
 
@@ -263,12 +282,15 @@ module Danbooru
     #
     # @param method [String] the HTTP method
     # @param url [String] the URL to request
-    # @param format [Symbol] if present, override the response's content type to be this format (:json, :html, or :xml).
+    # @param format [Symbol] if present, override the response's content type to be this format (:json or :html).
+    # @param buffer [Boolean] if true, read the full response body upfront so that errors while reading it
+    #   (including the body being too large) occur now instead of later. If false, the body can be streamed.
     # @param options [Hash] the URL parameters
     # @return [HTTP::Response] the HTTP response
-    def request(method, url, format: nil, **options)
+    def request(method, url, format: nil, buffer: true, **options)
       url = url.to_s
       response = http.send(method, url, **options)
+      response.flush if buffer
 
       if format
         mime_type = Mime::Type.lookup_by_extension(format).to_s
@@ -277,18 +299,8 @@ module Danbooru
       end
 
       response
-    rescue OpenSSL::SSL::SSLError
-      fake_response(590, method, url)
-    rescue ValidatingSocket::ProhibitedIpError
-      fake_response(591, method, url)
-    rescue HTTP::Redirector::TooManyRedirectsError
-      fake_response(596, method, url)
-    rescue HTTP::TimeoutError
-      fake_response(597, method, url)
-    rescue HTTP::ConnectionError, Resolv::ResolvError
-      fake_response(598, method, url)
-    rescue HTTP::Error
-      fake_response(599, method, url)
+    rescue *ERROR_STATUSES.keys => e
+      Danbooru::Http.error_response(e, method, url)
     end
 
     # Perform a HTTP request for the given URL, raising an error on 4xx or 5xx
@@ -305,11 +317,11 @@ module Danbooru
       if response.status.in?(200..399)
         response
       else
-        raise Error, "#{method.upcase} #{url} failed (HTTP #{response.status})"
+        raise Error.new("#{method.upcase} #{url} failed (HTTP #{response.status})", response: response)
       end
     end
 
-    # Perform a HTTP request for the given URL and return the parsed JSON, XML, or HTML response.
+    # Perform a HTTP request for the given URL and return the parsed JSON or HTML response.
     # Return nil on error, or if the URL was blank.
     #
     # @param method [String] The HTTP method.
@@ -321,10 +333,8 @@ module Danbooru
       response = request(method, url, **options)
       return nil if response.code != 200
       response.parse
-    end
-
-    def fake_response(status, method, url)
-      ::HTTP::Response.new(status: status, version: "1.1", body: "", request: ::HTTP::Request.new(verb: method, uri: url))
+    rescue HTTP::ParseError
+      nil
     end
   end
 end

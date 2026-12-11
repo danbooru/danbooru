@@ -41,18 +41,29 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
           errors: ["Can't create alias [[blah]] -> [[char:bar]] ('char:bar' cannot begin with 'char:')"],
         )
       end
+
+      should "not advance tag_aliases_id_seq during validation" do
+        create(:tag_alias, antecedent_name: "existing_a", consequent_name: "existing_b")
+        create(:tag, name: "aaa")
+        create(:tag, name: "bbb")
+        create(:tag, name: "ccc")
+        seq_before = TagAlias.connection.select_value("SELECT last_value FROM tag_aliases_id_seq")
+
+        bur = build(:bulk_update_request, script: "alias aaa -> bbb\nalias ccc -> bbb")
+        assert_equal(true, bur.valid?, bur.errors.full_messages.join(", "))
+        assert_equal(seq_before, TagAlias.connection.select_value("SELECT last_value FROM tag_aliases_id_seq"))
+      end
     end
 
     context "on approval" do
       should "create an alias" do
         create(:wiki_page, title: "foo")
         create(:artist, name: "foo")
-        @bur = create_bur!("create alias foo -> bar", @admin)
+        create_bur!("create alias foo -> bar", @admin)
 
         @alias = TagAlias.find_by(antecedent_name: "foo", consequent_name: "bar")
         assert_equal(true, @alias.present?)
         assert_equal(true, @alias.is_active?)
-        assert_equal("approved", @bur.reload.status)
       end
 
       should "rename the aliased tag's artist entry and wiki page" do

@@ -19,6 +19,7 @@ module Source::Tests::URL
 
       should be_image_sample(
         "https://s3.arkjp.net/misskey/thumbnail-10c4379a-b999-4148-9d32-7bb6f22453bf.webp",
+        "https://media.misskeyusercontent.jp/io/thumbnail-dcab49b3-4ad3-4455-aea0-28aa81ecca48",
       )
 
       should be_page_url(
@@ -44,6 +45,8 @@ module Source::Tests::URL
 
       should_not be_image_sample(
         "https://s3.arkjp.net/misskey/7d2adf4a-b2dd-40b4-ba27-916e44f7bd48.png",
+        "https://media.misskeyusercontent.jp/io/webpublic-dcab49b3-4ad3-4455-aea0-28aa81ecca48",
+        "https://misskey.io/notes/9ktdpaq840",
       )
 
       should_not be_page_url(

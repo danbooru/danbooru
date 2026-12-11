@@ -13,6 +13,8 @@ class PostReplacement < ApplicationRecord
 
   attribute :replacement_url, default: ""
 
+  validates :replacement_file, uploaded_filename: true, on: :create
+
   def initialize_fields
     self.original_url = post.source
     self.old_file_ext = post.file_ext
@@ -26,7 +28,7 @@ class PostReplacement < ApplicationRecord
   concerning :Search do
     class_methods do
       def search(params, current_user)
-        q = search_attributes(params, %i[id created_at updated_at md5 old_md5 file_ext old_file_ext original_url replacement_url creator post media_asset old_media_asset], current_user: current_user)
+        q = search_attributes(params, current_user: current_user)
         q.apply_default_order(params)
       end
     end

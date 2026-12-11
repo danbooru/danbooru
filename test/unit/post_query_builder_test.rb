@@ -133,6 +133,16 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2], "-*c -a*a")
     end
 
+    should "not exclude a tag that's explicitly searched for from a negated wildcard that would otherwise match it" do
+      post1 = create(:post, tag_string: "aaa")
+      post2 = create(:post, tag_string: "aaa aab")
+
+      assert_tag_match([post1], "aaa -a*")
+      assert_tag_match([post2, post1], "aaa")
+
+      assert_tag_match([], "aaa -a* -aaa")
+    end
+
     should "return posts for a complex search with multiple AND, OR, and NOT tags" do
       post1 = create(:post, tag_string: "original")
       post2 = create(:post, tag_string: "smile")
@@ -147,6 +157,10 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post7, post4], "original smile ~1girl ~multiple_girls -1boy -multiple_boys", tag_limit: 100)
     end
 
+    should "not fail for metatags that only match because of Unicode case folding" do
+      assert_tag_match([], "ſcore:>5")
+    end
+
     should "ignore invalid operator syntax" do
       assert_nothing_raised do
         assert_tag_match([], "-")
@@ -154,9 +168,37 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       end
     end
 
+    should "quote metatag values in the generated SQL" do
+      value = "zqx'zqx"
+      user = create(:superadmin_user)
+      checked = 0
+
+      (PostQueryBuilder::METATAGS + PostQueryBuilder::ORDER_METATAGS).uniq.each do |name|
+        [
+          "#{name}:#{value}",
+          "#{name}:\"#{value} #{value}\"",
+          "-#{name}:#{value}",
+          "~#{name}:#{value} ~#{name}:#{value}",
+          "order:#{name} #{name}:#{value}",
+          "order:#{value}",
+        ].each do |query|
+          sql = begin
+            Post.user_tag_match(query, user).to_sql
+          rescue PostQuery::Error
+            next
+          end
+
+          assert_not_includes(sql, value, "#{query.inspect} didn't quote the value")
+          checked += 1
+        end
+      end
+
+      assert_operator(checked, :>, 100)
+    end
+
     context "for an invalid metatag value" do
       should "return nothing" do
-        create(:post_with_file, created_at: Time.zone.parse("2021-06-15 12:00:00"), score: 42, filename: "test.jpg")
+        create(:post_with_file, created_at: Time.zone.parse("2021-06-15 12:00:00"), score: 42)
 
         assert_tag_match([], "score:foo")
         assert_tag_match([], "score:42x")
@@ -199,6 +241,16 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
         assert_tag_match([], "pixelhash:foo")
       end
+    end
+
+    should "return nothing for media asset metatags with numbers too large for the column" do
+      post = create(:post, media_asset: build(:media_asset, image_width: 800, image_height: 600, file_size: 1234))
+
+      assert_tag_match([], "width:99999999999999999999")
+      assert_tag_match([], "height:>99999999999999999999")
+      assert_tag_match([post], "filesize:<99999999999999999999")
+      assert_tag_match([], "filesize:99999999999999999999mb")
+      assert_tag_match([post], "width:800,99999999999999999999")
     end
 
     should "return posts for the id:<N> metatag" do
@@ -338,6 +390,23 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post1], "ordfav:#{CurrentUser.user.name} filetype:jpg")
     end
 
+    should "return posts for the ordvote:<name> metatag" do
+      post1 = create(:post)
+      post2 = create(:post)
+
+      create(:post_vote, post: post1, user: CurrentUser.user, score: 1)
+      create(:post_vote, post: post2, user: CurrentUser.user, score: -1)
+
+      assert_tag_match([post2, post1], "ordvote:#{CurrentUser.user.name}")
+      assert_tag_match([], "ordvote:does_not_exist")
+
+      assert_tag_match([post2, post1], "ordvote:#{CurrentUser.user.name} commentary:false")
+      assert_tag_match([post1], "ordvote:#{CurrentUser.user.name} upvotes:>0")
+      assert_tag_match([post2], "ordvote:#{CurrentUser.user.name} downvotes:>0")
+      assert_tag_match([post2, post1], "ordvote:#{CurrentUser.user.name} comments:0")
+      assert_tag_match([post2, post1], "ordvote:#{CurrentUser.user.name} -has:comments")
+    end
+
     should "return posts for the pool:<name> metatag" do
       SqsService.any_instance.stubs(:send_message)
 
@@ -412,7 +481,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
     should "return posts when using the status of the parent/child" do
       parent_of_deleted = create(:post)
-      deleted = create(:post, is_deleted: true, tag_string: "parent:#{parent_of_deleted.id}")
+      deleted = create(:deleted_post, tag_string: "parent:#{parent_of_deleted.id}")
       child_of_deleted = create(:post, tag_string: "parent:#{deleted.id}")
       all = [child_of_deleted, deleted, parent_of_deleted]
 
@@ -629,7 +698,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the approval_count:<N> metatag" do
-      posts = create_list(:post, 3, is_pending: true)
+      posts = create_list(:pending_post, 3)
       create(:post_approval, post: posts[0])
       create(:post_flag, post: posts[0])
       create(:post_approval, post: posts[0])
@@ -647,7 +716,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the disapproval_count:<N> metatag" do
-      posts = create_list(:post, 3, is_pending: true)
+      posts = create_list(:pending_post, 3)
       create(:post_disapproval, post: posts[0])
       create(:post_disapproval, post: posts[0])
       create(:post_disapproval, post: posts[1])
@@ -741,6 +810,16 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2, post1], "comment:*ing*")
     end
 
+    should "not return posts with deleted comments for the comment:<query> metatag" do
+      post = create(:post)
+      create(:comment, post: post, body: "secret", is_deleted: true)
+
+      assert_tag_match([], "comment:secret")
+      assert_tag_match([post], "-comment:secret")
+      assert_tag_match([post], "comment:secret", current_user: create(:moderator_user))
+      assert_equal(true, PostQuery.new("comment:secret").is_user_dependent_search?)
+    end
+
     should "return posts for the note:<query> metatag" do
       post1 = create(:post)
       post2 = create(:post)
@@ -777,6 +856,41 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "-date:2017-05-15")
     end
 
+    should "include the whole end date for the date:<a>..<b> metatag" do
+      post1 = create(:post, created_at: Time.zone.parse("2026-11-01 00:00"))
+      post2 = create(:post, created_at: Time.zone.parse("2026-11-21 12:00"))
+      post3 = create(:post, created_at: Time.zone.parse("2026-11-21 23:59:59"))
+      post4 = create(:post, created_at: Time.zone.parse("2026-11-22 00:00"))
+
+      assert_tag_match([post3, post2, post1], "date:2026-11-01..2026-11-21")
+      assert_tag_match([post3, post2], "date:2026-11-21..2026-11-21")
+      assert_tag_match([post1], "date:2026-11-01...2026-11-21")
+      assert_tag_match([post4, post3, post2], "date:>=2026-11-21")
+      assert_tag_match([post4, post3, post2], "date:2026-11-21..")
+      assert_tag_match([post4], "date:>2026-11-21")
+      assert_tag_match([post3, post2, post1], "date:<=2026-11-21")
+      assert_tag_match([post3, post2, post1], "date:..2026-11-21")
+      assert_tag_match([post1], "date:<2026-11-21")
+      assert_tag_match([post4], "-date:2026-11-01..2026-11-21")
+
+      assert_tag_match([post2, post1], "date:2026-11-01..2026-11-21T12:00")
+      assert_tag_match([post3], "date:2026-11-21T12:00:01..2026-11-21T23:59:59")
+      assert_tag_match([post4, post3], "date:>2026-11-21T12:00")
+    end
+
+    should "use the user's time zone for the date:<a>..<b> metatag" do
+      post1 = create(:post, created_at: Time.utc(2026, 11, 20, 14, 59))
+      post2 = create(:post, created_at: Time.utc(2026, 11, 20, 15, 0))
+      post3 = create(:post, created_at: Time.utc(2026, 11, 21, 14, 59))
+      post4 = create(:post, created_at: Time.utc(2026, 11, 21, 15, 0))
+
+      Time.use_zone("Asia/Tokyo") do
+        assert_tag_match([post3, post2], "date:2026-11-21..2026-11-21")
+        assert_tag_match([post3, post2, post1], "date:<=2026-11-21")
+        assert_tag_match([post4], "date:>2026-11-21")
+      end
+    end
+
     should "return posts for the age:<n> metatag" do
       post = create(:post)
 
@@ -811,7 +925,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the ratio:<x:y> metatag" do
-      post = create(:post_with_file, filename: "test.jpg")
+      post = create(:post_with_file, filename: "jpg/test.jpg")
 
       assert_tag_match([post], "ratio:1.49")
       assert_tag_match([post], "ratio:.149e1")
@@ -825,7 +939,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the mpixels:N metatag" do
-      post = create(:post_with_file, filename: "test.jpg")
+      post = create(:post_with_file, filename: "jpg/test.jpg")
 
       assert_tag_match([post], "mpixels:0.1675")
       assert_tag_match([post], "mpixels:+0.1675")
@@ -904,11 +1018,11 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the is:<status> metatag" do
-      pending = create(:post, is_pending: true)
-      flagged = create(:post, is_flagged: true)
-      deleted = create(:post, is_deleted: true)
+      pending = create(:pending_post)
+      flagged = create(:flagged_post)
+      deleted = create(:deleted_post)
       banned  = create(:post, is_banned: true)
-      appealed = create(:post, is_deleted: true)
+      appealed = create(:deleted_post)
       appeal = create(:post_appeal, post: appealed)
 
       assert_tag_match([appealed, flagged, pending], "is:modqueue")
@@ -1008,11 +1122,11 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the status:<type> metatag" do
-      pending = create(:post, is_pending: true)
-      flagged = create(:post, is_flagged: true)
-      deleted = create(:post, is_deleted: true)
+      pending = create(:pending_post)
+      flagged = create(:flagged_post)
+      deleted = create(:deleted_post)
       banned  = create(:post, is_banned: true)
-      appealed = create(:post, is_deleted: true)
+      appealed = create(:deleted_post)
       appeal = create(:post_appeal, post: appealed)
       all = [appealed, banned, deleted, flagged, pending]
 
@@ -1041,9 +1155,9 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
     should "return posts for the status:unmoderated metatag" do
       flagged = create(:post)
-      pending = create(:post, is_pending: true)
-      disapproved = create(:post, is_pending: true)
-      appealed = create(:post, is_deleted: true)
+      pending = create(:pending_post)
+      disapproved = create(:pending_post)
+      appealed = create(:deleted_post)
 
       create(:post_flag, post: flagged, creator: create(:user, created_at: 2.weeks.ago))
       create(:post_appeal, post: appealed)
@@ -1101,7 +1215,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the md5:<md5> metatag" do
-      post1 = create(:post_with_file, filename: "test.jpg")
+      post1 = create(:post_with_file, filename: "jpg/test.jpg")
       post2 = create(:post)
 
       assert_tag_match([post1], "md5:ecef68c44edb8a0d6a3070b5f8e8ee76")
@@ -1118,8 +1232,8 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the pixelhash:<md5> metatag" do
-      post1 = create(:post_with_file, filename: "test.jpg")
-      post2 = create(:post_with_file, filename: "test.png")
+      post1 = create(:post_with_file, filename: "jpg/test.jpg")
+      post2 = create(:post_with_file, filename: "png/test.png")
 
       assert_tag_match([post1], "pixelhash:01cb481ec7730b7cfced57ffa5abd196")
       assert_tag_match([post1], "pixelhash:01CB481EC7730B7CFCED57FFA5ABD196")
@@ -1157,6 +1271,49 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "source:'none'")
       assert_tag_match([], "source:none source:abcde")
       assert_tag_match([], "source:abcde source:xzy")
+    end
+
+    should "return posts for a source search with escaped wildcards (issue #5286)" do
+      post1 = create(:post, source: "* *")
+      post2 = create(:post, source: "*a*")
+      post3 = create(:post, source: "foo bar")
+
+      # unquoted: a backslash-escaped "*" is matched literally, not as a wildcard
+      assert_tag_match([post2], 'source:\*a\*')
+      assert_tag_match([post1], 'source:\*\ \*')
+
+      # quoted: a backslash-escaped "*" is also matched literally, instead of breaking the search
+      assert_tag_match([post2], 'source:"\*a\*"')
+      assert_tag_match([post1], 'source:"\* \*"')
+      assert_tag_match([post2], "source:'\\*a\\*'")
+      assert_tag_match([post1], "source:'\\* \\*'")
+
+      # quoted, unescaped: "*" is still treated as a wildcard
+      assert_tag_match([post3, post1], 'source:"* *"')
+    end
+
+    should "return posts for a source search with escaped backslashes and spaces (issue #5281)" do
+      post = create(:post, source: 'a \b')
+
+      # unquoted: the space has to be escaped to be part of the value
+      assert_tag_match([post], 'source:a\ \b')
+
+      # quoted: spaces don't need escaping, and a single backslash is matched literally
+      assert_tag_match([post], 'source:"a \b"')
+      assert_tag_match([post], "source:'a \\b'")
+
+      # quoted: a doubled backslash is also matched as a single literal backslash
+      assert_tag_match([post], 'source:"a \\\\b"')
+      assert_tag_match([post], "source:'a \\\\b'")
+    end
+
+    should "return posts for a source search with a trailing backslash or quote" do
+      post = create(:post, source: 'a "b" c\\')
+
+      assert_tag_match([post], 'source:"a \"b\" c\\\\"')
+      assert_tag_match([post], 'source:a\ "b"\ c\\\\')
+      assert_tag_match([post], PostQuery.new('source:a\ "b"\ c\\\\').to_infix)
+      assert_tag_match([post], PostQuery.new('source:a\ "b"\ c\\').to_infix)
     end
 
     should "return posts for a pixiv source search" do
@@ -1231,11 +1388,10 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       create(:saved_search, query: "aaa", labels: ["zzz"], user: CurrentUser.user)
       create(:saved_search, query: "bbb", user: CurrentUser.user)
 
-      Danbooru.config.stubs(:redis_url).returns("redis://localhost:6379")
-      Redis.any_instance.stubs(:exists?).with("search:aaa").returns(true)
-      Redis.any_instance.stubs(:exists?).with("search:bbb").returns(true)
-      Redis.any_instance.stubs(:smembers).with("search:aaa").returns([@post1.id])
-      Redis.any_instance.stubs(:smembers).with("search:bbb").returns([@post2.id])
+      mock_redis = MockRedis.new
+      mock_redis.sadd("search:aaa", [@post1.id])
+      mock_redis.sadd("search:bbb", [@post2.id])
+      SavedSearch.stubs(:redis).returns(mock_redis)
 
       assert_tag_match([@post1], "search:zzz")
       assert_tag_match([@post1], "search:ZZZ")
@@ -1353,8 +1509,8 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
     should "return posts for a disapproved:<type> metatag" do
       disapprover = create(:user)
-      pending     = create(:post, is_pending: true)
-      disapproved = create(:post, is_pending: true)
+      pending     = create(:pending_post)
+      disapproved = create(:pending_post)
       disapproval = create(:post_disapproval, user: disapprover, post: disapproved, reason: "disinterest")
 
       as(disapprover) do
@@ -1380,9 +1536,9 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for an exif:<value> metatag" do
-      jpg = create(:post_with_file, filename: "test.jpg")
-      gif = create(:post_with_file, filename: "test.gif")
-      png = create(:post_with_file, filename: "test.png")
+      jpg = create(:post_with_file, filename: "jpg/test.jpg")
+      gif = create(:post_with_file, filename: "gif/test.gif")
+      png = create(:post_with_file, filename: "png/test.png")
 
       assert_tag_match([jpg], "exif:File:ColorComponents")
       assert_tag_match([jpg], "exif:File:ColorComponents=3")
@@ -1484,6 +1640,30 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([posts.first], "id:#{posts.first.id} order:none")
     end
 
+    should "ignore invalid category tag count orders" do
+      p1 = create(:post, tag_string: "a b c")
+      p2 = create(:post, tag_string: "a")
+      p3 = create(:post, tag_string: "a b")
+
+      assert_tag_match([p1, p3, p2], "order:gentags_desc")
+      assert_tag_match([p2, p3, p1], "order:gentags_asc")
+
+      assert_tag_match([p3, p2, p1], "order:xgentags")
+      assert_tag_match([p3, p2, p1], "order:xgentags_asc")
+      assert_tag_match([p3, p2, p1], "order:gentags_desc_foo")
+      assert_tag_match([p3, p2, p1], "order:gentags_ascx")
+    end
+
+    should "ignore count orders with Unicode characters" do
+      p1 = create(:post)
+      p2 = create(:post)
+      p3 = create(:post)
+
+      assert_tag_match([p1, p2, p3], "order:comment_count_asc")
+      assert_tag_match([p3, p2, p1], "order:comment_count_aſc")
+      assert_tag_match([p3, p2, p1], "order:ſeries_pool_count")
+    end
+
     should "return posts for order:comment_bumped" do
       post1 = create(:post)
       post2 = create(:post)
@@ -1582,6 +1762,13 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       end
     end
 
+    should "silently fail if the search exceeds the post query parser tag limit" do
+      post = create(:post)
+
+      limit = PostQuery::Parser::MAX_TERMS + 1
+      assert_tag_match([], limit.times.map { "-id:#{it}" }.join(" "))
+    end
+
     should "not count free tags against the user's search limit" do
       post1 = create(:post, tag_string: "aaa bbb rating:s")
 
@@ -1637,8 +1824,8 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "work on a relation with pre-existing filters" do
-      post1 = create(:post, rating: "g", is_pending: true, tag_string: "1girl")
-      post2 = create(:post, rating: "s", is_flagged: true, tag_string: "1boy")
+      post1 = create(:pending_post, rating: "g", tag_string: "1girl")
+      post2 = create(:flagged_post, rating: "s", tag_string: "1boy")
       create(:post_disapproval, post: post2, reason: "poor_quality")
 
       assert_tag_match([post1], "1girl", relation: Post.pending)
@@ -1657,14 +1844,17 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
     should "not allow conflicting order metatags" do
       assert_search_error("order:score ordfav:a")
+      assert_search_error("order:score ordvote:a")
       assert_search_error("order:score ordfavgroup:a")
       assert_search_error("order:score ordpool:a")
       assert_search_error("ordfav:a ordpool:b")
+      assert_search_error("ordvote:a ordpool:b")
     end
 
     should "not allow metatags that can't be used more than once" do
       assert_search_error("order:score order:favcount")
       assert_search_error("ordfav:a ordfav:b")
+      assert_search_error("ordvote:a ordvote:b")
       assert_search_error("ordfavgroup:a ordfavgroup:b")
       assert_search_error("ordpool:a ordpool:b")
       assert_search_error("limit:5 limit:10")
@@ -1674,18 +1864,23 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     should "not allow non-negatable metatags to be negated" do
       assert_search_error("-order:score")
       assert_search_error("-ordfav:a")
+      assert_search_error("-ordvote:a")
       assert_search_error("-ordfavgroup:a")
       assert_search_error("-ordpool:a")
       assert_search_error("-limit:20")
       assert_search_error("-random:20")
+      assert_search_error("order:rank -order:rank")
+      assert_search_error("limit:20 -limit:20")
     end
 
     should "not allow non-OR'able metatags to be OR'd" do
       assert_search_error("a or order:score")
       assert_search_error("a or ordfav:a")
+      assert_search_error("a or ordvote:a")
       assert_search_error("a or ordfavgroup:a")
       assert_search_error("a or ordpool:a")
       assert_search_error("a or limit:20")
+      assert_search_error("order:score (a or order:score)")
       assert_search_error("a or random:20")
     end
 

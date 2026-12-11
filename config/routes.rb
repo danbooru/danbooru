@@ -8,7 +8,7 @@
 # @see https://guides.rubyonrails.org/routing.html
 # @see http://localhost:3000/rails/info/routes
 Rails.application.routes.draw do
-  resources :posts, only: [:index, :show, :update, :destroy, :new, :create] do
+  resources :posts, only: [:index, :show, :update, :destroy, :create] do
     get :random, on: :collection
   end
 
@@ -83,11 +83,12 @@ Rails.application.routes.draw do
       post :undelete
     end
   end
-  resources :counts do
+  resources :counts, only: [] do
     collection do
       get :posts
     end
   end
+  resources :csp_reports, only: [:create]
   resources :jobs, only: [:index, :destroy] do
     member do
       put :run
@@ -134,7 +135,6 @@ Rails.application.routes.draw do
   resources :ip_geolocations, only: [:index]
   resource :iqdb_queries, only: [:show, :create] do
     collection do
-      get :preview
       get :check, to: redirect { |_path_params, req| "/iqdb_queries?#{req.query_string}" }
     end
   end
@@ -144,19 +144,19 @@ Rails.application.routes.draw do
   resources :media_metadata, only: [:index]
 
   resources :metrics, only: [:index], defaults: { format: :text } do
-    get "/statistics", on: :collection, to: "metrics#statistics", as: :statistics
+    get "/statistics", on: :collection, to: "metrics#statistics", as: :statistics, defaults: { format: :html }
     get "/instance", on: :collection, to: "metrics#instance", as: :instance
   end
 
   resources :ai_tags, only: [:index]
   put "/ai_tags/:media_asset_id/:tag_id/tag", to: "ai_tags#tag", as: "tag_ai_tag"
 
-  resources :mod_actions
+  resources :mod_actions, only: [:index, :show]
   get "/moderator/dashboard" => "moderator_dashboard#show"
   resources :moderation_reports, only: [:new, :create, :index, :show, :update]
   resources :modqueue, only: [:index]
   resources :news_updates
-  resources :notes do
+  resources :notes, except: [:new, :edit] do
     put :revert, on: :member
     get :preview, on: :collection
     post :preview, on: :collection
@@ -204,12 +204,12 @@ Rails.application.routes.draw do
       get :show_seq
       put :mark_as_translated
     end
-    get :similar, to: "iqdb_queries#index"
+    get :similar, to: "iqdb_queries#show"
   end
-  resources :post_appeals
-  resources :post_flags
+  resources :post_appeals, except: [:destroy]
+  resources :post_flags, except: [:destroy]
   resources :post_approvals, only: [:create, :index, :show]
-  resources :post_disapprovals
+  resources :post_disapprovals, except: [:new, :destroy]
   resources :post_versions, only: [:index] do
     member do
       put :undo
@@ -229,11 +229,10 @@ Rails.application.routes.draw do
   resources :artist_commentary_versions, only: [:index, :show]
   resources :rate_limits, only: [:index]
   resources :reactions, only: [:index, :show, :create, :destroy]
-  resource :related_tag, only: [:show, :update]
-  resources :recommended_posts, only: [:index]
+  resource :related_tag, only: [:show]
   resources :reports, only: [:index, :show]
   resources :robots, only: [:index]
-  resources :saved_searches, except: [:show]
+  resources :saved_searches, except: [:show, :new]
   resource :session, only: [:new, :create, :destroy] do
     post :verify_totp, on: :collection
     post :reauthenticate, on: :collection
@@ -241,25 +240,25 @@ Rails.application.routes.draw do
   end
   resource :source, only: [:show]
   resource :status, only: [:show], controller: "status"
-  resources :tags
+  resources :tags, only: [:index, :show, :edit, :update]
   resources :tag_aliases, only: [:show, :index, :destroy]
   resources :tag_implications, only: [:show, :index, :destroy]
   resources :tag_versions, only: [:index, :show]
 
   get "/redeem", to: "upgrade_codes#redeem", as: "redeem_upgrade_codes"
-  resources :upgrade_codes, only: [:create, :index] do
+  resources :upgrade_codes, only: [:index] do
     get :redeem, on: :collection
     post :upgrade, on: :collection
   end
 
-  resources :uploads do
+  resources :uploads, only: [:index, :show, :new, :create] do
     collection do
       get :batch, to: redirect(path: "/uploads/new")
     end
     resources :upload_media_assets, only: [:show, :index], path: "assets"
   end
   resources :upload_media_assets, only: [:show, :index]
-  resources :user_actions, only: [:index, :show]
+  resources :user_actions, only: [:index]
   resources :users do
     resources :actions, only: [:index], controller: "user_actions", as: "user_actions"
     resources :favorites, only: [:index, :create, :destroy]
@@ -296,7 +295,7 @@ Rails.application.routes.draw do
   resources :user_feedbacks, except: [:destroy]
   resources :user_name_change_requests, only: [:new, :create, :show, :index]
   resources :site_credentials, except: [:edit]
-  resources :webhooks do
+  resources :webhooks, only: [] do
     post :receive, on: :collection
   end
   resources :wiki_pages, id: /.+?(?=\.json|\.xml|\.html)|.+/ do
@@ -312,29 +311,23 @@ Rails.application.routes.draw do
     get :template
   end
 
-  # Legacy Danbooru 1 API endpoints
-  get "/tag/index.xml", controller: "legacy", action: "tags", format: "xml"
-  get "/tag/index.json", controller: "legacy", action: "tags", format: "json"
-  get "/post/index.xml", controller: "legacy", action: "posts", format: "xml"
-  get "/post/index.json", controller: "legacy", action: "posts", format: "json"
-
   # Legacy Danbooru 1 redirects.
   get "/artist" => redirect { |_params, req| "/artists?page=#{req.params[:page]}&search[name]=#{CGI.escape(req.params[:name].to_s)}" }
   get "/artist/show/:id" => redirect("/artists/%{id}")
   get "/artist/show" => redirect { |_params, req| "/artists?name=#{CGI.escape(req.params[:name].to_s)}" }
 
   get "/forum" => redirect { |_params, req| "/forum_topics?page=#{req.params[:page]}" }
-  get "/forum/show/:id" => redirect { |_params, req| "/forum_posts/#{req.params[:id]}?page=#{req.params[:page]}" }
+  get "/forum/show/:id" => redirect { |_params, req| "/forum_posts/#{ERB::Util.url_encode(req.params[:id])}?page=#{CGI.escape(req.params[:page].to_s)}" }
 
   get "/pool/show/:id" => redirect("/pools/%{id}")
 
-  get "/post/index" => redirect { |_params, req| "/posts?tags=#{CGI.escape(req.params[:tags].to_s)}&page=#{req.params[:page]}" }
+  get "/post/index" => redirect { |_params, req| "/posts?tags=#{CGI.escape(req.params[:tags].to_s)}&page=#{req.params[:page]}" }, format: false
   get "/post/atom" => redirect { |_params, req| "/posts.atom?tags=#{CGI.escape(req.params[:tags].to_s)}" }
   get "/post/show/:id/:tag_title" => redirect("/posts/%{id}")
   get "/post/show/:id" => redirect("/posts/%{id}")
 
   get "/tag" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}&search[category]=#{req.params[:type]}" }
-  get "/tag/index" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}" }
+  get "/tag/index" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}" }, format: false
 
   get "/user/show/:id" => redirect("/users/%{id}")
 
@@ -365,14 +358,13 @@ Rails.application.routes.draw do
   get "/static/colors" => "static#colors", :as => "colors"
   get "/static/components" => "static#components", :as => "components"
   get "/static/dtext_help" => "static#dtext_help", :as => "dtext_help"
+  get "/static/csp_test" => "static#csp_test", :as => "csp_test" if Rails.env.local? # Used by test/system/content_security_policy_test.rb
   get "/static/terms_of_service", to: redirect("/terms_of_service")
   get "/static/contact", to: redirect("/contact")
   get "/user_upgrade/new", to: redirect("/upgrade")
   get "/delayed_jobs", to: redirect("/jobs")
   get "/maintenance/user/deletion", to: redirect("/users/deactivate")
 
-  get "/mock/recommender/recommend/:user_id" => "mock_services#recommender_recommend", as: "mock_recommender_recommend"
-  get "/mock/recommender/similiar/:post_id" => "mock_services#recommender_similar", as: "mock_recommender_similar"
   get "/mock/reportbooru/missed_searches" => "mock_services#reportbooru_missed_searches", as: "mock_reportbooru_missed_searches"
   get "/mock/reportbooru/post_searches/rank" => "mock_services#reportbooru_post_searches", as: "mock_reportbooru_post_searches"
   get "/mock/reportbooru/post_views/rank" => "mock_services#reportbooru_post_views", as: "mock_reportbooru_post_views"

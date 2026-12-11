@@ -13,10 +13,84 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show the Good Jobs link to superadmins only" do
+        get_auth jobs_path, create(:superadmin_user)
+        assert_select "a[href='#{good_job_path}']", count: 1
+
+        get_auth jobs_path, @user
+        assert_select "a[href='#{good_job_path}']", count: 0
+      end
+
       should respond_to_search(status: "running").with { [] }
       should respond_to_search(status: "queued").with { [@job] }
       should respond_to_search(status: "finished").with { [] }
       should respond_to_search(status: "discarded").with { [] }
+
+      should "return 422 for name and status params that aren't strings" do
+        get jobs_path, params: { search: { name: ["a"] }}, as: :json
+        assert_response 422
+        assert_equal("name must be a string", response.parsed_body["message"])
+
+        get jobs_path, params: { search: { status: ["queued"] }}, as: :json
+        assert_response 422
+      end
+
+      context "searching by params" do
+        setup do
+          @victim = create(:user)
+          mail_job = MailDeliveryJob.new("UserMailer", "password_reset", "deliver_now", args: [@victim])
+          @user_job = create(:good_job, job: mail_job, serialized_params: mail_job.serialize)
+          @search = { serialized_params: { arguments: [{ args: [{ _aj_globalid: @victim.to_global_id.to_s }] }] }}
+        end
+
+        should "not allow non-admins to search by params" do
+          get jobs_path(search: @search), as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
+
+        should "allow admins to search by params" do
+          get_auth jobs_path(search: @search), @user, as: :json
+
+          assert_response :success
+          assert_equal([@user_job.id], response.parsed_body.pluck("id"))
+        end
+      end
+
+      context "a job with an error" do
+        setup do
+          @failed_job = create(:good_job, error: "Net::SMTPFatalError: 550 <victim@example.com> rejected")
+        end
+
+        should "not show the error to non-admins" do
+          get jobs_path, as: :json
+
+          assert_response :success
+          assert_not_includes(response.body, "victim@example.com")
+        end
+
+        should "show the error to admins" do
+          get_auth jobs_path, @user, as: :json
+
+          assert_response :success
+          assert_includes(response.body, "victim@example.com")
+        end
+
+        should "not allow non-admins to search by the error" do
+          get jobs_path(search: { error_ilike: "*victim@*" }), as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
+
+        should "allow admins to search by the error" do
+          get_auth jobs_path(search: { error_ilike: "*victim@*" }), @user, as: :json
+
+          assert_response :success
+          assert_equal([@failed_job.id], response.parsed_body.pluck("id"))
+        end
+      end
     end
 
     context "cancel action" do

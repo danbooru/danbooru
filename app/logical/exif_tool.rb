@@ -4,8 +4,6 @@ require "shellwords"
 
 # A wrapper for the exiftool command.
 class ExifTool
-  extend Memoist
-
   # @see https://exiftool.org/exiftool_pod.html#OPTIONS
   DEFAULT_OPTIONS = %q{
     -G1 -duplicates -unknown -struct --binary
@@ -25,14 +23,30 @@ class ExifTool
   # Get the file's metadata.
   #
   # @param options [String] the options to pass to exiftool
+  # @param max_size [Integer] The maximum size of the metadata, in bytes of JSON. If it's larger, the largest values are
+  #   replaced with "[OVERSIZED]" until it fits. If that isn't enough, the largest keys are dropped. If exiftool prints
+  #   more than ExternalCommand's output limit, the metadata only has a `Danbooru:ExifToolError` entry.
   # @return [ExifTool::Metadata] the file's metadata
-  def metadata(options: DEFAULT_OPTIONS)
-    output = %x(exiftool #{options} -json #{file.path.shellescape})
+  def metadata(options: DEFAULT_OPTIONS, max_size: 1.megabyte)
+    output, _status = ExternalCommand.run("exiftool #{options} -json #{file.path.shellescape}", read: [file.path])
     json = output.parse_json.first
     json = json.except("SourceFile")
+
+    total_size = json.to_json.bytesize
+
+    savings = json.transform_values { |value| value.to_json.bytesize - "[OVERSIZED]".to_json.bytesize }.select { _2 > 0 }
+    oversized_keys = savings.sort_by { -_2 }.take_while { total_size > max_size && (total_size -= _2) }.map(&:first)
+    json = json.merge(oversized_keys.index_with("[OVERSIZED]"))
+
+    # Each entry takes up `"key":value,` in the JSON.
+    entry_sizes = json.to_h { |key, value| [key, { key => value }.to_json.bytesize - 1] }
+    dropped_keys = entry_sizes.sort_by { -_2 }.take_while { total_size > max_size && (total_size -= _2) }.map(&:first)
+    json = json.except(*dropped_keys)
+
     ExifTool::Metadata.new(json.with_indifferent_access)
+  rescue ExternalCommand::OutputLimitError => e
+    ExifTool::Metadata.new({ "Danbooru:ExifToolError" => e.message }.with_indifferent_access)
   end
-  memoize :metadata
 
   # A class representing the set of metadata returned by ExifTool for a file.
   # Behaves like a Hash, but with extra helper methods for interpreting the metadata.
@@ -84,7 +98,7 @@ class ExifTool
       metadata["File:ColorComponents"] == 1 ||
         metadata["PNG:ColorType"] == "Grayscale" ||
         metadata["PNG:ColorType"] == "Grayscale with Alpha" ||
-        metadata["QuickTime:ChromaFormat"].to_s.match?(/Monochrome/) # "Monochrome 4:0:0"
+        metadata["QuickTime:ChromaFormat"].to_s.include?("Monochrome") # "Monochrome 4:0:0"
     end
 
     # https://exiftool.org/TagNames/EXIF.html
@@ -92,6 +106,11 @@ class ExifTool
       case file_ext
       when :jpg
         metadata["IFD0:Orientation"].in?(["Rotate 90 CW", "Rotate 270 CW", "Rotate 180"])
+      when :png
+        # PNGs can have EXIF orientation metadata, but it's only valid if it appears before the IDAT chunk
+        # (the actual image data). Metadata found after the IDAT chunk is ignored by most browsers.
+        metadata["IFD0:Orientation"].in?(["Rotate 90 CW", "Rotate 270 CW", "Rotate 180"]) &&
+          metadata["ExifTool:Warning"].to_s.exclude?("found after PNG IDAT")
       when :avif
         metadata["QuickTime:Rotation"].present?
       else
@@ -112,14 +131,6 @@ class ExifTool
     # AVIF files can contain an auxiliary image (for example, an alpha image).
     def has_auxiliary_image?
       file_ext == :avif && metadata["QuickTime:AuxiliaryImageType"].present?
-    end
-
-    # AVIF files can be a collection of smaller images combined in a grid to
-    # form a larger image. This is done to reduce memory usage during encoding.
-    #
-    # https://0xc0000054.github.io/pdn-avif/using-image-grids.html
-    def is_grid_image?
-      file_ext == :avif && metadata["Meta:PrimaryItemReference"].to_i > 1 && !is_animated_avif?
     end
 
     # Some animations technically have a finite loop count, but loop for hundreds

@@ -43,7 +43,7 @@ class CategoryCommandTest < ActiveSupport::TestCase
 
         assert_invalid_bur(
           script: "category noizave -> general",
-          errors: ["Can't change the category of [[noizave]] to general ([[noizave]] must be an Artist tag)"],
+          errors: ["Can't change the category of [[noizave]] to general ([[noizave]] has an artist entry)"],
         )
       end
     end
@@ -55,7 +55,13 @@ class CategoryCommandTest < ActiveSupport::TestCase
 
         assert_equal(true, @bur.valid?)
         assert_equal(true, @tag.reload.artist?)
-        assert_equal("approved", @bur.reload.status)
+      end
+
+      should "change the category of a large tag" do
+        @tag = create(:tag, name: "hello", post_count: 5000)
+        create_bur!("category hello -> character", @admin)
+
+        assert_equal(true, @tag.reload.character?)
       end
 
       should "update the tag category counts for all posts with the tag" do

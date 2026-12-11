@@ -23,6 +23,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         get_auth emails_path, @mod1
 
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#email-address-#{@user.email_address.id}", count: 1
         assert_select "#email-address-#{@other_user.email_address.id}", count: 1
         assert_select "#email-address-#{@mod1.email_address.id}", count: 1
@@ -32,17 +33,59 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
     context "#show" do
       should "render" do
-        get_auth user_email_path(@user), @user, as: :json
+        get_auth user_email_path(@user), @user, as: :json, reauthenticate: true
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "return 404 for a user without an email address when authorized" do
+        @user.email_address.destroy!
+        get_auth user_email_path(@user), @user, as: :json
+        assert_response 404
       end
 
       should "not show email addresses to other users" do
         get_auth user_email_path(@user), @other_user, as: :json
         assert_response 403
       end
+
+      should "return 403 for an anonymous user whether or not the user has an email address" do
+        get user_email_path(@user)
+        assert_response 403
+
+        @user.email_address.destroy!
+        get user_email_path(@user)
+        assert_response 403
+      end
+
+      should "return 403 for another user even when the target user has no email address" do
+        @user.email_address.destroy!
+        get_auth user_email_path(@user), @other_user, as: :json
+        assert_response 403
+      end
+
+      should "return 404 for a moderator viewing a lower-level user without an email, and 403 for another moderator without an email" do
+        @mod1 = create(:moderator_user)
+        @mod2 = create(:moderator_user)
+        @user.email_address.destroy!
+
+        get_auth user_email_path(@user), @mod1, as: :json
+        assert_response 404
+
+        get_auth user_email_path(@mod2), @mod1, as: :json
+        assert_response 403
+      end
     end
 
     context "#edit" do
+      should "return 404 for a nonexistent user" do
+        get edit_user_email_path(0)
+        assert_response 404
+
+        get_auth edit_user_email_path(0), @user, reauthenticate: true
+        assert_response 404
+      end
+
       context "for a user who hasn't recently authenticated" do
         should "redirect to the confirm password page" do
           login_as(@user)
@@ -56,7 +99,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a user with an email address" do
         should "render" do
-          get_auth edit_user_email_path(@user), @user
+          get_auth edit_user_email_path(@user), @user, reauthenticate: true
           assert_equal true, @user.email_address.present?
           assert_response :success
         end
@@ -66,7 +109,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         should "render" do
           @user.email_address.destroy!
           @user.reload_email_address
-          get_auth edit_user_email_path(@user), @user
+          get_auth edit_user_email_path(@user), @user, reauthenticate: true
 
           assert_equal false, @user.email_address.present?
           assert_response :success
@@ -76,28 +119,64 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a restricted user" do
         should "render" do
-          get_auth edit_user_email_path(@restricted_user), @restricted_user
+          get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
           assert_response :success
+        end
+
+        context "who was recently promoted from Restricted by verifying their email" do
+          should "not show the delete button" do
+            @restricted_user.email_address.update!(address: "test@gmail.com")
+            get email_verification_url(@restricted_user)
+            get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+
+            assert_response :success
+            assert_select "input[value=Delete]", count: 0
+          end
+        end
+
+        context "who was promoted from Restricted more than a day ago" do
+          should "show the delete button" do
+            @restricted_user.email_address.update!(address: "test@gmail.com")
+            get email_verification_url(@restricted_user)
+
+            travel_to(25.hours.from_now) do
+              get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+            end
+
+            assert_response :success
+            assert_select "input[value=Delete]", count: 1
+          end
+        end
+
+        context "who verified an untrustworthy email address" do
+          should "show the delete button" do
+            @restricted_user.email_address.update!(address: "test@mailinator.com")
+            get email_verification_url(@restricted_user)
+            get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+
+            assert_response :success
+            assert_select "input[value=Delete]", count: 1
+          end
         end
       end
 
       context "for an unauthorized user" do
         should "return an error" do
-          get_auth edit_user_email_path(@user), @other_user
+          get_auth edit_user_email_path(@user), @other_user, reauthenticate: true
           assert_response 403
         end
       end
 
       context "for an admin editing another user's email address" do
         should "render" do
-          get_auth edit_user_email_path(create(:approver_user)), create(:admin_user)
+          get_auth edit_user_email_path(create(:approver_user)), create(:admin_user), reauthenticate: true
           assert_response :success
         end
       end
 
       context "for an admin editing a moderator's email address" do
         should "return an error" do
-          get_auth edit_user_email_path(create(:moderator_user)), create(:admin_user)
+          get_auth edit_user_email_path(create(:moderator_user)), create(:admin_user), reauthenticate: true
           assert_response 403
         end
       end
@@ -118,13 +197,25 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "for a request using the user's API key with another user's recently authenticated session" do
+        should "fail" do
+          api_key = create(:api_key, user: @user)
+          login_as(@other_user, reauthenticate: true)
+          put user_email_path(@user), as: :json, params: { email_address: { address: "new@danbooru.donmai.us" }}, headers: { HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{@user.name}:#{api_key.key}")}" }
+
+          assert_response 401
+          assert_equal("bob@ogres.net", @user.reload.email_address.address)
+          assert_equal(false, @user.user_events.email_change.exists?)
+        end
+      end
+
       context "for an admin updating another user's email address" do
         should "allow changing a user's existing email address" do
           @admin = create(:admin_user)
           @user = create(:user, email_address: build(:email_address, { address: "old@danbooru.donmai.us", is_verified: true }))
 
           assert_no_difference("EmailAddress.count") do
-            put_auth user_email_path(@user), @admin, params: { email_address: { address: "new@danbooru.donmai.us" }}
+            put_auth user_email_path(@user), @admin, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
           end
 
           assert_redirected_to(edit_admin_user_path(@user))
@@ -147,7 +238,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           @user = create(:user)
 
           assert_difference("EmailAddress.count", 1) do
-            put_auth user_email_path(@user), @admin, params: { email_address: { address: "new@danbooru.donmai.us" }}
+            put_auth user_email_path(@user), @admin, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
           end
 
           assert_redirected_to(edit_admin_user_path(@user))
@@ -169,7 +260,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           @admin = create(:admin_user)
           @user = create(:user, email_address: build(:email_address, { address: "old@danbooru.donmai.us", is_verified: true }))
 
-          put_auth user_email_path(@user), @admin, params: { email_address: { address: "invalid" }}
+          put_auth user_email_path(@user), @admin, params: { email_address: { address: "invalid" }}, reauthenticate: true
 
           assert_response :success
           assert_equal("old@danbooru.donmai.us", @user.reload.email_address.address)
@@ -183,7 +274,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           @admin = create(:admin_user)
           @user = create(:user, email_address: build(:email_address, { address: "old@danbooru.donmai.us", is_verified: true }))
 
-          put_auth user_email_path(@user), @admin, params: { email_address: { address: "nobody@invalid.donmai.us" }}
+          put_auth user_email_path(@user), @admin, params: { email_address: { address: "nobody@invalid.donmai.us" }}, reauthenticate: true
 
           assert_response :success
           assert_equal("old@danbooru.donmai.us", @user.reload.email_address.address)
@@ -197,7 +288,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           @admin = create(:admin_user)
           @user = create(:moderator_user, email_address: build(:email_address, { address: "old@danbooru.donmai.us", is_verified: true }))
 
-          put_auth user_email_path(@user), @admin, params: { email_address: { address: "new@danbooru.donmai.us" }}
+          put_auth user_email_path(@user), @admin, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
 
           assert_response 403
           assert_equal("old@danbooru.donmai.us", @user.reload.email_address.address)
@@ -211,7 +302,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
       context "for a user updating their own email address" do
         should "update an existing address" do
           assert_difference("EmailAddress.count", 0) do
-            put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}
+            put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
           end
 
           assert_redirected_to(settings_path)
@@ -228,7 +319,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           @user.email_address.destroy
 
           assert_difference("EmailAddress.count", 1) do
-            put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}
+            put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
           end
 
           assert_redirected_to(settings_path)
@@ -243,7 +334,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
         should "not allow banned users to change their email address" do
           create(:ban, user: @user, duration: 1.week)
-          put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
 
           assert_response 403
           assert_equal("bob@ogres.net", @user.reload.email_address.address)
@@ -251,8 +342,17 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_no_enqueued_jobs
         end
 
+        should "allow a user to change their email address immediately after verifying it, if it didn't promote them from Restricted" do
+          get email_verification_url(@user)
+
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+
+          assert_redirected_to(settings_path)
+          assert_equal("new@danbooru.donmai.us", @user.reload.email_address.address)
+        end
+
         should "fail if the email address is invalid" do
-          put_auth user_email_path(@user), @user, params: { email_address: { address: "invalid" }}
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "invalid" }}, reauthenticate: true
 
           assert_response :success
           assert_equal("bob@ogres.net", @user.reload.email_address.address)
@@ -263,7 +363,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "fail if the email address is undeliverable" do
-          put_auth user_email_path(@user), @user, params: { email_address: { address: "nobody@invalid.donmai.us" }}
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "nobody@invalid.donmai.us" }}, reauthenticate: true
 
           assert_response :success
           assert_equal("bob@ogres.net", @user.reload.email_address.address)
@@ -273,12 +373,36 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_no_enqueued_jobs
         end
       end
+
+      context "for a restricted user" do
+        should "not allow changing their email address within 24 hours of being verified" do
+          @restricted_user.email_address.update!(address: "test@gmail.com")
+          get email_verification_url(@restricted_user)
+
+          put_auth user_email_path(@restricted_user), @restricted_user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+
+          assert_response 403
+          assert_equal("test@gmail.com", @restricted_user.reload.email_address.address)
+        end
+
+        should "allow changing their email address more than 24 hours after being verified" do
+          @restricted_user.email_address.update!(address: "test@gmail.com")
+          get email_verification_url(@restricted_user)
+
+          travel_to(25.hours.from_now) do
+            put_auth user_email_path(@restricted_user), @restricted_user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+          end
+
+          assert_redirected_to(settings_path)
+          assert_equal("new@danbooru.donmai.us", @restricted_user.reload.email_address.address)
+        end
+      end
     end
 
     context "#destroy" do
       should "allow a user to remove their own email address" do
         assert_difference("EmailAddress.count", -1) do
-          delete_auth user_email_path(@user), @user
+          delete_auth user_email_path(@user), @user, reauthenticate: true
         end
 
         assert_redirected_to(settings_path)
@@ -289,10 +413,49 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
       should "not allow a user to remove another user's email address" do
         assert_no_difference("EmailAddress.count") do
-          delete_auth user_email_path(@user), create(:admin_user)
+          delete_auth user_email_path(@user), create(:admin_user), reauthenticate: true
         end
 
         assert_response 403
+      end
+
+      should "allow a user to remove their email address immediately after verifying it, if it didn't promote them from Restricted" do
+        get email_verification_url(@user)
+
+        assert_difference("EmailAddress.count", -1) do
+          delete_auth user_email_path(@user), @user, reauthenticate: true
+        end
+
+        assert_redirected_to(settings_path)
+        assert_nil(@user.reload.email_address)
+      end
+
+      context "for a restricted user" do
+        should "not allow removing their email address within 24 hours of being verified" do
+          @restricted_user.email_address.update!(address: "test@gmail.com")
+          get email_verification_url(@restricted_user)
+
+          assert_no_difference("EmailAddress.count") do
+            delete_auth user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+          end
+
+          assert_response 403
+          assert_equal(true, @restricted_user.reload.email_address.present?)
+        end
+
+        should "allow removing their email address more than 24 hours after being verified" do
+          @restricted_user.email_address.update!(address: "test@gmail.com")
+          get email_verification_url(@restricted_user)
+
+          travel_to(25.hours.from_now) do
+            assert_difference("EmailAddress.count", -1) do
+              delete_auth user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+            end
+          end
+
+          assert_redirected_to(settings_path)
+          assert_nil(@restricted_user.reload.email_address)
+        end
       end
     end
 
@@ -304,6 +467,30 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to @user
           assert_equal(true, @user.reload.email_address.is_verified)
+        end
+      end
+
+      context "with a verification key for a previous email address" do
+        should "not mark the new email address as verified" do
+          url = email_verification_url(@user)
+          @user.email_address.update!(address: "new@danbooru.donmai.us")
+
+          get url
+
+          assert_response 403
+          assert_equal(false, @user.reload.email_address.is_verified)
+        end
+      end
+
+      context "with an expired verification key" do
+        should "not mark the email address as verified" do
+          url = email_verification_url(@user)
+
+          travel 8.days
+          get url
+
+          assert_response 403
+          assert_equal(false, @user.reload.email_address.is_verified)
         end
       end
 
@@ -365,15 +552,68 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a user with an unverified email address" do
-        should "show the resend confirmation email page" do
+        should "say the confirmation email was already sent and offer to resend it" do
           get_auth verify_user_email_path(@user), @user
           assert_response :success
+          assert_select "#a-verify", text: /We sent a confirmation email to bob@ogres\.net/
+          assert_select "input.button-primary[type=submit][value=?]", "Resend confirmation email"
+        end
+      end
+
+      context "for a user with a verified email address" do
+        should "say the email address is already verified" do
+          @user.email_address.update!(is_verified: true)
+          get_auth verify_user_email_path(@user), @user
+
+          assert_response :success
+          assert_select "#a-verify", text: /bob@ogres\.net is verified/
+          assert_select "input[type=submit]", count: 0
+        end
+      end
+
+      context "for a user with an undeliverable email address" do
+        should "ask the user to change their email address" do
+          @user.email_address.update!(is_deliverable: false)
+          get_auth verify_user_email_path(@user), @user
+
+          assert_response :success
+          assert_select "#a-verify", text: /can't send email to bob@ogres\.net/
+          assert_select "#a-verify a[href=?]", edit_user_email_path(@user)
+          assert_select "input[type=submit]", count: 0
         end
       end
 
       context "for an unauthorized user" do
         should "fail" do
           get_auth verify_user_email_path(@user), @other_user
+          assert_response 403
+        end
+
+        should "return 403 for an anonymous user whether or not the user has an email address" do
+          get verify_user_email_path(@user)
+          assert_response 403
+
+          @user.email_address.destroy!
+          get verify_user_email_path(@user)
+          assert_response 403
+        end
+
+        should "return 403 for another user when the target user has no email address" do
+          @user.email_address.destroy!
+          get_auth verify_user_email_path(@user), @other_user
+          assert_response 403
+        end
+
+        should "return 403 with an invalid or mismatched verification key when the target user has no email address" do
+          @user.email_address.destroy!
+
+          get verify_user_email_path(@user, email_verification_key: "invalid")
+          assert_response 403
+
+          get verify_user_email_path(@user, email_verification_key: @other_user.email_address.verification_key)
+          assert_response 403
+
+          get verify_user_email_path(@user), params: { email_verification_key: ["invalid"] }
           assert_response 403
         end
       end
@@ -386,6 +626,27 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to @user
           assert_enqueued_emails 1
+        end
+
+        should "be rate limited" do
+          login_as(@user)
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+          responses = 4.times.map do
+            post send_confirmation_user_email_path(@user)
+            response.status
+          end
+
+          assert_equal([302, 302, 302, 429], responses)
+          assert_enqueued_emails 3
+        end
+
+        should "not fail if the user doesn't have an email address" do
+          @user = create(:user)
+          post_auth send_confirmation_user_email_path(@user), @user
+
+          assert_response 403
+          assert_no_enqueued_emails
         end
       end
 

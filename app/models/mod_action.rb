@@ -9,6 +9,10 @@ class ModAction < ApplicationRecord
     moderation_report_rejected
     email_address_update
     backup_code_send
+    user_password_change
+    user_password_reset
+    user_2fa_disable
+    user_logout
   ]
 
   dtext_attribute :description, inline: true # defines :dtext_description
@@ -37,6 +41,10 @@ class ModAction < ApplicationRecord
     user_approval_privilege: 8,
     user_upload_privilege: 9,
     user_ban_update: 10,
+    user_password_change: 11,
+    user_password_reset: 12,
+    user_2fa_disable: 13,
+    user_logout: 14,
     user_account_upgrade: 19, # XXX unused
     user_feedback_update: 21,
     user_feedback_delete: 22,
@@ -101,16 +109,8 @@ class ModAction < ApplicationRecord
     %w[Artist Comment CommentVote ForumPost ForumTopic IpBan ModerationReport NewsUpdate Pool Post PostVote SiteCredential Tag TagAlias TagImplication User]
   end
 
-  def self.visible(user)
-    if user.is_moderator?
-      all
-    else
-      where.not(category: MOD_ONLY_CATEGORIES)
-    end
-  end
-
   def self.search(params, current_user)
-    q = search_attributes(params, [:id, :created_at, :updated_at, :category, :description, :creator, :subject], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
     case params[:order]
     when "created_at_asc"

@@ -1,7 +1,7 @@
 <div id="form-content">
   <%= edit_form_for(forum_topic) do |f| %>
     <%= f.input :title, as: :string %>
-    <%= f.input :category, collection: ForumTopic.categories.keys, selected: forum_topic.category %>
+    <%= f.input :category, collection: policy(forum_topic).permitted_categories, selected: forum_topic.category %>
 
     <%= f.simple_fields_for :original_post do |pf| %>
       <%= pf.input :body, as: :dtext, editor_html: { class: "dtext-editor-large" } %>
@@ -13,6 +13,7 @@
       <%= f.input :is_locked, :label => "Locked" %>
     <% end %>
 
-    <%= f.button :submit, "Submit" %>
+    <%= f.submit_button %>
+    <%= f.cancel_button if local_assigns[:inline] %>
   <% end %>
 </div>

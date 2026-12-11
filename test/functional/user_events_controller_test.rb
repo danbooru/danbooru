@@ -3,6 +3,14 @@ require "test_helper"
 class UserEventsControllerTest < ActionDispatch::IntegrationTest
   context "The user events controller" do
     context "index action" do
+      should "return 400 for a user_id param that isn't a string or integer" do
+        get_auth user_events_path(user_id: [@user.id]), @mod
+        assert_response 400
+
+        get_auth user_events_path(user_id: { a: 1 }), @mod, as: :json
+        assert_response 400
+      end
+
       setup do
         @user = create(:user)
         create(:user_event, user: @user, category: :login)
@@ -17,13 +25,109 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth user_events_path, @user
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
       end
 
-      should "show mods all events" do
-        get_auth user_events_path, create(:moderator_user)
+      should "show mods all events by lower-level users and themselves" do
+        @mod = create(:moderator_user)
+        create(:user_event, user: @mod, category: :login)
+
+        get_auth user_events_path, @mod
 
         assert_response :success
         assert_select "tbody tr", count: UserEvent.count
+      end
+
+      should "show mods events with user agents that can't be parsed" do
+        @mod = create(:moderator_user)
+        create(:user_event, user: @user, category: :failed_login, user_agent: "Chrome/131.0.0.0")
+        create(:user_event, user: @user, category: :failed_login, user_agent: "NSPlayer/abc")
+
+        get_auth user_events_path, @mod
+        assert_response :success
+
+        get_auth user_user_events_path(@user), @mod
+        assert_response :success
+      end
+
+      should "not show mods events by users of the same or higher level" do
+        @mod = create(:moderator_user)
+        create(:user_event, user: create(:moderator_user), category: :login)
+        create(:user_event, user: create(:admin_user), category: :login)
+
+        get_auth user_events_path, @mod, as: :json
+
+        assert_response :success
+        assert_equal([@user.id, @user2.id, @mod.id].sort, response.parsed_body.pluck("user_id").uniq.sort)
+      end
+
+      should "not show admins events by a superadmin" do
+        @superadmin = create(:superadmin_user)
+        create(:user_event, user: @superadmin, category: :login)
+
+        get_auth user_events_path, create(:admin_user), as: :json
+
+        assert_response :success
+        assert_not_includes(response.parsed_body.pluck("user_id"), @superadmin.id)
+      end
+
+      should "not show mods higher-level users in the list of sockpuppet accounts" do
+        @mod = create(:moderator_user)
+        @admin = create(:admin_user, name: "sockpuppet_admin")
+        @user3 = create(:user, name: "sockpuppet_user")
+        session_id = @user.user_events.first.session_id
+        create(:user_event, user: @admin, category: :login, session_id: session_id)
+        create(:user_event, user: @user3, category: :login, session_id: session_id)
+
+        get_auth user_events_path(user_id: @user.id, mode: "table"), @mod
+
+        assert_response :success
+        assert_match(/sockpuppet_user/, response.body)
+        assert_no_match(/sockpuppet_admin/, response.body)
+      end
+
+      should "not let regular users search by session or browser" do
+        event, other_event = @user.user_events.first(2)
+
+        get_auth user_events_path(search: { session_id: event.session_id }), @user, as: :json
+        assert_includes(response.parsed_body.pluck("id"), other_event.id)
+
+        get_auth user_events_path(search: { user_agent_ilike: "nonexistent*" }), @user, as: :json
+        assert_includes(response.parsed_body.pluck("id"), event.id)
+      end
+
+      should "not show regular users the IP lookup for their own events" do
+        event = @user.user_events.first
+        create(:ip_geolocation, ip_addr: event.ip_addr, ip_type: "vpn", operator: "NordVPN", response: { "hostname" => "host.example.com" })
+
+        get_auth user_events_path(only: "id,ip_geolocation"), @user, as: :json
+        assert_response :success
+        assert_equal([{ "id" => event.id }], response.parsed_body.select { it["id"] == event.id })
+
+        get_auth user_events_path(search: { ip_geolocation: { ip_type: "vpn" }}), @user, as: :json
+        assert_equal([], response.parsed_body)
+
+        get_auth user_events_path(search: { ip_geolocation: { operator: "NordVPN" }}), @user, as: :json
+        assert_equal([], response.parsed_body)
+      end
+
+      should "let moderators search by session and browser" do
+        @mod = create(:moderator_user)
+        event = @user.user_events.first
+
+        get_auth user_events_path(search: { session_id: event.session_id }), @mod, as: :json
+        assert_equal([event.id], response.parsed_body.pluck("id"))
+
+        get_auth user_events_path(search: { user_agent_ilike: "nonexistent*" }), @mod, as: :json
+        assert_equal([], response.parsed_body)
+      end
+
+      should "only show the session search field to moderators" do
+        get_auth user_events_path(mode: "table"), @user
+        assert_select "input#search_session_id", count: 0
+
+        get_auth user_events_path(mode: "table"), create(:moderator_user)
+        assert_select "input#search_session_id", count: 1
       end
 
       should "show users their own events" do

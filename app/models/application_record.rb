@@ -23,17 +23,17 @@ class ApplicationRecord < ActiveRecord::Base
       # @param params [Hash] The URL request params from the user
       # @param page [Integer] The page number
       # @param limit [Integer] The number of posts per page
+      # @param max_limit [Integer] The maximum number of posts per page
       # @param count_pages [Boolean] If true, calculate the exact number of pages of
       #   results. If false (the default), don't calculate the exact number of pages
       #   of results; assume there are too many pages to count.
       # @param count [Integer] the precalculated number of search results, or nil to calculate it
       # @param defaults [Hash] The default params for the search
       # @param current_user [User] The user performing the search
-      def paginated_search(params, page: params[:page], limit: params[:limit], count_pages: params[:search].present?, count: nil, defaults: {}, current_user: CurrentUser.user)
+      def paginated_search(params, page: params[:page], limit: params[:limit], max_limit: 1_000, count_pages: params[:search].present?, count: nil, defaults: {}, current_user: CurrentUser.user)
         search_params = params.fetch(:search, {}).permit!
         search_params = defaults.merge(search_params).with_indifferent_access
 
-        max_limit = (params[:format] == "sitemap") ? 10_000 : 1_000
         search(search_params, current_user).paginate(page, limit: limit, max_limit: max_limit, count: count, search_count: count_pages)
       end
     end
@@ -41,16 +41,18 @@ class ApplicationRecord < ActiveRecord::Base
 
   concerning :PrivilegeMethods do
     class_methods do
-      def visible(_user)
-        all
+      # @return [ActiveRecord::Relation] The records the user is allowed to see (see ApplicationPolicy#visible).
+      def visible(user)
+        policy(user).visible(all)
       end
 
       def visible_for_search(attribute, current_user)
         policy(current_user).visible_for_search(all, attribute)
       end
 
+      # @raise [Pundit::NotDefinedError] If the model doesn't have a policy.
       def policy(current_user)
-        Pundit.policy(current_user, self)
+        Pundit.policy!(current_user, self)
       end
     end
 
@@ -60,9 +62,38 @@ class ApplicationRecord < ActiveRecord::Base
   end
 
   concerning :ApiMethods do
+    included do
+      # True if this record is included in an API response but the user isn't allowed to see it.
+      attr_accessor :hidden_from_api
+    end
+
     class_methods do
       def available_includes
         []
+      end
+
+      # Mark the records included in an API response that the user isn't allowed to see, so they're left out of the
+      # response. Uses one `visible` query per model instead of checking each record separately.
+      #
+      # @param records [Array<ApplicationRecord>] The records being returned.
+      # @param includes [Array<Symbol, Hash>] The included associations, as returned by ParameterBuilder#includes_parameters.
+      # @param user [User] The current user.
+      def hide_invisible_includes!(records, includes, user)
+        included_records(records, includes).group_by(&:class).each do |model, children|
+          next if model.visible(user).to_sql == model.all.to_sql # Skip models the user can see everything of.
+
+          visible_ids = model.visible(user).where(id: children.map(&:id)).pluck(:id).to_set
+          children.each { it.hidden_from_api = !it.id.in?(visible_ids) }
+        end
+      end
+
+      # @return [Array<ApplicationRecord>] All the preloaded records in the given (possibly nested) includes.
+      def included_records(records, includes)
+        includes.flat_map do |include|
+          name, nested = include.is_a?(Hash) ? include.first : [include, []]
+          children = records.flat_map { Array.wrap(it.association(name).target) if it.class.reflect_on_association(name) }.compact
+          children + included_records(children, nested)
+        end
       end
 
       def multiple_includes
@@ -88,6 +119,16 @@ class ApplicationRecord < ActiveRecord::Base
       policy.api_attributes
     end
 
+    # The columns hidden from the user in API responses.
+    def hidden_columns
+      self.class.column_names.map(&:to_sym) - api_attributes
+    end
+
+    # The associations hidden from the user in API responses because their foreign key is hidden (e.g. the creator of a deleted comment).
+    def hidden_associations
+      self.class.reflect_on_all_associations(:belongs_to).select { it.foreign_key.to_sym.in?(hidden_columns) }.map(&:name)
+    end
+
     # XXX deprecated, shouldn't expose this as an instance method.
     def html_data_attributes(user: CurrentUser.user)
       policy = Pundit.policy(user, self) || ApplicationPolicy.new(user, self)
@@ -100,11 +141,11 @@ class ApplicationRecord < ActiveRecord::Base
       if options[:only].is_a?(String)
         options.delete(:methods)
         options.delete(:include)
-        options.merge!(ParameterBuilder.serial_parameters(options[:only], self))
+        options.merge!(ParameterBuilder.new(options[:only], self).serial_parameters)
       else
         options[:methods] ||= []
         attributes, methods = api_attributes.partition { |attr| has_attribute?(attr) }
-        methods += options[:methods]
+        methods += options[:methods] unless options[:nested] # nested options are shared by sibling records with different visible methods
         options[:only] ||= attributes + methods
 
         attributes &= options[:only]
@@ -116,15 +157,31 @@ class ApplicationRecord < ActiveRecord::Base
         options.delete(:methods) if options[:methods].empty?
       end
 
+      options[:include] = Array.wrap(options[:include]).map { it.is_a?(Hash) ? it : { it => {}} }.reduce({}, :merge).except(*hidden_associations)
+
       hash = super(options)
       hash.transform_keys { |key| key.delete("?") }
+    end
+
+    private
+
+    # Don't include associated records the user isn't allowed to see (see `hide_invisible_includes!`).
+    def serializable_add_includes(options = {})
+      super do |association, records, opts|
+        if records.respond_to?(:to_ary)
+          yield association, records.to_ary.reject(&:hidden_from_api), opts.merge(nested: true)
+        elsif !records.hidden_from_api
+          yield association, records, opts.merge(nested: true)
+        end
+      end
     end
   end
 
   concerning :SearchMethods do
     class_methods do
-      def model_restriction(table)
-        table.project(1)
+      # The records that count as present in `has_<association>` searches. For example, `has_tag=true` ignores empty tags.
+      def model_restriction
+        all
       end
 
       def attribute_restriction(*)
@@ -136,27 +193,27 @@ class ApplicationRecord < ActiveRecord::Base
   concerning :ActiveRecordExtensions do
     class_methods do
       def set_timeout(n)
-        connection.execute("SET statement_timeout = #{n}") unless Rails.env.test?
+        connection.execute("SET statement_timeout = #{Integer(n)}") unless Rails.env.test?
         yield
       ensure
-        connection.execute("SET statement_timeout = #{CurrentUser.user.statement_timeout}") unless Rails.env.test?
+        connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.statement_timeout)}") unless Rails.env.test?
       end
 
       def without_timeout
         connection.execute("SET statement_timeout = 0") unless Rails.env.test?
         yield
       ensure
-        connection.execute("SET statement_timeout = #{CurrentUser.user.try(:statement_timeout) || 3_000}") unless Rails.env.test?
+        connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.try(:statement_timeout) || 3_000)}") unless Rails.env.test?
       end
 
       def with_timeout(n, default_value = nil, new_relic_params = {})
-        connection.execute("SET statement_timeout = #{n}") unless Rails.env.test?
+        connection.execute("SET statement_timeout = #{Integer(n)}") unless Rails.env.test?
         yield
       rescue ::ActiveRecord::StatementInvalid => e
         DanbooruLogger.log(e, expected: true, **new_relic_params)
         default_value
       ensure
-        connection.execute("SET statement_timeout = #{CurrentUser.user.try(:statement_timeout) || 3_000}") unless Rails.env.test?
+        connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.try(:statement_timeout) || 3_000)}") unless Rails.env.test?
       end
 
       def update!(*args)

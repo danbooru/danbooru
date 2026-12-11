@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 class Comment < ApplicationRecord
-  attr_accessor :creator_ip_addr
+  # Max lines when rendered, with [expand] blocks collapsed, and in total with them expanded.
+  MAX_VISIBLE_LINES = 500
+  MAX_TOTAL_LINES = 1_000
 
   belongs_to :post
   belongs_to :creator, class_name: "User"
@@ -14,10 +16,9 @@ class Comment < ApplicationRecord
   has_many :active_votes, -> { active }, class_name: "CommentVote"
   has_many :mod_actions, as: :subject, dependent: :destroy
 
-  validates :body, visible_string: true, length: { maximum: 15_000 }, if: :body_changed?
+  validates :body, visible_string: true, length: { maximum: 15_000 }, if: -> { new_record? || body_changed? }
   validate :validate_body, if: :body_changed?
 
-  before_create :autoreport_spam
   before_save :handle_reports_on_deletion
   after_create :update_last_commented_at_on_create
   after_update(if: ->(comment) { (!comment.is_deleted? || !comment.saved_change_to_is_deleted?) && comment.updater != comment.creator }) do |comment|
@@ -30,25 +31,24 @@ class Comment < ApplicationRecord
   end
 
   deletable
-  dtext_attribute :body, media_embeds: { max_embeds: 1, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte } # defines :dtext_body
+  dtext_attribute :body, max_lines: MAX_VISIBLE_LINES, max_total_lines: MAX_TOTAL_LINES, media_embeds: { max_embeds: 1, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte } # defines :dtext_body
 
   mentionable(
     message_field: :body,
-    title: ->(_user_name) { "#{creator.name} mentioned you in a comment on post ##{post_id}" },
-    body: lambda { |user_name|
-      <<~EOF
-        @#{creator.name} mentioned you in comment ##{id} on post ##{post_id}. This is an excerpt from the message:
-
-        [quote]
-        #{DText.new(body).extract_mention("@#{user_name}")}
-        [/quote]
-      EOF
-    },
+    title: -> { "#{creator.name} mentioned you in a comment on post ##{post_id}" },
+    visible_to: ->(user) { !post.banblocked?(user) },
+    body: -> { "@#{creator.name} mentioned you in comment ##{id} on post ##{post_id}." },
   )
 
   module SearchMethods
+    # The last `limit` comments on each post, in one query.
+    def last_per_post(limit)
+      ranked = select(:id, Arel.sql("row_number() OVER (PARTITION BY post_id ORDER BY id DESC) AS rank"))
+      where(id: unscoped.from(ranked, :comments).where(rank: ..limit).select(:id))
+    end
+
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_deleted is_sticky do_not_bump_post body score post creator updater], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       if params[:is_edited].to_s.truthy?
         q = q.where("comments.updated_at - comments.created_at > ?", 5.minutes.iso8601)
@@ -66,9 +66,9 @@ class Comment < ApplicationRecord
       when "post_id", "post_id_desc"
         q = q.order("comments.post_id DESC, comments.id DESC")
       when "score", "score_desc"
-        q = q.order("comments.score DESC, comments.id DESC")
+        q = q.visible_for_search(:score, current_user).order("comments.score DESC, comments.id DESC")
       when "score_asc"
-        q = q.order("comments.score ASC, comments.id ASC")
+        q = q.visible_for_search(:score, current_user).order("comments.score ASC, comments.id ASC")
       when "updated_at", "updated_at_desc"
         q = q.order("comments.updated_at DESC, comments.id DESC")
       when "updated_at_asc"
@@ -91,11 +91,13 @@ class Comment < ApplicationRecord
     if (embedded_asset = dtext_body.embedded_media_assets.find { |embedded_asset| embedded_asset.ai_rating_id > post.rating_id && embedded_asset.is_ai_nsfw? })
       errors.add(:body, "can't include a #{embedded_asset.pretty_ai_rating.downcase} image on a #{post.pretty_rating.downcase} post")
     end
-  end
 
-  def autoreport_spam
-    if SpamDetector.new(self, user_ip: creator_ip_addr).spam?
-      moderation_reports << ModerationReport.new(creator: User.system, reason: "Spam.")
+    unless updater&.name == Danbooru.config.system_user
+      if dtext_body.more_lines_than?(MAX_VISIBLE_LINES)
+        errors.add(:body, "can't be more than #{MAX_VISIBLE_LINES} lines long (put long text inside an [expand] block)")
+      elsif dtext_body.more_lines_than?(MAX_TOTAL_LINES, expanded: true)
+        errors.add(:body, "can't be more than #{MAX_TOTAL_LINES} lines long, including [expand] blocks")
+      end
     end
   end
 

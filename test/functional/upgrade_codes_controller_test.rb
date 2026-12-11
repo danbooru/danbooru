@@ -1,14 +1,25 @@
 require "test_helper"
 
-class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
+class UpgradeCodesControllerTest < ActionDispatch::IntegrationTest
   context "The upgrade codes controller" do
-    context "index action" do
-      should "render for the owner" do
-        create(:upgrade_code)
-        @user = create(:owner_user)
-        get_auth upgrade_codes_path, @user
+    should "return 404 for actions that don't exist" do
+      post_auth "/upgrade_codes", create(:superadmin_user)
+      assert_response 404
+    end
 
-        assert_response :success
+    context "index action" do
+      should "not render for superadmins" do
+        create(:upgrade_code)
+        get_auth upgrade_codes_path, create(:superadmin_user)
+
+        assert_response 403
+      end
+
+      should "not render for superadmins in the API" do
+        create(:upgrade_code)
+        get_auth upgrade_codes_path(format: :json), create(:superadmin_user)
+
+        assert_response 403
       end
 
       should "not render for non-privileged users" do
@@ -52,6 +63,47 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         assert_nil(code.redeemer)
       end
 
+      should "return an error for an array of codes" do
+        code = create(:upgrade_code, status: :unredeemed)
+        user = create(:user)
+        post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { code: ["abcd", code.code] }}, xhr: true
+
+        assert_response 400
+        assert_equal(false, user.reload.is_gold?)
+        assert_equal(false, code.reload.redeemed?)
+      end
+
+      should "return an error for a hash code" do
+        code = create(:upgrade_code, status: :unredeemed)
+        user = create(:user)
+        post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { code: { x: code.code }}}, xhr: true
+
+        assert_response 400
+        assert_equal(false, user.reload.is_gold?)
+        assert_equal(false, code.reload.redeemed?)
+      end
+
+      should "return an error for a missing code" do
+        user = create(:user)
+        post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { foo: "abcd" }}, xhr: true
+
+        assert_response 400
+        assert_equal(false, user.reload.is_gold?)
+      end
+
+      should "rate limit code attempts" do
+        user = create(:user)
+        login_as(user)
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+        responses = 4.times.map do
+          post upgrade_upgrade_codes_path, params: { upgrade_code: { code: "abcd" }}, xhr: true
+          response.status
+        end
+
+        assert_equal([422, 422, 422, 429], responses)
+      end
+
       should "return an error for an already redeemed code" do
         code = create(:upgrade_code, status: :redeemed)
         user = create(:user)
@@ -61,8 +113,19 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, user.reload.is_gold?)
       end
 
+      should "return an error for an unsold code" do
+        code = create(:upgrade_code, status: :unsold)
+        user = create(:user)
+        post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { code: code.code }}, xhr: true
+
+        assert_response 422
+        assert_equal(false, user.reload.is_gold?)
+        assert_equal(true, code.reload.unsold?)
+        assert_nil(code.redeemer)
+      end
+
       should "return an error for an already upgraded user" do
-        code = create(:upgrade_code)
+        code = create(:upgrade_code, status: :unredeemed)
         user = create(:builder_user)
         post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { code: code.code }}, xhr: true
 
@@ -73,7 +136,7 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "upgrade the user for a unredeemed code" do
-        code = create(:upgrade_code)
+        code = create(:upgrade_code, status: :unredeemed)
         user = create(:user)
         post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: { code: code.code }}, xhr: true
 

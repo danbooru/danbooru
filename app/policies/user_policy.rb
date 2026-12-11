@@ -14,7 +14,7 @@ class UserPolicy < ApplicationPolicy
   end
 
   def edit?
-    record.id == user.id || user.is_owner?
+    record.id == user.id || user.is_superadmin?
   end
 
   def update?
@@ -22,7 +22,7 @@ class UserPolicy < ApplicationPolicy
   end
 
   def deactivate?
-    (record.id == user.id && !user.is_anonymous?) || user.is_owner?
+    (record.id == user.id && !user.is_anonymous?) || user.is_superadmin?
   end
 
   def destroy?
@@ -45,6 +45,14 @@ class UserPolicy < ApplicationPolicy
     user.is_moderator?
   end
 
+  def can_see_last_ip_addr?
+    policy(:ip_address).show? && (record.id == user.id || record.level < user.level)
+  end
+
+  def can_see_flag_count?
+    record.id == user.id || user.is_moderator?
+  end
+
   def can_see_favorites?
     user.is_admin? || record.id == user.id || !record.enable_private_favorites?
   end
@@ -65,6 +73,10 @@ class UserPolicy < ApplicationPolicy
     end
   end
 
+  def rate_limit_for_destroy(**_options)
+    { rate: 1.0 / 5.minutes, burst: 5 }
+  end
+
   def permitted_attributes_for_create
     [:name, :password, :password_confirmation]
   end
@@ -76,10 +88,30 @@ class UserPolicy < ApplicationPolicy
       receive_email_notifications
       new_post_navigation_layout enable_private_favorites
       show_deleted_posts show_deleted_children
-      disable_categorized_saved_searches disable_tagged_filenames
+      disable_tagged_filenames
       disable_mobile_gestures enable_safe_mode
       enable_desktop_mode disable_post_tooltips
     ].compact
+  end
+
+  def searchable_attributes
+    %i[
+      id created_at updated_at name level is_deleted post_upload_count post_update_count
+      note_update_count favorite_count posts note_versions artist_commentary_versions post_appeals
+      post_approvals artist_versions comments wiki_page_versions feedback forum_topics forum_posts
+      forum_post_votes tag_aliases tag_implications bans inviter
+    ]
+  end
+
+  def visible_for_search(users, attribute)
+    case attribute
+    in :updated_at if !can_see_last_logged_in_at?
+      users.where(id: user.id)
+    in :favorite_count if !user.is_admin?
+      users.has_public_favorites.or(users.where(id: user.id))
+    else
+      users
+    end
   end
 
   def api_attributes
@@ -99,7 +131,22 @@ class UserPolicy < ApplicationPolicy
       ]
     end
 
-    attributes += [:last_ip_addr] if policy(:ip_address).show?
+    attributes += [:last_ip_addr] if can_see_last_ip_addr?
+
+    attributes
+  end
+
+  # Extra attributes returned for /users/:id.json but not for /users.json.
+  def full_api_attributes
+    attributes = %i[
+      wiki_page_version_count artist_version_count
+      artist_commentary_version_count pool_version_count
+      forum_post_count comment_count favorite_group_count
+      appeal_count positive_feedback_count
+      neutral_feedback_count negative_feedback_count
+    ]
+
+    attributes += [:flag_count] if can_see_flag_count?
 
     attributes
   end

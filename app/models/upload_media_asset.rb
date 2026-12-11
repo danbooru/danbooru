@@ -28,16 +28,6 @@ class UploadMediaAsset < ApplicationRecord
   scope :finished, -> { where(status: %w[active failed]) }
   scope :expired, -> { unfinished.where(created_at: ..4.hours.ago) }
 
-  def self.visible(user)
-    if user.is_moderator?
-      all
-    elsif user.is_anonymous?
-      none
-    else
-      where(user: user)
-    end
-  end
-
   def self.prune!
     expired.update_all(status: :failed, error: "Stuck processing for more than 4 hours")
   end
@@ -47,7 +37,7 @@ class UploadMediaAsset < ApplicationRecord
     when *UploadMediaAsset.statuses.keys
       where(status: value)
     when *MediaAsset::FILE_TYPES
-      attribute_matches(value, :file_ext, :enum)
+      attribute_matches(value, MediaAsset.arel_table[:file_ext], :enum)
     else
       none
     end
@@ -58,7 +48,7 @@ class UploadMediaAsset < ApplicationRecord
   end
 
   def self.search(params, current_user)
-    q = search_attributes(params, %i[id created_at updated_at status source_url page_url error upload media_asset post], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
     if params[:is_posted].to_s.truthy?
       q = q.where.associated(:post)
@@ -89,8 +79,9 @@ class UploadMediaAsset < ApplicationRecord
     source_url.starts_with?("file://") || source_url.blank?
   end
 
+  # Only warn about bad links for sites with an extractor, since otherwise it's not possible to upload the page instead.
   def bad_link?
-    parsed_canonical_url&.bad_link?
+    parsed_canonical_url&.class&.extractors.present? && parsed_canonical_url.bad_link?
   end
 
   def image_sample?
@@ -158,7 +149,8 @@ class UploadMediaAsset < ApplicationRecord
 
     update!(status: :active)
   rescue Exception => e
-    update!(status: :failed, error: e.message)
+    MediaAsset.handle_blocked_file(e, media_file:, user:, action: "Upload ##{upload_id}", source: source_url, page: page_url)
+    update!(status: :failed, error: Upload.error_message(e))
   ensure
     media_file&.close
   end

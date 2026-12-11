@@ -2,11 +2,11 @@
 
 class ArtistCommentaryPolicy < ApplicationPolicy
   def create_or_update?
-    unbanned?
+    unbanned? && !record.post&.banblocked?(user)
   end
 
   def revert?
-    unbanned?
+    create_or_update?
   end
 
   def rate_limit_for_write(**_options)
@@ -29,5 +29,9 @@ class ArtistCommentaryPolicy < ApplicationPolicy
       translated_description translated_title
       commentary_tags
     ]
+  end
+
+  def searchable_attributes
+    %i[id created_at updated_at original_title original_description translated_title translated_description post]
   end
 end

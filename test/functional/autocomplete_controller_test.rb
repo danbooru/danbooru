@@ -25,22 +25,66 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
 
   context "Autocomplete controller" do
     context "index action" do
+      should "be rate limited" do
+        user = create(:user)
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        create(:rate_limit, action: "autocomplete:index", key: user.cache_key, limited: true)
+
+        get_auth autocomplete_index_path(search: { query: "azur", type: "tag_query" }), user
+
+        assert_response 429
+      end
+
       should "work for XHR requests" do
         create(:tag, name: "azur_lane")
 
-        get autocomplete_index_path(search: { query: "azur", type: "tag_query" }), headers: { "Accept" => "*/*" }, xhr: true
+        get autocomplete_index_path(format: :html, search: { query: "azur", type: "tag_query" }), headers: { "Accept" => "*/*" }, xhr: true
 
         assert_response :success
+        assert_equal("text/html", response.media_type)
+        assert_equal(true, response.cache_control[:public])
         assert_equal(["azur_lane"], response.parsed_body.css("li").map { |html| html["data-autocomplete-value"] })
       end
 
-      should "work for opensearch queries" do
+      should "include whether each tag is deprecated" do
+        create(:tag, name: "azur_lane", post_count: 2)
+        create(:tag, name: "azur_lane_(old)", post_count: 1, is_deprecated: true)
+
+        get autocomplete_index_path(search: { query: "azur", type: "tag_query" })
+
+        assert_response :success
+        assert_select "li[data-autocomplete-value='azur_lane'][data-autocomplete-is-deprecated='false']"
+        assert_select "li[data-autocomplete-value='azur_lane_(old)'][data-autocomplete-is-deprecated='true']"
+      end
+
+      should "privately cache OpenSearch suggestions when the URL has no format extension" do
+        create(:tag, name: "azur_lane")
+        path = autocomplete_index_path(search: { query: "azur", type: "opensearch" })
+
+        get path, as: :json
+
+        assert_response :success
+        assert_equal("application/json", response.media_type)
+        assert_equal(["azur", ["azur_lane"]], response.parsed_body)
+        assert_match(/\bprivate\b/, response.headers["Cache-Control"])
+        assert_includes(response.headers["Vary"].to_s.split(/,\s*/), "Accept")
+
+        get path, headers: { "Accept" => "application/xml" }
+
+        assert_response :success
+        assert_equal("application/xml", response.media_type)
+        assert_match(/\bprivate\b/, response.headers["Cache-Control"])
+        assert_includes(response.headers["Vary"].to_s.split(/,\s*/), "Accept")
+      end
+
+      should "publicly cache OpenSearch suggestions with a JSON extension" do
         create(:tag, name: "azur_lane")
 
-        get autocomplete_index_path(search: { query: "azur", type: "opensearch" }), as: :json
+        get autocomplete_index_path(format: :json, search: { query: "azur", type: "opensearch" })
 
         assert_response :success
         assert_equal(["azur", ["azur_lane"]], response.parsed_body)
+        assert_equal(true, response.cache_control[:public])
       end
 
       should "work for simple tag queries" do
@@ -128,14 +172,53 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_autocomplete_equals(["original"], "or")
       end
 
+      should "clamp oversized limit values" do
+        101.times { |i| create(:tag, name: "tag_#{i}") }
+
+        get autocomplete_index_path(search: { query: "tag_", type: "tag_query" }, limit: 1_000_000)
+
+        assert_response :success
+        assert_equal(100, response.parsed_body.css("li").count)
+      end
+
       should "not set session cookies when the response is publicly cached" do
         create(:tag, name: "azur_lane")
 
-        get autocomplete_index_path(search: { query: "azur", type: "tag_query" })
+        get autocomplete_index_path(format: :html, search: { query: "azur", type: "tag_query" })
 
         assert_response :success
         assert_equal(true, response.cache_control[:public])
         assert_equal({}, response.cookies)
+      end
+
+      should "not publicly cache user-dependent metatag completions in a query with one tag" do
+        @user = create(:gold_user)
+        create(:favorite_group, creator: @user, name: "private_group", is_public: false)
+
+        get_auth autocomplete_index_path(format: :html, search: { query: "touhou favgroup:priv", type: "tag_query" }), @user
+
+        assert_response :success
+        assert_equal(["favgroup:private_group"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
+        assert_not_equal(true, response.cache_control[:public])
+      end
+
+      should "not publicly cache user completions in a query with one tag" do
+        create(:user, name: "albert", post_upload_count: 100)
+        @user = create(:user, name: "alfred", post_upload_count: 1)
+
+        get_auth autocomplete_index_path(format: :html, search: { query: "touhou user:al", type: "tag_query" }), @user
+
+        assert_response :success
+        assert_equal(["user:alfred", "user:albert"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
+        assert_not_equal(true, response.cache_control[:public])
+      end
+
+      should "publicly cache metatag completions that don't depend on the user in a query with one tag" do
+        get autocomplete_index_path(format: :html, search: { query: "touhou rating:g", type: "tag_query" })
+
+        assert_response :success
+        assert_equal(["rating:general"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
+        assert_equal(true, response.cache_control[:public])
       end
     end
   end

@@ -1,22 +1,21 @@
 # frozen_string_literal: true
 
 class Dmail < ApplicationRecord
-  attr_accessor :creator_ip_addr, :disable_email_notifications
+  attr_accessor :disable_email_notifications
 
   # defines :dtext_body
-  dtext_attribute :body, media_embeds: { max_embeds: 5, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
+  dtext_attribute :body, media_embeds: { max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
 
   normalizes :title, :body, with: ->(text) { text.to_s.unicode_normalize(:nfc).normalize_whitespace.strip }
 
-  validates :title, visible_string: true, length: { maximum: 200 }, if: :title_changed?
-  validates :body, visible_string: true, length: { maximum: 50_000 }, if: :body_changed?
+  validates :title, visible_string: true, length: { maximum: 200 }, if: -> { new_record? || title_changed? }
+  validates :body, visible_string: true, length: { maximum: 50_000 }, if: -> { new_record? || body_changed? }
 
   belongs_to :owner, class_name: "User"
   belongs_to :to, class_name: "User"
   belongs_to :from, class_name: "User"
   has_many :moderation_reports, as: :model, dependent: :destroy
 
-  before_create :autoreport_spam
   after_destroy :update_unread_dmail_count
   after_save :update_unread_dmail_count
   after_commit :send_email, on: :create
@@ -60,14 +59,14 @@ class Dmail < ApplicationRecord
       def create_automated(params)
         dmail = Dmail.new(from: User.system, **params)
         dmail.owner = dmail.to
-        dmail.save
+        dmail.save!
         dmail
       end
     end
 
     def build_response(options = {})
       Dmail.new do |dmail|
-        if title =~ /Re:/
+        if title.include?("Re:")
           dmail.title = title
         else
           dmail.title = "Re: #{title}"
@@ -81,14 +80,6 @@ class Dmail < ApplicationRecord
   end
 
   module SearchMethods
-    def visible(user)
-      if user.is_anonymous?
-        none
-      else
-        where(owner: user)
-      end
-    end
-
     def sent_by(user)
       where("dmails.from_id = ? AND dmails.owner_id != ?", user.id, user.id)
     end
@@ -109,8 +100,9 @@ class Dmail < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, [:id, :created_at, :updated_at, :is_read, :is_deleted, :title, :body, :to, :from], current_user: current_user)
-      q = q.where_text_matches([:title, :body], params[:message_matches])
+      q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, message_matches: :string)
+      q = q.where_text_matches([:title, :body], parsed[:message_matches])
 
       q = q.folder_matches(params[:folder])
 
@@ -133,7 +125,7 @@ class Dmail < ApplicationRecord
     end
 
     def key
-      signed_id(purpose: "dmail_link")
+      signed_id(purpose: "dmail_link") if persisted?
     end
   end
 
@@ -141,8 +133,15 @@ class Dmail < ApplicationRecord
   include FactoryMethods
   extend SearchMethods
 
-  def self.mark_all_as_read
-    unread.update(is_read: true)
+  # @param owner [User] The user whose dmails to mark as read.
+  # @return [ActiveRecord::Relation<Dmail>] The owner's dmails.
+  def self.mark_all_as_read(owner)
+    owner.with_lock do
+      owner.dmails.unread.update_all(is_read: true, updated_at: Time.zone.now)
+      owner.update!(unread_dmail_count: owner.dmails.active.unread.count)
+    end
+
+    owner.dmails
   end
 
   def quoted_body
@@ -165,13 +164,6 @@ class Dmail < ApplicationRecord
 
   def is_recipient?
     owner == to
-  end
-
-  def autoreport_spam
-    if is_recipient? && !is_sender? && SpamDetector.new(self, user_ip: creator_ip_addr).spam?
-      self.is_deleted = true
-      moderation_reports << ModerationReport.new(creator: User.system, reason: "Spam.")
-    end
   end
 
   def update_unread_dmail_count

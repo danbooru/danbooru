@@ -231,6 +231,8 @@ $spacer: 0.25rem; /* 4px */
 .w-4    { width: 4 * $spacer; }
 .w-6    { width: 6 * $spacer; }
 .w-8    { width: 8 * $spacer; }
+.w-12   { width: 12 * $spacer; }
+.w-16   { width: 16 * $spacer; }
 .w-sm   { width: 24rem; }
 .w-md   { width: 28rem; }
 .w-1\/4 { width: 25%; }
@@ -664,6 +666,7 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   .sm\:mt-2 { margin-top: 2 * $spacer; }
 
   .sm\:p-2 { padding: 2 * $spacer; }
+  .sm\:py-3 { padding-top: 3 * $spacer; padding-bottom: 3 * $spacer; }
 
   .sm\:border-b { border-bottom-width: 1px; }
 

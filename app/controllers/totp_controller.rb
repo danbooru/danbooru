@@ -7,11 +7,12 @@
 class TOTPController < ApplicationController
   respond_to :html, :xml, :json
 
-  before_action :requires_reauthentication, only: [:edit, :update, :destroy]
+  requires_reauthentication only: [:edit, :update, :destroy]
+  after_action :no_store
 
   def edit
     @user = authorize User.find(params[:user_id]), policy_class: TOTPPolicy
-    @totp = @user.totp || TOTP.new(username: @user.name)
+    @totp = TOTP.new(username: @user.name)
 
     respond_with(@totp)
   end
@@ -21,15 +22,14 @@ class TOTPController < ApplicationController
     @totp = TOTP.from_signed_secret(params.dig(:totp, :signed_secret), username: @user.name)
 
     if @totp.verify(params.dig(:totp, :verification_code))
+      notice = @user.totp.present? ? "Two-factor authentication updated" : "Two-factor authentication enabled"
       @user.update_totp_secret!(@totp.secret, request: request)
       @totp = @user.totp
-
-      notice = "Two-factor authentication enabled"
     else
       @totp.errors.add(:verification_code, "is incorrect")
     end
 
-    respond_with(@totp, notice: notice, location: user_backup_codes_path(@user, url: settings_path))
+    respond_with(@totp, notice: notice, location: user_backup_codes_path(@user, continue: true))
   end
 
   def destroy

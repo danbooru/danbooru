@@ -15,6 +15,12 @@ form.simple_form {
         padding-left: 0;
         display: block;
       }
+
+      // Keep short hints beside the input on mobile.
+      &.inline-hint {
+        padding-left: 1em;
+        display: inline;
+      }
     }
 
     &.field_with_errors {
@@ -43,11 +49,6 @@ form.simple_form {
 
         &.text  { height: 20vh; }
       }
-    }
-
-    select[multiple] {
-      height: 20vh;
-      max-height: 15rem;
     }
 
     label {
@@ -220,6 +221,11 @@ div.ui-dialog {
 
     div.input {
       margin-bottom: 0.5em;
+    }
+
+    span.hint {
+      display: block;
+      padding-left: 0;
     }
 
     div.input.hidden {

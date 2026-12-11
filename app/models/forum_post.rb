@@ -1,11 +1,22 @@
 # frozen_string_literal: true
 
 class ForumPost < ApplicationRecord
-  # attr_readonly :topic_id # XXX broken by accepts_nested_attributes_for in ForumTopic
-  attr_accessor :creator_ip_addr
+  # Also used to cap the length of DText previews.
+  MAX_BODY_LENGTH = 200_000
 
+  # Max lines when rendered, with [expand] blocks collapsed, and in total with them expanded.
+  MAX_VISIBLE_LINES = 500
+  MAX_TOTAL_LINES = 1_000
+
+  # Max wiki, external, forum, and embed links in a single post.
+  MAX_LINKS = 1_000
+
+  # Max forum post and topic links in a single post. Each one adds the post to the target's list of replies.
+  MAX_FORUM_LINKS = 25
+
+  # attr_readonly :topic_id # XXX broken by accepts_nested_attributes_for in ForumTopic
   # defines :dtext_body
-  dtext_attribute :body, media_embeds: { max_embeds: 5, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
+  dtext_attribute :body, max_lines: MAX_VISIBLE_LINES, max_total_lines: MAX_TOTAL_LINES, media_embeds: { max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
 
   belongs_to :creator, class_name: "User"
   belongs_to :updater, class_name: "User", default: -> { creator }
@@ -19,60 +30,67 @@ class ForumPost < ApplicationRecord
   has_one :tag_alias
   has_one :tag_implication
   has_one :bulk_update_request
+  has_many :incoming_dtext_links, -> { forum_post.forum_post_link }, class_name: "DtextLink", foreign_key: :link_target, primary_key: :id
+  has_many :linking_forum_posts, -> { distinct }, through: :incoming_dtext_links, source: :model, source_type: "ForumPost"
 
-  validates :body, visible_string: true, length: { maximum: 200_000 }, if: :body_changed?
-  validate :validate_deletion_of_original_post
-  validate :validate_undeletion_of_post
+  validates :body, visible_string: true, length: { maximum: MAX_BODY_LENGTH }, if: -> { new_record? || body_changed? }
+  validate :validate_body, if: :body_changed?
+  validate :validate_deletion_of_original_post, if: :topic
+  validate :validate_undeletion_of_post, if: :topic
 
-  before_create :autoreport_spam
   before_save :handle_reports_on_deletion
   after_create :update_topic_updated_at_on_create
   after_update :update_topic_updated_at_on_update_for_original_posts
-  after_destroy :update_topic_updated_at_on_destroy
   after_update :create_mod_action
+  after_destroy :update_topic_updated_at_on_destroy
   after_create_commit :async_send_discord_notification
 
   deletable
   has_dtext_links :body
   mentionable(
     message_field: :body,
-    title: ->(_user_name) { %{#{creator.name} mentioned you in topic ##{topic_id} (#{topic.title})} },
-    body: lambda { |user_name|
-      <<~EOF
-        @#{creator.name} mentioned you in forum ##{id} ("#{topic.title}":[#{Routes.forum_topic_path(topic, page: forum_topic_page)}]). This is an excerpt from the message:
-
-        [quote]
-        #{DText.new(body).extract_mention("@#{user_name}")}
-        [/quote]
-      EOF
-    },
+    title: -> { %{#{creator.name} mentioned you in topic ##{topic_id} (#{topic.title})} },
+    visible_to: ->(user) { policy(user).show? },
+    body: -> { %{@#{creator.name} mentioned you in forum ##{id} ("#{topic.title}":[#{Routes.forum_topic_path(topic, page: forum_topic_page)}]).} },
   )
 
   module SearchMethods
-    def visible(user)
-      if policy(user).show_deleted?
-        where(topic_id: ForumTopic.visible(user))
-      else
-        undeleted.where(topic_id: ForumTopic.visible(user))
-      end
-    end
-
     def not_visible(user)
       visible(user).invert_where
     end
 
-    def wiki_link_matches(title)
-      dtext_links = DtextLink.forum_post.wiki_link.where(link_target: WikiPage.normalize_title(title)).select(:model_id)
-      bur_links = BulkUpdateRequest.where_array_includes_any(:tags, title).select(:forum_post_id)
+    def wiki_link_matches(titles)
+      titles = Array.wrap(titles).map { WikiPage.normalize_title(it) }
+      dtext_links = DtextLink.forum_post.wiki_link.where(link_target: titles).select(:model_id)
+      bur_links = BulkUpdateRequest.where_array_includes_any(:tags, titles).select(:forum_post_id)
 
       where(id: dtext_links).or(where(id: bur_links))
     end
 
-    def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_deleted body creator updater topic dtext_links votes tag_alias tag_implication bulk_update_request], current_user: current_user)
+    # Posts that link to the given post, or to its topic if it's the first post. These are the post's replies.
+    #
+    # @param forum_post [ForumPost] The post to find replies to.
+    # @return [ActiveRecord::Relation<ForumPost>]
+    def linked_to_forum_post(forum_post)
+      links = DtextLink.forum_post.forum_post_link.where(link_target: forum_post.id.to_s)
+      links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_post.topic_id.to_s)) if forum_post.is_original_post?
+      where(id: links.select(:model_id)).where.not(id: forum_post.id)
+    end
 
-      if params[:linked_to].present?
-        q = q.wiki_link_matches(params[:linked_to])
+    def search(params, current_user)
+      q = search_attributes(params, current_user: current_user)
+
+      # Don't split strings on spaces, since wiki titles can contain them.
+      parsed = parse_search_params!(params, linked_to: params[:linked_to].is_a?(Array) ? [:string] : :string, linked_to_forum_post: :integer)
+
+      if parsed[:linked_to]
+        q = q.wiki_link_matches(parsed[:linked_to])
+      end
+
+      # Look up the post through `visible`, so a hidden post gives the same empty result as one that doesn't exist.
+      if parsed[:linked_to_forum_post]
+        forum_post = ForumPost.visible(current_user).find_by(id: parsed[:linked_to_forum_post])
+        q = forum_post ? q.linked_to_forum_post(forum_post) : q.none
       end
 
       q.apply_default_order(params)
@@ -81,19 +99,40 @@ class ForumPost < ApplicationRecord
 
   extend SearchMethods
 
-  def self.new_reply(params)
-    if params[:topic_id]
-      new(topic_id: params[:topic_id])
-    elsif params[:post_id]
-      forum_post = ForumPost.find(params[:post_id])
-      forum_post.build_response
-    else
-      new
-    end
-  end
-
   def voted?(user, score)
     votes.exists?(creator_id: user.id, score: score)
+  end
+
+  def validate_body
+    return if updater&.name == Danbooru.config.system_user
+
+    if dtext_body.more_lines_than?(MAX_VISIBLE_LINES)
+      errors.add(:body, "can't be more than #{MAX_VISIBLE_LINES} lines long (put long text inside an [expand] block)")
+    elsif dtext_body.more_lines_than?(MAX_TOTAL_LINES, expanded: true)
+      errors.add(:body, "can't be more than #{MAX_TOTAL_LINES} lines long.")
+    end
+
+    if DtextLink.new_from_dtext(dtext_body).size > MAX_LINKS
+      errors.add(:body, "can't include more than #{MAX_LINKS} links")
+    end
+
+    # Only check posts that add new forum links, so old posts over the limit can still be edited.
+    forum_links = dtext_body.linked_forum_post_ids.map { [:post, it] } + dtext_body.linked_forum_topic_ids.map { [:topic, it] }
+    old_forum_links = dtext_body_was.linked_forum_post_ids.map { [:post, it] } + dtext_body_was.linked_forum_topic_ids.map { [:topic, it] }
+    if forum_links.size > MAX_FORUM_LINKS && (forum_links - old_forum_links).present?
+      errors.add(:body, "can't include more than #{MAX_FORUM_LINKS} links to forum posts or topics")
+    end
+
+    # Don't let the BUR be removed from its forum post, otherwise the BUR can't be seen or voted on in the forum. Old BUR
+    # posts from before BURs were embedded with [bur:id] don't contain it, so only check posts that already contain it.
+    if bulk_update_request.present?
+      bur_id = bulk_update_request.id
+      had_bur = bur_id.in?(dtext_body_was.embedded_bur_ids)
+
+      if had_bur && !bur_id.in?(dtext_body.embedded_bur_ids)
+        errors.add(:body, "must contain [bur:#{bulk_update_request.id}]")
+      end
+    end
   end
 
   def validate_deletion_of_original_post
@@ -105,12 +144,6 @@ class ForumPost < ApplicationRecord
   def validate_undeletion_of_post
     if topic.is_deleted? && !is_deleted?
       errors.add(:base, "Can't undelete post without undeleting the topic first")
-    end
-  end
-
-  def autoreport_spam
-    if SpamDetector.new(self, user_ip: creator_ip_addr).spam?
-      moderation_reports << ModerationReport.new(creator: User.system, reason: "Spam.")
     end
   end
 
@@ -198,6 +231,7 @@ class ForumPost < ApplicationRecord
 
   def send_discord_notification
     return unless policy(User.anonymous).show?
+    return if topic.category == "Contests" && !creator.is_moderator?
     DiscordWebhookService.new.post_message(self)
   end
 
@@ -213,5 +247,57 @@ class ForumPost < ApplicationRecord
 
   def self.available_includes
     [:creator, :updater, :topic, :dtext_links, :votes, :tag_alias, :tag_implication, :bulk_update_request]
+  end
+
+  # Load whether each post is the first post in its topic, as `post.original_post`. Faster than `is_original_post?`, which
+  # does a query per post, or preloading `topic: :original_post`, which loads the full first post of every topic.
+  #
+  # @return [ActiveRecord::Relation<ForumPost>]
+  def self.with_original_post_flag
+    fp = Arel::Table.new(:forum_posts, as: "fp")
+    first_post_id = fp.project(fp[:id].minimum).where(fp[:topic_id].eq(arel_table[:topic_id]))
+    select(arel_table[:id].eq(first_post_id).as("original_post"))
+  end
+
+  # @param current_user [User] The user to check visibility for.
+  # @param limit [Integer] The maximum number of replies to load.
+  # @return [Array<ForumPost>] See `replies_for`.
+  def replies(current_user, limit:)
+    ForumPost.replies_for([self], current_user, limit: limit, forum_topic: topic).fetch(id, [])
+  end
+
+  # Batch-load visible, undeleted forum posts that link to each given forum post.
+  #
+  # @param forum_posts [Array<ForumPost>] The target forum posts.
+  # @param current_user [User] The user to check visibility for.
+  # @param limit [Integer] The maximum number of replies to load for each post.
+  # @param forum_topic [ForumTopic] The posts' topic. Links to it count as links to its original post.
+  # @return [Hash<Integer, Array<ForumPost>>] Map of target post ID to the newest `limit` posts linking to it, newest
+  #   first. Each post has `total_replies`, the total number of visible posts linking to the target.
+  def self.replies_for(forum_posts, current_user, limit:, forum_topic:)
+    post_ids = forum_posts.filter_map(&:id)
+    return {} if post_ids.empty?
+
+    # Find links to any of these posts, plus links to the topic itself when its opening post is included.
+    original_post_id = forum_topic.original_post&.id
+    links = DtextLink.forum_post.forum_post_link.where(link_target: post_ids.map(&:to_s))
+    links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_topic.id.to_s)) if post_ids.include?(original_post_id)
+
+    # The post each link points to, with links to the topic counting as links to its first post. Drop self-links, and
+    # posts that link to the same target more than once.
+    dtext_links = DtextLink.arel_table
+    target_id = Arel::Nodes::Case.new(dtext_links[:link_type]).when(DtextLink.link_types[:forum_topic_link]).then(original_post_id.to_s).else(dtext_links[:link_target])
+    model_id = Arel::Nodes::NamedFunction.new("CAST", [dtext_links[:model_id].as(Arel.sql("text"))])
+    links = links.where(model_id.not_eq(target_id)).select(dtext_links[:model_id], target_id.as("target_id")).distinct.arel.as("links")
+
+    # Number the visible replies to each target from newest to oldest, so only the newest `limit` are loaded.
+    ranked = undeleted.visible(current_user).joins(arel_table.join(links).on(links[:model_id].eq(arel_table[:id])).join_sources).select(
+      :id, :topic_id, links[:target_id],
+      Arel.sql("row_number() OVER (PARTITION BY links.target_id ORDER BY forum_posts.id DESC) AS rank"),
+      Arel.sql("count(*) OVER (PARTITION BY links.target_id) AS total_replies"),
+    )
+
+    replies = unscoped.from(ranked, :forum_posts).where(rank: ..limit).select(:id, :topic_id, :target_id, :total_replies).with_original_post_flag
+    replies.order(id: :desc).group_by { it.target_id.to_i }
   end
 end

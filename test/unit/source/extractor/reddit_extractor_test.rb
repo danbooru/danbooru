@@ -31,6 +31,161 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit post with an embedded video that hasn't finished processing" do
+      strategy_should_work(
+        "https://www.reddit.com/r/LoveNikki/comments/1y6jsdd/cn_nikkis_birthday_2026_suit/",
+        image_urls: %w[https://i.redd.it/3nkpcafygg4i1.jpeg],
+        media_files: [{ file_size: 578_305 }],
+        page_url: "https://www.reddit.com/r/LoveNikki/comments/1y6jsdd/cn_nikkis_birthday_2026_suit/",
+        profile_url: "https://www.reddit.com/user/DarkLadyRebel",
+        profile_urls: %w[https://www.reddit.com/user/DarkLadyRebel],
+        display_name: "DarkLadyRebel",
+        username: "DarkLadyRebel",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["Information", "https://www.reddit.com/r/LoveNikki/?f=flair_name:\"Information\""],
+        ],
+        dtext_artist_commentary_title: "CN Nikki's Birthday 2026 Suit",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          CN is getting this free suit for Nikki's birthday this year!
+
+          "Image Album":[https://ibb.co/album/zGGtz0]
+
+          This Festival suit comes with a makeup, posed dress, and 4 moveable accessories.
+
+          "[image]":[https://i.redd.it/3nkpcafygg4i1.jpeg]
+
+          "Promo Video":[https://reddit.com/link/1y6jsdd/video/cwlqsugzgg4i1/player]
+        EOS
+      )
+    end
+
+    context "A reddit post with an embedded video" do
+      strategy_should_work(
+        "https://www.reddit.com/r/LoveNikki/comments/1xqs0bn/cn_tales_of_the_underworld_hell_event/",
+        # TODO: image_urls is wrong. It should include the video's DASH playlist URL, once DASH is supported.
+        image_urls: [
+          "https://i.redd.it/yvl9bpz44c0i1.jpeg",
+          "https://i.redd.it/1l6j3irr3c0i1.jpeg",
+          "https://i.redd.it/j2e2sytp3c0i1.jpeg",
+          "https://i.redd.it/j96tp2wu3c0i1.jpeg",
+          "https://i.redd.it/u28sn8bn3c0i1.jpeg",
+          # "https://v.redd.it/595r6zql3c0i1/DASHPlaylist.mpd",
+          "https://i.redd.it/qt5xabu24c0i1.jpeg",
+          "https://i.redd.it/39wqao814c0i1.jpeg",
+          "https://i.redd.it/d8smxmft3c0i1.jpeg",
+          "https://i.redd.it/qp12qmnw3c0i1.jpeg",
+          "https://i.redd.it/6ckzcaq64c0i1.jpeg",
+        ],
+        media_files: [
+          { file_size: 676_307 },
+          { file_size: 354_779 },
+          { file_size: 111_512 },
+          { file_size: 461_109 },
+          { file_size: 97_242 },
+          { file_size: 594_841 },
+          { file_size: 683_920 },
+          { file_size: 471_533 },
+          { file_size: 332_039 },
+          { file_size: 483_954 },
+        ],
+        page_url: "https://www.reddit.com/r/LoveNikki/comments/1xqs0bn/cn_tales_of_the_underworld_hell_event/",
+        profile_url: "https://www.reddit.com/user/DarkLadyRebel",
+        profile_urls: %w[https://www.reddit.com/user/DarkLadyRebel],
+        display_name: "DarkLadyRebel",
+        username: "DarkLadyRebel",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["Information", "https://www.reddit.com/r/LoveNikki/?f=flair_name:\"Information\""],
+        ],
+        dtext_artist_commentary_title: "CN Tales of the Underworld Hell Event",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          CN has announced a 4th hell for the year!
+
+          "Main Suit Image Album":[https://photos.app.goo.gl/sVjvQApd1Ec77Pvg8]
+
+          "Battlepass & SSR Items Image Album":[https://photos.app.goo.gl/Ye9nNofnSWpEpGv56]
+
+          [b]Format[/b]
+
+          * Pull in the hell to receive super rare items, minor suit parts, diamonds, gold, and stamina
+          * Reach nodes to get the story suits
+          * Complete all 3 story suits to obtain the yellow frame
+          * Rank in the top 200 to obtain the red frame
+
+          [b]Return to Origin[/b]
+
+          * Suit comes with a makeup, posed dress, face accessory, talisman, and 4 moveable accessories.
+
+          "[image]":[https://i.redd.it/6ckzcaq64c0i1.jpeg]
+
+          [b]Netherworld Radiance[/b]
+
+          * Suit comes with a makeup, 2 special effects dresses, talisman face accessory, 2 animated handhelds, animated waist accessory, 2 animated accessories, and 2 special effects accessories.
+          * Animated background is awarded upon suit completion
+
+          "[image]":[https://i.redd.it/yvl9bpz44c0i1.jpeg]
+
+          [b]Underworld Luminary[/b]
+
+          * Suit comes with a makeup, 2 special effects dresses, animated skull face accessory, special effects coat, special effects waist accessory, 2 animated accessories, 1 special effects accessory, and 1 moveable accessory.
+          * Animated background is awarded upon suit completion
+
+          "[image]":[https://i.redd.it/qt5xabu24c0i1.jpeg]
+
+          [b]SSR Items[/b]
+
+          * There are 3 animated accessories and 1 special effects accessory
+          * Display suit and makeup are not included
+
+          "[image]":[https://i.redd.it/39wqao814c0i1.jpeg]
+
+          [b]Battlepass Recharge[/b]
+
+          * Spend 18 yuan (~$3 USD) to unlock the battlepass. Reach the battlepass milestones to receive additional pulls in the hell and the suit Upholding Righteousness
+          * This Cloud suit comes with 2 posed coats. Makeup not included.
+
+          "[image]":[https://i.redd.it/qp12qmnw3c0i1.jpeg]
+
+          [b]Minor Suit - Cloud[/b]
+
+          * Makeup is not included
+
+          "[image]":[https://i.redd.it/j96tp2wu3c0i1.jpeg]
+
+          [b]Minor Suit - Cloud[/b]
+
+          * Makeup is not included
+
+          "[image]":[https://i.redd.it/d8smxmft3c0i1.jpeg]
+
+          [b]Minor Suit - Cloud[/b]
+
+          * Makeup is not included
+
+          "[image]":[https://i.redd.it/1l6j3irr3c0i1.jpeg]
+
+          [b]Avatar Frame - Ranking[/b]
+
+          * Rank in the top 200 to receive the avatar frame
+
+          "[image]":[https://i.redd.it/j2e2sytp3c0i1.jpeg]
+
+          [b]Avatar Frame - Completion[/b]
+
+          * Complete the 3 main suits to receive the avatar frame
+
+          "[image]":[https://i.redd.it/u28sn8bn3c0i1.jpeg]
+
+          [b]Promo Video[/b]
+
+          <https://reddit.com/link/1xqs0bn/video/595r6zql3c0i1/player>
+        EOS
+      )
+    end
+
     context "A reddit multi-image post" do
       strategy_should_work(
         "https://www.reddit.com/r/leagueoflegends/comments/e7yzhe/pulling_ahris_cheeks/",
@@ -403,6 +558,14 @@ module Source::Tests::Extractor
 
           Edit - "our guide to sharing code using formatting":[https://www.reddit.com/r/LearnToReddit/comments/yynumu/how_to_share_code/]
         EOS
+      )
+    end
+
+    context "A post with an Instagram link in the commentary" do
+      setup { skip "TODO: fill in the expected values" }
+
+      strategy_should_work(
+        "https://www.reddit.com/r/recordoflodosswar/comments/1qdy7hk/my_fanart_of_deedlit/",
       )
     end
   end

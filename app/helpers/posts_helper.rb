@@ -1,22 +1,19 @@
 # frozen_string_literal: true
 
 module PostsHelper
+  extend Memoist
+
   def reportbooru_enabled?
     Danbooru.config.reportbooru_server.present? && Danbooru.config.reportbooru_key.present?
   end
 
   def discover_mode?
-    params[:tags] =~ /order:rank/ || params[:action] =~ /searches|viewed/
+    params[:tags].to_s.include?("order:rank") || params[:action] =~ /searches|viewed/
   end
 
-  def missed_post_search_count_js(tags)
-    sig = generate_reportbooru_signature(tags)
-    render "posts/partials/index/missed_search_count", sig: sig
-  end
-
-  def post_search_count_js(tags)
-    sig = generate_reportbooru_signature("ps-#{tags}")
-    render "posts/partials/index/search_count", sig: sig
+  # A <meta> tag that tells Javascript to send a request to Reportbooru when the page is loaded.
+  def reportbooru_beacon_tag(path, **params)
+    tag.meta name: "reportbooru-beacon", content: "#{Danbooru.config.reportbooru_server}/#{path}", data: { params: params.to_json }
   end
 
   def generate_reportbooru_signature(value)
@@ -33,8 +30,16 @@ module PostsHelper
     end
   end
 
+  memoize def first_post
+    Post.first
+  end
+
+  def first_danbirthday
+    first_post&.created_at
+  end
+
   def is_danbirthday?(post)
-    post.id == 1 && post.created_at.strftime("%m-%d") == Time.zone.today.strftime("%m-%d") && !post.created_at.today?
+    post.created_at.strftime("%m-%d") == Time.zone.today.strftime("%m-%d") && !post.created_at.today? && post.id == first_post&.id
   end
 
   def image_container_data_attributes(post, current_user)

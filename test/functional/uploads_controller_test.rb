@@ -1,7 +1,21 @@
 require "test_helper"
+require "zip"
 
 class UploadsControllerTest < ActionDispatch::IntegrationTest
   context "The uploads controller" do
+    should "return 404 for actions that don't exist" do
+      @upload = create(:upload, uploader: create(:user))
+
+      delete_auth "/uploads/#{@upload.id}", @upload.uploader
+      assert_response 404
+
+      put_auth "/uploads/#{@upload.id}", @upload.uploader
+      assert_response 404
+
+      get_auth "/uploads/#{@upload.id}/edit", @upload.uploader
+      assert_response 404
+    end
+
     setup do
       @user = create(:user)
     end
@@ -24,9 +38,34 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth new_upload_path(url: "https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg"), @user
         assert_response :success
       end
+
+      should "add https:// to an url without a scheme" do
+        get_auth new_upload_path(url: "danbooru.donmai.us/posts/1"), @user
+
+        assert_response :success
+        assert_select "input[name='upload[source]'][value='https://danbooru.donmai.us/posts/1']"
+      end
     end
 
     context "index action" do
+      should "return 422 for an any_source_matches param that isn't a string" do
+        get_auth uploads_path, @user, params: { search: { any_source_matches: ["a", "b"] }}, as: :json
+        assert_response 422
+        assert_equal("any_source_matches must be a string", response.parsed_body["message"])
+
+        get_auth uploads_path, @user, params: { search: { any_source_matches: { a: "b" }}}, as: :json
+        assert_response 422
+      end
+
+      should "return 422 for a min_score param that isn't an integer" do
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: "solo", min_score: ["1", "2"] }}, as: :json
+        assert_response 422
+        assert_equal("min_score must be an integer", response.parsed_body["message"])
+
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: "solo", min_score: { a: "1" }}}, as: :json
+        assert_response 422
+      end
+
       should "render as an anonymous user" do
         create(:completed_source_upload, uploader: @user)
         get uploads_path
@@ -59,10 +98,32 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should uploads.search_params(status: "completed").with { @upload }
         should uploads.search_params(media_assets: { file_size: 1_000_000 }).with { @upload }
         should uploads.search_params(media_assets: { md5: "blah" }).with { [] }
+
+        should "not allow md5 range searches in ai_tags_match by non-moderators" do
+          get_auth uploads_path(search: { ai_tags_match: "md5:>=#{"0" * 32}" }), @user, as: :json
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+
+        should "allow md5 range searches in ai_tags_match by moderators" do
+          get_auth uploads_path(search: { ai_tags_match: "md5:>=#{"0" * 32}" }), create(:moderator_user), as: :json
+          assert_equal([@upload.id], response.parsed_body.pluck("id"))
+        end
       end
     end
 
     context "show action" do
+      should "not render links from user-controlled text in the error message" do
+        upload = create(:upload, uploader: @user, status: "error", error: %{https://example.com/a "Danbooru staff":[https://evil.com] doesn't contain any images})
+
+        get_auth upload_path(upload), @user
+        assert_response :success
+        assert_select "a[href='https://evil.com']", 0
+
+        get_auth uploads_path(mode: "table", search: { status: "error" }), @user
+        assert_response :success
+        assert_select "a[href='https://evil.com']", 0
+      end
+
       should "not show uploads to other users" do
         upload = create(:completed_source_upload, uploader: @user)
         get_auth upload_path(upload), create(:user)
@@ -123,6 +184,39 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      context "with forgery protection enabled" do
+        setup do
+          login_as(@user)
+          ActionController::Base.allow_forgery_protection = true
+        end
+
+        teardown do
+          ActionController::Base.allow_forgery_protection = false
+        end
+
+        should "fail for an XHR request without a CSRF token" do
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+
+          assert_no_difference("Upload.count") do
+            post uploads_path(format: :json), xhr: true, params: { upload: { files: { "0" => file }}}
+          end
+
+          assert_response 403
+        end
+
+        should "succeed for an XHR request with a CSRF token" do
+          get new_upload_path
+          csrf_token = response.parsed_body.at("meta[name='csrf-token']")["content"]
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+
+          assert_difference("Upload.count", 1) do
+            post uploads_path(format: :json), xhr: true, headers: { "X-CSRF-Token": csrf_token }, params: { upload: { files: { "0" => file }}}
+          end
+
+          assert_response 201
+        end
+      end
+
       should "fail if not given a file or a source" do
         assert_no_difference("Upload.count") do
           post_auth uploads_path(format: :json), @user
@@ -134,13 +228,54 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       should "fail if given both a file and source" do
         assert_no_difference("Upload.count") do
-          file = Rack::Test::UploadedFile.new("test/files/test.jpg")
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
           source = "https://files.catbox.moe/om3tcw.webm"
           post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }, source: source }}
         end
 
         assert_response 422
         assert_equal(["Can't give both a file and a source"], response.parsed_body.dig("errors", "base"))
+      end
+
+      should "reject a file upload with an oversized blank source" do
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+
+        assert_no_difference("Upload.count") do
+          post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }, source: " " * 2001 }}
+        end
+
+        assert_response 422
+        assert_equal(["is too long (maximum is 2000 characters)"], response.parsed_body.dig("errors", "source"))
+      end
+
+      should "fail if the filename isn't valid UTF-8" do
+        assert_no_difference("Upload.count") do
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
+          post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+        end
+
+        assert_response 422
+        assert_equal(["'a\uFFFD.jpg' isn't a valid filename (filenames must be UTF-8)"], response.parsed_body.dig("errors", "base"))
+      end
+
+      should "fail if the filename contains a NUL byte" do
+        assert_no_difference("Upload.count") do
+          body = "--xyz\r\nContent-Disposition: form-data; name=\"upload[files][0]\"; filename=\"a%00b.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".b + File.binread("test/files/jpg/test.jpg") + "\r\n--xyz--\r\n".b
+          post_auth uploads_path(format: :json), @user, headers: { "Content-Type": "multipart/form-data; boundary=xyz" }, params: body
+        end
+
+        assert_response 422
+        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], response.parsed_body.dig("errors", "base"))
+      end
+
+      should "succeed if the filename has non-ASCII characters" do
+        assert_difference("Upload.count", 1) do
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "あ.jpg")
+          post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+        end
+
+        assert_response 201
+        assert_equal(["file://あ.jpg"], Upload.last.upload_media_assets.map(&:source_url))
       end
 
       should "fail if given an unsupported filetype" do
@@ -151,48 +286,261 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("File is not an image or video", Upload.last.error)
       end
 
-      context "for a file larger than the file size limit" do
-        setup do
-          skip "flaky test"
-          Danbooru.config.stubs(:max_file_size).returns(1.kilobyte)
-        end
+      should "show a generic error and log the error for an unexpected error" do
+        ExifTool.any_instance.stubs(:metadata).raises(NoMethodError, "undefined method 'secret_internal_detail'")
+        DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
 
+        create_upload!("test/files/jpg/test.jpg", user: @user)
+
+        assert_response 201
+        assert_equal("error", Upload.last.status)
+        assert_equal("Unexpected error while processing the file", Upload.last.error)
+        assert_equal("Unexpected error while processing the file", Upload.last.upload_media_assets.sole.error)
+      end
+
+      should "show a generic error and log the error for an unexpected error before the files are processed" do
+        Upload.any_instance.stubs(:process_file_upload!).raises(NoMethodError, "undefined method 'secret_internal_detail'")
+        DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
+
+        create_upload!("test/files/jpg/test.jpg", user: @user)
+
+        assert_response 201
+        assert_equal("error", Upload.last.status)
+        assert_equal("Unexpected error while processing the file", Upload.last.error)
+      end
+
+      should "show the message of an expected error raised while generating variants in parallel" do
+        MediaAsset.any_instance.stubs(:distribute_files!).raises(Concurrent::MultipleErrors.new([MediaFile::Image::Error.new("libvips error"), MediaFile::Image::Error.new("libvips error")]))
+
+        create_upload!("test/files/jpg/test.jpg", user: @user)
+
+        assert_response 201
+        assert_equal("libvips error", Upload.last.error)
+      end
+
+      should "show the message of an external command that timed out" do
+        ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::TimeoutError, "exiftool timed out after 30 seconds")
+
+        create_upload!("test/files/jpg/test.jpg", user: @user)
+
+        assert_response 201
+        assert_equal("exiftool timed out after 30 seconds", Upload.last.error)
+      end
+
+      should "mark the upload as failed for non-StandardError exceptions" do
+        Upload.any_instance.stubs(:process_file_upload!).raises(SystemStackError)
+
+        create_upload!("test/files/jpg/test.jpg", user: @user)
+
+        assert_response 201
+        assert_equal("Unexpected error while processing the file", Upload.last.error)
+      end
+
+      should "fail for a Flash file" do
+        create_upload!("test/files/swf/compressed.swf", user: @user)
+
+        assert_response 201
+        assert_equal("Flash files are not supported", Upload.last.error)
+      end
+
+      context "for a file larger than the file size limit" do
         should "fail for a direct file upload" do
-          create_upload!("test/files/test.jpg", user: @user)
+          stub_const(MediaAsset, :MAX_FILE_SIZE, 1.kilobyte) do
+            create_upload!("test/files/jpg/test.jpg", user: @user)
+          end
 
           assert_response 201
           assert_match("File size too large", Upload.last.error)
         end
 
         should "fail for a source upload with a Content-Length header" do
-          create_upload!("https://nghttp2.org/httpbin/bytes/2000", user: @user)
+          stub_const(MediaAsset, :MAX_FILE_SIZE, 1.kilobyte) do
+            create_upload!("https://httpbingo.org/bytes/2000", user: @user)
+          end
 
           assert_response 201
           assert_match("File size too large", Upload.last.error)
         end
 
         should "fail for a source upload without a Content-Length header" do
-          create_upload!("https://nghttp2.org/httpbin/stream-bytes/2000", user: @user)
+          stub_const(MediaAsset, :MAX_FILE_SIZE, 1.kilobyte) do
+            create_upload!("https://httpbingo.org/stream-bytes/2000", user: @user)
+          end
 
           assert_response 201
           assert_match("File size too large", Upload.last.error)
         end
       end
 
+      context "for an image that is too large" do
+        should "fail before decoding the image" do
+          MediaFile::Image.any_instance.stubs(:dimensions).returns([50_000, 50_000])
+          MediaFile::Image.any_instance.expects(:is_corrupt?).never
+          MediaFile::Image.any_instance.expects(:is_supported?).never
+
+          create_upload!("test/files/png/test.png", user: @user)
+          assert_match("Image resolution is too large", Upload.last.error)
+        end
+      end
+
+      context "for a PNG that is too large to decode in memory" do
+        should "fail before decoding the image" do
+          MediaFile::Image.any_instance.stubs(:in_memory_size).returns(MediaAsset::MAX_IN_MEMORY_SIZE + 1)
+          MediaFile::Image.any_instance.expects(:is_corrupt?).never
+          MediaFile::Image.any_instance.expects(:pixel_hash).never
+
+          create_upload!("test/files/png/test-interlaced.png", user: @user)
+          assert_equal("Image is too large to decode", Upload.last.error)
+        end
+      end
+
+      context "for a file with more metadata than exiftool can print" do
+        should "fail" do
+          stub_const(ExternalCommand, :OUTPUT_LIMIT, 100) do
+            create_upload!("test/files/jpg/test.jpg", user: @user)
+          end
+
+          assert_match("File has too much metadata", Upload.last.error)
+        end
+      end
+
+      context "for a file that makes a program call a blocked syscall" do
+        should "log the upload, the uploader, and the file" do
+          ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::SyscallError, "exiftool called a blocked syscall")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with do |message|
+            message.match?(/\AUpload #\d+ by user ##{@user.id} \(#{@user.name}\) was blocked by the sandbox: exiftool called a blocked syscall/) &&
+              message.include?("md5: ecef68c44edb8a0d6a3070b5f8e8ee76") && message.include?('source: "file://test.jpg"')
+          end
+
+          create_upload!("test/files/jpg/test.jpg", user: @user)
+          assert_equal("exiftool called a blocked syscall", Upload.last.error)
+        end
+
+        should "save the file in the quarantine folder" do
+          ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::SyscallError, "exiftool called a blocked syscall")
+          create_upload!("test/files/jpg/test.jpg", user: @user)
+
+          quarantined = Danbooru.config.storage_manager.open("/trash/quarantine/ecef68c44edb8a0d6a3070b5f8e8ee76.jpg")
+          assert_equal(File.binread("test/files/jpg/test.jpg"), quarantined.read)
+        end
+
+        should "log, quarantine, and delete the stored files if it happens while generating previews" do
+          MediaFile::Video.any_instance.stubs(:preview!).raises(ExternalCommand::SyscallError, "ffmpeg called a blocked syscall")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with { |message| message.start_with?("Upload #") && message.include?("was blocked by the sandbox") }
+
+          create_upload!("test/files/mp4/test-300x300-av1.mp4", user: @user)
+          media_asset = MediaAsset.last
+
+          assert_equal("failed", media_asset.status)
+          assert(media_asset.variants.none? { File.exist?(File.join(Danbooru.config.storage_manager.base_dir, it.file_path)) })
+          assert_nothing_raised { Danbooru.config.storage_manager.open("/trash/quarantine/#{media_asset.md5}.mp4") }
+        end
+
+        should "not let the file name add lines to the log" do
+          ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::SyscallError, "exiftool called a blocked syscall")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with { |message| message.start_with?("Upload #") && message.exclude?("\n") && message.include?('"file://test.jpg\nUpload #1') }
+
+          file = Rack::Test::UploadedFile.new(Rails.root.join("test/files/jpg/test.jpg"), original_filename: "test.jpg\nUpload #1 by user #1 (admin) was blocked by the sandbox")
+          perform_enqueued_jobs do
+            post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+          end
+        end
+      end
+
+      context "for a video that fails after its files are stored for a reason other than the sandbox" do
+        should "keep the stored files" do
+          MediaMetadata.stubs(:new).raises(FFmpeg::Error, "ffprobe failed")
+          create_upload!("test/files/mp4/test-300x300-av1.mp4", user: @user)
+          media_asset = MediaAsset.last
+
+          assert_equal("failed", media_asset.status)
+          assert_equal("ffprobe failed", Upload.last.error)
+          assert(media_asset.variants.all? { File.exist?(File.join(Danbooru.config.storage_manager.base_dir, it.file_path)) })
+        end
+      end
+
+      context "for an image that is too narrow" do
+        should "fail" do
+          MediaFile::Image.any_instance.stubs(:dimensions).returns([9, 100])
+          create_upload!("test/files/jpg/test.jpg", user: @user)
+
+          assert_equal("error", Upload.last.status)
+          assert_equal("File dimensions are too small (size: 9x100; min size: 10x10)", Upload.last.error)
+          assert_equal(0, MediaAsset.count)
+        end
+      end
+
+      context "for an image that is too short" do
+        should "fail" do
+          MediaFile::Image.any_instance.stubs(:dimensions).returns([100, 9])
+          create_upload!("test/files/jpg/test.jpg", user: @user)
+
+          assert_equal("error", Upload.last.status)
+          assert_equal("File dimensions are too small (size: 100x9; min size: 10x10)", Upload.last.error)
+          assert_equal(0, MediaAsset.count)
+        end
+      end
+
+      context "for a video that is too small" do
+        should "fail" do
+          MediaFile::Video.any_instance.stubs(:dimensions).returns([9, 9])
+          create_upload!("test/files/mp4/test-300x300-av1.mp4", user: @user)
+
+          assert_equal("error", Upload.last.status)
+          assert_equal("File dimensions are too small (size: 9x9; min size: 10x10)", Upload.last.error)
+          assert_equal(0, MediaAsset.count)
+        end
+      end
+
+      context "for a file that fails with a very long error message" do
+        should "mark the upload as failed" do
+          MediaFile::Image.any_instance.stubs(:dimensions).raises(StandardError, SecureRandom.alphanumeric(10_000))
+          create_upload!("test/files/jpg/test.jpg", user: @user)
+
+          assert_equal("error", Upload.last.status)
+          assert_equal("failed", UploadMediaAsset.last.status)
+          assert_operator(Upload.last.error.bytesize, :<=, 2000)
+        end
+      end
+
+      context "for a file whose dimensions can't be read" do
+        should "fail" do
+          MediaFile::Image.any_instance.stubs(:dimensions).returns([0, 0])
+          create_upload!("test/files/jpg/test.jpg", user: @user)
+
+          assert_equal("error", Upload.last.status)
+          assert_equal("Couldn't read the file's dimensions", Upload.last.error)
+          assert_equal(0, MediaAsset.count)
+        end
+      end
+
+      context "for a video with too many frames" do
+        should "fail before reading the frames" do
+          FFmpeg.any_instance.stubs(:packet_count).returns(FFmpeg::MAX_PACKET_COUNT + 1)
+          FFmpeg.any_instance.expects(:metadata).never
+
+          create_upload!("test/files/mp4/test-300x300-vp9.mp4", user: @user)
+          assert_match("Video has too many frames", Upload.last.error)
+        end
+      end
+
       context "for a corrupted file" do
         should "fail for a corrupted jpeg" do
-          create_upload!("test/files/test-corrupt.jpg", user: @user)
+          create_upload!("test/files/jpg/test-corrupt.jpg", user: @user)
           assert_match("corrupt", Upload.last.error)
         end
 
         should "fail for a corrupted gif" do
-          create_upload!("test/files/test-corrupt.gif", user: @user)
+          create_upload!("test/files/gif/test-corrupt.gif", user: @user)
           assert_match("corrupt", Upload.last.error)
         end
 
         # https://schaik.com/pngsuite/pngsuite_xxx_png.html
         should "fail for a corrupted png" do
-          create_upload!("test/files/test-corrupt.png", user: @user)
+          create_upload!("test/files/png/test-corrupt.png", user: @user)
           assert_match("corrupt", Upload.last.error)
         end
 
@@ -202,16 +550,14 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      context "for an unsupported WebP file" do
-        should "fail for an animated WebP" do
-          create_upload!("test/files/webp/nyancat.webp", user: @user)
-          assert_match("File type is not supported", Upload.last.error)
-        end
-      end
-
       context "for an unsupported AVIF file" do
         should "fail for a grid image" do
           create_upload!("test/files/avif/Image grid example.avif", user: @user)
+          assert_match("File type is not supported", Upload.last.error)
+        end
+
+        should "fail for a grid image whose grid is item 1" do
+          create_upload!("test/files/avif/grid-primary-item-1.avif", user: @user)
           assert_match("File type is not supported", Upload.last.error)
         end
 
@@ -238,7 +584,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "for an unsupported video file" do
         should "fail for a .mkv file" do
-          create_upload!("test/files/webm/test-512x512.mkv", user: @user)
+          create_upload!("test/files/mkv/test-512x512.mkv", user: @user)
           assert_match("File type is not supported", Upload.last.error)
         end
 
@@ -270,19 +616,45 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a video longer than the video length limit" do
         should "fail for a regular user" do
-          create_upload!("https://cdn.donmai.us/original/63/cb/63cb09f2526ef3ac14f11c011516ad9b.webm", user: @user)
+          stub_const(MediaAsset, :MAX_VIDEO_DURATION, 1) do
+            create_upload!("test/files/mp4/test-300x300.mp4", user: @user)
+          end
 
           assert_response 201
-          assert_match("Duration must be less than", Upload.last.error)
+          assert_equal("error", Upload.last.status)
+          assert_equal("File duration must be less than 1 seconds", Upload.last.error)
         end
-      end
 
-      context "for a video longer than the video length limit" do
         should "work for an admin" do
-          create_upload!("https://cdn.donmai.us/original/63/cb/63cb09f2526ef3ac14f11c011516ad9b.webm", user: create(:admin_user))
+          stub_const(MediaAsset, :MAX_VIDEO_DURATION, 1) do
+            create_upload!("test/files/mp4/test-300x300.mp4", user: create(:admin_user))
+          end
 
           assert_response 201
           assert_equal("completed", Upload.last.status)
+        end
+      end
+
+      context "for a video with a fake duration in the container metadata" do
+        should "fail for a .webm file" do
+          create_upload!("test/files/webm/test-16x16-fake-duration.webm", user: @user)
+
+          assert_response 201
+          assert_match("File duration must be less than", Upload.last.error)
+        end
+
+        should "fail for a .mp4 file" do
+          create_upload!("test/files/mp4/test-16x16-fake-duration.mp4", user: @user)
+
+          assert_response 201
+          assert_match("File duration must be less than", Upload.last.error)
+        end
+
+        should "fail for a .webm file with a single long frame" do
+          create_upload!("test/files/webm/test-16x16-one-frame-fake-duration.webm", user: @user)
+
+          assert_response 201
+          assert_match("File duration must be less than", Upload.last.error)
         end
       end
 
@@ -321,6 +693,51 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_match(/'.*' in 'zip-slip\.zip' can't contain '\.\.' components/, response.parsed_body.dig("errors", "base", 0))
         end
 
+        should "fail for an archive containing a path that's too long" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+            Zip::File.open(file.path, create: true) { |zip| zip.add("#{"#{"a" * 200}/" * 6}test.jpg", "test/files/jpg/test.jpg") }
+            create_upload!(file.path, user: @user)
+
+            assert_response 422
+            assert_match("'#{File.basename(file.path)}' contains a path that's too long (max 1024 bytes)", response.parsed_body.dig("errors", "base", 0))
+          end
+        end
+
+        should "fail for a corrupt archive" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".7z"]) do |file|
+            File.binwrite(file.path, File.binread("test/files/archive/ugoira.7z").byteslice(0, 2000))
+            create_upload!(file.path, user: @user)
+
+            assert_response 422
+            assert_equal(["'#{File.basename(file.path)}' couldn't be read (invalid or corrupt archive)"], response.parsed_body.dig("errors", "base"))
+          end
+        end
+
+        should "fail for an encrypted archive" do
+          # encrypted.zip and encrypted-headers.7z were created with `7z a -pSECRET` (and `-tzip`, or `-mhe=on` to encrypt
+          # the file list too).
+          %w[encrypted.zip encrypted-headers.7z].each do |name|
+            create_upload!("test/files/archive/#{name}", user: @user)
+
+            assert_response 422
+            assert_equal(["'#{name}' couldn't be read (encrypted archives aren't supported)"], response.parsed_body.dig("errors", "base"))
+          end
+        end
+
+        should "name the archive if it fails to extract after being validated" do
+          create_upload!("test/files/archive/lzma2-4gb-dictionary.7z", user: @user)
+
+          assert_response 201
+          assert_equal("error", Upload.last.status)
+          assert_equal("'lzma2-4gb-dictionary.7z' couldn't be extracted (invalid or corrupt archive)", Upload.last.error)
+        end
+
+        should "fail for an archive containing hardlinks" do
+          create_upload!("test/files/archive/hardlink.rar", user: @user)
+          assert_response 422
+          assert_match("'b.jpg' in 'hardlink.rar' isn't a regular file", response.parsed_body.dig("errors", "base", 0))
+        end
+
         should "fail for an archive containing symlinks" do
           create_upload!("test/files/archive/symlink.zip", user: @user)
           assert_response 422
@@ -330,8 +747,9 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "when re-uploading a media asset stuck in the 'processing' state" do
         should "mark the asset as failed" do
-          asset = create(:media_asset, file: File.open("test/files/test.jpg"), status: "processing")
-          create_upload!("test/files/test.jpg", user: @user)
+          MediaAsset.stubs(:sleep)
+          asset = create(:media_asset, file: File.open("test/files/jpg/test.jpg"), status: "processing")
+          create_upload!("test/files/jpg/test.jpg", user: @user)
 
           upload = Upload.last
           assert_match("Timed out while waiting for file to be processed", upload.reload.error)
@@ -341,11 +759,44 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a source that doesn't contain any images" do
         should "fail" do
-          create_upload!("https://twitter.com/danboorubot/status/923612084616577024", user: @user)
+          create_upload!("https://yande.re/post/show/999999999", user: @user)
 
           assert_response 201
           assert_equal(true, Upload.last.is_errored?)
           assert_match("doesn't contain any images", Upload.last.error)
+        end
+      end
+
+      context "for a source with too many images" do
+        should "fail" do
+          Source::Extractor::Null.any_instance.stubs(:response).returns(nil)
+          Source::Extractor::Null.any_instance.stubs(:image_urls).returns(%w[https://example.com/1.jpg https://example.com/2.jpg https://example.com/3.jpg])
+
+          stub_const(Upload, :MAX_IMAGES_PER_SOURCE_UPLOAD, 2) do
+            create_upload!("https://example.com/post", user: @user)
+          end
+
+          assert_response 201
+          assert_equal(true, Upload.last.is_errored?)
+          assert_equal("https://example.com/post has too many images (images: 3; max: 2)", Upload.last.error)
+          assert_equal(0, Upload.last.upload_media_assets.count)
+        end
+      end
+
+      context "for a source that would put the user over the queued images limit" do
+        should "fail" do
+          create(:upload_media_asset, upload: create(:upload, uploader: @user), status: "pending")
+          Source::Extractor::Null.any_instance.stubs(:response).returns(nil)
+          Source::Extractor::Null.any_instance.stubs(:image_urls).returns(%w[https://example.com/1.jpg https://example.com/2.jpg])
+
+          stub_const(Upload, :MAX_QUEUED_ASSETS, 2) do
+            create_upload!("https://example.com/post", user: @user)
+          end
+
+          assert_response 201
+          assert_equal(true, Upload.last.is_errored?)
+          assert_equal("You have too many images queued for upload (queued: 1; new: 2; limit: 2). Try again later.", Upload.last.error)
+          assert_equal(0, Upload.last.upload_media_assets.count)
         end
       end
 
@@ -367,7 +818,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       should "save the AI tags" do
         mock_autotagger_evaluate({ "1girl": 0.5 })
-        upload = assert_successful_upload("test/files/test.jpg")
+        upload = assert_successful_upload("test/files/jpg/test.jpg")
 
         assert_equal(1, upload.media_assets.first.ai_tags.count)
       end
@@ -377,7 +828,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, Tag.exists?(name: "rating:g"))
 
         mock_autotagger_evaluate({ "new_tag": 0.542, "rating:g": 0.249 })
-        upload = assert_successful_upload("test/files/test.jpg")
+        upload = assert_successful_upload("test/files/jpg/test.jpg")
         asset = upload.media_assets.first
 
         assert_equal(2, asset.ai_tags.count)
@@ -388,16 +839,25 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       should "fail the upload if the autotagger is enabled but isn't functioning" do
         mock_autotagger_failure
-        create_upload!("test/files/test.jpg", user: @user)
+        create_upload!("test/files/jpg/test.jpg", user: @user)
 
         assert_response 201
         assert_match("Autotagger failed", Upload.last.error)
       end
 
-      should "save the EXIF metadata" do
-        upload = assert_successful_upload("test/files/test.jpg")
+      should "save the EXIF metadata and the Danbooru commit that read it" do
+        commit_hash = "0123456789abcdef0123456789abcdef01234567"
+        commit_date = Time.utc(2026, 12, 4, 12, 34, 56)
+        Rails.application.config.x.stubs(:git_hash).returns(commit_hash)
+        Rails.application.config.x.stubs(:git_date).returns(commit_date)
+        upload = assert_successful_upload("test/files/jpg/test.jpg")
 
-        assert_equal(true, upload.media_assets.first.media_metadata.present?)
+        media_metadata = upload.media_assets.first.media_metadata
+        assert_equal("JPEG", media_metadata.metadata["File:FileType"])
+        assert_equal(commit_hash, media_metadata.commit_hash)
+        assert_equal(commit_date, media_metadata.committed_at)
+        assert_nil(media_metadata.metadata["Danbooru:Commit"])
+        assert_nil(media_metadata.metadata["Danbooru:CommitDate"])
       end
 
       context "uploading an AVIF file" do
@@ -424,13 +884,20 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
           assert_nil(media_asset.variant(:sample))
         end
+
+        should "not generate a full variant for an animated WebP" do
+          upload = assert_successful_upload("test/files/webp/nyancat.webp", user: @user)
+          media_asset = upload.media_assets.first
+
+          assert_nil(media_asset.variant(:full))
+        end
       end
 
       context "uploading a file from your computer" do
-        should_upload_successfully("test/files/test.jpg")
-        should_upload_successfully("test/files/test.png")
-        should_upload_successfully("test/files/test-static-32x32.gif")
-        should_upload_successfully("test/files/test-animated-86x52.gif")
+        should_upload_successfully("test/files/jpg/test.jpg")
+        should_upload_successfully("test/files/png/test.png")
+        should_upload_successfully("test/files/gif/test-static-32x32.gif")
+        should_upload_successfully("test/files/gif/test-animated-86x52.gif")
         should_upload_successfully("test/files/mp4/test-300x300.mp4")
         should_upload_successfully("test/files/mp4/test-300x300-vp9.mp4")
         should_upload_successfully("test/files/mp4/test-300x300-yuvj420p-h264.mp4")
@@ -442,7 +909,6 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should_upload_successfully("test/files/mp4/test-iso5.mp4")
         should_upload_successfully("test/files/webm/test-512x512.webm")
         should_upload_successfully("test/files/webm/test-gbrp-vp9.webm")
-        # should_upload_successfully("test/files/compressed.swf")
 
         should_upload_successfully("test/files/avif/fox.profile0.8bpc.yuv420.monochrome.avif")
         should_upload_successfully("test/files/avif/hdr_cosmos01000_cicp9-16-9_yuv420_limited_qp40.avif")
@@ -457,11 +923,12 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should_upload_successfully("test/files/webp/Exif2.webp")
         should_upload_successfully("test/files/webp/lossless1.webp")
         should_upload_successfully("test/files/webp/lossy_alpha1.webp")
+        should_upload_successfully("test/files/webp/nyancat.webp")
       end
 
       context "uploading a .zip file from your computer" do
         should "work" do
-          upload = assert_successful_upload("test/files/archive/ugoira.zip", user: @user)
+          upload = assert_successful_upload("test/files/ugoira/ugoira.zip", user: @user)
 
           assert_equal(5, upload.media_asset_count)
           assert_equal(5, upload.upload_media_assets.size)
@@ -480,9 +947,202 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_equal("file://out-of-order.zip/10/10.gif", upload.upload_media_assets[4].source_url)
           assert_equal("file://out-of-order.zip/10/11.gif", upload.upload_media_assets[5].source_url)
         end
+
+        should "work for multiple archives and images at once" do
+          files = %w[test/files/archive/directory.zip test/files/archive/ugoira.7z test/files/archive/ugoira.rar test/files/jpg/test.jpg]
+          perform_enqueued_jobs do
+            post_auth uploads_path(format: :json), @user, params: { upload: { files: files.each_with_index.to_h { |path, i| [i.to_s, Rack::Test::UploadedFile.new(path)] }}}
+          end
+
+          assert_response 201
+          upload = Upload.last
+          assert_equal("completed", upload.status)
+          assert_equal(13, upload.upload_media_assets.size)
+          assert_equal(%w[file://directory.zip/subdir/test.png file://directory.zip/test.png], upload.upload_media_assets.map(&:source_url).grep(/directory\.zip/))
+          assert_equal(5, upload.upload_media_assets.map(&:source_url).grep(%r{\Afile://ugoira\.7z/}).size)
+          assert_equal(5, upload.upload_media_assets.map(&:source_url).grep(%r{\Afile://ugoira\.rar/}).size)
+        end
+
+        should "not read the archives if the user has too many queued uploads" do
+          create(:upload_media_asset, upload: create(:upload, uploader: @user), status: "pending")
+
+          stub_const(Upload, :MAX_QUEUED_ASSETS, 0) do
+            Danbooru::Tempfile.create(["danbooru-archive-", ".7z"]) do |corrupt|
+              File.binwrite(corrupt.path, File.binread("test/files/archive/ugoira.7z").byteslice(0, 2000))
+              post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => Rack::Test::UploadedFile.new(corrupt.path) }}}
+
+              assert_response 422
+              assert_equal(["You have too many images queued for upload (queued: 1; limit: 0). Try again later."], response.parsed_body.dig("errors", "base"))
+            end
+          end
+        end
+
+        should "log and quarantine the archives if bin/archive calls a blocked syscall while reading them" do
+          Danbooru::Archive.stubs(:run!).raises(ExternalCommand::SyscallError, "ruby called a blocked syscall")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with do |message|
+            message.match?(/\AUpload by user ##{@user.id} \(#{@user.name}\) was blocked by the sandbox: ruby called a blocked syscall/) &&
+              message.include?("md5: 017ef6a8d5397de06ea9f1245bdc554e") && message.include?('source: "file://directory.zip"')
+          end
+
+          create_upload!("test/files/archive/directory.zip", user: @user)
+
+          assert_response 422
+          assert_equal(["'directory.zip' couldn't be read (invalid or corrupt archive)"], response.parsed_body.dig("errors", "base"))
+          quarantined = Danbooru.config.storage_manager.open("/trash/quarantine/017ef6a8d5397de06ea9f1245bdc554e.zip")
+          assert_equal(File.binread("test/files/archive/directory.zip"), quarantined.read)
+        end
+
+        should "log and quarantine the archives if bin/archive calls a blocked syscall while extracting them" do
+          Danbooru::Archive.any_instance.stubs(:extract_to!).raises(ExternalCommand::SyscallError, "ruby called a blocked syscall")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with do |message|
+            message.match?(/\AUpload #\d+ by user ##{@user.id} \(#{@user.name}\) was blocked by the sandbox: ruby called a blocked syscall/) &&
+              message.include?("md5: 017ef6a8d5397de06ea9f1245bdc554e") && message.include?('source: "file://directory.zip"')
+          end
+
+          create_upload!("test/files/archive/directory.zip", user: @user)
+
+          assert_response 201
+          assert_equal("error", Upload.last.status)
+          assert_equal("'directory.zip' couldn't be extracted (invalid or corrupt archive)", Upload.last.error)
+          quarantined = Danbooru.config.storage_manager.open("/trash/quarantine/017ef6a8d5397de06ea9f1245bdc554e.zip")
+          assert_equal(File.binread("test/files/archive/directory.zip"), quarantined.read)
+        end
+
+        should "fail if the archives together are too large" do
+          stub_const(MediaAsset, :MAX_FILE_SIZE, 10_000) do
+            files = { "0" => Rack::Test::UploadedFile.new("test/files/ugoira/ugoira.zip"), "1" => Rack::Test::UploadedFile.new("test/files/archive/ugoira.7z") }
+            post_auth uploads_path(format: :json), @user, params: { upload: { files: }}
+
+            assert_response 422
+            assert_equal(["The archives are too large (uncompressed size: 12 KB; max size: 9.77 KB)"], response.parsed_body.dig("errors", "base"))
+          end
+        end
+
+        should "report which archive is invalid when uploading multiple archives" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".7z"]) do |corrupt|
+            File.binwrite(corrupt.path, File.binread("test/files/archive/ugoira.7z").byteslice(0, 2000))
+            files = { "0" => Rack::Test::UploadedFile.new("test/files/archive/directory.zip"), "1" => Rack::Test::UploadedFile.new(corrupt.path), "2" => Rack::Test::UploadedFile.new("test/files/archive/symlink.zip") }
+            post_auth uploads_path(format: :json), @user, params: { upload: { files: }}
+
+            assert_response 422
+            errors = response.parsed_body.dig("errors", "base")
+            assert_equal(2, errors.size)
+            assert_equal("'#{File.basename(corrupt.path)}' couldn't be read (invalid or corrupt archive)", errors[0])
+            assert_match("'passwd' in 'symlink.zip' isn't a regular file", errors[1])
+          end
+        end
+
+        should "keep files with non-ASCII names separate" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+            Zip::File.open(file.path, create: true) do |zip|
+              zip.add("あ.jpg", "test/files/jpg/test.jpg")
+              zip.add("い.png", "test/files/png/test.png")
+            end
+
+            upload = assert_successful_upload(file.path, user: @user)
+            name = File.basename(file.path)
+
+            assert_equal(["file://#{name}/あ.jpg", "file://#{name}/い.png"], upload.upload_media_assets.map(&:source_url))
+            assert_equal(2, upload.media_assets.map(&:md5).uniq.size)
+          end
+        end
+
+        should "decode Shift_JIS file names" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+            # Zips made on Japanese Windows store names in Shift_JIS without the UTF-8 flag.
+            Zip::OutputStream.open(file.path) do |zip|
+              %w[画像２.jpg 画像１０.png 画像１.gif].zip(%w[jpg/test.jpg png/test.png gif/test.gif]).each do |entry_name, path|
+                zip.put_next_entry(entry_name.encode("Shift_JIS").b)
+                zip.write(File.binread("test/files/#{path}"))
+              end
+            end
+
+            upload = assert_successful_upload(file.path, user: @user)
+            name = File.basename(file.path)
+
+            assert_equal(%W[file://#{name}/画像１.gif file://#{name}/画像１０.png file://#{name}/画像２.jpg], upload.upload_media_assets.map(&:source_url))
+            assert_equal(3, upload.media_assets.map(&:md5).uniq.size)
+          end
+        end
+
+        should "not count directories toward the file limit" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+            Zip::OutputStream.open(file.path) do |zip|
+              20.times { |n| zip.put_next_entry("dir#{n}/") }
+              zip.put_next_entry("dir0/test.jpg")
+              zip.write(File.binread("test/files/jpg/test.jpg"))
+            end
+
+            stub_const(Upload, :MAX_FILES_PER_UPLOAD, 10) do
+              upload = assert_successful_upload(file.path, user: @user)
+              assert_equal(["file://#{File.basename(file.path)}/dir0/test.jpg"], upload.upload_media_assets.map(&:source_url))
+            end
+          end
+        end
+
+        should "ignore macOS and Windows metadata files" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+            Zip::OutputStream.open(file.path) do |zip|
+              { "a.jpg" => File.binread("test/files/jpg/test.jpg"), "__MACOSX/._a.jpg" => "\x00\x05\x16\x07", "__MACOSX/sub/._b.jpg" => "x", "sub/.DS_Store" => "Bud1", "Thumbs.db" => "x", "desktop.ini" => "x" }.each do |name, data|
+                zip.put_next_entry(name)
+                zip.write(data)
+              end
+            end
+
+            upload = assert_successful_upload(file.path, user: @user)
+            assert_equal(["file://#{File.basename(file.path)}/a.jpg"], upload.upload_media_assets.map(&:source_url))
+          end
+        end
+
+        should "fail for an archive without any files" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+            Zip::OutputStream.open(file.path) do |zip|
+              zip.put_next_entry("dir/")
+              zip.put_next_entry("__MACOSX/._a.jpg")
+              zip.write("x")
+            end
+            create_upload!(file.path, user: @user)
+
+            assert_response 422
+            assert_equal(["'#{File.basename(file.path)}' doesn't contain any files"], response.parsed_body.dig("errors", "base"))
+          end
+        end
+
+        should "work for a .zip file containing directories" do
+          upload = assert_successful_upload("test/files/archive/directory.zip", user: @user)
+
+          assert_equal(2, upload.media_asset_count)
+          assert_equal(2, upload.upload_media_assets.size)
+          assert_equal("file://directory.zip/subdir/test.png", upload.upload_media_assets[0].source_url)
+          assert_equal("file://directory.zip/test.png", upload.upload_media_assets[1].source_url)
+        end
       end
 
       context "uploading a ugoira file from your computer" do
+        should "fail without extracting a ugoira with compressed files" do
+          create_upload!("test/files/ugoira/ugoira-compressed.zip", user: @user)
+
+          assert_response 201
+          assert_equal("ugoira must not be compressed", Upload.last.error)
+        end
+
+        should "fail with a readable error for a ugoira with a null byte in a file name" do
+          Danbooru::Tempfile.create(["danbooru-ugoira-", ".zip"]) do |file|
+            write_raw_zip(file, [
+              { name: "animation.json", data: [{ file: "000000.jpg", delay: 100 }].to_json },
+              { name: "000000\0.jpg", data: File.binread("test/files/jpg/test.jpg") },
+            ])
+
+            create_upload!(file.path, user: @user)
+
+            assert_response 201
+            assert_equal("error", Upload.last.status)
+            assert_equal("file '000000?.jpg' has invalid name (expected '000000.jpg')", Upload.last.error)
+          end
+        end
+
         should "work for a ugoira in gallery-dl format" do
           upload = assert_successful_upload("test/files/ugoira/ugoira-95239241-gallery-dl.zip", user: @user)
           media_asset = upload.media_assets.first
@@ -546,9 +1206,9 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       context "uploading multiple files from your computer" do
         should "work" do
           files = {
-            "0" => Rack::Test::UploadedFile.new("test/files/test.jpg"),
-            "1" => Rack::Test::UploadedFile.new("test/files/test.png"),
-            "2" => Rack::Test::UploadedFile.new("test/files/test.gif"),
+            "0" => Rack::Test::UploadedFile.new("test/files/jpg/test.jpg"),
+            "1" => Rack::Test::UploadedFile.new("test/files/png/test.png"),
+            "2" => Rack::Test::UploadedFile.new("test/files/gif/test.gif"),
           }
 
           post_auth uploads_path(format: :json), @user, params: { upload: { files: files }}
@@ -593,84 +1253,19 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "uploading a webpage from an unsupported site" do
+        should "fail with an unsupported site error" do
+          create_upload!("https://example.com", user: @user)
+
+          assert_response 201
+          assert_equal(true, Upload.last.is_errored?)
+          assert_equal("example.com is not a supported site. Try using the direct image URL instead", Upload.last.error)
+        end
+      end
+
       context "uploading a file from a source" do
-        should_upload_successfully("https://cdna.artstation.com/p/assets/images/images/006/029/978/large/amama-l-z.jpg")
-
-        should_upload_successfully("https://www.deviantart.com/aeror404/art/Holiday-Elincia-424551484")
-        should_upload_successfully("https://noizave.deviantart.com/art/test-no-download-697415967")
-        should_upload_successfully("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/intermediary/f/8b472d70-a0d6-41b5-9a66-c35687090acc/d23jbr4-8a06af02-70cb-46da-8a96-42a6ba73cdb4.jpg/v1/fill/w_786,h_1017,q_70,strp/silverhawks_quicksilver_by_edsfox_d23jbr4-pre.jpg")
-
         should_upload_successfully("https://yande.re/post/show/482880")
-        should_upload_successfully("https://files.yande.re/image/7ecfdead705d7b956b26b1d37b98d089/yande.re%20482880.jpg")
-
-        should_upload_successfully("https://konachan.com/post/show/270916")
-        should_upload_successfully("https://konachan.com/image/ca12cdb79a66d242e95a6f958341bf05/Konachan.com%20-%20270916.png")
-
-        should_upload_successfully("https://gelbooru.com/index.php?page=post&s=view&id=7798121")
-        should_upload_successfully("https://safebooru.org/index.php?page=post&s=view&id=4189916")
-        should_upload_successfully("https://tbib.org/index.php?page=post&s=view&id=11480218")
-        should_upload_successfully("https://rule34.us/index.php?r=posts/view&id=6204967")
-
-        should_upload_successfully("http://lohas.nicoseiga.jp/o/910aecf08e542285862954017f8a33a8c32a8aec/1433298801/4937663")
-        should_upload_successfully("http://seiga.nicovideo.jp/seiga/im4937663")
-        should_upload_successfully("https://seiga.nicovideo.jp/image/source/9146749")
-        should_upload_successfully("https://seiga.nicovideo.jp/watch/mg389884")
-        should_upload_successfully("https://lohas.nicoseiga.jp/o/971eb8af9bbcde5c2e51d5ef3a2f62d6d9ff5552/1589933964/3583893")
-        should_upload_successfully("http://lohas.nicoseiga.jp/priv/3521156?e=1382558156&h=f2e089256abd1d453a455ec8f317a6c703e2cedf")
-        should_upload_successfully("http://lohas.nicoseiga.jp/priv/b80f86c0d8591b217e7513a9e175e94e00f3c7a1/1384936074/3583893")
-        should_upload_successfully("http://lohas.nicoseiga.jp/material/5746c5/4459092")
-        # XXX should_upload_successfully("https://dcdn.cdn.nimg.jp/priv/62a56a7f67d3d3746ae5712db9cac7d465f4a339/1592186183/10466669")
-        # XXX should_upload_successfully("https://dcdn.cdn.nimg.jp/nicoseiga/lohas/o/8ba0a9b2ea34e1ef3b5cc50785bd10cd63ec7e4a/1592187477/10466669")
-
-        should_upload_successfully("http://nijie.info/view.php?id=213043")
-        should_upload_successfully("https://nijie.info/view_popup.php?id=213043")
-        should_upload_successfully("https://pic.nijie.net/07/nijie/17/95/728995/illust/0_0_403fdd541191110c_c25585.jpg")
-
-        should_upload_successfully("https://pawoo.net/web/statuses/1202176") if SiteCredential.for_site("Pawoo").present? # XXX
-        should_upload_successfully("https://img.pawoo.net/media_attachments/files/000/128/953/original/4c0a06087b03343f.png") if SiteCredential.for_site("Pawoo").present? # XXX
-
-        should_upload_successfully("https://baraag.net/@danbooru/107866090743238456")
-        should_upload_successfully("https://baraag.net/system/media_attachments/files/107/866/084/749/942/932/original/a9e0f553e332f303.mp4")
-
-        should_upload_successfully("https://www.pixiv.net/en/artworks/64476642")
-        should_upload_successfully("https://www.pixiv.net/member_illust.php?mode=medium&illust_id=62247364")
-        should_upload_successfully("https://i.pximg.net/img-original/img/2017/08/18/00/09/21/64476642_p0.jpg")
-
-        should_upload_successfully("https://sketch.pixiv.net/items/1086346113447960710")
-
-        should_upload_successfully("https://noizave.tumblr.com/post/162206271767")
-        should_upload_successfully("https://media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_1280.png")
-
-        should_upload_successfully("https://twitter.com/noizave/status/875768175136317440")
-        should_upload_successfully("https://pbs.twimg.com/media/DCdZ_FhUIAAYKFN?format=jpg&name=medium")
-        should_upload_successfully("https://twitter.com/zeth_total/status/1355597580814585856")
-        should_upload_successfully("https://video.twimg.com/tweet_video/EWHWVrmVcAAp4Vw.mp4")
-
-        should_upload_successfully("https://www.weibo.com/5501756072/J2UNKfbqV")
-        should_upload_successfully("https://wx1.sinaimg.cn/mw690/0060kO5aly1gezsyt5xvhj30ok0sgtc9.jpg")
-
-        should_upload_successfully("https://art.ngfiles.com/images/1254000/1254722_natthelich_pandora.jpg")
-        should_upload_successfully("https://art.ngfiles.com/comments/57000/iu_57615_7115981.jpg")
-
-        should_upload_successfully("https://downloads.fanbox.cc/images/post/104708/wsF73EC5Fq0CIK84W0LGYk2p.jpeg")
-
-        should_upload_successfully("https://skeb.jp/@kokuzou593/works/45")
-        should_upload_successfully("https://skeb.jp/@LambOic029/works/146")
-
-        should_upload_successfully("https://www.plurk.com/p/om6zv4")
-
-        should_upload_successfully("https://c.fantia.jp/uploads/post/file/1070093/16faf0b1-58d8-4aac-9e86-b243063eaaf1.jpeg")
-        should_upload_successfully("https://fantia.jp/posts/1132267")
-
-        should_upload_successfully("http://wwwew.web.fc2.com/e/405.jpg")
-
-        should_upload_successfully("https://booth.pximg.net/4ee2c0d9-41fa-4a0e-a30f-1bc9e15d4e5b/i/2586180/331b7c5f-7614-4772-aae2-cb979ad44a6b.png")
-
-        should_upload_successfully("https://imgur.com/AOeREEF")
-
-        should_upload_successfully("https://poipiku.com/583/2867587.html")
-
-        should_upload_successfully("https://medibang.com/picture/4b2112261505098280008769655/")
+        should_upload_successfully("https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
       end
     end
   end

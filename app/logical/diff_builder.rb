@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "diff/lcs/array" # diff-lcs gem
+require "diff/lcs" # diff-lcs gem
 
 # Builds an HTML diff between two pieces of text.
 class DiffBuilder
@@ -17,7 +17,7 @@ class DiffBuilder
     otharr = that_text.scan(pattern)
 
     cbo = Diff::LCS::ContextDiffCallbacks.new
-    diffs = otharr.diff(thisarr, cbo)
+    diffs = Diff::LCS.diff(otharr, thisarr, cbo)
 
     escape_html = ->(str) { str.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;") }
 
@@ -33,9 +33,9 @@ class DiffBuilder
         next
       end
 
-      newchange = hunk.max { |a, b| a.old_position <=> b.old_position }
+      newchange = hunk.max_by(&:old_position)
       newstart = newchange.old_position
-      oldstart = hunk.min { |a, b| a.old_position <=> b.old_position }.old_position
+      oldstart = hunk.min_by(&:old_position).old_position
 
       if newchange.action == "+"
         output.insert(newstart, "</ins>")
@@ -45,9 +45,9 @@ class DiffBuilder
         case chg.action
         when "-"
           oldstart = chg.old_position
-          output[chg.old_position] = '<span class="paragraph-mark">¶</span><br>' if chg.old_element.match(/^\r?\n$/)
+          output[chg.old_position] = '<span class="paragraph-mark">¶</span><br>' if chg.old_element.match?(/^\r?\n$/)
         when "+"
-          if chg.new_element.match(/^\r?\n$/)
+          if chg.new_element.match?(/^\r?\n$/)
             output.insert(chg.old_position, '<span class="paragraph-mark">¶</span><br>')
           else
             output.insert(chg.old_position, escape_html[chg.new_element].to_s)

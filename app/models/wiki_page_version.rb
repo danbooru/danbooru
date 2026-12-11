@@ -10,7 +10,7 @@ class WikiPageVersion < ApplicationRecord
 
   module SearchMethods
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at title body other_names is_locked is_deleted updater wiki_page tag], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       q.apply_default_order(params)
     end
@@ -37,54 +37,33 @@ class WikiPageVersion < ApplicationRecord
   def self.status_fields
     {
       body: "Body",
-      other_names_changed: "OtherNames",
+      other_names_edited?: "OtherNames",
       title: "Renamed",
-      was_deleted: "Deleted",
-      was_undeleted: "Undeleted",
-      was_locked: "Locked",
-      was_unlocked: "Unlocked",
+      was_deleted?: "Deleted",
+      was_undeleted?: "Undeleted",
+      was_locked?: "Locked",
+      was_unlocked?: "Unlocked",
     }
   end
 
-  def other_names_changed(type)
-    other = send(type)
-    ((other_names - other.other_names) | (other.other_names - other_names)).length.positive?
+  def other_names_edited?
+    previous.present? && other_names != previous.other_names
   end
 
-  def was_deleted(type)
-    other = send(type)
-    if type == "previous"
-      is_deleted && !other.is_deleted
-    else
-      !is_deleted && other.is_deleted
-    end
+  def was_deleted?
+    previous.present? && is_deleted && !previous.is_deleted
   end
 
-  def was_undeleted(type)
-    other = send(type)
-    if type == "previous"
-      !is_deleted && other.is_deleted
-    else
-      is_deleted && !other.is_deleted
-    end
+  def was_undeleted?
+    previous.present? && !is_deleted && previous.is_deleted
   end
 
-  def was_locked(type)
-    other = send(type)
-    if type == "previous"
-      is_locked && !other.is_locked
-    else
-      !is_locked && other.is_locked
-    end
+  def was_locked?
+    previous.present? && is_locked && !previous.is_locked
   end
 
-  def was_unlocked(type)
-    other = send(type)
-    if type == "previous"
-      !is_locked && other.is_locked
-    else
-      is_locked && !other.is_locked
-    end
+  def was_unlocked?
+    previous.present? && !is_locked && previous.is_locked
   end
 
   def self.available_includes

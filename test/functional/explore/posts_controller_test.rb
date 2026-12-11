@@ -17,11 +17,62 @@ module Explore
           get popular_explore_posts_path(date: "")
           assert_response :success
         end
+
+        should "work with a valid date" do
+          get popular_explore_posts_path(date: "2020-01-02")
+          assert_response :success
+        end
+
+        should "fail for an invalid date" do
+          get popular_explore_posts_path(date: "abc")
+          assert_response 422
+
+          get popular_explore_posts_path(date: "2020-13-45")
+          assert_response 422
+
+          get popular_explore_posts_path(date: "1" * 200)
+          assert_response 422
+
+          get popular_explore_posts_path(date: ["2020-01-02"])
+          assert_response 422
+        end
+
+        should "use the site's time zone for the current date" do
+          travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
+            @post = create(:post)
+            get popular_explore_posts_path, as: :json
+
+            assert_response :success
+            assert_equal([@post.id], response.parsed_body.pluck("id"))
+          end
+        end
+
+        context "the limit param" do
+          setup do
+            create(:post)
+            @user = create(:user, per_page: 2)
+          end
+
+          should "use the user's per page setting by default" do
+            get_auth popular_explore_posts_path, @user, as: :json
+            assert_equal(2, response.parsed_body.size)
+          end
+
+          should "use the limit param" do
+            get_auth popular_explore_posts_path(limit: 1), @user, as: :json
+            assert_equal(1, response.parsed_body.size)
+          end
+
+          should "use the user's per page setting for a blank limit param" do
+            get_auth popular_explore_posts_path(limit: ""), @user, as: :json
+            assert_equal(2, response.parsed_body.size)
+          end
+        end
       end
 
       context "#viewed" do
         should "render" do
-          mock_post_view_rankings(Date.today, [[@post.id, 100]])
+          mock_post_view_rankings(Date.current, [[@post.id, 100]])
           get viewed_explore_posts_path
           assert_response :success
         end
@@ -29,7 +80,7 @@ module Explore
 
       context "#searches" do
         should "render" do
-          mock_post_search_rankings(Date.today, [["1girl", 100], ["original", 50]])
+          mock_post_search_rankings(Date.current, [["1girl", 100], ["original", 50]])
           get searches_explore_posts_path
           assert_response :success
           assert_select "tbody tr", count: 2

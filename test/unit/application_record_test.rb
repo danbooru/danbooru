@@ -26,6 +26,25 @@ class ApplicationRecordTest < ActiveSupport::TestCase
     end
   end
 
+  context "ApplicationRecord#paginated_search" do
+    setup do
+      @user = create(:user)
+    end
+
+    should "allow up to 1000 results per page by default" do
+      assert_equal(1000, as(@user) { Tag.paginated_search(ActionController::Parameters.new, limit: 5000).records_per_page })
+    end
+
+    should "allow up to 1000 results per page for sitemaps" do
+      assert_equal(1000, as(@user) { Tag.paginated_search(ActionController::Parameters.new(format: "sitemap"), limit: 50_000).records_per_page })
+    end
+
+    should "not allow more than max_limit results per page" do
+      assert_equal(2, as(@user) { Tag.paginated_search(ActionController::Parameters.new, limit: 5, max_limit: 2).records_per_page })
+      assert_equal(2, as(@user) { Tag.paginated_search(ActionController::Parameters.new, limit: 5, max_limit: 2).size })
+    end
+  end
+
   context "ApplicationRecord#destroy_duplicates!" do
     should "destroy all duplicates" do
       @post1 = create(:post, score: 42)
@@ -39,6 +58,25 @@ class ApplicationRecordTest < ActiveSupport::TestCase
       assert_equal(false, Post.exists?(@post2.id))
       assert_equal(false, Post.exists?(@post3.id))
       assert_equal(true,  Post.exists?(@post4.id))
+    end
+  end
+
+  context "ApplicationRecord.visible" do
+    should "return the records the policy allows the user to see" do
+      TagPolicy.any_instance.stubs(:visible).returns(Tag.where(id: @tags.first.id))
+
+      assert_equal([@tags.first], Tag.visible(User.anonymous).to_a)
+    end
+
+    should "raise an error for a model without a policy" do
+      assert_raises(Pundit::NotDefinedError) { GoodJob::Job.visible(User.anonymous) }
+    end
+
+    should "apply the policy to the current scope" do
+      ip_ban = create(:ip_ban)
+
+      assert_equal([], IpBan.where(id: ip_ban.id).visible(create(:user)).to_a)
+      assert_equal([ip_ban], IpBan.where(id: ip_ban.id).visible(create(:moderator_user)).to_a)
     end
   end
 end

@@ -67,6 +67,140 @@ class CommentTest < ActiveSupport::TestCase
           EOS
         end
       end
+
+      should "leave out the excerpt if it includes an NSFW image" do
+        user = create(:user)
+        nsfw_post = create(:post, rating: "q")
+        comment = create(:comment, post: @post, body: "!post ##{nsfw_post.id}\n\nhi @#{user.name}")
+
+        assert_equal(<<~EOS.strip, user.dmails.last.body)
+          @#{comment.creator.name} mentioned you in comment ##{comment.id} on post ##{comment.post_id}.
+        EOS
+      end
+
+      should "dmail users mentioned with different capitalization" do
+        user1 = create(:user, name: "foo_bar")
+        user2 = create(:user, name: "Baz")
+
+        assert_difference(["user1.dmails.count", "user2.dmails.count"], 1) do
+          create(:comment, post: @post, body: "hi @Foo_Bar and @baz")
+        end
+      end
+
+      context "too many users" do
+        should "not allow mentioning more than 10 users" do
+          comment = build(:comment, post: @post, body: 11.times.map { |i| "@user_#{i}" }.join(" "))
+
+          assert_equal(false, comment.save)
+          assert_equal(["Comment can't mention more than 10 users"], comment.errors.full_messages)
+        end
+
+        should "allow mentioning up to 10 users" do
+          comment = build(:comment, post: @post, body: 10.times.map { |i| "@user_#{i}" }.join(" "))
+
+          assert_equal(true, comment.save)
+        end
+      end
+
+      context "when the user's mention limit is exhausted" do
+        setup do
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+          @user = create(:user)
+          @user2 = create(:user)
+          RateLimit.create!(action: "mentions", key: @user.cache_key, points: 0, limited: false)
+        end
+
+        should "not allow mentioning new users" do
+          comment = as(@user) { build(:comment, creator: @user, post: @post, body: "hi @#{@user2.name}") }
+
+          assert_no_difference("Dmail.count") do
+            assert_equal(false, as(@user) { comment.save })
+          end
+
+          assert_equal(["You've mentioned too many users recently. Wait a while and try again"], comment.errors.full_messages)
+        end
+
+        should "allow comments without new mentions" do
+          comment = as(@user) { create(:comment, creator: @user, post: @post, body: "hi @#{@user2.name}", skip_mention_notifications: true) }
+
+          assert_equal(true, as(@user) { create(:comment, creator: @user, post: @post, body: "hello").persisted? })
+          assert_equal(true, as(@user) { comment.update(body: "hi again @#{@user2.name}") })
+        end
+
+        should "allow mentioning nonexistent users" do
+          assert_equal(true, as(@user) { create(:comment, creator: @user, post: @post, body: "hi @nonexistent_user").persisted? })
+        end
+      end
+
+      context "when the user's mention limit is not exhausted" do
+        setup do
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+          @user = create(:user)
+          @user2 = create(:user)
+        end
+
+        should "charge one point per newly mentioned user" do
+          comment = as(@user) { create(:comment, creator: @user, post: @post, body: "hi @#{@user2.name}") }
+          as(@user) { comment.update!(body: "hi") }
+          as(@user) { comment.update!(body: "hi @#{@user2.name}") }
+
+          assert_equal(2, @user2.dmails.count)
+          assert_in_delta(Mentionable::MENTION_BURST - 2, RateLimit.find_by!(action: "mentions", key: @user.cache_key).points, 0.1)
+        end
+      end
+
+      context "edited by another user" do
+        setup do
+          @user = create(:user)
+          @user2 = create(:user)
+          @mod = create(:moderator_user)
+          @comment = as(@user) { create(:comment, creator: @user, post: @post, body: "hi @#{@user2.name}") }
+        end
+
+        should "not allow adding new mentions" do
+          @user3 = create(:user)
+
+          assert_no_difference("Dmail.count") do
+            assert_equal(false, as(@mod) { @comment.update(updater: @mod, body: "hi @#{@user2.name} @#{@user3.name}") })
+          end
+
+          assert_equal(["You can't mention users in someone else's message"], @comment.errors.full_messages)
+        end
+
+        should "allow edits that don't add new mentions" do
+          assert_equal(true, as(@mod) { @comment.update(updater: @mod, body: "hello @#{@user2.name} @nonexistent_user") })
+        end
+      end
+
+      should "not dmail users who can't see the post" do
+        post = create(:post, is_banned: true)
+        member = create(:user)
+        approver = create(:approver)
+
+        assert_no_difference("member.dmails.count") do
+          assert_difference("approver.dmails.count", 1) do
+            create(:comment, post: post, body: "hi @#{member.name} @#{approver.name}")
+          end
+        end
+      end
+
+      should "dmail members mentioned on gold-only posts" do
+        post = create(:post)
+        member = create(:member_user)
+        Post.any_instance.stubs(:levelblocked?).returns(true)
+
+        assert_difference("member.dmails.count", 1) do
+          create(:comment, post: post, body: "hi @#{member.name}")
+        end
+      end
+
+      should "not dmail the author when they mention themselves" do
+        user = create(:user)
+
+        assert_no_difference("Dmail.count") do
+          create(:comment, creator: user, post: @post, body: "hi from @#{user.name}")
+        end
+      end
     end
 
     context "created by an unlimited user" do
@@ -133,6 +267,22 @@ class CommentTest < ActiveSupport::TestCase
         assert_search_equals([c2, c1], body_matches: "aaa")
       end
 
+      should "not sort deleted comments by score for users who can't see their score" do
+        c1 = create(:comment, score: 1)
+        c2 = create(:comment, score: 5, is_deleted: true)
+
+        assert_equal([c1], Comment.search({ order: "score" }, create(:user)).to_a)
+        assert_equal([c2, c1], Comment.search({ order: "score" }, create(:moderator_user)).to_a)
+        assert_equal([c1, c2], Comment.search({ order: "score_asc" }, create(:moderator_user)).to_a)
+      end
+
+      should "be searchable by words that are stopwords" do
+        c1 = create(:comment, body: "I don't know")
+        c2 = create(:comment, body: "eee")
+
+        assert_search_equals([c1], body_matches: "don't")
+      end
+
       should "default to id_desc order when searched with no options specified" do
         comms = create_list(:comment, 3)
 
@@ -185,6 +335,38 @@ class CommentTest < ActiveSupport::TestCase
 
       should_not allow_value("").for(:body)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
+      should_not allow_value("a\n" * 501).for(:body)
+      should allow_value("a\n" * 500).for(:body)
+      should_not allow_value("[expand]#{"a\n" * 1001}[/expand]").for(:body)
+
+      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
+        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
+        assert_equal(true, build(:comment, body: valid_body).valid?)
+
+        invalid_comment = build(:comment, body: "#{valid_body}\n[bur:4]").tap(&:validate)
+        assert_includes(invalid_comment.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
+      end
+
+      should "not allow comments with more than 500 lines" do
+        comment = build(:comment, body: "a\n" * 501).tap(&:validate)
+
+        assert_includes(comment.errors[:body], "can't be more than 500 lines long (put long text inside an [expand] block)")
+      end
+
+      should "not apply the line limits to the system user" do
+        comment = create(:comment, creator: User.system, body: "a\n" * 1001)
+        assert_equal(true, comment.persisted?)
+
+        other_comment = create(:comment, body: "abc")
+        assert_equal(true, other_comment.update(body: "a\n" * 1001, updater: User.system))
+      end
+
+      should "apply the line limits to other users editing a comment created by the system user" do
+        comment = create(:comment, creator: User.system, body: "abc")
+        comment.update(body: "a\n" * 501, updater: create(:moderator_user))
+
+        assert_includes(comment.errors[:body], "can't be more than 500 lines long (put long text inside an [expand] block)")
+      end
 
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")

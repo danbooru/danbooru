@@ -2,10 +2,12 @@ import { clamp, round } from "./utility";
 import debounce from "lodash/debounce";
 import UgoiraRenderer from './ugoira_renderer.js';
 import VideoRenderer from './video_renderer.js';
+import Alpine from "@alpinejs/csp";
 
 export default class VideoPlayer {
   MAX_PLAYBACK_RATE = 2.0;
   PLAYBACK_RATE_STEP = 0.25;
+  SHORTCUTS = "space left right up down 0 1 2 3 4 5 6 7 8 9 < > m";
 
   constructor(container) {
     this.$container = $(container);
@@ -18,6 +20,7 @@ export default class VideoPlayer {
     this.scrubbingVolume = false;
     this.autoplay = this.$container.data("autoplay");
     this.hasSound = this.$container.data("has-sound");
+    this.isPrimary = this.$container.is("#image, .media-asset-image");
     this.currentTime = this.$container.data("start-time");
 
     this._error = null;
@@ -49,7 +52,9 @@ export default class VideoPlayer {
     this.$container.get(0).videoPlayer = this;
 
     $(document).on("visibilitychange", event => this.onVisibilityChange(event));
-    this.$container.on("keydown", event => this.onKeypress(event));
+    // Bound to <html> instead of the document, so the video handles keys before the page's shortcuts on the document,
+    // like the paginator's arrow keys on pages with embedded videos.
+    $(document.documentElement).on("keydown", null, this.SHORTCUTS, event => this.onKeypress(event));
     this.$container.on("fullscreenchange", event => this.fullscreen = document.fullscreenElement !== null);
     this.$container.find("canvas, video").on("click", event => this.togglePlaying());
     this.$container.find("canvas, video").on("dblclick", event => this.toggleFullscreen(event));
@@ -71,7 +76,7 @@ export default class VideoPlayer {
     this.$container.find(".volume-slider").on("pointerdown", event => this.onVolumeDragStart(event));
     this.$container.find(".volume-slider").on("pointerup", event => this.onVolumeDragEnd(event));
     this.$container.find(".volume-slider").on("input", event => this.onVolumeDrag(event));
-    this.$container.find(".video-slider, .volume-slider").on("keydown", event => this.onKeypress(event));
+    this.$container.find(".video-slider, .volume-slider").on("keydown", null, this.SHORTCUTS, event => this.onKeypress(event));
 
     let hideVolumeSlider = debounce(() => this._showVolumeSlider = false, 100);
     this.$container.find(".volume-controls").on("mouseenter", event => {
@@ -202,28 +207,42 @@ export default class VideoPlayer {
   }
 
   onKeypress(event) {
-    if (event.key === " " && !this.scrubbing) {
+    // These shortcuts apply to the main video in the page, if there's any.
+    // However, if any other video is hovered, they apply to that one instead,
+    //   but only for the duration of the hovering.
+    let isHovered = this.$container.is(":hover");
+    let isAnyVideoHovered = $(".video-component:hover").length > 0;
+    let isNonVideoFocused = document.activeElement !== document.body && $(document.activeElement).closest(".video-component").length === 0;
+    let isRelevantVideo = isHovered || (this.isPrimary && !isAnyVideoHovered && !isNonVideoFocused);
+
+    if (!isRelevantVideo) {
+      return true;
+    }
+
+    const key = event.shortcut;
+    const isDigit = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(key);
+
+    if (key === "space" && !this.scrubbing) {
       this.togglePlaying();
-    } else if (event.key === "ArrowLeft" && !this.scrubbing) {
+    } else if (key === "left" && !this.scrubbing) {
       this.currentTime -= this.duration * 0.01;
-    } else if (event.key === "ArrowRight" && !this.scrubbing) {
+    } else if (key === "right" && !this.scrubbing) {
       this.currentTime += this.duration * 0.01;
-    } else if (["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(event.key) && !this.scrubbing) {
-      this.currentTime = this.duration * (parseInt(event.key) / 10);
-    } else if (event.key === "<" && !this.scrubbing) {
+    } else if (isDigit && !this.scrubbing) {
+      this.currentTime = this.duration * (parseInt(key) / 10);
+    } else if (key === "<" && !this.scrubbing) {
       this.playbackRate -= this.PLAYBACK_RATE_STEP;
-    } else if (event.key === ">" && !this.scrubbing) {
+    } else if (key === ">" && !this.scrubbing) {
       this.playbackRate += this.PLAYBACK_RATE_STEP;
-    } else if (event.key === "ArrowDown" && !this.scrubbingVolume) {
+    } else if (key === "down" && !this.scrubbingVolume) {
       this.volume -= 0.1;
-    } else if (event.key === "ArrowUp" && !this.scrubbingVolume) {
+    } else if (key === "up" && !this.scrubbingVolume) {
       this.volume += 0.1;
-    } else if (event.key === "m" && !this.scrubbingVolume) {
+    } else if (key === "m" && !this.scrubbingVolume) {
       this.toggleMute();
     }
 
-    if ([" ", "<", ">", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "ArrowLeft", "ArrowRight"].includes(event.key) ||
-       (["m", "ArrowDown", "ArrowUp"].includes(event.key) && this.hasSound)) {
+    if (["space", "<", ">", "left", "right"].includes(key) || isDigit || (["m", "down", "up"].includes(key) && this.hasSound)) {
       return false;
     }
 
@@ -401,3 +420,8 @@ export default class VideoPlayer {
     }
   }
 }
+
+// The video player. Used as `x-data="videoPlayerComponent($el)"`.
+Alpine.data("videoPlayerComponent", (container) => ({
+  player: new VideoPlayer(container),
+}));

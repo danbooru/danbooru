@@ -14,14 +14,15 @@ class UserPromotion
   def initialize(user, promoter, new_level)
     @user = user
     @promoter = promoter
-    @new_level = new_level.to_i
+    @new_level = new_level.to_i # A missing level becomes 0 (Anonymous), which User's level validation rejects.
   end
 
-  def promote!
+  # @param validate [Boolean] if false, skip permission checks. Only for use from the command line, or when the caller has already checked permissions.
+  def promote!(validate: true)
     user.with_lock do
       user.level = new_level
 
-      validate!
+      validate! if validate
       create_user_feedback
       create_dmail
       create_mod_actions
@@ -43,6 +44,8 @@ class UserPromotion
   def validate!
     if !promoter.is_moderator?
       raise User::PrivilegeError, "You can't promote or demote other users"
+    elsif user.is_system?
+      raise User::PrivilegeError, "You can't promote or demote the system account"
     elsif promoter == user
       raise User::PrivilegeError, "You can't promote or demote yourself"
     elsif user.level >= promoter.level

@@ -31,23 +31,65 @@ set -euxo pipefail
 ARCH="$(docker info -f '{{ .ClientInfo.Arch }}')"
 CURRENT_PLATFORM="linux/$ARCH"
 
-JOBS="${JOBS:-$(nproc)}"
-
 IMAGE="${1:-danbooru}"
 PLATFORM="${2:-$CURRENT_PLATFORM}"
 
 DOCKER_IMAGE_REVISION=$(git rev-parse HEAD)
-DOCKER_IMAGE_BUILD_DATE="$(TZ=UTC git show --no-patch --date=format-local:"%Y-%m-%dT%H:%M:%SZ" --format="%cd" $DOCKER_IMAGE_REVISION)"
-SOURCE_DATE_EPOCH=$(git show --no-patch --format=%ct $DOCKER_IMAGE_REVISION)
+DOCKER_IMAGE_COMMIT_DATE="$(TZ=UTC git show --no-patch --date=format-local:"%Y-%m-%dT%H:%M:%SZ" --format="%cd" $DOCKER_IMAGE_REVISION)"
 
-docker buildx create --use --name nonparallel-builder --config buildkitd.toml 2> /dev/null || true;
+# Clamp file timestamps to the Ubuntu snapshot date, so the same commit always builds the same image. The commit date
+# would change on every commit and invalidate the build cache from the first WORKDIR on.
+UBUNTU_SNAPSHOT="$(git show HEAD:Dockerfile | sed -n 's/^ARG UBUNTU_SNAPSHOT="\(.*\)"$/\1/p')" # 20261123T000000Z
+SOURCE_DATE_EPOCH="$(date -u -d "${UBUNTU_SNAPSHOT:0:8} ${UBUNTU_SNAPSHOT:9:2}:${UBUNTU_SNAPSHOT:11:2}:${UBUNTU_SNAPSHOT:13:2}Z" +%s)"
 
-if [[ $PLATFORM != $CURRENT_PLATFORM && $PLATFORM != *,* ]]; then
-  # If we're building for a different platform, and it's not a multi-platform image, then name the image after the platform so it doesn't conflict with images for the native platform.
-  TARGET_ARCH="${PLATFORM#*/}" # linux/arm64 -> arm64
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target development --file Dockerfile --output type=docker,name=$IMAGE:development-$TARGET_ARCH,rewrite-timestamp=true
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target production  --file Dockerfile --output type=docker,name=$IMAGE:$TARGET_ARCH,rewrite-timestamp=true
-else
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target development --file Dockerfile --output type=docker,name=$IMAGE:development,rewrite-timestamp=true
-  git archive HEAD | docker buildx build - --platform $PLATFORM --build-arg DOCKER_IMAGE_REVISION=$DOCKER_IMAGE_REVISION --build-arg DOCKER_IMAGE_BUILD_DATE=$DOCKER_IMAGE_BUILD_DATE --build-arg SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH --build-arg JOBS=$JOBS --target production  --file Dockerfile --output type=docker,name=$IMAGE,rewrite-timestamp=true
+# Use CI's build cache for this Dockerfile, or else the latest one (amd64 only, and only if JOBS isn't set).
+# Set BUILDCACHE to another registry, or to an empty string to not use a remote build cache.
+BUILDCACHE="${BUILDCACHE-ghcr.io/danbooru/danbooru-buildcache}"
+DOCKERFILE_HASH="$(git show HEAD:Dockerfile | sha256sum | cut -c1-16)"
+CACHE_FROM=()
+if [[ -n $BUILDCACHE && $PLATFORM == linux/amd64 ]]; then
+  for tag in "buildcache-$DOCKERFILE_HASH" "buildcache-development-$DOCKERFILE_HASH" buildcache buildcache-development; do
+    CACHE_FROM+=(--cache-from "type=registry,ref=$BUILDCACHE:$tag")
+  done
 fi
+
+# Recreate the builder when its BuildKit version doesn't match, so it doesn't stay on whatever version it was created with.
+# Renovate updates this together with the BuildKit image in .github/actions/build-image/action.yml.
+BUILDKIT_IMAGE="moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c"
+BUILDKIT_VERSION="${BUILDKIT_IMAGE#*:}" # v0.35.1@sha256:...
+BUILDKIT_VERSION="${BUILDKIT_VERSION%@*}" # v0.35.1
+if ! docker buildx inspect nonparallel-builder --bootstrap 2> /dev/null | grep -q "^BuildKit version: *$BUILDKIT_VERSION$"; then
+  docker buildx rm nonparallel-builder 2> /dev/null || true
+  docker buildx create --name nonparallel-builder --config buildkitd.toml --driver-opt "image=$BUILDKIT_IMAGE"
+fi
+docker buildx use nonparallel-builder
+
+# If we're building for a different platform, and it's not a multi-platform image, then name the image after the platform so it doesn't conflict with images for the native platform.
+if [[ $PLATFORM != $CURRENT_PLATFORM && $PLATFORM != *,* ]]; then
+  TARGET_ARCH="${PLATFORM#*/}" # linux/arm64 -> arm64
+else
+  TARGET_ARCH=""
+fi
+
+# Build the development or production target. The images are tagged `development` and `latest`, or
+# `development-arm64` and `arm64` when building for another platform.
+#
+# Usage: build <development|production>
+build() {
+  local target="$1"
+  local tag="$TARGET_ARCH"
+  if [[ $target == development ]]; then
+    tag="development${TARGET_ARCH:+-$TARGET_ARCH}"
+  fi
+
+  git archive HEAD | docker buildx build - --platform "$PLATFORM" \
+    --build-arg DOCKER_IMAGE_REVISION="$DOCKER_IMAGE_REVISION" \
+    --build-arg DOCKER_IMAGE_COMMIT_DATE="$DOCKER_IMAGE_COMMIT_DATE" \
+    --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
+    ${JOBS:+--build-arg "JOBS=$JOBS"} \
+    "${CACHE_FROM[@]}" \
+    --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag},rewrite-timestamp=true"
+}
+
+build development
+build production

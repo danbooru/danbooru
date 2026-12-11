@@ -18,8 +18,6 @@ class MediaFile::Ugoira < MediaFile
 
   MIN_DELAY = 10 # The mininum delay allowed for a single frame in a ugoira. 10ms is the minimum on Pixiv.
   MAX_DELAY = 30_000 # The maximum delay allowed for a single frame in a ugoira. 30s is the max on Pixiv.
-  MAX_FRAME_COUNT = 500 # The maximum number of frames allowed in a ugoira. 500 is the max on Pixiv.
-  MAX_ANIMATION_JSON_SIZE = 50.kilobytes # The maximum size of the animation.json file. This is enough for 500 frames + extra.
 
   # @return [Concurrent::ReentrantReadWriteLock] A lock to make sure we don't extract the .zip file more than once when
   #   called from multiple threads (such as during upload when generating samples in parallel).
@@ -38,6 +36,7 @@ class MediaFile::Ugoira < MediaFile
       super(file_or_files, **options)
       @files = nil
     elsif file_or_files.respond_to?(:to_a)
+      super(nil, **options)
       @files = file_or_files.to_a.map { |file| file.respond_to?(:path) ? file : File.open(file) }
     else
       raise ArgumentError, "expected a file or an array of files"
@@ -50,83 +49,86 @@ class MediaFile::Ugoira < MediaFile
     synchronize do
       super
       @preview_frame&.close
+      @webm&.close
       @frames&.each(&:close)
       @files&.each(&:close)
       @tmpdir&.close
       @preview_frame = nil
+      @webm = nil
       @frames = nil
       @files = nil
+      @zip_info = nil
       @tmpdir = nil
     end
   end
 
   # @return [String, nil] Return the error message if the ugoira is invalid, or nil if it is valid.
   memoize def error
-    zip = Zip::File.open(file.path)
-    stream = Zip::InputStream.open(file.path)
-    file_n = 0
-    frame_n = 0
-
-    while (entry = stream.get_next_entry)
-      if entry.name == "animation.json"
-        return "animation.json file must come first or last" if file_n != 0 && file_n + 1 != zip.size
-        return "animation.json file is too large" if entry.size > MAX_ANIMATION_JSON_SIZE
-      else
-        return "cannot have more than #{MAX_FRAME_COUNT} frames" if frame_n + 1 > MAX_FRAME_COUNT
-
-        if !entry.name.match?(/\A#{"%06d" % frame_n}\.(jpg|png|gif)\z/)
-          return "file '#{entry.name}' has invalid name (expected '#{"%06d" % frame_n}#{File.extname(entry.name)}')"
-        end
-      end
-
-      return "zip64 format is not supported" if entry.zip64?
-      return "file '#{entry.name}' cannot have comments" if entry.comment_size > 0
-      return "file '#{entry.name}' cannot have extra fields (fields: #{entry.extra.keys.join(", ")})" if entry.extra_size > 0
-      return "file '#{entry.name}' cannot be compressed" if entry.compression_method != Zip::Entry::STORED
-      return "file '#{entry.name}' cannot be compressed" if entry.compressed_size != entry.size
-      return "file '#{entry.name}' cannot be a #{entry.ftype}" if entry.ftype != :file
-      return "file '#{entry.name}' has unsupported general purpose flags (#{"%.8b" % entry.gp_flags})" if entry.gp_flags != 0
-      return "file '#{entry.name}' has unsupported header size (expected #{entry.name.size + 30}, got #{entry.calculate_local_header_size})" if entry.calculate_local_header_size != entry.name.size + 30
-      # return "file '#{entry.name}' has invalid CRC" if entry.crc != Zlib.crc32(entry.get_input_stream.read) # XXX this reads the entire file into memory
-
-      %i[crc name extra_size comment_size ftype compression_method compressed_size size].each do |field|
-        if entry.send(field) != zip.entries[file_n].send(field)
-          return "field '#{field}' in file '#{entry.name}' is inconsistent with central directory"
-        end
-      end
-
-      file_n += 1
-      frame_n += 1 unless entry.name == "animation.json"
-    end
-
-    return "number of files is inconsistent with end-of-central-directory count" if file_n != zip.size
-    return "number of files is inconsistent with central directory count" if file_n != zip.entries.size
-    return "number of files is inconsistent with animation.json" if animation_json.present? && file_n != animation_json_frames.size + 1
+    return zip_error if zip_error.present?
+    return "number of files is inconsistent with animation.json" if animation_json.present? && files.size != animation_json_frames.size + 1
     return "unrecognized animation.json format" if animation_json_format == "unknown"
 
+    names = zip_info["names"]
     animation_json_frames.each_with_index do |json, i|
-      # skip animation.json if it's the first entry in the zip file
-      entry = (zip.entries.first.name == "animation.json") ? zip.entries[i + 1] : zip.entries[i]
+      if names.present?
+        # skip animation.json if it's the first entry in the zip file
+        name = (names.first == "animation.json") ? names[i + 1] : names[i]
+        return "'#{json["file"]}' in animation.json doesn't match '#{name}' in zip file" if json["file"] != name
+      end
 
-      return "'#{json["file"]}' in animation.json doesn't match '#{entry.name}' in zip file" if json["file"] != entry.name
       return "'#{json["file"]}' in animation.json has invalid delay" if !json["delay"].in?(MIN_DELAY..MAX_DELAY)
     end
 
+    return "must have at least two frames" if frames.size < 2
+    return "frames must have the same file type" if frames.map(&:file_ext).uniq.size > 1
+
+    # bin/image only decodes the frames if they're all the same size, so that a frame can't be larger than the first
+    # frame (whose size is checked by `MediaAsset.validate_media_file!`).
+    return "frames must have the same dimensions" if frames.map(&:dimensions).uniq.size > 1
+
     frames.each do |frame|
-      return "file '#{File.basename(frame.path)}' is not an image file" if !frame.file_ext.in?(%i[jpg gif png])
       return "file '#{File.basename(frame.path)}' is animated" if frame.is_animated?
       return "file '#{File.basename(frame.path)}' is corrupt" if frame.is_corrupt?
     end
 
-    return "must have at least two frames" if frames.size < 2
-    return "frames must have the same dimensions" if frames.map(&:dimensions).uniq.size > 1
-    return "frames must have the same file type" if frames.map(&:file_ext).uniq.size > 1
-    return "zip64 format is not supported" if zip.instance_variable_get(:@cdir).instance_variable_get(:@version_needed_for_extract) == Zip::VERSION_NEEDED_TO_EXTRACT_ZIP64 # XXX hack
-
     nil
-  ensure
-    zip&.close rescue nil # work around for https://github.com/rubyzip/rubyzip/issues/216; triggered by files with UniversalTime extra field
-    stream&.close
+  end
+
+  # Check the structure of the .zip file, and extract it if it's valid. This is done in one call to bin/archive in the
+  # sandbox. See `ArchiveCommand.ugoira` in bin/archive for the checks.
+  #
+  # @return [Hash] The error if the ugoira is invalid, or the names of the files in the .zip, the frame offsets, and the
+  #   paths of the extracted files. Empty if the ugoira isn't a .zip file.
+  def zip_info
+    synchronize do
+      @zip_info ||= if file.nil?
+        {}
+      else
+        result = Danbooru::Archive.run!("ugoira", file.path, tmpdir.path, read: [file.path], write: [tmpdir.path])
+        verify_zip_info!(result) if result["error"].nil?
+        result
+      end
+    rescue Danbooru::Archive::Error
+      @zip_info = { "error" => "invalid zip file" }
+    end
+  end
+
+  # Check the output of bin/archive, in case it was compromised by a malicious file. The files must be inside the
+  # temp directory, and the names and frame offsets must match them.
+  #
+  # @raise [Danbooru::Archive::Error] If the output is invalid.
+  def verify_zip_info!(result)
+    files = Danbooru::Archive.verify_extracted_files!(result["files"], tmpdir.path)
+    names = result["names"]
+    frame_offsets = result["frame_offsets"]
+
+    raise Danbooru::Archive::Error unless names == files.map { File.basename(it) }
+    raise Danbooru::Archive::Error unless frame_offsets.is_a?(Array) && frame_offsets.all? { it.is_a?(Integer) && it.between?(0, file.size) } && frame_offsets.size == (names - ["animation.json"]).size
+  end
+
+  # @return [String, nil] Return the error message if the .zip file is invalid, or nil if it is valid.
+  def zip_error
+    zip_info["error"]
   end
 
   def file_ext
@@ -145,7 +147,7 @@ class MediaFile::Ugoira < MediaFile
 
   # @return [ExifTool::Metadata] The metadata for the file.
   memoize def metadata
-    data = super.reject { |key, value| key.starts_with?("ZIP:") }
+    data = super.reject { |key, _value| key.starts_with?("ZIP:") }
 
     data.merge(
       "Ugoira:FrameDelays" => frame_delays,
@@ -159,18 +161,18 @@ class MediaFile::Ugoira < MediaFile
 
   # @return [Array<Integer>] The list of offsets to each frame in the .zip file. Used by the ugoira player to locate
   #   frames without needing to parse the zip file first.
-  memoize def frame_offsets
-    Zip::File.open(file.path) do |zip|
-      zip.entries.reject { |entry| entry.name == "animation.json" }.map(&:local_header_offset)
-    end
+  def frame_offsets
+    zip_info["frame_offsets"]
   end
 
   memoize def dimensions
-    frames.first.dimensions
+    frames.first&.dimensions || [0, 0]
   end
 
-  def preview!(width, height, **options)
-    preview_frame.preview!(width, height, **options)
+  # @return [Integer] The largest size in memory of any frame (see `MediaFile::Image#in_memory_size`). Frames can have
+  #   different sizes in memory even though they have the same dimensions, e.g. if only some are progressive JPEGs.
+  memoize def in_memory_size
+    frames.map(&:in_memory_size).max.to_i
   end
 
   def duration
@@ -204,16 +206,17 @@ class MediaFile::Ugoira < MediaFile
 
   # @return [Array<Hash>, nil] The 'frames' array from the animation.json file, if present.
   memoize def animation_json_frames
+    # Frames that aren't objects are replaced with empty hashes, so they fail the format check in `animation_json_format`.
     case animation_json
     in Array => frames
-      frames.map(&:with_indifferent_access)
+      frames
     in { frames: Array => frames }
-      frames.map(&:with_indifferent_access)
+      frames
     in { ugokuIllustData: { frames: Array => frames }}
-      frames.map(&:with_indifferent_access)
+      frames
     else
       []
-    end
+    end.map { |frame| frame.is_a?(Hash) ? frame.with_indifferent_access : {}.with_indifferent_access }
   end
 
   # @return [String] The format of the animation.json file.
@@ -246,10 +249,15 @@ class MediaFile::Ugoira < MediaFile
     end
   end
 
-  # @return [Array<MediaFile>] The list of images in the ugoira.
+  # @return [Array<MediaFile>] The list of images in the ugoira. They're all read with one call to bin/image, instead
+  #   of one call per frame.
   def frames
     synchronize do
-      @frames ||= files.filter_map { |file| MediaFile.open(file) unless file.path.ends_with?(".json") }
+      # Reading many frames can take as long as encoding them, so it gets the same timeout. 500 noisy 1920x1080 frames
+      # take about a minute to read.
+      @frames ||= files.filter_map { |file| MediaFile.open(file) unless file.path.ends_with?(".json") }.tap do |frames|
+        MediaFile::Image.read!(frames, timeout: FFmpeg::ENCODE_TIMEOUT)
+      end
     end
   end
 
@@ -257,7 +265,9 @@ class MediaFile::Ugoira < MediaFile
   #   delays and metadata (if present).
   def files
     synchronize do
-      @files ||= Danbooru::Archive.extract!(file, tmpdir.path).second.map { |filename| File.open(filename) }
+      raise Error, zip_error if zip_error.present?
+
+      @files ||= zip_info["files"].map { |filename| File.open(filename) }
     end
   end
 
@@ -286,8 +296,6 @@ class MediaFile::Ugoira < MediaFile
   # @param data [Hash] Extra data to include in the animation.json file.
   # @return [MediaFile] The new ugoira.
   def create_copy(file: Danbooru::Tempfile.new(%w[danbooru-ugoira- .zip]), mtime: Time.utc(1980, 1, 1), data: {})
-    ziptime = Zip::DOSTime.new(mtime.year, mtime.month, mtime.day, mtime.hour, mtime.min, mtime.sec)
-
     animation_meta = {
       **data,
       width: width,
@@ -298,189 +306,46 @@ class MediaFile::Ugoira < MediaFile
       end,
     }
 
-    # XXX Use rubyzip because libarchive adds some things to the zip that we don't want (extra UniversalTime fields for
-    # timestamps and CRCs after the file data).
-    Danbooru::Tempfile.create do |animation_json_file|
-      Zip::File.open(file, create: true, suppress_extra_fields: true) do |zip|
-        entries = frames.map.with_index do |frame, n|
-          [Zip::Entry.new(zip, "#{"%06d" % n}.#{frame.file_ext}"), frame]
-        end
+    Danbooru::Tempdir.create(["danbooru-ugoira-"]) do |tmpdir|
+      zip_path = "#{tmpdir.path}/ugoira.zip"
+      animation_json_path = "#{tmpdir.path}/animation.json"
+      File.write(animation_json_path, animation_meta.to_json)
 
-        animation_json_file.pwrite(animation_meta.to_json, 0)
-        entries << [Zip::Entry.new(zip, "animation.json"), animation_json_file]
+      entries = frames.map.with_index { |frame, n| ["#{"%06d" % n}.#{frame.file_ext}", frame.path] }
+      entries << ["animation.json", animation_json_path]
 
-        entries.each do |entry, filepath|
-          zip.add(entry, filepath)
-
-          entry.compression_method = Zip::Entry::STORED
-          entry.unix_perms = 0o0644
-          entry.internal_file_attributes = 0 # 0 for binary filetype, 1 for text
-          entry.instance_variable_set(:@time, ziptime) # set manually to avoid rubyzip creating UniversalTime extra field
-        end
-      end
+      # The frames are copied into the zip without being parsed, so the output isn't limited to the max upload size.
+      Danbooru::Archive.run!("create-ugoira", zip_path, mtime.strftime("%Y-%m-%dT%H:%M:%S"), *entries.flatten, read: entries.map(&:second), write: [tmpdir.path], file_size_limit: nil)
+      FileUtils.mv(zip_path, file.path)
     end
 
-    # XXX rubyzip writes to a different file then moves it on top of the file we passed in, so we need to reopen our file to get the new file.
     file.reopen(file, "rb")
     MediaFile::Ugoira.new(file)
   end
 
-  # Convert a ugoira to a video.
+  # Convert a ugoira to a video. See `FFmpeg.encode_images!` for the encoding options.
   #
-  # @param width [Integer] The width of the output video. May be padded to an even number if the codec requires it.
-  # @param height [Integer] The height of the output video. May be padded to an even number if the codec requires it.
   # @param format [Symbol] The video container format (:webm, :mkv, or :mp4). Default: :webm.
-  # @param codec [Symbol] The video codec (:h264, :h265, :vp8, :vp9, or :av1). Default: h264 for mp4, vp9 for webm.
-  # @param quality [Symbol] The quality preset (:high or :lossless). Default: :high.
-  # @param pix_fmt [Symbol] The pixel format (:yuv420p, :yuva420p, :yuv420p10le, :yuv444p). Default: :yuv420p for JPEG frames, :yuva420p for PNG/GIF frames (to preserve transparency).
-  # @param two_pass [Boolean] Whether to use two-pass encoding for vp8/vp9/av1. Two-pass encoding is slower but higher quality. Default: true.
-  # @param threads [Integer] The number of threads to use for encoding.
-  def convert(width: self.width,
-              height: self.height,
-              format: :webm,
-              codec: (format == :mp4) ? :h264 : :vp9,
-              quality: :high,
-              pix_fmt: (frame_mime_type.to_sym == :jpeg) ? :yuv420p : :yuva420p,
-              two_pass: codec.in?(%i[vp8 vp9]),
-              threads: Danbooru.config.max_concurrency.to_i,
-              output_file: Danbooru::Tempfile.new(["danbooru-ugoira-conversion-#{File.basename(file&.path.to_s)}", ".#{format}"], binmode: true))
+  # @param output_file [File] The file to write the video to.
+  # @return [MediaFile] The video.
+  def convert(format: :webm, output_file: Danbooru::Tempfile.new(["danbooru-ugoira-conversion-#{File.basename(file&.path.to_s)}", ".#{format}"], binmode: true), **options)
     synchronize do
       raise NotImplementedError, "can't convert ugoira to video: ffmpeg or mkvmerge not installed" unless self.class.videos_enabled?
       raise "can't convert ugoira to video: no ugoira frame data was provided" unless frame_delays.present?
 
-      codec = :h264 if codec == :avc
-      codec = :h265 if codec == :hevc
-
-      case format
-      in :mp4
-        raise "#{codec} is not supported by #{format}" if codec == :vp8
-
-        # https://ffmpeg.org/ffmpeg-formats.html#Options-6
-        # `+faststart` makes playback faster by moving metadata to the start of the file.
-        # `-bf 0` disables B-frames, which makes compression less efficient but fixes an issue where `ffplay` reports incorrect
-        #   playback durations and where `ffprobe -show_frames` doesn't return frame durations. XXX Should remove this
-        format_args = "-f mp4 -movflags +faststart -bf 0"
-
-      in :webm
-        raise "#{codec} is not supported by #{format}" unless codec.in?(%i[vp8 vp9 av1])
-        format_args = "-f webm -cues_to_front 1"
-        format_args += " -auto-alt-ref 0" if codec == :vp8 && pix_fmt == :yuva420p # Can't use yuva420p with vp8 if auto-alt-ref is enabled
-
-      in :mkv
-        format_args = "-f matroska -cues_to_front 1"
-
-      else
-        raise "unsupported format: #{format}"
-      end
-
-      case [codec, quality]
-      # https://trac.ffmpeg.org/wiki/Encode/H.264
-      in :h264, :high
-        codec_args = "-codec:v libx264 -preset medium -tune animation -crf 18"
-      in :h264, :lossless
-        codec_args = "-codec:v libx264 -preset medium -tune animation -crf 0 -qp 0"
-
-      # https://trac.ffmpeg.org/wiki/Encode/H.265
-      in :h265, :high
-        codec_args = "-codec:v libx265 -preset medium -crf 24"
-      in :h265, :lossless
-        codec_args = "-codec:v libx265 -preset medium -x265-params lossless=1"
-
-      # https://trac.ffmpeg.org/wiki/Encode/VP8
-      # https://ffmpeg.org/ffmpeg-codecs.html#libvpx
-      # https://www.webmproject.org/docs/encoder-parameters/
-      in :vp8, :high
-        # XXX `-b:v 0` is broken, set a high max bitrate instead (https://trac.ffmpeg.org/ticket/9718)
-        codec_args = "-codec:v libvpx -cpu-used 1 -crf 12 -b:v 1000M"
-      in :vp8, :lossless
-        raise NotImplementedError, "lossless encoding is not supported for VP8"
-
-      # https://trac.ffmpeg.org/wiki/Encode/VP9
-      # https://wiki.webmproject.org/ffmpeg/vp9-encoding-guide
-      # https://developers.google.com/media/vp9/settings/vod
-      in :vp9, :high
-        codec_args = "-codec:v libvpx-vp9 -cpu-used 1 -row-mt 1 -tile-columns 2 -tile-rows 1 -crf 12 -b:v 0"
-      in :vp9, :lossless
-        codec_args = "-codec:v libvpx-vp9 -cpu-used 1 -row-mt 1 -tile-columns 2 -tile-rows 1 -lossless 1"
-
-      # https://trac.ffmpeg.org/wiki/Encode/AV1
-      # https://ffmpeg.org/ffmpeg-codecs.html#libsvtav1
-      # https://academysoftwarefoundation.github.io/EncodingGuidelines/EncodeAv1.html
-      in :av1, :high
-        codec_args = "-codec:v libsvtav1"
-      in :av1, :lossless
-        raise NotImplementedError, "lossless encoding is not supported for libsvt AV1"
-
-      else
-        raise "unsupported codec: #{codec}"
-      end
-
-      frames_with_delays = frames.zip(frame_delays)
-      tmpdir_path = tmpdir.path
-
-      files_txt_path = File.join(tmpdir_path, "files.txt")
-      File.open(files_txt_path, "w+") do |file|
-        frames_with_delays.each do |frame, delay|
-          # https://www.ffmpeg.org/ffmpeg-utils.html#Quoting-and-escaping
-          frame_path = frame.file.path.gsub("'", "'\\\\''")
-          # https://ffmpeg.org/ffmpeg-formats.html#concat-1
-          # https://trac.ffmpeg.org/ticket/9210
-          # XXX The concat demuxer rounds frames to the nearest 40ms. To work around this, we multiply by 40 then use
-          # `-itsscale 0.025` to divide by 40 and get back the correct duration.
-          file.puts("file '#{frame_path}'")
-          file.puts("duration #{delay * 40}ms")
-        end
-      end
-
-      filters = "null"
-
-      if width != self.width || height != self.height
-        # https://ffmpeg.org/ffmpeg-filters.html#scale
-        filters += ",scale='#{width}:#{height}:flags=lanczos'"
-      end
-
-      # h264/h265 with 4:2:0 subsampling requires the dimensions to be even. Pad to even dimensions by duplicating the edge pixels.
-      # XXX av1 has a minimum required size of 64x64
-      if (width.odd? || height.odd?) && codec.in?(%i[h264 h265 av1]) && pix_fmt.to_s.include?("420")
-        # https://ffmpeg.org/ffmpeg-filters.html#pad-1
-        # https://ffmpeg.org/ffmpeg-filters.html#fillborders
-        filters += ",pad='iw+mod(iw,2):ih+mod(ih,2)',fillborders='right=#{width % 2}:bottom=#{height % 2}:mode=smear'"
-      end
-
-      ffmpeg_command = %{ffmpeg -loglevel 99 -itsscale 0.025 -f concat -safe 0 -i #{files_txt_path.shellescape} -enc_time_base 1/1000 -video_track_timescale 1000 -fps_mode:v vfr -vf "#{filters}" #{codec_args} #{format_args} -pix_fmt #{pix_fmt} -threads #{threads} -an}
-
-      encoded_output_path = File.join(tmpdir_path, "out.#{format}")
-      if two_pass
-        raise "two-pass encoding is not supported for #{codec}" unless codec.in?(%i[vp8 vp9])
-
-        passlogfile_path = File.join(tmpdir_path, "ffmpeg2pass")
-        FFmpeg.shell!("#{ffmpeg_command} -pass 1 -passlogfile #{passlogfile_path.shellescape} -f null /dev/null")
-        FFmpeg.shell!("#{ffmpeg_command} -pass 2 -passlogfile #{passlogfile_path.shellescape} -y #{encoded_output_path.shellescape}")
-      else
-        FFmpeg.shell!("#{ffmpeg_command} -y #{encoded_output_path.shellescape}")
-      end
-
-      # XXX ffmpeg incorrectly sets the duration of the last frame to 40ms, so here we use mkvmerge to fix it.
-      timestamps_txt_path = File.join(tmpdir_path, "timestamps.txt")
-      File.open(timestamps_txt_path, "w+") do |timecodes|
-        # https://man.archlinux.org/man/mkvmerge.1.en#Timestamp_file_format_v2
-        timecodes.puts("# timestamp format v2")
-
-        frame_delays.size.succ.times do |i|
-          timecodes.puts(frame_delays[0...i].sum)
-        end
-      end
-
-      if format == :mp4
-        # mkvmerge can read .mp4 files, but it can only output .mkv files, so we have to convert the fixed .mkv back to .mp4
-        fixed_output_path = File.join(tmpdir_path, "out-fixed.mkv")
-        FFmpeg.shell!("mkvmerge --timestamps 0:#{timestamps_txt_path.shellescape} #{encoded_output_path.shellescape} -o #{fixed_output_path.shellescape}")
-        FFmpeg.shell!("ffmpeg -i #{fixed_output_path.shellescape} -c copy #{format_args} -y #{output_file.path.shellescape}")
-      else
-        FFmpeg.shell!("mkvmerge --timestamps 0:#{timestamps_txt_path.shellescape} #{encoded_output_path.shellescape} -o #{output_file.path.shellescape}")
-      end
-
+      FFmpeg.encode_images!(frames, frame_delays, output_file.path, format:, **options)
       MediaFile.open(output_file)
+    end
+  rescue StandardError
+    output_file.close
+    raise
+  end
+
+  # @return [MediaFile] The ugoira converted to a webm, for its sample and its preview frame. Converting is slow, so it's
+  #   only done once. It's closed when the ugoira is closed.
+  def webm
+    synchronize do
+      @webm ||= convert
     end
   end
 
@@ -488,7 +353,7 @@ class MediaFile::Ugoira < MediaFile
 
   def preview_frame
     synchronize do
-      @preview_frame ||= FFmpeg.new(convert).smart_video_preview!
+      @preview_frame ||= FFmpeg.new(webm).smart_video_preview!
     end
   end
 

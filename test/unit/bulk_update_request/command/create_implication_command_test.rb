@@ -17,6 +17,18 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
         assert_equal(true, @bur.valid?)
       end
 
+      should "not advance tag_implications_id_seq during validation" do
+        create(:tag_implication, antecedent_name: "existing_a", consequent_name: "existing_b")
+        create(:tag, name: "aaa", post_count: 0)
+        create(:tag, name: "bbb", post_count: 0)
+        create(:tag, name: "ccc", post_count: 0)
+        seq_before = TagImplication.connection.select_value("SELECT last_value FROM tag_implications_id_seq")
+
+        bur = build(:bulk_update_request, script: "imply aaa -> bbb\nimply bbb -> ccc")
+        assert_equal(true, bur.valid?, bur.errors.full_messages.join(", "))
+        assert_equal(seq_before, TagImplication.connection.select_value("SELECT last_value FROM tag_implications_id_seq"))
+      end
+
       should "fail for a populated tag without a wiki" do
         create(:tag, name: "a", post_count: 10)
         create(:tag, name: "b", post_count: 100)
@@ -74,6 +86,16 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "succeed for tags that changed category in the same BUR" do
+        create(:tag, name: "voiceroid", category: Tag.categories.general)
+        create(:tag, name: "vocaloid", category: Tag.categories.copyright)
+        create(:wiki_page, title: "voiceroid")
+        create(:wiki_page, title: "vocaloid")
+
+        @bur = build(:bulk_update_request, script: "category voiceroid -> copyright\nimply voiceroid -> vocaloid")
+        assert_equal(true, @bur.valid?)
+      end
+
       should "fail for a child tag that is too small" do
         @t1 = create(:tag, name: "white_shirt", post_count: 9)
         create(:tag, name: "shirt", post_count: 1_000_000)
@@ -121,24 +143,22 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
 
     context "on approval" do
       should "create an implication" do
-        @bur = create_bur!("create implication foo -> bar", @admin)
+        create_bur!("create implication foo -> bar", @admin)
 
         @implication = TagImplication.find_by(antecedent_name: "foo", consequent_name: "bar")
         assert_equal(true, @implication.present?)
         assert_equal(true, @implication.is_active?)
-        assert_equal("approved", @bur.reload.status)
       end
 
       should "assign the right category to a new umbrella tag" do
         create(:tag, name: "daniel_booru_(bald)", category: Tag.categories.character)
         create(:wiki_page, title: "daniel_booru_(bald)")
         create(:wiki_page, title: "daniel_booru")
-        @bur = create_bur!("create implication daniel_booru_(bald) -> daniel_booru", @admin)
+        create_bur!("create implication daniel_booru_(bald) -> daniel_booru", @admin)
 
         @implication = TagImplication.find_by(antecedent_name: "daniel_booru_(bald)", consequent_name: "daniel_booru")
         assert_equal(true, @implication.present?)
         assert_equal(true, @implication.is_active?)
-        assert_equal("approved", @bur.reload.status)
         assert_equal(Tag.categories.character, Tag.find_by_name("daniel_booru").category)
       end
     end

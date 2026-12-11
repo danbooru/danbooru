@@ -7,19 +7,19 @@
             "data-start-time": start_time.to_f,
             "data-has-sound": media_asset.has_sound?,
             "x-bind:data-state": "player.state",
-            "x-bind:data-paused": "String(player.paused)",
-            "x-bind:data-muted": "String(player.muted)",
-            "x-bind:data-volume": "String(player.volume)",
-            "x-bind:data-playback-rate": "String(player.playbackRate)",
-            "x-data": "{ player: new Danbooru.VideoPlayer($el) }",
+            "x-bind:data-paused": "player.paused.toString()",
+            "x-bind:data-muted": "player.muted.toString()",
+            "x-bind:data-volume": "player.volume.toString()",
+            "x-bind:data-playback-rate": "player.playbackRate.toString()",
+            "x-data": "videoPlayerComponent($el)",
             "x-init": "player.initialize()",
             **html_options.except(:class) do %>
   <% variants.each do |variant| %>
     <% variant = media_asset.variant(variant) %>
     <% if variant.file_ext == "zip" %>
-      <%= tag.canvas "data-src": variant.file_url, class: "video-variant max-w-full h-full object-contain", width: media_asset.image_width, height: media_asset.image_height, "data-variant": variant.type, "data-frame-delays": frame_delays.to_json, "data-frame-offsets": frame_offsets&.to_json, "data-file-size": media_asset.file_size, "x-show": "player.quality === $el.dataset.variant", "x-cloak": (default_quality != variant.type).presence %>
+      <%= tag.canvas "data-src": file_url(variant), class: "video-variant max-w-full h-full object-contain", width: media_asset.image_width, height: media_asset.image_height, "data-variant": variant.type, "data-frame-delays": frame_delays.to_json, "data-frame-offsets": frame_offsets&.to_json, "data-file-size": media_asset.file_size, "x-show": "player.quality === $el.dataset.variant", "x-cloak": (default_quality != variant.type).presence %>
     <% else %>
-      <%= tag.video src: variant.file_url, class: "video-variant max-w-full h-full", width: media_asset.image_width, height: media_asset.image_height, loop: true, "data-variant": variant.type, "x-show": "player.quality === $el.dataset.variant", "x-cloak": (default_quality != variant.type).presence %>
+      <%= tag.video src: file_url(variant), class: "video-variant max-w-full h-full", width: media_asset.image_width, height: media_asset.image_height, loop: true, "data-variant": variant.type, "x-show": "player.quality === $el.dataset.variant", "x-cloak": (default_quality != variant.type).presence %>
     <% end %>
   <% end %>
 
@@ -42,7 +42,7 @@
 
     <span class="flex gap-1 text-sm select-none whitespace-nowrap @max-270px:hidden">
       <span x-text="player.formatTime(player.currentTime)">0:00</span> /
-      <span x-text="player.formatTime(Math.max(player.duration, 1))">0:01</span>
+      <span x-text="player.formatTime(player.duration > 1 ? player.duration : 1)">0:01</span>
     </span>
 
     <% if media_asset.has_sound? %>
@@ -59,6 +59,20 @@
       <%= no_sound_icon class: "flex-none w-6 h-full py-2 text-muted pointer-events-none @max-270px:hidden" %>
     <% end %>
 
+    <div class="shortcuts-help relative h-full @max-120px:hidden">
+      <%= help_icon class: "w-6 h-full py-2 cursor-pointer select-none" %>
+      <ul class="shortcuts-popup absolute p-2 rounded text-sm whitespace-nowrap select-none space-y-1">
+        <li class="flex items-center gap-1"><kbd class="key">Space</kbd> Play/Pause</li>
+        <% if media_asset.has_sound? %>
+          <li class="flex items-center gap-1"><kbd class="key">m</kbd> Mute</li>
+          <li class="flex items-center gap-1"><kbd class="key">&uarr;</kbd> <kbd class="key">&darr;</kbd> Volume</li>
+        <% end %>
+        <li class="flex items-center gap-1"><kbd class="key">&larr;</kbd> <kbd class="key">&rarr;</kbd> Seek</li>
+        <li class="flex items-center gap-1"><kbd class="key">0</kbd>-<kbd class="key">9</kbd> Seek to 0-90%</li>
+        <li class="flex items-center gap-1"><kbd class="key">&lt;</kbd> <kbd class="key">&gt;</kbd> Change speed</li>
+      </ul>
+    </div>
+
     <% if variants.size > 1 %>
       <%= render PopupMenuComponent.new(classes: "h-full", button_classes: "h-full", button_html: { "data-tippy-placement": "top", "data-tippy-arrow": "false" }) do |menu| %>
         <% menu.with_button do %>
@@ -74,9 +88,9 @@
         <% end %>
 
         <% variants.each do |variant| %>
-          <% menu.with_item class: "px-3 py-1 flex gap-2 cursor-pointer", "data-variant": variant, "x-on:click": "player.setQuality($el.dataset.variant)" do %>
+          <% menu.with_item class: "px-3 py-1 flex gap-2 cursor-pointer", "data-variant": variant, "x-on:click.prevent": "player.setQuality($el.dataset.variant)" do %>
             <%= check_icon "x-bind:class": "{ invisible: player.quality !== $el.parentNode.dataset.variant }" %>
-            <%= link_to variant_name(variant), "javascript:void(0)", class: "text-sm whitespace-nowrap" %>
+            <%= link_to variant_name(variant), "#", class: "text-sm whitespace-nowrap" %>
           <% end %>
         <% end %>
       <% end %>

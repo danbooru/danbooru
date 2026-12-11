@@ -111,7 +111,7 @@ class Source::Extractor::Misskey < Source::Extractor
   memoize def note
     return {} unless base_url.present? && note_id.present?
 
-    http.cache(1.minute).parsed_post("#{base_url}/api/notes/show##{note_id}", json: { noteId: note_id }) || {}
+    http.cache(1.minute).parsed_post("#{base_url}/api/notes/show", json: { noteId: note_id }) || {}
   end
 
   memoize def ap_api_response

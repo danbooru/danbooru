@@ -48,6 +48,103 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show backlinks to forum posts that link to a post in the topic" do
+        target_post = @forum_topic.original_post
+        same_topic_reply = as(@other_user) { create(:forum_post, topic: @forum_topic, body: "Replying to forum ##{target_post.id}") }
+        other_topic_post = as(@other_user) { create(:forum_post, body: "Cross-referencing forum ##{target_post.id}") }
+        topic_linking_post = as(@other_user) { create(:forum_post, body: "Linking to topic ##{@forum_topic.id}") }
+        private_topic = create(:mod_up_forum_topic)
+        private_post = as(@mod) { create(:forum_post, topic: private_topic, body: "Secret link to forum ##{target_post.id}") }
+
+        get forum_topic_path(@forum_topic)
+        assert_response :success
+        assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_post_path(same_topic_reply), text: "forum ##{same_topic_reply.id}"
+        assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(other_topic_post.topic), text: "topic ##{other_topic_post.topic_id}"
+        assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(topic_linking_post.topic), text: "topic ##{topic_linking_post.topic_id}"
+        assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(private_post.topic), count: 0
+
+        get_auth forum_topic_path(@forum_topic), @mod
+        assert_response :success
+        assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(private_post.topic), text: "topic ##{private_post.topic_id}"
+      end
+
+      should "only keep the page param in the reply links for anonymous users" do
+        get forum_topic_path(@forum_topic, page: 1, q: "touhou")
+
+        assert_response :success
+        assert_select ".forum-post a[href=?]", login_path(url: forum_topic_path(@forum_topic, page: 1)), text: "Reply"
+      end
+
+      should "leave invalid page params out of the reply links for anonymous users" do
+        get forum_topic_path(@forum_topic, page: "1#{"x" * 200}")
+
+        assert_response :success
+        assert_select ".forum-post a[href=?]", login_path(url: forum_topic_path(@forum_topic)), text: "Reply"
+      end
+
+      should "cut off old posts that are over the line limit" do
+        forum_post = as(@user) { create(:forum_post, creator: @user, topic: @forum_topic) }
+        forum_post.update_columns(body: "#{"a\n\n" * 500}too long")
+        get forum_topic_path(@forum_topic)
+
+        assert_response :success
+        assert_select "#forum_post_#{forum_post.id} .prose p", count: 501
+        assert_select "#forum_post_#{forum_post.id} .prose p.dtext-truncated", count: 1
+        assert_no_match(/too long</, response.body)
+      end
+
+      should "not show more than 200 posts per page" do
+        as(@user) { create_list(:forum_post, 200, creator: @user, topic: @forum_topic) }
+
+        get forum_topic_path(@forum_topic, limit: 1000)
+        assert_response :success
+        assert_select "article.forum-post", count: 200
+
+        get forum_topic_path(@forum_topic, limit: 1000, page: 2)
+        assert_response :success
+        assert_select "article.forum-post", count: 1
+      end
+
+      should "show cancel buttons on the inline forum post forms" do
+        as(@user) { create(:forum_post, creator: @user, topic: @forum_topic) }
+        get_auth forum_topic_path(@forum_topic), @user
+
+        assert_response :success
+        assert_select "#topic-response button[name=cancel]", text: "Cancel"
+        assert_select ".edit_forum_topic button[name=cancel]", text: "Cancel"
+        assert_select ".edit_forum_post button[name=cancel]", text: "Cancel"
+      end
+
+      should "not show the approve button to a moderator for a rejected BUR that requires an admin" do
+        create(:tag, name: "small_tag", post_count: 1)
+        create(:tag, name: "big_tag_a", post_count: 10_000)
+        create(:tag, name: "big_tag_b", post_count: 10_000)
+        pending_bur = create(:bulk_update_request, forum_topic: @forum_topic, script: "category small_tag -> artist")
+        rejected_bur = create(:bulk_update_request, forum_topic: @forum_topic, script: "alias big_tag_a -> big_tag_b")
+        rejected_bur.reject!
+
+        get_auth forum_topic_path(@forum_topic), @mod
+
+        assert_response :success
+        assert_select "#approve_bulk_update_request_link_#{pending_bur.id}", count: 1
+        assert_select "#approve_bulk_update_request_link_#{rejected_bur.id}", count: 0
+      end
+
+      should "show the approve button to a moderator for a rejected BUR they can approve" do
+        create(:tag, name: "small_tag_a", post_count: 1)
+        create(:tag, name: "small_tag_b", post_count: 1)
+        create(:tag, name: "big_tag", post_count: 10_000)
+        pending_bur = create(:bulk_update_request, forum_topic: @forum_topic, script: "category big_tag -> artist")
+        rejected_bur = create(:bulk_update_request, forum_topic: @forum_topic, script: "alias small_tag_a -> small_tag_b")
+        rejected_bur.reject!
+
+        get_auth forum_topic_path(@forum_topic), @mod
+
+        assert_response :success
+        assert_select "#approve_bulk_update_request_link_#{pending_bur.id}", count: 0
+        assert_select "#approve_bulk_update_request_link_#{rejected_bur.id}", count: 1
+      end
+
       should "record a topic visit for html requests" do
         get_auth forum_topic_path(@forum_topic), @user
         @user.reload
@@ -63,6 +160,29 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
       should "render for atom feed" do
         get forum_topic_path(@forum_topic), params: { format: :atom }
         assert_response :success
+      end
+
+      should "not show deleted forum posts in the atom feed to users who can't see them" do
+        create(:forum_post, topic: @forum_topic, creator: @other_user, body: "secret deleted reply", is_deleted: true)
+
+        get_auth forum_topic_path(@forum_topic), @user, params: { format: :atom }
+        assert_response :success
+        assert_not_includes(response.body, "secret deleted reply")
+
+        get_auth forum_topic_path(@forum_topic), @mod, params: { format: :atom }
+        assert_includes(response.body, "secret deleted reply")
+      end
+
+      should "not show a deleted original post in the page description to users who can't see it" do
+        @forum_topic.original_post.update!(body: "secret deleted op")
+        @forum_topic.update!(is_deleted: true, updater: @mod)
+
+        get_auth forum_topic_path(@forum_topic), @user
+        assert_response :success
+        assert_select "meta[name=description][content*='secret deleted op']", count: 0
+
+        get_auth forum_topic_path(@forum_topic), @mod
+        assert_select "meta[name=description][content*='secret deleted op']", count: 1
       end
 
       should "raise an error if the user doesn't have permission to view the topic" do
@@ -95,9 +215,38 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([@forum_topic, @other_topic, @sticky_topic].map(&:id), response.parsed_body.pluck(:id))
       end
 
+      should "not fail when the search param isn't a hash" do
+        get forum_topics_path, params: { search: "foo", format: :json }
+        assert_response :success
+
+        get forum_topics_path, params: { search: "foo", title_matches: @other_topic.title, format: :json }
+        assert_response :success
+        assert_equal([@other_topic.id], response.parsed_body.pluck(:id))
+      end
+
       should "render for atom feed" do
         get forum_topics_path, params: { format: :atom }
         assert_response :success
+      end
+
+      should "render the atom feed when a topic has no forum posts" do
+        ForumPost.where(topic: @other_topic).delete_all
+
+        get forum_topics_path, params: { format: :atom }
+        assert_response :success
+        assert_includes(response.parsed_body.css("entry title").map(&:text), "[#{@other_topic.category}] #{@other_topic.title}")
+      end
+
+      should "not show a deleted original post in the atom feed to users who can't see it" do
+        @other_topic.original_post.update!(body: "secret deleted op")
+        @other_topic.update!(is_deleted: true, updater: @mod)
+
+        get_auth forum_topics_path, @user, params: { format: :atom }
+        assert_response :success
+        assert_not_includes(response.body, "secret deleted op")
+
+        get_auth forum_topics_path, @mod, params: { format: :atom }
+        assert_includes(response.body, "secret deleted op")
       end
 
       should "render for a sitemap" do
@@ -246,10 +395,25 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth new_forum_topic_path, @user
         assert_response :success
+        assert_select "select[name='forum_topic[category]'] option[value='Contests']", count: 0
+      end
+
+      should "show the Contests category option to moderators" do
+        get_auth new_forum_topic_path, @mod
+        assert_response :success
+        assert_select "select[name='forum_topic[category]'] option[value='Contests']", count: 1
       end
     end
 
     context "create action" do
+      should "return an error for a missing title" do
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { original_post_attributes: { body: "xaxaxa" }}}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "create a new forum topic and post" do
         assert_difference(["ForumPost.count", "ForumTopic.count"], 1) do
           post_auth forum_topics_path, @user, params: { forum_topic: { title: "bababa", original_post_attributes: { body: "xaxaxa" }}}
@@ -261,6 +425,19 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@user, forum_topic.updater)
         assert_equal(@user, forum_topic.original_post.creator)
         assert_equal(@user, forum_topic.original_post.updater)
+      end
+
+      should "not create a topic when the user's mention limit is exhausted" do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        @user2 = create(:user)
+        RateLimit.create!(action: "mentions", key: @user.cache_key, points: 0, limited: false)
+
+        assert_no_difference(["ForumPost.count", "ForumTopic.count", "Dmail.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "test", original_post_attributes: { body: "hi @#{@user2.name}" }}}
+        end
+
+        assert_response :success
+        assert_select "#notice", text: /mentioned too many users recently/
       end
 
       should "rate limit the creation of new forum topics" do
@@ -276,6 +453,33 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           assert_response 429
         end
       end
+
+      should "not allow regular users to create a topic in the Contests category" do
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "raffle", category: "Contests", original_post_attributes: { body: "enter here" }}}
+          assert_response 403
+        end
+
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "raffle", category: "contests", original_post_attributes: { body: "enter here" }}}
+          assert_response 403
+        end
+
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "raffle", category_id: 4, original_post_attributes: { body: "enter here" }}}, as: :json
+          assert_response 403
+        end
+      end
+
+      should "allow moderators to create a topic in the Contests category" do
+        assert_difference(["ForumPost.count", "ForumTopic.count"], 1) do
+          post_auth forum_topics_path, @mod, params: { forum_topic: { title: "raffle", category: "Contests", original_post_attributes: { body: "enter here" }}}
+        end
+
+        forum_topic = ForumTopic.last
+        assert_redirected_to(forum_topic_path(forum_topic))
+        assert_equal("Contests", forum_topic.category)
+      end
     end
 
     context "update action" do
@@ -287,6 +491,42 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@mod, @forum_topic.updater)
         assert_equal(@mod, @forum_topic.original_post.updater)
         assert(ModAction.exists?(category: "forum_topic_lock", subject: @forum_topic, creator: @mod))
+      end
+
+      should "apply the line limits when a mod edits the original post of a topic created by the system user" do
+        topic = create(:forum_topic, creator: User.system, original_post: build(:forum_post, creator: User.system, body: "abc"))
+        put_auth forum_topic_path(topic), @mod, params: { forum_topic: { original_post_attributes: { id: topic.original_post.id, body: "a\n" * 501 }}}
+
+        assert_response :success
+        assert_select "#notice", text: /can't be more than 500 lines long/
+        assert_equal("abc", topic.original_post.reload.body)
+      end
+
+      should "not update the original post when the user's mention limit is exhausted" do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        @user2 = create(:user)
+        RateLimit.create!(action: "mentions", key: @user.cache_key, points: 0, limited: false)
+
+        assert_no_difference("Dmail.count") do
+          put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { title: "new title", original_post_attributes: { id: @forum_topic.original_post.id, body: "hi @#{@user2.name}" }}}
+        end
+
+        assert_response :success
+        assert_select "#notice", text: /mentioned too many users recently/
+        assert_equal("my forum topic", @forum_topic.reload.title)
+        assert_equal("xxx", @forum_topic.original_post.body)
+      end
+
+      should "not allow mods to add mentions to another user's original post" do
+        @user2 = create(:user)
+
+        assert_no_difference("Dmail.count") do
+          put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { original_post_attributes: { id: @forum_topic.original_post.id, body: "hi @#{@user2.name}" }}}
+        end
+
+        assert_response :success
+        assert_select "#notice", text: /can't mention users in someone else's message/
+        assert_equal("xxx", @forum_topic.original_post.reload.body)
       end
 
       should "allow users to update their own topics" do
@@ -316,6 +556,23 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@mod, @forum_topic.original_post.updater)
       end
 
+      should "not allow users to update deleted topics" do
+        @forum_topic.soft_delete!(updater: @mod)
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { title: "test", original_post_attributes: { id: @forum_topic.original_post.id, body: "test" }}}
+
+        assert_response 403
+        assert_equal("my forum topic", @forum_topic.reload.title)
+        assert_equal("xxx", @forum_topic.original_post.body)
+      end
+
+      should "allow mods to update deleted topics" do
+        @forum_topic.soft_delete!(updater: @mod)
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { title: "test" }}
+
+        assert_redirected_to forum_topic_path(@forum_topic)
+        assert_equal("test", @forum_topic.reload.title)
+      end
+
       should "allow users to update the OP" do
         put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { original_post_attributes: { body: "test", id: @forum_topic.original_post.id }}}
 
@@ -323,6 +580,43 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("test", @forum_topic.original_post.reload.body)
         assert_equal(@user, @forum_topic.updater)
         assert_equal(@user, @forum_topic.original_post.updater)
+      end
+
+      should "not allow regular users to move a topic to the Contests category" do
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { category: "Contests" }}
+
+        assert_response 403
+        assert_equal("General", @forum_topic.reload.category)
+
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { category_id: 4 }}, as: :json
+
+        assert_response 403
+        assert_equal("General", @forum_topic.reload.category)
+      end
+
+      should "allow moderators to move a topic to the Contests category" do
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { category: "Contests" }}
+
+        assert_redirected_to forum_topic_path(@forum_topic)
+        assert_equal("Contests", @forum_topic.reload.category)
+      end
+
+      should "allow the creator to edit their topic if a moderator moved it to the Contests category, but not change its category" do
+        @forum_topic.update!(category: "Contests", updater: @mod)
+
+        get_auth edit_forum_topic_path(@forum_topic), @user
+        assert_response :success
+        assert_select "select[name='forum_topic[category]'] option", count: 1
+        assert_select "select[name='forum_topic[category]'] option[value='Contests']", count: 1
+
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { title: "updated raffle", category: "Contests" }}
+        assert_redirected_to forum_topic_path(@forum_topic)
+        assert_equal("updated raffle", @forum_topic.reload.title)
+        assert_equal("Contests", @forum_topic.category)
+
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { category: "General" }}
+        assert_response 403
+        assert_equal("Contests", @forum_topic.reload.category)
       end
     end
 
@@ -338,6 +632,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @forum_topic.forum_posts.all? { |post| post.updater == @mod })
         assert(ModAction.exists?(category: "forum_topic_delete", subject: @forum_topic, creator: @mod))
       end
+
+      should "not allow deleting a topic that is already deleted" do
+        @forum_topic.update!(is_deleted: true, updater: create(:moderator_user))
+        delete_auth forum_topic_path(@forum_topic), @mod
+
+        assert_response 403
+        assert_equal(false, ModAction.exists?(category: "forum_topic_delete", subject: @forum_topic, creator: @mod))
+      end
     end
 
     context "undelete action" do
@@ -351,6 +653,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @forum_topic.forum_posts.all?(&:is_deleted?))
         assert_equal(true, @forum_topic.forum_posts.all? { |post| post.updater == @mod })
         assert(ModAction.exists?(category: "forum_topic_undelete", subject: @forum_topic, creator: @mod))
+      end
+
+      should "not allow undeleting a topic that is not deleted" do
+        post_auth undelete_forum_topic_path(@forum_topic), @mod
+
+        assert_response 403
+        assert_equal(false, ModAction.exists?(category: "forum_topic_undelete", subject: @forum_topic, creator: @mod))
       end
     end
   end

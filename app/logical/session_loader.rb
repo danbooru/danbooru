@@ -27,12 +27,26 @@ class SessionLoader
   # @param name_or_email [String] The user's username or email address.
   # @param password [String] the user's password
   # @return [User, nil] the user if the password was correct, otherwise nil
+  # @raise [RateLimiter::RateLimitError] If the account has had too many login attempts.
+  # @raise [User::PrivilegeError] If the IP is banned, unless the user is a moderator and the password is correct.
   def login(name_or_email, password)
     user = User.find_by_name_or_email(name_or_email)
 
-    if user.present? && user.authenticate_password(password)
+    # Limit attempts per submitted name or email, to stop password guessing spread across many IPs without revealing
+    # whether an email address belongs to an account.
+    #
+    # Non-proxy IPs the user has logged in from before skip this limit, so attackers can't lock users out by using up
+    # the limit. These are still limited per IP by SessionLoaderPolicy.
+    RateLimiter.new("sessions:login", [login_rate_limit_key(name_or_email)], rate: 1.0 / 5.minutes, burst: 10).limit! unless trusted_ip?(user)
+
+    password_valid = user.present? ? user.authenticate_password(password) : User.verify_dummy_password?(password)
+
+    # Check after the password, so the response doesn't reveal whether an email address belongs to a moderator.
+    ip_ban_check!(password_valid ? user : nil)
+
+    if password_valid
       # Don't allow approvers or inactive accounts to login from proxies, unless the user has 2FA enabled.
-      if (user.is_approver? || user.last_logged_in_at < 6.months.ago) && ip_address.is_proxy? && user.totp.nil?
+      if (user.is_approver? || user.last_logged_in_at.nil? || user.last_logged_in_at < 6.months.ago) && ip_address.is_proxy? && user.totp.nil?
         UserEvent.create_from_request!(user, :failed_login, request)
         errors.add(:base, "You cannot login from a proxy unless you have 2FA enabled")
 
@@ -84,6 +98,9 @@ class SessionLoader
   # @param code [String] The user's 6-digit 2FA code, or their 8-digit backup code.
   # @return [Boolean] True if the 2FA code is correct, or false if it's incorrect.
   def verify_totp!(user, code)
+    ip_ban_check!(user)
+    user.limit_2fa_attempts!
+
     if user.totp.verify(code)
       login_user(user, :totp_login)
       true
@@ -109,9 +126,12 @@ class SessionLoader
       UserEvent.create_from_request!(user, event_category, request, login_session: login_session)
       user.update!(last_logged_in_at: time, last_ip_addr: request.remote_ip)
 
+      # Don't let a password confirmation from before the login carry over to the new user.
+      session.delete(:last_authenticated_at)
+      request.reset_csrf_token
+
       session[:user_id] = user.id
       session[:login_id] = login_session.login_id
-      session[:last_authenticated_at] = time
 
       login_session
     end
@@ -124,7 +144,10 @@ class SessionLoader
   # @param password [String] The user's password.
   # @param verification_code [String] The user's 6-digit 2FA code, or their 8-digit backup code (if they have 2FA enabled).
   def reauthenticate(user, password, verification_code = nil)
-    if !user.authenticate_password(password) # wrong password
+    password_correct = user.authenticate_password(password)
+    user.limit_2fa_attempts! if password_correct && user.totp.present?
+
+    if !password_correct # wrong password
       UserEvent.create_from_request!(user, :failed_reauthenticate, request)
       errors.add(:password, "is incorrect")
       false
@@ -152,12 +175,10 @@ class SessionLoader
     return if user.is_anonymous?
 
     user.with_lock do
-      LoginSession.where(login_id: session[:login_id]).update_all(status: :logged_out, last_seen_at: Time.now.utc.inspect) if session[:login_id].present?
+      LoginSession.active.where(login_id: session[:login_id]).update_all(status: :logged_out, last_seen_at: Time.now.utc.inspect) if session[:login_id].present?
       UserEvent.create_from_request!(user, :logout, request)
-
-      session.delete(:user_id)
-      session.delete(:login_id)
-      session.delete(:last_authenticated_at)
+      cleanup_cookies
+      request.reset_csrf_token
     end
   end
 
@@ -195,22 +216,53 @@ class SessionLoader
 
   # @return [Boolean] true if the current request has an API key
   def has_api_authentication?
-    request.authorization.present? || params.key?(:login) || params.key?(:api_key)
+    request.authorization.present? || params.key?(:login) || params[:api_key].is_a?(String)
   end
 
   private
 
+  # Moderators aren't affected by IP bans, so they can't be locked out by another moderator's IP ban.
+  #
+  # @param user [User, nil] The user logging in, or nil if they don't exist.
+  # @raise [User::PrivilegeError] If the user isn't a moderator and their IP is banned.
+  def ip_ban_check!(user)
+    raise User::PrivilegeError if !user&.is_moderator? && IpBan.hit!(:full, request.remote_ip)
+  end
+
+  # Normalize and hash the submitted name or email so variants of the same identifier share one rate limit without
+  # linking an email address to its account or storing raw login inputs in the database.
+  #
+  # @param name_or_email [String] The submitted username or email address.
+  # @return [String] The rate limit key.
+  def login_rate_limit_key(name_or_email)
+    normalized = Danbooru::EmailAddress.canonicalize(name_or_email)&.to_s || User.normalize_name(name_or_email)
+    "login/#{Digest::SHA256.hexdigest(normalized)}"
+  end
+
+  # @return [Boolean] True if the user has logged in from this IP's subnet before, and the IP isn't a proxy or Tor.
+  def trusted_ip?(user)
+    user.present? && user.authorized_ip?(ip_address) && !ip_address.is_proxy?
+  end
+
   def set_statement_timeout
     timeout = CurrentUser.user.statement_timeout
-    ActiveRecord::Base.connection.execute("SET statement_timeout = #{timeout}")
+    ActiveRecord::Base.connection.execute("SET statement_timeout = #{Integer(timeout)}")
   end
 
   # Sets the current API user based on either the `login` + `api_key` URL params,
   # or HTTP Basic Auth.
   def load_session_for_api
-    if request.authorization
+    # Don't allow API keys in HTML requests. Otherwise an attacker could send someone a link that logs them in as the
+    # attacker, and turn self-XSS in the attacker's own account into XSS against the victim.
+    if !request.format.symbol.in?([:json, :xml, :atom])
+      raise AuthenticationFailure, "API keys can only be used in JSON, XML, or Atom requests"
+    # Don't mix API keys with login sessions. API keys are for scripts, session cookies are for humans in the browser.
+    elsif session[:user_id].present?
+      raise AuthenticationFailure, "Requests can't include both an API key and a login cookie."
+    elsif request.authorization
       authenticate_basic_auth
     elsif params[:login].present? && params[:api_key].present?
+      raise AuthenticationFailure, "Invalid API key" if !params[:login].is_a?(String) || !params[:api_key].is_a?(String)
       authenticate_api_key(params[:login], params[:api_key])
     else
       raise AuthenticationFailure, "Missing `login` or `api_key`"
@@ -220,6 +272,8 @@ class SessionLoader
   # Sets the current API user based on the HTTP Basic Auth params.
   def authenticate_basic_auth
     credentials = ::Base64.decode64(request.authorization.split(" ", 2).last || "")
+    raise AuthenticationFailure, "Invalid API key" if credentials.include?("\0")
+
     login, api_key = credentials.split(":", 2)
     DanbooruLogger.add_attributes("param", login: login)
     authenticate_api_key(login, api_key)
@@ -244,11 +298,24 @@ class SessionLoader
     user = User.find_by_id(session[:user_id])
     return if user.nil?
 
-    if user.is_deleted?
+    login_session = user.login_sessions.active.find_by(login_id: session[:login_id])
+
+    # The login session was already ended by a logout or a password change, so just remove it from the cookie.
+    if login_session.nil?
+      cleanup_cookies
+    elsif user.is_deleted? || user.is_system?
       logout(user)
     else
       CurrentUser.user = user
+      login_session.update!(last_seen_at: Time.zone.now) if !login_session.last_seen_at&.after?(1.hour.ago)
     end
+  end
+
+  # Delete the keys set by `login_user` from the session cookie. Other keys, like the session ID, are kept.
+  def cleanup_cookies
+    session.delete(:user_id)
+    session.delete(:login_id)
+    session.delete(:last_authenticated_at)
   end
 
   def update_last_logged_in_at
@@ -269,7 +336,7 @@ class SessionLoader
   end
 
   def set_time_zone
-    Time.zone = CurrentUser.user.time_zone
+    Time.zone = Time.find_zone(CurrentUser.user.time_zone)
   end
 
   def set_safe_mode

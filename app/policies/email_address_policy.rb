@@ -15,7 +15,7 @@ class EmailAddressPolicy < ApplicationPolicy
     end
   end
 
-  def update?
+  def edit?
     if record.user_id == user.id
       !user.is_banned?
     else
@@ -23,8 +23,16 @@ class EmailAddressPolicy < ApplicationPolicy
     end
   end
 
+  def update?
+    if record.user_id == user.id
+      !user.is_banned? && !user.recently_verified_account?
+    else
+      policy(record.user).can_recover_account?
+    end
+  end
+
   def destroy?
-    record.user_id == user.id
+    record.user_id == user.id && !user.recently_verified_account?
   end
 
   def verify?
@@ -33,7 +41,11 @@ class EmailAddressPolicy < ApplicationPolicy
 
   def send_confirmation?
     # XXX record is a user, not the email address.
-    record.id == user.id
+    record.id == user.id && record.email_address.present?
+  end
+
+  def rate_limit_for_send_confirmation(**_options)
+    { rate: 1.0 / 10.minutes, burst: 3 }
   end
 
   def rate_limit_for_update(**_options)
@@ -50,5 +62,17 @@ class EmailAddressPolicy < ApplicationPolicy
 
   def permitted_attributes_for_update
     [:address]
+  end
+
+  def visible(relation)
+    if user.is_moderator?
+      relation.where(user: User.where(level: ...user.level).or(User.where(id: user.id)))
+    else
+      relation.none
+    end
+  end
+
+  def searchable_attributes
+    %i[id created_at updated_at user address normalized_address is_verified is_deliverable]
   end
 end

@@ -15,9 +15,10 @@ class PostVersionTest < ActiveSupport::TestCase
 
     context "that has multiple versions: " do
       setup do
-        PostVersion.sqs_service.stubs(:merge?).returns(false)
         @post = create(:post, tag_string: "1")
+        travel(2.hours)
         @post.update(tag_string: "1 2")
+        travel(2.hours)
         @post.update(tag_string: "2 3")
       end
 
@@ -31,6 +32,37 @@ class PostVersionTest < ActiveSupport::TestCase
           assert_equal("1 2", @version.previous.tags)
         end
       end
+
+      context "searching for changed tags" do
+        should "find versions that added or removed all of the given tags" do
+          v1, v2, v3 = @post.versions.sort_by(&:id)
+
+          assert_equal([v1, v3], PostVersion.changed_tags_include_all(["1"]).sort_by(&:id))
+          assert_equal([v2], PostVersion.changed_tags_include_all(["2"]).sort_by(&:id))
+          assert_equal([v3], PostVersion.changed_tags_include_all(["1", "3"]).sort_by(&:id))
+          assert_equal([], PostVersion.changed_tags_include_all(["1", "2"]).to_a)
+          assert_equal([v1, v2, v3], PostVersion.changed_tags_include_any(["1", "2"]).sort_by(&:id))
+        end
+
+        should "not allow searching for more than 100 tags" do
+          tags = (1..101).map { |n| "t#{n}" }
+
+          assert_nothing_raised { PostVersion.changed_tags_include_all(tags.first(100)).to_a }
+          assert_nothing_raised { PostVersion.changed_tags_include_any(tags.first(100)).to_a }
+          assert_raises(PostVersion::SearchError) { PostVersion.changed_tags_include_all(tags) }
+          assert_raises(PostVersion::SearchError) { PostVersion.changed_tags_include_any(tags) }
+        end
+      end
+    end
+
+    should "merge versions made by the same user within the same second" do
+      @post = create(:post, tag_string: "aaa")
+      second = 2.hours.from_now.change(usec: 0)
+      travel_to(second + 0.1, with_usec: true) { @post.update!(tag_string: "aaa bbb") }
+      travel_to(second + 0.5, with_usec: true) { @post.update!(tag_string: "aaa bbb ccc") }
+
+      assert_equal(2, @post.versions.size)
+      assert_equal(%w[bbb ccc], @post.versions.last.added_tags)
     end
 
     context "that has been created" do
@@ -46,6 +78,19 @@ class PostVersionTest < ActiveSupport::TestCase
         assert_equal(@post.rating, @version.rating)
         assert_equal(@post.parent_id, @version.parent_id)
         assert_equal(@post.source, @version.source)
+      end
+    end
+
+    context "that is destroyed in a transaction that's rolled back" do
+      should "keep its versions" do
+        post = create(:post, tag_string: "aaa")
+
+        Post.transaction do
+          post.destroy!
+          raise ActiveRecord::Rollback
+        end
+
+        assert_equal(1, PostVersion.where(post_id: post.id).count)
       end
     end
 
@@ -80,8 +125,8 @@ class PostVersionTest < ActiveSupport::TestCase
 
     context "that has been updated" do
       setup do
-        PostVersion.sqs_service.stubs(:merge?).returns(false)
         @post = create(:post, created_at: 1.minute.ago, tag_string: "aaa bbb ccc", rating: "q", source: "http://xyz.com")
+        travel(2.hours)
         @post.update(tag_string: "bbb ccc xxx", source: "")
       end
 
@@ -134,9 +179,10 @@ class PostVersionTest < ActiveSupport::TestCase
 
     context "#undo" do
       setup do
-        PostVersion.sqs_service.stubs(:merge?).returns(false)
         @post = create(:post, tag_string: "1")
+        travel(2.hours)
         @post.update(tag_string: "1 2")
+        travel(2.hours)
         @post.update(tag_string: "2 3")
       end
 

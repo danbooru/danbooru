@@ -1,6 +1,6 @@
 import SourceDataComponent from "./source_data_component.js";
-import { splitWords } from './utility';
-import Alpine from 'alpinejs';
+import Utility, { splitWords } from './utility';
+import Alpine from '@alpinejs/csp';
 
 Alpine.store("relatedTags", {
   loading: false,
@@ -31,14 +31,15 @@ RelatedTag.initialize_all = function() {
 
 RelatedTag.initialize_recent_and_favorite_tags = function(event) {
   let media_asset_id = $("#related-tags-container").attr("data-media-asset-id");
-  $.get("/related_tag.js", { user_tags: true, media_asset_id: media_asset_id });
+  $.get("/related_tag.js", { user_tags: true, media_asset_id: media_asset_id }).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }));
 }
 
 RelatedTag.update_related_tags = async function(event) {
   if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     Alpine.store("relatedTags").loading = true;
-    await $.get("/related_tag.js", { query: RelatedTag.current_tag().trim(), limit: RelatedTag.MAX_RELATED_TAGS });
+    let script = await $.get("/related_tag.js", { query: RelatedTag.current_tag().trim(), limit: RelatedTag.MAX_RELATED_TAGS });
+    $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
     RelatedTag.show();
     Alpine.store("relatedTags").loading = false;
   }
@@ -134,7 +135,7 @@ RelatedTag.toggle_tag = function(e) {
   var tag = $(e.target).closest("li").find("a").attr("data-tag-name");
 
   if (RelatedTag.current_tags().includes(tag)) {
-    $field.val($field.val().replace(new RegExp(`(?<=^|\\s)${RegExp.escape(tag)}(?=$|\\s)`, "gi"), ""));
+    $field.val($field.val().replace(new RegExp(`(^|\\s)${RegExp.escape(tag)}(?=$|\\s)`, "gi"), "$1"));
   } else {
     $field.val($field.val() + " " + tag);
   }
@@ -154,6 +155,24 @@ RelatedTag.show = function(e) {
   $(document).trigger("danbooru:show-related-tags");
   e?.preventDefault();
 }
+
+// The general related tags column. Clicking the header expands or collapses it, and loads the related tags for the
+// current tag when it's expanded.
+Alpine.data("relatedTagsColumn", (collapsed) => ({
+  collapsed,
+
+  toggle(event) {
+    this.collapsed = !this.collapsed;
+
+    if (!this.collapsed) {
+      RelatedTag.update_related_tags(event);
+    }
+  },
+
+  update(event) {
+    RelatedTag.update_related_tags(event);
+  },
+}));
 
 $(function() {
   RelatedTag.initialize_all();

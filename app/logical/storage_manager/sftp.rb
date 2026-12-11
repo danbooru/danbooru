@@ -1,3 +1,5 @@
+require "net/sftp"
+
 # A StorageManager that stores files on a remote filesystem using SFTP.
 class StorageManager::SFTP < StorageManager
   DEFAULT_PERMISSIONS = 0o644
@@ -112,6 +114,12 @@ class StorageManager::SFTP < StorageManager
       @sftp = sftp
     end
 
+    # Called by ConnectionPool in child processes after a fork. Only close our copy of the socket, without sending
+    # anything to the server, so the parent process can keep using the connection.
+    def close
+      session.transport.socket.close
+    end
+
     # Remove a file, ignoring any errors if it doesn't exist.
     def rm_f!(path)
       force { sftp.remove!(path) }
@@ -146,7 +154,7 @@ class StorageManager::SFTP < StorageManager
     def directory?(path)
       sftp.stat!(path).directory?
     rescue Net::SFTP::StatusException => e
-      raise unless e.description == "no such file"
+      raise unless e.code == Net::SFTP::Response::FX_NO_SUCH_FILE
       false
     end
 
@@ -154,7 +162,7 @@ class StorageManager::SFTP < StorageManager
     def force
       yield
     rescue Net::SFTP::StatusException => e
-      raise unless e.description == "no such file"
+      raise unless e.code == Net::SFTP::Response::FX_NO_SUCH_FILE
     end
   end
 end

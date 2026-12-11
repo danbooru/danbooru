@@ -9,7 +9,7 @@ class BanTest < ActiveSupport::TestCase
       end
 
       should "delete the user's pending posts" do
-        @pending_post = create(:post, uploader: @bannee, is_pending: true)
+        @pending_post = create(:pending_post, uploader: @bannee)
         @active_post = create(:post)
         create(:ban, user: @bannee, banner: @banner, delete_posts: true, post_deletion_reason: "off-topic")
 
@@ -71,7 +71,7 @@ class BanTest < ActiveSupport::TestCase
       end
 
       should "not delete anything unwanted" do
-        @post = create(:post, uploader: @bannee, is_pending: true)
+        @post = create(:pending_post, uploader: @bannee)
         @comment = create(:comment, creator: @bannee)
         @forum_post = create(:forum_post, creator: @bannee)
         @post_vote = create(:post_vote, user: @bannee)
@@ -103,6 +103,51 @@ class BanTest < ActiveSupport::TestCase
 
       assert_equal(false, ban2.save)
       assert_equal(["User is already banned"], ban2.errors.full_messages)
+    end
+
+    should "demote a banned moderator to member" do
+      admin = create(:admin_user)
+      mod = create(:moderator_user)
+      create(:ban, user: mod, banner: admin)
+
+      assert_equal(User::Levels::MEMBER, mod.reload.level)
+      assert_equal(true, mod.is_banned?)
+      assert(ModAction.exists?(category: "user_level_change", subject: mod, creator: admin))
+      assert(mod.dmails.exists?(title: "Your account has been updated"))
+    end
+
+    should "demote a banned admin to member" do
+      owner = create(:superadmin_user)
+      admin = create(:admin_user)
+      create(:ban, user: admin, banner: owner)
+
+      assert_equal(User::Levels::MEMBER, admin.reload.level)
+      assert_equal(true, admin.is_banned?)
+    end
+
+    should "demote a banned admin when banned by the system user" do
+      admin = create(:admin_user)
+      create(:ban, user: admin, banner: User.system)
+
+      assert_equal(User::Levels::MEMBER, admin.reload.level)
+      assert_equal(true, admin.is_banned?)
+    end
+
+    should "not demote banned non-staff users" do
+      builder = create(:builder_user)
+      create(:ban, user: builder, banner: create(:moderator_user))
+
+      assert_equal(User::Levels::BUILDER, builder.reload.level)
+      assert_not(ModAction.exists?(category: "user_level_change", subject: builder))
+    end
+
+    should "not restore the user's level when the ban is removed" do
+      mod = create(:moderator_user)
+      ban = create(:ban, user: mod, banner: create(:admin_user))
+      ban.destroy!
+
+      assert_equal(User::Levels::MEMBER, mod.reload.level)
+      assert_equal(false, mod.is_banned?)
     end
 
     should "initialize the expiration date" do
@@ -226,6 +271,14 @@ class BanTest < ActiveSupport::TestCase
         assert_equal(false, @ban.destroyed?)
         assert_equal("You can't update an expired ban", @ban.errors.full_messages.first)
       end
+    end
+
+    should "not allow banning the system user" do
+      ban = build(:ban, user: User.system, banner: create(:superadmin_user))
+
+      assert_equal(false, ban.save)
+      assert_equal(["User is the system account and can't be banned"], ban.errors.full_messages)
+      assert_equal(User::Levels::MODERATOR, User.system.reload.level)
     end
 
     context "when validating a ban" do

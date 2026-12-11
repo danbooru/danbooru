@@ -7,20 +7,12 @@ class ArtistVersion < ApplicationRecord
   belongs_to_updater
   belongs_to :artist
 
-  def self.visible(user)
-    if policy(user).can_view_banned?
-      all
-    else
-      where(artist: Artist.unbanned)
-    end
-  end
-
   module SearchMethods
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_deleted is_banned name group_name urls other_names updater artist], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       case params[:order]
-      when /\A(id|created_at|updated_at|name)(?:_(asc|desc))?\z/i
+      when /\A(id|created_at|updated_at|name)(?:_(asc|desc))?\z/
         dir = $2 || :desc
         q = q.order($1 => dir).order(id: :desc)
       else
@@ -38,68 +30,41 @@ class ArtistVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @previous ||= ArtistVersion.where(artist_id: artist_id).order(created_at: :desc).limit(1).to_a
-    @previous.first
-  end
-
   def self.status_fields
     {
       name: "Renamed",
-      urls_changed: "URLs",
-      other_names_changed: "OtherNames",
+      urls_edited?: "URLs",
+      other_names_edited?: "OtherNames",
       group_name: "GroupName",
-      was_deleted: "Deleted",
-      was_undeleted: "Undeleted",
-      was_banned: "Banned",
-      was_unbanned: "Unbanned",
+      was_deleted?: "Deleted",
+      was_undeleted?: "Undeleted",
+      was_banned?: "Banned",
+      was_unbanned?: "Unbanned",
     }
   end
 
-  def other_names_changed(type)
-    other = send(type)
-    ((other_names - other.other_names) | (other.other_names - other_names)).length.positive?
+  def other_names_edited?
+    previous.present? && other_names != previous.other_names
   end
 
-  def urls_changed(type)
-    other = send(type)
-    ((urls - other.urls) | (other.urls - urls)).length.positive?
+  def urls_edited?
+    previous.present? && ((urls - previous.urls) | (previous.urls - urls)).length.positive?
   end
 
-  def was_deleted(type)
-    other = send(type)
-    if type == "previous"
-      is_deleted && !other.is_deleted
-    else
-      !is_deleted && other.is_deleted
-    end
+  def was_deleted?
+    previous.present? && is_deleted && !previous.is_deleted
   end
 
-  def was_undeleted(type)
-    other = send(type)
-    if type == "previous"
-      !is_deleted && other.is_deleted
-    else
-      is_deleted && !other.is_deleted
-    end
+  def was_undeleted?
+    previous.present? && !is_deleted && previous.is_deleted
   end
 
-  def was_banned(type)
-    other = send(type)
-    if type == "previous"
-      is_banned && !other.is_banned
-    else
-      !is_banned && other.is_banned
-    end
+  def was_banned?
+    previous.present? && is_banned && !previous.is_banned
   end
 
-  def was_unbanned(type)
-    other = send(type)
-    if type == "previous"
-      !is_banned && other.is_banned
-    else
-      is_banned && !other.is_banned
-    end
+  def was_unbanned?
+    previous.present? && !is_banned && previous.is_banned
   end
 
   def self.available_includes

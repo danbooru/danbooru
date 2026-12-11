@@ -44,11 +44,11 @@ module Source::Tests::Extractor
         page_url: "https://dotpict.net/works/4834127",
         profile_url: "https://dotpict.net/users/786555",
         profile_urls: %w[https://dotpict.net/users/786555 https://dotpict.net/@ycsawampfp],
-        display_name: "🐧🍃 YCSAWAMPFP (YCS) 🍡🌿",
+        display_name: "🌸 YCSAWAMPFP (YCS) 🍒 (Break?)",
         username: "ycsawampfp",
         tags: [
           ["RainyDay2023", "https://dotpict.net/search/works/tag/RainyDay2023"],
-          ["YCSAWAMPFP's Art", "https://dotpict.net/search/works/tag/YCSAWAMPFP's Art"],
+          ["YCSAWAMPFP's Art", "https://dotpict.net/search/works/tag/YCSAWAMPFP's%20Art"],
         ],
         dtext_artist_commentary_title: "Rainy Day",
         dtext_artist_commentary_desc: <<~EOS.chomp,

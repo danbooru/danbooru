@@ -6,21 +6,23 @@
 # @see https://github.com/streamio/streamio-ffmpeg
 class MediaFile::Video < MediaFile
   delegate :duration, :playback_duration, :frame_durations, :frame_count, :frame_rate, :has_audio?, :is_corrupt?,
-    :major_brand, :pix_fmt, :video_codec, :video_bit_rate, :video_stream, :video_streams, :audio_codec, :audio_bit_rate,
-    :audio_stream, :audio_streams, :silence_duration, :silence_percentage, :average_loudness, :peak_loudness,
-    :loudness_range, :error, to: :video
+           :major_brand, :pix_fmt, :video_codec, :video_bit_rate, :video_stream, :video_streams, :audio_codec, :audio_bit_rate,
+           :audio_stream, :audio_streams, :silence_duration, :silence_percentage, :average_loudness, :peak_loudness,
+           :loudness_range, :error, :packet_count, to: :video
 
   def close
     super
     @preview_frame&.close
   end
 
+  # @return [Array<(Integer, Integer)>] The width and height of the video, as it is displayed.
   def dimensions
-    [video.width, video.height]
+    video.display_dimensions || [0, 0]
   end
 
-  def preview!(max_width, max_height, **options)
-    preview_frame.preview!(max_width, max_height, **options)
+  # @return [Array<(Integer, Integer)>] The raw width and height of the video, before aspect ratio scaling.
+  def raw_dimensions
+    video.raw_dimensions || [0, 0]
   end
 
   def metadata
@@ -45,6 +47,13 @@ class MediaFile::Video < MediaFile
 
   def is_supported?
     return false if video_streams.size != 1
+    # Reject videos whose container claims a different raw size than the decoded frames. If no frames could be decoded, the video is corrupt instead.
+    return false if video.raw_dimensions.present? && video.raw_dimensions != container_raw_dimensions
+    # MP4s also store a display size in pixels (tkhd / ImageWidth); reject if it doesn't match the decoded display size. WebMs can use non-pixel DisplayUnits, so skip them.
+    # Allow 1 pixel of difference in width, because the decoded display width is rounded but the tkhd width may be truncated (18.96 => 19 vs 18).
+    return false if is_mp4? && video.display_dimensions.present? && ((video.display_dimensions[0] - exif_metadata.width.to_i).abs > 1 || video.display_dimensions[1] != exif_metadata.height)
+    # Reject videos with extreme pixel aspect ratios (stretched or squished more than 4x), which otherwise pass the container and size checks.
+    return false if video.sample_aspect_ratios.any? { |sar| !sar.in?(Rational(1, 4)..Rational(4, 1)) }
     return false if audio_streams.size > 1
     return false if is_webm? && exif_metadata["Matroska:DocType"] != "webm"
     return false if is_webm? && !video_codec.in?(%w[vp8 vp9 av1])
@@ -72,9 +81,24 @@ class MediaFile::Video < MediaFile
     FFmpeg.new(self)
   end
 
+  # The raw width and height stored in the container metadata. MP4s store the raw size in Track1:SourceImageWidth
+  # (and the displayed size in Track1:ImageWidth). WebMs store the raw size in Track1:ImageWidth (and the displayed
+  # size in Track1:DisplayWidth, which may be in non-pixel units).
+  #
+  # @return [Array<(Integer, Integer)>]
+  def container_raw_dimensions
+    if is_mp4?
+      width = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:SourceImageWidth\z/) }&.second || exif_metadata.width
+      height = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:SourceImageHeight\z/) }&.second || exif_metadata.height
+      [width, height]
+    else
+      [exif_metadata.width, exif_metadata.height]
+    end
+  end
+
   def preview_frame
     @preview_frame ||= video.smart_video_preview!
   end
 
-  memoize :video, :dimensions, :metadata, :duration, :has_audio?
+  memoize :video, :dimensions, :raw_dimensions, :metadata, :duration, :has_audio?
 end

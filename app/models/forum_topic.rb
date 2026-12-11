@@ -7,6 +7,8 @@ class ForumTopic < ApplicationRecord
     "General": 0,
     "Tags": 1,
     "Bugs & Features": 2,
+    "Q&A": 3,
+    "Contests": 4,
   }, scopes: false, instance_methods: false, validate: true, default: "General"
 
   enum :min_level, {
@@ -19,7 +21,10 @@ class ForumTopic < ApplicationRecord
   has_many :forum_posts, foreign_key: "topic_id", dependent: :destroy, inverse_of: :topic
   has_many :forum_topic_visits
   has_one :forum_topic_visit_by_current_user, -> { where(user_id: CurrentUser.id) }, class_name: "ForumTopicVisit"
-  has_one :original_post, -> { order(id: :asc) }, class_name: "ForumPost", foreign_key: "topic_id", inverse_of: :topic
+  # DISTINCT ON makes preloading only load the first post of each topic, instead of every post.
+  has_one :original_post, -> { select("DISTINCT ON (forum_posts.topic_id) forum_posts.*").order(:topic_id, :id) }, class_name: "ForumPost", foreign_key: "topic_id", inverse_of: :topic
+  has_many :incoming_dtext_links, -> { forum_post.forum_topic_link }, class_name: "DtextLink", foreign_key: :link_target, primary_key: :id
+  has_many :linking_forum_posts, -> { distinct }, through: :incoming_dtext_links, source: :model, source_type: "ForumPost"
   has_many :bulk_update_requests
   has_many :tag_aliases
   has_many :tag_implications
@@ -28,7 +33,7 @@ class ForumTopic < ApplicationRecord
   normalizes :category, with: ->(category) { category.to_s.titleize.presence }
   normalizes :min_level, with: ->(min_level) { min_level.to_s.capitalize.presence }
 
-  validates :title, visible_string: true, length: { maximum: 200 }, if: :title_changed?
+  validates :title, visible_string: true, length: { maximum: 200 }, if: -> { new_record? || title_changed? }
 
   accepts_nested_attributes_for :original_post
 
@@ -36,7 +41,7 @@ class ForumTopic < ApplicationRecord
   after_update :update_posts_on_deletion_or_undeletion
   after_update :update_original_post
   after_save(if: ->(topic) { topic.is_locked? && topic.saved_change_to_is_locked? }) do
-    ModAction.log("locked forum topic ##{id} (title: #{title})", :forum_topic_lock, subject: self, user: updater)
+    ModAction.log("locked forum topic ##{id}", :forum_topic_lock, subject: self, user: updater)
   end
 
   deletable
@@ -48,10 +53,6 @@ class ForumTopic < ApplicationRecord
   scope :rejected, -> { where(category_id: 1).where(id: BulkUpdateRequest.rejected.has_topic.select(:forum_topic_id)).where.not(id: BulkUpdateRequest.has_topic.pending.or(BulkUpdateRequest.has_topic.approved).select(:forum_topic_id)) }
 
   module SearchMethods
-    def visible(user)
-      where(min_level: ..user.level)
-    end
-
     def read_by_user(user)
       last_forum_read_at = user.last_forum_read_at || Time.zone.parse("2000-01-01")
 
@@ -74,7 +75,7 @@ class ForumTopic < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_sticky is_locked is_deleted category min_level title response_count creator updater forum_posts bulk_update_requests tag_aliases tag_implications], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
       if params[:is_private].to_s.truthy?
         q = q.private_only
@@ -92,9 +93,9 @@ class ForumTopic < ApplicationRecord
       end
 
       if params[:is_read].to_s.truthy?
-        q = q.read_by_user(CurrentUser.user)
+        q = q.read_by_user(current_user)
       elsif params[:is_read].to_s.falsy?
-        q = q.unread_by_user(CurrentUser.user)
+        q = q.unread_by_user(current_user)
       end
 
       case params[:order]
@@ -158,9 +159,9 @@ class ForumTopic < ApplicationRecord
 
   def create_mod_action
     if is_deleted && !is_deleted_was
-      ModAction.log("deleted forum topic ##{id} (title: #{title})", :forum_topic_delete, subject: self, user: updater)
+      ModAction.log("deleted forum topic ##{id}", :forum_topic_delete, subject: self, user: updater)
     elsif !is_deleted && is_deleted_was
-      ModAction.log("undeleted forum topic ##{id} (title: #{title})", :forum_topic_undelete, subject: self, user: updater)
+      ModAction.log("undeleted forum topic ##{id}", :forum_topic_undelete, subject: self, user: updater)
     end
   end
 
@@ -181,10 +182,6 @@ class ForumTopic < ApplicationRecord
 
   def update_original_post
     original_post&.update_columns(updater_id: updater.id, updated_at: Time.zone.now)
-  end
-
-  def pretty_title
-    title.gsub(/\A\[APPROVED\]|\[REJECTED\]/, "")
   end
 
   def self.available_includes

@@ -5,7 +5,10 @@ class PostVersion < ApplicationRecord
   # collapsed instead of showing the full list on the post versions page.
   MAX_DISPLAY_TAGS = 300
 
-  class RevertError < StandardError; end
+  # The maximum number of tags that can be searched for at once with `search[changed_tags]`, `search[all_changed_tags]`, or `search[any_changed_tags]`.
+  MAX_CHANGED_TAGS = 100
+
+  class SearchError < StandardError; end
   extend Memoist
 
   belongs_to :post
@@ -15,55 +18,58 @@ class PostVersion < ApplicationRecord
     Rails.env.test? || Danbooru.config.aws_sqs_archives_url.present?
   end
 
-  def self.database_url
-    ENV["ARCHIVE_DATABASE_URL"] || ENV["DATABASE_URL"]
-  end
-
-  establish_connection database_url if enabled?
-
   module SearchMethods
-    def changed_tags_include(tag)
-      where_array_includes_all(:added_tags, [tag]).or(where_array_includes_all(:removed_tags, [tag]))
-    end
-
     def changed_tags_include_all(tags)
-      tags.reduce(all) do |relation, tag|
-        relation.changed_tags_include(tag)
+      raise SearchError, "You can't search for more than #{MAX_CHANGED_TAGS} changed tags at once" if tags.size > MAX_CHANGED_TAGS
+
+      conditions = tags.map do |tag|
+        arel_node(:added_tags).contains(sql_array([tag])).or(arel_node(:removed_tags).contains(sql_array([tag])))
       end
+
+      conditions.empty? ? all : where(Arel::Nodes::And.new(conditions))
     end
 
     def changed_tags_include_any(tags)
+      raise SearchError, "You can't search for more than #{MAX_CHANGED_TAGS} changed tags at once" if tags.size > MAX_CHANGED_TAGS
+
       where_array_includes_any(:added_tags, tags).or(where_array_includes_any(:removed_tags, tags))
     end
 
+    # Find versions with a tag matching the given tag, which may contain `*` wildcards.
     def tag_matches(string)
-      tag = string.match(/\S+/)[0]
+      tag = string.scan(/[^[:space:]]+/).first
       return all if tag.nil?
-      tag = "*#{tag}*" unless tag =~ /\*/
-      where_ilike(:tags, tag)
+
+      where("EXISTS (SELECT 1 FROM unnest(string_to_array(post_versions.tags, ' ')) AS tag WHERE tag ILIKE ?)", tag.to_escaped_for_sql_like)
     end
 
     def search(params, current_user)
-      q = search_attributes(params, %i[id updated_at updater_id post_id tags added_tags removed_tags rating rating_changed parent_id parent_changed source source_changed version], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
-      if params[:changed_tags]
-        q = q.changed_tags_include_all(params[:changed_tags].scan(/[^[:space:]]+/))
+      parsed = parse_search_params!(params, changed_tags: :string, all_changed_tags: :string, any_changed_tags: :string, tag_matches: :string, updater_name: :string, uploader_name: :string)
+
+      if parsed[:changed_tags]
+        q = q.changed_tags_include_all(parsed[:changed_tags].scan(/[^[:space:]]+/))
       end
 
-      if params[:all_changed_tags]
-        q = q.changed_tags_include_all(params[:all_changed_tags].scan(/[^[:space:]]+/))
+      if parsed[:all_changed_tags]
+        q = q.changed_tags_include_all(parsed[:all_changed_tags].scan(/[^[:space:]]+/))
       end
 
-      if params[:any_changed_tags]
-        q = q.changed_tags_include_any(params[:any_changed_tags].scan(/[^[:space:]]+/))
+      if parsed[:any_changed_tags]
+        q = q.changed_tags_include_any(parsed[:any_changed_tags].scan(/[^[:space:]]+/))
       end
 
-      if params[:tag_matches]
-        q = q.tag_matches(params[:tag_matches])
+      if parsed[:tag_matches]
+        q = q.tag_matches(parsed[:tag_matches])
       end
 
-      if params[:updater_name].present?
-        q = q.where(updater_id: User.name_to_id(params[:updater_name]))
+      if parsed[:updater_name]
+        q = q.where(updater_id: User.name_to_id(parsed[:updater_name]))
+      end
+
+      if parsed[:uploader_name]
+        q = q.where(post_id: Post.where(uploader_id: User.name_to_id(parsed[:uploader_name])))
       end
 
       if params[:is_new].to_s.truthy?
@@ -95,8 +101,8 @@ class PostVersion < ApplicationRecord
           "parent_id" => post.parent_id,
           "source" => post.source,
           "updater_id" => CurrentUser.id,
-          "updated_at" => post.updated_at.try(:iso8601),
-          "created_at" => post.created_at.try(:iso8601),
+          "updated_at" => post.updated_at&.iso8601(6),
+          "created_at" => post.created_at&.iso8601(6),
           "tags" => post.tag_string,
         }
         msg = "add post version\n#{json.to_json}"
@@ -130,11 +136,6 @@ class PostVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @current ||= PostVersion.where(post_id: post_id).order(version: :desc).limit(1).to_a
-    @current.first
-  end
-
   def visible?
     post&.visible?
   end
@@ -154,8 +155,8 @@ class PostVersion < ApplicationRecord
 
   def changes
     delta = {
-      added_tags: added_tags,
-      removed_tags: removed_tags,
+      added_tags: added_tags.dup,
+      removed_tags: removed_tags.dup,
       obsolete_removed_tags: [],
       obsolete_added_tags: [],
       unchanged_tags: [],
@@ -233,8 +234,6 @@ class PostVersion < ApplicationRecord
   end
 
   def undo!
-    raise RevertError unless post.visible?
-
     added = changes[:added_tags] - changes[:obsolete_added_tags]
     removed = changes[:removed_tags] - changes[:obsolete_removed_tags]
 
@@ -257,11 +256,22 @@ class PostVersion < ApplicationRecord
       end
     end
 
+    # XXX This should set validation errors instead of raising, which returns a 500 error.
     post.save!
   end
 
   def self.available_includes
     [:updater, :post]
+  end
+
+  # Include rating, parent, and source changes in the added and removed tags in the API.
+  def read_attribute_for_serialization(name)
+    case name.to_s
+    when "added_tags", "removed_tags"
+      changes[name.to_sym]
+    else
+      super
+    end
   end
 
   memoize :previous, :tag_array, :changes, :added_tags_with_fields, :removed_tags_with_fields, :obsolete_removed_tags, :obsolete_added_tags, :unchanged_tags

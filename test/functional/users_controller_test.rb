@@ -7,6 +7,15 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for level params that aren't strings or integers" do
+        get users_path, params: { search: { min_level: ["1"] }}, as: :json
+        assert_response 422
+        assert_equal("min_level must be an integer", response.parsed_body["message"])
+
+        get users_path, params: { search: { max_level: { a: "1" }}}, as: :json
+        assert_response 422
+      end
+
       setup do
         @mod_user = create(:moderator_user)
         @other_user = create(:contributor_user, inviter: @mod_user, created_at: 2.weeks.ago)
@@ -22,6 +31,89 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get users_path(format: :sitemap)
         assert_response :success
         assert_equal(User.count, response.parsed_body.css("urlset url loc").size)
+      end
+
+      context "searching by updated_at" do
+        setup do
+          @search = { id: @user.id, updated_at: ">#{1.hour.ago.iso8601}" }
+        end
+
+        should "not find other users for anonymous users" do
+          get users_path, params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+
+        should "not find other users for members" do
+          get_auth users_path, create(:user), params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+
+        should "not find other users through searches of other models" do
+          comment = create(:comment, creator: @user)
+          get comments_path, params: { search: { creator: @search }}, as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body.pluck("id"))
+
+          get_auth comments_path, @mod_user, params: { search: { creator: @search }}, as: :json
+
+          assert_response :success
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find the user themselves" do
+          get_auth users_path, @user, params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([@user.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find other users for moderators" do
+          get_auth users_path, @mod_user, params: { search: @search }, as: :json
+
+          assert_response :success
+          assert_equal([@user.id], response.parsed_body.pluck("id"))
+        end
+      end
+
+      context "searching by favorite_count" do
+        setup do
+          @private_user = create(:gold_user, enable_private_favorites: true, favorite_count: 42)
+          @public_user = create(:gold_user, favorite_count: 42)
+          @search = { favorite_count: 42 }
+        end
+
+        should "not find other users with private favorites" do
+          get users_path, params: { search: @search }, as: :json
+          assert_response :success
+          assert_equal([@public_user.id], response.parsed_body.pluck("id"))
+
+          get_auth users_path, @mod_user, params: { search: @search }, as: :json
+          assert_response :success
+          assert_equal([@public_user.id], response.parsed_body.pluck("id"))
+        end
+
+        should "not find other users with private favorites through searches of other models" do
+          create(:comment, creator: @private_user)
+          comment = create(:comment, creator: @public_user)
+          get comments_path, params: { search: { creator: @search }}, as: :json
+
+          assert_response :success
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find users with private favorites for the user themselves and admins" do
+          [@private_user, create(:admin_user)].each do |user|
+            get_auth users_path, user, params: { search: @search }, as: :json
+
+            assert_response :success
+            assert_equal([@private_user.id, @public_user.id], response.parsed_body.pluck("id").sort)
+          end
+        end
       end
 
       context "for the name parameter" do
@@ -105,7 +197,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       context "using includes" do
         setup do
-          as(@uploader) { @post = create(:post, tag_string: "touhou", uploader: @uploader, is_flagged: true) }
+          as(@uploader) { @post = create(:flagged_post, tag_string: "touhou", uploader: @uploader) }
           as(@user) do
             create(:note, post: @post)
             create(:artist_commentary, post: @post)
@@ -164,22 +256,22 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
     context "#deactivate action" do
       should "render /users/:id/deactivate for the current user" do
-        get_auth deactivate_user_path(@user), @user
+        get_auth deactivate_user_path(@user), @user, reauthenticate: true
         assert_response :success
       end
 
-      should "render /users/:id/deactivate for the Owner user" do
-        get_auth deactivate_user_path(@user), create(:owner)
+      should "render /users/:id/deactivate for a superadmin" do
+        get_auth deactivate_user_path(@user), create(:superadmin), reauthenticate: true
         assert_response :success
       end
 
       should "not render /users/:id/deactivate for a different user" do
-        get_auth deactivate_user_path(@user), create(:user)
+        get_auth deactivate_user_path(@user), create(:user), reauthenticate: true
         assert_response 403
       end
 
       should "render /users/deactivate for a logged-in user" do
-        get_auth deactivate_users_path, @user
+        get_auth deactivate_users_path, @user, reauthenticate: true
         assert_response :success
       end
 
@@ -192,13 +284,47 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get "/maintenance/user/deletion"
         assert_redirected_to deactivate_users_path
       end
+
+      should "redirect to the confirm password page if the user hasn't recently authenticated" do
+        login_as(@user)
+        travel_to 2.hours.from_now do
+          get deactivate_user_path(@user)
+        end
+
+        assert_redirected_to confirm_password_session_path(url: deactivate_user_path(@user))
+      end
     end
 
     context "#destroy action" do
-      should "delete the user when given the correct password" do
+      should "not delete the user if they haven't recently authenticated" do
         delete_auth user_path(@user), @user, params: { user: { password: "password" }}
 
+        assert_redirected_to confirm_password_session_path(url: user_path(@user))
+        assert_equal(false, @user.reload.is_deleted?)
+      end
+
+      should "not delete a user with 2FA if they haven't recently authenticated" do
+        @user = create(:user_with_2fa)
+        delete_auth user_path(@user), @user, params: { user: { password: @user.password }}
+
+        assert_redirected_to confirm_password_session_path(url: user_path(@user))
+        assert_equal(false, @user.reload.is_deleted?)
+      end
+
+      should "delete a user with 2FA if they have recently authenticated" do
+        @user = create(:user_with_2fa)
+        delete_auth user_path(@user), @user, params: { user: { password: @user.password }}, reauthenticate: true
+
         assert_redirected_to posts_path
+        assert_equal(true, @user.reload.is_deleted?)
+      end
+
+      should "delete the user when given the correct password" do
+        delete_auth user_path(@user), @user, params: { user: { password: "password" }}, reauthenticate: true
+
+        assert_redirected_to posts_path
+        assert_equal('"cache"', response.headers["Clear-Site-Data"])
+        assert_equal("no-store", response.headers["Cache-Control"])
         assert_equal(true, @user.reload.is_deleted?)
         assert_equal("Account deactivated", flash[:notice])
         assert_nil(session[:user_id])
@@ -209,7 +335,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not delete the user when given an incorrect password" do
-        delete_auth user_path(@user), @user, params: { user: { password: "hunter2" }}
+        delete_auth user_path(@user), @user, params: { user: { password: "hunter2" }}, reauthenticate: true
 
         assert_redirected_to deactivate_user_path(@user)
         assert_equal(false, @user.reload.is_deleted?)
@@ -219,10 +345,12 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @user.user_events.user_deletion.exists?)
       end
 
-      should "allow the Owner to delete other users" do
-        delete_auth user_path(@user), create(:owner)
+      should "allow a superadmin to delete other users" do
+        delete_auth user_path(@user), create(:superadmin), reauthenticate: true
 
         assert_redirected_to posts_path
+        assert_nil(response.headers["Clear-Site-Data"])
+        assert_equal("no-store", response.headers["Cache-Control"])
         assert_equal(true, @user.reload.is_deleted?)
         assert_equal("Account deactivated", flash[:notice])
         assert_not_nil(session[:user_id])
@@ -233,7 +361,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow users to delete other users" do
-        delete_auth user_path(@user), create(:user), params: { user: { password: "password" }}
+        delete_auth user_path(@user), create(:user), params: { user: { password: "password" }}, reauthenticate: true
 
         assert_response 403
       end
@@ -243,6 +371,28 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "rate limit deactivation password attempts per account" do
+        login_as(@user, reauthenticate: true)
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+
+        responses = 5.times.map do |n|
+          delete user_path(@user), params: { user: { password: "wrong#{n}" }}, headers: { REMOTE_ADDR: "1.2.#{n}.1" }
+          response.status
+        end
+
+        assert_equal([302, 302, 302, 302, 302], responses)
+
+        delete user_path(@user), params: { user: { password: "password" }}, headers: { REMOTE_ADDR: "1.2.5.1" }
+        assert_response 429
+        assert_equal(false, @user.reload.is_deleted?)
+
+        travel 10.minutes
+        delete user_path(@user), params: { user: { password: "password" }}, headers: { REMOTE_ADDR: "1.2.6.1" }
+        assert_redirected_to posts_path
+        assert_equal(true, @user.reload.is_deleted?)
+      end
     end
 
     context "custom_style action" do
@@ -250,6 +400,19 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         @user.update!(custom_style: "span { color: red; }")
         get_auth custom_style_users_path(format: "css"), @user
         assert_response :success
+        assert_equal("max-age=#{10.years.to_i}, private", response.headers["Cache-Control"])
+      end
+
+      should "be linked unless the css param is false" do
+        @user.update!(custom_style: "span { color: red; }")
+
+        get_auth "#{posts_path}?css", @user
+        assert_response :success
+        assert_select "link[href^='/users/custom_style.css']"
+
+        get_auth posts_path(css: "false"), @user
+        assert_response :success
+        assert_select "link[href^='/users/custom_style.css']", count: 0
       end
     end
 
@@ -271,6 +434,49 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get user_path(@user)
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "only show the favorite count of users with private favorites to the user themselves and admins" do
+        private_user = create(:gold_user, enable_private_favorites: true, favorite_count: 777)
+
+        get user_path(private_user)
+        assert_response :success
+        assert_select "a", text: "777", count: 0
+
+        get user_path(private_user, variant: "tooltip")
+        assert_response :success
+        assert_select ".user-tooltip-stat-value", text: "777", count: 0
+        assert_select ".user-tooltip-stat-value", text: "?", count: 1
+
+        [private_user, create(:admin_user)].each do |user|
+          get_auth user_path(private_user), user
+          assert_response :success
+          assert_select "a", text: "777", count: 1
+
+          get_auth user_path(private_user, variant: "tooltip"), user
+          assert_response :success
+          assert_select ".user-tooltip-stat-value", text: "777", count: 1
+        end
+      end
+
+      should "say the search timed out instead of 'No posts found' when the uploads search times out" do
+        PostQuery.any_instance.stubs(:paginated_posts).raises(ActiveRecord::QueryCanceled)
+        get user_path(@user)
+
+        assert_response :success
+        assert_select ".user-uploads", text: /The search timed out/
+        assert_select ".user-uploads", text: /No posts found/, count: 0
+      end
+
+      should "show the log out link only on the user's own profile" do
+        get_auth user_path(@user), @user
+        assert_response :success
+        assert_select "a#subnav-log-out[data-confirm]", count: 1
+
+        get_auth user_path(@user), create(:user)
+        assert_response :success
+        assert_select "#subnav-log-out", count: 0
       end
 
       should "show hidden attributes to the user themselves" do
@@ -298,6 +504,56 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal("1.2.3.4", response.parsed_body["last_ip_addr"])
       end
 
+      should "not show the last_ip_addr of a superadmin to admins" do
+        superadmin = create(:superadmin_user, last_ip_addr: "1.2.3.4")
+        get_auth user_path(superadmin), create(:admin_user), as: :json
+
+        assert_response :success
+        assert_nil(response.parsed_body["last_ip_addr"])
+      end
+
+      should "not show the last_ip_addr of users of the same or higher level to mods" do
+        [create(:mod_user, last_ip_addr: "1.2.3.4"), create(:admin_user, last_ip_addr: "1.2.3.4")].each do |user|
+          get_auth user_path(user), create(:mod_user), as: :json
+          assert_response :success
+          assert_nil(response.parsed_body["last_ip_addr"])
+
+          get_auth user_path(user), create(:mod_user)
+          assert_response :success
+          assert_no_match(/1\.2\.3\.4/, response.body)
+
+          get_auth users_path(search: { id: user.id }), create(:mod_user)
+          assert_response :success
+          assert_no_match(/1\.2\.3\.4/, response.body)
+        end
+      end
+
+      should "show the flag_count only to the user themselves and to mods" do
+        user = create(:user)
+        create(:post_flag, creator: user)
+
+        get_auth user_path(user), user, as: :json
+        assert_response :success
+        assert_equal(1, response.parsed_body["flag_count"])
+
+        get_auth user_path(user), create(:mod_user), as: :json
+        assert_response :success
+        assert_equal(1, response.parsed_body["flag_count"])
+
+        get_auth user_path(user), create(:user), as: :json
+        assert_response :success
+        assert_equal(false, response.parsed_body.key?("flag_count"))
+        assert_equal(0, response.parsed_body["appeal_count"])
+
+        get user_path(user), as: :json
+        assert_response :success
+        assert_equal(false, response.parsed_body.key?("flag_count"))
+
+        get_auth user_path(user, only: "id,flag_count"), create(:user), as: :json
+        assert_response :success
+        assert_equal(false, response.parsed_body.key?("flag_count"))
+      end
+
       should "not show hidden attributes to others" do
         @another = create(:user)
 
@@ -323,6 +579,31 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#comment-count", count: 1, text: "3"
         assert_select "#commented-posts-count", count: 1, text: "2"
+      end
+
+      context "for a user with private and deleted forum posts" do
+        setup do
+          @mod = create(:moderator)
+          as(@mod) do
+            create(:forum_post, creator: @mod)
+            create(:forum_post, creator: @mod, is_deleted: true)
+            create(:forum_post, creator: @mod, topic: create(:mod_up_forum_topic, creator: @mod))
+          end
+        end
+
+        should "only count visible forum posts for a normal user" do
+          get user_path(@mod, format: :json)
+
+          assert_response :success
+          assert_equal(1, response.parsed_body["forum_post_count"])
+        end
+
+        should "count all forum posts for a moderator" do
+          get_auth user_path(@mod, format: :json), create(:moderator)
+
+          assert_response :success
+          assert_equal(3, response.parsed_body["forum_post_count"])
+        end
       end
 
       should "strip '?' from attributes" do
@@ -401,6 +682,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get_auth profile_path, @user
 
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#page h1", @user.name
       end
 
@@ -433,48 +715,85 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "not pass javascript: URLs to the signup form" do
+        get new_user_path(url: "javascript://www.example.com/%0Aalert(1)")
+
+        assert_response :success
+        assert_select "input[name='user[url]'][value='#{root_path}']"
+      end
+
+      should "not pass URLs with control characters to the signup form" do
+        get new_user_path(url: "/\t/example.com")
+
+        assert_response :success
+        assert_select "input[name='user[url]'][value='#{root_path}']"
+      end
+
       should "fail for a logged in user" do
         get_auth new_user_path, @user
         assert_response 403
       end
 
       should "render when captchas are enabled" do
-        Danbooru.config.unstub(:captcha_site_key)
-        Danbooru.config.unstub(:captcha_secret_key)
-        skip unless CaptchaService.new.enabled?
+        Danbooru.config.stubs(:captcha_site_key).returns("1x00000000000000000000AA")
+        Danbooru.config.stubs(:captcha_secret_key).returns("1x0000000000000000000000000000000AA")
 
         get new_user_path
         assert_response :success
+        assert_select ".cf-turnstile[data-sitekey='1x00000000000000000000AA']"
       end
     end
 
     context "create action" do
+      should "return an error instead of 500 for missing or invalid user params" do
+        assert_no_difference("User.count") do
+          post users_path, as: :json
+          assert_response 422
+        end
+
+        post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: "x" }}, as: :json
+        assert_response 201
+        assert_nil(User.find_by_name("xxx").email_address)
+      end
+
+      should "not create a user when the password confirmation is missing" do
+        assert_no_difference("User.count") do
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1" }}
+          assert_response :success
+        end
+      end
+
       should "create a user" do
         freeze_time
-        post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+        post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
         assert_redirected_to User.last
         assert_equal("xxx", User.last.name)
         assert_equal(User::Levels::MEMBER, User.last.level)
-        assert_equal(User.last, User.last.authenticate_password("xxxxx1"))
+        assert_equal(User.last, User.last.authenticate_password("xxxxxxx1"))
         assert_nil(User.last.email_address)
         assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
         assert_no_enqueued_jobs
 
         assert_equal(User.last.id, session[:user_id])
-        assert_equal(Time.now.utc.inspect, session[:last_authenticated_at])
+        assert_nil(session[:last_authenticated_at])
         assert_equal(User.last.login_sessions.last.login_id, session[:login_id])
         assert_equal(Time.now.utc.inspect, User.last.last_logged_in_at.utc.inspect)
         assert_equal("127.0.0.1", User.last.last_ip_addr.to_s)
       end
 
+      should "not redirect to javascript: URLs" do
+        post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", url: "javascript://www.example.com/%0Aalert(1)" }}
+        assert_redirected_to User.last
+      end
+
       should "create a user with a valid email" do
         freeze_time
-        post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1", email_address: { address: "webmaster@danbooru.donmai.us" }}}
+        post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "webmaster@danbooru.donmai.us" }}}
 
         assert_redirected_to User.last
         assert_equal("xxx", User.last.name)
-        assert_equal(User.last, User.last.authenticate_password("xxxxx1"))
+        assert_equal(User.last, User.last.authenticate_password("xxxxxxx1"))
         assert_equal("webmaster@danbooru.donmai.us", User.last.email_address.address)
         assert_equal(false, User.last.email_address.is_verified?)
         assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
@@ -486,25 +805,25 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_performed_jobs(1, only: MailDeliveryJob)
 
         assert_equal(User.last.id, session[:user_id])
-        assert_equal(Time.now.utc.inspect, session[:last_authenticated_at])
+        assert_nil(session[:last_authenticated_at])
         assert_equal(User.last.login_sessions.last.login_id, session[:login_id])
         assert_equal(Time.now.utc.inspect, User.last.last_logged_in_at.utc.inspect)
         assert_equal("127.0.0.1", User.last.last_ip_addr.to_s)
       end
 
       should "redirect to the given URL after creating a user" do
-        post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }, url: comments_path }
+        post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }, url: comments_path }
         assert_redirected_to comments_url
       end
 
       should "not redirect to an offsite URL after creating a user" do
-        post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }, url: "https://evil.com" }
-        assert_response 403
+        post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }, url: "https://evil.com" }
+        assert_redirected_to User.last
       end
 
       should "not create a user with an invalid name" do
         assert_no_difference("User.count") do
-          post users_path, params: { user: { name: "x" * 100, password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "x" * 100, password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_response :success
           assert_nil(session[:user_id])
@@ -528,7 +847,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       should "not create a user with a mismatched password" do
         assert_no_difference("User.count") do
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx2" }}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxx2" }}
 
           assert_response :success
           assert_nil(session[:user_id])
@@ -540,7 +859,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       should "not create a user with an invalid email" do
         assert_no_difference(["User.count", "EmailAddress.count"]) do
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1", email_address: { address: "test" }}}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "test" }}}
 
           assert_response :success
           assert_nil(session[:user_id])
@@ -552,7 +871,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       should "not create a user with an undeliverable email address" do
         assert_no_difference(["User.count", "EmailAddress.count"]) do
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1", email_address: { address: "nobody@nothing.donmai.us" }}}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "nobody@nothing.donmai.us" }}}
 
           assert_response :success
           assert_nil(session[:user_id])
@@ -564,7 +883,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       should "not allow logged-in users to create new accounts" do
         assert_no_difference("User.count") do
-          post_auth users_path, @user, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post_auth users_path, @user, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_response 403
         end
@@ -577,7 +896,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           Danbooru.config.stubs(:captcha_secret_key).returns("2x0000000000000000000000000000000AA") # always fails
 
           assert_no_difference(["User.count"]) do
-            post users_path, params: { "user": { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }, "cf-turnstile-response": "blah" }
+            post users_path, params: { "user": { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }, "cf-turnstile-response": "blah" }
 
             assert_response 401
           end
@@ -587,32 +906,20 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           Danbooru.config.stubs(:captcha_site_key).returns("3x00000000000000000000FF") # forces an interactive challenge
           Danbooru.config.stubs(:captcha_secret_key).returns("1x0000000000000000000000000000000AA") # always passes
 
-          post users_path, params: { "user": { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }, "cf-turnstile-response": "blah" }
+          post users_path, params: { "user": { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }, "cf-turnstile-response": "blah" }
 
           assert_redirected_to User.last
           assert_equal("xxx", User.last.name)
           assert_equal(User.last.id, session[:user_id])
           assert_equal(User.last.login_sessions.last.login_id, session[:login_id])
         end
-      end
-
-      context "with a live captcha key" do
-        setup do
-          Danbooru.config.unstub(:captcha_site_key, :captcha_secret_key)
-          skip unless CaptchaService.new.enabled?
-        end
 
         should "not create a user if the captcha response is missing" do
-          assert_no_difference(["User.count"]) do
-            post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          Danbooru.config.stubs(:captcha_site_key).returns("3x00000000000000000000FF") # forces an interactive challenge
+          Danbooru.config.stubs(:captcha_secret_key).returns("1x0000000000000000000000000000000AA") # always passes
 
-            assert_response 401
-          end
-        end
-
-        should "not create a user if the captcha response is invalid" do
           assert_no_difference(["User.count"]) do
-            post users_path, params: { "user": { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }, "cf-turnstile-response": "blah" }
+            post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
             assert_response 401
           end
@@ -630,7 +937,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         should "work for a public IPv6 address" do
           self.remote_addr = @valid_ipv6
 
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(true, User.last.is_member?)
@@ -640,10 +947,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "mark users signing up from proxies as restricted" do
-          skip unless IpLookup.enabled?
+          Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
+          mock_request("https://api.ipregistry.co/#{@proxy_ip}", body: { connection: { type: "hosting" }, security: { is_vpn: false }}.to_json)
           self.remote_addr = @proxy_ip
 
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(false, User.last.is_member?)
@@ -656,7 +964,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           self.remote_addr = @valid_ip
 
           @ip_ban = create(:ip_ban, ip_addr: remote_addr, category: :partial)
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(false, User.last.is_member?)
@@ -668,10 +976,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "not mark users signing up from non-proxies as restricted" do
-          skip unless IpLookup.enabled?
+          Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
+          mock_request("https://api.ipregistry.co/#{@valid_ip}", body: { connection: { type: "isp" }, security: { is_vpn: false }}.to_json)
           self.remote_addr = @valid_ip
 
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(true, User.last.is_member?)
@@ -684,7 +993,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           self.remote_addr = @valid_ip
 
           create(:user_event, created_at: 1.hour.ago, category: :login, ip_addr: @valid_ip)
-          post users_path, params: { user: { name: "dupe", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "dupe", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(false, User.last.is_member?)
@@ -697,7 +1006,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           self.remote_addr = @valid_ip
 
           create(:user, last_logged_in_at: 1.hour.ago, last_ip_addr: @valid_ip)
-          post users_path, params: { user: { name: "dupe", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "dupe", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(false, User.last.is_member?)
@@ -712,7 +1021,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           get new_user_path # create a session
           create(:user_event, category: :login, session_id: session[:session_id])
 
-          post users_path, params: { user: { name: "dupe", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "dupe", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(false, User.last.is_member?)
@@ -724,7 +1033,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         should "not mark users signing up from localhost as restricted" do
           self.remote_addr = "127.0.0.1"
 
-          post users_path, params: { user: { name: "xxx", password: "xxxxx1", password_confirmation: "xxxxx1" }}
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last
           assert_equal(true, User.last.is_member?)
@@ -739,16 +1048,57 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth edit_user_path(@user), @user
         assert_response :success
+        assert_select "a[href='#{user_api_keys_path(@user)}']", text: "View"
       end
 
-      should "allow the owner to view another user's settings" do
-        get_auth edit_user_path(@user), create(:owner_user)
+      should "link to the 2FA settings for a user with 2FA" do
+        user = create(:user_with_2fa)
+        get_auth edit_user_path(user), user
+
         assert_response :success
+        assert_select "a[href='#{edit_user_totp_path(user)}']", text: "Manage"
+      end
+
+      should "allow a superadmin to view another user's settings" do
+        get_auth edit_user_path(@user), create(:superadmin_user)
+        assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
       end
 
       should "not allow a user to view another user's settings" do
         get_auth edit_user_path(@user), create(:admin_user)
         assert_response 403
+      end
+
+      should "show the beta features in the Beta tab" do
+        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+          cookies[:beta_feature_test_feature] = "true"
+          get_auth edit_user_path(@user), @user
+
+          assert_response :success
+          assert_select "a.tab.beta-tab", text: "Beta"
+          assert_select "input[type=checkbox][data-beta-feature='test_feature'][checked]"
+        end
+      end
+
+      should "not show the Beta tab when there aren't any beta features" do
+        stub_const(BetaFeature, :FEATURES, []) do
+          get_auth edit_user_path(@user), @user
+
+          assert_response :success
+          assert_select ".beta-tab", count: 0
+        end
+      end
+
+      should "not show beta features that aren't released to this site" do
+        BetaFeature.stubs(:release_stage).returns("production")
+        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")]) do
+          get_auth edit_user_path(@user), @user
+
+          assert_response :success
+          assert_select ".beta-tab", count: 0
+          assert_select "input[data-beta-feature]", count: 0
+        end
       end
     end
 
@@ -757,6 +1107,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get_auth settings_path, @user
 
         assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#page h1", "Settings"
       end
 
@@ -775,7 +1126,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow a user to update another user's settings" do
-        put_auth user_path(@user), create(:owner_user), params: { user: { per_page: 123 }}
+        put_auth user_path(@user), create(:superadmin_user), params: { user: { per_page: 123 }}
 
         assert_response 403
         assert_equal(20, @user.reload.per_page)
@@ -811,8 +1162,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       context "changing the level" do
         should "not work" do
-          @owner = create(:owner_user)
-          put_auth user_path(@user), @owner, params: { user: { level: User::Levels::BUILDER }}
+          @superadmin = create(:superadmin_user)
+          put_auth user_path(@user), @superadmin, params: { user: { level: User::Levels::BUILDER }}
 
           assert_response 403
           assert_equal(User::Levels::MEMBER, @user.reload.level)
@@ -831,29 +1182,49 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
     context "promote action" do
       should "work for a moderator" do
-        get_auth promote_user_path(@user), create(:moderator_user)
+        get_auth promote_user_path(@user), create(:moderator_user), reauthenticate: true
 
         assert_response :success
       end
 
+      should "not offer the superadmin level to the owner" do
+        get_auth promote_user_path(@user), create(:superadmin_user), reauthenticate: true
+
+        assert_response :success
+        assert_select "option[value=#{User::Levels::ADMIN}]", count: 1
+        assert_select "option[value=#{User::Levels::SUPERADMIN}]", count: 0
+      end
+
       should "not work for a regular user" do
-        get_auth promote_user_path(@user), @user
+        get_auth promote_user_path(@user), @user, reauthenticate: true
 
         assert_response 403
+      end
+
+      should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
+        get_auth promote_user_path(@user), create(:moderator_user)
+
+        assert_redirected_to confirm_password_session_path(url: promote_user_path(@user))
       end
     end
 
     context "demote action" do
       should "work for a moderator" do
-        get_auth demote_user_path(@user), create(:moderator_user)
+        get_auth demote_user_path(@user), create(:moderator_user), reauthenticate: true
 
         assert_response :success
       end
 
       should "not work for a regular user" do
-        get_auth demote_user_path(@user), @user
+        get_auth demote_user_path(@user), @user, reauthenticate: true
 
         assert_response 403
+      end
+
+      should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
+        get_auth demote_user_path(@user), create(:moderator_user)
+
+        assert_redirected_to confirm_password_session_path(url: demote_user_path(@user))
       end
     end
   end

@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class WikiPage < ApplicationRecord
-  class RevertError < StandardError; end
-
   META_WIKIS = ["list_of_", "tag_group:", "pool_group:", "howto:", "about:", "help:", "template:", "api:"]
   MAX_WIKI_LENGTH = 80_000
 
@@ -53,20 +51,20 @@ class WikiPage < ApplicationRecord
     end
 
     def embedded_post_id_matches(post_id)
-      where(id: DtextLink.wiki_page.embedded_media.where(link_target: post_id).select(:model_id))
+      where(id: DtextLink.wiki_page.embedded_post.where(link_target: post_id).select(:model_id))
     end
 
     def embedded_media_asset_id_matches(media_asset_id)
-      where(id: DtextLink.wiki_page.embedded_media.where(link_target: media_asset_id).select(:model_id))
+      where(id: DtextLink.wiki_page.embedded_media_asset.where(link_target: media_asset_id).select(:model_id))
     end
 
-    def other_names_include(name)
-      where_any_in_array_iequals("other_names", normalize_other_name(name))
+    def other_names_include(names)
+      where_any_in_array_iequals("other_names", Array.wrap(names).map { normalize_other_name(it) })
     end
 
     def other_names_match(name)
-      if name =~ /\*/
-        subquery = WikiPage.from("unnest(other_names) AS other_name").where_ilike("other_name", normalize_other_name(name))
+      if name.include?("*")
+        subquery = WikiPage.from("unnest(other_names) AS other_name").where_ilike(Arel.sql("other_name"), normalize_other_name(name))
         where(id: subquery)
       else
         other_names_include(name)
@@ -78,8 +76,9 @@ class WikiPage < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_locked is_deleted body title other_names tag artist dtext_links], current_user: current_user)
-      q = q.where_text_matches([:title, :body], params[:title_or_body_matches])
+      q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, title_or_body_matches: :string, embedded_post_id: :integer, embedded_media_asset_id: :integer)
+      q = q.where_text_matches([:title, :body], parsed[:title_or_body_matches])
 
       if params[:title_normalize].present?
         q = q.where_like(:title, normalize_title(params[:title_normalize]))
@@ -97,12 +96,12 @@ class WikiPage < ApplicationRecord
         q = q.not_linked_to(params[:not_linked_to])
       end
 
-      if params[:embedded_post_id].present?
-        q = q.embedded_post_id_matches(params[:embedded_post_id])
+      if parsed[:embedded_post_id]
+        q = q.embedded_post_id_matches(parsed[:embedded_post_id])
       end
 
-      if params[:embedded_media_asset_id].present?
-        q = q.embedded_media_asset_id_matches(params[:embedded_media_asset_id])
+      if parsed[:embedded_media_asset_id]
+        q = q.embedded_media_asset_id_matches(parsed[:embedded_media_asset_id])
       end
 
       if params[:hide_deleted].to_s.truthy?
@@ -161,20 +160,18 @@ class WikiPage < ApplicationRecord
     end
   end
 
-  def revert_to(version)
-    if id != version.wiki_page_id
-      raise RevertError, "You cannot revert to a previous version of another wiki page."
-    end
-
-    self.title = version.title
-    self.body = version.body
-    self.is_locked = version.is_locked
-    self.other_names = version.other_names
-  end
-
-  def revert_to!(version)
-    revert_to(version)
-    save!
+  # Revert to a previous version.
+  #
+  # @param version [WikiPageVersion] The version to revert to.
+  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
+  # @return [Boolean] False if the old version is no longer valid.
+  def revert_to(version, attributes:)
+    update({
+      title: version.title,
+      body: version.body,
+      other_names: version.other_names,
+      is_locked: version.is_locked,
+    }.slice(*attributes))
   end
 
   def self.normalize_title(title)
@@ -187,6 +184,20 @@ class WikiPage < ApplicationRecord
 
   def self.normalize_other_name(name)
     name.to_s.unicode_normalize(:nfkc).normalize_whitespace.gsub(/[[:space:]]+/, "_").squeeze("_").gsub(/\A_|_\z/, "")
+  end
+
+  # @param names [Array<String>] A list of other names.
+  # @return [Hash<String, Array<String>>] A hash mapping each name to the titles of the active wikis with that other name, ignoring case.
+  def self.titles_for_other_names(names)
+    other_names = names.index_with { normalize_other_name(it).downcase }
+
+    # Return only the matching other names, compared by Postgres, so we don't load every other name of every matching
+    # wiki. The tsquery condition lets this use an index.
+    wikis = active.other_names_include(names).joins("CROSS JOIN LATERAL unnest(wiki_pages.other_names) AS other_name")
+    matches = wikis.where("lower(other_name) IN (?)", other_names.values).distinct.pluck(:title, Arel.sql("lower(other_name)"))
+    titles = matches.group_by(&:second).transform_values { it.map(&:first) }
+
+    other_names.transform_values { titles.fetch(it, []) }
   end
 
   def pretty_title
@@ -258,8 +269,8 @@ class WikiPage < ApplicationRecord
     end
   end
 
-  def self.model_restriction(table)
-    super.where(table[:is_deleted].eq(false))
+  def self.model_restriction
+    undeleted
   end
 
   def self.available_includes

@@ -15,7 +15,8 @@ class TagNameValidator < ActiveModel::EachValidator
     value = Tag.normalize_name(value)
 
     if value.size > MAX_TAG_LENGTH
-      record.errors.add(attribute, "'#{value}' cannot be more than #{MAX_TAG_LENGTH} characters long")
+      record.errors.add(attribute, "'#{value.truncate(MAX_TAG_LENGTH)}' cannot be more than #{MAX_TAG_LENGTH} characters long")
+      return
     end
 
     if !value.in?(Tag::PERMITTED_UNBALANCED_TAGS) && !value.has_balanced_parens?
@@ -39,9 +40,9 @@ class TagNameValidator < ActiveModel::EachValidator
       record.errors.add(attribute, "'#{value}' cannot contain non-printable characters")
     when /[^[:ascii:]]/
       record.errors.add(attribute, "'#{value}' must consist of only ASCII characters")
-    when /\A(#{PostQueryBuilder::METATAGS.join("|")}):(.+)\z/i
+    when /\A(#{PostQueryBuilder::METATAGS.join("|")}):(.+)\z/io
       record.errors.add(attribute, "'#{value}' cannot begin with '#{$1}:'")
-    when /\A(#{PostEdit::METATAGS.join("|")}):(.+)\z/i
+    when /\A(#{PostEdit::METATAGS.join("|")}):(.+)\z/io
       record.errors.add(attribute, "'#{value}' cannot begin with '#{$1}:'")
     when "new", "search", "and", "or", "not"
       record.errors.add(attribute, "'#{value}' is a reserved name and cannot be used")
@@ -51,6 +52,8 @@ class TagNameValidator < ActiveModel::EachValidator
 
       if char_tag.present? && char_tag.antecedent_alias.present?
         record.errors.add(attribute, "'#{value}' is not allowed because '#{tag_name}' is aliased to '#{char_tag.antecedent_alias.consequent_name}'")
+      elsif char_tag.present? && char_tag.is_deprecated?
+        record.errors.add(attribute, "'#{value}' is not allowed because '#{tag_name}' is deprecated")
       elsif char_tag.present? && !char_tag.empty? && !char_tag.character?
         record.errors.add(attribute, "'#{value}' is not allowed because '#{tag_name}' is not a character tag")
       end

@@ -40,7 +40,7 @@ module Source
         dtext = api_response.dig("data", "text_fragments").to_a.map do |fragment|
           case fragment["type"]
           when "tag"
-            %{"#{fragment["body"].gsub('"', "&quot;")}":[https://sketch.pixiv.net/tags/#{Danbooru::URL.escape(fragment["normalized_body"])}]}
+            DText.build_link("https://sketch.pixiv.net/tags/#{Danbooru::URL.escape(fragment["normalized_body"])}", title: fragment["body"])
           else
             DText.escape(fragment["normalized_body"])
           end

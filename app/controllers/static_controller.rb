@@ -4,6 +4,8 @@ class StaticController < ApplicationController
   respond_to :html, :json, :xml
   skip_forgery_protection only: :not_found, if: -> { request.format.js? }
 
+  # The opensearch file is cached and the same for every user.
+  anonymous_only only: :opensearch
   after_action :skip_authorization
 
   def privacy_policy
@@ -13,14 +15,13 @@ class StaticController < ApplicationController
   end
 
   def not_found
-    @pool = Pool.find(Danbooru.config.page_not_found_pool_id) if Danbooru.config.page_not_found_pool_id.present?
-    @post = @pool.posts.sample if @pool.present?
-    @artist = @post.tags.select(&:artist?).first if @post.present?
+    if request.format.html? && Danbooru.config.page_not_found_pool_id.present?
+      @pool = Pool.find(Danbooru.config.page_not_found_pool_id)
+      @post = @pool.posts.sample
+      @artist = @post.tags.find(&:artist?) if @post.present?
+    end
 
     render_error_page(404, nil, template: "static/not_found", message: "Page not found")
-  end
-
-  def error
   end
 
   def dtext_help
@@ -34,14 +35,18 @@ class StaticController < ApplicationController
   end
 
   def opensearch
+    expires_in 1.day, public: true
   end
 
   def site_map
   end
 
+  def csp_test
+  end
+
   def sitemap_index
     @sitemap = params[:sitemap]
-    @limit = params.fetch(:limit, 10_000).to_i
+    @limit = 1000
 
     case @sitemap
     when "artists"
@@ -66,7 +71,7 @@ class StaticController < ApplicationController
       @relation = WikiPage.undeleted
       @search = { is_deleted: "false" }
     else
-      raise NotImplementedError
+      raise ActiveRecord::RecordNotFound, "Sitemap not found"
     end
   end
 end

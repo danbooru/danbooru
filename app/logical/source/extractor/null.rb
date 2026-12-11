@@ -79,6 +79,18 @@ module Source
         sub_extractor&.artists || super
       end
 
+      # Raise a helpful error if the URL is a webpage from an unsupported site, instead of a generic "not an image" error.
+      def download_file!(download_url)
+        response, file = http_downloader.download_media(download_url)
+
+        if response.mime_type == "text/html"
+          file.close
+          raise Danbooru::Http::DownloadError, "#{Source::URL.parse(download_url).host} is not a supported site. Try using the direct image URL instead"
+        end
+
+        file
+      end
+
       memoize def response
         http.cache(1.minute).get(url) if parsed_url.present? && !parsed_url.file_ext&.in?(%w[jpg jpeg png gif avif webp webm mp4])
       end
@@ -88,7 +100,8 @@ module Source
       end
 
       memoize def referer_page
-        http.cache(1.minute).parsed_get(parsed_referer) if parsed_referer.present?
+        response = http.cache(1.minute).get(parsed_referer) if parsed_referer.present?
+        response.parse if response&.status == 200 && response.mime_type == "text/html"
       end
 
       memoize def sub_extractor
@@ -99,7 +112,7 @@ module Source
         elsif Source::URL::MyPortfolio.new(url).page_url? && twitter_site == "@AdobePortfolio"
           Source::URL::MyPortfolio.new(url).extractor(parent_extractor: self)
         # <meta data-n-head="ssr" data-hid="twitter:app:url:googleplay" property="twitter:app:url:googleplay" content="note.mu://note/nf3fa7f0c4c9d">
-        elsif Source::URL::Note.new(url).page_url? && page&.at('meta[property="twitter:app:url:googleplay"]')&.attr("content")&.starts_with?("note.mu://note/")
+        elsif Source::URL::Note.new(url).page_url? && page&.at('meta[name="twitter:app:url:googleplay"], meta[property="twitter:app:url:googleplay"]')&.attr("content")&.starts_with?("note.mu://note/")
           Source::URL::Note.new(url).extractor(parent_extractor: self)
         elsif Source::URL::Blogger.new(url).page_url? && page&.at('meta[name="generator"]')&.attr("content") == "blogger"
           Source::URL::Blogger.new(url).extractor(parent_extractor: self)
@@ -115,12 +128,15 @@ module Source
       end
 
       def is_carrd?
-        # https://hyphensam.com/#test-image
+        # Older sites use div#wrapper > div#main, newer sites use div.site-wrapper > div.site-main.
+        carrd_layout = "body.is-loading > div#wrapper > div#main > div.inner, body.is-loading > div.site-wrapper > div.site-main > div.inner"
+
+        # https://toasterkiwi.com/#aboutme
         if Source::URL::Carrd.new(url).page_url?
-          page&.at("body.is-loading > div#wrapper > div#main > div.inner").present?
-        # https://hyphensam.com/assets/images/image04.jpg?v=208ad020
+          page&.at(carrd_layout).present?
+        # https://toasterkiwi.com/assets/images/image02.jpg?v=ab180d5e
         elsif Source::URL::Carrd.new(url).image_url? && referer_url.present? && Source::URL::Carrd.new(referer_url).page_url?
-          referer_page&.at("body.is-loading > div#wrapper > div#main > div.inner").present?
+          referer_page&.at(carrd_layout).present?
         else
           false
         end

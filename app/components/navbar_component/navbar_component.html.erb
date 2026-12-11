@@ -1,8 +1,8 @@
 <header id="top" class="md:space-y-0 mt-2" x-data="{ menuOpen: false }">
   <div class="flex items-center justify-between mx-8 sm:mx-2 text-xxl">
     <div id="app-name-header" class="inline-flex items-center gap-2">
-      <%= link_to image_pack_tag("static/danbooru-logo-128x128.png", class: "h-9 hover:brightness-125"), main_app.root_path, id: "app-logo" %>
-      <%= link_to Danbooru.config.app_name, main_app.root_path, id: "app-name", class: "font-header font-bold leading-none" %>
+      <%= link_to image_pack_tag("static/#{logo_filename}", class: "h-9 hover:brightness-125"), main_app.root_path, id: "app-logo" %>
+      <%= link_to app_name, main_app.root_path, id: "app-name", class: "font-header font-bold leading-none" %>
     </div>
 
     <a class="mobile-only cursor-pointer" x-on:click="menuOpen = !menuOpen">
@@ -29,8 +29,8 @@
       <%= nav_link_to("Forum", main_app.forum_topics_path, class: ("forum-updated font-italic" if current_user.has_forum_been_updated?)) if Danbooru.config.forum_enabled?.to_s.truthy? %>
 
       <% if current_user.is_moderator? %>
-        <% if ModerationReport.pending.count > 0 %>
-          <%= nav_link_to("Reports #{tag.span(ModerationReport.pending.count, class: "badge-blue")}".html_safe, main_app.moderation_reports_path(search: { status: "pending" }), id: "reports") %>
+        <% if pending_report_count > 0 %>
+          <%= nav_link_to("Reports #{tag.span(pending_report_count, class: "badge-blue")}".html_safe, main_app.moderation_reports_path(search: { status: "pending" }), id: "reports") %>
         <% else %>
           <%= nav_link_to("Reports", main_app.moderation_reports_path) %>
         <% end %>

@@ -44,6 +44,24 @@ module Danbooru
       SecureRandom.uuid
     end
 
+    # Secret keys used to encrypt sensitive database columns with Active Record encryption.
+    #
+    # If these keys are changed or lost, encrypted data in the database will become permanently unreadable.
+    #
+    # If these are not specified, then reading or writing encrypted data will raise an error.
+    #
+    # Use `bin/rails db:encryption:init` to generate the keys.
+    #
+    # @see https://guides.rubyonrails.org/active_record_encryption.html
+    def active_record_encryption_primary_key
+    end
+
+    def active_record_encryption_deterministic_key
+    end
+
+    def active_record_encryption_key_derivation_salt
+    end
+
     # The name of this Danbooru.
     def app_name
       if CurrentUser.safe_mode?
@@ -245,9 +263,24 @@ module Danbooru
       40
     end
 
-    # Maximum size of an upload. If you change this, you must also change `client_max_body_size` in your nginx.conf.
+    # Maximum size of a direct-file upload in bytes. This doesn't affect files uploaded by URL.
+    #
+    # If you change this, you must also manually change `client_max_body_size` in your nginx.conf. This must be set with
+    # the DANBOORU_MAX_FILE_SIZE environment variable, not in danbooru_local_config.rb, otherwise it won't take effect
+    # in `http_content_length_limit` in `config/puma.rb`.
+    #
+    # Note that Cloudflare's limit is 100MB, so if you're behind Cloudflare it can't be set higher than 100MB.
     def max_file_size
       100.megabytes
+    end
+
+    # Whether to run ffmpeg, exiftool, and other programs that process uploaded files without a sandbox. The sandbox uses
+    # Landlock to stop them from reading or writing files other than the ones they're working on, and seccomp to stop
+    # them from making system calls they don't need, like opening network connections or starting other processes. Set
+    # this if your kernel doesn't support Landlock (Linux 5.13+ with Landlock enabled), otherwise these programs will
+    # refuse to run. They're still limited by timeouts, memory limits, and output limits.
+    def disable_upload_sandbox?
+      false
     end
 
     # Maximum resolution (width * height) of an upload. Default: 441 megapixels (21000x21000 pixels).
@@ -365,8 +398,8 @@ module Danbooru
       # Uncomment the code below and add the following to Nginx:
       #
       #     # Strip tags from filenames (/original/d3/4e/__kousaka_tamaki_to_heart_2_drawn_by_kyogoku_shin__d34e4cf0a437a5d65f8e82b7bcd02606.jpg => /original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg)
-      #     location ~ (.*)/__.+?__(.+)$ {
-      #       rewrite (.*)/__.+?__(.+)$ $1/$2;
+      #     location ~ ^(.*)/__[^/]+?__([^/]+)$ {
+      #       rewrite ^(.*)/__[^/]+?__([^/]+)$ $1/$2;
       #     }
       #
       # custom_filename = "__#{custom_filename}__" if custom_filename.present?
@@ -408,7 +441,8 @@ module Danbooru
     end
 
     # Any custom code you want to insert into the default layout without
-    # having to modify the templates.
+    # having to modify the templates. Inline <script> tags and event handlers are
+    # blocked by the CSP, so use <script src="..."> for scripts.
     def custom_html_header_content
       nil
     end
@@ -469,11 +503,13 @@ module Danbooru
       nil
     end
 
-    def nijie_login
+    # Your Nijie "NIJIEIJIEID" and "nijie_tok" cookies. Login to Nijie then use
+    # the devtools to find the cookies.
+    def nijie_session_id
       nil
     end
 
-    def nijie_password
+    def nijie_tok
       nil
     end
 
@@ -503,10 +539,6 @@ module Danbooru
 
     # http://tinysubversions.com/notes/mastodon-bot/
     def pawoo_access_token
-      nil
-    end
-
-    def baraag_access_token
       nil
     end
 
@@ -610,22 +642,6 @@ module Danbooru
     def reddit_session_cookie
     end
 
-    # Your Xiaohongshu site host. Can be either "www.xiaohongshu.com" or "www.rednote.com".
-    def xiaohongshu_api_host
-    end
-
-    # Your Xiaohongshu "gid" cookie. Login to Xiaohongshu then use the devtools to find the "gid" cookie.
-    def xiaohongshu_session_cookie
-    end
-
-    # Your Xiaohongshu "webId" cookie
-    def xiaohongshu_webid_cookie
-    end
-
-    # Your Xiaohongshu "webId" cookie
-    def xiaohongshu_web_session_cookie
-    end
-
     # Your Huashijie "userId" cookie.
     def huashijie_user_id
     end
@@ -634,12 +650,31 @@ module Danbooru
     def huashijie_session_cookie
     end
 
+    # Your Douyin "UIFID", "ttwid", and "s_v_web_id" cookies. Visit https://www.douyin.com then use the devtools to find
+    # the cookies. Logging in isn't required.
+    def douyin_uifid
+    end
+
+    def douyin_ttwid
+    end
+
+    def douyin_s_v_web_id
+    end
+
     # Your Gelbooru user ID.
     def gelbooru_user_id
     end
 
     # Your Gelbooru API key. Found at https://gelbooru.com/index.php?page=account&s=options
     def gelbooru_api_key
+    end
+
+    # Your Rule34.xxx user ID.
+    def rule34_xxx_user_id
+    end
+
+    # Your Rule34.xxx API key. Found at https://rule34.xxx/index.php?page=account&s=options
+    def rule34_xxx_api_key
     end
 
     # Your Google Blogger API key. Go to https://developers.google.com/blogger/docs/3.0/using#APIKey to create an API key.
@@ -667,6 +702,13 @@ module Danbooru
       false
     end
 
+    # A prefix for new API keys, like "dbru_" on Danbooru, so secret scanners can recognize your site's keys if they're
+    # leaked. Pick one unique to your site, ending in "_", and don't change it after registering it with a scanner (e.g.
+    # GitHub's secret scanning partner program). Blank means no prefix.
+    def api_key_prefix
+      ""
+    end
+
     # Whether to enable API rate limits.
     def rate_limits_enabled?
       true
@@ -687,6 +729,16 @@ module Danbooru
       true
     end
 
+    # Whether to enable auto demotion of inactive approvers.
+    def approver_pruning_enabled?
+      true
+    end
+
+    # Whether to enable hidden Easter eggs. Enabled by default, except during testing.
+    def enable_easter_eggs?
+      !Rails.env.test?
+    end
+
     # If defined, Danbooru will automatically post new forum posts to the
     # Discord channel belonging to this webhook.
     def discord_webhook_id
@@ -695,32 +747,11 @@ module Danbooru
     def discord_webhook_secret
     end
 
-    # Settings used for Discord slash commands.
-    #
-    # * Go to https://discord.com/developers/applications
-    # * Create an application.
-    # * Copy the client ID and public key.
-    # * Create a bot user.
-    # * Copy the bot token.
-    # * Go to the OAuth2 page, select the `bot` and `applications.commands`
-    #   scopes, and the `Administrator` permission, then follow the oauth2
-    #   link to add the bot to the Discord server.
-    def discord_application_client_id
-    end
-
-    def discord_application_public_key
-    end
-
-    def discord_bot_token
-    end
-
-    # The ID of the Discord server to register slash commands for.
-    def discord_guild_id
-    end
-
-    # you should override this
+    # A secret key used to sign unsubscribe links in emails. If this key is
+    # changed, unsubscribe links in old emails will stop working. By default
+    # it's derived from `secret_key_base`.
     def email_key
-      "zDMSATq0W3hmA5p3rKTgD"
+      Rails.application.key_generator.generate_key("email_key")
     end
 
     # The url of the Discord server associated with this site.
@@ -807,17 +838,12 @@ module Danbooru
       "1x0000000000000000000000000000000AA" if Rails.env.development? # A dummy key that always passes
     end
 
-    # Akismet API key. Used for Dmail spam detection. http://akismet.com/signup/
-    def rakismet_key
-    end
-
-    def rakismet_url
-      Danbooru.config.canonical_url
-    end
-
-    # API key for https://ipregistry.co. Used for looking up IP address
-    # information and for detecting proxies during signup.
-    def ip_registry_api_key
+    # The service used for looking up IP address information and for detecting proxies during signup, as a URL with
+    # the service's API key. Nil to disable IP lookups.
+    #
+    # "ipregistry://<key>" for https://ipregistry.co.
+    # "ipapi.is://<key>" for https://ipapi.is. Cheaper than IPRegistry, but it doesn't return carrier names.
+    def ip_intelligence_provider
       nil
     end
 
@@ -841,13 +867,6 @@ module Danbooru
     #   BigQuery User and Storage Admin roles to the service account.
     # * Paste the JSON key file here.
     def google_cloud_credentials
-    end
-
-    # The URL for the recommender server (https://github.com/evazion/recommender).
-    # Optional. Used to generate post recommendations.
-    # Set to http://localhost/mock/recommender to enable a fake recommender
-    # server for development purposes.
-    def recommender_server
     end
 
     # Uncomment to enable the Redis cache store. Caching is optional for
@@ -891,7 +910,7 @@ module Danbooru
         Bluesky: ->(name) { "https://bsky.app/hashtag/#{Danbooru::URL.escape(name)}" },
         Weibo: ->(name) { "https://s.weibo.com/weibo?q=%23#{Danbooru::URL.escape(name)}%23" },
         Lofter: ->(name) { "https://www.lofter.com/tag/#{Danbooru::URL.escape(name)}" },
-        Tumblr: ->(name) { "https://www.tumblr.com/tagged/#{Danbooru::URL.escape(name).tr('_', ' ')}" },
+        Tumblr: ->(name) { "https://www.tumblr.com/tagged/#{Danbooru::URL.escape(name).tr("_", " ")}" },
       }
     end
   end

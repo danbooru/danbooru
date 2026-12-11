@@ -6,6 +6,9 @@ class Tag < ApplicationRecord
   # Tags that are permitted to have unbalanced parentheses, as a special exception to the normal rule that parentheses in tags must balanced.
   PERMITTED_UNBALANCED_TAGS = %w[:) :( ;) ;( >:) >:(]
 
+  # The maximum amount of posts for this tag to be considered a small tag. Mostly relevant to BUR approval permissions
+  SMALL_TAG_THRESHOLD = 200
+
   attr_accessor :updater, :skip_name_validation, :is_bulk_update_request
 
   has_one :wiki_page, foreign_key: "title", primary_key: "name"
@@ -27,8 +30,8 @@ class Tag < ApplicationRecord
 
   before_create :create_character_tag_for_cosplay_tag, if: :is_cosplay_tag?
   after_save :update_tag_alias_categories, if: :saved_change_to_category?
-  after_save :update_category_cache, if: :saved_change_to_category?
-  after_save :update_tag_category_post_counts_later, if: :saved_change_to_category?
+  after_save_commit :update_category_cache, if: :saved_change_to_category?
+  after_save_commit :update_tag_category_post_counts_later, if: :saved_change_to_category?
 
   versionable :name, :category, :is_deprecated, merge_window: nil, delay_first_version: true
 
@@ -36,19 +39,6 @@ class Tag < ApplicationRecord
   scope :nonempty, -> { where("tags.post_count > 0") }
   scope :deprecated, -> { where(is_deprecated: true) }
   scope :undeprecated, -> { where(is_deprecated: false) }
-
-  module ApiMethods
-    def to_legacy_json
-      {
-        name: name,
-        id: id,
-        created_at: created_at.try(:strftime, "%Y-%m-%d %H:%M"),
-        count: post_count,
-        type: category,
-        ambiguous: false,
-      }.to_json
-    end
-  end
 
   class CategoryMapping
     TagCategory.reverse_mapping.each do |value, category|
@@ -139,13 +129,10 @@ class Tag < ApplicationRecord
         @categories ||= CategoryMapping.new
       end
 
-      def select_category_for(tag_name)
-        Tag.where(name: tag_name).pick(:category).to_i
-      end
-
       def categories_for(tag_names)
-        Cache.get_multi(Array(tag_names), "tag-category") do |tag|
-          Tag.select_category_for(tag)
+        Cache.get_multi(Array(tag_names), "tag-category") do |names|
+          categories = Tag.where(name: names).pluck(:name, :category).to_h
+          names.index_with { |name| categories.fetch(name, 0) }
         end
       end
     end
@@ -208,7 +195,7 @@ class Tag < ApplicationRecord
   concerning :NameMethods do
     def name=(name)
       super
-      self.words = Tag.parse_words(name)
+      self.words = Tag.parse_words(name.to_s)
     end
 
     def pretty_name
@@ -252,6 +239,27 @@ class Tag < ApplicationRecord
         end
 
         tag
+      end
+
+      # Translate tags from other sites to Danbooru tags, by wiki other names, or else by tag name if the tag isn't
+      # empty. Aliases are applied in both cases.
+      #
+      # @param names [Array<String>] The tags from the other site.
+      # @return [Hash<String, Array<Tag>>] A hash mapping each name to its translated tags.
+      def translate(names)
+        names = names.compact_blank.uniq
+        return {} if names.empty?
+
+        wiki_titles = WikiPage.titles_for_other_names(names)
+        tag_names = names.index_with { normalize_name(it) }
+        aliases = TagAlias.aliases_for((wiki_titles.values.flatten + tag_names.values).uniq)
+        tags = where(name: (wiki_titles.values.flatten + tag_names.values).map { aliases.fetch(it, it) }).index_by(&:name)
+        find_tag = ->(name) { tags[aliases.fetch(name, name)] }
+
+        names.index_with do |name|
+          wiki_tags = wiki_titles[name].filter_map(&find_tag).uniq
+          wiki_tags.presence || [find_tag.call(tag_names[name])].compact.select { it.post_count > 0 }
+        end
       end
     end
   end
@@ -311,7 +319,7 @@ class Tag < ApplicationRecord
       # Tag.parse_query("looking_at_") => ["looking", "at"]
       def parse_query(string)
         query = parse_words(string)
-        query[-1] += "*" unless string.match?(/[#{WORD_DELIMITERS}]\z/)
+        query[-1] += "*" unless string.match?(/[#{WORD_DELIMITERS}]\z/o)
         query
       end
     end
@@ -324,11 +332,13 @@ class Tag < ApplicationRecord
 
     # ref: https://www.postgresql.org/docs/current/static/pgtrgm.html#idm46428634524336
     def order_similarity(name)
-      order(Arel.sql("levenshtein(left(name, 255), #{connection.quote(name)}), tags.post_count DESC, tags.name ASC"))
+      order(Arel.sql("levenshtein(left(tags.name, 255), ?), tags.post_count DESC, tags.name ASC", name))
     end
 
     # ref: https://www.postgresql.org/docs/current/static/pgtrgm.html#idm46428634524336
     def fuzzy_name_matches(name)
+      return none if name.size > 255 # levenshtein() raises an error on longer strings
+
       max_distance = [name.size / 4, 3].max.floor.to_i
       where("tags.name % ?", name).where("levenshtein(left(name, 255), ?) < ?", name, max_distance)
     end
@@ -353,7 +363,7 @@ class Tag < ApplicationRecord
       abbrev = abbrev.downcase.delete_prefix("/")
       return none if abbrev !~ /\A[a-z0-9*]*\z/
 
-      where_like("array_initials(words)", abbrev)
+      where_like(Arel.sql("array_initials(words)"), abbrev)
     end
 
     def named_or_aliased(names)
@@ -377,10 +387,11 @@ class Tag < ApplicationRecord
     end
 
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at is_deprecated category post_count name wiki_page artist antecedent_alias consequent_aliases antecedent_implications consequent_implications dtext_links], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, fuzzy_name_matches: :string)
 
-      if params[:fuzzy_name_matches].present?
-        q = q.fuzzy_name_matches(params[:fuzzy_name_matches])
+      if parsed[:fuzzy_name_matches]
+        q = q.fuzzy_name_matches(parsed[:fuzzy_name_matches])
       end
 
       if params[:name_matches].present?
@@ -388,7 +399,7 @@ class Tag < ApplicationRecord
       end
 
       if params[:name_normalize].present?
-        q = q.where("tags.name": normalize_name(params[:name_normalize]).split(","))
+        q = q.where("tags.name": limit_search_list!(:name_normalize, normalize_name(params[:name_normalize]).split(",")))
       end
 
       if params[:name_or_alias_matches].present?
@@ -413,7 +424,7 @@ class Tag < ApplicationRecord
       when "count"
         q = q.order(post_count: :desc)
       when "similarity"
-        q = q.order_similarity(params[:fuzzy_name_matches]) if params[:fuzzy_name_matches].present?
+        q = q.order_similarity(parsed[:fuzzy_name_matches]) if parsed[:fuzzy_name_matches]
       else
         q = q.apply_default_order(params)
       end
@@ -488,21 +499,25 @@ class Tag < ApplicationRecord
   end
 
   def metatag?
-    name.match?(/\A#{PostQueryBuilder::METATAGS.join("|")}:/i)
+    metatag, colon = name.partition(":")
+    colon.present? && metatag.downcase(:ascii).in?(PostQueryBuilder::METATAGS)
   end
 
   def rating?
     name.match?(/\Arating:[#{Post::RATINGS.keys.join}]\z/o)
   end
 
-  def self.model_restriction(table)
-    super.where(table[:post_count].gt(0))
+  def is_small_tag?
+    post_count <= SMALL_TAG_THRESHOLD
+  end
+
+  def self.model_restriction
+    where(post_count: 1..)
   end
 
   def self.available_includes
-    [:wiki_page, :artist, :antecedent_alias, :consequent_aliases, :antecedent_implications, :consequent_implications, :dtext_links]
+    [:wiki_page, :artist, :antecedent_alias, :aliased_tag, :consequent_aliases, :antecedent_implications, :consequent_implications, :dtext_links]
   end
 
-  include ApiMethods
   extend SearchMethods
 end

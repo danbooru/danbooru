@@ -33,10 +33,10 @@ class ForumTopicsController < ApplicationController
       @forum_topic.mark_as_read!(CurrentUser.user)
     end
 
-    @forum_posts = @forum_topic.forum_posts.order(id: :asc).paginate(params[:page], limit: params[:limit], page_limit: 5_000)
+    @forum_posts = @forum_topic.forum_posts.order(id: :asc).paginate(params[:page], limit: params[:limit], max_limit: 200, page_limit: 5_000)
 
     if request.format.atom?
-      @forum_posts = @forum_posts.reverse_order.load
+      @forum_posts = @forum_posts.includes(:creator).reverse_order.load.select { |forum_post| policy(forum_post).show? }
     end
 
     respond_with(@forum_topic)
@@ -58,7 +58,6 @@ class ForumTopicsController < ApplicationController
       creator: CurrentUser.user,
       original_post_attributes: {
         creator: CurrentUser.user,
-        creator_ip_addr: request.remote_ip,
       },
     ))
     @forum_topic.save
@@ -68,7 +67,12 @@ class ForumTopicsController < ApplicationController
 
   def update
     @forum_topic = authorize ForumTopic.find(params[:id])
-    @forum_topic.update(updater: CurrentUser.user, **permitted_attributes(@forum_topic))
+    attributes = permitted_attributes(@forum_topic)
+    attributes = attributes.deep_merge(original_post_attributes: { updater: CurrentUser.user }) if attributes[:original_post_attributes].present?
+
+    @forum_topic.assign_attributes(updater: CurrentUser.user, **attributes)
+    authorize @forum_topic
+    @forum_topic.save
     respond_with(@forum_topic)
   end
 
@@ -96,6 +100,8 @@ class ForumTopicsController < ApplicationController
   private
 
   def normalize_search
+    super
+
     if params[:title_matches]
       params[:search] ||= {}
       params[:search][:title_matches] = params.delete(:title_matches)

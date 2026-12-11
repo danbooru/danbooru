@@ -2,7 +2,7 @@ require "test_helper"
 
 class MediaAssetTest < ActiveSupport::TestCase
   def assert_tag_match(assets, query)
-    assert_equal(assets.map(&:id), MediaAsset.ai_tags_match(query).order(id: :desc).pluck("id"))
+    assert_equal(assets.map(&:id), MediaAsset.ai_tags_match(query, current_user: User.anonymous).order(id: :desc).pluck("id"))
   end
 
   context "MediaAsset" do
@@ -83,6 +83,61 @@ class MediaAssetTest < ActiveSupport::TestCase
         assert_tag_match([], "parent:none")
         assert_tag_match([], "user:bkub")
         assert_tag_match([], "fav:bkub")
+      end
+
+      should "return nothing for searches with too many terms" do
+        assert_tag_match([@asset1], (1..9).map { "nomatch#{it}" }.push("rating:g").join(" or "))
+        assert_tag_match([], (1..10).map { "nomatch#{it}" }.push("rating:g").join(" or "))
+      end
+
+      should "not limit the number of terms in ai_tags_match?" do
+        assert(@asset1.ai_tags_match?((1..20).map { "nomatch#{it}" }.push("rating:g").join(" or ")))
+      end
+    end
+
+    context "validating a media file" do
+      should "fail with a timeout error if reading the image times out" do
+        ExternalCommand.stubs(:run).raises(ExternalCommand::TimeoutError, "ruby timed out after 60 seconds")
+        image = MediaFile.open("test/files/jpg/test.jpg")
+
+        error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(image, create(:user)) }
+        assert_equal("Image took too long to process", error.message)
+      end
+
+      should "fail with a timeout error if reading the video times out" do
+        stub_const(FFmpeg, :DECODE_TIMEOUT, 0.001.seconds) do
+          video = MediaFile.open("test/files/mp4/test-300x300.mp4")
+
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(video, create(:user)) }
+          assert_equal("Video took too long to process", error.message)
+        end
+      end
+
+      should "fail with a too large error for WebPs over the max WebP resolution" do
+        stub_const(MediaAsset, :MAX_WEBP_RESOLUTION, 1_000) do
+          image = MediaFile.open("test/files/webp/test.webp")
+
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(image, create(:user)) }
+          assert_equal("Image is too large to decode (resolution: #{(image.resolution / 1_000_000.0).round(1)} megapixels (#{image.width}x#{image.height}); max: 0 megapixels)", error.message)
+        end
+      end
+
+      should "check the resolution limit against the raw dimensions of anamorphic videos" do
+        stub_const(MediaAsset, :MAX_IMAGE_RESOLUTION, 40_000) do
+          video = MediaFile.open("test/files/mp4/test-300x200-anamorphic.mp4")
+
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(video, create(:user)) }
+          assert_equal("Image resolution is too large (resolution: 0.1 megapixels (300x200); max: 0 megapixels)", error.message)
+        end
+      end
+
+      should "check the width limit against the raw dimensions of anamorphic videos" do
+        stub_const(MediaAsset, :MAX_IMAGE_WIDTH, 200) do
+          video = MediaFile.open("test/files/mp4/test-300x200-anamorphic.mp4")
+
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(video, create(:user)) }
+          assert_equal("Image width is too large (width: 300; max width: 200)", error.message)
+        end
       end
     end
   end

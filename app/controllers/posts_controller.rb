@@ -18,9 +18,10 @@ class PostsController < ApplicationController
       authorize Post
       redirect_to posts_path(tags: query, page: params[:page], limit: params[:limit], format: request.format.symbol)
     else
-      @posts = authorize post_set.posts, policy_class: PostPolicy
-      @preview_size = params[:size].presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
+      authorize Post
+      @posts = post_set.posts
       raise PageRemovedError if request.format.html? && post_set.banned_artist?
+      @tags_by_name = Tag.where(name: @posts.flat_map(&:tag_array).uniq).index_by(&:name) if request.format.atom?
 
       respond_with(@posts) do |format|
         format.atom
@@ -40,7 +41,7 @@ class PostsController < ApplicationController
 
       @child_posts = @post.children
       @child_posts = @child_posts.undeleted unless include_deleted
-      @sibling_posts = @sibling_posts.includes(:media_asset)
+      @child_posts = @child_posts.includes(:media_asset)
     end
 
     respond_with(@post) do |format|
@@ -68,8 +69,15 @@ class PostsController < ApplicationController
       respond_with(@post, notice: notice)
     elsif @post.errors.of_kind?(:md5, :taken)
       @original_post = Post.find_by!(md5: @post.md5)
-      @original_post.update(rating: @post.rating.presence || @original_post.rating, parent_id: @post.parent_id || @original_post.parent_id, tag_string: "#{@original_post.tag_string} #{params.dig(:post, :tag_string)}")
-      flash[:notice] = "Duplicate of post ##{@original_post.id}; merging tags"
+
+      # Don't let users edit posts they can't see, so they can't make them visible by removing restricted tags or changing the rating.
+      if policy(@original_post).update?
+        @original_post.update(rating: @post.rating.presence || @original_post.rating, parent_id: @post.parent_id || @original_post.parent_id, tag_string: "#{@original_post.tag_string} #{params.dig(:post, :tag_string)}")
+        flash[:notice] = "Duplicate of post ##{@original_post.id}; merging tags"
+      else
+        flash[:notice] = "Duplicate of post ##{@original_post.id}"
+      end
+
       redirect_to @original_post
     else
       @post.tag_string = params.dig(:post, :tag_string) # Preserve original tag string on validation error
@@ -80,8 +88,6 @@ class PostsController < ApplicationController
   def update
     @post = authorize Post.find(params[:id])
     @post.update(permitted_attributes(@post))
-    @show_votes = (params[:show_votes].presence || cookies[:post_preview_show_votes].presence || "false").truthy?
-    @preview_size = params[:size].presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
     respond_with_post_after_update(@post)
   end
 
@@ -91,7 +97,7 @@ class PostsController < ApplicationController
     if params[:commit] == "Delete"
       move_favorites = params.dig(:post, :move_favorites).to_s.truthy?
       @post.delete!(params.dig(:post, :reason), move_favorites: move_favorites, user: CurrentUser.user)
-      flash[:notice] = "Post deleted"
+      flash[:notice] = "Post deleted" if @post.errors.empty?
     end
 
     respond_with_post_after_update(@post)
@@ -100,16 +106,16 @@ class PostsController < ApplicationController
   def revert
     @post = authorize Post.find(params[:id])
     @version = @post.versions.find(params[:version_id])
-    @post.revert_to!(@version)
+    @post.revert_to(@version, attributes: policy(@post).permitted_attributes_for_update)
 
     respond_with(@post) do |format|
-      format.js
+      format.html { redirect_to @post }
     end
   end
 
   def copy_notes
     @post = Post.find(params[:id])
-    @other_post = authorize Post.find(params[:other_post_id].to_i)
+    @other_post = authorize Post.find(params.expect(:other_post_id))
     @post.copy_notes_to(@other_post)
 
     if @post.errors.any?
@@ -141,8 +147,7 @@ class PostsController < ApplicationController
   def post_set
     @post_set ||= begin
       tag_query = params[:tags] || params.dig(:post, :tags)
-      show_votes = (params[:show_votes].presence || cookies[:post_preview_show_votes].presence || "false").truthy?
-      PostSets::Post.new(tag_query, params[:page], params[:limit], format: request.format.symbol, show_votes: show_votes)
+      PostSets::Post.new(tag_query, params[:page], params[:limit].presence, format: request.format.symbol, show_votes: show_votes?)
     end
   end
 
@@ -164,18 +169,22 @@ class PostsController < ApplicationController
     respond_with(post) do |format|
       format.html do
         if post.warnings.any?
-          flash[:notice] = post.warnings.full_messages.join(".\n \n")
+          flash[:notice] = post.warnings.full_messages.join(".\n \n").truncate(500)
         end
 
         if post.errors.any?
-          flash[:notice] = post.errors.full_messages.join("; ")
+          flash[:notice] = post.errors.full_messages.join("; ").truncate(500)
         end
 
         redirect_to post_path(post, { q: params[:q] }.compact_blank)
       end
 
       format.json do
-        render json: post.to_json
+        if post.errors.any?
+          render json: { errors: post.errors }, status: 422
+        else
+          render json: post.to_json
+        end
       end
     end
   end

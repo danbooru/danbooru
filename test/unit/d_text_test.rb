@@ -1,8 +1,17 @@
 require "test_helper"
 
 class DTextTest < ActiveSupport::TestCase
-  def assert_strip_dtext(expected, dtext)
-    assert_equal(expected, DText.new(dtext).strip_dtext)
+  def assert_excerpt(expected, dtext, **options)
+    assert_equal(expected, DText.new(dtext).excerpt(**options))
+  end
+
+  def assert_line_count(expected, dtext, **options)
+    assert_equal(false, DText.new(dtext).more_lines_than?(expected, **options))
+    assert_equal(true, DText.new(dtext).more_lines_than?(expected - 1, **options)) if expected > 0
+  end
+
+  def assert_truncated(expected, dtext, **options)
+    assert_equal(%{#{expected}<p class="dtext-truncated"><em>This message is too long and has been cut off.</em></p>}, DText.new(dtext, **options).format_text)
   end
 
   def assert_rewrite_wiki_links(expected, dtext, old, new)
@@ -18,43 +27,259 @@ class DTextTest < ActiveSupport::TestCase
   end
 
   context "DText" do
-    context "#strip_dtext" do
+    context "#initialize" do
+      should "raise an error if the input is longer than max_length" do
+        assert_raises(DText::Error) { DText.new("abcd", max_length: 3) }
+        assert_nothing_raised { DText.new("abc", max_length: 3) }
+        assert_nothing_raised { DText.new("a" * 1_000_000) }
+      end
+    end
+
+    context ".parse_html" do
+      should "parse the most deeply nested HTML that DText can produce" do
+        assert_nothing_raised { format_text("#{"[expand]" * 200}\n#{"*" * 200} a") }
+        assert_nothing_raised { DText.new("#{"[quote]" * 200}\n#{"*" * 200} #{"[b]" * 200}a").excerpt }
+        assert_nothing_raised { format_text(%{#{"[expand]" * 200}\n#{"*" * 200} "#{"[b]" * 200}a":[http://example.com]}) }
+      end
+
+      should "raise an error for HTML nested more deeply than DText can produce" do
+        error = assert_raises(DText::Error) { DText.parse_html("<div>" * 1_000) }
+        assert_equal("HTML is nested too deeply (max depth: 400)", error.message)
+      end
+
+      should "raise an error for HTML with too many attributes on one element" do
+        html = "<p #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</p>"
+
+        error = assert_raises(DText::Error) { DText.parse_html(html) }
+        assert_equal("HTML element has too many attributes", error.message)
+        assert_equal("", DText.from_html(html))
+      end
+
+      should "not raise an error when formatting DText that produces HTML nested too deeply" do
+        dtext = DText.new("x")
+        dtext.stubs(:to_html).returns("<div>" * 1_000)
+
+        assert_equal("", dtext.format_text)
+      end
+    end
+
+    context "#more_lines_than?" do
+      should "count the number of visible lines" do
+        assert_line_count(0, "")
+        assert_line_count(1, "a")
+        assert_line_count(2, "a\nb")
+        assert_line_count(3, "a\r\n\r\nb\r\nc")
+        assert_line_count(3, "h1. title\n\n* a\n* b")
+        assert_line_count(3, "[quote]a\n\n[quote]b\nc[/quote][/quote]")
+        assert_line_count(2, "[spoiler]a\n\nb[/spoiler]")
+        assert_line_count(3, "a\n\n[hr]\n\nb")
+        assert_line_count(3, "[code]a\nb\nc[/code]")
+        assert_line_count(1, "[code][/code]")
+      end
+
+      should "count the tallest cell in each table row" do
+        assert_line_count(3, "[table][thead][tr][th]a[/th][th]b[/th][/tr][/thead][tbody][tr][td]a\nb[/td][td]c[/td][/tr][/tbody][/table]")
+        assert_line_count(2, "[table][tr][td][/td][/tr][tr][td]a[/td][/tr][/table]")
+      end
+
+      should "count collapsed [expand] blocks as a single line" do
+        assert_line_count(1, "[expand]#{"a\n\n" * 1000}[/expand]")
+        assert_line_count(2, "a\n\n[expand=title][code]#{"a\n" * 1000}[/code][/expand]")
+      end
+
+      should "count the contents of [expand] blocks when expanded is true" do
+        assert_line_count(3, "[expand]a\n\nb[/expand]", expanded: true)
+        assert_line_count(12, "[expand][expand][code]#{"a\n" * 9}a[/code][/expand][/expand]", expanded: true)
+      end
+    end
+
+    context "#format_text with a line limit" do
+      should "not change text within the limit" do
+        assert_equal("<p>a</p><p>b</p>", DText.new("a\n\nb", max_lines: 2).format_text)
+        assert_equal("<p>a</p><p>b</p>", DText.new("a\n\nb", max_total_lines: 2).format_text)
+      end
+
+      should "cut off text past the limit" do
+        assert_truncated("<p>a</p><p>b</p>", "a\n\nb\n\nc", max_lines: 2)
+        assert_truncated("<p>a<br>b</p>", "a\nb\nc", max_lines: 2)
+        assert_truncated("<p>a<br><strong>b</strong></p>", "a\n[b]b\nc[/b]", max_lines: 2)
+        assert_truncated("<blockquote><p>a</p></blockquote>", "[quote]a\n\nb[/quote]\n\nc", max_lines: 1)
+        assert_truncated("<pre>a\nb</pre>", "[code]a\nb\nc[/code]", max_lines: 2)
+        assert_truncated("<p>a</p>", "a\n\n[code]b\nc[/code]", max_lines: 1)
+        assert_truncated("<p>a</p>", "a\n\n[hr]", max_lines: 1)
+        assert_truncated("<ul><li>a</li></ul>", "* a\n* b", max_lines: 1)
+      end
+
+      should "cut off table rows that don't fit" do
+        assert_truncated('<table class="striped"><tbody><tr><td>a</td></tr></tbody></table>', "[table][tr][td]a[/td][/tr][tr][td]b\nc[/td][/tr][/table]", max_lines: 2)
+      end
+
+      should "count collapsed [expand] blocks as one line for max_lines" do
+        assert_equal(true, DText.new("[expand]#{"a\n\n" * 10}[/expand]", max_lines: 1).format_text.exclude?("dtext-truncated"))
+        assert_truncated("<p>a</p>", "a\n\n[expand]b[/expand]", max_lines: 1)
+      end
+
+      should "cut off the contents of [expand] blocks for max_total_lines" do
+        assert_truncated("<details><summary>Show</summary><div><p>a</p></div></details>", "[expand]a\n\nb[/expand]", max_total_lines: 2)
+      end
+    end
+
+    context "#excerpt" do
       should "strip dtext markup from the input" do
-        assert_strip_dtext("x", "[b]x[/b]")
-        assert_strip_dtext("x", "[i]x[/i]")
-        assert_strip_dtext("x", "[tn]x[/tn]")
-        assert_strip_dtext("x", "[spoilers]x[/spoilers]")
+        assert_excerpt("x", "[b]x[/b]")
+        assert_excerpt("x", "[i]x[/i]")
+        assert_excerpt("x", "[tn]x[/tn]")
+        assert_excerpt("x", "[spoilers]x[/spoilers]")
 
-        assert_strip_dtext("post #123", "post #123")
-        assert_strip_dtext("pixiv #123", "pixiv #123")
+        assert_excerpt("post #123", "post #123")
+        assert_excerpt("pixiv #123", "pixiv #123")
 
-        assert_strip_dtext("bkub", "{{bkub}}")
-        assert_strip_dtext("bkub", "[[bkub]]")
-        assert_strip_dtext("Bkub", "[[bkub|Bkub]]")
+        assert_excerpt("bkub", "{{bkub}}")
+        assert_excerpt("bkub", "[[bkub]]")
+        assert_excerpt("Bkub", "[[bkub|Bkub]]")
 
-        assert_strip_dtext("http://www.example.com", "http://www.example.com")
-        assert_strip_dtext("http://www.example.com", "<http://www.example.com>")
-        assert_strip_dtext("x", '"x":/posts')
-        assert_strip_dtext("x", '"x":[/posts]')
+        assert_excerpt("http://www.example.com", "http://www.example.com")
+        assert_excerpt("http://www.example.com", "<http://www.example.com>")
+        assert_excerpt("x", '"x":/posts')
+        assert_excerpt("x", '"x":[/posts]')
 
-        assert_strip_dtext("@bkub", "@bkub")
-        assert_strip_dtext("@bkub", "<@bkub>")
+        assert_excerpt("@bkub", "@bkub")
+        assert_excerpt("@bkub", "<@bkub>")
 
-        assert_strip_dtext("x", "h1. x")
-        assert_strip_dtext("x", "h2. [i]x[/i]")
+        assert_excerpt("x", "h1. x")
+        assert_excerpt("x", "h2. [i]x[/i]")
 
-        assert_strip_dtext("* one\n* two", "* [b]one[/b]\n* [[two]]")
-        assert_strip_dtext("okay", "[expand][u]okay[/u][/expand]")
-        assert_strip_dtext("> chen said:\n> \n> honk honk", "[quote]chen said:\n\nhonk honk[/quote]")
+        assert_excerpt("* one", "* [b]one[/b]\n* [[two]]")
+        assert_excerpt("okay", "[expand][u]okay[/u][/expand]")
+        assert_excerpt("> chen said:", "[quote]chen said:\n\nhonk honk[/quote]")
+        assert_excerpt("> > c", "[quote][quote]c[/quote][/quote]")
+      end
 
-        assert_strip_dtext("one two three\nfour\n\nfive six", "one [b]two[/b] three\nfour\n\nfive six")
+      should "return only the first line" do
+        assert_excerpt("one two three", "one [b]two[/b] three\nfour\n\nfive six")
+      end
+
+      should "return the first N lines if the lines argument is given" do
+        assert_excerpt("a\nb", "a\nb\nc\nd", lines: 2)
+        assert_excerpt("a\n\nb", "a\n\nb\n\nc\n\nd", lines: 3)
+        assert_excerpt("> a\n> \n> b", "[quote]a\n\nb\n\nc[/quote]", lines: 3)
+        assert_excerpt("* one\n* two", "* one\n* two\n* three", lines: 2)
+        assert_excerpt("a", "a", lines: 5)
+      end
+
+      should "truncate the output to the given length" do
+        assert_excerpt("alpha beta gamma ...", "alpha beta gamma delta epsilon zeta", length: 20)
+        assert_excerpt("alpha beta gamma...", "alpha beta gamma delta epsilon zeta", length: 20, separator: /[[:space:]]/)
+      end
+
+      should "not duplicate text from nested [expand] tags" do
+        assert_excerpt("x", "[expand][expand][expand]x[/expand][/expand][/expand]")
+
+        dtext = "#{"[expand]" * 9}x#{"[/expand]" * 9}"
+        assert_excerpt("x", dtext)
+      end
+
+      should "return an empty string if the nesting is too deep" do
+        dtext = "#{"[expand]" * 50}x#{"[/expand]" * 50}"
+        assert_excerpt("", dtext)
+      end
+    end
+
+    context ".preprocess" do
+      should "index the referenced records by name or id" do
+        tag = create(:tag, name: "bkub", category: Tag.categories.artist)
+        wiki_page = create(:wiki_page, title: "bkub")
+        artist = create(:artist, name: "bkub")
+        post = create(:post)
+        media_asset = create(:media_asset)
+        tag_alias = create(:tag_alias)
+        tag_implication = create(:tag_implication)
+        bur = create(:bulk_update_request)
+
+        references = DText.preprocess(["[[bkub]]\n\n!post ##{post.id}", "!asset ##{media_asset.id}\n\n[ta:#{tag_alias.id}]", "[ti:#{tag_implication.id}]\n\n[bur:#{bur.id}]"])
+
+        assert_equal({ "bkub" => tag }, references[:tags].slice("bkub"))
+        assert_equal({ "bkub" => wiki_page }, references[:wiki_pages].slice("bkub"))
+        assert_equal({ "bkub" => artist }, references[:artists])
+        assert_equal({ post.id => post }, references[:posts])
+        assert_equal({ media_asset.id => media_asset }, references[:media_assets])
+        assert_equal({ tag_alias.id => tag_alias }, references[:tag_aliases])
+        assert_equal({ tag_implication.id => tag_implication }, references[:tag_implications])
+        assert_equal({ bur.id => bur }, references[:bulk_update_requests])
+      end
+
+      should "limit the number of tag request embeds loaded per message" do
+        burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2)
+        message = burs.map { |bur| "[bur:#{bur.id}]" }.join("\n")
+
+        references = DText.preprocess([message])
+        assert_equal(burs.first(DText::MAX_TAG_REQUEST_EMBEDS).map(&:id).sort, references[:bulk_update_requests].keys.sort)
+
+        # The limit is shared across [ta:], [ti:], and [bur:] embeds in a message.
+        tas = create_list(:tag_alias, DText::MAX_TAG_REQUEST_EMBEDS)
+        mixed_message = (tas.map { |ta| "[ta:#{ta.id}]" } + ["[bur:#{burs.first.id}]"]).join("\n")
+        mixed_references = DText.preprocess([mixed_message])
+        assert_equal(tas.map(&:id).sort, mixed_references[:tag_aliases].keys.sort)
+        assert_empty(mixed_references[:bulk_update_requests])
+
+        # Each message gets its own limit, so embeds across separate messages are all loaded.
+        batch_references = DText.preprocess(burs.map { |bur| "[bur:#{bur.id}]" })
+        assert_equal(burs.map(&:id).sort, batch_references[:bulk_update_requests].keys.sort)
+      end
+    end
+
+    context "#embedded_bur_ids" do
+      should "return all embedded BUR IDs without truncating" do
+        ids = (1..(DText::MAX_TAG_REQUEST_EMBEDS + 5)).to_a
+        message = ids.map { |id| "[bur:#{id}]" }.join("\n")
+
+        assert_equal(ids, DText.new(message).embedded_bur_ids)
       end
     end
 
     context "#format_text" do
+      should "render each message correctly when given references shared between messages" do
+        create(:tag, name: "bkub", category: Tag.categories.artist)
+        create(:artist, name: "bkub")
+        create(:tag, name: "cat", post_count: 42)
+        create(:wiki_page, title: "cat")
+        post = create(:post)
+        media_asset = create(:media_asset)
+        tag_alias = create(:tag_alias)
+
+        messages = ["[[bkub]]", "[[cat]] [[no tag]]", "!post ##{post.id}", "!asset ##{media_asset.id}", "[ta:#{tag_alias.id}]"]
+        references = DText.preprocess(messages)
+        html = messages.map { |message| DText.new(message, media_embeds: true).format_text(references:) }
+
+        assert_equal(messages.map { |message| format_text(message, media_embeds: true) }, html)
+        assert_match(%r{href="/artists/show_or_new\?name=bkub"}, html[0])
+        assert_match(/tag-type-0.*dtext-tag-does-not-exist/, html[1])
+        assert_match(/<img src=/, html[2])
+        assert_match(/<img src=/, html[3])
+        assert_match(/alias ##{tag_alias.id}/, html[4])
+      end
+
+      should "not embed the old asset of a replacement on a post the user can't see" do
+        replacement = create(:post_replacement)
+        replacement.post.update!(is_banned: true)
+        old_asset = replacement.old_media_asset
+        assert_nil(old_asset.post)
+
+        assert_no_match(/<img src=/, format_text("!asset ##{old_asset.id}", media_embeds: true))
+        assert_match(/<img src=/, DText.new("!asset ##{old_asset.id}", media_embeds: true).format_text(current_user: create(:approver)))
+      end
+
       should "add tag types to wiki links" do
         create(:tag, name: "bkub", category: Tag.categories.artist, post_count: 42)
         assert_match(/tag-type-#{Tag.categories.artist}/, format_text("[[bkub]]"))
+        assert_match(/tag-type-#{Tag.categories.artist}/, DText.format_inline("[[bkub]]"))
+      end
+
+      should "find mentions, external links, and emoji in inline DText" do
+        dtext = DText.new("@bob https://a.test :smile:", inline: true)
+        assert_equal(["bob"], dtext.mentions)
+        assert_equal(["https://a.test"], dtext.external_links)
+        assert_equal(["smile"], dtext.emoji_names)
       end
 
       should "parse wiki links correctly when using an absolute base_url" do
@@ -127,6 +352,71 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal('<p>tag <a class="dtext-link dtext-id-link dtext-tag-implication-id-link" href="/tag_implications/0">implication #0</a> does not exist.</p>', format_text("[ti:0]"))
       end
 
+      should "only expand each tag request embed once per document" do
+        bur = create(:bulk_update_request, script: "alias foo -> bar")
+        ta = create(:tag_alias, antecedent_name: "a1", consequent_name: "b1")
+        ti = create(:tag_implication, antecedent_name: "a2", consequent_name: "b2")
+
+        bur_html = format_text("[bur:#{bur.id}]\n[bur:#{bur.id}]\n[bur:0#{bur.id}]")
+        assert_equal(1, bur_html.scan("is pending approval.").size)
+        assert_equal(2, bur_html.scan(%{<p><a class="dtext-link dtext-id-link dtext-bulk-update-request-id-link" href="/bulk_update_requests/#{bur.id}">BUR ##{bur.id}</a></p>}).size)
+
+        ta_html = format_text("[ta:#{ta.id}]\n[ta:#{ta.id}]")
+        assert_equal(1, ta_html.scan("has been approved.").size)
+        assert_equal(1, ta_html.scan(%{<p><a class="dtext-link dtext-id-link dtext-tag-alias-id-link" href="/tag_aliases/#{ta.id}">alias ##{ta.id}</a></p>}).size)
+
+        ti_html = format_text("[ti:#{ti.id}]\n[ti:#{ti.id}]")
+        assert_equal(1, ti_html.scan("has been approved.").size)
+        assert_equal(1, ti_html.scan(%{<p><a class="dtext-link dtext-id-link dtext-tag-implication-id-link" href="/tag_implications/#{ti.id}">implication ##{ti.id}</a></p>}).size)
+      end
+
+      should "not let leading-zero variants of the same embed ID crowd out other embeds" do
+        bur1, bur2 = create_list(:bulk_update_request, 2, script: "alias foo -> bar")
+        dtext = (1..DText::MAX_TAG_REQUEST_EMBEDS).map { |n| "[bur:#{"0" * n}#{bur1.id}]" }.join("\n") + "\n[bur:#{bur2.id}]"
+
+        html = format_text(dtext)
+        assert_equal(2, html.scan("is pending approval.").size)
+        assert_no_match(/does not exist/, html)
+      end
+
+      should "limit the number of tag request embeds expanded per document" do
+        burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2, script: "alias foo -> bar")
+        dtext = burs.map { |bur| "[bur:#{bur.id}]" }.join("\n")
+
+        html = format_text(dtext)
+        assert_equal(DText::MAX_TAG_REQUEST_EMBEDS, html.scan("is pending approval.").size)
+        burs.drop(DText::MAX_TAG_REQUEST_EMBEDS).each do |bur|
+          assert_includes(html, %{<p><a class="dtext-link dtext-id-link dtext-bulk-update-request-id-link" href="/bulk_update_requests/#{bur.id}">BUR ##{bur.id}</a></p>})
+        end
+      end
+
+      should "not limit tag request embeds across separate messages sharing references" do
+        burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2, script: "alias foo -> bar")
+        first_message = burs.map { |bur| "[bur:#{bur.id}]" }.join("\n")
+        messages = [first_message, *burs.map { |bur| "[bur:#{bur.id}]" }]
+        references = DText.preprocess(messages)
+
+        htmls = messages.map { |message| DText.new(message).format_text(references:) }
+        assert_equal(DText::MAX_TAG_REQUEST_EMBEDS, htmls.first.scan("is pending approval.").size)
+        htmls.drop(1).each do |html|
+          assert_includes(html, "is pending approval.")
+          assert_no_match(/does not exist/, html)
+        end
+      end
+
+      should "not render a later message's embed as nonexistent when an earlier message is truncated by max_lines" do
+        burs = create_list(:bulk_update_request, DText::MAX_TAG_REQUEST_EMBEDS + 2, script: "alias foo -> bar")
+        truncated_message = ("a\n\n" * 5) + burs.first(DText::MAX_TAG_REQUEST_EMBEDS + 1).map { |bur| "[bur:#{bur.id}]" }.join("\n")
+        later_message = "[bur:#{burs.last.id}]"
+        references = DText.preprocess([truncated_message, later_message])
+
+        DText.new(truncated_message, max_lines: 3).format_text(references:)
+        later_html = DText.new(later_message, max_lines: 3).format_text(references:)
+
+        assert_includes(later_html, "is pending approval.")
+        assert_no_match(/does not exist/, later_html)
+      end
+
       should "link artist tags to the artist page instead of the wiki page" do
         create(:tag, name: "m&m", category: Tag.categories.artist)
         create(:artist, name: "m&m")
@@ -181,6 +471,49 @@ class DTextTest < ActiveSupport::TestCase
       end
     end
 
+    context "#linked_forum_post_ids" do
+      should "parse forum post shortlinks and bare URLs" do
+        dtext = <<~EOS
+          [quote]
+          user said in forum #123:
+
+          hello
+          [/quote]
+
+          See forum #456, forum #123, forum #0, and https://danbooru.donmai.us/forum_posts/789.
+        EOS
+
+        assert_equal([123, 456, 789], DText.new(dtext, domain: "danbooru.donmai.us").linked_forum_post_ids)
+      end
+
+      should "parse forum post links when using a relative base url" do
+        assert_equal([42], DText.new("forum #42", base_url: "/danbooru").linked_forum_post_ids)
+      end
+    end
+
+    context "#linked_forum_topic_ids" do
+      should "parse forum topic shortlinks and bare URLs" do
+        dtext = "See topic #123, topic #456, topic #123, topic #0, and https://danbooru.donmai.us/forum_topics/789."
+
+        assert_equal([123, 456, 789], DText.new(dtext, domain: "danbooru.donmai.us").linked_forum_topic_ids)
+      end
+
+      should "parse forum topic links when using a relative base url" do
+        assert_equal([42], DText.new("topic #42", base_url: "/danbooru").linked_forum_topic_ids)
+      end
+    end
+
+    context "#links_differ?" do
+      should "detect changes to forum post and topic links" do
+        assert_equal(true, DText.new("forum #1").links_differ?(DText.new("forum #2")))
+        assert_equal(true, DText.new("hello").links_differ?(DText.new("forum #1")))
+        assert_equal(false, DText.new("forum #1").links_differ?(DText.new("see forum #1")))
+        assert_equal(true, DText.new("topic #1").links_differ?(DText.new("topic #2")))
+        assert_equal(true, DText.new("hello").links_differ?(DText.new("topic #1")))
+        assert_equal(false, DText.new("topic #1").links_differ?(DText.new("see topic #1")))
+      end
+    end
+
     context "#rewrite_wiki_links" do
       should "work" do
         assert_rewrite_wiki_links("[[rabbit]]", "[[bunny]]", "bunny", "rabbit")
@@ -217,6 +550,18 @@ class DTextTest < ActiveSupport::TestCase
         assert_rewrite_wiki_links("[[Copyright: ~long test subtitle~]]", "[[Test tag]]", "test_tag", "copyright:_~long_test_subtitle~")
 
         assert_rewrite_wiki_links("[[Shin(())code]]", "[[Test Tag]]", "test_tag", "shin(())code")
+      end
+
+      should "not let an unclosed link swallow the next link" do
+        assert_rewrite_wiki_links("[[cat [[rabbit]]", "[[cat [[bunny]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[cat] [[rabbit]]", "[cat] [[bunny]]", "bunny", "rabbit")
+      end
+
+      should "not rewrite things that aren't wiki links" do
+        assert_rewrite_wiki_links("[[bunny|a|b]]", "[[bunny|a|b]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[[bunny]b]]", "[[bunny]b]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[[bunny\n]]", "[[bunny\n]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[[[[bunny]]", "[[[[bunny]]", "bunny", "rabbit") # DText parses this as a link to `[bunny`
 
         assert_rewrite_wiki_links("[[00 qan[t] (cosplay)|]]", "[[Test tag]]", "test_tag", "00_qan[t]_(cosplay)")
         assert_rewrite_wiki_links("[[00 Qan[T] (cosplay)|]]", "[[Test Tag]]", "test_tag", "00_qan[t]_(cosplay)")
@@ -229,7 +574,14 @@ class DTextTest < ActiveSupport::TestCase
       end
 
       should "not fail for deeply nested HTML" do
-        assert_equal("foo", DText.from_html("#{"<div>" * 1_000}foo#{"</div>" * 1_000}"))
+        assert_equal("foo", DText.from_html("#{"<div>" * 300}foo#{"</div>" * 300}"))
+        assert_equal("", DText.from_html("#{"<div>" * 5_000}foo#{"</div>" * 5_000}"))
+
+        fragment = Nokogiri::HTML5.fragment("#{"<div>" * 5_000}foo#{"</div>" * 5_000}", max_tree_depth: -1)
+        assert_equal("", DText.from_html(fragment))
+
+        # Should not walk ancestors quadratically for many <br> tags inside deeply nested elements.
+        assert_equal("foo\n\nbar", DText.from_html("#{"<span>" * 350}foo#{"<br>" * 2_000}bar#{"</span>" * 350}"))
       end
 
       should "convert links to dtext" do
@@ -267,9 +619,11 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("<https://example.com/search[text]=東方>", DText.from_html('<a href="https://example.com/search[text]=東方">https://example.com/search%5Btext%5D=%E6%9D%B1%E6%96%B9</a>'))
         assert_equal("<https://example.com/search[text]=東方>", DText.from_html('<a href="//example.com/search[text]=東方">https://example.com/search%5Btext%5D=%E6%9D%B1%E6%96%B9</a>'))
 
-        # <small> inside a link should not wrap link text in [tn], since [tn] is invalid inside link text
-        assert_equal('"fascinating":[https://example.com]', DText.from_html('<a href="https://example.com"><small>fascinating</small></a>'))
-        assert_equal('[tn]prefix [/tn]"link":[https://example.com][tn] suffix[/tn]', DText.from_html('<p><small>prefix </small><a href="https://example.com"><small>link</small></a><small> suffix</small></p>'))
+        # <small> inside a link should wrap the whole link in [tn], since [tn] is invalid inside link text
+        assert_equal('[tn]"fascinating":[https://example.com][/tn]', DText.from_html('<a href="https://example.com"><small>fascinating</small></a>'))
+        assert_equal('[tn]prefix "link":[https://example.com] suffix[/tn]', DText.from_html('<p><small>prefix </small><a href="https://example.com"><small>link</small></a><small> suffix</small></p>'))
+        assert_equal('[tn]" fascinating ":[https://example.com][/tn]', DText.from_html("<a href=\"https://example.com\">\n<small>fascinating</small>\n</a>"))
+        assert_equal('[tn]"fascinating":[https://example.com][/tn]', DText.from_html('<a href="https://example.com"><sub>fascinating</sub></a>'))
       end
 
       should "omit redundant nested formatting tags" do
@@ -330,6 +684,22 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("issue &num;1", DText.from_html('<a href="/image"><img src="/image.jpg" alt="issue #1"></a>'))
 
         assert_equal("issue #1", DText.from_html("issue #1", allowed_shortlinks: ["issue"]))
+        assert_equal("Issue #1", DText.from_html("Issue #1", allowed_shortlinks: ["issue"]))
+        assert_equal("pixiv #1 Post &num;2 mod action &num;3", DText.from_html("pixiv #1 Post #2 mod action #3", allowed_shortlinks: ["pixiv"]))
+
+        assert_equal("artstation &num;abc123 ArtStation &num;XYZ", DText.from_html("artstation #abc123 ArtStation #XYZ"))
+        assert_equal("artstation #abc123", DText.from_html("artstation #abc123", allowed_shortlinks: ["artstation"]))
+        assert_equal("media asset &num;1", DText.from_html("media asset #1", allowed_shortlinks: ["asset"]))
+        assert_equal("media asset #1", DText.from_html("media asset #1", allowed_shortlinks: ["media asset"]))
+
+        assert_equal("post &num;1", DText.from_html("post  #1"))
+        assert_equal("post &num;1", DText.from_html("post\n#1"))
+        assert_equal("post &num;1", DText.from_html("post&nbsp;#1"))
+        assert_equal("mod action &num;1", DText.from_html("mod\naction #1"))
+      end
+
+      should "escape brackets in image URLs" do
+        assert_equal('"foo":[https://example.com/a%5Bb%5D.jpg]', DText.from_html('<img src="https://example.com/a[b].jpg" alt="foo">'))
       end
 
       should "put headers on a line by themselves" do
@@ -354,13 +724,23 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("* foo\n* bar", DText.from_html("<ul><li>foo</li><li>bar</li></ul>"))
         assert_equal("* foo bar", DText.from_html("<ul><li>foo\nbar</li></ul>"))
         assert_equal("* foo\n** bar", DText.from_html("<ul><li>foo<ul><li>bar</li></ul></li></ul>"))
-        assert_equal("* foo\n** bar", DText.from_html("<ol><li>foo<ol><li>bar</li></ol></li></ol>"))
+        assert_equal("1. foo\n* bar", DText.from_html("<ol><li>foo<ul><li>bar</li></ul></li></ol>"))
 
         assert_equal("* foo\n* bar", DText.from_html("<li>foo</li><li>bar</li>"))
 
         assert_equal("* foo[br]bar", DText.from_html("<ul><li>foo<br>bar</li></ul>"))
         assert_equal("* foo", DText.from_html("<ul><li>foo<br></li></ul>"))
         assert_equal("* foo\n* bar", DText.from_html("<ul><li>foo<br></li><li>bar</li></ul>"))
+      end
+
+      should "convert <ol> lists to numbered lines" do
+        assert_equal("1. foo\n2. bar", DText.from_html("<ol><li>foo</li><li>bar</li></ol>"))
+        assert_equal("3. foo\n4. bar", DText.from_html(%{<ol start="3"><li>foo</li><li>bar</li></ol>}))
+        assert_equal("1. foo\n2. bar", DText.from_html(%{<ol start="#{"9" * 1000}"><li>foo</li><li>bar</li></ol>}))
+        assert_equal("1. foo\n2. bar", DText.from_html(%{<ol start="-5"><li>foo</li><li>bar</li></ol>}))
+        assert_equal("1. a\n1. b\n2. c\n2. d", DText.from_html("<ol><li>a<ol><li>b</li><li>c</li></ol></li>\n<li>d</li></ol>"))
+        assert_equal("foo\n\n1. bar\n2. baz\n\nquux", DText.from_html("<p>foo</p><ol><li>bar</li><li>baz</li></ol><p>quux</p>"))
+        assert_equal("<p>1. foo<br>2. bar</p>", DText.new(DText.from_html("<ol><li>foo</li><li>bar</li></ol>")).format_text)
       end
 
       should "convert <block-spoiler> tags to DText" do
@@ -380,7 +760,114 @@ class DTextTest < ActiveSupport::TestCase
       end
 
       should "convert <iframe> tags to DText" do
-        assert_equal("https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj", DText.from_html(%{ <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj">fallback</iframe>}))
+        assert_equal("<https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj>", DText.from_html(%{ <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?si=kx95-wHZ-pqFONjj">fallback</iframe>}))
+        assert_equal("<https://www.youtube.com/embed/dQw4w9WgXcQ>", DText.from_html(%{<iframe src="//www.youtube.com/embed/dQw4w9WgXcQ"></iframe>}, base_url: "https://example.com"))
+        assert_equal("<https://example.com/embed/123>", DText.from_html(%{<iframe src="/embed/123"></iframe>}, base_url: "https://example.com"))
+        assert_equal("", DText.from_html(%{<iframe src="/embed/123"></iframe>}))
+        assert_equal("", DText.from_html(%{<iframe src="javascript:alert(1)"></iframe>}))
+        assert_equal("", DText.from_html(%{<iframe src="about:blank"></iframe>}))
+        assert_equal("", DText.from_html(%{<iframe>fallback</iframe>}))
+      end
+
+      should "convert <figure> and <figcaption> tags to DText" do
+        assert_equal("foo\n\nbar\n\nbaz", DText.from_html("foo<figure>bar</figure><figure>baz</figure>"))
+        assert_equal("foo\n\ncaption", DText.from_html("<figure>foo<figcaption>caption</figcaption></figure>"))
+      end
+
+      should "strip <button> tags" do
+        assert_equal("foo bar", DText.from_html("<p>foo<button>click me</button> bar</p>"))
+        assert_equal("foo", DText.from_html("<p>foo</p><button><span>See more</span></button>"))
+      end
+    end
+
+    context ".tiptap_to_html" do
+      should "convert text and paragraphs" do
+        doc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "foo\nbar" }, { type: "hardBreak" }, { type: "text", text: "baz" }] }] }
+        assert_equal("<p>foo<br>bar<br>baz</p>", DText.tiptap_to_html(doc.with_indifferent_access))
+      end
+
+      should "convert marks" do
+        doc = {
+          type: "doc",
+          content: [{
+            type: "paragraph",
+            content: [
+              { type: "text", text: "a", marks: [{ type: "bold" }, { type: "italic" }] },
+              { type: "text", text: "b", marks: [{ type: "underline" }, { type: "strike" }, { type: "code" }] },
+              { type: "text", text: "c", marks: [{ type: "link", attrs: { href: "https://crepe.cm" }}] },
+              { type: "text", text: "d", marks: [{ type: "unknown" }, { type: "link", attrs: {}}] },
+            ],
+          }],
+        }
+
+        assert_equal(%{<p><em><strong>a</strong></em><code><s><u>b</u></s></code><a href="https://crepe.cm">c</a>d</p>}, DText.tiptap_to_html(doc.with_indifferent_access))
+      end
+
+      should "convert block nodes" do
+        doc = {
+          type: "doc",
+          content: [
+            { type: "heading", attrs: { level: 9 }, content: [{ type: "text", text: "title" }] },
+            { type: "bulletList", content: [{ type: "listItem", content: [{ type: "text", text: "one" }] }] },
+            { type: "orderedList", content: [{ type: "listItem", content: [{ type: "text", text: "two" }] }] },
+            { type: "blockquote", content: [{ type: "text", text: "quote" }] },
+            { type: "image", attrs: { src: "https://crepe.land/a.png" }},
+            { type: "link", attrs: { href: "https://crepe.cm" }, content: [{ type: "text", text: "link" }] },
+            { type: "unknown", content: [{ type: "text", text: "other" }] },
+          ],
+        }
+
+        assert_equal(%{<h6>title</h6><ul><li>one</li></ul><ol><li>two</li></ol><blockquote>quote</blockquote><img src="https://crepe.land/a.png"><a href="https://crepe.cm">link</a>other}, DText.tiptap_to_html(doc.with_indifferent_access))
+      end
+
+      should "escape HTML in text and attributes" do
+        doc = {
+          type: "doc",
+          content: [
+            { type: "text", text: "<script>", marks: [{ type: "link", attrs: { href: %{"><script>} }}] },
+            { type: "image", attrs: { src: %{"><script>} }},
+          ],
+        }
+
+        assert_equal(%{<a href="&quot;&gt;&lt;script&gt;">&lt;script&gt;</a><img src="&quot;&gt;&lt;script&gt;">}, DText.tiptap_to_html(doc.with_indifferent_access))
+      end
+
+      should "handle missing or invalid documents" do
+        assert_equal("", DText.tiptap_to_html(nil))
+        assert_equal("", DText.tiptap_to_html({}))
+        assert_equal("", DText.tiptap_to_html([]))
+        assert_equal("&lt;b&gt;", DText.tiptap_to_html("<b>"))
+      end
+
+      should "ignore attributes and marks with invalid types" do
+        doc = {
+          type: "doc",
+          content: [
+            { type: "heading", attrs: { level: true }, content: "a" },
+            { type: "heading", attrs: "x", content: "b" },
+            { type: "image", attrs: { src: { a: 1 }}},
+            { type: "image", attrs: ["x"] },
+            { type: "link", attrs: { href: ["x"] }, content: "c" },
+            { type: "text", text: "d", marks: "bold" },
+            { type: "text", text: "e", marks: { type: "bold" }},
+            { type: "text", text: "f", marks: ["bold", nil, { type: "link", attrs: { href: 1 }}, { type: "link", attrs: "x" }] },
+          ],
+        }
+
+        assert_equal("<h1>a</h1><h1>b</h1>cdef", DText.tiptap_to_html(doc.with_indifferent_access))
+      end
+
+      should "apply each mark type only once" do
+        doc = { type: "text", text: "a" * 100, marks: ([{ type: "bold" }] * 10_000) + ([{ type: "italic" }] * 10_000) }
+        assert_equal("<em><strong>#{"a" * 100}</strong></em>", DText.tiptap_to_html(doc.with_indifferent_access))
+      end
+
+      should "stop converting deeply nested documents" do
+        doc = 200.times.reduce({ type: "text", text: "a" }) { |node, _| { type: "blockquote", content: [node] } }
+        html = DText.tiptap_to_html(doc.with_indifferent_access)
+
+        assert_equal(100, html.scan("<blockquote>").size)
+        assert_not_includes(html, "a")
       end
     end
 

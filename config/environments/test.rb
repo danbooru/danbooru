@@ -11,16 +11,16 @@ Rails.application.configure do
   # While tests run files are not watched, reloading is not necessary.
   config.enable_reloading = false
 
-  # Eager loading loads your entire application. When running a single test locally,
-  # this is usually not necessary, and can slow down your test suite. However, it's
-  # recommended that you enable it in continuous integration systems to ensure eager
-  # loading is working properly before deploying your code.
-  config.eager_load = ENV["CI"].present?
+  # Eager load in CI to catch loading errors before deploying. Delete the variable so that servers and
+  # scripts started by the tests boot without eager loading, which doubles their boot time.
+  config.eager_load = ENV.delete("EAGER_LOAD").present?
 
   # Configure public file server for tests with Cache-Control for performance.
   config.public_file_server.enabled = true
   config.public_file_server.headers = {
     "Cache-Control": "public, max-age=#{1.hour.to_i}",
+    # Let the sandboxed Flash player in system tests fetch Ruffle's .wasm file and the .swf file (see config/nginx.conf).
+    "Access-Control-Allow-Origin": "*",
   }
 
   # Show full error reports and disable caching.

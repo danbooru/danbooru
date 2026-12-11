@@ -3,6 +3,7 @@
 
 #include "url.h"
 
+#include <functional>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -89,6 +90,11 @@ static const char* element_names[] = {
 };
 #endif
 
+#ifdef DTEXT_COUNT_WORK
+extern thread_local size_t dtext_work;
+extern thread_local size_t dtext_work_limit;
+#endif
+
 class DTextError : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
@@ -110,11 +116,11 @@ struct DTextOptions {
   std::string domain;
 
   // Links to these domains are converted to shortlinks (used so links to https://danbooru.donmai.us/posts/1234 are converted to post #1234).
-  std::unordered_set<std::string> internal_domains;
+  std::vector<std::string_view> internal_domains;
 
-  // A function that returns true if the given emoji is on the list of allowed emojis.
-  // E.g., when the parser encounters `:smile:`, the function should return true if "smile" is a valid emoji.
-  std::function<bool(const std::string_view)> is_allowed_emoji;
+  // The list of allowed emojis, in lowercase.
+  // E.g., when the parser encounters `:smile:` or `:Smile:`, it is converted to an emoji if "smile" is in this list.
+  std::vector<std::string_view> emojis;
 };
 
 class StateMachine {
@@ -147,6 +153,9 @@ public:
   bool header_mode = false;
   TagAttributes tag_attributes;
 
+  // When parsing a link title, the nesting depth of the link, so tags in the title count towards the same limit.
+  size_t parent_depth = 0;
+
   std::string input;
   std::string output;
   std::vector<int> stack;
@@ -157,7 +166,6 @@ public:
   using ParseResult = std::tuple<std::string, decltype(wiki_pages)>;
   static ParseResult parse_dtext(const std::string_view dtext, const DTextOptions options);
 
-  std::string parse_inline(const std::string_view dtext);
   std::string parse_basic_inline(const std::string_view dtext);
 
   void dstack_push(element_t element);
@@ -198,7 +206,6 @@ public:
   void append_wiki_link(const std::string_view prefix, const std::string_view tag, const std::string_view anchor, const std::string_view title, const std::string_view suffix);
   void append_paged_link(const char *title, const std::string_view id, const char *tag, const char *href, const char *param, const std::string_view page);
   void append_dmail_key_link(const std::string_view dmail_id, const std::string_view dmail_key);
-  void append_code_fence(const std::string_view code, const std::string_view language);
   void append_inline_code(const std::string_view language = {});
   void append_block_code(const std::string_view language = {});
   void append_tag_request_embed(const std::string_view type, const std::string_view id);
@@ -208,6 +215,7 @@ public:
   void clear_matches();
 
   bool is_inline_element(element_t type);
+  bool is_allowed_emoji(const std::string_view name);
   bool is_internal_url(const std::string_view url);
   std::tuple<std::string_view, std::string_view> trim_url(const std::string_view url);
 

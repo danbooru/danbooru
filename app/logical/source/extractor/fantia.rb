@@ -56,9 +56,9 @@ class Source::Extractor
     def images_for_product
       return [] unless work_type == "product"
 
-      page&.css(".product-gallery-item .img-fluid").to_a.map do |element|
-        element["src"] unless element["src"] =~ %r{/fallback/}
-      end.compact
+      page&.css(".product-gallery-item .img-fluid").to_a.filter_map do |element|
+        element["src"] unless element["src"].to_s.include?("/fallback/")
+      end
     end
 
     def tags
@@ -149,10 +149,13 @@ class Source::Extractor
     memoize def api_response
       return {} unless work_type == "post" && csrf_token.present?
 
-      http.cache(1.minute).headers(
+      response = http.cache(1.minute).headers(
         "X-CSRF-Token": csrf_token,
         "X-Requested-With": "XMLHttpRequest",
-      ).parsed_get("https://fantia.jp/api/v1/posts/#{work_id}") || {}
+      ).get("https://fantia.jp/api/v1/posts/#{work_id}")
+      update_credentials!(response)
+
+      (response.parse if response.status.success?) || {}
     end
 
     def http

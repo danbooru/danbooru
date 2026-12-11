@@ -15,7 +15,7 @@
         <% end %>
       <% end %>
       <% t.column "Version", width: "1%" do |post_version| %>
-        <%= link_to "#{post_version.post_id}.#{post_version.version}", post_versions_path(search: { post_id: post_version.post_id }, type: params[:type], anchor: "post-version-#{post_version.id}") %>
+        <%= link_to "#{post_version.post_id}.#{post_version.version}", post_versions_path(search: { post_id: post_version.post_id }, anchor: "post-version-#{post_version.id}") %>
       <% end %>
       <% t.column "Tags", td: {class: "col-expand"}, width: "40%" do |post_version| %>
         <div>
@@ -26,7 +26,7 @@
           <b>Tags:</b>
 
           <% if post_version.tag_array.size <= PostVersion::MAX_DISPLAY_TAGS %>
-            <%= render_inline_tag_list_from_names(post_version.tag_array) %>
+            <%= render_inline_tag_list_from_names(post_version.tag_array, tags_by_name: @tags_by_name) %>
           <% else %>
             <div class="prose">
               <details>
@@ -45,7 +45,7 @@
       <% end %>
       <% t.column "Edits", td: {class: "col-expand"}, width: "40%" do |post_version| %>
         <% if (post_version.added_tags.size + post_version.removed_tags.size) <= PostVersion::MAX_DISPLAY_TAGS %>
-          <%= post_version_diff(post_version, params[:type]) %>
+          <%= post_version_diff(post_version) %>
         <% else %>
           <div class="prose">
             <% if post_version.added_tags.present? %>
@@ -71,7 +71,7 @@
         <% end %>
       <% end %>
       <% t.column "Changes", width: "5%" do |post_version| %>
-        <%= status_diff_html(post_version, params[:type]) %>
+        <%= status_diff_html(post_version) %>
       <% end %>
       <% t.column "Updated", width: "5%" do |post_version| %>
         <%= link_to_user post_version.updater %>

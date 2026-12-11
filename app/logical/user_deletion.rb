@@ -26,14 +26,14 @@ class UserDeletion
 
   # Delete the account, if the deletion is allowed.
   #
+  # @param validate [Boolean] If false, skip the permission checks. Used by `booructl user deactivate`.
   # @return [Boolean] True if the deletion was successful, false otherwise.
-  def delete!
-    return false if invalid?
+  def delete!(validate: true)
+    return false if validate && invalid?
 
     user.with_lock do
       rename
       reset_password
-      async_delete_user
 
       if user == deleter
         UserEvent.create_from_request!(user, :user_deletion, request)
@@ -41,6 +41,8 @@ class UserDeletion
       else
         ModAction.log("deleted user ##{user.id}", :user_delete, subject: user, user: deleter)
       end
+
+      async_delete_user
     end
 
     true
@@ -111,7 +113,9 @@ class UserDeletion
   end
 
   def validate_deletion
-    if user == deleter
+    if user.is_system?
+      errors.add(:base, "The system account can't be deleted")
+    elsif user == deleter
       if !user.authenticate_password(password)
         errors.add(:base, "Password is incorrect")
       end

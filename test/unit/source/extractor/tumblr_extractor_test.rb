@@ -10,7 +10,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://78.media.tumblr.com/7c4d2c6843466f92c3dd0516e749ec35/tumblr_orwwptNBCE1wsfqepo2_540.jpg",
         image_urls: %w[https://media.tumblr.com/7c4d2c6843466f92c3dd0516e749ec35/tumblr_orwwptNBCE1wsfqepo2_1280.jpg],
-        media_files: [{ file_size: 14_773 }],
+        media_files: [{ file_size: 10_129 }],
         page_url: "https://noizave.tumblr.com/post/162094447052",
         profile_urls: %w[https://noizave.tumblr.com],
         display_name: nil,
@@ -22,7 +22,11 @@ module Source::Tests::Extractor
           ["tag2", "https://tumblr.com/tagged/tag2"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "description",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          description
+
+          "#tag1":[https://tumblr.com/tagged/tag1] "#tag2":[https://tumblr.com/tagged/tag2]
+        EOS
       )
     end
 
@@ -30,7 +34,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://24.media.tumblr.com/fc328250915434e66e8e6a92773f79d0/tumblr_mf4nshfibc1s0oswoo1_500.jpg",
         image_urls: %w[https://media.tumblr.com/fc328250915434e66e8e6a92773f79d0/tumblr_mf4nshfibc1s0oswoo1_1280.jpg],
-        media_files: [{ file_size: 118_315 }],
+        media_files: [{ file_size: 113_909 }],
         page_url: "https://nagian.tumblr.com/post/38061868112",
         profile_urls: %w[https://nagian.tumblr.com],
         display_name: nil,
@@ -47,7 +51,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://64.media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_400.png",
         image_urls: %w[https://media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_1280.png],
-        media_files: [{ file_size: 3_655 }],
+        media_files: [{ file_size: 3_652 }],
         page_url: "https://noizave.tumblr.com/post/162206271767",
         published_at: nil,
         updated_at: nil,
@@ -67,23 +71,27 @@ module Source::Tests::Extractor
         updated_at: nil,
         tags: [
           ["splatoon", "https://tumblr.com/tagged/splatoon"],
-          ["pixel art", "https://tumblr.com/tagged/pixel art"],
+          ["pixel art", "https://tumblr.com/tagged/pixel%20art"],
           ["inkling", "https://tumblr.com/tagged/inkling"],
-          ["super nes", "https://tumblr.com/tagged/super nes"],
+          ["super nes", "https://tumblr.com/tagged/super%20nes"],
           ["animation", "https://tumblr.com/tagged/animation"],
           ["nintendo", "https://tumblr.com/tagged/nintendo"],
           ["wiiu", "https://tumblr.com/tagged/wiiu"],
           ["gaming", "https://tumblr.com/tagged/gaming"],
           ["gif", "https://tumblr.com/tagged/gif"],
-          ["animated gif", "https://tumblr.com/tagged/animated gif"],
-          ["saltspray rig", "https://tumblr.com/tagged/saltspray rig"],
+          ["animated gif", "https://tumblr.com/tagged/animated%20gif"],
+          ["saltspray rig", "https://tumblr.com/tagged/saltspray%20rig"],
           ["ink", "https://tumblr.com/tagged/ink"],
-          ["i'm a kid now", "https://tumblr.com/tagged/i'm a kid now"],
-          ["i'm a squid now", "https://tumblr.com/tagged/i'm a squid now"],
+          ["i'm a kid now", "https://tumblr.com/tagged/i'm%20a%20kid%20now"],
+          ["i'm a squid now", "https://tumblr.com/tagged/i'm%20a%20squid%20now"],
           ["squid", "https://tumblr.com/tagged/squid"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "[b]“SPLATOON SUPER NES VERSION (or more like GBA according to some XD)”[/b]",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          [b]“SPLATOON SUPER NES VERSION (or more like GBA according to some XD)”[/b]
+
+          "#splatoon":[https://tumblr.com/tagged/splatoon] "#pixel art":[https://tumblr.com/tagged/pixel%20art] "#inkling":[https://tumblr.com/tagged/inkling] "#super nes":[https://tumblr.com/tagged/super%20nes] "#animation":[https://tumblr.com/tagged/animation] "#nintendo":[https://tumblr.com/tagged/nintendo] "#wiiu":[https://tumblr.com/tagged/wiiu] "#gaming":[https://tumblr.com/tagged/gaming] "#gif":[https://tumblr.com/tagged/gif] "#animated gif":[https://tumblr.com/tagged/animated%20gif] "#saltspray rig":[https://tumblr.com/tagged/saltspray%20rig] "#ink":[https://tumblr.com/tagged/ink] "#i'm a kid now":[https://tumblr.com/tagged/i'm%20a%20kid%20now] "#i'm a squid now":[https://tumblr.com/tagged/i'm%20a%20squid%20now] "#squid":[https://tumblr.com/tagged/squid]
+        EOS
       )
     end
 
@@ -102,7 +110,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://25.media.tumblr.com/tumblr_lxbzel2H5y1r9yjhso1_500.jpg",
         image_urls: %w[https://media.tumblr.com/tumblr_lxbzel2H5y1r9yjhso1_1280.jpg],
-        media_files: [{ file_size: 42_997 }],
+        media_files: [{ file_size: 41_803 }],
         page_url: nil,
         published_at: nil,
         updated_at: nil,
@@ -113,7 +121,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "http://media.tumblr.com/tumblr_m24kbxqKAX1rszquso1_250.jpg",
         image_urls: %w[https://media.tumblr.com/tumblr_m24kbxqKAX1rszquso1_1280.jpg],
-        media_files: [{ file_size: 105_963 }],
+        media_files: [{ file_size: 101_869 }],
         page_url: nil,
         published_at: nil,
         updated_at: nil,
@@ -124,7 +132,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://25.media.tumblr.com/tumblr_m2dxb8aOJi1rop2v0o1_500.png",
         image_urls: %w[https://media.tumblr.com/tumblr_m2dxb8aOJi1rop2v0o1_1280.png],
-        media_files: [{ file_size: 62_658 }],
+        media_files: [{ file_size: 64_176 }],
         page_url: nil,
         published_at: nil,
         updated_at: nil,
@@ -135,7 +143,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://media.tumblr.com/701a535af224f89684d2cfcc097575ef/tumblr_pjsx70RakC1y0gqjko1_1280.pnj",
         image_urls: %w[https://media.tumblr.com/701a535af224f89684d2cfcc097575ef/tumblr_pjsx70RakC1y0gqjko1_1280.png],
-        media_files: [{ file_size: 296_595, file_ext: :jpg }],
+        media_files: [{ file_size: 291_074, file_ext: :jpg }],
         page_url: nil,
         published_at: nil,
         updated_at: nil,
@@ -146,7 +154,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://64.media.tumblr.com/3dfdab77d913ad1ea59f22407d6ac6f3/b1764aa0f9c378d0-23/s1280x1920/46f4af7ec94456f8fef380ee6311eb81178ce7e9.jpg",
         image_urls: %w[https://64.media.tumblr.com/3dfdab77d913ad1ea59f22407d6ac6f3/b1764aa0f9c378d0-23/s21000x21000/402eb21f2ae48d0d3822cb2cb943eb247e735f2f.jpg],
-        media_files: [{ file_size: 7_428_704 }],
+        media_files: [{ file_size: 6_724_025 }],
         page_url: "https://make-do5.tumblr.com/post/619663949657423872",
         profile_urls: %w[https://make-do5.tumblr.com],
         display_name: nil,
@@ -158,7 +166,9 @@ module Source::Tests::Extractor
           ["illustration", "https://tumblr.com/tagged/illustration"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          "#original":[https://tumblr.com/tagged/original] "#illustration":[https://tumblr.com/tagged/illustration]
+        EOS
       )
     end
 
@@ -166,7 +176,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s540x810/6433414944c280dfd6e8bb482e1d9f6466433901.pnj",
         image_urls: %w[https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s21000x21000/05f92acb893af4b0f738f1518b49d624038c9c5e.png],
-        media_files: [{ file_size: 340_827 }],
+        media_files: [{ file_size: 326_871 }],
         page_url: "https://esper-eclipse.tumblr.com/post/686575447718395904",
         profile_urls: %w[https://esper-eclipse.tumblr.com],
         display_name: nil,
@@ -175,15 +185,19 @@ module Source::Tests::Extractor
         updated_at: nil,
         tags: [
           ["diddle", "https://tumblr.com/tagged/diddle"],
-          ["audibly laughed i think i will start calling doodles diddles", "https://tumblr.com/tagged/audibly laughed i think i will start calling doodles diddles"],
-          ["mob psycho 100", "https://tumblr.com/tagged/mob psycho 100"],
+          ["audibly laughed i think i will start calling doodles diddles", "https://tumblr.com/tagged/audibly%20laughed%20i%20think%20i%20will%20start%20calling%20doodles%20diddles"],
+          ["mob psycho 100", "https://tumblr.com/tagged/mob%20psycho%20100"],
           ["mp100", "https://tumblr.com/tagged/mp100"],
-          ["hanazawa teruki", "https://tumblr.com/tagged/hanazawa teruki"],
+          ["hanazawa teruki", "https://tumblr.com/tagged/hanazawa%20teruki"],
           ["espclpse", "https://tumblr.com/tagged/espclpse"],
-          ["i love rendering teru so much", "https://tumblr.com/tagged/i love rendering teru so much"],
+          ["i love rendering teru so much", "https://tumblr.com/tagged/i%20love%20rendering%20teru%20so%20much"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "Teru doddle",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          Teru doddle
+
+          "#diddle":[https://tumblr.com/tagged/diddle] "#audibly laughed i think i will start calling doodles diddles":[https://tumblr.com/tagged/audibly%20laughed%20i%20think%20i%20will%20start%20calling%20doodles%20diddles] "#mob psycho 100":[https://tumblr.com/tagged/mob%20psycho%20100] "#mp100":[https://tumblr.com/tagged/mp100] "#hanazawa teruki":[https://tumblr.com/tagged/hanazawa%20teruki] "#espclpse":[https://tumblr.com/tagged/espclpse] "#i love rendering teru so much":[https://tumblr.com/tagged/i%20love%20rendering%20teru%20so%20much]
+        EOS
       )
     end
 
@@ -213,7 +227,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://noizave.tumblr.com/post/162206271767",
         image_urls: %w[https://media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_1280.png],
-        media_files: [{ file_size: 3_655 }],
+        media_files: [{ file_size: 3_652 }],
         page_url: "https://noizave.tumblr.com/post/162206271767",
         profile_urls: %w[https://noizave.tumblr.com],
         display_name: nil,
@@ -222,7 +236,7 @@ module Source::Tests::Extractor
         updated_at: nil,
         tags: [
           ["tag", "https://tumblr.com/tagged/tag"],
-          ["red hair", "https://tumblr.com/tagged/red hair"],
+          ["red hair", "https://tumblr.com/tagged/red%20hair"],
           ["red-hair", "https://tumblr.com/tagged/red-hair"],
           ["red_hair", "https://tumblr.com/tagged/red_hair"],
         ],
@@ -234,8 +248,8 @@ module Source::Tests::Extractor
 
           plain [b]bold[/b] [i]italics[/i] [s]strike[/s]
 
-          * one
-          * two
+          1. one
+          2. two
 
           * one
 
@@ -246,6 +260,8 @@ module Source::Tests::Extractor
           [/quote]
 
           "link":[http://www.google.com]
+
+          "#tag":[https://tumblr.com/tagged/tag] "#red hair":[https://tumblr.com/tagged/red%20hair] "#red-hair":[https://tumblr.com/tagged/red-hair] "#red_hair":[https://tumblr.com/tagged/red_hair]
         EOS
       )
     end
@@ -258,8 +274,8 @@ module Source::Tests::Extractor
           https://media.tumblr.com/7c4d2c6843466f92c3dd0516e749ec35/tumblr_inline_os2zkg02xH1v11u29_1280.jpg
         ],
         media_files: [
-          { file_size: 7_602 },
-          { file_size: 14_773 },
+          { file_size: 7_603 },
+          { file_size: 10_129 },
         ],
         page_url: "https://noizave.tumblr.com/post/162221502947",
         profile_urls: %w[https://noizave.tumblr.com],
@@ -268,10 +284,14 @@ module Source::Tests::Extractor
         published_at: Time.parse("2017-06-25T02:14:44.000000Z"),
         updated_at: nil,
         tags: [
-          ["tag1 tag2", "https://tumblr.com/tagged/tag1 tag2"],
+          ["tag1 tag2", "https://tumblr.com/tagged/tag1%20tag2"],
         ],
         dtext_artist_commentary_title: "test post",
-        dtext_artist_commentary_desc: "description",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          description
+
+          "#tag1 tag2":[https://tumblr.com/tagged/tag1%20tag2]
+        EOS
       )
     end
 
@@ -284,7 +304,7 @@ module Source::Tests::Extractor
         ],
         media_files: [
           { file_size: 59_990 },
-          { file_size: 7_602 },
+          { file_size: 7_603 },
         ],
         page_url: "https://noizave.tumblr.com/post/162222617101",
         profile_urls: %w[https://noizave.tumblr.com],
@@ -296,7 +316,11 @@ module Source::Tests::Extractor
           ["tag1", "https://tumblr.com/tagged/tag1"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "description",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          description
+
+          "#tag1":[https://tumblr.com/tagged/tag1]
+        EOS
       )
     end
 
@@ -312,16 +336,20 @@ module Source::Tests::Extractor
         published_at: Time.parse("2022-10-13T06:09:41.000000Z"),
         updated_at: nil,
         tags: [
-          ["I heard this audio and ran to make this", "https://tumblr.com/tagged/I heard this audio and ran to make this"],
-          ["seto kaiba", "https://tumblr.com/tagged/seto kaiba"],
-          ["jounouchi katsuya", "https://tumblr.com/tagged/jounouchi katsuya"],
-          ["yami yugi", "https://tumblr.com/tagged/yami yugi"],
+          ["I heard this audio and ran to make this", "https://tumblr.com/tagged/I%20heard%20this%20audio%20and%20ran%20to%20make%20this"],
+          ["seto kaiba", "https://tumblr.com/tagged/seto%20kaiba"],
+          ["jounouchi katsuya", "https://tumblr.com/tagged/jounouchi%20katsuya"],
+          ["yami yugi", "https://tumblr.com/tagged/yami%20yugi"],
           ["ygo", "https://tumblr.com/tagged/ygo"],
           ["video", "https://tumblr.com/tagged/video"],
-          ["my art", "https://tumblr.com/tagged/my art"],
+          ["my art", "https://tumblr.com/tagged/my%20art"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "direct quote from kaiba post battle city tournament",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          direct quote from kaiba post battle city tournament
+
+          "#I heard this audio and ran to make this":[https://tumblr.com/tagged/I%20heard%20this%20audio%20and%20ran%20to%20make%20this] "#seto kaiba":[https://tumblr.com/tagged/seto%20kaiba] "#jounouchi katsuya":[https://tumblr.com/tagged/jounouchi%20katsuya] "#yami yugi":[https://tumblr.com/tagged/yami%20yugi] "#ygo":[https://tumblr.com/tagged/ygo] "#video":[https://tumblr.com/tagged/video] "#my art":[https://tumblr.com/tagged/my%20art]
+        EOS
       )
     end
 
@@ -353,20 +381,22 @@ module Source::Tests::Extractor
         published_at: Time.parse("2023-12-10T23:47:58.000000Z"),
         updated_at: nil,
         tags: [
-          ["or maybe it is just... going", "https://tumblr.com/tagged/or maybe it is just... going"],
-          ["genshin impact", "https://tumblr.com/tagged/genshin impact"],
+          ["or maybe it is just... going", "https://tumblr.com/tagged/or%20maybe%20it%20is%20just...%20going"],
+          ["genshin impact", "https://tumblr.com/tagged/genshin%20impact"],
           ["haikaveh", "https://tumblr.com/tagged/haikaveh"],
-          ["bad animatic", "https://tumblr.com/tagged/bad animatic"],
-          ["i'm sorry", "https://tumblr.com/tagged/i'm sorry"],
-          ["was imagining this for a while and then procreate released their animation app and i had to", "https://tumblr.com/tagged/was imagining this for a while and then procreate released their animation app and i had to"],
-          ["today yra desperately tries to figure out procreate dreams. tomorrow?? who knows", "https://tumblr.com/tagged/today yra desperately tries to figure out procreate dreams. tomorrow%3F%3F who knows"],
-          ["crawls back into cave", "https://tumblr.com/tagged/crawls back into cave"],
+          ["bad animatic", "https://tumblr.com/tagged/bad%20animatic"],
+          ["i'm sorry", "https://tumblr.com/tagged/i'm%20sorry"],
+          ["was imagining this for a while and then procreate released their animation app and i had to", "https://tumblr.com/tagged/was%20imagining%20this%20for%20a%20while%20and%20then%20procreate%20released%20their%20animation%20app%20and%20i%20had%20to"],
+          ["today yra desperately tries to figure out procreate dreams. tomorrow?? who knows", "https://tumblr.com/tagged/today%20yra%20desperately%20tries%20to%20figure%20out%20procreate%20dreams.%20tomorrow%3F%3F%20who%20knows"],
+          ["crawls back into cave", "https://tumblr.com/tagged/crawls%20back%20into%20cave"],
         ],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           the divorce is going well
 
           (edit: added subs) ("original":[https://youtu.be/6youGMi8m-Y?si=XX6Z-KNPOS6BIdr3])
+
+          "#or maybe it is just... going":[https://tumblr.com/tagged/or%20maybe%20it%20is%20just...%20going] "#genshin impact":[https://tumblr.com/tagged/genshin%20impact] "#haikaveh":[https://tumblr.com/tagged/haikaveh] "#bad animatic":[https://tumblr.com/tagged/bad%20animatic] "#i'm sorry":[https://tumblr.com/tagged/i'm%20sorry] "#was imagining this for a while and then procreate released their animation app and i had to":[https://tumblr.com/tagged/was%20imagining%20this%20for%20a%20while%20and%20then%20procreate%20released%20their%20animation%20app%20and%20i%20had%20to] "#today yra desperately tries to figure out procreate dreams. tomorrow?? who knows":[https://tumblr.com/tagged/today%20yra%20desperately%20tries%20to%20figure%20out%20procreate%20dreams.%20tomorrow%3F%3F%20who%20knows] "#crawls back into cave":[https://tumblr.com/tagged/crawls%20back%20into%20cave]
         EOS
       )
     end
@@ -375,7 +405,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://noizave.tumblr.com/post/171237880542/test-ask",
         image_urls: %w[https://media.tumblr.com/cb481f031010e8ddad564b2150149c9a/tumblr_inline_p4nxoyLrSh1v11u29_1280.png],
-        media_files: [{ file_size: 734 }],
+        media_files: [{ file_size: 724 }],
         page_url: "https://noizave.tumblr.com/post/171237880542",
         profile_urls: %w[https://noizave.tumblr.com],
         display_name: nil,
@@ -400,7 +430,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://tumblr.com/munespice/683613396085719040",
         image_urls: %w[https://64.media.tumblr.com/fd6b4692f6e902af861fbc242736ae61/010fd31ffbc70e84-a8/s21000x21000/e0587516e05bae4cec244921f220b45bed08335c.jpg],
-        media_files: [{ file_size: 365_859 }],
+        media_files: [{ file_size: 349_820 }],
         page_url: "https://munespice.tumblr.com/post/683613396085719040",
         profile_urls: %w[https://munespice.tumblr.com],
         display_name: nil,
@@ -410,22 +440,26 @@ module Source::Tests::Extractor
         tags: [
           ["bulbasaur", "https://tumblr.com/tagged/bulbasaur"],
           ["munespice", "https://tumblr.com/tagged/munespice"],
-          ["munespice art", "https://tumblr.com/tagged/munespice art"],
-          ["cute art", "https://tumblr.com/tagged/cute art"],
-          ["digital illustration", "https://tumblr.com/tagged/digital illustration"],
+          ["munespice art", "https://tumblr.com/tagged/munespice%20art"],
+          ["cute art", "https://tumblr.com/tagged/cute%20art"],
+          ["digital illustration", "https://tumblr.com/tagged/digital%20illustration"],
           ["pokemon", "https://tumblr.com/tagged/pokemon"],
           ["art", "https://tumblr.com/tagged/art"],
-          ["artists on tumblr", "https://tumblr.com/tagged/artists on tumblr"],
-          ["pokemon fanart", "https://tumblr.com/tagged/pokemon fanart"],
+          ["artists on tumblr", "https://tumblr.com/tagged/artists%20on%20tumblr"],
+          ["pokemon fanart", "https://tumblr.com/tagged/pokemon%20fanart"],
           ["chibifanart", "https://tumblr.com/tagged/chibifanart"],
-          ["pokemon art", "https://tumblr.com/tagged/pokemon art"],
+          ["pokemon art", "https://tumblr.com/tagged/pokemon%20art"],
           ["plantlover", "https://tumblr.com/tagged/plantlover"],
           ["ivysaur", "https://tumblr.com/tagged/ivysaur"],
           ["venusaur", "https://tumblr.com/tagged/venusaur"],
-          ["grass pokemon", "https://tumblr.com/tagged/grass pokemon"],
+          ["grass pokemon", "https://tumblr.com/tagged/grass%20pokemon"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "‘saur family 🌱",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          ‘saur family 🌱
+
+          "#bulbasaur":[https://tumblr.com/tagged/bulbasaur] "#munespice":[https://tumblr.com/tagged/munespice] "#munespice art":[https://tumblr.com/tagged/munespice%20art] "#cute art":[https://tumblr.com/tagged/cute%20art] "#digital illustration":[https://tumblr.com/tagged/digital%20illustration] "#pokemon":[https://tumblr.com/tagged/pokemon] "#art":[https://tumblr.com/tagged/art] "#artists on tumblr":[https://tumblr.com/tagged/artists%20on%20tumblr] "#pokemon fanart":[https://tumblr.com/tagged/pokemon%20fanart] "#chibifanart":[https://tumblr.com/tagged/chibifanart] "#pokemon art":[https://tumblr.com/tagged/pokemon%20art] "#plantlover":[https://tumblr.com/tagged/plantlover] "#ivysaur":[https://tumblr.com/tagged/ivysaur] "#venusaur":[https://tumblr.com/tagged/venusaur] "#grass pokemon":[https://tumblr.com/tagged/grass%20pokemon]
+        EOS
       )
     end
 
@@ -433,7 +467,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://64.media.tumblr.com/591b370b9deb7c6ef33d8c18dc2c8db5/tumblr_ph5huubDdz1w0f6yio1_1280.jpg",
         image_urls: %w[https://media.tumblr.com/591b370b9deb7c6ef33d8c18dc2c8db5/tumblr_ph5huubDdz1w0f6yio1_1280.jpg],
-        media_files: [{ file_size: 346_445 }],
+        media_files: [{ file_size: 332_709 }],
         page_url: "https://compllege.tumblr.com/post/179415753146",
         profile_urls: %w[https://compllege.tumblr.com],
         display_name: nil,
@@ -475,11 +509,11 @@ module Source::Tests::Extractor
 
           今回は折角なので、制作している風景を撮影し、動画をYoutubeにアップロードいたしました。
 
-          https://www.youtube.com/embed/qHC92e92jac
+          <https://www.youtube.com/embed/qHC92e92jac>
 
           第1段はNhato氏との共作です。是非ご覧ください。
 
-          https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/520739574&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true&visual=true
+          <https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/520739574&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true&visual=true>
         EOS
       )
     end
@@ -488,7 +522,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://64.media.tumblr.com/68e6c4db6bac37cf9d6a166c133cf758/b81004325e350a36-c3/s1280x1920/a23c96c128b296219ff41a0178fe3e53f05e6680.png",
         image_urls: %w[https://64.media.tumblr.com/68e6c4db6bac37cf9d6a166c133cf758/b81004325e350a36-c3/s21000x21000/4d7ef161fe11d1395fd86890a3680b6313352d63.png],
-        media_files: [{ file_size: 221_906 }],
+        media_files: [{ file_size: 216_049 }],
         page_url: "https://yraa.tumblr.com/post/188271069189",
         profile_urls: %w[https://yraa.tumblr.com],
         display_name: nil,
@@ -498,13 +532,15 @@ module Source::Tests::Extractor
         tags: [
           ["ffxiv", "https://tumblr.com/tagged/ffxiv"],
           ["draw", "https://tumblr.com/tagged/draw"],
-          ["i'm a cat i'm a kitty cat and i dance dance dance", "https://tumblr.com/tagged/i'm a cat i'm a kitty cat and i dance dance dance"],
-          ["is anyone still even here", "https://tumblr.com/tagged/is anyone still even here"],
-          ["crawls back into damp cave", "https://tumblr.com/tagged/crawls back into damp cave"],
+          ["i'm a cat i'm a kitty cat and i dance dance dance", "https://tumblr.com/tagged/i'm%20a%20cat%20i'm%20a%20kitty%20cat%20and%20i%20dance%20dance%20dance"],
+          ["is anyone still even here", "https://tumblr.com/tagged/is%20anyone%20still%20even%20here"],
+          ["crawls back into damp cave", "https://tumblr.com/tagged/crawls%20back%20into%20damp%20cave"],
         ],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           "@phantom-miria":[https://www.tumblr.com/phantom-miria]
+
+          "#ffxiv":[https://tumblr.com/tagged/ffxiv] "#draw":[https://tumblr.com/tagged/draw] "#i'm a cat i'm a kitty cat and i dance dance dance":[https://tumblr.com/tagged/i'm%20a%20cat%20i'm%20a%20kitty%20cat%20and%20i%20dance%20dance%20dance] "#is anyone still even here":[https://tumblr.com/tagged/is%20anyone%20still%20even%20here] "#crawls back into damp cave":[https://tumblr.com/tagged/crawls%20back%20into%20damp%20cave]
         EOS
       )
     end
@@ -513,7 +549,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://yra.sixc.me/post/188271069189",
         image_urls: %w[https://64.media.tumblr.com/68e6c4db6bac37cf9d6a166c133cf758/b81004325e350a36-c3/s21000x21000/4d7ef161fe11d1395fd86890a3680b6313352d63.png],
-        media_files: [{ file_size: 221_906 }],
+        media_files: [{ file_size: 216_049 }],
         page_url: "https://yraa.tumblr.com/post/188271069189",
         profile_urls: %w[https://yraa.tumblr.com],
         display_name: nil,
@@ -523,13 +559,15 @@ module Source::Tests::Extractor
         tags: [
           ["ffxiv", "https://tumblr.com/tagged/ffxiv"],
           ["draw", "https://tumblr.com/tagged/draw"],
-          ["i'm a cat i'm a kitty cat and i dance dance dance", "https://tumblr.com/tagged/i'm a cat i'm a kitty cat and i dance dance dance"],
-          ["is anyone still even here", "https://tumblr.com/tagged/is anyone still even here"],
-          ["crawls back into damp cave", "https://tumblr.com/tagged/crawls back into damp cave"],
+          ["i'm a cat i'm a kitty cat and i dance dance dance", "https://tumblr.com/tagged/i'm%20a%20cat%20i'm%20a%20kitty%20cat%20and%20i%20dance%20dance%20dance"],
+          ["is anyone still even here", "https://tumblr.com/tagged/is%20anyone%20still%20even%20here"],
+          ["crawls back into damp cave", "https://tumblr.com/tagged/crawls%20back%20into%20damp%20cave"],
         ],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           "@phantom-miria":[https://www.tumblr.com/phantom-miria]
+
+          "#ffxiv":[https://tumblr.com/tagged/ffxiv] "#draw":[https://tumblr.com/tagged/draw] "#i'm a cat i'm a kitty cat and i dance dance dance":[https://tumblr.com/tagged/i'm%20a%20cat%20i'm%20a%20kitty%20cat%20and%20i%20dance%20dance%20dance] "#is anyone still even here":[https://tumblr.com/tagged/is%20anyone%20still%20even%20here] "#crawls back into damp cave":[https://tumblr.com/tagged/crawls%20back%20into%20damp%20cave]
         EOS
       )
     end
@@ -551,11 +589,15 @@ module Source::Tests::Extractor
           ["2x2F3", "https://tumblr.com/tagged/2x2F3"],
           ["d-floe", "https://tumblr.com/tagged/d-floe"],
           ["Illustration", "https://tumblr.com/tagged/Illustration"],
-          ["gravity rush", "https://tumblr.com/tagged/gravity rush"],
+          ["gravity rush", "https://tumblr.com/tagged/gravity%20rush"],
           ["kat", "https://tumblr.com/tagged/kat"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "Commission of Kat from Gravity Rush",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          Commission of Kat from Gravity Rush
+
+          "#2x2F3":[https://tumblr.com/tagged/2x2F3] "#d-floe":[https://tumblr.com/tagged/d-floe] "#Illustration":[https://tumblr.com/tagged/Illustration] "#gravity rush":[https://tumblr.com/tagged/gravity%20rush] "#kat":[https://tumblr.com/tagged/kat]
+        EOS
       )
     end
 
@@ -563,7 +605,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://tmblr.co/ZdPV4t2OHwdv5",
         image_urls: %w[https://media.tumblr.com/605632aa2d218410edaa2f9e2f3a1646/tumblr_ots53vjhn61s5nooco1_1280.png],
-        media_files: [{ file_size: 462_572 }],
+        media_files: [{ file_size: 466_730 }],
         page_url: "https://techsupportdog.tumblr.com/post/163509337669",
         profile_urls: %w[https://techsupportdog.tumblr.com],
         display_name: nil,
@@ -571,15 +613,17 @@ module Source::Tests::Extractor
         published_at: Time.parse("2017-07-28T02:47:55.000000Z"),
         updated_at: nil,
         tags: [
-          ["anime girl", "https://tumblr.com/tagged/anime girl"],
-          ["anime art", "https://tumblr.com/tagged/anime art"],
+          ["anime girl", "https://tumblr.com/tagged/anime%20girl"],
+          ["anime art", "https://tumblr.com/tagged/anime%20art"],
           ["spiderman", "https://tumblr.com/tagged/spiderman"],
-          ["superior spider-man", "https://tumblr.com/tagged/superior spider-man"],
+          ["superior spider-man", "https://tumblr.com/tagged/superior%20spider-man"],
           ["Binkan", "https://tumblr.com/tagged/Binkan"],
           ["shimoneta", "https://tumblr.com/tagged/shimoneta"],
         ],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          "#anime girl":[https://tumblr.com/tagged/anime%20girl] "#anime art":[https://tumblr.com/tagged/anime%20art] "#spiderman":[https://tumblr.com/tagged/spiderman] "#superior spider-man":[https://tumblr.com/tagged/superior%20spider-man] "#Binkan":[https://tumblr.com/tagged/Binkan] "#shimoneta":[https://tumblr.com/tagged/shimoneta]
+        EOS
       )
     end
 
@@ -613,6 +657,8 @@ module Source::Tests::Extractor
 
           *EDIT full version [b]"here":[https://files.catbox.moe/fxhzs4.png][/b]
           [/quote]
+
+          "#adorable":[https://tumblr.com/tagged/adorable]
         EOS
       )
     end
@@ -621,7 +667,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://dee-toraburu.tumblr.com/post/697041312401309696/fanart-of-alphonse-made-for-the-ee-anthology",
         image_urls: %w[https://64.media.tumblr.com/29f28e784f0c37b28546dddfab759b66/683448bbce5cf754-41/s21000x21000/febb7581082b418f8ced5fa5f3d65eb7d1773680.jpg],
-        media_files: [{ file_size: 359_839 }],
+        media_files: [{ file_size: 350_886 }],
         page_url: "https://dee-toraburu.tumblr.com/post/697041312401309696",
         profile_urls: %w[https://dee-toraburu.tumblr.com],
         display_name: nil,
@@ -629,12 +675,12 @@ module Source::Tests::Extractor
         published_at: Time.parse("2022-10-02T22:39:57.000000Z"),
         updated_at: nil,
         tags: [
-          ["fullmetal alchemist", "https://tumblr.com/tagged/fullmetal alchemist"],
-          ["fullmetal alchemist brotherhood", "https://tumblr.com/tagged/fullmetal alchemist brotherhood"],
-          ["alphonse elric", "https://tumblr.com/tagged/alphonse elric"],
+          ["fullmetal alchemist", "https://tumblr.com/tagged/fullmetal%20alchemist"],
+          ["fullmetal alchemist brotherhood", "https://tumblr.com/tagged/fullmetal%20alchemist%20brotherhood"],
+          ["alphonse elric", "https://tumblr.com/tagged/alphonse%20elric"],
           ["fma:b", "https://tumblr.com/tagged/fma:b"],
           ["fma", "https://tumblr.com/tagged/fma"],
-          ["my art", "https://tumblr.com/tagged/my art"],
+          ["my art", "https://tumblr.com/tagged/my%20art"],
           ["fanart", "https://tumblr.com/tagged/fanart"],
         ],
         dtext_artist_commentary_title: "",
@@ -663,6 +709,8 @@ module Source::Tests::Extractor
 
           [tn]Fanart of Alphonse, made for the E.E. Anthology – [/tn]"@equivalentexchangeanthology":[https://www.tumblr.com/equivalentexchangeanthology][tn] ⚕️[/tn]
           [tn]▪︎ [/tn]"Image description (audio available)":[https://href.li?https://ee-anthology.dreamwidth.org/tag/artist:+dee+trowble]
+
+          "#fullmetal alchemist":[https://tumblr.com/tagged/fullmetal%20alchemist] "#fullmetal alchemist brotherhood":[https://tumblr.com/tagged/fullmetal%20alchemist%20brotherhood] "#alphonse elric":[https://tumblr.com/tagged/alphonse%20elric] "#fma:b":[https://tumblr.com/tagged/fma:b] "#fma":[https://tumblr.com/tagged/fma] "#my art":[https://tumblr.com/tagged/my%20art] "#fanart":[https://tumblr.com/tagged/fanart]
         EOS
       )
     end
@@ -677,10 +725,10 @@ module Source::Tests::Extractor
           https://64.media.tumblr.com/eb8a0a4150334a3df969bab389b7ba64/862b6ac896d7b4d7-1d/s21000x21000/a82cdcd150ded8b37f4b013eac91004d617f66a9.png
         ],
         media_files: [
-          { file_size: 1_073_408 },
-          { file_size: 564_740 },
-          { file_size: 608_341 },
-          { file_size: 527_503 },
+          { file_size: 1_061_912 },
+          { file_size: 595_646 },
+          { file_size: 646_992 },
+          { file_size: 523_602 },
         ],
         page_url: "https://timestables.tumblr.com/post/672495082090430464",
         profile_urls: %w[https://timestables.tumblr.com],
@@ -691,8 +739,8 @@ module Source::Tests::Extractor
         tags: [
           ["orv", "https://tumblr.com/tagged/orv"],
           ["myart", "https://tumblr.com/tagged/myart"],
-          ["ok back 2 school", "https://tumblr.com/tagged/ok back 2 school"],
-          ["tentatively... i still have to get to the hsy part of the reread so i can draw hsy💜", "https://tumblr.com/tagged/tentatively... i still have to get to the hsy part of the reread so i can draw hsy💜"],
+          ["ok back 2 school", "https://tumblr.com/tagged/ok%20back%202%20school"],
+          ["tentatively... i still have to get to the hsy part of the reread so i can draw hsy💜", "https://tumblr.com/tagged/tentatively...%20i%20still%20have%20to%20get%20to%20the%20hsy%20part%20of%20the%20reread%20so%20i%20can%20draw%20hsy💜"],
         ],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -721,6 +769,8 @@ module Source::Tests::Extractor
           [/quote]
 
           hmm
+
+          "#orv":[https://tumblr.com/tagged/orv] "#myart":[https://tumblr.com/tagged/myart] "#ok back 2 school":[https://tumblr.com/tagged/ok%20back%202%20school] "#tentatively... i still have to get to the hsy part of the reread so i can draw hsy💜":[https://tumblr.com/tagged/tentatively...%20i%20still%20have%20to%20get%20to%20the%20hsy%20part%20of%20the%20reread%20so%20i%20can%20draw%20hsy💜]
         EOS
       )
     end
@@ -729,7 +779,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://dumpsterf11re.tumblr.com/post/745620363722047488",
         image_urls: %w[https://64.media.tumblr.com/b823b6e057a6cca109a0b081d541b1e2/e6da9f752eeebab0-96/s21000x21000/64688ba897ef51f3928c4e24ac4901531c6f5144.png],
-        media_files: [{ file_size: 541_679 }],
+        media_files: [{ file_size: 543_995 }],
         page_url: "https://dumpsterf11re.tumblr.com/post/745620363722047488",
         profile_urls: %w[https://dumpsterf11re.tumblr.com],
         display_name: nil,
@@ -737,11 +787,11 @@ module Source::Tests::Extractor
         published_at: Time.parse("2024-03-22T03:43:10.000000Z"),
         updated_at: nil,
         tags: [
-          ["dungeon meshi", "https://tumblr.com/tagged/dungeon meshi"],
-          ["tw blood", "https://tumblr.com/tagged/tw blood"],
-          ["july says things", "https://tumblr.com/tagged/july says things"],
-          ["july draws things", "https://tumblr.com/tagged/july draws things"],
-          ["my art", "https://tumblr.com/tagged/my art"],
+          ["dungeon meshi", "https://tumblr.com/tagged/dungeon%20meshi"],
+          ["tw blood", "https://tumblr.com/tagged/tw%20blood"],
+          ["july says things", "https://tumblr.com/tagged/july%20says%20things"],
+          ["july draws things", "https://tumblr.com/tagged/july%20draws%20things"],
+          ["my art", "https://tumblr.com/tagged/my%20art"],
           ["marcille", "https://tumblr.com/tagged/marcille"],
           ["chilchuck", "https://tumblr.com/tagged/chilchuck"],
           ["fanart", "https://tumblr.com/tagged/fanart"],
@@ -753,6 +803,8 @@ module Source::Tests::Extractor
 
           Chilchuck from Dungeon Meshi yells at Marcille, and in his speech bubble is a screenshot of a Tumblr post saying "bro stop chanting in dead languages you're scaring the hoes", and a blood-stained Marcille standing over a dark magic circle replies with another screenshot saying "im summoning the hoes fool"
           [/quote]
+
+          "#dungeon meshi":[https://tumblr.com/tagged/dungeon%20meshi] "#tw blood":[https://tumblr.com/tagged/tw%20blood] "#july says things":[https://tumblr.com/tagged/july%20says%20things] "#july draws things":[https://tumblr.com/tagged/july%20draws%20things] "#my art":[https://tumblr.com/tagged/my%20art] "#marcille":[https://tumblr.com/tagged/marcille] "#chilchuck":[https://tumblr.com/tagged/chilchuck] "#fanart":[https://tumblr.com/tagged/fanart]
         EOS
       )
     end
@@ -762,7 +814,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://mokadevs.tumblr.com/post/809014356759248896/so-distant",
         image_urls: %w[https://64.media.tumblr.com/51b05501aa7e3c7aaac9f355b6ce326f/fc3ea454fa03226e-5d/s21000x21000/7f14258a4ebff9531ea85328393f8a991a12d925.png],
-        media_files: [{ file_size: 1_129_239 }],
+        media_files: [{ file_size: 1_098_332 }],
         page_url: "https://mokadevs.tumblr.com/post/809014356759248896",
         profile_urls: %w[https://mokadevs.tumblr.com],
         display_name: nil,
@@ -774,9 +826,9 @@ module Source::Tests::Extractor
           ["arknights", "https://tumblr.com/tagged/arknights"],
           ["mostima", "https://tumblr.com/tagged/mostima"],
           ["fiammetta", "https://tumblr.com/tagged/fiammetta"],
-          ["kiki draws", "https://tumblr.com/tagged/kiki draws"],
+          ["kiki draws", "https://tumblr.com/tagged/kiki%20draws"],
           ["minifemslashfeb2026", "https://tumblr.com/tagged/minifemslashfeb2026"],
-          ["yyyyep this was coming", "https://tumblr.com/tagged/yyyyep this was coming"],
+          ["yyyyep this was coming", "https://tumblr.com/tagged/yyyyep%20this%20was%20coming"],
           ["yyyyyyyyyyyyyyyyyyyep.", "https://tumblr.com/tagged/yyyyyyyyyyyyyyyyyyyep."],
         ],
         dtext_artist_commentary_title: "",
@@ -793,11 +845,18 @@ module Source::Tests::Extractor
           [/quote]
 
           "so distant":[https://ministarfruit.tumblr.com/post/802726575387836416/im-getting-asks-about-whats-allowed-and-not]
+
+          "#fiamos":[https://tumblr.com/tagged/fiamos] "#arknights":[https://tumblr.com/tagged/arknights] "#mostima":[https://tumblr.com/tagged/mostima] "#fiammetta":[https://tumblr.com/tagged/fiammetta] "#kiki draws":[https://tumblr.com/tagged/kiki%20draws] "#minifemslashfeb2026":[https://tumblr.com/tagged/minifemslashfeb2026] "#yyyyep this was coming":[https://tumblr.com/tagged/yyyyep%20this%20was%20coming] "#yyyyyyyyyyyyyyyyyyyep.":[https://tumblr.com/tagged/yyyyyyyyyyyyyyyyyyyep.]
         EOS
       )
     end
 
     context "A commentary with nested reblogs" do
+      setup do
+        # XXX switch for a working link
+        skip "Protected link now, not accessible via api."
+      end
+
       strategy_should_work(
         "https://www.tumblr.com/shortgremlinman/707877745599905792/get-asked-idiot",
         image_urls: %w[https://64.media.tumblr.com/a2d9051a56877325cc97dd1d4a44b335/29c31c5d4773345f-37/s21000x21000/e01081a0c6cf5a6f4bd78862130e1b7cef0d861d.jpg],
@@ -909,9 +968,11 @@ module Source::Tests::Extractor
 
           I made the executive decision to draw her even though she didn’t win the poll. Thanks to the anon for the suggestion!
 
-          [tn]Also, the way pandas metabolize their food to gain fat and muscle is [/tn]"fascinating":[https://www.scmp.com/news/people-culture/environment/article/3164671/why-are-pandas-so-chonky-despite-their-vegan-diet][tn]! [/tn]
+          [tn]Also, the way pandas metabolize their food to gain fat and muscle is "fascinating":[https://www.scmp.com/news/people-culture/environment/article/3164671/why-are-pandas-so-chonky-despite-their-vegan-diet]! [/tn]
 
           "Hey, if you’re here, check this out!":[https://www.tumblr.com/caffichai/751605936379101184/food-bank-fundraiser?source=share]
+
+          "#like her outfit":[https://tumblr.com/tagged/like%20her%20outfit] "#Also I think it's funny that they made the bear-girls in arknights skinny! Bears are legendary fat and jacked!!":[https://tumblr.com/tagged/Also%20I%20think%20it's%20funny%20that%20they%20made%20the%20bear-girls%20in%20arknights%20skinny!%20Bears%20are%20legendary%20fat%20and%20jacked!!] "#and also the fact that she's a martial artist and foodie":[https://tumblr.com/tagged/and%20also%20the%20fact%20that%20she's%20a%20martial%20artist%20and%20foodie] "#FEater":[https://tumblr.com/tagged/FEater] "#Arknights":[https://tumblr.com/tagged/Arknights] "#pixel":[https://tumblr.com/tagged/pixel] "#pixel art":[https://tumblr.com/tagged/pixel%20art] "#digital art":[https://tumblr.com/tagged/digital%20art] "#artists on tumblr":[https://tumblr.com/tagged/artists%20on%20tumblr] "#art":[https://tumblr.com/tagged/art] "#Panda":[https://tumblr.com/tagged/Panda] "#Fat girl fthrusday":[https://tumblr.com/tagged/Fat%20girl%20fthrusday]
         EOS
       )
     end

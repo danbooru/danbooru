@@ -7,8 +7,7 @@ module Explore
     def popular
       @date, @scale, @min_date, @max_date = parse_date(params)
 
-      limit = params.fetch(:limit, CurrentUser.user.per_page)
-      @posts = popular_posts(@min_date, @max_date).paginate(params[:page], limit: limit, search_count: false)
+      @posts = popular_posts(@min_date, @max_date).paginate(params[:page], limit: per_page, search_count: false)
       authorize @posts, policy_class: ExplorePostPolicy
 
       respond_with(@posts)
@@ -40,7 +39,7 @@ module Explore
     private
 
     def parse_date(params)
-      date = params[:date].present? ? Date.parse(params[:date]) : Date.today
+      date = params[:date].present? ? params[:date].to_s.parse_date! : Date.current
       scale = params[:scale].in?(["day", "week", "month"]) ? params[:scale] : "day"
       min_date = date.send("beginning_of_#{scale}")
       max_date = date.send("next_#{scale}").send("beginning_of_#{scale}")

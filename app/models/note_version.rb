@@ -6,7 +6,7 @@ class NoteVersion < ApplicationRecord
   belongs_to_updater counter_cache: "note_update_count"
 
   def self.search(params, current_user)
-    q = search_attributes(params, %i[id created_at updated_at is_active x y width height body version updater note post], current_user: current_user)
+    q = search_attributes(params, current_user: current_user)
 
     q.apply_default_order(params)
   end
@@ -16,47 +16,30 @@ class NoteVersion < ApplicationRecord
     @previous.first
   end
 
-  def current
-    @current ||= NoteVersion.where(note_id: note_id).order(updated_at: :desc).limit(1).to_a
-    @current.first
-  end
-
   def self.status_fields
     {
       body: "Body",
-      was_moved: "Moved",
-      was_resized: "Resized",
-      was_deleted: "Deleted",
-      was_undeleted: "Undeleted",
+      was_moved?: "Moved",
+      was_resized?: "Resized",
+      was_deleted?: "Deleted",
+      was_undeleted?: "Undeleted",
     }
   end
 
-  def was_moved(type)
-    other = send(type)
-    x != other.x || y != other.y
+  def was_moved?
+    previous.present? && (x != previous.x || y != previous.y)
   end
 
-  def was_resized(type)
-    other = send(type)
-    width != other.width || height != other.height
+  def was_resized?
+    previous.present? && (width != previous.width || height != previous.height)
   end
 
-  def was_deleted(type)
-    other = send(type)
-    if type == "previous"
-      !is_active && other.is_active
-    else
-      is_active && !other.is_active
-    end
+  def was_deleted?
+    previous.present? && !is_active && previous.is_active
   end
 
-  def was_undeleted(type)
-    other = send(type)
-    if type == "previous"
-      is_active && !other.is_active
-    else
-      !is_active && other.is_active
-    end
+  def was_undeleted?
+    previous.present? && is_active && !previous.is_active
   end
 
   def self.available_includes

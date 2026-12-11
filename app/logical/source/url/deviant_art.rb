@@ -20,11 +20,11 @@ module Source
       url "https://www.deviantart.com"
       domains %w[deviantart.com deviantart.net fav.me sta.sh artworkfolio.com daportfolio.com wixmp.com]
 
-      credential :client_id, help: %{Your DeviantArt client ID. Go to https://www.deviantart.com/developers/ to create a new application.}
-      credential :client_secret, help: %{Your DeviantArt client secret. Go to https://www.deviantart.com/developers/ to create a new application.}
-      credential :auth, help: %{Your DeviantArt `auth` cookie.}
-      credential :auth_secure, help: %{Your DeviantArt `auth_secure` cookie.}
-      credential :userinfo, help: %{Your DeviantArt `userinfo` cookie.}
+      credential :client_id, default: Danbooru.config.deviantart_client_id, help: %{Your DeviantArt client ID. Go to https://www.deviantart.com/developers/ to create a new application.}
+      credential :client_secret, default: Danbooru.config.deviantart_client_secret, help: %{Your DeviantArt client secret. Go to https://www.deviantart.com/developers/ to create a new application.}
+      credential :auth, default: Danbooru.config.deviantart_auth_cookie, help: %{Your DeviantArt `auth` cookie.}
+      credential :auth_secure, default: Danbooru.config.deviantart_auth_secure_cookie, help: %{Your DeviantArt `auth_secure` cookie.}
+      credential :userinfo, default: Danbooru.config.deviantart_userinfo_cookie, help: %{Your DeviantArt `userinfo` cookie.}
     end
 
     extractors { [Source::Extractor::DeviantArt, Source::Extractor::URLShortener] }
@@ -89,13 +89,13 @@ module Source
       # https://www.deviantart.com/apollo11v/art/Darth-Vindican-s-lightsaber-Star-Wars-Commission-1222436457#image-8
       # https://www.deviantart.com/noizave/art/test-post-please-ignore-685436408
       # https://www.deviantart.com/noizave/art/685436408
-      in _, "deviantart.com", username, "art", /^(?:([a-z0-9_-]+)-)?(\d+)$/i
+      in _, "deviantart.com", username, "art", /^(?:(.+)-)?(\d+)$/i
         @username = username
         @title = $1
         @work_id = $2.to_i
 
       # https://noizave.deviantart.com/art/test-post-please-ignore-685436408
-      in _, "deviantart.com", "art", /^([a-z0-9_-]+)-(\d+)$/i unless subdomain.in?(RESERVED_SUBDOMAINS)
+      in _, "deviantart.com", "art", /^(.+)-(\d+)$/i unless subdomain.in?(RESERVED_SUBDOMAINS)
         @username = subdomain
         @title = $1
         @work_id = $2.to_i
@@ -254,7 +254,7 @@ module Source
         # => https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/fe7ab27f-7530-4252-99ef-2baaf81b36fd/dddf6pe-1a4a091c-768c-4395-9465-5d33899be1eb.png/v1/fill/w_800,h_1130/stay_hydrated_and_in_the_shade_by_raikoart_dddf6pe-fullview.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTEzMCIsInBhdGgiOiJcL2ZcL2ZlN2FiMjdmLTc1MzAtNDI1Mi05OWVmLTJiYWFmODFiMzZmZFwvZGRkZjZwZS0xYTRhMDkxYy03NjhjLTQzOTUtOTQ2NS01ZDMzODk5YmUxZWIucG5nIiwid2lkdGgiOiI8PTgwMCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.J0W4k-iV6Mg8Kt_5Lr_L_JbBq4lyr7aCausWWJ_Fsbw
 
         sample_options = "w_#{max_width},h_#{max_height}"
-        sample_options += ",blur_#{jwt_permissions[:blur]}" if jwt_permissions[:blur].present?
+        sample_options += ",blur_#{jwt_permissions[:blur].delete_prefix(">=")}" if jwt_permissions[:blur].present?
 
         to_s.gsub(%r{/v1/[^/]+/[^/]+/}, "/v1/fill/#{sample_options}/")
       elsif path.include?("/v1/")

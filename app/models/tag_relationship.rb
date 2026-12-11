@@ -78,14 +78,16 @@ class TagRelationship < ApplicationRecord
     end
 
     def status_matches(status)
-      where(status: status.downcase)
+      where(status: Array.wrap(status).map { |value| value.to_s.downcase })
     end
 
     def search(params, current_user)
-      q = search_attributes(params, %i[id created_at updated_at antecedent_name consequent_name reason creator approver forum_post forum_topic antecedent_tag consequent_tag antecedent_wiki consequent_wiki], current_user: current_user)
+      q = search_attributes(params, current_user: current_user)
 
-      if params[:name_matches].present?
-        q = q.name_matches(params[:name_matches])
+      parsed = parse_search_params!(params, name_matches: :string, category: [:integer])
+
+      if parsed[:name_matches]
+        q = q.name_matches(parsed[:name_matches])
       end
 
       if params[:consequent_name_matches].present?
@@ -100,8 +102,8 @@ class TagRelationship < ApplicationRecord
         q = q.status_matches(params[:status])
       end
 
-      if params[:category].present?
-        q = q.joins(:consequent_tag).where("tags.category": params[:category].split)
+      if parsed[:category]
+        q = q.joins(:consequent_tag).where("tags.category": parsed[:category])
       end
 
       case params[:order].to_s.downcase
@@ -154,8 +156,8 @@ class TagRelationship < ApplicationRecord
     tag_relationship.process!
   end
 
-  def self.model_restriction(table)
-    super.where(table[:status].eq("active"))
+  def self.model_restriction
+    active
   end
 
   def self.available_includes

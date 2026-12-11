@@ -4,7 +4,14 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
   context "The post appeals controller" do
     setup do
       @user = create(:user)
-      @post = create(:post, is_deleted: true)
+      @post = create(:deleted_post)
+    end
+
+    should "return 404 for actions that don't exist" do
+      @post_appeal = create(:post_appeal, post: @post, creator: @user)
+
+      delete_auth "/post_appeals/#{@post_appeal.id}", @user
+      assert_response 404
     end
 
     context "new action" do
@@ -46,9 +53,14 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a missing post" do
+        post_auth post_appeals_path, create(:user), params: { post_appeal: { reason: "xxx" }}, as: :json
+        assert_response 422
+      end
+
       context "appealing a deleted post" do
         should "create a new appeal" do
-          @post = create(:post, is_deleted: true)
+          @post = create(:deleted_post)
 
           assert_difference("PostAppeal.count", 1) do
             post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
@@ -73,7 +85,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
 
       context "appealing a pending post" do
         should "fail" do
-          @post = create(:post, is_pending: true)
+          @post = create(:pending_post)
 
           assert_no_difference("PostAppeal.count") do
             post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
@@ -96,6 +108,74 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(["cannot be appealed"], response.parsed_body.dig("errors", "post"))
         end
       end
+
+      context "appealing a banned post" do
+        should "fail for a member" do
+          @post = create(:deleted_post, is_banned: true)
+
+          assert_no_difference("PostAppeal.count") do
+            post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
+          end
+
+          assert_response 422
+          assert_equal(["cannot be appealed"], response.parsed_body.dig("errors", "post"))
+        end
+
+        should "succeed for an approver" do
+          @post = create(:deleted_post, is_banned: true)
+
+          assert_difference("PostAppeal.count", 1) do
+            post_auth post_appeals_path, create(:approver), params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
+          end
+
+          assert_response :success
+        end
+      end
+
+      context "appealing a level-restricted post" do
+        should "fail for a member" do
+          stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+            @post = create(:deleted_post, tag_string: "restricted_tag")
+
+            assert_no_difference("PostAppeal.count") do
+              post_auth post_appeals_path, @user, params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
+            end
+
+            assert_response 422
+            assert_equal(["cannot be appealed"], response.parsed_body.dig("errors", "post"))
+          end
+        end
+
+        should "succeed for a gold user" do
+          stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+            @post = create(:deleted_post, tag_string: "restricted_tag")
+
+            assert_difference("PostAppeal.count", 1) do
+              post_auth post_appeals_path, create(:gold_user), params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
+            end
+
+            assert_response :success
+          end
+        end
+      end
+    end
+
+    context "edit action" do
+      should "allow the appealer to edit the appeal" do
+        @appealer = create(:user)
+        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
+        get_auth edit_post_appeal_path(@post_appeal), @appealer
+
+        assert_response :success
+      end
+
+      should "render as a dialog for the javascript format" do
+        @appealer = create(:user)
+        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
+        get_auth edit_post_appeal_path(@post_appeal), @appealer, as: :javascript
+
+        assert_response :success
+      end
     end
 
     context "update action" do
@@ -106,6 +186,24 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @post_appeal.post
         assert_equal("yes", @post_appeal.reload.reason)
+      end
+
+      should "allow the appealer to update the appeal over ajax" do
+        @appealer = create(:user)
+        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
+        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "yes" }}, as: :javascript
+
+        assert_redirected_to @post_appeal.post
+        assert_equal("yes", @post_appeal.reload.reason)
+      end
+
+      should "return an error over ajax if the appeal is too long" do
+        @appealer = create(:user)
+        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
+        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "x" * 1000 }}, as: :javascript
+
+        assert_response :success
+        assert_equal("xxx", @post_appeal.reload.reason)
       end
 
       should "return an error if the appeal is too long" do

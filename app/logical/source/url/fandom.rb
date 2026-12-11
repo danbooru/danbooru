@@ -78,13 +78,26 @@ class Source::URL::Fandom < Source::URL
     # https://static.wikia.nocookie.net/queensblade/images/3/33/WGAIRI1.jpg
     in _, "nocookie.net", *rest
       parse_path
+      @file = Danbooru::URL.unescape(@file)
 
-    in wiki, "fandom.com", *segments unless wiki.in?(RESERVED_WIKI_NAMES)
+    # http://images.wikia.com/typemoon/images/8/80/Joan_i.png
+    in /\Aimages\d*\z/, "wikia.com", *rest
+      parse_path
+      @file = Danbooru::URL.unescape(@file)
+
+    in wiki, ("fandom.com" | "wikia.com"), *segments unless wiki.in?(RESERVED_WIKI_NAMES)
+      # http://fr.typemoon.wikia.com/wiki/File:Aozaki_Aoko_Blue.png
+      if wiki.include?(".")
+        lang, wiki = wiki.split(".", 2)
+        return if lang == "www" || !lang.match?(LANG_CODE_REGEX) || wiki.in?(RESERVED_WIKI_NAMES) || wiki.include?(".")
+        @path_prefix = lang
+      end
+
       @wiki = wiki
 
       # https://genshin-impact.fandom.com/pt-br/f
       # https://genshin-impact.fandom.com/ja/wiki/凝光/ギャラリー
-      @path_prefix = segments.shift if segments.first&.match?(LANG_CODE_REGEX)
+      @path_prefix ||= segments.shift if segments.first&.match?(LANG_CODE_REGEX)
 
       # https://typemoon.fandom.com/f/p/4400000000000077950
       return if segments.first == "f"
@@ -149,7 +162,7 @@ class Source::URL::Fandom < Source::URL
   end
 
   def image_url?
-    domain == "nocookie.net"
+    domain == "nocookie.net" || host.match?(/\Aimages\d*\.wikia\.com\z/)
   end
 
   def bad_source?
@@ -159,7 +172,7 @@ class Source::URL::Fandom < Source::URL
   def full_image_url
     if wiki_db_name.present? && file.present?
       subdir = Digest::MD5.hexdigest(file)
-      full_image_path = [wiki_db_name, path_prefix, "images", subdir[0], subdir[0..1], file].compact.join("/")
+      full_image_path = [wiki_db_name, path_prefix, "images", subdir[0], subdir[0..1], Danbooru::URL.escape(file)].compact.join("/")
       URI.join("https://static.wikia.nocookie.net", full_image_path, "?format=original").to_s
     elsif image_uuid.present?
       "https://static.wikia.nocookie.net/#{image_uuid}?format=original"

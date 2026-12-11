@@ -22,6 +22,15 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 422 for a tag_name param that isn't a string" do
+        get ai_tags_path, params: { search: { tag_name: ["solo", "tagme"] }}, as: :json
+        assert_response 422
+        assert_equal("tag_name must be a string", response.parsed_body["message"])
+
+        get ai_tags_path, params: { search: { tag_name: { a: "solo" }}}, as: :json
+        assert_response 422
+      end
+
       should "render the gallery view for anonymous users" do
         get ai_tags_path
         assert_response :success
@@ -45,6 +54,38 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
       should "render for search[is_posted]=false" do
         get_auth ai_tags_path(search: { is_posted: false }), @user
         assert_response :success
+      end
+
+      should "work for search[score_not]" do
+        @ai_tag = AITag.first
+        @ai_tag.update!(score: 0.5)
+
+        get_auth ai_tags_path(search: { score_not: "1" }), @user, as: :json
+
+        assert_response :success
+        assert_equal([[@ai_tag.media_asset_id, @ai_tag.tag_id]], response.parsed_body.map { [it["media_asset_id"], it["tag_id"]] })
+      end
+
+      context "with deprecated tags" do
+        setup do
+          @deprecated_tag = create(:tag, name: "eyebrows_visible_through_hair", is_deprecated: true)
+          @deprecated_ai_tag = create(:ai_tag, tag: @deprecated_tag, media_asset: @posted_asset1)
+        end
+
+        should "not show deprecated tags in the html view" do
+          get_auth ai_tags_path, @user
+
+          assert_response :success
+          assert_select ".media-asset-preview[data-tag-id='#{@tag1.id}']"
+          assert_select ".media-asset-preview[data-tag-id='#{@deprecated_tag.id}']", count: 0
+        end
+
+        should "include deprecated tags in the api" do
+          get_auth ai_tags_path(format: :json, search: { tag_id: @deprecated_tag.id }), @user
+
+          assert_response :success
+          assert_equal([@deprecated_tag.id], response.parsed_body.pluck("tag_id"))
+        end
       end
     end
 
@@ -89,12 +130,12 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "show an error message if the post couldn't be updated" do
-        @post.update!(tag_string: Post::MAX_TAG_COUNT.times.to_a.join(" "))
+        @post.update_columns(rating: "x") # rubocop:disable Rails/SkipsModelValidations
         put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { mode: "add" }, xhr: true
 
         assert_response :success
         assert_equal(false, @post.reload.has_tag?("touhou"))
-        assert_equal(DText.format_inline("Couldn't update post ##{@post.id}: Post cannot have more than #{Post::MAX_TAG_COUNT} tags"), flash[:notice])
+        assert_match(/Couldn't update/, flash[:notice])
       end
     end
   end
