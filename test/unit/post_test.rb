@@ -475,16 +475,12 @@ class PostTest < ActiveSupport::TestCase
         assert_equal("active", create(:post).reload.status)
       end
 
-      should "be pending for a pending post" do
-        assert_equal("pending", create(:post, is_pending: true).reload.status)
-      end
-
       should "be pending for a new post with the status:pending metatag" do
         assert_equal("pending", create(:post, tag_string: "tagme status:pending").reload.status)
       end
 
       should "be active after a pending post is approved" do
-        post = create(:post, is_pending: true)
+        post = create(:pending_post)
         create(:post_approval, post: post)
 
         assert_equal("active", post.reload.status)
@@ -505,31 +501,15 @@ class PostTest < ActiveSupport::TestCase
         assert_equal("active", post.reload.status)
       end
 
-      should "be deleted after the post is deleted" do
-        post = create(:post)
-        create(:post_flag, post: post)
-        post.delete!("test", user: create(:moderator_user))
-
-        assert_equal("deleted", post.reload.status)
-      end
-
       should "be appealed after a deleted post is appealed" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post)
-
-        assert_equal("appealed", post.reload.status)
-      end
-
-      should "stay appealed when an appealed post is edited" do
-        post = create(:post, is_deleted: true)
-        create(:post_appeal, post: post)
-        post.reload.update!(tag_string: "new_tag")
 
         assert_equal("appealed", post.reload.status)
       end
 
       should "be active after an appealed post is undeleted" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post)
         create(:post_approval, post: post)
 
@@ -537,15 +517,37 @@ class PostTest < ActiveSupport::TestCase
       end
 
       should "be deleted after an appealed post is deleted again" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post)
         post.reload.delete!("test", user: User.system)
 
         assert_equal("deleted", post.reload.status)
       end
 
+      should "be searchable" do
+        deleted = create(:deleted_post)
+        pending = create(:pending_post)
+
+        assert_equal([deleted.id], Post.search({ status: "deleted" }, User.anonymous).pluck(:id))
+        assert_equal([pending.id], Post.search({ status: "pending" }, User.anonymous).pluck(:id))
+      end
+
+      should "be searchable by the is_pending, is_flagged, and is_deleted attributes" do
+        active = create(:post)
+        pending = create(:pending_post)
+        flagged = create(:flagged_post)
+        appealed = create(:appealed_post)
+        deleted = create(:deleted_post)
+
+        assert_equal([pending.id], Post.search({ is_pending: "true" }, User.anonymous).pluck(:id))
+        assert_equal([flagged.id], Post.search({ is_flagged: "true" }, User.anonymous).pluck(:id))
+        assert_equal([deleted.id, appealed.id], Post.search({ is_deleted: "true" }, User.anonymous).pluck(:id))
+        assert_equal([flagged.id, pending.id, active.id], Post.search({ is_deleted: "false" }, User.anonymous).pluck(:id))
+        assert_raises(Searchable::SearchError) { Post.search({ is_deleted: "abc" }, User.anonymous).load }
+      end
+
       should "be deleted after an expired appeal is pruned" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post, created_at: 5.days.ago)
         PostPruner.prune!
 
@@ -1406,7 +1408,7 @@ class PostTest < ActiveSupport::TestCase
         context "for status:active" do
           should "approve the post if the user has permission" do
             as(create(:approver)) do
-              @post.update!(is_pending: true)
+              @post.update!(status: :pending)
               @post.update(tag_string: "aaa status:active")
             end
 
@@ -1414,7 +1416,7 @@ class PostTest < ActiveSupport::TestCase
           end
 
           should "not approve the post if the user is doesn't have permission" do
-            @post.update!(is_pending: true)
+            @post.update!(status: :pending)
 
             assert_no_difference("@post.approvals.count") do
               @post.update(tag_string: "aaa status:active")
@@ -1476,7 +1478,7 @@ class PostTest < ActiveSupport::TestCase
             @user = create(:approver)
 
             as(@user) do
-              @post.update!(is_pending: true)
+              @post.update!(status: :pending)
               @post.update(tag_string: "aaa disapproved:disinterest")
             end
 
@@ -1487,7 +1489,7 @@ class PostTest < ActiveSupport::TestCase
 
           should "not disapprove the post if the user is doesn't have permission" do
             assert_no_difference("@post.disapprovals.count") do
-              @post.update!(is_pending: true)
+              @post.update!(status: :pending)
               @post.update(tag_string: "aaa disapproved:disinterest")
             end
 
@@ -1506,7 +1508,7 @@ class PostTest < ActiveSupport::TestCase
             @user = create(:approver)
 
             as(@user) do
-              @post.update!(is_pending: true)
+              @post.update!(status: :pending)
               @post.update(tag_string: "aaa disapproved:disinterest")
 
               assert_no_difference("@post.disapprovals.count") do

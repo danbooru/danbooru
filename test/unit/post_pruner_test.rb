@@ -92,9 +92,26 @@ class PostPrunerTest < ActiveSupport::TestCase
 
       should "leave the status of old appeals unchanged" do
         @post = create(:deleted_post, created_at: 4.weeks.ago)
-        @appeal1 = create(:post_appeal, post: @post, created_at: 3.weeks.ago, status: :succeeded)
-        @appeal2 = create(:post_appeal, post: @post, created_at: 2.weeks.ago, status: :rejected)
-        @appeal3 = create(:post_appeal, post: @post, created_at: 1.week.ago, status: :pending)
+        @moderator = create(:moderator_user)
+
+        travel_to(3.weeks.ago) do
+          @appeal1 = create(:post_appeal, post: @post)
+          create(:post_approval, post: @post, user: @moderator)
+          @post.reload.delete!("test", user: @moderator)
+        end
+
+        travel_to(2.weeks.ago) do
+          @appeal2 = create(:post_appeal, post: @post)
+        end
+
+        travel_to(10.days.ago) do
+          PostPruner.prune!
+        end
+
+        travel_to(1.week.ago) do
+          @appeal3 = create(:post_appeal, post: @post.reload)
+        end
+
         PostPruner.prune!
 
         assert_equal(true, @post.reload.is_deleted?)

@@ -27,9 +27,8 @@ class PostAppeal < ApplicationRecord
     PostDisapproval.where(post: post).delete_all
   end
 
-  # Saving the post updates its status to appealed.
   def update_post
-    post.save!
+    post.update!(status: :appealed)
   end
 
   module SearchMethods

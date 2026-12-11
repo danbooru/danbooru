@@ -112,6 +112,25 @@ class UploadLimitTest < ActiveSupport::TestCase
       end
     end
 
+    context "an appealed post" do
+      should "count as a deletion until the appeal is approved" do
+        create(:post, uploader: @user)
+        post = create(:deleted_post, uploader: @user, created_at: 1.week.ago)
+        points = UploadLimit.new(@user).recalculated_upload_points
+
+        create(:post_appeal, post: post)
+
+        assert_equal(points, UploadLimit.new(@user).recalculated_upload_points)
+      end
+
+      should "still cost the uploader 5 upload slots if it was deleted within the first 3 days" do
+        post = create(:deleted_post, uploader: @user, created_at: 1.day.ago)
+        create(:post_appeal, post: post)
+
+        assert_equal(5, UploadLimit.new(@user).used_upload_slots)
+      end
+    end
+
     context "a user who hasn't uploaded before" do
       should "be limited to 5 upload slots in the first hour" do
         assert_equal(5, @user.upload_limit.upload_slots)

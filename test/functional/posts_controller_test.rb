@@ -814,7 +814,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
       context "with deleted posts" do
         setup do
-          @post.update!(is_deleted: true)
+          @post.update!(status: :deleted)
         end
 
         should "not show deleted posts normally" do
@@ -996,12 +996,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      # XXX The status column isn't backfilled yet, so it can be wrong for old posts.
-      should "not include the status in the API" do
+      should "include the status in the API" do
+        @post.update!(status: :deleted)
         get post_path(@post), as: :json
 
         assert_response :success
-        assert_not_includes(response.parsed_body.keys, "status")
+        assert_equal("deleted", response.parsed_body["status"])
       end
 
       should "not repeat the search query in the login links for anonymous users" do
@@ -1262,6 +1262,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "#post-option-undelete", "Undelete"
+        end
+      end
+
+      context "an appealed post" do
+        should "show the delete link to approvers" do
+          post = create(:post_appeal).post
+
+          get_auth post_path(post), create(:approver)
+
+          assert_response :success
+          assert_select "#post-option-delete", "Delete"
         end
       end
 
@@ -1716,6 +1727,25 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @post
         assert_equal(true, @post.reload.is_deleted?)
         assert_equal("test", @post.flags.last.reason)
+      end
+
+      should "delete the post if the post is currently appealed" do
+        @post.update!(status: :deleted)
+        @appeal = create(:post_appeal, post: @post)
+        delete_auth post_path(@post), @approver, params: { commit: "Delete", post: { reason: "test" }}
+
+        assert_redirected_to @post
+        assert_equal("deleted", @post.reload.status)
+        assert_equal(true, @appeal.reload.rejected?)
+        assert_equal("test", @post.flags.last.reason)
+      end
+
+      should "not let approvers delete a post that is already deleted" do
+        @post.update!(status: :deleted)
+        delete_auth post_path(@post), @approver, params: { commit: "Delete", post: { reason: "test" }}
+
+        assert_response 403
+        assert_equal(0, @post.flags.count)
       end
 
       should "delete the post if the post is currently flagged" do
