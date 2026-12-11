@@ -202,6 +202,13 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
         assert_match(/Error occurred while parsing request parameters/, response.body)
       end
+
+      should "return 400 Bad Request in HTML for an HTML URL with URL params on an anonymous_only page" do
+        post csp_reports_path(foo: 1), params: "not json", env: @env
+
+        assert_response 400
+        assert_match(/Error occurred while parsing request parameters/, response.body)
+      end
     end
 
     should "return 404 Not Found for an unsupported method on the root path" do

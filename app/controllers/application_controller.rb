@@ -182,7 +182,7 @@ class ApplicationController < ActionController::Base
         # Discard the unparseable request body, otherwise rendering the error page raises the same error again when it
         # reads the params. Also clear the cached format, which may have fallen back to the Accept header because the
         # params couldn't be read.
-        request.request_parameters = {}
+        request.request_parameters = ActiveSupport::HashWithIndifferentAccess.new
         request.delete_header("action_dispatch.request.formats")
         render_error_page(400, exception, message: exception.message)
       when ActionController::BadRequest, ActionController::ParameterMissing, ActionController::UnfilteredParameters
