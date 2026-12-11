@@ -7,9 +7,11 @@ export default class TagEditor {
   // The tag counter shows how close a post is to this many tags, since posts with fewer are probably undertagged.
   static TAG_COUNT_GOAL = 20;
 
-  // @returns {TagEditor|undefined} The tag editor on the page, if there is one.
-  static find() {
-    return document.querySelector(".tag-editor")?.tagEditor;
+  // Only call this on pages with a tag editor, after Alpine has started.
+  // @param {Element|Document} container - The element to look for the tag editor in.
+  // @returns {TagEditor} The first tag editor in the container.
+  static find(container = document) {
+    return container.querySelector(".tag-editor").tagEditor;
   }
 
   // @param {HTMLElement} root - The `.tag-editor` element.
@@ -88,14 +90,19 @@ export default class TagEditor {
     return tag || splitWords(before).at(-1) || splitWords(after)[0] || "";
   }
 
-  // Add the tag to the end of the tag box, or remove every copy of it if it's already there. Setting the value leaves
-  // the caret at the end.
+  // Add the tag to the end of the tag box, or remove every copy of it if it's already there, ignoring case. Setting the
+  // value leaves the caret at the end.
+  //
+  //   toggleTag("solo") on "1girl SOLO\nsolo  touhou" => "1girl \n touhou "
+  //
   // @param {String} tag - The tag name, e.g. "1girl".
   toggleTag(tag) {
     let value = this.tagString;
+    let name = tag.toLowerCase();
 
-    if (this.tagNames.includes(tag.toLowerCase())) {
-      value = value.replace(new RegExp(`(^|\\s)${RegExp.escape(tag)}(?=$|\\s)`, "gi"), "$1");
+    if (this.tagNames.includes(name)) {
+      // Split into words and the whitespace between them, so removing words keeps the whitespace around them.
+      value = value.split(/(\s+)/).filter(word => word.toLowerCase() !== name).join("");
     } else {
       value = `${value} ${tag}`;
     }

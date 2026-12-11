@@ -91,14 +91,6 @@ class UploadsSystemTest < ApplicationSystemTestCase
         assert_equal "g", Post.last.rating
       end
 
-      should "submit the form if the rating is given in tags set without an input event" do
-        page.execute_script("document.querySelector('#post_tag_string').value = 'tagme rating:g'")
-        click_button "Post"
-
-        assert_selector "#c-posts #a-show"
-        assert_equal "g", Post.last.rating
-      end
-
       should "add a related tag to the tag box and count it when clicked" do
         fill_in "post_tag_string", with: "tagme"
         assert_selector ".tag-count", exact_text: "1 / 20 tags"

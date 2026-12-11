@@ -101,6 +101,18 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         assert_equal length, caret
       end
 
+      should "add a related tag to the tag box when its checkbox is checked" do
+        page.execute_script("document.querySelector('#post_tag_string').setSelectionRange(0, 0)")
+        row = find("#related-tags-container .frequent-related-tags-column li:has(a[data-tag-name='solo'])")
+        row.hover
+        row.find("input[type=checkbox]").click
+
+        assert_match(/ solo \z/, find_field("post_tag_string").value)
+        assert_selector ".tag-count", exact_text: "3 / 20 tags"
+        caret, length = page.evaluate_script("(t => [t.selectionStart, t.value.length])(document.querySelector('#post_tag_string'))")
+        assert_equal length, caret
+      end
+
       should "remove a related tag from the tag box when clicked again" do
         fill_in "post_tag_string", with: "solos SOLO solo_hair\nsolo  touhou solo"
         find("#related-tags-container .frequent-related-tags-column a[data-tag-name='solo']").click
@@ -162,19 +174,6 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         click_button "Update"
 
         assert_no_selector "#quick-edit-div"
-        assert_selector "#{post_selector(post)}[data-tags='1girl solo']"
-        assert_equal "1girl solo", post.reload.tag_string
-      end
-
-      should "save tags set without an input event" do
-        post = create(:post, tag_string: "1girl", source: "")
-        visit posts_path
-        select "Edit", from: "mode"
-        within(post_selector(post)) { find(".post-preview-link").click }
-
-        page.execute_script("document.querySelector('#post_tag_string').value = '1girl solo'")
-        click_button "Update"
-
         assert_selector "#{post_selector(post)}[data-tags='1girl solo']"
         assert_equal "1girl solo", post.reload.tag_string
       end

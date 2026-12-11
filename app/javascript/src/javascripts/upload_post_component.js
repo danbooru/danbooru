@@ -36,7 +36,7 @@ export default class UploadPostComponent {
   checkRating(event) {
     let $form = $(event.currentTarget);
     let ratingSelected = $form.find("input[name='post[rating]']:checked").length > 0;
-    let tagString = TagEditor.find().tagString;
+    let tagString = TagEditor.find(event.currentTarget).tagString;
 
     if (!ratingSelected && !/\brating:\S/i.test(tagString)) {
       event.preventDefault();

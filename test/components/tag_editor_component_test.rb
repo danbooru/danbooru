@@ -7,7 +7,8 @@ class TagEditorComponentTest < ViewComponent::TestCase
         render_inline(TagEditorComponent.new(form: form, value: "1girl solo", input_html: { "data-shortcut": "e" }))
 
         assert_css(".tag-editor label[for='post_tag_string']", text: "Tags")
-        assert_css(".tag-editor textarea[name='post[tag_string]'][data-autocomplete='tag-edit'][data-shortcut='e']", text: "1girl solo")
+        assert_css(".tag-editor textarea[name='post[tag_string]'][data-autocomplete='tag-edit'][data-shortcut='e']")
+        assert_field "post[tag_string]", type: :textarea, with: "1girl solo"
       end
     end
 
@@ -15,7 +16,7 @@ class TagEditorComponentTest < ViewComponent::TestCase
       vc_test_view_context.simple_form_for(:post, url: "/posts") do |form|
         render_inline(TagEditorComponent.new(form: form))
 
-        assert_css(".tag-editor textarea[name='post[tag_string]']", text: "")
+        assert_field "post[tag_string]", type: :textarea, with: ""
       end
     end
 

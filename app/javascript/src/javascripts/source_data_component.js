@@ -22,7 +22,7 @@ class SourceDataComponent {
 
         // The source data is above the tag box, so loading it can push the tag box off the screen.
         let editor = TagEditor.find();
-        if (editor?.focused) {
+        if (editor.focused) {
           editor.scrollIntoView();
         }
       } catch (error) {
