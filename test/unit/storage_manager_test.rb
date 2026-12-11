@@ -2,9 +2,6 @@ require "test_helper"
 require "socket"
 
 class StorageManagerTest < ActiveSupport::TestCase
-  SFTP_HOST = "sftp"
-  SFTP_PORT = 22
-
   def tempfile(data, &_block)
     file = Danbooru::Tempfile.new
     file.write(data)
@@ -53,22 +50,61 @@ class StorageManagerTest < ActiveSupport::TestCase
   end
 
   context "StorageManager::SFTP" do
+    # Start a Dropbear SSH server for each test. Dropbear runs as the current user, so it only accepts logins from that
+    # user, with the key generated here.
     setup do
+      # Dropbear ignores authorized_keys if any parent directory is writable by others, so this can't go in /tmp.
+      @sftp_dir = Dir.mktmpdir("danbooru-test-sftp-", Dir.home)
+
       begin
-        TCPSocket.new(SFTP_HOST, SFTP_PORT).close
-      rescue StandardError
-        skip "The SFTP server (#{SFTP_HOST}:#{SFTP_PORT}) is not reachable - run `bin/dev --profile test sftp up -d`"
+        system("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "#{@sftp_dir}/id_ed25519", exception: true)
+        system("dropbearkey", "-t", "ed25519", "-f", "#{@sftp_dir}/host_key", out: File::NULL, err: File::NULL, exception: true)
+      rescue Errno::ENOENT
+        skip "ssh-keygen or dropbearkey isn't installed. Rebuild the development image to run the SFTP tests."
       end
 
-      # Use a fresh, randomly-named directory so tests don't collide with leftover files from previous runs against the
-      # same long-lived container.
-      @storage_manager = StorageManager::SFTP.new(SFTP_HOST, base_dir: "/upload/#{SecureRandom.hex(8)}", ssh_options: {
-        port: SFTP_PORT,
-        user: "testuser",
-        password: "testpass",
+      FileUtils.cp("#{@sftp_dir}/id_ed25519.pub", "#{@sftp_dir}/authorized_keys")
+      port = TCPServer.open("127.0.0.1", 0) { |server| server.addr[1] }
+      @sftp_pid = Process.spawn(
+        "dropbear", "-F", "-E", "-s", "-p", "127.0.0.1:#{port}", "-r", "#{@sftp_dir}/host_key", "-D", @sftp_dir, "-P", "#{@sftp_dir}/dropbear.pid",
+        in: File::NULL, out: File::NULL, err: "#{@sftp_dir}/dropbear.log",
+      )
+
+      # Dropbear writes its pid file once it's listening.
+      deadline = 5.seconds.from_now
+      until File.exist?("#{@sftp_dir}/dropbear.pid")
+        if Process.wait(@sftp_pid, Process::WNOHANG)
+          @sftp_pid = nil
+          flunk("Dropbear failed to start: #{File.read("#{@sftp_dir}/dropbear.log")}")
+        end
+
+        flunk("Dropbear didn't start after 5 seconds") if Time.zone.now > deadline
+        sleep 0.01
+      end
+
+      @storage_manager = StorageManager::SFTP.new("127.0.0.1", base_dir: "#{@sftp_dir}/files", ssh_options: {
+        port: port,
+        user: Etc.getpwuid(Process.uid).name,
+        keys: ["#{@sftp_dir}/id_ed25519"],
+        keys_only: true,
         verify_host_key: :never,
-        auth_methods: %w[password],
+        auth_methods: %w[publickey],
       })
+    end
+
+    teardown do
+      @storage_manager&.close_pool!
+
+      if @sftp_pid
+        Process.kill(:TERM, @sftp_pid)
+        wait_for_fork(@sftp_pid)
+      end
+
+      # The permission tests leave read-only files and directories behind.
+      if @sftp_dir
+        FileUtils.chmod_R("u+rwx", @sftp_dir)
+        FileUtils.rm_rf(@sftp_dir)
+      end
     end
 
     should "not break when the process forks with open connections" do
