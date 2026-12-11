@@ -328,7 +328,7 @@ class Artist < ApplicationRecord
       when "name"
         q = q.order("artists.name")
       when "updated_at"
-        q = q.order("artists.updated_at desc")
+        q = q.order(updated_at: :desc, id: :desc)
       when "post_count"
         q = q.left_outer_joins(:tag).order("tags.post_count desc nulls last").order("artists.name")
       else
