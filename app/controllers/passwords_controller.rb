@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PasswordsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
   after_action :no_store
 
   def edit

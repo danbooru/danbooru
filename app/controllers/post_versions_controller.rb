@@ -2,7 +2,7 @@
 
 class PostVersionsController < ApplicationController
   before_action :check_availabililty
-  respond_to :html, :xml, :json
+  respond_to :html, :json
   respond_to :js, only: [:undo]
 
   def index

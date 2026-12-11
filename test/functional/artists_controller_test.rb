@@ -39,11 +39,6 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "work for xml responses" do
-        get artist_path(@masao.id), as: :xml
-        assert_response :success
-      end
-
       should "get the show page for a negated tag" do
         @artist.update(name: "-aaa")
         get artist_path(@artist.id)

@@ -24,7 +24,6 @@ class RelatedTagCalculator
 
   RelatedTag = Data.define(:tag, :overlap_count, :search_count, :sample_count) do
     include ActiveModel::Serializers::JSON
-    include ActiveModel::Serializers::Xml
 
     delegate :name, :pretty_name, :category, :post_count, :general?, to: :tag
 

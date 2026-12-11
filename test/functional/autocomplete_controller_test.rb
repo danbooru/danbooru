@@ -68,13 +68,6 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["azur", ["azur_lane"]], response.parsed_body)
         assert_match(/\bprivate\b/, response.headers["Cache-Control"])
         assert_includes(response.headers["Vary"].to_s.split(/,\s*/), "Accept")
-
-        get path, headers: { "Accept" => "application/xml" }
-
-        assert_response :success
-        assert_equal("application/xml", response.media_type)
-        assert_match(/\bprivate\b/, response.headers["Cache-Control"])
-        assert_includes(response.headers["Vary"].to_s.split(/,\s*/), "Accept")
       end
 
       should "publicly cache OpenSearch suggestions with a JSON extension" do

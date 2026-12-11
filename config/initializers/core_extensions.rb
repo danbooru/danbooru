@@ -169,7 +169,7 @@ end
 module MimeNegotationExtension
   # Ignore all file extensions except for .html, .js, .json, and .xml when
   # parsing the file extension from the URL. Needed for wiki pages (e.g.
-  # /wiki_pages/rnd.jpg).
+  # /wiki_pages/rnd.jpg). .xml is only used by the sitemaps and OpenSearch.
   private def format_from_path_extension
     mime = super
 

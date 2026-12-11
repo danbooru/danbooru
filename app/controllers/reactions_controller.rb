@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ReactionsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @reactions = authorize Reaction.visible(CurrentUser.user).paginated_search(params, count_pages: true)

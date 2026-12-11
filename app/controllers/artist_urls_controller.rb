@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ArtistURLsController < ApplicationController
-  respond_to :js, :json, :xml, :html
+  respond_to :js, :json, :html
 
   def index
     @artist_urls = authorize ArtistURL.paginated_search(params)

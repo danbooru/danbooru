@@ -131,7 +131,7 @@ Rails.application.routes.draw do
   end
   resources :forum_topic_visits, only: [:index]
   resources :ip_bans, only: [:index, :show, :new, :create, :update]
-  resources :ip_addresses, only: [:show], id: /.+?(?=\.json|\.xml|\.html)|.+/
+  resources :ip_addresses, only: [:show], id: /.+?(?=\.json|\.html)|.+/
   resources :ip_geolocations, only: [:index]
   resource :iqdb_queries, only: [:show, :create] do
     collection do
@@ -298,7 +298,7 @@ Rails.application.routes.draw do
   resources :webhooks, only: [] do
     post :receive, on: :collection
   end
-  resources :wiki_pages, id: /.+?(?=\.json|\.xml|\.html)|.+/ do
+  resources :wiki_pages, id: /.+?(?=\.json|\.html)|.+/ do
     put :revert, on: :member
     get :show_or_new, on: :collection
   end

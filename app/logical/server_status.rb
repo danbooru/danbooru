@@ -8,7 +8,6 @@
 class ServerStatus
   extend Memoist
   include ActiveModel::Serializers::JSON
-  include ActiveModel::Serializers::Xml
 
   attr_reader :request, :include_sensitive_info
 

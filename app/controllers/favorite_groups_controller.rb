@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class FavoriteGroupsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     params[:search][:creator_id] ||= params[:user_id]

@@ -5,7 +5,7 @@
 # See app/logical/totp.rb for the 2FA logic and app/controllers/session_controller.rb
 # for the code for logging in using 2FA.
 class TOTPController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   requires_reauthentication only: [:edit, :update, :destroy]
   after_action :no_store

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class NewsUpdatesController < ApplicationController
-  respond_to :html, :json, :xml
+  respond_to :html, :json
 
   def index
     authorize NewsUpdate
