@@ -145,7 +145,11 @@ class ImageCommand
   #   animated images, and its size in memory (see `in_memory_size`).
   # @raise [Vips::Error] If the header can't be read.
   def self.info(ext, file)
-    return { status: "unsupported" } if ext == "avif" && !plain_avif?(file)
+    if ext == "avif"
+      boxes = File.open(file, "rb") { read_boxes(it, %w[meta], trailing_data: true) }
+      return { status: "corrupt" } if boxes.nil?
+      return { status: "unsupported" } unless plain_avif?(boxes)
+    end
 
     image = open_image(ext, file, rotate: false)
     width, height = displayed_size(ext, image)
@@ -163,9 +167,10 @@ class ImageCommand
   # AVIFs are only read if their primary item is a plain image, not something like a grid built from other images,
   # because the header gives the primary item's declared size, not the size of the images it's built from.
   #
+  # @param boxes [Array<(String, String)>] The AVIF's top-level `meta` boxes, from `read_boxes`.
   # @return [Boolean] True if the AVIF's primary item is a plain "av01" image.
-  def self.plain_avif?(file)
-    return false unless File.open(file, "rb") { read_boxes(it, %w[meta]) } in [["meta", meta]]
+  def self.plain_avif?(boxes)
+    return false unless boxes in [["meta", meta]]
 
     # meta: version and flags (4 bytes), then the other boxes
     boxes = read_boxes(StringIO.new(meta.byteslice(4..).to_s), %w[pitm iinf]).to_a
@@ -198,16 +203,23 @@ class ImageCommand
   #
   # @param io [IO] The file, or the contents of a box.
   # @param types [Array<String>] The types of the boxes to read.
+  # @param trailing_data [Boolean] Whether to ignore data after the last box that doesn't start with a box header, like
+  #   padding or an appended file. Data that starts with a box header is still read as a box, so truncated boxes are
+  #   still malformed.
   # @return [Array<(String, String)>, nil] The type and contents of each wanted box, or nil if a box is malformed, or
   #   there are too many boxes.
-  def self.read_boxes(io, types)
+  def self.read_boxes(io, types, trailing_data: false)
     boxes = []
 
     # An AVIF has a few top-level boxes, and one `infe` box for each item.
     1_000.times do
       return boxes if io.eof?
 
-      size, type = io.read(8).to_s.unpack("Na4")
+      header = io.read(8).to_s
+      size, type = header.unpack("Na4")
+
+      # Box types are 4 printable ASCII characters, like "ftyp", "meta", or "mdat".
+      return boxes if trailing_data && !header.match?(/\A.{4}[\x20-\x7E]{4}\z/mn)
       return nil if type.nil? || type.bytesize < 4
 
       # A size of 1 means a 64-bit size follows the type. A size of 0 means the box goes to the end of the file.
