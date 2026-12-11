@@ -2629,9 +2629,115 @@ class MediaFileMp4Test < ActiveSupport::TestCase
       mdat = mp4.index("mdat") - 4
 
       with_media_file(mp4[0, ftyp_size] + mp4[mdat, (mp4.bytesize - mdat) / 2]) do |file|
+        assert_equal(0, file.width)
+        assert_equal(0, file.height)
+        assert_equal(8939, file.file_size)
         assert_equal(:mp4, file.file_ext)
+        assert_equal("video/mp4", file.mime_type)
+        assert_equal("a74cffffb2d1978f4f32b9d137dcd91b", file.md5)
+        assert_equal("a74cffffb2d1978f4f32b9d137dcd91b", file.pixel_hash)
         assert_equal(true, file.is_corrupt?)
-        assert_equal([0, 0], file.dimensions)
+        assert_equal(false, file.is_supported?)
+        assert_equal(true, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(0, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "MP4",
+          "QuickTime:MajorBrand" => "MP4 v2 [ISO 14496-14]",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["mp42", "mp41", "isom"],
+          "QuickTime:MediaDataSize" => 17_815,
+          "QuickTime:MediaDataOffset" => 36,
+          "ExifTool:Warning" => "Truncated 'mdat' data (missing 8912 bytes)",
+          "FFmpeg:Error" => "ffprobe failed:",
+          "FFmpeg:FrameCount" => 0,
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
+  context "an MP4 truncated in the middle of its video data" do
+    should "be corrupt" do
+      mp4 = File.binread("test/files/mp4/test-300x300.mp4")
+
+      with_media_file(mp4[0, mp4.bytesize * 9 / 10]) do |file|
+        assert_equal(300, file.width)
+        assert_equal(300, file.height)
+        assert_equal(16_809, file.file_size)
+        assert_equal(:mp4, file.file_ext)
+        assert_equal("video/mp4", file.mime_type)
+        assert_equal("8651e6319bcc129386d666653505cd99", file.md5)
+        assert_equal("8651e6319bcc129386d666653505cd99", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(true, file.is_animated?)
+        assert_equal(5.7, file.duration)
+        assert_equal(7, file.frame_count)
+        assert_equal(1.2280701754385965, file.frame_rate)
+        assert_equal({
+          "File:FileType" => "MP4",
+          "QuickTime:MajorBrand" => "MP4 v2 [ISO 14496-14]",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["mp42", "mp41", "isom"],
+          "QuickTime:MovieHeaderVersion" => 0,
+          "QuickTime:CreateDate" => "2017:09:27 13:02:06",
+          "QuickTime:ModifyDate" => "2017:09:27 13:02:06",
+          "QuickTime:TimeScale" => 600,
+          "QuickTime:Duration" => "5.70 s",
+          "QuickTime:PreferredRate" => 1,
+          "QuickTime:PreferredVolume" => "100.00%",
+          "QuickTime:MatrixStructure" => "1 0 0 0 1 0 0 0 1",
+          "QuickTime:PreviewTime" => "0 s",
+          "QuickTime:PreviewDuration" => "0 s",
+          "QuickTime:PosterTime" => "0 s",
+          "QuickTime:SelectionTime" => "0 s",
+          "QuickTime:SelectionDuration" => "0 s",
+          "QuickTime:CurrentTime" => "0 s",
+          "QuickTime:NextTrackID" => 2,
+          "QuickTime:MediaDataSize" => 17_815,
+          "QuickTime:MediaDataOffset" => 862,
+          "Track1:TrackHeaderVersion" => 0,
+          "Track1:TrackCreateDate" => "2017:09:27 13:02:06",
+          "Track1:TrackModifyDate" => "2017:09:27 13:02:06",
+          "Track1:TrackID" => 1,
+          "Track1:TrackDuration" => "5.70 s",
+          "Track1:TrackLayer" => 0,
+          "Track1:TrackVolume" => "0.00%",
+          "Track1:MatrixStructure" => "1 0 0 0 1 0 0 0 1",
+          "Track1:ImageWidth" => 300,
+          "Track1:ImageHeight" => 300,
+          "Track1:MediaHeaderVersion" => 0,
+          "Track1:MediaCreateDate" => "2017:09:27 13:02:06",
+          "Track1:MediaModifyDate" => "2017:09:27 13:02:06",
+          "Track1:MediaTimeScale" => 1000,
+          "Track1:MediaDuration" => "5.70 s",
+          "Track1:MediaLanguageCode" => "und",
+          "Track1:HandlerType" => "Video Track",
+          "Track1:HandlerDescription" => "Twitter v1.0-757770b7c8e9d79a526cdff77e74666386274fdf",
+          "Track1:GraphicsMode" => "srcCopy",
+          "Track1:OpColor" => "0 0 0",
+          "Track1:CompressorID" => "avc1",
+          "Track1:SourceImageWidth" => 300,
+          "Track1:SourceImageHeight" => 300,
+          "Track1:XResolution" => 72,
+          "Track1:YResolution" => 72,
+          "Track1:CompressorName" => "AVC Coding",
+          "Track1:BitDepth" => 0,
+          "Track1:VideoFrameRate" => 1.754,
+          "ExifTool:Warning" => "Unknown trailer with truncated 'mdat' data (missing 1868 bytes)",
+          "Composite:AvgBitrate" => "25 kbps",
+          "Composite:Rotation" => 0,
+          "FFmpeg:Error" => "ffmpeg failed: [in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0xADDRESS] stream 0, offset 0xADDRESS: partial file",
+          "FFmpeg:MajorBrand" => "mp42",
+          "FFmpeg:PixFmt" => "yuv420p",
+          "FFmpeg:FrameCount" => 7,
+          "FFmpeg:VideoCodec" => "h264",
+          "FFmpeg:VideoProfile" => "Constrained Baseline",
+          "FFmpeg:VideoBitRate" => 25_003,
+        }, file.metadata.to_h.merge("FFmpeg:Error" => file.metadata["FFmpeg:Error"].gsub(/0x[0-9a-f]+/, "0xADDRESS")))
+
+        assert_match(/partial file/, file.error)
       end
     end
   end
