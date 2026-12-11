@@ -352,7 +352,14 @@ class Tag < ApplicationRecord
     end
 
     def name_or_alias_matches(name)
-      name_matches(name).or(alias_matches(name))
+      name = normalize_name(name)
+
+      if name.include?("*")
+        name_matches(name).or(alias_matches(name))
+      else
+        # Look up the alias first. With `name = ? OR name IN (subquery)`, Postgres scans the whole tags table.
+        where(name: [name, *TagAlias.active.where(antecedent_name: name).pluck(:consequent_name)]) # rubocop:disable Rails/PluckInWhere
+      end
     end
 
     def wildcard_matches(tag)
