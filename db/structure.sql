@@ -4056,6 +4056,13 @@ CREATE INDEX index_bulk_update_requests_on_forum_topic_id ON public.bulk_update_
 
 
 --
+-- Name: index_bulk_update_requests_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bulk_update_requests_on_status ON public.bulk_update_requests USING btree (status);
+
+
+--
 -- Name: index_bulk_update_requests_on_tags; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6108,6 +6115,13 @@ CREATE INDEX index_tags_on_array_to_tsvector_words ON public.tags USING gin (arr
 
 
 --
+-- Name: index_tags_on_category_and_post_count_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tags_on_category_and_post_count_and_id ON public.tags USING btree (category, post_count, id);
+
+
+--
 -- Name: index_tags_on_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6550,6 +6564,13 @@ CREATE INDEX index_users_on_is_deleted ON public.users USING btree (is_deleted) 
 --
 
 CREATE INDEX index_users_on_last_ip_addr ON public.users USING btree (last_ip_addr) WHERE (last_ip_addr IS NOT NULL);
+
+
+--
+-- Name: index_users_on_level; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_users_on_level ON public.users USING btree (level);
 
 
 --
@@ -7422,6 +7443,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212000004'),
 ('20261212000003'),
 ('20261212000002'),
 ('20261212000001'),
