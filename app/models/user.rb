@@ -567,7 +567,7 @@ class User < ApplicationRecord
       end
 
       def system
-        User.find_by!(name: Danbooru.config.system_user)
+        name_matches(Danbooru.config.system_user).first!
       end
 
       def anonymous

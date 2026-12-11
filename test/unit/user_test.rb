@@ -171,6 +171,20 @@ class UserTest < ActiveSupport::TestCase
       assert_equal(false, @user.authenticate_api_key(api_key.key))
     end
 
+    context "User.system" do
+      should "find the system user by name, ignoring case" do
+        Danbooru.config.stubs(:system_user).returns(@user.name.upcase)
+
+        assert_equal(@user, User.system)
+      end
+
+      should "raise an error if the system user doesn't exist" do
+        Danbooru.config.stubs(:system_user).returns("nonexistent_bot")
+
+        assert_raises(ActiveRecord::RecordNotFound) { User.system }
+      end
+    end
+
     should "verify a dummy password against bcrypt and always return false" do
       BCrypt::Password.any_instance.expects(:==).once.returns(true)
       assert_equal(false, User.verify_dummy_password?(""))
