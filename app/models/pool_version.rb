@@ -12,7 +12,7 @@ class PoolVersion < ApplicationRecord
 
   module SearchMethods
     def default_order
-      order(updated_at: :desc)
+      order(updated_at: :desc, id: :desc)
     end
 
     def for_user(user_id)

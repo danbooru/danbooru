@@ -80,9 +80,9 @@ class BulkUpdateRequest < ApplicationRecord
       when "id_asc"
         q = q.order(id: :asc)
       when "updated_at_desc"
-        q = q.order(updated_at: :desc)
+        q = q.order(updated_at: :desc, id: :desc)
       when "updated_at_asc"
-        q = q.order(updated_at: :asc)
+        q = q.order(updated_at: :asc, id: :asc)
       when "score", "score_desc"
         q = q.order(score: :desc, id: :desc)
       when "score_asc"

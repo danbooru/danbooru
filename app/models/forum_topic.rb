@@ -67,11 +67,11 @@ class ForumTopic < ApplicationRecord
     end
 
     def sticky_first
-      order(is_sticky: :desc, updated_at: :desc)
+      order(is_sticky: :desc, updated_at: :desc, id: :desc)
     end
 
     def default_order
-      order(updated_at: :desc)
+      order(updated_at: :desc, id: :desc)
     end
 
     def search(params, current_user)
