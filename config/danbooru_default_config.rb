@@ -325,13 +325,16 @@ module Danbooru
       5
     end
 
-    # The password for your email provider's bounce webhook, which marks email addresses that hard bounce as
-    # undeliverable and turns off email notifications for users who mark them as spam. If this isn't set, the webhook
-    # is disabled. Supported providers and their settings:
+    # The password for your email provider's webhook, which marks email addresses that hard bounce as undeliverable,
+    # turns off email notifications for users who mark them as spam, and counts deliveries, bounces, and complaints in
+    # the rails_email_events_total metric. If this isn't set, the webhook is disabled. Supported providers and their
+    # settings:
     #
-    # * SparkPost: create a webhook for the bounce, out-of-band, and spam complaint events that posts to
-    #   https://<your site>/webhooks/receive?source=sparkpost, with basic authentication, any username, and this
-    #   password. https://support.sparkpost.com/docs/tech-resources/webhook-event-reference
+    # * SparkPost: create a webhook that posts to https://<your site>/webhooks/receive?source=sparkpost, with basic
+    #   authentication, any username, and this password. Send it the bounce, out-of-band, and spam complaint events,
+    #   and for the metric, the injection, delivery, delay, policy rejection, generation failure, and generation
+    #   rejection events. To count events by type of email, set `mail_headers` to
+    #   `X-MSYS-API: {"campaign_id": "%{mailer}"}`. https://support.sparkpost.com/docs/tech-resources/webhook-event-reference
     def email_webhook_password
       nil
     end

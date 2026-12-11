@@ -127,6 +127,54 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, @user.email_address.reload.is_deliverable)
         end
 
+        context "metrics" do
+          setup { ApplicationMetrics.reset_metrics }
+          teardown { ApplicationMetrics.reset_metrics }
+
+          should "count events by type and mailer" do
+            post_sparkpost([
+              sparkpost_event("injection", "foo.bar@gmail.com", campaign_id: "dmail_notice"),
+              sparkpost_event("delivery", "foo.bar@gmail.com", campaign_id: "dmail_notice"),
+              sparkpost_event("delivery", "nobody@gmail.com", campaign_id: "dmail_notice"),
+              sparkpost_event("delay", "foo.bar@gmail.com", campaign_id: "password_reset"),
+              sparkpost_event("bounce", "foo.bar@gmail.com", campaign_id: "password_reset", bounce_class: "10"),
+              sparkpost_event("out_of_band", "foo.bar@gmail.com", campaign_id: "password_reset", bounce_class: "22"),
+              sparkpost_event("spam_complaint", "foo.bar@gmail.com", campaign_id: "dmail_notice"),
+              sparkpost_event("policy_rejection", "foo.bar@gmail.com", campaign_id: "dmail_notice"),
+              sparkpost_event("generation_failure", "foo.bar@gmail.com"),
+            ])
+
+            assert_response 200
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "sent", mailer: "dmail_notice"].value)
+            assert_equal(2, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "delivered", mailer: "dmail_notice"].value)
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "delayed", mailer: "password_reset"].value)
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "hard_bounce", mailer: "password_reset"].value)
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "soft_bounce", mailer: "password_reset"].value)
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "spam_complaint", mailer: "dmail_notice"].value)
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "rejected", mailer: "dmail_notice"].value)
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "rejected", mailer: "other"].value)
+          end
+
+          should "count events with a malformed mailer as other" do
+            post_sparkpost([
+              sparkpost_event("delivery", "foo.bar@gmail.com", campaign_id: "<b>dmail</b>"),
+              sparkpost_event("delivery", "foo.bar@gmail.com", campaign_id: "a" * 100),
+              sparkpost_event("delivery", "foo.bar@gmail.com", campaign_id: ["dmail_notice"]),
+            ])
+
+            assert_response 200
+            assert_equal(3, ApplicationMetrics[:rails_email_events_total][provider: "sparkpost", type: "delivered", mailer: "other"].value)
+            assert_equal(1, ApplicationMetrics[:rails_email_events_total].values.size)
+          end
+
+          should "not count unknown events" do
+            post_sparkpost([sparkpost_event("open", "foo.bar@gmail.com"), { msys: { track_event: { type: "click", rcpt_to: "foo.bar@gmail.com" }}}])
+
+            assert_response 200
+            assert_empty(ApplicationMetrics[:rails_email_events_total].values)
+          end
+        end
+
         should "accept SparkPost's test batch when the webhook is created" do
           post_sparkpost([{ msys: {}}])
           assert_response 200
