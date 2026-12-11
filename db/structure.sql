@@ -2221,7 +2221,6 @@ CREATE TABLE public.user_events (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     user_id integer NOT NULL,
-    user_session_id integer,
     category integer NOT NULL,
     ip_addr inet,
     session_id uuid,
@@ -6995,6 +6994,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211120005'),
 ('20261211120004'),
 ('20261211120003'),
 ('20261211120002'),
