@@ -24,13 +24,14 @@ class Source::URL::Newgrounds < Source::URL
 
     # https://www.newgrounds.com/art/view/puddbytes/costanza-at-bat
     # https://www.newgrounds.com/art/view/natthelich/fire-emblem-marth-plus-progress-pic
-    in "www.newgrounds.com", "art", "view", /\A[a-zA-Z0-9-]+\z/ => username, work_title
+    # http://newgrounds.com/art/view/cartooncreator2000/shitpost-mugen-cam-tried-to-fit-in
+    in ("www.newgrounds.com" | "newgrounds.com"), "art", "view", /\A[a-zA-Z0-9-]+\z/ => username, work_title
       @username = username
       @work_title = work_title
 
     # https://www.newgrounds.com/portal/view/536659
     # https://www.newgrounds.com/portal/video/536659 (curl 'https://www.newgrounds.com/portal/video/536659' -H 'X-Requested-With: XMLHttpRequest')
-    in "www.newgrounds.com", "portal", ("view" | "video"), video_id
+    in "www.newgrounds.com", "portal", ("view" | "video"), /\A\d+\z/ => video_id
       @video_id = video_id
 
     # https://uploads.ungrounded.net/alternate/1801000/1801343_alternate_165104.1080p.mp4?1639666238
