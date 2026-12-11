@@ -1,3 +1,5 @@
+<% saved_search = CurrentUser.user.saved_searches.find_by(query: params[:tags]) if params[:tags].is_a?(String) && policy(SavedSearch).create? %>
+
 <% content_for(:sidebar) do %>
   <%= render "posts/partials/common/search", :path => posts_path, :tags => params[:tags], :tags_dom_id => "tags" %>
 
@@ -29,7 +31,7 @@
       <h2>Options</h2>
       <ul>
         <% if policy(SavedSearch).create? %>
-          <li><%= button_tag(bookmark_icon + " Save search", id: "save-search") %></li>
+          <li><%= button_tag(bookmark_icon + (saved_search ? " Edit saved search" : " Save search"), id: "save-search") %></li>
         <% end %>
       </ul>
     </section>
@@ -230,7 +232,7 @@
 <% end %>
 
 <div id="saved-searches-nav">
-  <%= render "saved_searches/interface" %>
+  <%= render "saved_searches/interface", saved_search: saved_search %>
 </div>
 
 <% if params[:tags] =~ /search:/ %>
