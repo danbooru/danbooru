@@ -4175,13 +4175,6 @@ CREATE INDEX index_dmails_on_owner_id ON public.dmails USING btree (owner_id);
 
 
 --
--- Name: index_dmails_on_title_and_body_tsvector; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_dmails_on_title_and_body_tsvector ON public.dmails USING gin (((to_tsvector('english'::regconfig, title) || to_tsvector('english'::regconfig, body))));
-
-
---
 -- Name: index_dmails_on_to_tsvector_english_body; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4763,13 +4756,6 @@ CREATE INDEX index_ip_geolocations_on_asn ON public.ip_geolocations USING btree 
 
 
 --
--- Name: index_ip_geolocations_on_carrier; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_carrier ON public.ip_geolocations USING btree (carrier);
-
-
---
 -- Name: index_ip_geolocations_on_checked_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4798,13 +4784,6 @@ CREATE INDEX index_ip_geolocations_on_country ON public.ip_geolocations USING bt
 
 
 --
--- Name: index_ip_geolocations_on_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_created_at ON public.ip_geolocations USING btree (created_at);
-
-
---
 -- Name: index_ip_geolocations_on_ip_addr; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4826,20 +4805,6 @@ CREATE INDEX index_ip_geolocations_on_is_proxy ON public.ip_geolocations USING b
 
 
 --
--- Name: index_ip_geolocations_on_latitude; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_latitude ON public.ip_geolocations USING btree (latitude);
-
-
---
--- Name: index_ip_geolocations_on_longitude; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_longitude ON public.ip_geolocations USING btree (longitude);
-
-
---
 -- Name: index_ip_geolocations_on_network; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4858,27 +4823,6 @@ CREATE INDEX index_ip_geolocations_on_operator ON public.ip_geolocations USING b
 --
 
 CREATE INDEX index_ip_geolocations_on_organization ON public.ip_geolocations USING btree (organization);
-
-
---
--- Name: index_ip_geolocations_on_region; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_region ON public.ip_geolocations USING btree (region);
-
-
---
--- Name: index_ip_geolocations_on_time_zone; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_time_zone ON public.ip_geolocations USING btree (time_zone);
-
-
---
--- Name: index_ip_geolocations_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_updated_at ON public.ip_geolocations USING btree (updated_at);
 
 
 --
@@ -5933,13 +5877,6 @@ CREATE INDEX index_tags_on_name_pattern ON public.tags USING btree (name text_pa
 
 
 --
--- Name: index_tags_on_name_prefix; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_tags_on_name_prefix ON public.tags USING gin (regexp_replace((name)::text, '([a-z0-9])[a-z0-9'']*($|[^a-z0-9'']+)'::text, '\1'::text, 'g'::text) public.gin_trgm_ops);
-
-
---
 -- Name: index_tags_on_name_trgm; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6361,13 +6298,6 @@ CREATE INDEX index_wiki_pages_on_other_names ON public.wiki_pages USING gin (oth
 --
 
 CREATE UNIQUE INDEX index_wiki_pages_on_title ON public.wiki_pages USING btree (title);
-
-
---
--- Name: index_wiki_pages_on_title_and_body_tsvector; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_wiki_pages_on_title_and_body_tsvector ON public.wiki_pages USING gin (((to_tsvector('english'::regconfig, (title)::text) || to_tsvector('english'::regconfig, body))));
 
 
 --
@@ -7156,6 +7086,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211120003'),
 ('20261211120002'),
 ('20261211120001'),
 ('20261211120000'),
