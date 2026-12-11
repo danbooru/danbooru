@@ -3,6 +3,9 @@
 class Post < ApplicationRecord
   class DeletionError < StandardError; end
 
+  # XXX Replaced by the status column. Remove after the columns are dropped.
+  self.ignored_columns += [:is_pending, :is_flagged, :is_deleted]
+
   # The maximum number of tags a post can have.
   MAX_TAG_COUNT = 1250
 
@@ -68,7 +71,6 @@ class Post < ApplicationRecord
   before_save :has_enough_tags
   before_save :update_tag_post_counts
   before_save :update_tag_category_counts
-  before_save :update_old_status_flags, if: :status_changed?
   before_create :remove_blank_artist_commentary
   before_create :autoban
   after_save :create_version
@@ -313,13 +315,6 @@ class Post < ApplicationRecord
 
     def is_appealable?
       is_deleted? && !is_appealed?
-    end
-
-    # XXX Keep the old is_pending, is_flagged, and is_deleted flags in sync with the status until they're removed.
-    def update_old_status_flags
-      self.is_pending = (status == "pending")
-      self.is_flagged = (status == "flagged")
-      self.is_deleted = status.in?(%w[deleted appealed])
     end
 
     def is_approvable?(user = CurrentUser.user)
