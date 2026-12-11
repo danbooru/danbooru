@@ -3790,6 +3790,13 @@ CREATE INDEX index_artist_commentaries_on_to_tsvector_translated_title ON public
 
 
 --
+-- Name: index_artist_commentaries_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artist_commentaries_on_updated_at_and_id ON public.artist_commentaries USING btree (updated_at, id);
+
+
+--
 -- Name: index_artist_commentary_versions_on_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3860,6 +3867,13 @@ CREATE INDEX index_artist_urls_on_regexp_replace_lower_url ON public.artist_urls
 
 
 --
+-- Name: index_artist_urls_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artist_urls_on_updated_at_and_id ON public.artist_urls USING btree (updated_at, id);
+
+
+--
 -- Name: index_artist_urls_on_url; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3892,6 +3906,13 @@ CREATE INDEX index_artist_versions_on_created_at ON public.artist_versions USING
 --
 
 CREATE INDEX index_artist_versions_on_name ON public.artist_versions USING btree (name);
+
+
+--
+-- Name: index_artist_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artist_versions_on_updated_at_and_id ON public.artist_versions USING btree (updated_at, id);
 
 
 --
@@ -3969,6 +3990,13 @@ CREATE INDEX index_artists_on_name_trgm ON public.artists USING gin (name public
 --
 
 CREATE INDEX index_artists_on_other_names ON public.artists USING gin (other_names);
+
+
+--
+-- Name: index_artists_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artists_on_updated_at_and_id ON public.artists USING btree (updated_at, id);
 
 
 --
@@ -4137,6 +4165,13 @@ CREATE INDEX index_comments_on_post_id ON public.comments USING btree (post_id);
 --
 
 CREATE INDEX index_comments_on_score ON public.comments USING btree (score);
+
+
+--
+-- Name: index_comments_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_comments_on_updated_at_and_id ON public.comments USING btree (updated_at, id);
 
 
 --
@@ -5225,6 +5260,13 @@ CREATE INDEX index_note_versions_on_post_id ON public.note_versions USING btree 
 
 
 --
+-- Name: index_note_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_note_versions_on_updated_at_and_id ON public.note_versions USING btree (updated_at, id);
+
+
+--
 -- Name: index_note_versions_on_updater_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5250,6 +5292,13 @@ CREATE INDEX index_notes_on_body_tsvector ON public.notes USING gin (to_tsvector
 --
 
 CREATE INDEX index_notes_on_post_id ON public.notes USING btree (post_id);
+
+
+--
+-- Name: index_notes_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notes_on_updated_at_and_id ON public.notes USING btree (updated_at, id);
 
 
 --
@@ -5302,10 +5351,10 @@ CREATE INDEX index_pool_versions_on_removed_post_ids ON public.pool_versions USI
 
 
 --
--- Name: index_pool_versions_on_updated_at; Type: INDEX; Schema: public; Owner: -
+-- Name: index_pool_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_pool_versions_on_updated_at ON public.pool_versions USING btree (updated_at);
+CREATE INDEX index_pool_versions_on_updated_at_and_id ON public.pool_versions USING btree (updated_at, id);
 
 
 --
@@ -6150,6 +6199,13 @@ CREATE INDEX index_tags_on_post_count ON public.tags USING btree (post_count);
 
 
 --
+-- Name: index_tags_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tags_on_updated_at_and_id ON public.tags USING btree (updated_at, id);
+
+
+--
 -- Name: index_tags_on_word_initials; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6557,6 +6613,13 @@ CREATE INDEX index_users_on_name_trgm ON public.users USING gin (name public.gin
 --
 
 CREATE INDEX index_wiki_page_versions_on_created_at ON public.wiki_page_versions USING btree (created_at);
+
+
+--
+-- Name: index_wiki_page_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_wiki_page_versions_on_updated_at_and_id ON public.wiki_page_versions USING btree (updated_at, id);
 
 
 --
@@ -7401,6 +7464,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212000001'),
 ('20261212000000'),
 ('20261207190000'),
 ('20261206120001'),
