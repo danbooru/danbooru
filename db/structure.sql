@@ -3671,13 +3671,6 @@ CREATE INDEX index_ai_tags_on_media_asset_id ON public.ai_tags USING btree (medi
 
 
 --
--- Name: index_ai_tags_on_score; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ai_tags_on_score ON public.ai_tags USING btree (score);
-
-
---
 -- Name: index_ai_tags_on_tag_id_and_score; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6994,6 +6987,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211120006'),
 ('20261211120005'),
 ('20261211120004'),
 ('20261211120003'),
