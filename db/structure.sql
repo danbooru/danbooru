@@ -5305,28 +5305,7 @@ CREATE INDEX index_notes_on_updated_at_and_id ON public.notes USING btree (updat
 -- Name: index_pool_versions_on_added_post_ids; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_pool_versions_on_added_post_ids ON public.pool_versions USING btree (added_post_ids);
-
-
---
--- Name: index_pool_versions_on_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_created_at ON public.pool_versions USING btree (created_at);
-
-
---
--- Name: index_pool_versions_on_description_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_description_changed ON public.pool_versions USING btree (description_changed);
-
-
---
--- Name: index_pool_versions_on_name_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_name_changed ON public.pool_versions USING btree (name_changed);
+CREATE INDEX index_pool_versions_on_added_post_ids ON public.pool_versions USING gin (added_post_ids);
 
 
 --
@@ -5337,17 +5316,10 @@ CREATE INDEX index_pool_versions_on_pool_id ON public.pool_versions USING btree 
 
 
 --
--- Name: index_pool_versions_on_post_ids; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_post_ids ON public.pool_versions USING btree (post_ids);
-
-
---
 -- Name: index_pool_versions_on_removed_post_ids; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_pool_versions_on_removed_post_ids ON public.pool_versions USING btree (removed_post_ids);
+CREATE INDEX index_pool_versions_on_removed_post_ids ON public.pool_versions USING gin (removed_post_ids);
 
 
 --
@@ -5613,14 +5585,7 @@ CREATE INDEX index_post_replacements_on_post_id ON public.post_replacements USIN
 -- Name: index_post_versions_on_added_tags; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_post_versions_on_added_tags ON public.post_versions USING btree (added_tags);
-
-
---
--- Name: index_post_versions_on_parent_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_versions_on_parent_changed ON public.post_versions USING btree (parent_changed);
+CREATE INDEX index_post_versions_on_added_tags ON public.post_versions USING gin (added_tags);
 
 
 --
@@ -5631,24 +5596,10 @@ CREATE INDEX index_post_versions_on_post_id ON public.post_versions USING btree 
 
 
 --
--- Name: index_post_versions_on_rating_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_versions_on_rating_changed ON public.post_versions USING btree (rating_changed);
-
-
---
 -- Name: index_post_versions_on_removed_tags; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_post_versions_on_removed_tags ON public.post_versions USING btree (removed_tags);
-
-
---
--- Name: index_post_versions_on_source_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_versions_on_source_changed ON public.post_versions USING btree (source_changed);
+CREATE INDEX index_post_versions_on_removed_tags ON public.post_versions USING gin (removed_tags);
 
 
 --
@@ -7464,6 +7415,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212000002'),
 ('20261212000001'),
 ('20261212000000'),
 ('20261207190000'),
