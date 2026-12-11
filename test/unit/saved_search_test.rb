@@ -169,10 +169,11 @@ class SavedSearchTest < ActiveSupport::TestCase
   context "during validation" do
     subject { build(:saved_search, user: build(:gold_user)) }
 
-    should allow_value("x" * 3000).for(:query)
+    should allow_value("x" * 2500).for(:query)
     should allow_value((["x"] * 150).join(" ")).for(:query)
 
-    should_not allow_value("x" * 3001).for(:query)
+    should_not allow_value("x" * 2501).for(:query)
+    should_not allow_value("字" * 1000).for(:query).with_message("can't be more than 2500 bytes long")
     should_not allow_value("random:abc").for(:query).with_message("'random:abc' must be a number")
     should_not allow_value("order:score order:id").for(:query)
     should_not allow_value((["x"] * 151).join(" ")).for(:query)

@@ -76,6 +76,15 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_match(/Query has already been saved/, response.body)
       end
 
+      should "return an error for a query that's too long" do
+        assert_no_difference("SavedSearch.count") do
+          post_auth saved_searches_path, @user, params: { saved_search: { query: "字" * 1000 }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["can't be more than 2500 bytes long"], response.parsed_body.dig("errors", "query"))
+      end
+
       should "allow saving a search another user has already saved" do
         create(:saved_search, user: create(:user), query: "bkub")
 
@@ -123,6 +132,13 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
 
         assert_match(/more than 100 characters long/, response.body)
         assert_not_equal(["x" * 101], @saved_search.reload.labels)
+      end
+
+      should "return an error for a null query" do
+        put_auth saved_search_path(@saved_search), @user, params: { saved_search: { query: nil }}, as: :json
+
+        assert_response 422
+        assert_not_nil(@saved_search.reload.query)
       end
 
       should "not allow users to update saved searches belonging to other users" do
