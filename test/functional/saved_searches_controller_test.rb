@@ -41,9 +41,49 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "not allow anonymous users to save searches" do
+        assert_no_difference("SavedSearch.count") do
+          post saved_searches_path, params: { saved_search: { query: "bkub" }}, as: :json
+        end
+
+        assert_response 403
+      end
+
       should "render" do
         post_auth saved_searches_path, @user, params: { saved_search: { query: "bkub", label_string: "artist" }}
         assert_redirected_to SavedSearch.last
+      end
+
+      should "not allow saving a search the user has already saved" do
+        @saved_search = create(:saved_search, user: @user, query: "bkub", label_string: "artist")
+
+        assert_no_difference("SavedSearch.count") do
+          post_auth saved_searches_path, @user, params: { saved_search: { query: " BKUB ", label_string: "favorite" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["has already been saved"], response.parsed_body.dig("errors", "query"))
+        assert_equal(%w[artist], @saved_search.reload.labels)
+      end
+
+      should "show an error in the notice when saving a search the user has already saved" do
+        create(:saved_search, user: @user, query: "bkub")
+
+        assert_no_difference("SavedSearch.count") do
+          post_auth saved_searches_path(format: :js), @user, params: { saved_search: { query: "bkub" }}
+        end
+
+        assert_match(/Query has already been saved/, response.body)
+      end
+
+      should "allow saving a search another user has already saved" do
+        create(:saved_search, user: create(:user), query: "bkub")
+
+        assert_difference("@user.saved_searches.count", 1) do
+          post_auth saved_searches_path, @user, params: { saved_search: { query: "bkub" }}, as: :json
+        end
+
+        assert_response 201
       end
 
       should "escape HTML in the query in the notice" do

@@ -10,7 +10,7 @@ class SavedSearchTest < ActiveSupport::TestCase
   context ".labels_for" do
     setup do
       create(:saved_search, user: @user, label_string: "blah", query: "blah")
-      create(:saved_search, user: @user, label_string: "zah", query: "blah")
+      create(:saved_search, user: @user, label_string: "zah", query: "zah")
     end
 
     should "fetch the labels used by a user" do
@@ -182,6 +182,31 @@ class SavedSearchTest < ActiveSupport::TestCase
 
     should_not allow_value(["x" * 101]).for(:labels)
     should_not allow_value(["x"] * 21).for(:labels)
+
+    context "of a duplicate query" do
+      setup do
+        @user = create(:user)
+        @saved_search = create(:saved_search, user: @user, query: "bkub")
+      end
+
+      should "not allow the same user to save the same query twice" do
+        saved_search = build(:saved_search, user: @user, query: " BKUB ")
+
+        assert_equal(false, saved_search.valid?)
+        assert_equal(["Query has already been saved"], saved_search.errors.full_messages)
+      end
+
+      should "not allow changing a query to one the user has already saved" do
+        saved_search = create(:saved_search, user: @user, query: "touhou")
+
+        assert_equal(false, saved_search.update(query: "bkub"))
+        assert_equal(["Query has already been saved"], saved_search.errors.full_messages)
+      end
+
+      should "allow other users to save the same query" do
+        assert_equal(true, build(:saved_search, user: create(:user), query: "bkub").valid?)
+      end
+    end
   end
 
   context "Populating a saved search" do
