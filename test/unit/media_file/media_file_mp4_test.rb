@@ -2620,4 +2620,19 @@ class MediaFileMp4Test < ActiveSupport::TestCase
       }, file.metadata.to_h)
     end
   end
+
+  # Like an MP4 with its moov box at the end that was cut off before it.
+  context "an MP4 without a moov box" do
+    should "be corrupt" do
+      mp4 = File.binread("test/files/mp4/test-300x300.mp4")
+      ftyp_size = mp4[0, 4].unpack1("N")
+      mdat = mp4.index("mdat") - 4
+
+      with_media_file(mp4[0, ftyp_size] + mp4[mdat, (mp4.bytesize - mdat) / 2]) do |file|
+        assert_equal(:mp4, file.file_ext)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal([0, 0], file.dimensions)
+      end
+    end
+  end
 end
