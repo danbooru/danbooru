@@ -422,7 +422,7 @@ class Tag < ApplicationRecord
       when "date"
         q = q.order(id: :desc)
       when "count"
-        q = q.order(post_count: :desc)
+        q = q.order(post_count: :desc, id: :desc)
       when "similarity"
         q = q.order_similarity(parsed[:fuzzy_name_matches]) if parsed[:fuzzy_name_matches]
       else
