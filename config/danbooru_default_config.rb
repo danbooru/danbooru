@@ -355,6 +355,15 @@ module Danbooru
       # "smtps://username:password@example.com?openssl_verify_mode=none"
     end
 
+    # Extra headers to add to every outgoing email, for features specific to your mail provider, like tagging emails
+    # so the provider's reports can be broken down by type. Write one `Name: value` header per line. `%{mailer}` is
+    # replaced with the kind of email, such as `welcome_user` or `dmail_notice`.
+    #
+    # "X-Mail-Tag: %{mailer}"
+    def mail_headers
+      ""
+    end
+
     # The path to where uploaded files are stored. You can change this to change where files are
     # stored. By default, files are stored like this:
     #

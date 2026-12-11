@@ -6,6 +6,35 @@ class UserMailerTest < ActionMailer::TestCase
       @user = create(:user, email_address: build(:email_address))
     end
 
+    context "every email" do
+      should "say what kind of email it is" do
+        assert_equal("welcome_user", UserMailer.welcome_user(@user)["X-Danbooru-Mailer"].to_s)
+        assert_equal("dmca_complaint", UserMailer.with(dmca: { email: "test@example.com" }).dmca_complaint(to: "test@example.com")["X-Danbooru-Mailer"].to_s)
+      end
+
+      should "include the headers from the mail_headers config" do
+        Danbooru.config.stubs(:mail_headers).returns(%{X-Tag: %{mailer}\n\nX-Json: {"campaign_id": "%{mailer}", "rate": "100%"}\n})
+        mail = UserMailer.password_reset(@user)
+
+        assert_equal("password_reset", mail["X-Tag"].to_s)
+        assert_equal('{"campaign_id": "password_reset", "rate": "100%"}', mail["X-Json"].to_s)
+      end
+
+      should "replace existing headers instead of adding them twice" do
+        Danbooru.config.stubs(:mail_headers).returns("X-Danbooru-Mailer: other\r\n")
+        mail = UserMailer.password_reset(@user)
+
+        assert_equal(["other"], mail.header.fields.select { |field| field.name == "X-Danbooru-Mailer" }.map(&:value))
+      end
+
+      should "skip malformed lines in the mail_headers config" do
+        Danbooru.config.stubs(:mail_headers).returns("no colon\n: no name\nX Space: bad\nX-Tag: ok")
+        mail = UserMailer.password_reset(@user)
+
+        assert_equal(["X-Tag"], mail.header.fields.map(&:name).grep(/\A(X-Tag|no colon|X Space|)\z/))
+      end
+    end
+
     context "dmail_notice method" do
       should "work" do
         @dmail = create(:dmail, owner: @user, to: @user)
