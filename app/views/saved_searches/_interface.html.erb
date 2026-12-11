@@ -1,7 +1,11 @@
 <div id="save-search-dialog" title="Save Search" style="display: none;">
 
-  <%= edit_form_for(SavedSearch.new, remote: true) do |f| %>
-    <%= f.input :query, as: :string, input_html: { value: params[:tags], data: { autocomplete: "tag-query" } } %>
+  <%= edit_form_for(local_assigns[:saved_search] || SavedSearch.new, remote: true) do |f| %>
+    <% if f.object.persisted? %>
+      <%= f.input :query, as: :string, disabled: true %>
+    <% else %>
+      <%= f.input :query, as: :string, input_html: { value: params[:tags], data: { autocomplete: "tag-query" } } %>
+    <% end %>
     <%= f.input :label_string, label: "Labels", hint: "A list of tags to help categorize this search. Space delimited.", input_html: { "data-autocomplete": "saved-search-label" } %>
     <div class="dialog-buttons">
       <%= f.submit_button %>

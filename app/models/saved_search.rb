@@ -13,8 +13,10 @@ class SavedSearch < ApplicationRecord
   normalizes :query, with: ->(query) { SavedSearch.normalize_query(query) }
   normalizes :labels, with: ->(labels) { SavedSearch.normalize_labels(labels) }
 
-  validates :query, visible_string: true, length: { maximum: 3000 }, if: -> { new_record? || query_changed? }
-  validates :labels, length: { maximum: 20, too_long: "can't have more than 20 labels" }, if: :labels_changed?
+  validates :query, visible_string: true, if: -> { new_record? || query_changed? }
+  validates :query, uniqueness: { scope: :user_id, message: "has already been saved" }, if: -> { new_record? || query_changed? }
+  # Merging duplicate searches can go over the limit, so only enforce it when labels are added.
+  validates :labels, length: { maximum: 20, too_long: "can't have more than 20 labels" }, if: -> { labels_changed? && labels.size > labels_was.to_a.size }
   validate :validate_query, if: :query_changed?
   validate :validate_labels, if: :labels_changed?
   validate :validate_count, on: :create
@@ -174,11 +176,22 @@ class SavedSearch < ApplicationRecord
         queries.sort.uniq
       end
 
+      # If the rewritten query is one the user has already saved, the labels are added to that search and this one is deleted.
       def rewrite_queries!(old_name, new_name)
-        has_tag(old_name).find_each do |ss|
-          ss.with_lock do
-            ss.rewrite_query(old_name, new_name)
-            ss.save!(validate: false)
+        has_tag(old_name).find_each do |saved_search|
+          saved_search.with_lock do
+            saved_search.rewrite_query(old_name, new_name)
+
+            # Compare the raw query, not a normalized one, because that's what the unique index is on.
+            duplicate = SavedSearch.where(user_id: saved_search.user_id).where.not(id: saved_search.id).lock.find_by("saved_searches.query = ?", saved_search.query)
+
+            if duplicate.present?
+              duplicate.labels |= saved_search.labels
+              duplicate.save!(validate: false)
+              saved_search.destroy!
+            else
+              saved_search.save!(validate: false)
+            end
           end
         end
       end
@@ -205,7 +218,10 @@ class SavedSearch < ApplicationRecord
   end
 
   def validate_query
-    if post_query.total_term_count > MAX_TAGS
+    # Postgres can't fit values over about 2700 bytes into a btree index.
+    if query.to_s.bytesize > 2500
+      errors.add(:query, "can't be more than 2500 bytes long")
+    elsif post_query.total_term_count > MAX_TAGS
       errors.add(:query, "can't have more than #{MAX_TAGS} tags")
     elsif user.present? && post_query.term_count > user.tag_query_limit
       errors.add(:query, "can't have more than #{user.tag_query_limit} tags")

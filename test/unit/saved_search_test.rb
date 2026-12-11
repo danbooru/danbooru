@@ -10,7 +10,7 @@ class SavedSearchTest < ActiveSupport::TestCase
   context ".labels_for" do
     setup do
       create(:saved_search, user: @user, label_string: "blah", query: "blah")
-      create(:saved_search, user: @user, label_string: "zah", query: "blah")
+      create(:saved_search, user: @user, label_string: "zah", query: "zah")
     end
 
     should "fetch the labels used by a user" do
@@ -169,10 +169,11 @@ class SavedSearchTest < ActiveSupport::TestCase
   context "during validation" do
     subject { build(:saved_search, user: build(:gold_user)) }
 
-    should allow_value("x" * 3000).for(:query)
+    should allow_value("x" * 2500).for(:query)
     should allow_value((["x"] * 150).join(" ")).for(:query)
 
-    should_not allow_value("x" * 3001).for(:query)
+    should_not allow_value("x" * 2501).for(:query)
+    should_not allow_value("字" * 1000).for(:query).with_message("can't be more than 2500 bytes long")
     should_not allow_value("random:abc").for(:query).with_message("'random:abc' must be a number")
     should_not allow_value("order:score order:id").for(:query)
     should_not allow_value((["x"] * 151).join(" ")).for(:query)
@@ -182,6 +183,31 @@ class SavedSearchTest < ActiveSupport::TestCase
 
     should_not allow_value(["x" * 101]).for(:labels)
     should_not allow_value(["x"] * 21).for(:labels)
+
+    context "of a duplicate query" do
+      setup do
+        @user = create(:user)
+        @saved_search = create(:saved_search, user: @user, query: "bkub")
+      end
+
+      should "not allow the same user to save the same query twice" do
+        saved_search = build(:saved_search, user: @user, query: " BKUB ")
+
+        assert_equal(false, saved_search.valid?)
+        assert_equal(["Query has already been saved"], saved_search.errors.full_messages)
+      end
+
+      should "not allow changing a query to one the user has already saved" do
+        saved_search = create(:saved_search, user: @user, query: "touhou")
+
+        assert_equal(false, saved_search.update(query: "bkub"))
+        assert_equal(["Query has already been saved"], saved_search.errors.full_messages)
+      end
+
+      should "allow other users to save the same query" do
+        assert_equal(true, build(:saved_search, user: create(:user), query: "bkub").valid?)
+      end
+    end
   end
 
   context "Populating a saved search" do
@@ -277,6 +303,26 @@ class SavedSearchTest < ActiveSupport::TestCase
       saved_search.save!(validate: false)
 
       assert_equal(true, saved_search.update(label_string: "foo"))
+    end
+  end
+
+  context "A saved search with more than 20 labels after a merge" do
+    setup do
+      @saved_search = build(:saved_search, user: @user, labels: (1..30).map { |n| "label#{n}" })
+      @saved_search.save!(validate: false)
+    end
+
+    should "allow removing labels" do
+      assert_equal(true, @saved_search.update(labels: @saved_search.labels.drop(1)))
+    end
+
+    should "allow replacing a label" do
+      assert_equal(true, @saved_search.update(labels: @saved_search.labels.drop(1) + ["new"]))
+    end
+
+    should "not allow adding more labels" do
+      assert_equal(false, @saved_search.update(labels: @saved_search.labels + ["new"]))
+      assert_equal(["Labels can't have more than 20 labels"], @saved_search.errors.full_messages)
     end
   end
 
