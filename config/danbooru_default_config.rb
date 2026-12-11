@@ -325,6 +325,17 @@ module Danbooru
       5
     end
 
+    # The password for your email provider's bounce webhook, which marks email addresses that hard bounce as
+    # undeliverable and turns off email notifications for users who mark them as spam. If this isn't set, the webhook
+    # is disabled. Supported providers and their settings:
+    #
+    # * SparkPost: create a webhook for the bounce, out-of-band, and spam complaint events that posts to
+    #   https://<your site>/webhooks/receive?source=sparkpost, with basic authentication, any username, and this
+    #   password. https://support.sparkpost.com/docs/tech-resources/webhook-event-reference
+    def email_webhook_password
+      nil
+    end
+
     # Set mail_delivery_url to configure how emails are sent. The format is "smtp://username:password@example.com:587".
     #
     # If this is not set, then sending emails will be disabled. Emails are used for sending password resets, verifying

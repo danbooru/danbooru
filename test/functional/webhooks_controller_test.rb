@@ -1,6 +1,16 @@
 require "test_helper"
 
 class WebhooksControllerTest < ActionDispatch::IntegrationTest
+  def sparkpost_event(type, rcpt_to, **attributes)
+    { msys: { message_event: { type: type, rcpt_to: rcpt_to, **attributes }}}
+  end
+
+  def post_sparkpost(events, password: "secret", body: events.to_json)
+    headers = { "Content-Type" => "application/json" }
+    headers["Authorization"] = ActionController::HttpAuthentication::Basic.encode_credentials("sparkpost", password) if password
+    post receive_webhooks_path(source: "sparkpost"), params: body, headers: headers
+  end
+
   context "The webhooks controller" do
     should "return 404 for actions that don't exist" do
       get "/webhooks/1"
@@ -25,6 +35,136 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
 
           post receive_webhooks_path(source: "shopify")
           assert_response 400
+        end
+      end
+
+      context "for a request from SparkPost" do
+        setup do
+          Danbooru.config.stubs(:email_webhook_password).returns("secret")
+          @user = create(:user, receive_email_notifications: true, email_address: build(:email_address, address: "Foo.Bar@gmail.com"))
+        end
+
+        should "mark the address undeliverable for a hard bounce" do
+          post_sparkpost([sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "10")])
+
+          assert_response 200
+          assert_equal(false, @user.email_address.reload.is_deliverable)
+          assert_no_enqueued_jobs
+        end
+
+        should "mark the address undeliverable for an out-of-band hard bounce" do
+          post_sparkpost([sparkpost_event("out_of_band", "foobar@googlemail.com", bounce_class: "30")])
+
+          assert_response 200
+          assert_equal(false, @user.email_address.reload.is_deliverable)
+        end
+
+        should "ignore soft bounces and admin failures" do
+          post_sparkpost([
+            sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "22"),
+            sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "25"),
+            sparkpost_event("policy_rejection", "foo.bar@gmail.com", bounce_class: "25"),
+          ])
+
+          assert_response 200
+          assert_equal(true, @user.email_address.reload.is_deliverable)
+        end
+
+        should "turn off email notifications for a spam complaint" do
+          post_sparkpost([sparkpost_event("spam_complaint", "foo.bar@gmail.com")])
+
+          assert_response 200
+          assert_equal(false, @user.reload.receive_email_notifications)
+          assert_equal(true, @user.email_address.reload.is_deliverable)
+        end
+
+        should "ignore events for addresses that don't belong to anyone" do
+          post_sparkpost([sparkpost_event("bounce", "nobody@gmail.com", bounce_class: "10"), sparkpost_event("spam_complaint", "nobody@gmail.com")])
+
+          assert_response 200
+          assert_equal(true, @user.email_address.reload.is_deliverable)
+          assert_equal(true, @user.reload.receive_email_notifications)
+        end
+
+        should "ignore other events and malformed events" do
+          post_sparkpost([
+            sparkpost_event("delivery", "foo.bar@gmail.com"),
+            sparkpost_event("bounce", ["foo.bar@gmail.com"], bounce_class: "10"),
+            sparkpost_event("bounce", { x: 1 }, bounce_class: "10"),
+            sparkpost_event("bounce", nil, bounce_class: "10"),
+            sparkpost_event("bounce", "", bounce_class: "10"),
+            { msys: { track_event: { type: "click", rcpt_to: "foo.bar@gmail.com" }}},
+            { msys: { message_event: "bounce" }},
+            { msys: "bounce" },
+            {},
+            "bounce",
+            nil,
+          ])
+
+          assert_response 200
+          assert_equal(true, @user.email_address.reload.is_deliverable)
+        end
+
+        should "ignore huge and Unicode addresses" do
+          post_sparkpost([
+            sparkpost_event("bounce", "#{"a" * 10_000}@gmail.com", bounce_class: "10"),
+            sparkpost_event("bounce", "fóo.bär@gmail.com", bounce_class: "10"),
+            sparkpost_event("bounce", "foo.bar@gmail.com\nfoo@gmail.com", bounce_class: "10"),
+          ])
+
+          assert_response 200
+          assert_equal(true, @user.email_address.reload.is_deliverable)
+        end
+
+        should "process the rest of the batch when a user can't be saved" do
+          broken_user = create(:user, receive_email_notifications: true, email_address: build(:email_address, address: "broken@gmail.com"))
+          broken_user.update_columns(per_page: 0)
+
+          post_sparkpost([sparkpost_event("spam_complaint", "broken@gmail.com"), sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "10")])
+
+          assert_response 200
+          assert_equal(true, broken_user.reload.receive_email_notifications)
+          assert_equal(false, @user.email_address.reload.is_deliverable)
+        end
+
+        should "accept SparkPost's test batch when the webhook is created" do
+          post_sparkpost([{ msys: {}}])
+          assert_response 200
+
+          post_sparkpost([])
+          assert_response 200
+        end
+
+        should "fail for a body that isn't a batch of events" do
+          post_sparkpost(nil, body: { msys: {}}.to_json)
+          assert_response 400
+
+          post receive_webhooks_path(source: "sparkpost"), params: "not json", headers: { "Content-Type" => "text/plain", "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials("sparkpost", "secret") }
+          assert_response 400
+
+          post receive_webhooks_path(source: "sparkpost"), params: ("[" * 1000) + ("]" * 1000), headers: { "Content-Type" => "text/plain", "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials("sparkpost", "secret") }
+          assert_response 400
+        end
+
+        should "fail without the right password" do
+          post_sparkpost([sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "10")], password: "wrong")
+          assert_response 401
+
+          post_sparkpost([sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "10")], password: nil)
+          assert_response 401
+
+          post receive_webhooks_path(source: "sparkpost"), params: [].to_json, headers: { "Content-Type" => "application/json", "Authorization" => "Basic #{Base64.strict_encode64("secret")}" }
+          assert_response 401
+
+          assert_equal(true, @user.email_address.reload.is_deliverable)
+        end
+
+        should "fail when the webhook password isn't configured" do
+          Danbooru.config.stubs(:email_webhook_password).returns(nil)
+          post_sparkpost([sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "10")], password: "")
+
+          assert_response 400
+          assert_equal(true, @user.email_address.reload.is_deliverable)
         end
       end
     end
