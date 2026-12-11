@@ -5835,17 +5835,17 @@ CREATE INDEX index_saved_searches_on_query ON public.saved_searches USING btree 
 
 
 --
--- Name: index_saved_searches_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_saved_searches_on_user_id ON public.saved_searches USING btree (user_id);
-
-
---
 -- Name: index_saved_searches_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_saved_searches_on_user_id_and_created_at ON public.saved_searches USING btree (user_id, created_at);
+
+
+--
+-- Name: index_saved_searches_on_user_id_and_query; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_saved_searches_on_user_id_and_query ON public.saved_searches USING btree (user_id, query);
 
 
 --
@@ -7394,6 +7394,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211120000'),
 ('20261207190000'),
 ('20261206120001'),
 ('20261206120000'),

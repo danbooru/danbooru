@@ -207,6 +207,12 @@ class SavedSearchTest < ActiveSupport::TestCase
       should "allow other users to save the same query" do
         assert_equal(true, build(:saved_search, user: create(:user), query: "bkub").valid?)
       end
+
+      should "not allow duplicates in the database when validations are skipped" do
+        assert_raises(ActiveRecord::RecordNotUnique) do
+          build(:saved_search, user: @user, query: "bkub").save!(validate: false)
+        end
+      end
     end
   end
 
