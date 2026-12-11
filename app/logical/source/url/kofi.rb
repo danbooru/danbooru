@@ -49,12 +49,14 @@ class Source::URL::Kofi < Source::URL
       @commission_id = commission_id
 
     # https://ko-fi.com/post/Hooligans-Update-3-May-30th-2024-S6S0YPT5K
-    in _, _, "post", slug
-      @slug, _, @post_id = slug.rpartition("-")
+    in _, _, "post", /\A(?:(.+)-)?([A-Z0-9]+)\z/
+      @slug = $1
+      @post_id = $2
 
     # https://ko-fi.com/album/Original-Artworks-Q5Q2JPOWH
-    in _, _, "album", slug
-      @slug, _, @album_id = slug.rpartition("-")
+    in _, _, "album", /\A(?:(.+)-)?([A-Z0-9]+)\z/
+      @slug = $1
+      @album_id = $2
 
     # https://ko-fi.com/Gallery/LockedGalleryItem?id=IV7V6XDSRU#checkoutModal
     in _, _, "Gallery", "LockedGalleryItem"
@@ -108,9 +110,9 @@ class Source::URL::Kofi < Source::URL
     elsif commission_id.present?
       "https://ko-fi.com/c/#{commission_id}"
     elsif post_id.present?
-      "https://ko-fi.com/post/#{slug}-#{post_id}" if slug.present? && post_id.present?
+      slug.present? ? "https://ko-fi.com/post/#{slug}-#{post_id}" : "https://ko-fi.com/post/#{post_id}"
     elsif album_id.present?
-      "https://ko-fi.com/album/#{slug}-#{album_id}" if slug.present? && album_id.present?
+      "https://ko-fi.com/album/#{slug}-#{album_id}" if slug.present?
     end
   end
 

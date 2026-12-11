@@ -6,7 +6,7 @@ class Source::URL::Vk < Source::URL
   extractors { [Source::Extractor::Vk, Source::Extractor::URLShortener] }
 
   RESERVED_USERNAMES = %w[about audio away.php blog clips games groups feed jobs join legal login mobile products technology services terms video]
-  PAGE_TYPES = %w[album albums audio audios clip club doc event id market page photo post product public topic uslugi video videos wall wpt]
+  PAGE_TYPES = %w[album albums audio audios board clip club doc docs event id market page photo photos post product public topic uslugi video videos wall wpt]
   ID_REGEX = /\A(#{Regexp.union(PAGE_TYPES)})(-?\d+)(?:_(\d+))?\z/ # wall-111670353_64474
 
   attr_reader :full_image_url, :username, :page_type, :id, :owner_id, :item_id, :parent_id, :parent_owner_id, :parent_item_id, :article_slug, :doc_hash, :redirect_url
@@ -23,7 +23,7 @@ class Source::URL::Vk < Source::URL
     # https://sun9-20.userapi.com/impf/c836729/v836729326/1f25a/N3g5QzPZBbM.jpg?size=800x800&quality=96&sign=06bcfc21a2980b0ff1f59129a25c0ceb&type=album (sample)
     # https://sun9-20.userapi.com/c836729/v836729326/1f25a/N3g5QzPZBbM.jpg (full)
     in _, "userapi.com", ("impf" | "impg"), *subdirs, file
-      @full_image_url = "https://pp.userapi.com/#{subdirs.join("/")}/#{file}"
+      @full_image_url = "https://pp.userapi.com/#{[*subdirs, file].join("/")}"
 
     # https://sun9-82.userapi.com/s/v1/ig2/AFxC0mg2RFaJNkKI-2SZI0MRJh7j3LPA3IxwyR3NWjv7c-ORpcoUAqPIRM-q1agdATTZAQDhKWosNajAOieOQG5O.jpg?quality=96&as=32x25,48x38,72x56,108x85,160x126,240x188,360x282,480x377,540x424,640x502,720x565,1080x847,1280x1004,1440x1130,1491x1170&from=bu&cs=1280x0 (sample)
     # * https://sun9-82.userapi.com/s/v1/ig2/AFxC0mg2RFaJNkKI-2SZI0MRJh7j3LPA3IxwyR3NWjv7c-ORpcoUAqPIRM-q1agdATTZAQDhKWosNajAOieOQG5O.jpg?quality=96&as=32x25,48x38,72x56,108x85,160x126,240x188,360x282,480x377,540x424,640x502,720x565,1080x847,1280x1004,1440x1130,1491x1170&from=bu&cs=99999x99999 (full)
@@ -101,8 +101,9 @@ class Source::URL::Vk < Source::URL
 
     # https://vk.com/@sgips
     # https://vk.com/@sgips-tri-istorii-o-lovce
-    in _, "vk.com" | "vk.ru" | "vkontakte.ru", /^@/ => username
-      @username, _, @article_slug = username.partition("-")
+    in _, "vk.com" | "vk.ru" | "vkontakte.ru", /\A@([a-zA-Z0-9_.]+)(?:-(.+))?\z/
+      @username = $1
+      @article_slug = $2
 
     # https://vk.com/video/@sgips
     in _, "vk.com" | "vk.ru" | "vkontakte.ru", "video", /^@/ => username
@@ -115,7 +116,7 @@ class Source::URL::Vk < Source::URL
     # https://vk.com/enigmasblog
     # https://vk.com/enigmasblog/Fullart (tag search)
     # https://vk.com/enigmasblog?w=wall-185765571_2636
-    in _, "vk.com" | "vk.ru" | "vkontakte.ru", username, *rest unless username.in?(RESERVED_USERNAMES)
+    in _, "vk.com" | "vk.ru" | "vkontakte.ru", username, *rest unless username.in?(RESERVED_USERNAMES) || username.start_with?("@")
       @username = username
       @id, @page_type, @owner_id, @item_id = parse_id(params[:w]) if params[:w].present?
 
@@ -167,9 +168,9 @@ class Source::URL::Vk < Source::URL
       "https://vk.com/#{username}"
     elsif page_type == "id"
       "https://vk.com/#{id}"
-    elsif page_type.in?(%w[club public event])
+    elsif page_type.in?(%w[board club public event])
       # Group IDs are negative in wall URLs (https://vk.com/club111670353 => https://vk.com/wall-111670353).
-      "https://vk.com/wall-#{owner_id}"
+      "https://vk.com/wall-#{owner_id.delete_prefix("-")}"
     elsif owner_id.present?
       "https://vk.com/wall#{owner_id}"
     end

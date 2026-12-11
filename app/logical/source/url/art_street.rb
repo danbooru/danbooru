@@ -50,7 +50,7 @@ class Source::URL::ArtStreet < Source::URL
 
     # https://medibang.com/u/16672238/
     # https://medibang.com/u/16672238/gallery/?cat=illust
-    in _, "medibang.com", "u", user_id, *rest
+    in _, "medibang.com", "u", /\A[\w-]+\z/ => user_id, *rest
       @user_id = user_id
 
     else

@@ -19,14 +19,14 @@ class Source::URL::CiEn < Source::URL
 
       # https://ci-en.net/creator/11019/article/921762
       # https://ci-en.dlsite.com/creator/5290/article/998146
-      in "creator", creator_id, "article", article_id, *rest
+      in "creator", /\A\d+\z/ => creator_id, "article", /\A\d+\z/ => article_id, *rest
         @creator_id = creator_id
         @article_id = article_id
 
       # https://ci-en.net/creator/11019
       # https://ci-en.net/creator/11019/article
       # https://ci-en.dlsite.com/creator/5290
-      in "creator", creator_id, *rest
+      in "creator", /\A\d+\z/ => creator_id, *rest
         @creator_id = creator_id
 
       else

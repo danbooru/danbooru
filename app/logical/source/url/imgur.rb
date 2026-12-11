@@ -3,6 +3,8 @@
 class Source::URL::Imgur < Source::URL
   site "Imgur", url: "https://imgur.com", domains: %w[imgur.com imgur.io]
 
+  RESERVED_NAMES = %w[about privacy rules]
+
   attr_reader :image_id, :album_id, :image, :username, :slug
 
   def self.match?(url)
@@ -65,7 +67,7 @@ class Source::URL::Imgur < Source::URL
     # https://imgur.io/c7EXjJu
     # https://m.imgur.com/c7EXjJu
     # https://imgur.com/arknights-tv-animation-prelude-to-dawn-new-character-visuals-tallulah-w-5Os4IW2
-    in _, _, /\A(?:.+-)?(?:[a-zA-Z0-9]{5}|[a-zA-Z0-9]{7})\z/ => image_id
+    in _, _, /\A(?:.+-)?(?:[a-zA-Z0-9]{5}|[a-zA-Z0-9]{7})\z/ => image_id unless image_id.downcase.in?(RESERVED_NAMES)
       @slug, _, @image_id = image_id.rpartition("-")
 
     # https://imgur.com/t/anime

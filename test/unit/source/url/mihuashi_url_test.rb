@@ -92,5 +92,17 @@ module Source::Tests::URL
     should parse_url("https://image-assets.mihuashi.com/2024/99/99/99/abcdef.png").into(parsed_date: nil)
 
     should parse_url("https://www.mihuashi.com/activities/x/artworks/1?type=%FF").into(page_url: "https://www.mihuashi.com/activities/x/artworks/1")
+
+    should parse_url("https://www.mihuashi.com/users/%E6%9D%B1%E6%96%B9").into(profile_url: "https://www.mihuashi.com/users/東方")
+    should parse_url("https://www.mihuashi.com/users/a%25b").into(profile_url: "https://www.mihuashi.com/users/a%25b")
+    should parse_url("https://www.mihuashi.com/users/a b").into(profile_url: "https://www.mihuashi.com/users/a%20b")
+
+    should parse_url("http://IMAGE-ASSETS.mihuashi.com/permanent/29105|-2024/05/29/16/FuE-9jWo-aPKXOq2KP2ZsR5Nxnqa.jpg?x=1#y").into(full_image_url: "https://image-assets.mihuashi.com/permanent/29105|-2024/05/29/16/FuE-9jWo-aPKXOq2KP2ZsR5Nxnqa.jpg")
+    should parse_url("https://image-assets.mihuashi.com/pfop/permanent/4329541|-2024/07/12/18/Fu2oKtHkplA-waTASBzUpF6EozkB.jpg!w600.1x").into(full_image_url: "https://image-assets.mihuashi.com/permanent/4329541|-2024/07/12/18/Fu2oKtHkplA-waTASBzUpF6EozkB.jpg")
+    should parse_url("https://image-assets.mihuashi.com/44571%7C-2021/09/16/18/FvNAijlnNYfJtaVQdZNoDYHj9mPP.png!artwork.detail").into(full_image_url: "https://image-assets.mihuashi.com/44571|-2021/09/16/18/FvNAijlnNYfJtaVQdZNoDYHj9mPP.png")
+
+    should parse_url("https://www.mihuashi.com/artworks/abc").into(page_url: nil)
+    should parse_url("https://www.mihuashi.com/character-card/foo").into(page_url: nil)
+    should parse_url("https://www.mihuashi.com/profiles/abc").into(profile_url: nil)
   end
 end

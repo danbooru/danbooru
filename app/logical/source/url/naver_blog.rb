@@ -47,6 +47,16 @@ class Source::URL::NaverBlog < Source::URL
     in /phinf$/, ("naver.net" | "pstatic.net"), *rest
       @full_image_url = without(:query).to_s
 
+    # https://m.blog.naver.com/PostView.naver?blogId=fishtailia&logNo=223434964582
+    # https://m.blog.naver.com/rego/BlogUserInfo.naver?blogId=fishtailia
+    # https://blog.naver.com/PostList.naver?blogId=yanusunya&categoryNo=86&skinType=&skinId=&from=menu&userSelectMenu=true
+    # https://blog.naver.com/NBlogTop.naver?isHttpsRedirect=true&blogId=mgrtt3132003
+    # https://blog.naver.com/prologue/PrologueList.nhn?blogId=tobsua
+    # https://blog.naver.com/profile/intro.naver?blogId=rlackswnd58
+    in ("blog" | "m.blog"), "naver.com", *rest if params[:blogId].to_s.match?(/\A[a-zA-Z0-9_-]+\z/)
+      @username = params[:blogId]
+      @post_id = params[:logNo] if params[:logNo].to_s.match?(/\A\d+\z/)
+
     # https://blog.naver.com/kkid9624/223421884109
     # https://m.blog.naver.com/goam2/221647025085
     in ("blog" | "m.blog"), "naver.com", username, /^\d+$/ => post_id
@@ -57,16 +67,6 @@ class Source::URL::NaverBlog < Source::URL
     # https://m.blog.naver.com/goam2?tab=1
     in ("blog" | "m.blog"), "naver.com", username, *rest unless username.in?(RESERVED_USERNAMES) || username.match?(/\.(nhn|naver)$/)
       @username = username
-
-    # https://m.blog.naver.com/PostView.naver?blogId=fishtailia&logNo=223434964582
-    # https://m.blog.naver.com/rego/BlogUserInfo.naver?blogId=fishtailia
-    # https://blog.naver.com/PostList.naver?blogId=yanusunya&categoryNo=86&skinType=&skinId=&from=menu&userSelectMenu=true
-    # https://blog.naver.com/NBlogTop.naver?isHttpsRedirect=true&blogId=mgrtt3132003
-    # https://blog.naver.com/prologue/PrologueList.nhn?blogId=tobsua
-    # https://blog.naver.com/profile/intro.naver?blogId=rlackswnd58
-    in ("blog" | "m.blog"), "naver.com", *rest if params[:blogId].to_s.match?(/\A[a-zA-Z0-9_-]+\z/)
-      @username = params[:blogId]
-      @post_id = params[:logNo] if params[:logNo].to_s.match?(/\A\d+\z/)
 
     # https://rss.blog.naver.com/yanusunya.xml
     in "rss.blog", "naver.com", /\.xml$/

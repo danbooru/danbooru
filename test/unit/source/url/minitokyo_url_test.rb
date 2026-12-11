@@ -45,5 +45,9 @@ module Source::Tests::URL
     end
 
     should parse_url("https://static.minitokyo.net/downloads/12/34/foo").into(work_id: nil, page_url: nil)
+
+    should parse_url("https://static2.minitokyo.net/").into(username: nil, profile_url: nil)
+
+    should parse_url("http://gallery.minitokyo.net/view/abc").into(page_url: nil)
   end
 end

@@ -6,7 +6,7 @@ class Source::URL::NaverPost < Source::URL
 
   extractors { [Source::Extractor::URLShortener] }
 
-  RESERVED_USERNAMES = %w[author contents my viewer]
+  RESERVED_USERNAMES = %w[author contents my search viewer]
 
   attr_reader :username, :user_id, :post_id, :full_image_url, :redirect_id
 

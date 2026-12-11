@@ -24,5 +24,8 @@ module Source::Tests::URL
 
       should parse_url("https://about.me/cdn-cgi/image/q=40").into(site_name: "About.me")
     end
+
+    should parse_url("https://about.me/login").into(username: nil, profile_url: nil)
+    should_not parse_url("https://about.me/Login").into(username: "Login")
   end
 end

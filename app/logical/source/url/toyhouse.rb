@@ -57,7 +57,7 @@ class Source::URL::Toyhouse < Source::URL
     # https://toyhou.se/427Deer#55232380
     # https://toyhou.se/427Deer/characters
     # https://toyhou.se/lilcudds/characters/folder:539748
-    in _, "toyhou.se", username, *rest unless username.starts_with?("~")
+    in _, "toyhou.se", username, *rest unless username.starts_with?("~") || image_url?
       @username = username
       @image_id = fragment if fragment&.match?(/^\d+$/)
 

@@ -106,5 +106,10 @@ module Source::Tests::URL
       should parse_url("https://crepe.cm/@yolrsona/portfolios/..%2F..%2Fadmin").into(portfolio_slug: nil, page_url: nil)
       should parse_url("https://kre.pe/..%2Fx").into(redirect_id: nil)
     end
+
+    should parse_url("HTTPS://I.CREPE.LAND/http://CREPE.LAND/portfolio/6/6h/6hwx89nokxxdag7n24ee1yfhndsu0nan_%EB%82%99%EC%84%AF%21.jpg?h=640").into(full_image_url: "https://crepe.land/portfolio/6/6h/6hwx89nokxxdag7n24ee1yfhndsu0nan_%EB%82%99%EC%84%AF%21.jpg")
+    should parse_url("https://i.crepe.land/https://crepe.land").into(full_image_url: nil)
+    should parse_url("https://i.crepe.land/httpſ://crepe.land/portfolio/6/6h/6hwx89nokxxdag7n24ee1yfhndsu0nan_a.jpg").into(full_image_url: nil)
+    should parse_url("https://i.crepe.land/https:/crepe.land/commission_type/v/vf/x.png").into(full_image_url: nil)
   end
 end

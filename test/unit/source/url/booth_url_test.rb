@@ -78,5 +78,7 @@ module Source::Tests::URL
 
     should parse_url("https://booth.pximg.net/foo", "https://booth.pximg.net/").into(candidate_full_image_urls: [])
     should parse_url("https://booth.pm/en/items/abc").into(page_url: nil)
+
+    should parse_url("https://manage.booth.pm/items").into(username: nil, profile_url: nil)
   end
 end

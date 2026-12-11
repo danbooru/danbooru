@@ -67,5 +67,8 @@ module Source::Tests::URL
     should parse_url("https://ko-fi.com/foo?commissionAlias=..%2F..%2Fevil").into(commission_id: nil, page_url: nil)
 
     should parse_url("https://ko-fi.com/foo?viewimage=%FF").into(page_url: nil, profile_url: "https://ko-fi.com/foo")
+
+    should parse_url("https://ko-fi.com/post/foo-bar").into(page_url: nil)
+    should parse_url("https://ko-fi.com/post/S6S0YPT5K").into(page_url: "https://ko-fi.com/post/S6S0YPT5K")
   end
 end

@@ -27,6 +27,7 @@ module Source::Tests::URL
       should parse_url("https://www.skland.com/article?id=1%26foo%3Dbar%23x").into(page_url: nil)
       should parse_url("https://www.skland.com/article?id=abc").into(page_url: nil)
       should parse_url("https://www.skland.com/profile?id=x%23y").into(profile_url: nil)
+      should parse_url("https://bbs.hycdn.cn/").into(full_image_url: nil)
     end
   end
 end

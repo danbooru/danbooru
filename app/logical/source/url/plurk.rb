@@ -10,7 +10,7 @@ class Source::URL::Plurk < Source::URL
     signup terms top u EmoticonManager2 Friends Photos UserRecommend
   ]
 
-  attr_reader :username, :work_id, :response_id
+  attr_reader :username, :work_id, :response_id, :image_id
 
   def self.match?(url)
     url.domain == "plurk.com"

@@ -41,16 +41,16 @@ class Source::URL::Miyoushe < Source::URL
     # https://www.miyoushe.com/sr/article/53098212
     # https://www.miyoushe.com/zzz/article/37712337
     # https://www.miyoushe.com/wd/article/53070231
-    in _, ("mihoyo.com" | "miyoushe.com"), subsite, "article", article_id
+    in _, ("mihoyo.com" | "miyoushe.com"), subsite, "article", /\A\d+\z/ => article_id
       @subsite = subsite
       @article_id = article_id
 
     # https://www.hoyolab.com/article/14554718
-    in _, "hoyolab.com", "article", article_id
+    in _, "hoyolab.com", "article", /\A\d+\z/ => article_id
       @article_id = article_id
 
     # https://www.hoyolab.com/genshin/article/196109
-    in _, "hoyolab.com", "genshin", "article", article_id
+    in _, "hoyolab.com", "genshin", "article", /\A\d+\z/ => article_id
       @article_id = article_id
 
     # https://bbs.mihoyo.com/bh3/accountCenter/postList?id=73731802

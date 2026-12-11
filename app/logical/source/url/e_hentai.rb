@@ -94,6 +94,6 @@ class Source::URL::EHentai < Source::URL
   end
 
   def normalized_domain
-    (domain == "exhentai55ld2wyap5juskbm67czulomrouspdacjamjeloj7ugjbsad.onion") ? "exhentai.org" : domain
+    domain.in?(%w[exhentai.org exhentai55ld2wyap5juskbm67czulomrouspdacjamjeloj7ugjbsad.onion]) ? "exhentai.org" : "e-hentai.org"
   end
 end

@@ -13,5 +13,10 @@ module Source::Tests::URL
     end
 
     should parse_url("http://p.twpl.jp/show/orig/mI2c3").into(site_name: "Twipple")
+
+    context "Malformed URLs" do
+      should parse_url("https://twpf.jp/swacoro").into(site_name: "Twipple", profile_url: "https://twpf.jp/swacoro")
+      should parse_url("http://p.twpl.jp/show").into(profile_url: nil)
+    end
   end
 end

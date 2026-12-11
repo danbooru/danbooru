@@ -41,31 +41,31 @@ module Source
         # https://img-novel.pximg.net/c!/f=webp:auto,w=384,q=75/img-novel/work_main/BJruKIb2nWvhTadwsL68/3877.jpg?20240430174032
         in *, "img-novel", "work_main", hash, _ if image_url?
           @novel_work_id = filename
-          @full_image_url = "https://img-novel.pximg.net/img-novel/work_main/#{hash}/#{basename}?#{query}"
+          @full_image_url = "https://img-novel.pximg.net/img-novel/work_main/#{hash}/#{basename}#{"?#{query}" if query}"
 
         # https://img-novel.pximg.net/img-novel/page/11588/GRqnlQ258aa3CFxpRIys/1.jpg?20240426103009
         in *, "img-novel", "page", novel_story_id, hash, _ if image_url?
           @novel_story_id = novel_story_id
-          @full_image_url = "https://img-novel.pximg.net/img-novel/page/#{novel_story_id}/#{hash}/#{basename}?#{query}"
+          @full_image_url = "https://img-novel.pximg.net/img-novel/page/#{novel_story_id}/#{hash}/#{basename}#{"?#{query}" if query}"
 
         # https://comic.pixiv.net/magazines/317
-        in "comic", "pixiv.net", "magazines", magazine_id
+        in "comic", "pixiv.net", "magazines", /\A\d+\z/ => magazine_id
           @magazine_id = magazine_id
 
         # https://comic.pixiv.net/works/10137
-        in "comic", "pixiv.net", "works", work_id
+        in "comic", "pixiv.net", "works", /\A\d+\z/ => work_id
           @work_id = work_id
 
         # https://comic.pixiv.net/viewer/stories/162153
-        in "comic", "pixiv.net", "viewer", "stories", story_id
+        in "comic", "pixiv.net", "viewer", "stories", /\A\d+\z/ => story_id
           @story_id = story_id
 
         # https://comic.pixiv.net/novel/works/3877
-        in "comic", "pixiv.net", "novel", "works", novel_work_id
+        in "comic", "pixiv.net", "novel", "works", /\A\d+\z/ => novel_work_id
           @novel_work_id = novel_work_id
 
         # https://comic.pixiv.net/novel/viewer/stories/11588
-        in "comic", "pixiv.net", "novel", "viewer", "stories", novel_story_id
+        in "comic", "pixiv.net", "novel", "viewer", "stories", /\A\d+\z/ => novel_story_id
           @novel_story_id = novel_story_id
 
         # https://comic.pixiv.net/store/variants/5abf7kye5

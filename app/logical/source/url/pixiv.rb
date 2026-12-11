@@ -158,7 +158,7 @@ module Source
         @work_id = work_id
 
       # http://p.tl/m/755548
-      in _, "p.tl", "m", user_id
+      in _, "p.tl", "m", /\A\d+\z/ => user_id
         @user_id = user_id
 
       # https://www.pixiv.net/jump.php?https%3A%2F%2Fwww.google.com

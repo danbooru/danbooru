@@ -59,7 +59,10 @@ module Source::Tests::URL
     should parse_url("https://fantia.jp/products/x1").into(product_id: nil, page_url: nil)
     should parse_url("https://fantia.jp/fanclubs/x9y").into(fanclub_id: nil, profile_url: nil)
     should parse_url("https://fantia.jp/posts", "https://fantia.jp/mypage").into(profile_url: nil)
+    should_not parse_url("https://fantia.jp/Posts").into(username: "Posts")
 
     should parse_url("https://fantia.jp/posts/1/album_image?query=%FF").into(page_url: "https://fantia.jp/posts/1")
+
+    should parse_url("https://fantia.jp/posts/abc/download/123").into(page_url: nil)
   end
 end

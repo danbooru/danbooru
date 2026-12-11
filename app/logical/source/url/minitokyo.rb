@@ -24,17 +24,17 @@ class Source::URL::Minitokyo < Source::URL
       @full_image_url = "http://static.minitokyo.net/downloads/#{subdir1}/#{subdir2}/#{file}"
 
     # http://gallery.minitokyo.net/download/571342/1
-    in "gallery", "minitokyo.net", "download", work_id, page
+    in "gallery", "minitokyo.net", "download", /\A\d+\z/ => work_id, /\A\d+\z/ => page
       @work_id = work_id
       @page = page
 
     # http://gallery.minitokyo.net/view/365677
     # http://gallery.minitokyo.net/download/571342
-    in "gallery", "minitokyo.net", ("view" | "download"), work_id
+    in "gallery", "minitokyo.net", ("view" | "download"), /\A\d+\z/ => work_id
       @work_id = work_id
 
     # http://deto15.minitokyo.net
-    in username, "minitokyo.net" unless username.in?(RESERVED_USERNAMES)
+    in username, "minitokyo.net" unless username.in?(RESERVED_USERNAMES) || username.match?(/\Astatic\d*\z/)
       @username = username
 
     # http://www.minitokyo.net/Touhou

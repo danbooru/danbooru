@@ -30,5 +30,7 @@ module Source::Tests::URL
     should parse_url("https://e621.net/posts/abc").into(post_id: nil, page_url: nil)
 
     should parse_url("https://e621.net/posts?md5=%FF").into(md5: nil, page_url: nil)
+
+    should parse_url("https://e621.net/users/abc").into(profile_url: nil)
   end
 end

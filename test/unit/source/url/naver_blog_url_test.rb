@@ -28,5 +28,8 @@ module Source::Tests::URL
     should parse_url("https://m.blog.naver.com/PostView.naver?blogId=../x&logNo=1?x=1").into(username: nil, post_id: nil)
 
     should parse_url("https://blog.naver.com/PostList.naver?blogId=%FF").into(username: nil, profile_url: nil)
+
+    should parse_url("https://m.blog.naver.com/rego/BlogUserInfo.naver?blogId=fishtailia").into(username: "fishtailia", profile_url: "https://blog.naver.com/fishtailia")
+    should parse_url("https://blog.naver.com/profile/intro.naver?blogId=rlackswnd58").into(username: "rlackswnd58", profile_url: "https://blog.naver.com/rlackswnd58")
   end
 end

@@ -25,7 +25,7 @@ class Source::URL::Spinspin < Source::URL
     # https://spin-spin.com/UhgMa
     # https://spin-spin.com/UhgMa/request
     # https://spinspin.net/UhgMa
-    in _, _, username, *_rest unless username == "post"
+    in _, _, username, *_rest unless username.downcase == "post"
       @username = username
 
     else

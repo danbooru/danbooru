@@ -140,5 +140,8 @@ module Source::Tests::URL
     should parse_url("https://img.dlsite.jp/modpub/images2/work/doujin/RJ01183000/RJ01182574_img_main.jpg").into(site_name: "DLsite")
 
     should parse_url("https://www.dlsite.com/maniax/work/=/product_id/abc", "https://eng.dlsite.com/work/=/product_id/abc").into(page_url: nil)
+
+    should parse_url("https://www.dlsite.com/home/circle/profile/=/maker_id/foo").into(profile_url: nil)
+    should parse_url("https://www.dlsite.com/books/author/=/author_id/foo").into(profile_url: nil)
   end
 end

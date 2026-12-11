@@ -10,7 +10,7 @@ class Source::URL::Piapro < Source::URL
 
   RESERVED_USERNAMES = %w[
     3dm a about_us bookmark characters content content_list_recommend dm download faq follow help illust intro inquiry jump
-    license logout mailto music my_page official_collabo privacypolicy product r t text timg user user_agreement user_mod
+    license login logout mailto music my_page official_collabo privacypolicy product r search t text timg user user_agreement user_mod
   ]
 
   attr_reader :username, :post_id, :content_id, :full_image_url, :redirect_url

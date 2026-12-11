@@ -13,7 +13,7 @@ class Source::URL::E621 < Source::URL
     case [domain, *path_segments]
 
     # https://e621.net/users/205980
-    in _, "users", user_id
+    in _, "users", /\A\d+\z/ => user_id
       @user_id = user_id
 
     # https://e621.net/posts?md5=6d1a6090ea82c2524212499797e7e53a

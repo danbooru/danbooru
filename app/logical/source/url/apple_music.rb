@@ -14,7 +14,7 @@ class Source::URL::AppleMusic < Source::URL
     # https://music.apple.com/jp/album/mágico-catástrofe-digital-edition/1503302894
     # https://music.apple.com/jp/album/track-name/1503302894?i=1503302895
     # https://itunes.apple.com/us/album/disasterpiece/id1870255337
-    in "music" | "itunes", "apple.com", country_code, "album", album_name, album_id
+    in "music" | "itunes", "apple.com", country_code, "album", album_name, /\A(?:id)?\d+\z/ => album_id
       @country_code = country_code
       @album_name = album_name
       @album_id = album_id.delete_prefix("id")
@@ -22,7 +22,7 @@ class Source::URL::AppleMusic < Source::URL
     # https://music.apple.com/jp/album/mágico-catástrofe-digital-edition/1503302894
     # https://music.apple.com/jp/album/track-name/1503302894?i=1503302895
     # https://itunes.apple.com/us/album/disasterpiece/id1870255337
-    in "music" | "itunes", "apple.com", country_code, "album", album_id
+    in "music" | "itunes", "apple.com", country_code, "album", /\A(?:id)?\d+\z/ => album_id
       @country_code = country_code
       @album_id = album_id.delete_prefix("id")
 
@@ -30,24 +30,24 @@ class Source::URL::AppleMusic < Source::URL
     # https://itunes.apple.com/us/artist/mori-calliope/id1536368549
     # https://music.apple.com/us/artist/guchiry/1438071892
     # https://music.apple.com/jp/artist/ぐちり/1438071892
-    in "music" | "itunes", "apple.com", country_code, "artist", artist_name, artist_id
+    in "music" | "itunes", "apple.com", country_code, "artist", artist_name, /\A(?:id)?\d+\z/ => artist_id
       @country_code = country_code
       @artist_name = artist_name
       @artist_id = artist_id.delete_prefix("id")
 
     # https://music.apple.com/album/mágico-catástrofe-digital-edition/1503302894
     # https://itunes.apple.com/album/mágico-catástrofe-digital-edition/id1503302894
-    in "music" | "itunes", "apple.com", "album", album_name, album_id
+    in "music" | "itunes", "apple.com", "album", album_name, /\A(?:id)?\d+\z/ => album_id
       @album_name = album_name
       @album_id = album_id.delete_prefix("id")
 
     # https://music.apple.com/album/1503302894
     # https://itunes.apple.com/album/id1503302894
-    in "music" | "itunes", "apple.com", "album", album_id
+    in "music" | "itunes", "apple.com", "album", /\A(?:id)?\d+\z/ => album_id
       @album_id = album_id.delete_prefix("id")
 
     # https://a1.mzstatic.com/us/r1000/0/Music113/v4/9e/22/c2/9e22c2fb-ef9c-b79b-7417-8bc714b85e51/4580547326338.jpg
-    in /\Aa\d+\z/, "mzstatic.com", *path
+    in /\Aa\d+\z/, "mzstatic.com", *path if path.present?
       @image_sample = false
       @full_image_url = "https://#{subdomain}.mzstatic.com/#{path.join("/")}"
 

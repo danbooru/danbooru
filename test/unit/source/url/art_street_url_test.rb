@@ -28,5 +28,7 @@ module Source::Tests::URL
 
     should parse_url("https://medibang.com/picture/abc/").into(page_url: nil, profile_url: nil)
     should parse_url("https://dthezntil550i.cloudfront.net/86/abc/x.jpg").into(profile_url: nil)
+
+    should parse_url("https://medibang.com/u/a.b/").into(profile_url: nil)
   end
 end

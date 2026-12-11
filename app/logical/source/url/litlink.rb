@@ -12,7 +12,7 @@ class Source::URL::Litlink < Source::URL
   def parse
     case [subdomain, domain, *path_segments]
     # https://lit.link/upn2o
-    in nil, "lit.link", username
+    in nil, "lit.link", username unless username.downcase == "en"
       @username = username
 
     # https://lit.link/en/upn2o

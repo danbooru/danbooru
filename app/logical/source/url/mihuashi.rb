@@ -23,8 +23,8 @@ module Source
         # https://image-assets.mihuashi.com/permanent/3684329|-2025/05/18/12/Fk7FRRsUA6QW80rthbEJULPuA5nQ_5546.jpg!sq300.2x
         # https://image-assets.mihuashi.com/pfop/permanent/4329541|-2024/07/12/18/Fu2oKtHkplA-waTASBzUpF6EozkB.jpg
         # https://image-assets.mihuashi.com/44571|-2021/09/16/18/FvNAijlnNYfJtaVQdZNoDYHj9mPP.png!artwork.detail
-        in ("image-assets" | "activity-assets"), "mihuashi.com", *, /^(\d+)\|-(\d{4})$/ => dir, /^\d{2}$/ => month, /^\d{2}$/ => day, /^\d{2}$/ => hour, /^([A-Za-z0-9_-]{28,}\.\w+)(?:!.+)?$/ => file
-          @full_image_url = to_s.split("!").first.gsub("pfop/", "")
+        in ("image-assets" | "activity-assets"), "mihuashi.com", *subdirs, /^(\d+)\|-(\d{4})$/ => dir, /^\d{2}$/ => month, /^\d{2}$/ => day, /^\d{2}$/ => hour, /^([A-Za-z0-9_-]{28,}\.\w+)(?:!.+)?$/ => file
+          @full_image_url = "https://#{subdomain}.mihuashi.com/#{[*subdirs.without("pfop"), dir, month, day, hour, $1].join("/")}"
           @user_id, year = dir.match(/^(\d+)\|-(\d{4})$/).captures
           # New URL format, times in CST
           @date = [year, month, day, hour]
@@ -54,36 +54,36 @@ module Source
 
         # https://www.mihuashi.com/artworks/15092919
         # https://www.mihuashi.com/artworks/13693110
-        in _, "mihuashi.com", "artworks", work_id
+        in _, "mihuashi.com", "artworks", /\A\d+\z/ => work_id
           @work_id = work_id
 
         # https://www.mihuashi.com/stalls/880743
-        in _, "mihuashi.com", "stalls", stall_id
+        in _, "mihuashi.com", "stalls", /\A\d+\z/ => stall_id
           @stall_id = stall_id
 
         # https://www.mihuashi.com/projects/6380467
         # https://www.mihuashi.com/projects/6380753
         # https://www.mihuashi.com/projects/6401121 (login required)
-        in _, "mihuashi.com", "projects", project_id
+        in _, "mihuashi.com", "projects", /\A\d+\z/ => project_id
           @project_id = project_id
 
         # https://www.mihuashi.com/character-card/13373e0997be5d906df9ce292da8ddf6552a340a
         # https://www.mihuashi.com/character-card/4dc65278776db4741a897d7445f48a6b57ce251c/project
         # https://www.mihuashi.com/character-card/af3843d93dd2754d8f8ab75bf82ee9f02843131a/wardrobes/300790
-        in _, "mihuashi.com", "character-card", character_id, *rest
+        in _, "mihuashi.com", "character-card", /\A\h{40}\z/ => character_id, *rest
           @character_id = character_id
 
         # https://www.mihuashi.com/activities/houkai3-stigmata/artworks/8523
         # https://www.mihuashi.com/activities/jw3-exterior-12/artworks/10515?type=zjjh
         # https://www.mihuashi.com/activities/color-lost-world/activity_artworks/797
-        in _, "mihuashi.com", "activities", a_work_activity, ("artworks" | "activity_artworks"), a_work_id
+        in _, "mihuashi.com", "activities", /\A[\w-]+\z/ => a_work_activity, ("artworks" | "activity_artworks"), /\A\d+\z/ => a_work_id
           @a_work_id = a_work_id
           @a_work_activity = a_work_activity
           @a_work_type = params[:type] if params[:type].to_s.match?(/\A\w+\z/)
 
         # https://www.mihuashi.com/profiles/29105
         # https://www.mihuashi.com/profiles/29105?role=painter
-        in _, "mihuashi.com", "profiles", user_id
+        in _, "mihuashi.com", "profiles", /\A\d+\z/ => user_id
           @user_id = user_id
 
         # https://www.mihuashi.com/users/spirtie
@@ -123,7 +123,7 @@ module Source
         if user_id.present?
           "https://www.mihuashi.com/profiles/#{user_id}"
         elsif username.present?
-          "https://www.mihuashi.com/users/#{Danbooru::URL.escape(username)}"
+          "https://www.mihuashi.com/users/#{username}"
         end
       end
 

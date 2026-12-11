@@ -41,5 +41,7 @@ module Source::Tests::URL
     should parse_url("https://www.hoyolab.com/accountCenter/postList?id=1%26x%3Dy").into(user_id: nil, profile_url: nil)
 
     should parse_url("https://m.miyoushe.com/bh3#/#/article/27266673").into(article_id: nil, page_url: nil)
+
+    should parse_url("https://www.miyoushe.com/ys/article/abc").into(page_url: nil)
   end
 end

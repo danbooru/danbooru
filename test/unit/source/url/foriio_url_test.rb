@@ -42,5 +42,10 @@ module Source::Tests::URL
     should parse_url("https://img.foriio.com/images/store/387d11df83ebbb2301041a7f88630bbf.jpg?auto=compress&fit=crop&h=424&w=688").into(
       full_image_url: "https://img.foriio.com/images/store/387d11df83ebbb2301041a7f88630bbf.jpg",
     )
+
+    should parse_url("https://www.foriio.com/works").into(username: nil, profile_url: nil)
+    should parse_url("https://www.foriio.com/embeded").into(username: nil, profile_url: nil)
+
+    should parse_url("https://www.foriio.com/works/abc").into(page_url: nil)
   end
 end

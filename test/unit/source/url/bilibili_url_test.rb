@@ -92,5 +92,10 @@ module Source::Tests::URL
     end
 
     should parse_url("https://i0.hdslb.com/bfs/new_dyn/675526fd8baa2f75d7ea0e7ea957bc0811742550.jpg").into(site_name: "Bilibili")
+
+    should parse_url("https://bilibili.com/read/cv7360489").into(page_url: "https://www.bilibili.com/read/cv7360489/")
+
+    should parse_url("https://i0.hdslb.com/bfs/new_dyn/675526fd8baa2f75d7ea0e7ea957bc0811742550.jpg@1036w.webp?x=1").into(full_image_url: "https://i0.hdslb.com/bfs/new_dyn/675526fd8baa2f75d7ea0e7ea957bc0811742550.jpg")
+    should parse_url("https://I0.HDSLB.COM/bfs/album/37f77871d417c76a08a9467527e9670810c4c442.gif@1036w.webp#foo").into(full_image_url: "https://i0.hdslb.com/bfs/album/37f77871d417c76a08a9467527e9670810c4c442.gif")
   end
 end

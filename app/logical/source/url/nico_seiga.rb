@@ -99,7 +99,7 @@ module Source
 
       # https://dcdn.cdn.nimg.jp/priv/62a56a7f67d3d3746ae5712db9cac7d465f4a339/1592186183/10466669
       # https://dcdn.cdn.nimg.jp/nicoseiga/lohas/o/8ba0a9b2ea34e1ef3b5cc50785bd10cd63ec7e4a/1592187477/10466669
-      in "dcdn.cdn", "nimg.jpg", *, /^\d+$/ => image_id
+      in "dcdn.cdn", "nimg.jp", *, /^\d+$/ => image_id
         @image_id = image_id
 
       # https://deliver.cdn.nicomanga.jp/thumb/7891081p?1590171867
@@ -128,7 +128,7 @@ module Source
       # https://nico.ms/nm36465441
       # https://nico.ms/so40968812
       # https://nico.ms/1488526447
-      in _, "nico.ms", /^..\d+$/ => video_id
+      in _, "nico.ms", /\A(?:[a-z]{2})?\d+\z/ => video_id
         @video_id = video_id
 
       # https://seiga.nicovideo.jp/user/illust/456831

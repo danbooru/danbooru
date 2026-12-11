@@ -15,7 +15,7 @@ class Source::URL::Moebooru < Source::URL
 
     # https://yande.re/post/show/3
     # https://konachan.com/post/show/270803/banishment-bicycle-grass-group-male-night-original
-    in _, "post", "show", work_id, *rest
+    in _, "post", "show", /\A\d+\z/ => work_id, *rest
       @work_id = work_id
 
     # https://assets.yande.re/data/preview/7e/cf/7ecfdead705d7b956b26b1d37b98d089.jpg

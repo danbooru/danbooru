@@ -37,8 +37,9 @@ class Source::URL::Danbooru2 < Source::URL
     # https://cdn.donmai.us/8d/81/8d819da4871c3ca39f428999df8220ce.jpg
     # https://cdn.donmai.us/8d819da4871c3ca39f428999df8220ce.jpg
     # https://danbooru.donmai.us/data/8d/81/8d819da4871c3ca39f428999df8220ce.jpg
-    in _, _, *subdirs, /(\h{32})\.\w+\z/i
-      @md5 = $1
+    # https://cdn.donmai.us/360x360/8d/81/8d819da4871c3ca39f428999df8220ce.webp
+    in _, _, *subdirs, /(?:\A|[-_])(\h{32})\.\w+\z/ if subdirs.empty? || subdirs.first.match?(/\A(?:data|original|sample|preview|\d+x\d+|\h{2})\z/)
+      @md5 = $1.downcase
       @image_url = true
       @full_image_url = full_image_url_for(file_ext) if subdirs.empty? || subdirs.first.match?(/\A(original|\h{2})\z/)
 

@@ -70,5 +70,10 @@ module Source::Tests::URL
     should parse_url("https://e-hentai.org/gallerytorrents.php?gid=2403312&t=x%3Fy").into(page_url: nil)
 
     should parse_url("https://e-hentai.org/archiver.php?gid=%FF&token=abc").into(page_url: nil)
+
+    should parse_url("https://foo.hath.network/s/75c803851b/2403312-136").into(page_url: "https://e-hentai.org/s/75c803851b/2403312-136")
+    should parse_url("https://ehtracker.org/g/2403312/71ee3b71d3").into(page_url: "https://e-hentai.org/g/2403312/71ee3b71d3")
+    should parse_url("http://exhentai55ld2wyap5juskbm67czulomrouspdacjamjeloj7ugjbsad.onion/s/6fd82f0d38/2403312-135").into(page_url: "https://exhentai.org/s/6fd82f0d38/2403312-135")
+    should parse_url("https://exhentai.org/s/6fd82f0d38/2403312-135").into(page_url: "https://exhentai.org/s/6fd82f0d38/2403312-135")
   end
 end

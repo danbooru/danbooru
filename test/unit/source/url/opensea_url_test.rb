@@ -35,5 +35,7 @@ module Source::Tests::URL
 
     should parse_url("https://opensea.io/0x7C01A933e8761DDf96C2322c772FbD2527ded439zzzz").into(user_id: nil)
     should parse_url("https://opensea.io/accounts/0x7C01A933e8761DDf96C2322c772FbD2527ded43").into(user_id: nil, profile_url: nil)
+
+    should parse_url("https://opensea.io/assets/ethereum/foo/1").into(page_url: nil)
   end
 end

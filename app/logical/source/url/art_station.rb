@@ -3,8 +3,8 @@
 class Source::URL::ArtStation < Source::URL
   site "ArtStation", url: "https://www.artstation.com"
 
-  RESERVED_SUBDOMAINS = %w[www cdn cdna cdnb]
-  RESERVED_USERNAMES = %w[about blogs challenges guides jobs learning marketplace prints schools search studios subscribe]
+  RESERVED_SUBDOMAINS = %w[www cdn cdna cdnb cdn-animation]
+  RESERVED_USERNAMES = %w[about blogs challenges channels community contests guides jobs learning marketplace prints schools search studios subscribe]
 
   attr_reader :username, :work_id
 
@@ -64,7 +64,7 @@ class Source::URL::ArtStation < Source::URL
   end
 
   def image_url?
-    subdomain.to_s.starts_with?("cdn")
+    subdomain.in?(%w[cdn cdna cdnb cdn-animation])
   end
 
   def full_image_url(size = "original")

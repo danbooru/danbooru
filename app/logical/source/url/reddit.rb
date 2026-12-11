@@ -14,7 +14,7 @@ module Source
         [Source::Extractor::Reddit, Source::Extractor::RedditComment]
       end
 
-      RESERVED_NAMES = %w[best chat coins controversial explore hot login message new notifications password policies premium prefs register rising search settings submit top topics wiki]
+      RESERVED_NAMES = %w[answers best chat coins comments controversial explore gallery hot login media message new notifications password policies premium prefs r register rising search settings submit top topics u user wiki]
 
       attr_reader :subreddit, :work_id, :comment_id, :share_id, :title, :username, :full_image_url
 
@@ -28,9 +28,9 @@ module Source
         # https://i.redd.it/p5utgk06ryq81.png
         # https://preview.redd.it/qoyhz3o8yde71.jpg?width=1440&format=pjpg&auto=webp&s=5cbe3b0b097d6e7263761c461dae19a43038db22
         # https://preview.redd.it/thank-you-for-the-great-responses-to-my-seika-drawings-here-v0-tvapvd0fph0d1.png?width=2549&format=png&auto=webp&s=115a8f1c99df4a0ddb8c61f769a28548abe4ee17 (image in comment)
-        in ("i" | "preview"), "redd.it", /.\.\w+\z/
-          @title, _, image_id = filename.rpartition("-")
-          @full_image_url = "https://i.redd.it/#{image_id}.#{file_ext}"
+        in ("i" | "preview"), "redd.it", /\A(?:(.+)-)?([a-zA-Z0-9]+)\.\w+\z/
+          @title = $1.to_s
+          @full_image_url = "https://i.redd.it/#{$2}.#{file_ext}"
 
         # https://www.reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fds05uzmtd6d61.jpg
         in _, "reddit.com", "media" if params[:url].present?

@@ -30,6 +30,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://images.plurk.com/5wj6WD0r6y4rLN0DL3sqag.jpg").into(site_name: "Plurk")
+
+    should parse_url("https://images.plurk.com/mx_5wj6WD0r6y4rLN0DL3sqag.jpg").into(image_id: "5wj6WD0r6y4rLN0DL3sqag")
     should parse_url("https://www.plurk.com/p/3fscrz09wq?r=630693629487611").into(page_url: "https://www.plurk.com/p/3fscrz09wq?r=630693629487611")
     should parse_url("https://www.plurk.com/p/om6zv4?r=1%23x%26y").into(page_url: "https://www.plurk.com/p/om6zv4")
   end
