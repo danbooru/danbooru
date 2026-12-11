@@ -13,7 +13,7 @@ class SavedSearch < ApplicationRecord
   normalizes :query, with: ->(query) { SavedSearch.normalize_query(query) }
   normalizes :labels, with: ->(labels) { SavedSearch.normalize_labels(labels) }
 
-  validates :query, visible_string: true, length: { maximum: 3000 }, if: -> { new_record? || query_changed? }
+  validates :query, visible_string: true, if: -> { new_record? || query_changed? }
   validates :query, uniqueness: { scope: :user_id, message: "has already been saved" }, if: -> { new_record? || query_changed? }
   validates :labels, length: { maximum: 20, too_long: "can't have more than 20 labels" }, if: :labels_changed?
   validate :validate_query, if: :query_changed?
@@ -217,7 +217,10 @@ class SavedSearch < ApplicationRecord
   end
 
   def validate_query
-    if post_query.total_term_count > MAX_TAGS
+    # Postgres can't fit values over about 2700 bytes into a btree index.
+    if query.to_s.bytesize > 2500
+      errors.add(:query, "can't be more than 2500 bytes long")
+    elsif post_query.total_term_count > MAX_TAGS
       errors.add(:query, "can't have more than #{MAX_TAGS} tags")
     elsif user.present? && post_query.term_count > user.tag_query_limit
       errors.add(:query, "can't have more than #{user.tag_query_limit} tags")
