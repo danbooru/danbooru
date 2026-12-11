@@ -1,6 +1,7 @@
 import Post from './posts.js'
 import Utility from './utility'
 import Notice from './notice'
+import TagEditor from './tag_editor'
 
 let PostModeMenu = {};
 
@@ -79,14 +80,14 @@ PostModeMenu.initialize_edit_form = function() {
     e.preventDefault();
     const post_id = $("#quick-edit-form").attr("data-post-id");
     const old_tag_string = $("#post_old_tag_string").val();
-    const tag_string = $("#post_tag_string").val();
+    const tag_string = TagEditor.find().tagString;
     await Post.update(post_id, "quick-edit", { post: { old_tag_string, tag_string } });
   });
 }
 
 PostModeMenu.close_edit_form = function() {
   $("#quick-edit-div").slideUp("fast");
-  $("#post_tag_string").data("uiAutocomplete").close();
+  TagEditor.find().closeAutocomplete();
 }
 
 PostModeMenu.initialize_tag_script_field = function() {
@@ -135,7 +136,9 @@ PostModeMenu.open_edit = function(post_id) {
   $("#quick-edit-div").slideDown("fast");
   $("#quick-edit-form").attr("data-post-id", post_id);
   $('#post_old_tag_string').val($post.data("tags"));
-  $("#post_tag_string").val($post.data("tags") + " ").focus().selectEnd();
+  let editor = TagEditor.find();
+  editor.setTagString($post.data("tags") + " ");
+  editor.focus();
 }
 
 PostModeMenu.click = function(e) {
