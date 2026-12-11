@@ -4315,13 +4315,6 @@ CREATE UNIQUE INDEX index_email_addresses_on_normalize_address_unique ON public.
 
 
 --
--- Name: index_email_addresses_on_normalized_address; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_email_addresses_on_normalized_address ON public.email_addresses USING btree (normalized_address);
-
-
---
 -- Name: index_email_addresses_on_normalized_address_trgm; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4945,20 +4938,6 @@ CREATE INDEX index_ip_geolocations_on_updated_at ON public.ip_geolocations USING
 
 
 --
--- Name: index_login_sessions_on_created_at_and_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_created_at_and_id ON public.login_sessions USING btree (created_at, id);
-
-
---
--- Name: index_login_sessions_on_last_seen_at_and_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_last_seen_at_and_id ON public.login_sessions USING btree (last_seen_at, id);
-
-
---
 -- Name: index_login_sessions_on_login_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4970,20 +4949,6 @@ CREATE UNIQUE INDEX index_login_sessions_on_login_id ON public.login_sessions US
 --
 
 CREATE INDEX index_login_sessions_on_session_id ON public.login_sessions USING btree (session_id);
-
-
---
--- Name: index_login_sessions_on_status; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_status ON public.login_sessions USING btree (status);
-
-
---
--- Name: index_login_sessions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_updated_at_and_id ON public.login_sessions USING btree (updated_at, id);
 
 
 --
@@ -5075,13 +5040,6 @@ CREATE INDEX index_media_assets_on_pixel_hash ON public.media_assets USING btree
 --
 
 CREATE INDEX index_media_assets_on_status ON public.media_assets USING btree (status) WHERE (status <> 200);
-
-
---
--- Name: index_media_assets_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_media_assets_on_updated_at ON public.media_assets USING btree (updated_at);
 
 
 --
@@ -6322,13 +6280,6 @@ CREATE INDEX index_user_events_on_session_id ON public.user_events USING btree (
 
 
 --
--- Name: index_user_events_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_events_on_updated_at ON public.user_events USING btree (updated_at);
-
-
---
 -- Name: index_user_events_on_user_agent; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7394,6 +7345,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211120000'),
 ('20261207190000'),
 ('20261206120001'),
 ('20261206120000'),
