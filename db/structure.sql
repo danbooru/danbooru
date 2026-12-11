@@ -4049,6 +4049,13 @@ CREATE INDEX index_bulk_update_requests_on_forum_post_id ON public.bulk_update_r
 
 
 --
+-- Name: index_bulk_update_requests_on_forum_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bulk_update_requests_on_forum_topic_id ON public.bulk_update_requests USING btree (forum_topic_id);
+
+
+--
 -- Name: index_bulk_update_requests_on_tags; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7415,6 +7422,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212000003'),
 ('20261212000002'),
 ('20261212000001'),
 ('20261212000000'),
