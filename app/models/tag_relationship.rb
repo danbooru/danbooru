@@ -110,7 +110,7 @@ class TagRelationship < ApplicationRecord
       when "created_at"
         q = q.order(created_at: :desc)
       when "updated_at"
-        q = q.order(updated_at: :desc)
+        q = q.order(updated_at: :desc, id: :desc)
       when "name"
         q = q.order(antecedent_name: :asc, consequent_name: :asc)
       when "antecedent_tag_count"
