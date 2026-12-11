@@ -15,12 +15,13 @@ class EmailAddress < ApplicationRecord
 
   after_destroy :create_mod_action
   after_save :create_mod_action, if: :saved_change_to_address?
-  after_save :update_email_address, if: :saved_change_to_address?
+  after_save :update_email_address, if: -> { saved_change_to_address? || saved_change_to_is_verified?(to: false) || saved_change_to_is_deliverable?(to: true) }
 
   def address=(value)
     value = Danbooru::EmailAddress.correct(value)&.to_s || value
     self.normalized_address = Danbooru::EmailAddress.parse(value)&.canonicalized_address&.to_s || value
     self.is_verified = false
+    self.is_deliverable = true
     super
   end
 
@@ -72,7 +73,7 @@ class EmailAddress < ApplicationRecord
   end
 
   def update_email_address
-    if saved_change_to_address? && !user.previously_new_record?
+    unless user.previously_new_record?
       UserMailer.with_request(request).email_change_confirmation(user).deliver_later
     end
   end
