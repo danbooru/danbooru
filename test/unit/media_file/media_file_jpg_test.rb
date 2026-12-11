@@ -141,6 +141,7 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-90cw.jpg" => "7bc62a583c0eb07de4fb7fa0dc9e0851",
         "test/files/jpg/test-rotation-orientation-5.jpg" => "bda216e73a78c103a15e77efd0ce1283",
         "test/files/jpg/test-rotation-orientation-7.jpg" => "86adb457b1bbfa88bcb0d254c7035547",
+        "test/files/jpg/test-truncated.jpg" => "5c240bf6658a7aa91a778fb89af4afa8",
         "test/files/jpg/test-weird-profile.jpg" => "0365fdfe0e905167c14c67e2bbdf8110",
         "test/files/jpg/test.jpg" => "01cb481ec7730b7cfced57ffa5abd196",
       )
@@ -169,6 +170,7 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-90cw.jpg" => [96, 128, "fe2e9d2d7c58125ed356132eadf0f3d6"],
         "test/files/jpg/test-rotation-orientation-5.jpg" => [48, 64, "ff455ff5cc275632d534f8170e994caa"],
         "test/files/jpg/test-rotation-orientation-7.jpg" => [48, 64, "695ecbda94dde352f6553986c9edb0b2"],
+        "test/files/jpg/test-truncated.jpg" => [150, 150, "e63751e83e23abae02cdc9b59f9fc928"],
         "test/files/jpg/test-weird-profile.jpg" => [120, 150, "2c0eafeeff5ea5de5c7547792281f617"],
         "test/files/jpg/test.jpg" => [150, 101, "636a121d505d30531452e6985e8f5b7c"],
       )
@@ -196,6 +198,7 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-rotation-90cw.jpg" => [96, 128, "618779b9049fa214e1a314703a573072"],
         "test/files/jpg/test-rotation-orientation-5.jpg" => [48, 64, "8fb0a1726f18cb064732e19ffab01dd8"],
         "test/files/jpg/test-rotation-orientation-7.jpg" => [48, 64, "829dc03fbd5942b5c1462d4f37418aa7"],
+        "test/files/jpg/test-truncated.jpg" => [512, 512, "23e8b1dc1ed55319a805e7b69a31ce40"],
         "test/files/jpg/test-weird-profile.jpg" => [154, 192, "45c37b591a77af3acbdb095d0a41dade"],
         "test/files/jpg/test.jpg" => [500, 335, "364cad01b8d92ff338f72bfe1e966ab3"],
       )
@@ -376,6 +379,36 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "Adobe:APP14Flags0" => "(none)",
         "Adobe:APP14Flags1" => "(none)",
         "Adobe:ColorTransform" => "YCCK",
+      }, file.metadata.to_h)
+    end
+  end
+
+  context "a JPEG that's cut off partway through its pixels" do
+    should "be parsed correctly" do
+      # libvips fails after it's written part of the pixels for `pixel_hash`.
+      file = MediaFile.open("test/files/jpg/test-truncated.jpg")
+
+      assert_equal(512, file.width)
+      assert_equal(512, file.height)
+      assert_equal(3104, file.file_size)
+      assert_equal(:jpg, file.file_ext)
+      assert_equal("image/jpeg", file.mime_type)
+      assert_equal("5c240bf6658a7aa91a778fb89af4afa8", file.md5)
+      assert_equal("5c240bf6658a7aa91a778fb89af4afa8", file.pixel_hash)
+      assert_equal(true, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_nil(file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "JPEG",
+        "File:ImageWidth" => 512,
+        "File:ImageHeight" => 512,
+        "File:EncodingProcess" => "Baseline DCT, Huffman coding",
+        "File:BitsPerSample" => 8,
+        "File:ColorComponents" => 1,
+        "Vips:Error" => "libvips error",
       }, file.metadata.to_h)
     end
   end
