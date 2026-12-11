@@ -5800,6 +5800,13 @@ CREATE INDEX index_tags_on_array_to_tsvector_words ON public.tags USING gin (arr
 
 
 --
+-- Name: index_tags_on_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tags_on_created_at ON public.tags USING btree (created_at);
+
+
+--
 -- Name: index_tags_on_is_deprecated; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6987,6 +6994,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212000000'),
 ('20261211190000'),
 ('20261211120006'),
 ('20261211120005'),
