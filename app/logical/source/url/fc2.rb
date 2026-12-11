@@ -37,7 +37,7 @@ class Source::URL::Fc2 < Source::URL
 
     # http://alternatif.blog26.fc2.com/?mode=image&filename=rakugaki10.jpg
     # http://swordsouls.blog131.fc2blog.us/?mode=image&filename=20141009132121fb7.jpg
-    in username, /^blog\d*$/, ("fc2" | "fc2blog"), _, *rest if params[:mode] == "image" && params[:filename].present?
+    in username, /^blog\d*$/, ("fc2" | "fc2blog"), _, *rest if params[:mode] == "image" && params[:filename].to_s.match?(/\A[\w-]+(\.\w+)?\z/)
       @username = username
       @subsite = "blog"
       @album_filename = params[:filename]
@@ -68,7 +68,7 @@ class Source::URL::Fc2 < Source::URL
 
     # http://blog23.fc2.com/m/mosha2/file/uru.jpg
     # http://blog.fc2.com/g/genshi/file/20070612a.jpg
-    in /^blog\d*$/, "fc2", "com", /^\w$/, username, "file", _
+    in /^blog\d*$/, "fc2", "com", /^\w$/, /\A[a-zA-Z0-9-]+\z/ => username, "file", _
       @username = username
       @subsite = "blog"
 
@@ -89,7 +89,7 @@ class Source::URL::Fc2 < Source::URL
     # http://blog.fc2.com/g/b/o/gbot/20071023195141.jpg
 
     # http://blog-imgs-57.fc2blog.us/s/w/o/swordsouls/20141009132121fb7.jpg
-    in (/^blog-imgs-\d+(-origin)?$/ | "blog"), ("fc2" | "fc2blog"), _, /^\w$/, /^\w$/, /^\w$/, username, _
+    in (/^blog-imgs-\d+(-origin)?$/ | "blog"), ("fc2" | "fc2blog"), _, /^\w$/, /^\w$/, /^\w$/, /\A[a-zA-Z0-9-]+\z/ => username, _
       @username = username
       @subsite = "blog"
 
@@ -175,7 +175,7 @@ class Source::URL::Fc2 < Source::URL
     #
     # http://xkilikox.fc2web.com/image/haguruma.html (XXX: should be page url, not a profile url)
     elsif (subsite.in?(%w[bbs web h x]) || domain == "fc2web.com") && !image_url?
-      Addressable::URI.join("http://#{host}", path).to_s.chomp("/")
+      "http://#{host}#{path}".chomp("/")
 
     # http://rxsdm.h.fc2.com/f/061201_2.jpg
     # http://xkilikox.fc2web.com/image/haguruma00.jpg

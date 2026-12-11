@@ -185,5 +185,7 @@ module Source::Tests::URL
     )
 
     should parse_url("https://typemoon.fandom.com/wiki/Foo?file=%FF").into(bad_source?: false, profile_url: "https://typemoon.fandom.com")
+
+    should parse_url("https://static.wikia.nocookie.net/evil.com%5C/images/3/3f/Foo.png").into(profile_url: nil, page_url: nil)
   end
 end

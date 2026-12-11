@@ -26,12 +26,12 @@ class Source::URL::Lofter < Source::URL
       @full_image_url = original_url
 
     # https://www.lofter.com/front/blog/home-page/noshiqian
-    in _, "lofter.com", "front", "blog", "home-page", username
+    in _, "lofter.com", "front", "blog", "home-page", /\A[a-zA-Z0-9-]+\z/ => username
       @username = username
 
     # http://www.lofter.com/app/xiaokonggedmx
     # http://www.lofter.com/blog/semblance
-    in _, "lofter.com", ("app" | "blog"), username
+    in _, "lofter.com", ("app" | "blog"), /\A[a-zA-Z0-9-]+\z/ => username
       @username = username
 
     # https://www.lofter.com/mentionredirect.do?blogId=1278105311
@@ -52,8 +52,10 @@ class Source::URL::Lofter < Source::URL
     # https://uls.lofter.com/?h5url=https%3A%2F%2Flesegeng.lofter.com%2Fpost%2F1f0aec07_2bbc5ce0b
     in "uls", "lofter.com", *rest if params[:h5url].present?
       url = Source::URL.parse(params[:h5url])
-      @username = url.try(:username)
-      @work_id = url.try(:work_id)
+      if url.is_a?(Source::URL::Lofter)
+        @username = url.username
+        @work_id = url.work_id
+      end
 
     # https://www.lofter.com/tag/初音ミク
     else

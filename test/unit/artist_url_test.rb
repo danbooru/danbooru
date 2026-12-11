@@ -130,7 +130,7 @@ class ArtistURLTest < ActiveSupport::TestCase
       end
 
       should "work when searching for URLs containing backslashes" do
-        @url = create(:artist_url, url: "https://twitter.com/foo\\\\bar")
+        @url = create(:artist_url, url: "https://example.com/?q=foo\\\\bar")
 
         assert_search_equals([@url], url_matches: "foo\\\\bar")
       end

@@ -40,5 +40,7 @@ module Source::Tests::URL
     context "Malformed URLs" do
       should parse_url("https://taittsuu.com/users/x/status/abc").into(page_url: nil)
     end
+
+    should parse_url("https://taittsuu.com/users/%2E%2E/status/123").into(username: nil, page_url: nil)
   end
 end

@@ -56,5 +56,6 @@ module Source::Tests::URL
     should parse_url("https://www.reddit.com/comments").into(work_id: nil, page_url: nil)
     should parse_url("https://www.reddit.com/media").into(work_id: nil, page_url: nil)
     should parse_url("https://www.reddit.com/answers").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/media?url=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png").into(full_image_url: nil)
   end
 end

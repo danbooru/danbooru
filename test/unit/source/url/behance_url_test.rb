@@ -29,5 +29,7 @@ module Source::Tests::URL
 
     should parse_url("https://mir-s3-cdn-cf.behance.net/projects/404/9d2bad97612065.Y3JvcCwxMjAwLDkzOCwyODUsMzU.jpg").into(profile_url: nil)
     should parse_url("https://www.behance.net/gallery/abc/x").into(page_url: nil, profile_url: nil)
+
+    should parse_url("https://www.behance.net/gallery/123/..").into(page_url: nil)
   end
 end

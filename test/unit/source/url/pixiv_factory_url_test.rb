@@ -21,5 +21,7 @@ module Source::Tests::URL
     should parse_url("https://factory.pixiv.net/files/uploads/i/conceptual_drawing/11111111-2222-3333-4444-555555555555/lightweight_f2605b12ed.png").into(
       full_image_url: "https://factory.pixiv.net/files/uploads/i/conceptual_drawing/11111111-2222-3333-4444-555555555555/canvas_f2605b12ed.png",
     )
+
+    should parse_url("https://factory.pixiv.net/_next/image?url=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png&w=384&q=75").into(full_image_url: nil)
   end
 end
