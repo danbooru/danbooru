@@ -753,4 +753,18 @@ class MediaFileWebmTest < ActiveSupport::TestCase
       assert_equal(false, file.is_corrupt?)
     end
   end
+
+  context "a WebM truncated before its first frame" do
+    should "have no dimensions" do
+      webm = File.binread("test/files/webm/test-512x512.webm")
+
+      with_media_file(webm[0, webm.bytesize / 2]) do |file|
+        assert_equal(:webm, file.file_ext)
+        assert_equal([0, 0], file.dimensions)
+
+        error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(file, create(:user)) }
+        assert_equal("Couldn't read the file's dimensions", error.message)
+      end
+    end
+  end
 end

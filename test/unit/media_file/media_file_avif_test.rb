@@ -1324,6 +1324,144 @@ class MediaFileAvifTest < ActiveSupport::TestCase
     end
   end
 
+  # bin/image parses the boxes of AVIFs itself to check that they aren't grids (see `read_boxes`). These boxes are added
+  # after Exif0.avif's `mdat`, so the image's data doesn't move. Exif0.avif has 3 top-level boxes: ftyp, meta, and mdat.
+  context "an AVIF with malformed boxes" do
+    setup do
+      @avif = File.binread("test/files/avif/Exif0.avif")
+    end
+
+    should "be read if a box has a 64-bit size" do
+      avif = @avif + [1, "free", 24, "x" * 8].pack("Na4Q>a*")
+
+      with_media_file(avif) do |file|
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+      end
+    end
+
+    should "be read if the last box has a size of 0, meaning it goes to the end of the file" do
+      avif = @avif + [0, "free", "x" * 10].pack("Na4a*")
+
+      with_media_file(avif) do |file|
+        assert_equal(true, file.is_supported?)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+      end
+    end
+
+    should "be read if it has 1000 boxes" do
+      avif = @avif + ([8, "free"].pack("Na4") * 997)
+
+      with_media_file(avif) do |file|
+        assert_equal(true, file.is_supported?)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+      end
+    end
+
+    should "not be supported if it has more than 1000 boxes" do
+      avif = @avif + ([8, "free"].pack("Na4") * 998)
+
+      with_media_file(avif) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    should "not be supported if a box goes past the end of the file" do
+      with_media_file(@avif + [1000, "free", "x" * 10].pack("Na4a*")) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    should "not be supported if a box with a 64-bit size goes past the end of the file" do
+      with_media_file(@avif + [1, "free", 1000, "x" * 8].pack("Na4Q>a*")) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    should "not be supported if a box's 64-bit size is cut off" do
+      with_media_file(@avif + [1, "free", "\0\0"].pack("Na4a*")) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    should "not be supported if a box is smaller than its header" do
+      with_media_file(@avif + [4, "free"].pack("Na4")) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    should "not be supported if the primary item doesn't exist" do
+      avif = @avif.dup
+      avif[avif.index("pitm") + 8, 2] = [99].pack("n")
+
+      with_media_file(avif) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    # Data after the last box looks like a malformed box, so it's treated like one.
+    should "not be supported if there's other data after the last box" do
+      with_media_file(@avif + File.binread("test/files/archive/directory.zip")) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+  end
+
+  # AV1 has no checksums, so an AVIF with garbage in its image data usually decodes to a garbled image without an error.
+  context "a corrupt AVIF" do
+    setup do
+      @avif = File.binread("test/files/avif/Exif0.avif")
+    end
+
+    should "be corrupt if its image data is all zeros" do
+      mdat = @avif.index("mdat")
+      avif = @avif[0..(mdat + 3)] + ("\0".b * (@avif.bytesize - mdat - 4))
+
+      with_media_file(avif) do |file|
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    should "be corrupt if its declared size is smaller than its decoded size" do
+      avif = @avif.dup
+      avif[avif.index("ispe") + 8, 8] = [320, 213].pack("NN")
+
+      with_media_file(avif) do |file|
+        assert_equal([320, 213], file.dimensions)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    should "be corrupt if its declared size is bigger than its decoded size" do
+      avif = @avif.dup
+      avif[avif.index("ispe") + 8, 8] = [1280, 854].pack("NN")
+
+      with_media_file(avif) do |file|
+        assert_equal([1280, 854], file.dimensions)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+
+    # The `mdat` box goes past the end of the file, so it's a malformed box.
+    should "not be supported if it's truncated" do
+      with_media_file(@avif[0, @avif.bytesize / 2]) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(file.md5, file.pixel_hash)
+      end
+    end
+  end
+
   context "libheif" do
     should "only be able to decode AV1 images" do
       libheif = Module.new do

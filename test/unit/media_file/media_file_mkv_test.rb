@@ -89,4 +89,15 @@ class MediaFileMkvTest < ActiveSupport::TestCase
       assert_equal(30, FFmpeg.new(file).packet_count)
     end
   end
+
+  context "a truncated MKV" do
+    should "not be supported" do
+      mkv = File.binread("test/files/mkv/test-512x512.mkv")
+
+      with_media_file(mkv[0, mkv.bytesize / 2]) do |file|
+        assert_equal(false, file.is_supported?)
+        assert_equal(false, file.is_corrupt?)
+      end
+    end
+  end
 end

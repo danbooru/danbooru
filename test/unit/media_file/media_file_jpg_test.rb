@@ -1364,4 +1364,153 @@ class MediaFileJpgTest < ActiveSupport::TestCase
       assert_equal(file.width * file.height * 3, file.in_memory_size)
     end
   end
+
+  context "a JPEG with other data after the end marker" do
+    should "have the same pixel hash as without it" do
+      with_media_file(File.binread("test/files/jpg/test.jpg") + File.binread("test/files/archive/directory.zip")) do |file|
+        assert_equal(500, file.width)
+        assert_equal(335, file.height)
+        assert_equal(28_584, file.file_size)
+        assert_equal(:jpg, file.file_ext)
+        assert_equal("image/jpeg", file.mime_type)
+        assert_equal("dea869b6900ca94fc39eac7dd55b165e", file.md5)
+        assert_equal("01cb481ec7730b7cfced57ffa5abd196", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_nil(file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "JPEG",
+          "File:ExifByteOrder" => "Little-endian (Intel, II)",
+          "File:ImageWidth" => 500,
+          "File:ImageHeight" => 335,
+          "File:EncodingProcess" => "Baseline DCT, Huffman coding",
+          "File:BitsPerSample" => 8,
+          "File:ColorComponents" => 3,
+          "File:YCbCrSubSampling" => "YCbCr4:2:0 (2 2)",
+          "JFIF:JFIFVersion" => 1.01,
+          "JFIF:ResolutionUnit" => "inches",
+          "JFIF:XResolution" => 72,
+          "JFIF:YResolution" => 72,
+          "IFD0:ImageDescription" => "SONY DSC                    ",
+          "IFD0:Make" => "SONY",
+          "IFD0:Model" => "DSLR-A100",
+          "IFD0:Orientation" => "Horizontal (normal)",
+          "IFD0:XResolution" => 72,
+          "IFD0:YResolution" => 72,
+          "IFD0:ResolutionUnit" => "inches",
+          "IFD0:Software" => "GIMP 2.4.2",
+          "IFD0:ModifyDate" => "2008:01:30 21:03:30",
+          "IFD0:YCbCrPositioning" => "Co-sited",
+          "IFD0:CustomRendered" => "Normal",
+          "IFD0:ExposureMode" => "Auto",
+          "IFD0:WhiteBalance" => "Manual",
+          "IFD0:SceneCaptureType" => "Standard",
+          "IFD0:Contrast" => "Normal",
+          "IFD0:Saturation" => "Normal",
+          "IFD0:Sharpness" => "Normal",
+          "ExifIFD:ExposureTime" => "1/320",
+          "ExifIFD:FNumber" => 5.6,
+          "ExifIFD:ExposureProgram" => "Shutter speed priority AE",
+          "ExifIFD:ISO" => 100,
+          "ExifIFD:ExifVersion" => "0221",
+          "ExifIFD:DateTimeOriginal" => "2007:07:15 16:08:55",
+          "ExifIFD:CreateDate" => "2007:07:15 16:08:55",
+          "ExifIFD:ComponentsConfiguration" => "Y, Cb, Cr, -",
+          "ExifIFD:CompressedBitsPerPixel" => 8,
+          "ExifIFD:ExposureCompensation" => 0,
+          "ExifIFD:MaxApertureValue" => 5.6,
+          "ExifIFD:MeteringMode" => "Multi-segment",
+          "ExifIFD:LightSource" => "Unknown",
+          "ExifIFD:Flash" => "Off, Did not fire",
+          "ExifIFD:FocalLength" => "300.0 mm",
+          "ExifIFD:FlashpixVersion" => "0100",
+          "ExifIFD:ColorSpace" => "sRGB",
+          "ExifIFD:ExifImageWidth" => 3872,
+          "ExifIFD:ExifImageHeight" => 2592,
+          "IFD1:Compression" => "JPEG (old-style)",
+          "IFD1:XResolution" => 72,
+          "IFD1:YResolution" => 72,
+          "IFD1:ResolutionUnit" => "inches",
+          "IFD1:ThumbnailOffset" => 780,
+          "IFD1:ThumbnailLength" => 3496,
+          "ICC-header:ProfileCMMType" => "Linotronic",
+          "ICC-header:ProfileVersion" => "2.1.0",
+          "ICC-header:ProfileClass" => "Display Device Profile",
+          "ICC-header:ColorSpaceData" => "RGB ",
+          "ICC-header:ProfileConnectionSpace" => "XYZ ",
+          "ICC-header:ProfileDateTime" => "1998:02:09 06:49:00",
+          "ICC-header:ProfileFileSignature" => "acsp",
+          "ICC-header:PrimaryPlatform" => "Microsoft Corporation",
+          "ICC-header:CMMFlags" => "Not Embedded, Independent",
+          "ICC-header:DeviceManufacturer" => "Hewlett-Packard",
+          "ICC-header:DeviceModel" => "sRGB",
+          "ICC-header:DeviceAttributes" => "Reflective, Glossy, Positive, Color",
+          "ICC-header:RenderingIntent" => "Perceptual",
+          "ICC-header:ConnectionSpaceIlluminant" => "0.9642 1 0.82491",
+          "ICC-header:ProfileCreator" => "Hewlett-Packard",
+          "ICC-header:ProfileID" => 0,
+          "ICC_Profile:ProfileCopyright" => "Copyright (c) 1998 Hewlett-Packard Company",
+          "ICC_Profile:ProfileDescription" => "sRGB IEC61966-2.1",
+          "ICC_Profile:MediaWhitePoint" => "0.95045 1 1.08905",
+          "ICC_Profile:MediaBlackPoint" => "0 0 0",
+          "ICC_Profile:RedMatrixColumn" => "0.43607 0.22249 0.01392",
+          "ICC_Profile:GreenMatrixColumn" => "0.38515 0.71687 0.09708",
+          "ICC_Profile:BlueMatrixColumn" => "0.14307 0.06061 0.7141",
+          "ICC_Profile:DeviceMfgDesc" => "IEC http://www.iec.ch",
+          "ICC_Profile:DeviceModelDesc" => "IEC 61966-2.1 Default RGB colour space - sRGB",
+          "ICC_Profile:ViewingCondDesc" => "Reference Viewing Condition in IEC61966-2.1",
+          "ICC_Profile:Luminance" => "76.03647 80 87.12462",
+          "ICC_Profile:Technology" => "Cathode Ray Tube Display",
+          "ICC-view:ViewingCondIlluminant" => "19.6445 20.3718 16.8089",
+          "ICC-view:ViewingCondSurround" => "3.92889 4.07439 3.36179",
+          "ICC-view:ViewingCondIlluminantType" => "D50",
+          "ICC-meas:MeasurementObserver" => "CIE 1931",
+          "ICC-meas:MeasurementBacking" => "0 0 0",
+          "ICC-meas:MeasurementGeometry" => "Unknown",
+          "ICC-meas:MeasurementFlare" => "0.999%",
+          "ICC-meas:MeasurementIlluminant" => "D65",
+          "Composite:Aperture" => 5.6,
+          "Composite:ShutterSpeed" => "1/320",
+          "Composite:FocalLength35efl" => "300.0 mm",
+          "Composite:LightValue" => 13.3,
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
+  context "a JPEG whose header claims a size bigger than the upload limits" do
+    should "not be decoded" do
+      jpg = generated_test_image("rgb", 16, 16).jpegsave_buffer(strip: true)
+      jpg[jpg.index("\xFF\xC0".b) + 5, 4] = [60_000, 60_000].pack("nn")
+
+      with_media_file(jpg) do |file|
+        assert_equal(60_000, file.width)
+        assert_equal(60_000, file.height)
+        assert_equal(:jpg, file.file_ext)
+        assert_equal("image/jpeg", file.mime_type)
+        assert_equal(file.md5, file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_nil(file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "JPEG",
+          "File:ImageWidth" => 60_000,
+          "File:ImageHeight" => 60_000,
+          "File:EncodingProcess" => "Baseline DCT, Huffman coding",
+          "File:BitsPerSample" => 8,
+          "File:ColorComponents" => 3,
+          "File:YCbCrSubSampling" => "YCbCr4:2:0 (2 2)",
+        }, file.metadata.to_h)
+
+        error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(file, create(:user)) }
+        assert_match(/\AImage resolution is too large/, error.message)
+      end
+    end
+  end
 end
