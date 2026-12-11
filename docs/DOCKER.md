@@ -429,10 +429,10 @@ To run the test suite:
 bin/dev run --rm danbooru bin/rails test
 ```
 
-For the SFTP and browser tests, start the optional test services first:
+For the browser tests, start the optional Playwright service first:
 
 ```bash
-bin/dev --profile test up -d sftp playwright
+bin/dev --profile test up -d playwright
 bin/dev run --rm danbooru bin/rails test:system:chromium
 ```
 

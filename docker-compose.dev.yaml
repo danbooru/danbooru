@@ -296,12 +296,6 @@ services:
     ipc: host
     shm_size: 2g
 
-  sftp:
-    # sftp is required to run the storage manager tests @ `test/unit/storage_manager_test.rb`
-    image: atmoz/sftp:latest@sha256:0960390462a4441dbb63698d7c185b76a41ffcee7b78ff4adf275f3e66f9c475
-    command: "testuser:testpass:::upload"
-    profiles: ["test"]
-
 configs:
   nginx:
     file: config/nginx.conf

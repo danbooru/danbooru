@@ -580,7 +580,8 @@ FROM runtime-base AS development-base
 ARG SOURCE_DATE_EPOCH
 RUN <<EOS
   apt-get update
-  apt-get install -y --no-install-recommends g++ make ragel git sudo gpg socat libyaml-dev libpq-dev gh ripgrep openssh-client strace gdb
+  apt-get install -y --no-install-recommends g++ make ragel git sudo gpg socat libyaml-dev libpq-dev gh ripgrep openssh-client strace gdb \
+    dropbear-bin openssh-sftp-server # for the SFTP tests in test/unit/storage_manager_test.rb
   rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/cache/ldconfig/aux-cache
 
   groupadd admin -U danbooru
