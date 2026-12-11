@@ -2636,39 +2636,6 @@ ALTER SEQUENCE public.user_name_change_requests_id_seq OWNED BY public.user_name
 
 
 --
--- Name: user_sessions; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_sessions (
-    id bigint NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    ip_addr inet NOT NULL,
-    session_id character varying NOT NULL,
-    user_agent character varying
-);
-
-
---
--- Name: user_sessions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.user_sessions_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: user_sessions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.user_sessions_id_seq OWNED BY public.user_sessions.id;
-
-
---
 -- Name: user_upgrades_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -3139,13 +3106,6 @@ ALTER TABLE ONLY public.user_feedback ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.user_name_change_requests ALTER COLUMN id SET DEFAULT nextval('public.user_name_change_requests_id_seq'::regclass);
-
-
---
--- Name: user_sessions id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_sessions ALTER COLUMN id SET DEFAULT nextval('public.user_sessions_id_seq'::regclass);
 
 
 --
@@ -3670,14 +3630,6 @@ ALTER TABLE ONLY public.user_feedback
 
 ALTER TABLE ONLY public.user_name_change_requests
     ADD CONSTRAINT user_name_change_requests_pkey PRIMARY KEY (id);
-
-
---
--- Name: user_sessions user_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_sessions
-    ADD CONSTRAINT user_sessions_pkey PRIMARY KEY (id);
 
 
 --
@@ -6077,13 +6029,6 @@ CREATE INDEX index_user_events_on_user_id_and_created_at ON public.user_events U
 
 
 --
--- Name: index_user_events_on_user_session_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_events_on_user_session_id ON public.user_events USING btree (user_session_id);
-
-
---
 -- Name: index_user_feedback_on_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6123,34 +6068,6 @@ CREATE INDEX index_user_name_change_requests_on_original_name ON public.user_nam
 --
 
 CREATE INDEX index_user_name_change_requests_on_user_id_and_created_at ON public.user_name_change_requests USING btree (user_id, created_at);
-
-
---
--- Name: index_user_sessions_on_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_created_at ON public.user_sessions USING btree (created_at);
-
-
---
--- Name: index_user_sessions_on_ip_addr; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_ip_addr ON public.user_sessions USING btree (ip_addr);
-
-
---
--- Name: index_user_sessions_on_session_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_session_id ON public.user_sessions USING btree (session_id);
-
-
---
--- Name: index_user_sessions_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_updated_at ON public.user_sessions USING btree (updated_at);
 
 
 --
@@ -6565,14 +6482,6 @@ ALTER TABLE ONLY public.post_disapprovals
 
 ALTER TABLE ONLY public.post_appeals
     ADD CONSTRAINT fk_rails_4153b9e5a4 FOREIGN KEY (post_id) REFERENCES public.posts(id) DEFERRABLE INITIALLY DEFERRED;
-
-
---
--- Name: user_events fk_rails_41fefee740; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_events
-    ADD CONSTRAINT fk_rails_41fefee740 FOREIGN KEY (user_session_id) REFERENCES public.user_sessions(id) DEFERRABLE INITIALLY DEFERRED;
 
 
 --
@@ -7086,6 +6995,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211120004'),
 ('20261211120003'),
 ('20261211120002'),
 ('20261211120001'),
