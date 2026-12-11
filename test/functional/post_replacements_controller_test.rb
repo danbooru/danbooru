@@ -446,18 +446,15 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(@hidden_replacement.old_md5, response.parsed_body["old_md5"])
         end
 
-        should "not allow partial md5 searches by non-moderators" do
-          [
-            [@hidden_replacement.md5, ->(prefix) { { md5_like: "#{prefix}*" } }],
-            [@hidden_replacement.old_md5, ->(prefix) { { old_md5_like: "#{prefix}*" } }],
-            [@hidden_replacement.md5, ->(prefix) { { media_asset: { md5_like: "#{prefix}*" }} }],
-          ].each do |md5, search|
-            get post_replacements_path(search: search.call(md5.first(4))), as: :json
-            right_ids = response.parsed_body.pluck("id")
-            get post_replacements_path(search: search.call("!!!!")), as: :json
+        should "return an error for partial md5 searches by non-moderators" do
+          get post_replacements_path(search: { md5_like: "0*" }), as: :json
+          assert_response 422
 
-            assert_equal(right_ids, response.parsed_body.pluck("id"))
-          end
+          get post_replacements_path(search: { old_md5_regex: "^0" }), as: :json
+          assert_response 422
+
+          get post_replacements_path(search: { media_asset: { md5_like: "0*" }}), as: :json
+          assert_response 422
         end
 
         should "allow exact md5 searches by non-moderators" do

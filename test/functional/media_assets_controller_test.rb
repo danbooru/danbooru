@@ -29,16 +29,38 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
           @user = create(:user)
         end
 
-        should "not allow partial searches by non-moderators" do
-          %i[md5 pixel_hash file_key].product(%w[like regex]).each do |attr, op|
-            right, wrong = [@hidden_asset[attr].first(4), "!!!!"].map { |prefix| (op == "like") ? "#{prefix}*" : "^#{prefix}" }
+        should "return an error for partial searches by non-moderators" do
+          get_auth media_assets_path(search: { md5_like: "0*" }), @user, as: :json
+          assert_response 422
+          assert_equal("md5 only allows exact matches (md5_like isn't allowed)", response.parsed_body["message"])
 
-            get_auth media_assets_path(search: { "#{attr}_#{op}": right }), @user, as: :json
-            right_ids = response.parsed_body.pluck("id")
-            get_auth media_assets_path(search: { "#{attr}_#{op}": wrong }), @user, as: :json
+          get_auth media_assets_path(search: { md5_gt: "0" }), @user, as: :json
+          assert_response 422
 
-            assert_equal(right_ids, response.parsed_body.pluck("id"), "#{attr}_#{op}")
-          end
+          get_auth media_assets_path(search: { pixel_hash_not_regex: "^0" }), @user, as: :json
+          assert_response 422
+
+          get_auth media_assets_path(search: { file_key_ilike: "0*" }), @user, as: :json
+          assert_response 422
+
+          get_auth media_assets_path(search: { md5_regex: "^0" }), @user
+          assert_response 422
+        end
+
+        should "return an error for partial searches in nested searches by non-moderators" do
+          get_auth uploads_path(search: { media_assets: { md5_regex: "^0" }}), @user, as: :json
+          assert_response 422
+        end
+
+        should "allow other exact forms by non-moderators" do
+          get_auth media_assets_path(search: { md5_array: [@hidden_asset.md5] }), @user, as: :json
+          assert_equal([@hidden_asset.id], response.parsed_body.pluck("id"))
+
+          get_auth media_assets_path(search: { md5_comma: @hidden_asset.md5 }), @user, as: :json
+          assert_equal([@hidden_asset.id], response.parsed_body.pluck("id"))
+
+          get_auth media_assets_path(search: { md5_eq: @hidden_asset.md5 }), @user, as: :json
+          assert_equal([@hidden_asset.id], response.parsed_body.pluck("id"))
         end
 
         should "allow exact searches by non-moderators" do

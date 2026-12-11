@@ -54,14 +54,27 @@ class SearchableTest < ActiveSupport::TestCase
       should "not allow partial matches" do
         assert_search_equals([], source: "a*")
         assert_search_equals([], score: ">0")
+      end
 
-        assert_search_equals([@p3, @p2, @p1], source_like: "a*")
-        assert_search_equals([@p3, @p2, @p1], source_ilike: "A*")
-        assert_search_equals([@p3, @p2, @p1], source_regex: "^a")
-        assert_search_equals([@p3, @p2, @p1], source_not_like: "a*")
-        assert_search_equals([@p3, @p2, @p1], source_lower_comma: "A1")
-        assert_search_equals([@p3, @p2, @p1], score_gt: 1)
-        assert_search_equals([@p3, @p2, @p1], score_lt: 3)
+      should "raise an error for other operators" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ source_like: "a*" }, User.anonymous).load }
+        assert_equal("source only allows exact matches (source_like isn't allowed)", error.message)
+
+        assert_raises(Searchable::SearchError) { Post.search({ source_ilike: "A*" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_not_like: "a*" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_not_ilike: "A*" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_regex: "^a" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_not_regex: "^a" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_lower_array: ["A1"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_lower_comma: "A1" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_lower_space: "A1" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_matches: "a1" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_present: "true" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_not: 1 }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_gt: 1 }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_gteq: 1 }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_lt: 3 }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ score_lteq: 3 }, User.anonymous).load }
       end
     end
 
@@ -83,6 +96,13 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@p1, md5: @p1.md5)
         assert_search_equals(@p1, md5_array: [@p1.md5])
         assert_search_equals(@p1, md5_comma: @p1.md5)
+      end
+    end
+
+    context "for login sessions" do
+      should "raise an error for partial session_id searches" do
+        assert_raises(Searchable::SearchError) { LoginSession.search({ session_id_regex: "^a" }, create(:admin_user)).load }
+        assert_nothing_raised { LoginSession.search({ session_id: "a" }, create(:admin_user)).load }
       end
     end
 
