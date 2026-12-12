@@ -59,6 +59,14 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#pool-version-#{@versions[2].id}", false
       end
 
+      should "order versions with the same update time by id" do
+        @versions.update_all(updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+
+        get pool_versions_path, params: { search: { pool_id: @pool.id }}, as: :json
+        assert_response :success
+        assert_equal(@versions.ids.sort.reverse, response.parsed_body.pluck("id"))
+      end
+
       should "show reordered posts as a change" do
         as(@user) { @pool.update!(post_ids: "4 3 2 1") }
         version = @pool.versions.last

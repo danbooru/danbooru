@@ -43,7 +43,7 @@ class Pool < ApplicationRecord
     end
 
     def default_order
-      order(updated_at: :desc)
+      order(updated_at: :desc, id: :desc)
     end
 
     def search(params, current_user)
