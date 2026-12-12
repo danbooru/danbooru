@@ -15,17 +15,17 @@ class TagsController < ApplicationController
   end
 
   def show
-    @tag = authorize Tag.find(params[:id])
+    @tag = authorize Tag.find_by_id_or_name!(params.expect(:id))
     respond_with(@tag)
   end
 
   def edit
-    @tag = authorize Tag.find(params[:id])
+    @tag = authorize Tag.find_by_id_or_name!(params.expect(:id))
     respond_with(@tag)
   end
 
   def update
-    @tag = authorize Tag.find(params[:id])
+    @tag = authorize Tag.find_by_id_or_name!(params.expect(:id))
     @tag.update(updater: CurrentUser.user, **permitted_attributes(@tag))
     respond_with(@tag)
   end

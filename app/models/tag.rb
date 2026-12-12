@@ -385,6 +385,15 @@ class Tag < ApplicationRecord
       where(name: names).to_a.in_order_of(:name, names)
     end
 
+    # Find a tag by ID, or by name. Tags with numeric names are found by prefixing the name with `~` (e.g. `~2000`).
+    #
+    # @param id [String] The tag's ID (`1234`), name (`fate/stay_night`), or `~` followed by its name (`~2000`).
+    # @return [Tag]
+    # @raise [ActiveRecord::RecordNotFound] if the tag doesn't exist.
+    def find_by_id_or_name!(id)
+      (id =~ /\A\d+\z/) ? find(id) : find_by_name!(normalize_name(id.delete_prefix("~")))
+    end
+
     def find_by_name_or_alias(name)
       find_by_name(TagAlias.to_aliased(normalize_name(name)))
     end
