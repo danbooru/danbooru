@@ -253,7 +253,7 @@ class DTextTest < ActiveSupport::TestCase
 
         assert_equal(messages.map { |message| format_text(message, media_embeds: true) }, html)
         assert_match(%r{href="/artists/show_or_new\?name=bkub"}, html[0])
-        assert_match(/tag-type-0.*dtext-tag-does-not-exist/, html[1])
+        assert_match(/tag-type-0.*dtext-wiki-does-not-exist/, html[1])
         assert_match(/<img src=/, html[2])
         assert_match(/<img src=/, html[3])
         assert_match(/alias ##{tag_alias.id}/, html[4])
@@ -317,10 +317,15 @@ class DTextTest < ActiveSupport::TestCase
         create(:tag, name: "empty_tag", post_count: 0)
 
         assert_match(/dtext-wiki-does-not-exist/, format_text("[[no wiki]]"))
-        assert_match(/dtext-tag-does-not-exist/, format_text("[[no tag]]"))
         assert_match(/dtext-tag-empty/, format_text("[[empty tag]]"))
+      end
 
-        assert_no_match(/dtext-tag-does-not-exist/, format_text("[[help:nothing]]"))
+      should "not mark links to wikis without a tag as missing a tag" do
+        create(:wiki_page, title: "tagless_wiki")
+        create(:wiki_page, title: "help:tagless")
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/tagless_wiki">tagless wiki</a></p>', format_text("[[tagless wiki]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/help%3Atagless">help:tagless</a></p>', format_text("[[help:tagless]]"))
       end
 
       should "mark links to deleted wikis as deleted" do
@@ -328,14 +333,14 @@ class DTextTest < ActiveSupport::TestCase
         create(:tag, name: "deleted_tagged_wiki", post_count: 1)
         create(:wiki_page, title: "deleted_tagged_wiki", is_deleted: true)
 
-        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist dtext-tag-does-not-exist" href="/wiki_pages/deleted_wiki" title="This wiki page has been deleted">deleted wiki</a></p>', format_text("[[deleted wiki]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist" href="/wiki_pages/deleted_wiki" title="This wiki page has been deleted">deleted wiki</a></p>', format_text("[[deleted wiki]]"))
         assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist" href="/wiki_pages/deleted_tagged_wiki" title="This wiki page has been deleted">deleted tagged wiki</a></p>', format_text("[[deleted tagged wiki]]"))
       end
 
       should "say a missing wiki page doesn't exist, even if it doesn't have a tag" do
         create(:tag, name: "empty_tag", post_count: 0)
 
-        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist dtext-tag-does-not-exist" href="/wiki_pages/no_tag" title="This wiki page does not exist">no tag</a></p>', format_text("[[no tag]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist" href="/wiki_pages/no_tag" title="This wiki page does not exist">no tag</a></p>', format_text("[[no tag]]"))
         assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist dtext-tag-empty" href="/wiki_pages/empty_tag" title="This wiki page does not exist">empty tag</a></p>', format_text("[[empty tag]]"))
       end
 
