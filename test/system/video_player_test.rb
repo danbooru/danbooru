@@ -95,14 +95,18 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     end
 
     should "respond to shortcuts while a video slider is focused" do
+      # Pause the video, so the controls are visible and the time only changes when the shortcut seeks.
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
       send_global_key("0")
-      slider = main_video.find(".video-slider")
+      slider = main_video.find(".video-slider") { |s| s.value.to_f < 0.1 }
       slider.evaluate_script("this.focus()")
-      time_before = slider.value.to_f
+      # The browser's own arrow key handling moves the slider by the same amount, so check that the shortcut cancelled it.
+      slider.evaluate_script("this.addEventListener('keydown', e => { this.dataset.defaultPrevented = e.defaultPrevented })")
 
       slider.send_keys(:right)
 
-      assert_operator slider.value.to_f, :>, time_before
+      main_video.assert_selector(".video-slider[data-default-prevented='true']") { |s| s.value.to_f > 0 }
     end
 
     should "seek a hovered embedded video with the arrow keys instead of going to the next page" do
