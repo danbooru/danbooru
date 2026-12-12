@@ -3,7 +3,8 @@
 # Looks up an IP's geolocation, network, and type (ISP, mobile, hosting, VPN, etc) from an IP intelligence provider.
 #
 # Each provider is a subclass. Use `IpIntelligence.for` to get the configured provider, which is set as a URL like
-# "ipregistry://<key>" or "ipapi.is://<key>". Lookups are cached by IpGeolocation.find_or_lookup!.
+# "ipregistry://<key>", "ipapi.is://<key>", or "ip2location.io://<key>". Lookups are cached by
+# IpGeolocation.find_or_lookup!.
 #
 # @example
 #   IpIntelligence.for("1.1.1.1").attributes
@@ -15,6 +16,7 @@ class IpIntelligence
     "null" => Null,
     "ipregistry" => IpRegistry,
     "ipapi.is" => IpApi,
+    "ip2location.io" => Ip2Location,
   }.freeze
 
   attr_reader :ip_addr, :api_key

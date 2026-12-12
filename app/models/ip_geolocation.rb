@@ -6,7 +6,7 @@ class IpGeolocation < ApplicationRecord
   attribute :ip_addr, :ip_address
   attribute :network, :ip_address
 
-  enum :provider, { ipregistry: 0, ipapi: 100 }, validate: true
+  enum :provider, { ipregistry: 0, ipapi: 100, ip2location: 200 }, validate: true
 
   # What kind of IP it is. When an IP is more than one type, the provider picks the most specific one, e.g. a VPN in a
   # datacenter is a VPN. The types from `hosting` on count as proxies. Null if the provider doesn't say.
