@@ -419,4 +419,97 @@ class MediaFileWebpTest < ActiveSupport::TestCase
       end
     end
   end
+
+  # Lossy WebPs have no checksums, so garbage in a lossy bitstream usually decodes to a garbled image without an error.
+  context "a WebP with a valid RIFF container" do
+    should "be corrupt if its lossless bitstream is corrupt" do
+      webp = File.binread("test/files/webp/lossless1.webp")
+      webp[webp.bytesize / 2, 64] = "\xFF".b * 64
+
+      with_media_file(webp) do |file|
+        assert_equal(1000, file.width)
+        assert_equal(307, file.height)
+        assert_equal(15_368, file.file_size)
+        assert_equal(:webp, file.file_ext)
+        assert_equal("image/webp", file.mime_type)
+        assert_equal("43944f367840a3210a17bd089fce19d5", file.md5)
+        assert_equal("43944f367840a3210a17bd089fce19d5", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_nil(file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "WEBP (lossless)",
+          "RIFF:ImageWidth" => 1000,
+          "RIFF:ImageHeight" => 307,
+          "RIFF:AlphaIsUsed" => "Yes",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if its lossy bitstream is cut off" do
+      webp = File.binread("test/files/webp/test.webp")
+      webp = webp[0, webp.bytesize / 2]
+      webp[4, 4] = [webp.bytesize - 8].pack("V")
+      vp8 = webp.index("VP8 ")
+      webp[vp8 + 4, 4] = [webp.bytesize - vp8 - 8].pack("V")
+
+      with_media_file(webp) do |file|
+        assert_equal(128, file.width)
+        assert_equal(128, file.height)
+        assert_equal(2464, file.file_size)
+        assert_equal(:webp, file.file_ext)
+        assert_equal("image/webp", file.mime_type)
+        assert_equal("03081510c3f0491ced21f838419378ce", file.md5)
+        assert_equal("03081510c3f0491ced21f838419378ce", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_nil(file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "WEBP",
+          "RIFF:VP8Version" => "0 (bicubic reconstruction, normal loop)",
+          "RIFF:ImageWidth" => 128,
+          "RIFF:HorizontalScale" => 0,
+          "RIFF:ImageHeight" => 128,
+          "RIFF:VerticalScale" => 0,
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
+  context "a WebP with other data after the end of the RIFF container" do
+    should "have the same pixel hash as without it" do
+      with_media_file(File.binread("test/files/webp/test.webp") + File.binread("test/files/archive/directory.zip")) do |file|
+        assert_equal(128, file.width)
+        assert_equal(128, file.height)
+        assert_equal(5426, file.file_size)
+        assert_equal(:webp, file.file_ext)
+        assert_equal("image/webp", file.mime_type)
+        assert_equal("b256934e022501632299fb23244b04b3", file.md5)
+        assert_equal("3d9213ea387706db93f0b39247d77573", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_nil(file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "WEBP",
+          "RIFF:VP8Version" => "0 (bicubic reconstruction, normal loop)",
+          "RIFF:ImageWidth" => 128,
+          "RIFF:HorizontalScale" => 0,
+          "RIFF:ImageHeight" => 128,
+          "RIFF:VerticalScale" => 0,
+          "ExifTool:Warning" => "Error reading RIFF file (corrupted?)",
+        }, file.metadata.to_h)
+      end
+    end
+  end
 end

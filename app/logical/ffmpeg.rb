@@ -247,7 +247,7 @@ class FFmpeg
     if video_stream.key?(:bit_rate)
       video_stream[:bit_rate].to_i
     # .webm doesn't have the bit rate in the metadata, so we have to calculate it from the video stream size and duration.
-    elsif video_size > 0 && duration > 0
+    elsif video_size > 0 && duration.to_f > 0
       ((8.0 * video_size) / duration).to_i
     else
       nil
@@ -434,6 +434,12 @@ class FFmpeg
     end
 
     lines = output.split(/\r\n|\r|\n/)
+
+    # ffmpeg exits successfully on truncated files, but prints one of these:
+    # [in#0/matroska,webm @ 0x7727ba02b000] File ended prematurely
+    # [in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0x7c4db642b000] stream 0, offset 0x4408: partial file
+    truncated_line = lines.grep(/\A\[.*\] (File ended prematurely|stream \d+, offset 0x\h+: partial file)\z/).first
+    raise Error, "ffmpeg failed: #{truncated_line}" if truncated_line
 
     # ...
     # frame=10
