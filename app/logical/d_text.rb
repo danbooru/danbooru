@@ -169,12 +169,7 @@ class DText
         node["title"] = "This wiki page has been deleted"
       end
 
-      if WikiPage.is_meta_wiki?(name)
-        # skip (meta wikis aren't expected to have a tag)
-      elsif tag.blank?
-        node["class"] += " dtext-tag-does-not-exist"
-        node["title"] ||= "This wiki page does not have a tag"
-      elsif tag.empty?
+      if tag.present? && tag.empty?
         node["class"] += " dtext-tag-empty"
         node["title"] ||= "This wiki page does not have a tag"
       end
