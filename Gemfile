@@ -10,7 +10,6 @@ gem "sanitize", "~> 7"
 gem "ruby-vips", "~> 2", require: false # Used by bin/image.
 gem "diff-lcs", "~> 2", require: false
 gem "bcrypt", "~> 3", require: "bcrypt"
-gem "aws-sdk-sqs", "~> 1", require: false
 gem "responders", "~> 3"
 gem "dtext_rb", path: "lib/dtext_rb", require: "dtext"
 gem "memoist", "~> 0.16"

@@ -108,7 +108,6 @@ class Pool < ApplicationRecord
   end
 
   def versions
-    raise NotImplementedError, "Archive service not configured" unless PoolVersion.enabled?
     PoolVersion.where(pool_id: id).order(:id)
   end
 
@@ -234,11 +233,7 @@ class Pool < ApplicationRecord
   end
 
   def create_version(updater: CurrentUser.user)
-    if PoolVersion.enabled?
-      PoolVersion.create_from_pool!(self, updater)
-    else
-      Rails.logger.warn("Archive service is not configured. Pool versions will not be saved.")
-    end
+    PoolVersion.create_from_pool!(self, updater)
   end
 
   def last_page

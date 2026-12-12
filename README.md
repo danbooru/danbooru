@@ -63,12 +63,6 @@ For help, ask in the [#technical](https://discord.com/channels/31043283013808947
 
 Danbooru depends on a couple of cloud services and several microservices to implement certain features.
 
-### Amazon Web Services
-
-In the production environment, for historical reasons, Danbooru relies on Amazon AWS to send pool/post versions to a SQS queue, and on a separate archives service ([available here](https://github.com/danbooru/archives/)) to extract the versions from that queue and insert them into a database.
-
-The Docker Compose files in this repository come with a preconfigured archives service and an SQS mock using [ElasticMQ](https://github.com/softwaremill/elasticmq), so following the docker tutorial at the start of this file is sufficient to have post/pool versions working for a new instance.
-
 ### Google APIs
 
 There is an optional background job that exports a copy of all public API data to BigQuery. This requires a Google Cloud account.

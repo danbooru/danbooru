@@ -14,10 +14,6 @@ class PostVersion < ApplicationRecord
   belongs_to :post
   belongs_to :updater, class_name: "User", counter_cache: "post_update_count", optional: true
 
-  def self.enabled?
-    true
-  end
-
   module SearchMethods
     def changed_tags_include_all(tags)
       raise SearchError, "You can't search for more than #{MAX_CHANGED_TAGS} changed tags at once" if tags.size > MAX_CHANGED_TAGS

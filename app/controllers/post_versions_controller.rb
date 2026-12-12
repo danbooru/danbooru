@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class PostVersionsController < ApplicationController
-  before_action :check_availabililty
   respond_to :html, :xml, :json
   respond_to :js, only: [:undo]
 
@@ -31,12 +30,5 @@ class PostVersionsController < ApplicationController
     end
 
     respond_with(@post_version, location: post_versions_path(search: { post_id: @post_version.post_id }))
-  end
-
-  private
-
-  def check_availabililty
-    return if PostVersion.enabled?
-    raise NotImplementedError, "Archive service is not configured. Post versions are not saved."
   end
 end
