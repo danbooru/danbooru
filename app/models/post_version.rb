@@ -12,10 +12,10 @@ class PostVersion < ApplicationRecord
   extend Memoist
 
   belongs_to :post
-  belongs_to_updater counter_cache: "post_update_count"
+  belongs_to :updater, class_name: "User", counter_cache: "post_update_count", optional: true
 
   def self.enabled?
-    Rails.env.test? || Danbooru.config.aws_sqs_archives_url.present?
+    true
   end
 
   module SearchMethods
@@ -82,37 +82,35 @@ class PostVersion < ApplicationRecord
     end
   end
 
-  module ArchiveServiceMethods
-    extend ActiveSupport::Concern
+  def self.create_from_post!(post, updater)
+    latest = PostVersion.where(post_id: post.id).order(version: :desc, id: :desc).first
 
-    class_methods do
-      def sqs_service
-        SqsService.new(Danbooru.config.aws_sqs_archives_url)
-      end
-
-      def queue(post)
-        # queue updates to sqs so that if archives goes down for whatever reason it won't
-        # block post updates
-        raise NotImplementedError, "Archive service is not configured" if !enabled?
-
-        json = {
-          "post_id" => post.id,
-          "rating" => post.rating,
-          "parent_id" => post.parent_id,
-          "source" => post.source,
-          "updater_id" => CurrentUser.id,
-          "updated_at" => post.updated_at&.iso8601(6),
-          "created_at" => post.created_at&.iso8601(6),
-          "tags" => post.tag_string,
-        }
-        msg = "add post version\n#{json.to_json}"
-        sqs_service.send_message(msg, message_group_id: "post:#{post.id}")
-      end
+    if latest && latest.updater_id == updater&.id && post.updated_at - latest.updated_at < 1.hour
+      version = latest
+      previous = PostVersion.where(post_id: post.id, version: ...latest.version).order(version: :desc, id: :desc).first
+    else
+      version = PostVersion.new(post: post, version: (latest&.version || 0) + 1)
+      previous = latest
     end
+
+    tags = post.tag_array
+    previous_tags = previous&.tag_array || []
+    version.update!(
+      tags: post.tag_string,
+      added_tags: tags - previous_tags,
+      removed_tags: previous_tags - tags,
+      updater: updater,
+      updated_at: post.updated_at,
+      rating: post.rating,
+      rating_changed: previous.nil? || post.rating != previous.rating,
+      parent_id: post.parent_id,
+      parent_changed: previous.nil? || post.parent_id != previous.parent_id,
+      source: post.source,
+      source_changed: previous.nil? || post.source != previous.source,
+    )
   end
 
   extend SearchMethods
-  include ArchiveServiceMethods
 
   def tag_array
     tags.split
