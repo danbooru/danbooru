@@ -298,7 +298,7 @@ Rails.application.routes.draw do
   resources :webhooks, only: [] do
     post :receive, on: :collection
   end
-  resources :wiki_pages, id: /.+?(?=\.json|\.xml|\.html)|.+/ do
+  resources :wiki_pages, id: /.+?(?=\.(?:json|xml|html)\z)|.+/ do
     put :revert, on: :member
     get :show_or_new, on: :collection
   end
