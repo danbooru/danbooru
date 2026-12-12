@@ -4,6 +4,9 @@ class WikiPage < ApplicationRecord
   META_WIKIS = ["list_of_", "tag_group:", "pool_group:", "howto:", "about:", "help:", "template:", "api:"]
   MAX_WIKI_LENGTH = 80_000
 
+  # Tooltips only show the start of the wiki page, so only this many characters of it are rendered.
+  MAX_TOOLTIP_EXCERPT_LENGTH = 2_000
+
   after_save :create_version
 
   normalizes :title, with: ->(title) { WikiPage.normalize_title(title) }
@@ -210,6 +213,17 @@ class WikiPage < ApplicationRecord
 
   def is_meta_wiki?
     WikiPage.is_meta_wiki?(title)
+  end
+
+  # @param current_user [User] The user viewing the tooltip.
+  # @return [Hash, nil] The start of the wiki page and its first SFW embed, for tag and wiki page tooltips, or nil if
+  #   the wiki page is deleted or belongs to a banned artist the user can't see. See {DText#tooltip_excerpt}.
+  def tooltip_excerpt(current_user:)
+    return nil if is_deleted?
+    return nil if artist&.is_banned? && !artist.policy(current_user).can_view_banned?
+
+    excerpt = body.truncate(MAX_TOOLTIP_EXCERPT_LENGTH, separator: /[[:space:]]/, omission: "")
+    DText.new(excerpt, media_embeds: true).tooltip_excerpt(current_user:)
   end
 
   def wiki_page_changed?

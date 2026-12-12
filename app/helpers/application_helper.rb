@@ -226,14 +226,27 @@ module ApplicationHelper
     link_to text, wiki_page_path(title), class: "wiki-link #{classes}", **options
   end
 
-  def link_to_wiki_or_artist(tag, classes: nil, **options)
+  def link_to_wiki_or_artist(tag, text: tag.name, classes: nil, **options)
     classes = "#{tag_class(tag)} #{classes}"
 
     if tag.artist?
-      link_to tag.name, show_or_new_artists_path(name: tag.name), class: "wiki-link #{classes}", **options
+      link_to text, show_or_new_artists_path(name: tag.name), "class": "wiki-link #{classes}", "data-tag-id": tag.id, **options
     else
-      link_to_wiki(tag.name, classes: classes, **options)
+      link_to_wiki(text, tag.name, "classes": classes, "data-tag-id": tag.id, **options)
     end
+  end
+
+  # @param tags [Array<Tag>] The tags to list.
+  # @param more_url [String, nil] The link to the full list. If given, the list is truncated to `max` tags.
+  # @param max [Integer] The most tags to list before truncating the list.
+  # @return [String] A sentence of links to the tags, ending with an "N more" link if the list is truncated.
+  def link_to_tags(tags, more_url: nil, max: 10)
+    return to_sentence(tags.map { |t| link_to_wiki_or_artist(t) }) if more_url.blank? || tags.size <= max
+
+    # Show one less tag to make room for the "N more" link.
+    visible_tags = tags.first(max - 1)
+    links = visible_tags.map { |t| link_to_wiki_or_artist(t) }
+    to_sentence(links + [link_to("#{tags.size - visible_tags.size} more", more_url)])
   end
 
   def link_to_wikis(*wiki_titles, **options)
