@@ -165,9 +165,11 @@ class ArtistCommentary < ApplicationRecord
 
   def tag_post
     return unless @commentary_tag.present?
-    post.remove_tag(*COMMENTARY_TAGS)
-    post.add_tag(@commentary_tag) unless @commentary_tag == "none"
-    post.save!
+    post.with_lock do
+      post.remove_tag(*COMMENTARY_TAGS)
+      post.add_tag(@commentary_tag) unless @commentary_tag == "none"
+      post.save!
+    end
   end
 
   def self.available_includes
