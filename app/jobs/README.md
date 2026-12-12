@@ -37,7 +37,7 @@ Spawn a job to be worked in the background. It will be worked as soon as a
 worker is available:
 
 ```ruby
-DeleteFavoritesJob.perform_later(user)
+DeleteUserJob.perform_later(user)
 ```
 
 # See also
