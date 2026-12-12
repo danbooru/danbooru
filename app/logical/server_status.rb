@@ -344,10 +344,13 @@ class ServerStatus
     def postgres_connection_stats
       return nil unless postgres_up?
 
-      result = ApplicationRecord.connection.select_all("SELECT now() - xact_start AS transaction_duration, now() - query_start AS query_duration, application_name AS source, wait_event FROM pg_stat_activity WHERE state = 'active' ORDER BY 2 DESC, pid")
-      serialize_result(result)
+      serialize_result(active_postgres_connections)
     rescue ActiveRecord::ActiveRecordError
       nil
+    end
+
+    def active_postgres_connections
+      ApplicationRecord.connection.select_all("SELECT now() - xact_start AS transaction_duration, now() - query_start AS query_duration, application_name AS source, wait_event FROM pg_stat_activity WHERE state = 'active' ORDER BY 2 DESC, pid")
     end
 
     def serialize_result(result)
@@ -355,7 +358,7 @@ class ServerStatus
         row.each_with_index.to_h do |column_value, i|
           column_name = result.columns[i]
 
-          if result.column_types[column_name]&.type == :interval
+          if !column_value.nil? && result.column_types[column_name]&.type == :interval
             column_value = Danbooru::Helpers.duration_to_hhmmssms(ActiveSupport::Duration.parse(column_value).to_f.clamp(0.0..))
           end
 
