@@ -78,7 +78,12 @@ class PostVersion < ApplicationRecord
         q = q.where("version != 1")
       end
 
-      q.apply_default_order(params)
+      # Old versions' IDs and timestamps are out of order, so show a single post's history by version number.
+      if params[:post_id].to_s.match?(/\A\d+\z/) && params[:order].blank?
+        q.order(version: :desc, id: :desc)
+      else
+        q.apply_default_order(params)
+      end
     end
   end
 
