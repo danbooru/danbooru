@@ -408,8 +408,6 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     should "return posts for the pool:<name> metatag" do
-      SqsService.any_instance.stubs(:send_message)
-
       pool1 = create(:pool, name: "test_a", category: "series")
       pool2 = create(:pool, name: "test_b", category: "collection")
       post1 = create(:post, tag_string: "pool:test_a")

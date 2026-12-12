@@ -141,7 +141,6 @@ class PostTest < ActiveSupport::TestCase
           # must be a builder to update deleted pools. must be >1 week old to remove posts from pools.
           CurrentUser.user = create(:builder_user, created_at: 1.month.ago)
 
-          SqsService.any_instance.stubs(:send_message)
           @pool = create(:pool)
           @pool.add!(@post)
 

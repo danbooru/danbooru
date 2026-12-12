@@ -235,7 +235,7 @@ class Pool < ApplicationRecord
 
   def create_version(updater: CurrentUser.user)
     if PoolVersion.enabled?
-      PoolVersion.queue(self, updater)
+      PoolVersion.create_from_pool!(self, updater)
     else
       Rails.logger.warn("Archive service is not configured. Pool versions will not be saved.")
     end

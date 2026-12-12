@@ -3,11 +3,11 @@
 class PoolVersion < ApplicationRecord
   dtext_attribute :description # defines :dtext_description
 
-  belongs_to :updater, class_name: "User"
+  belongs_to :updater, class_name: "User", optional: true
   belongs_to :pool
 
   def self.enabled?
-    Rails.env.test? || Danbooru.config.aws_sqs_archives_url.present?
+    true
   end
 
   module SearchMethods
@@ -61,29 +61,33 @@ class PoolVersion < ApplicationRecord
 
   extend SearchMethods
 
-  def self.sqs_service
-    SqsService.new(Danbooru.config.aws_sqs_archives_url)
-  end
+  def self.create_from_pool!(pool, updater)
+    latest = PoolVersion.where(pool_id: pool.id).order(version: :desc, id: :desc).first
 
-  def self.queue(pool, updater)
-    # queue updates to sqs so that if archives goes down for whatever reason it won't
-    # block pool updates
-    raise NotImplementedError, "Archive service is not configured." if !enabled?
+    if latest&.updated_at && latest.updater_id == updater&.id && pool.updated_at - latest.updated_at < 1.hour
+      version = latest
+      previous = PoolVersion.where(pool_id: pool.id, version: ...latest.version).order(version: :desc, id: :desc).first
+    else
+      version = PoolVersion.new(pool: pool, version: (latest&.version || 0) + 1)
+      previous = latest
+    end
 
-    json = {
-      pool_id: pool.id,
+    previous_post_ids = previous&.post_ids || []
+    version.update!(
       post_ids: pool.post_ids,
-      updater_id: updater.id,
-      created_at: pool.created_at&.iso8601(6),
-      updated_at: pool.updated_at&.iso8601(6),
+      added_post_ids: pool.post_ids - previous_post_ids,
+      removed_post_ids: previous_post_ids - pool.post_ids,
+      updater: updater,
       description: pool.description,
+      description_changed: previous.nil? || pool.description != previous.description,
       name: pool.name,
+      name_changed: previous.nil? || pool.name != previous.name,
+      created_at: pool.created_at,
+      updated_at: pool.updated_at,
       is_active: pool.is_active?,
       is_deleted: pool.is_deleted?,
       category: pool.category,
-    }
-    msg = "add pool version\n#{json.to_json}"
-    sqs_service.send_message(msg, message_group_id: "pool:#{pool.id}")
+    )
   end
 
   def self.normalize_name(name)

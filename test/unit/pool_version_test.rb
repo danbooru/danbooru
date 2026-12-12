@@ -22,5 +22,23 @@ class PoolVersionTest < ActiveSupport::TestCase
       assert_equal(false, @first.was_activated?)
       assert_equal(false, @first.was_deactivated?)
     end
+
+    should "not be created if the pool's save is rolled back" do
+      assert_no_difference("PoolVersion.count") do
+        Pool.transaction do
+          as(create(:user)) { @pool.update!(name: "new_name") }
+          raise ActiveRecord::Rollback
+        end
+      end
+    end
+
+    should "be compared to the latest version, even if it has a later timestamp" do
+      @second.update!(updated_at: 1.day.from_now)
+      as(create(:user)) { @pool.update!(post_ids: []) }
+
+      version = @pool.versions.find_by!(version: 3)
+      assert_equal([@post.id], version.removed_post_ids)
+      assert_equal(false, version.name_changed)
+    end
   end
 end
