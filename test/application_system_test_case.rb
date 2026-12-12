@@ -181,8 +181,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Chromium uses the full browser, because the default headless shell ignores the flag.
   #
   # Called when the driver is created, before Capybara starts the server, so it can pick the port for this test worker.
+  # The port is below Linux's ephemeral range (32768-60999), so an outgoing connection can't take it first, and random
+  # within a block of 1000 per worker, so other workers and checkouts are unlikely to pick it too.
   def self.secure_origin_launch_options(browser_type)
-    Capybara.server_port ||= TCPServer.open("0.0.0.0", 0) { |server| server.addr[1] }
+    Capybara.server_port ||= loop do
+      port = 10_000 + (1000 * (ENV.fetch("DANBOORU_TEST_WORKER", 0).to_i % 20)) + rand(1000)
+      break TCPServer.open("0.0.0.0", port) { port }
+    rescue Errno::EADDRINUSE
+      next
+    end
 
     case browser_type
     in :chromium

@@ -121,6 +121,7 @@ class ActiveSupport::TestCase
 
       # Give each worker its own temp dir, so tests running at the same time can't see each other's temp files.
       ENV["TMPDIR"] = Dir.mktmpdir("danbooru-test-worker-#{worker}-")
+      ENV["DANBOORU_TEST_WORKER"] = worker.to_s
 
       if defined?(SimpleCov)
         SimpleCov.command_name "#{SimpleCov.command_name}-#{worker}"
