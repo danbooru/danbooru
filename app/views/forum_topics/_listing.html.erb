@@ -4,6 +4,10 @@
       <%= link_to "New", forum_topics_path(search: { is_read: false }), class: "topic-status label new" %>
     <% end %>
 
+    <% if topic.forum_topic_visit_by_current_user&.ignored? %>
+      <%= link_to "Ignored", forum_topics_path(search: { is_ignored: true }), class: "topic-status label ignored" %>
+    <% end %>
+
     <% if topic.is_sticky? %>
       <%= link_to sticky_icon, forum_topics_path(search: { is_sticky: true }), class: "topic-status icon stickied", title: "Stickied" %>
     <% end %>

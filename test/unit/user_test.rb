@@ -704,5 +704,23 @@ class UserTest < ActiveSupport::TestCase
         assert_nil(accounts[:ip_addresses][Danbooru::IpAddress.new("5.6.7.0/24")])
       end
     end
+
+    context "#has_forum_been_updated?" do
+      should "not count updates to ignored topics" do
+        user = create(:gold_user, last_forum_read_at: 1.day.ago)
+        topic = create(:forum_topic)
+        create(:forum_topic_visit, user: user, forum_topic: topic, last_read_at: 2.days.ago, status: :ignored)
+
+        assert_equal(false, user.has_forum_been_updated?)
+      end
+
+      should "count old topics marked as unread" do
+        user = create(:gold_user, last_forum_read_at: 1.day.ago)
+        topic = create(:forum_topic, updated_at: 2.days.ago)
+        create(:forum_topic_visit, user: user, forum_topic: topic, last_read_at: topic.updated_at, status: :unread)
+
+        assert_equal(true, user.has_forum_been_updated?)
+      end
+    end
   end
 end
