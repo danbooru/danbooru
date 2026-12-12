@@ -124,12 +124,14 @@ module ApplicationHelper
   end
 
   def duration_to_hhmmssms(seconds)
+    seconds = seconds.round(3)
     hh = seconds.div(1.hour).to_s
     mm = seconds.div(1.minute).to_s
     ss = "%.2d" % (seconds % 1.minute)
     ms = ("%.3f" % (seconds % 1.second)).delete_prefix("0.")
 
     if seconds >= 1.hour
+      mm = "%.2d" % (seconds % 1.hour).div(1.minute)
       "#{hh}:#{mm}:#{ss}.#{ms}"
     else
       "#{mm}:#{ss}.#{ms}"
