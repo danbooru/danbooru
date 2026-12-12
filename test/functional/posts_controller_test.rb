@@ -1695,6 +1695,50 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         assert_nil(@post.parent_id)
       end
+
+      context "when another edit is saved after the post is loaded" do
+        setup do
+          stale_post = Post.find(@post.id)
+          Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+          as(create(:user)) { @post.update!(tag_string: "aaaa bbbb", rating: "e") }
+        end
+
+        should "apply the edit on top of the other edit" do
+          put_auth post_path(@post), @user, params: { post: { old_tag_string: "aaaa", tag_string: "aaaa cccc", old_rating: "q", rating: "q" }}
+
+          assert_redirected_to post_path(@post)
+          assert_equal("aaaa bbbb cccc", @post.reload.tag_string)
+          assert_equal("e", @post.rating)
+          assert_equal(1, Tag.find_by_name("bbbb").post_count)
+        end
+
+        should "remove the other edit's tags when the edit replaces the whole tag string" do
+          put_auth post_path(@post, format: :json), @user, params: { post: { tag_string: "cccc" }}
+
+          assert_response :success
+          assert_equal("cccc", @post.reload.tag_string)
+          assert_equal(0, Tag.find_by_name("bbbb").post_count)
+        end
+      end
+
+      should "not allow unprivileged users to update a post that was banned after it was loaded" do
+        stale_post = Post.find(@post.id)
+        Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+        @post.ban!(create(:approver))
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "blah" }}
+
+        assert_response 403
+        assert_equal("aaaa", @post.reload.tag_string)
+      end
+
+      should "not create new tags when the edit fails validation" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaaa cccc", rating: "z" }}
+
+        assert_redirected_to post_path(@post)
+        assert_equal("aaaa", @post.reload.tag_string)
+        assert_nil(Tag.find_by_name("cccc"))
+      end
     end
 
     context "destroy action" do
@@ -1804,6 +1848,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "revert an edit saved after the post was loaded" do
+        version = @post.versions.first
+        stale_post = Post.find(@post.id)
+        Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+        as(create(:user)) { @post.update!(tag_string: "zzz bbbb") }
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id }
+
+        assert_redirected_to post_path(@post)
+        assert_equal("aaaa", @post.reload.tag_string)
+        assert_equal(0, Tag.find_by_name("bbbb").post_count)
+      end
+
       should "not allow reverting to a previous version of another post" do
         @post2 = as(@user) { create(:post, uploader_id: @user.id, tag_string: "herp") }
 
@@ -1811,6 +1868,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         @post.reload
         assert_not_equal(@post.tag_string, @post2.tag_string)
         assert_response :missing
+      end
+
+      should "not reveal whether a version belongs to a post the user can't see" do
+        @post2 = as(@user) { create(:post) }
+        @post.update!(is_banned: true)
+
+        put_auth revert_post_path(@post), create(:user), params: { version_id: @post2.versions.first.id }
+
+        assert_response 403
       end
     end
 
@@ -1874,6 +1940,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: false, partially_translated: false }}
         assert_redirected_to @post
         assert(@post.reload.has_tag?("translated"))
+      end
+
+      should "keep an edit saved after the post was loaded" do
+        stale_post = Post.find(@post.id)
+        Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+        as(create(:user)) { @post.update!(tag_string: "#{@post.tag_string} zzzz") }
+
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: false, partially_translated: false }}
+
+        assert_redirected_to @post
+        assert(@post.reload.has_tag?("translated"))
+        assert(@post.has_tag?("zzzz"))
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
       end
     end
   end

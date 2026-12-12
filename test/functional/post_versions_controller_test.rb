@@ -207,6 +207,42 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("http://blah.com", @post.source)
       end
 
+      should "keep an edit saved after the post was loaded" do
+        version = @post.versions.second
+        stale_version = PostVersion.find(version.id)
+        stale_version.post.tag_string
+        PostVersion.stubs(:find).with(version.id.to_s).returns(stale_version)
+        as(create(:user)) { @post.update!(tag_string: "2 3 zzzz") }
+
+        put_auth undo_post_version_path(version), @user
+
+        assert_response :redirect
+        assert_equal("3 tagme zzzz", @post.reload.tag_string)
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
+      should "not allow undoing edits to a post that was banned after it was loaded" do
+        version = @post.versions.second
+        stale_version = PostVersion.find(version.id)
+        stale_version.post.tag_string
+        PostVersion.stubs(:find).with(version.id.to_s).returns(stale_version)
+        @post.update!(is_banned: true)
+
+        put_auth undo_post_version_path(version), create(:user)
+
+        assert_response 403
+        assert_equal("2 3", @post.reload.tag_string)
+      end
+
+      should "not allow undoing edits to posts that don't exist" do
+        version = @post.versions.second
+        Post.where(id: @post.id).delete_all
+
+        put_auth undo_post_version_path(version), @user
+
+        assert_response 403
+      end
+
       should "not allow undoing edits to posts the user can't see" do
         @post.update!(is_banned: true)
         put_auth undo_post_version_path(@post.versions.second), create(:user)
