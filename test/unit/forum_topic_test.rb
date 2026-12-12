@@ -47,6 +47,19 @@ class ForumTopicTest < ActiveSupport::TestCase
           assert_equal(@topic.updated_at.to_i, @user.last_forum_read_at.to_i)
         end
       end
+
+      context "when another request creates the visit at the same time" do
+        should "update the other request's visit" do
+          visit = create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 1.day.ago)
+          ForumTopicVisit.stubs(:find_by).returns(nil)
+          ForumTopicVisit.const_get(:ActiveRecord_Relation).any_instance.stubs(:find_by).returns(nil)
+
+          @topic.mark_as_read!(@user)
+
+          assert_equal([visit], ForumTopicVisit.where(user: @user, forum_topic: @topic).to_a)
+          assert_equal(@topic.updated_at.to_i, visit.reload.last_read_at.to_i)
+        end
+      end
     end
 
     context "constructed with nested attributes for its original post" do

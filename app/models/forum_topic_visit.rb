@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ForumTopicVisit < ApplicationRecord
+  self.ignored_columns += [:status]
+
   belongs_to :user
   belongs_to :forum_topic
 
