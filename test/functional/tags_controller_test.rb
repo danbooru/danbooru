@@ -32,6 +32,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(Tag.count, response.parsed_body.css("urlset url loc").size)
       end
 
+      should "order tags with the same post count by id" do
+        tags = create_list(:tag, 3, category: Tag.categories.meta, post_count: 5)
+
+        get tags_path(search: { id: tags.map(&:id).join(","), category: Tag.categories.meta, order: "count" }, format: :json)
+        assert_response :success
+        assert_equal(tags.map(&:id).sort.reverse, response.parsed_body.pluck("id"))
+      end
+
       context "with blank search parameters" do
         should "strip the blank parameters with a redirect" do
           get tags_path, params: { search: { name: "touhou", category: "" }}
