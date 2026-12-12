@@ -16,19 +16,31 @@ class WikiPagesController < ApplicationController
   end
 
   def show
-    @wiki_page, found_by = WikiPage.find_by_id_or_title(params[:id])
-    authorize @wiki_page, policy_class: WikiPagePolicy
-    raise PageRemovedError if request.format.html? && @wiki_page&.artist.present? && @wiki_page.artist.is_banned? && !policy(@wiki_page.artist).can_view_banned?
+    if request.variant.tooltip?
+      raise ActiveRecord::RecordNotFound unless BetaFeature.enabled?("tag_tooltips", cookies)
 
-    if request.format.html? && @wiki_page.blank? && found_by == :title
-      @wiki_page = WikiPage.new(title: params[:id])
-      respond_with @wiki_page, status: 404
-    elsif request.format.html? && @wiki_page.present? && found_by == :id
-      redirect_to @wiki_page
-    elsif @wiki_page.blank?
-      raise ActiveRecord::RecordNotFound
+      @wiki_page, _found_by = WikiPage.eager_load(:artist).find_by_id_or_title(params.expect(:id))
+      raise ActiveRecord::RecordNotFound if @wiki_page.blank?
+
+      authorize @wiki_page
+      respond_with(@wiki_page) do |format|
+        format.html.tooltip { render layout: false }
+      end
     else
-      respond_with(@wiki_page)
+      @wiki_page, found_by = WikiPage.find_by_id_or_title(params[:id])
+      authorize @wiki_page, policy_class: WikiPagePolicy
+      raise PageRemovedError if request.format.html? && @wiki_page&.artist.present? && @wiki_page.artist.is_banned? && !policy(@wiki_page.artist).can_view_banned?
+
+      if request.format.html? && @wiki_page.blank? && found_by == :title
+        @wiki_page = WikiPage.new(title: params[:id])
+        respond_with @wiki_page, status: 404
+      elsif request.format.html? && @wiki_page.present? && found_by == :id
+        redirect_to @wiki_page
+      elsif @wiki_page.blank?
+        raise ActiveRecord::RecordNotFound
+      else
+        respond_with(@wiki_page)
+      end
     end
   end
 
