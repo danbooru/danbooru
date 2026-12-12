@@ -1,4 +1,5 @@
 import CurrentUser from './current_user';
+import Dialog from './dialog';
 import Utility, { clamp, isTouchscreen } from './utility';
 import Notice from "./notice";
 import Draggable from "./draggable";
@@ -592,71 +593,96 @@ class Note {
   }
 
   static Edit = class {
-    static show(note) {
+    static dialog = null;
+    static note = null;
+
+    static async show(note) {
+      if (this.dialog?.dialog?.open) {
+        this.switchNote(note);
+        return;
+      }
+
       if ($(".note-box").hasClass("editing")) {
         return;
       }
 
-      let $textarea = $('<textarea spellcheck="true"></textarea>');
-      $textarea.val(note.original_body);
-      $textarea.css({
-        height: "85%",
-        resize: "none",
-      });
+      // Mark editing before awaiting so clicking another note while the first dialog loads does nothing.
+      $(".note-box").addClass("editing");
 
-      let $dialog = $('<div></div>');
-      let note_title = note.is_new() ? 'Creating new note' : `Editing note #${note.id}`;
+      const dialog = await Dialog.load(`/notes/edit?post_id=${note.post_id}`, { name: "note edit", cache: true });
+      if (!dialog) {
+        $(".note-box").removeClass("editing");
+        return;
+      }
 
-      $dialog.append('<span><b>' + note_title + ' (<a href="/wiki_pages/help:notes">view help</a>)</b></span>');
-      $dialog.append($textarea);
-
-      $dialog.dialog({
-        width: 360,
-        height: 250,
-        position: {
-          my: "right",
-          at: "right-20",
-          of: window
-        },
-        classes: {
-          "ui-dialog": "note-edit-dialog",
-        },
-        open: () => {
-          // Click the Save button instead of saving directly, so the shortcut does nothing while the button is disabled.
-          Utility.keydown("ctrl+return meta+return", "save_note", () => $dialog.dialog("widget").find(".note-save-button").get(0).click(), $textarea);
-          $(".note-edit-dialog textarea").on("input.danbooru", (e) => this.on_input(note));
-          $(".note-box").addClass("editing");
-        },
-        close: () => {
-          $(".note-box").removeClass("editing");
-        },
-        buttons: {
-          "Save": { text: "Save", class: "note-save-button", click: () => Note.Edit.save($dialog, note) },
-          "Preview": () => Note.Edit.preview($dialog, note),
-          "Cancel": () => Note.Edit.cancel($dialog, note),
-          "Delete": () => Note.Edit.destroy($dialog, note),
-          "History": () => Note.Edit.history($dialog, note),
-        }
-      });
-
-      $textarea.selectEnd();
+      this.dialog = dialog;
+      this.populate(dialog, note);
+      this.bind(dialog);
     }
 
-    static on_input(note) {
-      note.box.$note_box.addClass("unsaved");
+    static switchNote(note) {
+      if (this.note === note) {
+        this.dialog.bringToFront();
+        return;
+      }
+
+      // Don't switch notes while a save is in flight.
+      if (this.dialog.$dialog.find(".note-save-button").prop("disabled")) {
+        return;
+      }
+
+      const hasUnsavedText = this.dialog.$dialog.find("textarea").val() !== (this.note?.original_body ?? "");
+      if (hasUnsavedText && !confirm("Discard unsaved changes to this note?")) {
+        return;
+      }
+
+      this.populate(this.dialog, note);
+      this.dialog.bringToFront();
+    }
+
+    static bind(dialog) {
+      const $dialog = dialog.$dialog;
+      const $textarea = $dialog.find("textarea");
+
+      $dialog.on("close.danbooru", () => {
+        $(".note-box").removeClass("editing");
+        if (this.dialog === dialog) {
+          this.dialog = null;
+          this.note = null;
+        }
+      });
+      $textarea.on("input.danbooru", () => this.note?.box.$note_box.addClass("unsaved"));
+
+      // Click the Save button instead of saving directly, so the shortcut does nothing while the button is disabled.
+      Utility.keydown("ctrl+return meta+return", "save_note", () => $dialog.find(".note-save-button").get(0).click(), $textarea);
+
+      $dialog.on("click.danbooru", ".note-save-button", () => this.save($dialog, this.note));
+      $dialog.on("click.danbooru", ".note-preview-button", () => this.preview($dialog, this.note));
+      $dialog.on("click.danbooru", ".note-delete-button", () => this.destroy($dialog, this.note));
+    }
+
+    static populate(dialog, note) {
+      this.note = note;
+      const $dialog = dialog.$dialog;
+
+      dialog.title = note.is_new() ? "Creating new note" : `Editing note #${note.id}`;
+      $dialog.find("textarea").val(note.original_body ?? "").selectEnd();
+      $dialog.find(".note-history-button")
+        .attr("href", note.is_new() ? "#" : `/note_versions?${new URLSearchParams({ "search[note_id]": note.id })}`)
+        .toggle(!note.is_new());
     }
 
     static async save($dialog, note) {
-      let $note_box = note.box.$note_box;
-      let $save_button = $dialog.dialog("widget").find(".note-save-button");
-      let text = $dialog.find("textarea").val();
+      const $note_box = note.box.$note_box;
+      const $save_button = $dialog.find(".note-save-button");
+      const text = $dialog.find("textarea").val();
 
-      let params = {
+      const params = {
         x: note.x,
         y: note.y,
         width: note.w,
         height: note.h,
-        body: text
+        body: text,
       };
 
       note.original_body = text;
@@ -668,17 +694,17 @@ class Note {
       try {
         if (note.is_new()) {
           params.post_id = note.post_id;
-          let response = await $.ajax("/notes.json", { type: "POST", data: { note: params } });
+          const response = await $.ajax("/notes.json", { type: "POST", data: { note: params } });
           note.id = response.id;
         } else {
           await $.ajax(`/notes/${note.id}.json`, { type: "PUT", data: { note: params } });
         }
 
-        $dialog.dialog("close");
+        Dialog.close($dialog);
         $note_box.removeClass("unsaved");
       } catch (xhr) {
         // Network errors and server errors don't have a JSON error message.
-        let reason = xhr.responseJSON?.reason || xhr.responseJSON?.reasons?.join("; ") || "Couldn't save the note. Try again.";
+        const reason = xhr.responseJSON?.reason || xhr.responseJSON?.reasons?.join("; ") || "Couldn't save the note. Try again.";
         Notice.error("Error: " + escape(reason));
       } finally {
         $save_button.prop("disabled", false);
@@ -686,12 +712,8 @@ class Note {
     }
 
     static async preview($dialog, note) {
-      let text = $dialog.find("textarea").val();
+      const text = $dialog.find("textarea").val();
       note.body.preview_text(text);
-    }
-
-    static cancel($dialog, _note) {
-      $dialog.dialog("close");
     }
 
     static async destroy($dialog, note) {
@@ -707,15 +729,7 @@ class Note {
       note.body.$note_body.remove();
       Note.notes.delete(note);
 
-      $dialog.dialog("close");
-    }
-
-    static history($dialog, note) {
-      if (!note.is_new()) {
-        window.location.href = `/note_versions?search[note_id]=${note.id}`;
-      }
-
-      $dialog.dialog("close");
+      Dialog.close($dialog);
     }
   }
 
@@ -734,6 +748,11 @@ class Note {
 
     static start() {
       $(document.body).addClass("mode-translation");
+      // Preload the note edit dialog while the user draws a note, so opening it is instant.
+      const postId = $(".note-container").data("id");
+      if (postId) {
+        Dialog.load(`/notes/edit?post_id=${postId}`, { show: false, cache: true });
+      }
 
       Notice.info('Translation mode is on. Drag on the image to create notes. <a href="#" class="translation-mode-off" x-on:click.prevent>Turn translation mode off</a> (shortcut is <span class="key">n</span>).');
       $(document).on("click.danbooru", "a.translation-mode-off", Note.TranslationMode.stop);
