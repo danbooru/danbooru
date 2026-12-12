@@ -1,4 +1,4 @@
-import { delegate, hideAll } from 'tippy.js';
+import { delegate } from 'tippy.js';
 import Notice from './notice';
 import capitalize from "lodash/capitalize";
 import escape from "lodash/escape";
@@ -39,42 +39,6 @@ export function isBeforeInputEventAvailable() {
     typeof InputEvent.prototype.getTargetRanges === "function"
   );
 }
-
-Utility.dialog = function(title, html) {
-  const $dialog = $(html).dialog({
-    title: title,
-    width: 700,
-    modal: true,
-    open: function() {
-      // Move the cursor to the end of the field instead of the jQuery UI default
-      // of leaving it at the start when the field is pre-filled (e.g. when editing).
-      $(this).find("[autofocus]").selectEnd();
-    },
-    close: function() {
-      // Defer removing the dialog to avoid detaching the <form> tag before the
-      // form is submitted (which would prevent the submission from going through).
-      $(() => $dialog.dialog("destroy"));
-    },
-  });
-
-  $dialog.find("form").on("submit.danbooru", function() {
-    $dialog.dialog("close");
-  });
-
-  // XXX hides the popup menu when the Report comment button is clicked.
-  hideAll({ duration: 0 });
-}
-
-Utility.closeDialog = function() {
-  $(this).closest(".ui-dialog-content").dialog("close");
-};
-
-// Don't submit dialog forms when Enter is pressed in a text field. Ctrl+Enter submits them instead.
-Utility.preventDialogSubmitOnEnter = function(event) {
-  if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
-    event.preventDefault();
-  }
-};
 
 Utility.keydown = function(keys, namespace, handler, selector = document) {
   $(selector).on("keydown.danbooru." + namespace, null, keys, handler);
@@ -268,10 +232,5 @@ $.fn.selectEnd = function() {
 Utility.copyToClipboard = copyToClipboard;
 Utility.printPage = printPage;
 Utility.alpineReady = alpineReady;
-
-$(function() {
-  $(document).on("click.danbooru", ".ui-dialog-content button[name=cancel]", Utility.closeDialog);
-  $(document).on("keydown.danbooru", ".ui-dialog-content form input[type=text]", Utility.preventDialogSubmitOnEnter);
-});
 
 export default Utility

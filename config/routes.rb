@@ -174,7 +174,7 @@ Rails.application.routes.draw do
     end
     resource :order, only: [:edit], controller: "pool_orders"
   end
-  resource :pool_element, only: [:create]
+  resource :pool_element, only: [:new, :create]
   resources :pool_versions, only: [:index] do
     member do
       get :diff
@@ -193,7 +193,7 @@ Rails.application.routes.draw do
     resources :events, only: [:index], controller: "post_events", as: "post_events"
     resources :favorites, only: [:index, :create, :destroy]
     resources :replacements, only: [:index, :new, :create], controller: "post_replacements"
-    resource :artist_commentary, only: [:show] do
+    resource :artist_commentary, only: [:show, :edit] do
       collection { put :create_or_update }
       member { put :revert }
     end
@@ -209,7 +209,7 @@ Rails.application.routes.draw do
   resources :post_appeals, except: [:destroy]
   resources :post_flags, except: [:destroy]
   resources :post_approvals, only: [:create, :index, :show]
-  resources :post_disapprovals, except: [:new, :destroy]
+  resources :post_disapprovals, except: [:destroy]
   resources :post_versions, only: [:index] do
     member do
       put :undo
@@ -232,7 +232,7 @@ Rails.application.routes.draw do
   resource :related_tag, only: [:show]
   resources :reports, only: [:index, :show]
   resources :robots, only: [:index]
-  resources :saved_searches, except: [:show, :new]
+  resources :saved_searches, except: [:show]
   resource :session, only: [:new, :create, :destroy] do
     post :verify_totp, on: :collection
     post :reauthenticate, on: :collection

@@ -31,7 +31,7 @@
             <%= link_to "Forward", new_dmail_path(:respond_to_id => @dmail, :forward => true), id: "dmail-forward" %>
           | <%= link_to "Share", dmail_url(@dmail, key: @dmail.key), title: "Copy a link to this dmail. Anyone with the link will be able to view it.", id: "dmail-share", "x-on:click.prevent": "$copyToClipboard('#{j dmail_url(@dmail, key: @dmail.key)}', 'Share link copied to clipboard')" %>
         <% if policy(@dmail).reportable? %>
-          | <%= link_to "Report", new_moderation_report_path(moderation_report: { model_type: "Dmail", model_id: @dmail.id }), remote: true, title: "Report this dmail to the moderators", id: "dmail-report" %>
+          | <%= link_to "Report", new_moderation_report_path(moderation_report: { model_type: "Dmail", model_id: @dmail.id }), data: { dialog: "report" }, title: "Report this dmail to the moderators", id: "dmail-report" %>
         <% end %>
         </div>
       <% end %>

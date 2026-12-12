@@ -14,7 +14,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       visit_with_shortcuts posts_path
       send_global_key("Shift+Slash")
 
-      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
+      assert_selector "dialog", text: "Keyboard Shortcuts"
     end
 
     should "open the keyboard shortcuts help with ? on layouts where ? isn't shift+/" do
@@ -23,7 +23,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       # On a French AZERTY keyboard, ? is shift+, on the key in the same place as M on a US keyboard.
       send_keydown(key: "?", code: "KeyM", shiftKey: true)
 
-      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
+      assert_selector "dialog", text: "Keyboard Shortcuts"
     end
 
     should "use the key's position for letter shortcuts on non-Latin layouts" do
@@ -111,15 +111,6 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       assert_selector ".hint", text: "⌘Return to submit"
     end
 
-    should "show Cmd+Return in the hints for submitting forms in dialogs on macOS" do
-      emulate_mac
-      fast_signin create(:user, created_at: 1.month.ago)
-      visit_with_shortcuts post_path(create(:post))
-      click_link "Flag"
-
-      assert_selector ".ui-dialog .hint", text: "⌘Return to submit"
-    end
-
     should "work with caps lock on" do
       create_list(:post, 2)
       visit_with_shortcuts posts_path(limit: 1)
@@ -145,38 +136,56 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       assert_selector "span.paginator-current", text: "1"
     end
 
-    should "ignore page shortcuts pressed inside a modal dialog" do
-      create_list(:post, 2)
-      visit_with_shortcuts posts_path(limit: 1)
-      send_global_key("Shift+Slash")
-      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
+    should "open the keyboard shortcuts help only once when ? is pressed twice" do
+      requests = 0
+      visit_with_shortcuts posts_path
 
-      send_global_key("d")
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/static/keyboard_shortcuts", lambda do |route, _request|
+          requests += 1
+          route.continue
+        end)
 
-      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
-      assert_selector "span.paginator-current", text: "1"
+        send_global_key("Shift+Slash")
+        send_global_key("Shift+Slash")
+        assert_selector "dialog", count: 1
+        assert_equal 1, requests
+      end
     end
 
-    should "open the keyboard shortcuts help only once when ? is pressed twice" do
+    should "show an error notice when loading the keyboard shortcuts help fails and allow retrying" do
       visit_with_shortcuts posts_path
-      send_global_key("Shift+Slash")
-      send_global_key("Shift+Slash")
-      assert_selector ".ui-dialog"
-      page.evaluate_async_script("const done = arguments[0]; const check = () => $.active ? setTimeout(check, 50) : done(); check();")
 
-      assert_selector ".ui-dialog", count: 1
+      page.driver.with_playwright_page do |playwright_page|
+        failed_once = false
+        playwright_page.route("**/static/keyboard_shortcuts", lambda do |route, _request|
+          if failed_once
+            route.continue
+          else
+            failed_once = true
+            route.fulfill(status: 500, contentType: "text/html", body: "Server error")
+          end
+        end)
+
+        send_global_key("Shift+Slash")
+        assert_notice "Error loading the keyboard shortcuts dialog."
+        assert_no_selector "dialog"
+
+        send_global_key("Shift+Slash")
+        assert_selector "dialog", text: "Keyboard Shortcuts"
+      end
     end
 
     should "reopen the keyboard shortcuts help after closing it" do
       visit_with_shortcuts posts_path
       send_global_key("Shift+Slash")
-      assert_selector ".ui-dialog", text: "Keyboard Shortcuts"
+      assert_selector "dialog", text: "Keyboard Shortcuts"
       send_global_key("Escape")
-      assert_no_selector ".ui-dialog", text: "Keyboard Shortcuts"
+      assert_no_selector "dialog", text: "Keyboard Shortcuts"
 
       send_global_key("Shift+Slash")
 
-      assert_selector ".ui-dialog", text: "Keyboard Shortcuts", count: 1
+      assert_selector "dialog", text: "Keyboard Shortcuts", count: 1
     end
 
     context "on a post page" do

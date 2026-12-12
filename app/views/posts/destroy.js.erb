@@ -3,5 +3,5 @@
 <% elsif params[:commit] == "Delete" %>
   location.reload();
 <% else %>
-  Danbooru.Utility.dialog("Delete Post", "<%= j render "posts/partials/show/delete_dialog", post: @post %>");
+  Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Delete post ##{@post.id}")) { render "posts/partials/show/delete_dialog", post: @post } %>", "<%= j request.fullpath %>");
 <% end %>
