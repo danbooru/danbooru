@@ -130,5 +130,11 @@ class BetaFeature
       description: "Color the tags in the tag box by their tag category.",
       released_to: "production",
     ),
+    new(
+      name: "tag_tooltips",
+      label: "Tag tooltips",
+      description: "Show a summary for links to tags or wiki pages.",
+      released_to: "testbooru",
+    ),
   ].freeze
 end

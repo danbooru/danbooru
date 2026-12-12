@@ -159,6 +159,74 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         @wiki_page = as(@user) { create(:wiki_page) }
       end
 
+      context "for a tooltip" do
+        setup do
+          BetaFeature.stubs(:release_stage).returns("testbooru")
+        end
+
+        should "return 404 if the tag tooltips beta feature is turned off" do
+          cookies[:beta_feature_tag_tooltips] = "false"
+          get wiki_page_path(@wiki_page, variant: "tooltip")
+
+          assert_response 404
+        end
+
+        should "render the wiki page's excerpt" do
+          as(@user) { @wiki_page.update!(title: "help:tagging", body: "How to tag posts.\n\nh4. See also\n\n* [[tagme]]") }
+          get wiki_page_path(@wiki_page, variant: "tooltip")
+
+          assert_response :success
+          assert_select ".tag-tooltip-name", "help:tagging"
+          assert_select ".tag-tooltip-text", text: "How to tag posts."
+        end
+
+        should "return JSON for a JSON request" do
+          get wiki_page_path(@wiki_page, variant: "tooltip"), as: :json
+
+          assert_response :success
+          assert_equal(@wiki_page.id, response.parsed_body["id"])
+        end
+
+        should "show a message and an edit link if the wiki page has no description" do
+          as(@user) { @wiki_page.update!(body: "h4. See also\n\n* [[tagme]]") }
+          get_auth wiki_page_path(@wiki_page, variant: "tooltip"), @user
+
+          assert_response :success
+          assert_select ".tag-tooltip-text", /This wiki page has no description/
+          assert_select ".tag-tooltip-text a[href=?][rel=nofollow]", edit_wiki_page_path(@wiki_page), text: "Add one now"
+        end
+
+        should "not show an edit link to anonymous users" do
+          as(@user) { @wiki_page.update!(body: "h4. See also\n\n* [[tagme]]") }
+          get wiki_page_path(@wiki_page, variant: "tooltip")
+
+          assert_response :success
+          assert_select ".tag-tooltip-text", /This wiki page has no description/
+          assert_select ".tag-tooltip a[href=?]", edit_wiki_page_path(@wiki_page), count: 0
+        end
+
+        should "not show the text of a deleted wiki page" do
+          as(@user) { @wiki_page.update!(body: "A description.", is_deleted: true) }
+          get wiki_page_path(@wiki_page, variant: "tooltip")
+
+          assert_response :success
+          assert_select ".tag-tooltip-text", /This wiki page has been deleted/
+        end
+
+        should "not show the text of a banned artist's wiki page to anonymous users" do
+          wiki_page = as(@user) { create(:wiki_page, title: "picasso", body: "A painter.") }
+          create(:artist, name: "picasso", is_banned: true)
+
+          get wiki_page_path(wiki_page, variant: "tooltip")
+          assert_response :success
+          assert_select ".tag-tooltip-text", /This wiki page is unavailable/
+
+          get_auth wiki_page_path(wiki_page, variant: "tooltip"), @user
+          assert_response :success
+          assert_select ".tag-tooltip-text", text: "A painter."
+        end
+      end
+
       should "redirect to the title for an id" do
         get wiki_page_path(@wiki_page.id)
         assert_redirected_to wiki_page_path(@wiki_page.title)

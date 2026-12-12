@@ -15,8 +15,17 @@ class TagsController < ApplicationController
   end
 
   def show
-    @tag = authorize Tag.find_by_id_or_name!(params.expect(:id))
-    respond_with(@tag)
+    if request.variant.tooltip?
+      raise ActiveRecord::RecordNotFound unless BetaFeature.enabled?("tag_tooltips", cookies)
+
+      @tag = authorize Tag.eager_load(:aliased_tag, wiki_page: :artist).find_by_id_or_name!(params.expect(:id))
+    else
+      @tag = authorize Tag.find_by_id_or_name!(params.expect(:id))
+    end
+
+    respond_with(@tag) do |format|
+      format.html.tooltip { render layout: false }
+    end
   end
 
   def edit

@@ -66,6 +66,12 @@ export default class Tooltip {
     throw new Error(`${this.name} must define url()`);
   }
 
+  // Called with the tooltip's HTML after it's loaded, before it's shown.
+  // @param {String} html - The tooltip's HTML.
+  static beforeShow(html) {
+    return Promise.resolve();
+  }
+
   static async load(instance) {
     if (instance.reference.closest("[data-tippy-root]") === null) {
       hideAll({ exclude: instance });
@@ -84,7 +90,10 @@ export default class Tooltip {
         throw new Error(`HTTP error ${response.status}`);
       }
 
-      instance.setContent(await response.text());
+      let html = await response.text();
+      await this.beforeShow(html);
+
+      instance.setContent(html);
       instance.popper.classList.remove("tooltip-loading");
       instance._loaded = !this.RELOAD;
     } catch (error) {

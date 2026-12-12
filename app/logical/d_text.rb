@@ -101,14 +101,15 @@ class DText
   # @rbs references: Hash[Symbol, Hash[untyped, untyped]] -- The database records needed to render this DText, as
   #   returned by `DText.preprocess`.
   # @rbs current_user: User -- The user viewing the DText (used for determining visibility of media embeds).
+  # @rbs static: bool -- If true, render media embeds as static thumbnails instead of playable videos.
   # @rbs return: String? -- The HTML output
-  def format_text(references: DText.preprocess([dtext]), current_user: User.anonymous)
+  def format_text(references: DText.preprocess([dtext]), current_user: User.anonymous, static: false)
     return nil if dtext.nil?
 
     fragment = parsed_html.dup
 
     fragment.xpath("descendant::media-embed").each do |node|
-      replace_media_embed!(node, posts: references[:posts], media_assets: references[:media_assets], current_user:)
+      replace_media_embed!(node, posts: references[:posts], media_assets: references[:media_assets], current_user:, static:)
     end
 
     seen = Set.new
@@ -142,6 +143,7 @@ class DText
 
     if tag.present?
       node["class"] += " tag-type-#{tag.category}"
+      node["data-tag-name"] = tag.name
     end
 
     if tag.present? && tag.artist?
@@ -161,6 +163,10 @@ class DText
       elsif wiki.is_deleted?
         node["class"] += " dtext-wiki-does-not-exist"
         node["title"] = "This wiki page has been deleted"
+      end
+
+      if tag.blank? && wiki.present? && !wiki.is_deleted?
+        node["data-wiki-page-title"] = wiki.title
       end
 
       if WikiPage.is_meta_wiki?(name)
@@ -190,7 +196,7 @@ class DText
   #       </div>
   #       <div class="media-embed-caption">Caption.</div>
   #     </article>
-  def replace_media_embed!(node, posts:, media_assets:, current_user:)
+  def replace_media_embed!(node, posts:, media_assets:, current_user:, static: false)
     type = node["data-type"]
     id = node["data-id"].to_i
     caption = node.inner_html.presence
@@ -212,7 +218,7 @@ class DText
       link_attributes = %{class="inactive-link flex items-center justify-center border rounded max-w-150px w-full aspect-square"}
       asset_html = %{<a #{link_attributes} href="#{href}">#{ApplicationController.helpers.image_icon}</a>}
       caption ||= "This #{type} is unavailable."
-    elsif asset.is_image?
+    elsif asset.is_image? || ((asset.is_ugoira? || asset.is_video?) && static)
       variant = asset.variant(:"720x720")
       asset_html = %{<a class="inline-block" href="#{href}"><img src="#{variant.file_url}" width="#{variant.width}" height="#{variant.height}"></a>}
     elsif asset.is_ugoira?
@@ -965,6 +971,29 @@ class DText
     else
       node.element_children.sum { count_lines(it) }
     end
+  end
+
+  # Return everything up to the first header, and the first visible SFW media embed in this DText. Used for tag tooltips.
+  #
+  # @rbs current_user: User -- The user viewing the DText.
+  # @rbs return: { excerpt: ActiveSupport::SafeBuffer?, embed: Nokogiri::XML::Node? } -- The HTML up to the first
+  #   header, and the first media embed from a post rated general or sensitive, without its caption.
+  def tooltip_excerpt(current_user:)
+    references = DText.preprocess([dtext])
+    fragment = DText.parse_html(format_text(references:, current_user:, static: true))
+
+    embed = fragment.css(".dtext-media-embed").find do |node|
+      id = node["data-id"].to_i
+      post = (node["data-type"] == "post") ? references[:posts][id] : references[:media_assets][id]&.post
+      node.at_css("img") && post.present? && !post.is_nsfw?
+    end
+    embed&.at_css(".media-embed-caption")&.remove
+
+    leading_nodes = fragment.element_children.take_while { |node| !node.name.match?(/\Ah[1-6]\z/) }
+    fragment.css(".dtext-media-embed").each(&:unlink)
+    excerpt_nodes = leading_nodes.reject { |node| node.parent.nil? || node.text.match?(/\A[[:space:]]*\z/) }
+
+    { excerpt: excerpt_nodes.map(&:to_html).join.presence&.html_safe, embed: }
   end
 
   # Parse a string of HTML to a document object.

@@ -1,0 +1,36 @@
+.tippy-box[data-theme~="tag-tooltip"] {
+  --tag-tooltip-thumbnail-size: 9.5rem;
+
+  width: max-content; // needed to keep nested tooltips from squishing down to their parents' size
+  min-width: 12.5rem;
+
+  // The embed is rendered by DText, so it can't be given utility classes.
+  .tag-tooltip-embed img {
+    display: block;
+    max-width: var(--tag-tooltip-thumbnail-size);
+    max-height: var(--tag-tooltip-thumbnail-size);
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 0.25rem;
+  }
+
+  .tag-tooltip-column {
+    min-width: var(--tag-tooltip-thumbnail-size);
+  }
+
+  .tag-tooltip-text {
+    max-height: var(--tag-tooltip-thumbnail-size);
+    overflow: hidden;
+
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(var(--tag-tooltip-thumbnail-size) * 0.7),
+      transparent var(--tag-tooltip-thumbnail-size)
+    );
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
