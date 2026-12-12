@@ -9,13 +9,13 @@ later.
 Jobs use the Rails Active Job framework. Active Job is a common framework that
 allows jobs to be run on different job runner backends.
 
-In the production environment, jobs are run using the Good Job backend.  Jobs
-are stored in the database in the `good_jobs` table. Worker processes spawned
-by `bin/good_job` poll the table for new jobs to work.
+Jobs are run using the Good Job backend in production and development. Jobs
+are stored in the database in the `good_jobs` table, so they survive restarts.
+Worker processes spawned by `bin/good_job` poll the table for new jobs to work.
 
-In the development environment, jobs are run with an in-process thread pool.
-This will run jobs in the background, but will drop jobs when the server is
-restarted.
+When a worker is stopped, it waits for running jobs to finish. If it's killed
+first, the interrupted jobs are rerun from the start by another worker, so jobs
+must be safe to run twice.
 
 There is a very minimal admin dashboard for jobs at https://danbooru.donmai.us/jobs.
 
