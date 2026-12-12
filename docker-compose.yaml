@@ -87,14 +87,6 @@
 # This doesn't change the name of the site, it only affects the name used by Docker Compose.
 name: danbooru
 
-x-sqs-env: &sqs-env
-  # Required to have working post and pool versions
-  DANBOORU_AWS_SQS_REGION: us-east-1
-  DANBOORU_AWS_ACCESS_KEY_ID: dummy
-  DANBOORU_AWS_SECRET_ACCESS_KEY: dummy
-  DANBOORU_AWS_SQS_ARCHIVES_URL: http://sqs:9324/000000000000/danbooru.fifo
-  DANBOORU_AWS_SQS_HOST: http://sqs:9324
-
 x-base-template: &base-template
   # You can set DANBOORU_IMAGE to `ghcr.io/danbooru/danbooru:master` to get the latest unstable release,
   # or e.g. `ghcr.io/danbooru/danbooru:production-2024.01.12-055003-utc` to get a specific stable version.
@@ -106,7 +98,6 @@ x-base-template: &base-template
   restart: unless-stopped
 
   environment:
-    <<: *sqs-env
     # The public URL of your site. You can set this if you have a domain name for your site.
     DANBOORU_CANONICAL_URL: ${DANBOORU_CANONICAL_URL:-}
 
@@ -274,36 +265,6 @@ services:
     image: ghcr.io/danbooru/autotagger:latest@sha256:9f0fa42bf0036b209c52b4ee5d9b79bdd5f0988a7d8143c71318506921a0fe8a
     restart: unless-stopped
 
-  sqs:
-    image: softwaremill/elasticmq-native:latest@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
-    expose:
-    - 9324
-    volumes:
-      - sqs-data:/data
-    restart: unless-stopped
-    stdin_open: true
-    tty: true
-
-  archives-service:
-    depends_on:
-      sqs:
-        condition: service_started
-      migrations:
-        condition: service_completed_successfully
-    image: ghcr.io/danbooru/archives:latest@sha256:46eca16bc5f80bcf83d3a9a98a338b11dd63ab2aa3f288424343defb72660da4
-    environment:
-      <<: *sqs-env
-      RUN: 1
-      #db config
-      POSTGRES_HOST: postgres
-      POSTGRES_DB: danbooru
-      POSTGRES_USER: danbooru
-      # POSTGRES_PASSWORD=
-    command: ["scripts/docker-bootstrap.sh"]
-    restart: unless-stopped
-    stdin_open: true
-    tty: true
-
 configs:
   danbooru_local_config:
     file: config/danbooru_local_config.rb
@@ -331,5 +292,3 @@ volumes:
     name: ${COMPOSE_PROJECT_NAME}-data
   iqdb-data:
     name: ${COMPOSE_PROJECT_NAME}-iqdb-data
-  sqs-data:
-    name: ${COMPOSE_PROJECT_NAME}-sqs-data

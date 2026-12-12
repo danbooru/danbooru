@@ -6,10 +6,6 @@ class PoolVersion < ApplicationRecord
   belongs_to :updater, class_name: "User", optional: true
   belongs_to :pool
 
-  def self.enabled?
-    true
-  end
-
   module SearchMethods
     def default_order
       order(updated_at: :desc)

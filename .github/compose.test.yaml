@@ -11,7 +11,6 @@ services:
       COVERAGE: "1"
       RUBYOPT: -W0
       VIPS_WARNING: "0"
-      DANBOORU_AWS_SQS_ENABLED: "false"
       DANBOORU_SKIP_EXTRACTOR_TESTS: "true"
       GITHUB_STEP_SUMMARY: /ci-summary.md
     tmpfs: !reset []
