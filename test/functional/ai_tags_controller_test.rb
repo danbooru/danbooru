@@ -114,6 +114,32 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(DText.format_inline("Post ##{@post.id}: Added [[touhou]]."), flash[:notice])
       end
 
+      should "keep an edit saved after the post was loaded" do
+        stale_ai_tag = AITag.find_by!(media_asset_id: @ai_tag.media_asset_id, tag_id: @ai_tag.tag_id)
+        stale_ai_tag.post.tag_string
+        AITag.stubs(:find_by!).returns(stale_ai_tag)
+        as(create(:user)) { @post.update!(tag_string: "zzzz") }
+
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { mode: "add" }, xhr: true
+
+        assert_response :success
+        assert_equal(true, @post.reload.has_tag?("touhou"))
+        assert_equal(true, @post.has_tag?("zzzz"))
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
+      should "not allow tagging a post that was banned after it was loaded" do
+        stale_ai_tag = AITag.find_by!(media_asset_id: @ai_tag.media_asset_id, tag_id: @ai_tag.tag_id)
+        stale_ai_tag.post.tag_string
+        AITag.stubs(:find_by!).returns(stale_ai_tag)
+        @post.ban!(create(:approver))
+
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { mode: "add" }, xhr: true
+
+        assert_response 403
+        assert_equal(false, @post.reload.has_tag?("touhou"))
+      end
+
       should "work for adding a custom tag" do
         put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { tag: "rating:e" }, xhr: true
 

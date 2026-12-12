@@ -1379,6 +1379,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("e", post1.rating)
       end
 
+      should "keep an edit saved after the original post was loaded when merging tags into a duplicate" do
+        media_asset = create(:media_asset)
+        post1 = create_post!(rating: "s", tag_string: "post1", media_asset: media_asset)
+        stale_post = Post.find(post1.id)
+        Post.stubs(:find_by!).with(md5: post1.md5).returns(stale_post)
+        as(create(:user)) { post1.update!(tag_string: "post1 zzzz") }
+
+        create_post!(rating: "s", tag_string: "post2", media_asset: media_asset)
+
+        assert_equal("post1 post2 zzzz", post1.reload.tag_string)
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
       should "not let a user remove restricted tags from a duplicate they can't see" do
         stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
           media_asset = create(:media_asset)
@@ -1695,6 +1708,50 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         assert_nil(@post.parent_id)
       end
+
+      context "when another edit is saved after the post is loaded" do
+        setup do
+          stale_post = Post.find(@post.id)
+          Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+          as(create(:user)) { @post.update!(tag_string: "aaaa bbbb", rating: "e") }
+        end
+
+        should "apply the edit on top of the other edit" do
+          put_auth post_path(@post), @user, params: { post: { old_tag_string: "aaaa", tag_string: "aaaa cccc", old_rating: "q", rating: "q" }}
+
+          assert_redirected_to post_path(@post)
+          assert_equal("aaaa bbbb cccc", @post.reload.tag_string)
+          assert_equal("e", @post.rating)
+          assert_equal(1, Tag.find_by_name("bbbb").post_count)
+        end
+
+        should "remove the other edit's tags when the edit replaces the whole tag string" do
+          put_auth post_path(@post, format: :json), @user, params: { post: { tag_string: "cccc" }}
+
+          assert_response :success
+          assert_equal("cccc", @post.reload.tag_string)
+          assert_equal(0, Tag.find_by_name("bbbb").post_count)
+        end
+      end
+
+      should "not allow unprivileged users to update a post that was banned after it was loaded" do
+        stale_post = Post.find(@post.id)
+        Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+        @post.ban!(create(:approver))
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "blah" }}
+
+        assert_response 403
+        assert_equal("aaaa", @post.reload.tag_string)
+      end
+
+      should "not create new tags when the edit fails validation" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaaa cccc", rating: "z" }}
+
+        assert_redirected_to post_path(@post)
+        assert_equal("aaaa", @post.reload.tag_string)
+        assert_nil(Tag.find_by_name("cccc"))
+      end
     end
 
     context "destroy action" do
@@ -1804,6 +1861,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "revert an edit saved after the post was loaded" do
+        version = @post.versions.first
+        stale_post = Post.find(@post.id)
+        Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+        as(create(:user)) { @post.update!(tag_string: "zzz bbbb") }
+
+        put_auth revert_post_path(@post), @user, params: { version_id: version.id }
+
+        assert_redirected_to post_path(@post)
+        assert_equal("aaaa", @post.reload.tag_string)
+        assert_equal(0, Tag.find_by_name("bbbb").post_count)
+      end
+
       should "not allow reverting to a previous version of another post" do
         @post2 = as(@user) { create(:post, uploader_id: @user.id, tag_string: "herp") }
 
@@ -1811,6 +1881,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         @post.reload
         assert_not_equal(@post.tag_string, @post2.tag_string)
         assert_response :missing
+      end
+
+      should "not reveal whether a version belongs to a post the user can't see" do
+        @post2 = as(@user) { create(:post) }
+        @post.update!(is_banned: true)
+
+        put_auth revert_post_path(@post), create(:user), params: { version_id: @post2.versions.first.id }
+
+        assert_response 403
       end
     end
 
@@ -1836,6 +1915,32 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @dst.reload.notes.active.length)
         assert_equal(true, @dst.has_embedded_notes)
         assert_equal("lowres partially_translated translated", @dst.tag_string)
+      end
+
+      should "keep an edit to the destination post saved after it was loaded" do
+        stale_dst = Post.find(@dst.id)
+        Post.stubs(:find).with(@src.id.to_s).returns(@src)
+        Post.stubs(:find).with(@dst.id.to_s).returns(stale_dst)
+        as(create(:user)) { @dst.update!(tag_string: "translation_request zzzz") }
+
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+        assert_response :success
+        assert_equal("lowres partially_translated translated zzzz", @dst.reload.tag_string)
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
+      should "not copy notes to a post that was banned after it was loaded" do
+        stale_dst = Post.find(@dst.id)
+        Post.stubs(:find).with(@src.id.to_s).returns(@src)
+        Post.stubs(:find).with(@dst.id.to_s).returns(stale_dst)
+        @dst.ban!(create(:approver))
+
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+        assert_response 403
+        assert_equal(0, @dst.notes.count)
+        assert_equal(false, @dst.reload.has_tag?("translated"))
       end
 
       should "copy notes from a banned post" do
@@ -1874,6 +1979,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: false, partially_translated: false }}
         assert_redirected_to @post
         assert(@post.reload.has_tag?("translated"))
+      end
+
+      should "keep an edit saved after the post was loaded" do
+        stale_post = Post.find(@post.id)
+        Post.stubs(:find).with(@post.id.to_s).returns(stale_post)
+        as(create(:user)) { @post.update!(tag_string: "#{@post.tag_string} zzzz") }
+
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: false, partially_translated: false }}
+
+        assert_redirected_to @post
+        assert(@post.reload.has_tag?("translated"))
+        assert(@post.has_tag?("zzzz"))
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
       end
     end
   end

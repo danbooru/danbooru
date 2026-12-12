@@ -17,19 +17,25 @@ class AITagsController < ApplicationController
   def tag
     @ai_tag = authorize AITag.find_by!(media_asset_id: params[:media_asset_id], tag_id: params[:tag_id])
     @post = @ai_tag.post
+    notice = nil
 
-    if params[:tag].present?
-      @post.add_tag(params[:tag])
-      notice = "Post ##{@post.id}: Reverted to [[#{params[:tag]}]]."
-    elsif params[:mode] == "remove"
-      @post.remove_tag(@ai_tag.tag.name)
-      notice = "Post ##{@post.id}: Removed [[#{@ai_tag.tag.pretty_name}]]."
-    else
-      @post.add_tag(@ai_tag.tag.name)
-      notice = "Post ##{@post.id}: Added [[#{@ai_tag.tag.pretty_name}]]."
+    @post.with_lock do
+      authorize @ai_tag
+
+      if params[:tag].present?
+        @post.add_tag(params[:tag])
+        notice = "Post ##{@post.id}: Reverted to [[#{params[:tag]}]]."
+      elsif params[:mode] == "remove"
+        @post.remove_tag(@ai_tag.tag.name)
+        notice = "Post ##{@post.id}: Removed [[#{@ai_tag.tag.pretty_name}]]."
+      else
+        @post.add_tag(@ai_tag.tag.name)
+        notice = "Post ##{@post.id}: Added [[#{@ai_tag.tag.pretty_name}]]."
+      end
+
+      @post.save || raise(ActiveRecord::Rollback)
     end
 
-    @post.save
     @ai_tag.errors.add(:base, "Couldn't update post ##{@post.id}: #{@post.errors.full_messages.join("; ")}") if @post.invalid?
 
     respond_with(@ai_tag, notice: notice)

@@ -25,7 +25,10 @@ class PostVersionsController < ApplicationController
 
   def undo
     @post_version = authorize PostVersion.find(params[:id])
-    @post_version.undo!
+    @post_version.post.with_lock do
+      authorize @post_version
+      @post_version.undo!
+    end
 
     respond_with(@post_version, location: post_versions_path(search: { post_id: @post_version.post_id }))
   end
