@@ -34,6 +34,8 @@ class TagNameValidator < ActiveModel::EachValidator
       record.errors.add(attribute, "'#{value}' cannot begin with a '#{value[0]}'")
     when /_\z/
       record.errors.add(attribute, "'#{value}' cannot end with an underscore")
+    when /(\.(?:json|xml|html))\z/
+      record.errors.add(attribute, "'#{value}' cannot end with '#{$1}'")
     when /__/
       record.errors.add(attribute, "'#{value}' cannot contain consecutive underscores")
     when /[^[:graph:]]/
