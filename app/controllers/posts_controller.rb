@@ -86,8 +86,11 @@ class PostsController < ApplicationController
   end
 
   def update
-    @post = authorize Post.find(params[:id])
-    @post.update(permitted_attributes(@post))
+    @post = Post.find(params[:id])
+    @post.with_lock do
+      authorize @post
+      @post.update(permitted_attributes(@post)) || raise(ActiveRecord::Rollback)
+    end
     respond_with_post_after_update(@post)
   end
 
@@ -106,7 +109,10 @@ class PostsController < ApplicationController
   def revert
     @post = authorize Post.find(params[:id])
     @version = @post.versions.find(params[:version_id])
-    @post.revert_to(@version, attributes: policy(@post).permitted_attributes_for_update)
+    @post.with_lock do
+      authorize @post
+      @post.revert_to(@version, attributes: policy(@post).permitted_attributes_for_update) || raise(ActiveRecord::Rollback)
+    end
 
     respond_with(@post) do |format|
       format.html { redirect_to @post }
@@ -137,8 +143,11 @@ class PostsController < ApplicationController
   end
 
   def mark_as_translated
-    @post = authorize Post.find(params[:id])
-    @post.mark_as_translated(params[:post])
+    @post = Post.find(params[:id])
+    @post.with_lock do
+      authorize @post
+      @post.mark_as_translated(params[:post]) || raise(ActiveRecord::Rollback)
+    end
     respond_with_post_after_update(@post)
   end
 
