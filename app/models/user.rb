@@ -847,7 +847,6 @@ class User < ApplicationRecord
     end
 
     def pool_version_count
-      return nil unless PoolVersion.enabled?
       PoolVersion.for_user(id).count
     end
 

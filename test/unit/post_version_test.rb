@@ -128,6 +128,7 @@ class PostVersionTest < ActiveSupport::TestCase
         @post = create(:post, created_at: 1.minute.ago, tag_string: "aaa bbb ccc", rating: "q", source: "http://xyz.com")
         travel(2.hours)
         @post.update(tag_string: "bbb ccc xxx", source: "")
+        travel(2.hours)
       end
 
       should "also create a version" do

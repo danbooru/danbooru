@@ -117,9 +117,7 @@ class Post < ApplicationRecord
   scope :has_notes, -> { where.not(last_noted_at: nil) }
   scope :for_user, ->(user_id) { where(uploader_id: user_id) }
 
-  if PostVersion.enabled?
-    has_many :versions, -> { Rails.env.test? ? order("post_versions.updated_at ASC, post_versions.id ASC") : order("post_versions.updated_at ASC") }, class_name: "PostVersion", dependent: :destroy
-  end
+  has_many :versions, -> { Rails.env.test? ? order("post_versions.updated_at ASC, post_versions.id ASC") : order("post_versions.updated_at ASC") }, class_name: "PostVersion", dependent: :destroy
 
   def self.new_from_upload(upload_media_asset, tag_string: nil, rating: nil, parent_id: nil, source: nil, artist_commentary: {}, is_pending: nil, add_artist_tag: false)
     upload = upload_media_asset.upload
@@ -928,22 +926,12 @@ class Post < ApplicationRecord
     # changes to the post and make saved_change_to_*? return false.
     def create_version(force = false)
       if new_record? || saved_change_to_watched_attributes? || force
-        create_new_version
+        PostVersion.create_from_post!(self, CurrentUser.user)
       end
     end
 
     def saved_change_to_watched_attributes?
       saved_change_to_rating? || saved_change_to_source? || saved_change_to_parent_id? || saved_change_to_tag_string?
-    end
-
-    def merge_version?
-      prev = versions.last
-      prev && prev.updater_id == CurrentUser.user.id && prev.updated_at > 1.hour.ago
-    end
-
-    def create_new_version
-      User.where(id: CurrentUser.id).update_all("post_update_count = post_update_count + 1")
-      PostVersion.queue(self) if PostVersion.enabled?
     end
 
     # Revert to a previous version.

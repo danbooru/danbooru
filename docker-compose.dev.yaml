@@ -23,14 +23,6 @@
 
 name: devbooru
 
-# Required to have working post and pool versions
-x-sqs-env: &sqs-env
-  DANBOORU_AWS_SQS_REGION: us-east-1
-  DANBOORU_AWS_ACCESS_KEY_ID: dummy
-  DANBOORU_AWS_SECRET_ACCESS_KEY: dummy
-  DANBOORU_AWS_SQS_ARCHIVES_URL: http://sqs:9324/000000000000/danbooru.fifo
-  DANBOORU_AWS_SQS_HOST: http://sqs:9324
-
 # Enable debugger on port 12345. https://github.com/ruby/debug?tab=readme-ov-file#configuration
 x-debug-env: &debug-env
   RUBY_DEBUG_OPEN: "true"
@@ -40,8 +32,6 @@ x-debug-env: &debug-env
   RUBY_DEBUG_PORT_RANGE: 16
 
 x-base-env: &base-env
-  <<: *sqs-env
-
   DANBOORU_APP_NAME: "Devbooru"
 
   # The public URL of your site. You can set this if you have a domain name for your site.
@@ -254,36 +244,6 @@ services:
       SHAKAPACKER_DEV_SERVER_HOST: 0.0.0.0
     command: ["bin/shakapacker-dev-server"]
 
-  sqs:
-    image: softwaremill/elasticmq-native:latest@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
-    expose:
-    - 9324
-    volumes:
-      - sqs-data:/data
-    restart: unless-stopped
-    stdin_open: true
-    tty: true
-
-  archives-service:
-    depends_on:
-      sqs:
-        condition: service_started
-      migrations:
-        condition: service_completed_successfully
-    image: ghcr.io/danbooru/archives:latest@sha256:46eca16bc5f80bcf83d3a9a98a338b11dd63ab2aa3f288424343defb72660da4
-    environment:
-      <<: *sqs-env
-      RUN: 1
-      #db config
-      POSTGRES_HOST: postgres
-      POSTGRES_DB: danbooru
-      POSTGRES_USER: danbooru
-      # POSTGRES_PASSWORD=
-    command: ["scripts/docker-bootstrap.sh"]
-    restart: unless-stopped
-    stdin_open: true
-    tty: true
-
   # Optional services required for e2e testing
   # These only run when the `--profile test` flag is passed to docker compose.
 
@@ -327,7 +287,5 @@ volumes:
     name: ${COMPOSE_PROJECT_NAME}-iqdb-data
   webpack-data:
     name: ${COMPOSE_PROJECT_NAME}-webpack-data
-  sqs-data:
-    name: ${COMPOSE_PROJECT_NAME}-sqs-data
   agent-data:
     name: ${COMPOSE_PROJECT_NAME}-agent-data
