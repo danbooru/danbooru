@@ -53,6 +53,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         same_topic_reply = as(@other_user) { create(:forum_post, topic: @forum_topic, body: "Replying to forum ##{target_post.id}") }
         other_topic_post = as(@other_user) { create(:forum_post, body: "Cross-referencing forum ##{target_post.id}") }
         topic_linking_post = as(@other_user) { create(:forum_post, body: "Linking to topic ##{@forum_topic.id}") }
+        paged_topic_linking_post = as(@other_user) { create(:forum_post, body: "Linking to topic ##{@forum_topic.id}/p2") }
         private_topic = create(:mod_up_forum_topic)
         private_post = as(@mod) { create(:forum_post, topic: private_topic, body: "Secret link to forum ##{target_post.id}") }
 
@@ -61,6 +62,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_post_path(same_topic_reply), text: "forum ##{same_topic_reply.id}"
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(other_topic_post.topic), text: "topic ##{other_topic_post.topic_id}"
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(topic_linking_post.topic), text: "topic ##{topic_linking_post.topic_id}"
+        assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(paged_topic_linking_post.topic), text: "topic ##{paged_topic_linking_post.topic_id}"
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(private_post.topic), count: 0
 
         get_auth forum_topic_path(@forum_topic), @mod
