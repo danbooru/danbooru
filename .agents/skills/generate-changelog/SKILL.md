@@ -17,7 +17,8 @@ the commits in the generated changelog.
 
 1. Run the script to generate the base changelog:
    - `bin/generate-changelog <arguments>`
-   - Default to `bin/generate-changelog --commits=origin/production..master` when no arguments are provided.
+   - Default to `bin/generate-changelog --commits=origin/production..master` when no arguments are provided. The `production` branch can be pushed ahead of what's deployed, so for a release, start the range at the commit in https://danbooru.donmai.us/status.json instead, as `/release` does.
+   - The script leaves commits reverted within the range out of the commit table, along with their reverts.
 2. For each commit, read the full commit message, diff, and any linked pull requests or issues to fully understand the changes being made.
    - The commit list only has the first parent of each merge, so for a merged pull request, also read its own commits: `git log <merge>^1..<merge>`.
    - For pull requests: `gh pr view <number> --json title,body`
