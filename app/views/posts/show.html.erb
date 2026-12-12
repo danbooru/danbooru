@@ -291,6 +291,13 @@
     <% end %>
 
     <div id="note-preview"></div>
+
+    <template class="note-box-save-button-template">
+      <button type="button" class="note-box-save-button button-primary button-sm">
+        <span class="note-box-save-button-label">Save</span>
+        <%= spinner_icon(class: "hidden absolute inset-0 m-auto h-3") %>
+      </button>
+    </template>
   <% end -%>
 
   <% if policy(Favorite.new(post: @post)).create? %>

@@ -275,6 +275,43 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a note smaller than the save button" do
+      setup do
+        as(@user) { create(:note, post: @post, x: 200, y: 200, width: 10, height: 10, body: "Small note") }
+        visit post_path(@post)
+      end
+
+      should "still be draggable after it's moved" do
+        mouse_drag(".note-box", dx: 30, dy: 20)
+        x, y, = note_position
+        mouse_drag(".note-box", dx: 30, dy: 20)
+
+        assert_operator note_position[0], :>, x
+        assert_operator note_position[1], :>, y
+      end
+    end
+
+    context "an unsaved embedded note at the top edge of the image" do
+      setup do
+        @post = create(:post, has_embedded_notes: true)
+        as(@user) { create(:note, post: @post, x: 100, y: 0, width: 100, height: 80, body: "Existing note") }
+        visit post_path(@post)
+        mouse_drag(".note-box", dx: 20, dy: 0)
+      end
+
+      should "show the whole save button" do
+        clipped = evaluate_script(<<~JS)
+          (() => {
+            const button = document.querySelector(".note-box-save-button").getBoundingClientRect();
+            const element = document.elementFromPoint(button.left + (button.width / 2), button.top + 1);
+            return element.closest(".note-box-save-button") === null;
+          })()
+        JS
+
+        assert_equal(false, clipped)
+      end
+    end
+
     context "an embedded note positioned outside the image" do
       setup do
         @post = create(:post, has_embedded_notes: true)
@@ -331,9 +368,56 @@ class NotesSystemTest < ApplicationSystemTestCase
 
     context "moving and resizing a note" do
       setup do
-        as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Existing note") }
+        @note = as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Existing note") }
         visit post_path(@post)
         assert_selector ".note-box"
+      end
+
+      should "save the moved note when the save button is clicked" do
+        assert_no_selector ".note-box-save-button", visible: true
+        mouse_drag(".note-box", dx: 30, dy: 20)
+        find(".note-box-save-button").click
+
+        assert_no_selector ".note-box.unsaved"
+        assert_no_selector ".note-box-save-button", visible: true
+        assert_no_selector ".note-edit-dialog"
+        x, y, = note_position
+        assert_operator x, :>, 200
+        assert_equal [x, y, 100, 80, "Existing note"], [@note.reload.x, @note.y, @note.width, @note.height, @note.body]
+      end
+
+      should "show a spinner on the save button while the note is saving" do
+        mouse_drag(".note-box", dx: 30, dy: 20)
+
+        page.driver.with_playwright_page do |playwright_page|
+          requests = Queue.new
+          playwright_page.route("**/notes/*.json", ->(route, _request) { requests << route })
+          find(".note-box-save-button").click
+
+          assert_selector ".note-box-save-button .spinner-icon", visible: true
+          requests.pop.continue
+          playwright_page.unroute("**/notes/*.json")
+        end
+
+        assert_no_selector ".note-box.unsaved"
+      end
+
+      should "show an error and let the note be saved again if saving with the save button fails" do
+        mouse_drag(".note-box", dx: 30, dy: 20)
+
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/notes/*.json", ->(route, _request) { route.abort })
+          find(".note-box-save-button").click
+          assert_notice(/Couldn't save the note/)
+          playwright_page.unroute("**/notes/*.json")
+        end
+
+        assert_selector ".note-box.unsaved"
+        assert_no_selector ".note-box-save-button .spinner-icon", visible: true
+        find(".note-box-save-button").click
+
+        assert_no_selector ".note-box.unsaved"
+        assert_operator @note.reload.x, :>, 200
       end
 
       should "move the note when it's dragged" do
@@ -400,6 +484,16 @@ class NotesSystemTest < ApplicationSystemTestCase
     end
 
     context "translation mode" do
+      should "open the edit dialog when the save button of a new note is clicked" do
+        visit post_path(@post)
+        click_link "Add note"
+        draw_note(x: 50, y: 50, width: 100, height: 80)
+        find(".note-box-save-button").click
+
+        assert_selector ".note-edit-dialog", text: "Creating new note"
+        assert_no_selector ".note-box-save-button", visible: true
+      end
+
       should "turn off when the link in the notice is clicked" do
         visit post_path(@post)
         assert_no_navigation { click_link "Add note" }
@@ -464,6 +558,17 @@ class NotesMobileSystemTest < ApplicationSystemTestCase
       assert_operator x, :>, 10
       assert_operator y, :>, 10
       assert_equal [40, 40], [w, h]
+    end
+
+    should "save a moved note when the save button is tapped" do
+      note = as(@user) { create(:note, post: @post, x: 10, y: 10, width: 40, height: 40, body: "Existing note") }
+      visit post_path(@post)
+      click_link "Add note"
+      touch_drag(".note-box", dx: 20, dy: 10)
+      find(".note-box-save-button").with_playwright_element_handle(&:tap_point)
+
+      assert_no_selector ".note-box.unsaved"
+      assert_operator note.reload.x, :>, 10
     end
 
     should "not go to the previous post when dragging sideways on the image in translation mode" do
