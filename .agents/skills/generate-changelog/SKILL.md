@@ -17,8 +17,9 @@ the commits in the generated changelog.
 
 1. Run the script to generate the base changelog:
    - `bin/generate-changelog <arguments>`
-   - Default to `bin/generate-changelog origin/production..master` when no arguments are provided.
+   - Default to `bin/generate-changelog --commits=origin/production..master` when no arguments are provided.
 2. For each commit, read the full commit message, diff, and any linked pull requests or issues to fully understand the changes being made.
+   - The commit list only has the first parent of each merge, so for a merged pull request, also read its own commits: `git log <merge>^1..<merge>`.
    - For pull requests: `gh pr view <number> --json title,body`
    - For issues: `gh issue view <number> --json title,body`
 3. For each change, classify it as either a `Change` or a `Fix` and summarize it in one bullet point.
@@ -33,7 +34,7 @@ the commits in the generated changelog.
 - Put bug fixes under `Fixes`.
 - Keep each item to one bullet point.
 - Do not include internal changes that are not user-visible, such as refactors, code cleanup, test case fixes, or dependency updates.
-- Do not include fixes for bugs that were introduced during development and were never released to production.
+- Do not include fixes for bugs that were never released to production. A fix counts as released only if the commit that caused the bug was in the start of the range: `git merge-base --is-ancestor <commit that caused it> <start of range>`.
 - Read each commit along with any linked issues or pull requests to fully understand the changes.
 
 ## Writing guidelines
