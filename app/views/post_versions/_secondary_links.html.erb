@@ -3,7 +3,9 @@
   <%= subnav_link_to "Listing", post_versions_path %>
   <%= subnav_link_to "Search", search_post_versions_path %>
   <% if params[:action] == "index" %>
-    <%= subnav_divider %>
-    <%= subnav_link_to "Undo selected", "" %>
+    <span class="post-version-undo-selected-links contents hidden">
+      <%= subnav_divider %>
+      <%= subnav_link_to "Undo selected", "" %>
+    </span>
   <% end %>
 <% end %>
