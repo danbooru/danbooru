@@ -99,6 +99,19 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("foo", @commentary.reload.original_title)
       end
 
+      should "keep a post edit saved after the post was loaded when adding a commentary tag" do
+        post = as(@user) { create(:post, tag_string: "aaaa") }
+        stale_post = Post.find(post.id)
+        Post.stubs(:find).with(post.id.to_s).returns(stale_post)
+        as(create(:user)) { post.update!(tag_string: "aaaa zzzz") }
+
+        put_auth create_or_update_artist_commentaries_path(format: :json), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tags: "commentary" }}
+
+        assert_response :success
+        assert_equal("aaaa commentary zzzz", post.reload.tag_string)
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
       should "not create commentary on a banned post" do
         post = create(:post, is_banned: true)
 

@@ -1379,6 +1379,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("e", post1.rating)
       end
 
+      should "keep an edit saved after the original post was loaded when merging tags into a duplicate" do
+        media_asset = create(:media_asset)
+        post1 = create_post!(rating: "s", tag_string: "post1", media_asset: media_asset)
+        stale_post = Post.find(post1.id)
+        Post.stubs(:find_by!).with(md5: post1.md5).returns(stale_post)
+        as(create(:user)) { post1.update!(tag_string: "post1 zzzz") }
+
+        create_post!(rating: "s", tag_string: "post2", media_asset: media_asset)
+
+        assert_equal("post1 post2 zzzz", post1.reload.tag_string)
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
       should "not let a user remove restricted tags from a duplicate they can't see" do
         stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
           media_asset = create(:media_asset)
@@ -1902,6 +1915,32 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @dst.reload.notes.active.length)
         assert_equal(true, @dst.has_embedded_notes)
         assert_equal("lowres partially_translated translated", @dst.tag_string)
+      end
+
+      should "keep an edit to the destination post saved after it was loaded" do
+        stale_dst = Post.find(@dst.id)
+        Post.stubs(:find).with(@src.id.to_s).returns(@src)
+        Post.stubs(:find).with(@dst.id.to_s).returns(stale_dst)
+        as(create(:user)) { @dst.update!(tag_string: "translation_request zzzz") }
+
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+        assert_response :success
+        assert_equal("lowres partially_translated translated zzzz", @dst.reload.tag_string)
+        assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
+      should "not copy notes to a post that was banned after it was loaded" do
+        stale_dst = Post.find(@dst.id)
+        Post.stubs(:find).with(@src.id.to_s).returns(@src)
+        Post.stubs(:find).with(@dst.id.to_s).returns(stale_dst)
+        @dst.ban!(create(:approver))
+
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+        assert_response 403
+        assert_equal(0, @dst.notes.count)
+        assert_equal(false, @dst.reload.has_tag?("translated"))
       end
 
       should "copy notes from a banned post" do
