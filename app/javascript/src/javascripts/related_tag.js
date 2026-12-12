@@ -32,7 +32,10 @@ RelatedTag.initialize_all = function() {
 
 RelatedTag.initialize_recent_and_favorite_tags = function(event) {
   let media_asset_id = $("#related-tags-container").attr("data-media-asset-id");
-  $.get("/related_tag.js", { user_tags: true, media_asset_id: media_asset_id }).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }));
+  $.get("/related_tag.js", { user_tags: true, media_asset_id: media_asset_id }).done(script => {
+    $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+    $(document).trigger("danbooru:related-tags-updated"); // Let ColoredTagInput harvest the newly loaded tags.
+  });
 }
 
 RelatedTag.update_related_tags = async function(event) {
@@ -41,6 +44,7 @@ RelatedTag.update_related_tags = async function(event) {
     Alpine.store("relatedTags").loading = true;
     let script = await $.get("/related_tag.js", { query: TagEditor.find().currentTag, limit: RelatedTag.MAX_RELATED_TAGS });
     $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+    $(document).trigger("danbooru:related-tags-updated"); // Let ColoredTagInput harvest the newly loaded tags.
     RelatedTag.show();
     Alpine.store("relatedTags").loading = false;
   }

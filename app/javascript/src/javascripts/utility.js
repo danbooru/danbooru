@@ -22,6 +22,15 @@ Utility.meta = function(key) {
   return $("meta[name=" + key + "]").attr("content");
 }
 
+// @param {HTMLInputElement|HTMLTextAreaElement} input - A text field.
+// @returns {Array<String>} The parts of the word the caret is in, before and after the caret (e.g. ["hatsu", "ne_miku"]
+//   for "1girl hatsu|ne_miku" with the caret at |).
+export function wordAtCaret(input) {
+  let caret = input.selectionStart;
+  // Require `^` or `\s` before `\S*$` so long non-whitespace runs don't backtrack quadratically.
+  return [input.value.substring(0, caret).match(/(?:^|\s)(\S*)$/)[1], input.value.substring(caret).match(/^\S*/)[0]];
+}
+
 export function isTouchscreen() {
   return window.matchMedia("(pointer: coarse)").matches;
 }

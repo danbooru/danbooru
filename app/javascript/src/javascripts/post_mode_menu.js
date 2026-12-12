@@ -137,6 +137,8 @@ PostModeMenu.open_edit = function(post_id) {
   $("#quick-edit-form").attr("data-post-id", post_id);
   $('#post_old_tag_string').val($post.data("tags"));
   let editor = TagEditor.find();
+  // Notify ColoredTagInput to reset its per-post lookup budget before the new post's tags are set.
+  $(editor.textarea).trigger("danbooru:open-quick-edit");
   editor.setTagString($post.data("tags") + " ");
   editor.focus();
 }
