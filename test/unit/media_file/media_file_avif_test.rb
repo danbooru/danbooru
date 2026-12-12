@@ -22,6 +22,8 @@ class MediaFileAvifTest < ActiveSupport::TestCase
         "test/files/avif/sequence-with-pitm.avif" => "5ad19202d4cd9b0e90587f56ff648c28",
         "test/files/avif/sequence-without-pitm.avif" => "98ecf29eb4d26ebc6aef8ecfa8399b36",
         "test/files/avif/star-8bpc.avif" => "d3c8457af803e2b17aa68fa13ddf25f6",
+        "test/files/avif/test-6000x4000-10bit.avif" => "f985334d425691fe2bbfe21531776661",
+        "test/files/avif/test-6000x4000.avif" => "7a24e6f48c386ec4e7f1e6f69bdda4a4",
         "test/files/avif/tiger_3layer_1res.avif" => "ee37cdac9538d31a1574acb9d1e9e3f3",
       )
     end
@@ -48,6 +50,8 @@ class MediaFileAvifTest < ActiveSupport::TestCase
         "test/files/avif/sequence-with-pitm.avif" => [150, 113, "c86af5d13170a304d8e67fe4caf0f815"],
         "test/files/avif/sequence-without-pitm.avif" => [150, 84, "1f48e11f389a05ba3cae47fcfdbac79e"],
         "test/files/avif/star-8bpc.avif" => [150, 150, "de58b66c4582c2cc49a775bfc2e9eed1"],
+        "test/files/avif/test-6000x4000-10bit.avif" => [150, 100, "8d5b88b45de29b3e502ddc8eae983f9a"],
+        "test/files/avif/test-6000x4000.avif" => [150, 100, "f6e24b7c28218ce38dcdf27d4795f248"],
         "test/files/avif/tiger_3layer_1res.avif" => [150, 103, "09b2bb7d7346e6b323934a06444c47be"],
       )
     end
@@ -73,6 +77,8 @@ class MediaFileAvifTest < ActiveSupport::TestCase
         "test/files/avif/sequence-with-pitm.avif" => [640, 480, "76cf713ce07e981eab3581816cb29457"],
         "test/files/avif/sequence-without-pitm.avif" => [480, 270, "9bab8057ed129f0468ad525413fcfe04"],
         "test/files/avif/star-8bpc.avif" => [159, 159, "45ba2bf47b221abeb53aea344b1cf363"],
+        "test/files/avif/test-6000x4000-10bit.avif" => [720, 480, "664f5c0214b7338d602e3d5e18898cb9"],
+        "test/files/avif/test-6000x4000.avif" => [720, 480, "f5d2250308c7536bb71f04b86344c8a6"],
         "test/files/avif/tiger_3layer_1res.avif" => [720, 493, "3527236c42c502fe614b0b79c560a052"],
       )
     end

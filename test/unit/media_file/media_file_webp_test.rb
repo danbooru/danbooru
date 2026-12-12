@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class MediaFileWebpTest < ActiveSupport::TestCase
   context "Pixel hashes" do
@@ -13,6 +14,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/lossless1.webp" => "fd52591b61fc34192d7c337fa024bf12",
         "test/files/webp/lossy_alpha1.webp" => "c5c77aff5b4015d3416817d12c2c2377",
         "test/files/webp/nyancat.webp" => "f9961d54b2290c36ad3e54995d9d2dcf",
+        "test/files/webp/test-6000x4000.webp" => "9b5c168fd91cb44effa9613d62883748",
         "test/files/webp/test-p3-profile.webp" => "f27b47c6363af06081ad13106dc88840",
         "test/files/webp/test.webp" => "3d9213ea387706db93f0b39247d77573",
         "test/files/webp/truncated.webp" => "ef85c9fdee9f8419ce6a832440b79087",
@@ -32,6 +34,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/lossless1.webp" => [150, 46, "a28dbaf0962fd276c29921fd044e8a40"],
         "test/files/webp/lossy_alpha1.webp" => [150, 46, "2c36503197cce0a92d65950a91ad2cae"],
         "test/files/webp/nyancat.webp" => [150, 150, "93b7e41c7c7c58ff6e597757a5f693f7"],
+        "test/files/webp/test-6000x4000.webp" => [150, 100, "3f2de228a99bd5652dcedfa32a1bb09c"],
         "test/files/webp/test-p3-profile.webp" => [64, 48, "a99cc8268610033466fa7c2365e2f60e"],
         "test/files/webp/test.webp" => [128, 128, "682e1ab8f62b408304402f3a52265764"],
         "test/files/webp/truncated.webp" => nil,
@@ -50,10 +53,30 @@ class MediaFileWebpTest < ActiveSupport::TestCase
         "test/files/webp/lossless1.webp" => [720, 221, "dda489a8cd2b37e90f8ffc6df87d665f"],
         "test/files/webp/lossy_alpha1.webp" => [720, 221, "1ed211cdb16eb035d1c7f859d26f3a1b"],
         "test/files/webp/nyancat.webp" => [400, 400, "d6da6d85821434ae9094a11691d75df5"],
+        "test/files/webp/test-6000x4000.webp" => [720, 480, "60f8a85a778f16a05c5f5516cccf7a84"],
         "test/files/webp/test-p3-profile.webp" => [64, 48, "fb7216c1c668a6f892b81e95a5841f7b"],
         "test/files/webp/test.webp" => [128, 128, "77ea6d7503939805be17c0f1308184d7"],
         "test/files/webp/truncated.webp" => nil,
       )
+    end
+  end
+
+  context "Generated WebPs" do
+    should "have the right pixel hashes" do
+      assert_generated_pixel_hash("426c0801915416ffce6b6e855b629259", "webp", "rgba", lossless: true)
+      assert_generated_pixel_hash("de15b4eb90ae36402defb999c01cae16", "webp", "rgba")
+
+      # Big images test that the whole image is hashed.
+      assert_generated_pixel_hash("9e0640d4ad35e114c563fbbb505e019f", "webp", "rgb", size: [6000, 4000], lossless: true)
+      assert_generated_pixel_hash("80f81cee0f43c097f235a915d5339474", "webp", "rgb", size: [6000, 4000])
+
+      # WebP has no greyscale mode, so libvips saves grey images as RGB.
+      # assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "webp", "grey", lossless: true)
+
+      # These options only change how the image is encoded, not how it's decoded.
+      # assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "webp", "rgb", near_lossless: true)
+      # assert_generated_pixel_hash("318a2ae0155fe70ed308e5c266c0e102", "webp", "rgb", smart_subsample: true)
+      # assert_generated_pixel_hash("f8cde607309589bbe07c32763bf2037a", "webp", "rgba", alpha_q: 50)
     end
   end
 
