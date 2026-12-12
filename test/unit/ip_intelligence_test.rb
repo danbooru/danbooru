@@ -10,11 +10,14 @@ class IpIntelligenceTest < ActiveSupport::TestCase
       should "return the provider named by the URL's scheme, with the API key from the URL" do
         ipregistry = IpIntelligence.for("1.1.1.1", provider: "ipregistry://ipregistry-key")
         ipapi = IpIntelligence.for("1.1.1.1", provider: "ipapi.is://Ipapi_Key-123")
+        ip2location = IpIntelligence.for("1.1.1.1", provider: "ip2location.io://0123456789ABCDEF0123456789ABCDEF")
 
         assert_instance_of(IpIntelligence::IpRegistry, ipregistry)
         assert_equal("ipregistry-key", ipregistry.api_key)
         assert_instance_of(IpIntelligence::IpApi, ipapi)
         assert_equal("Ipapi_Key-123", ipapi.api_key)
+        assert_instance_of(IpIntelligence::Ip2Location, ip2location)
+        assert_equal("0123456789ABCDEF0123456789ABCDEF", ip2location.api_key)
       end
 
       should "use the configured provider by default" do

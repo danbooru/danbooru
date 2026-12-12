@@ -852,6 +852,8 @@ module Danbooru
     #
     # "ipregistry://<key>" for https://ipregistry.co.
     # "ipapi.is://<key>" for https://ipapi.is. Cheaper than IPRegistry, but it doesn't return carrier names.
+    # "ip2location.io://<key>" for https://www.ip2location.io. The free plan only flags public proxies; VPN, Tor, and
+    # residential proxy detection need the Security plan.
     def ip_intelligence_provider
       nil
     end
