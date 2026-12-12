@@ -69,7 +69,7 @@ A good commit message is a short, plain-English summary of what the commit chang
 - Write the fix in the imperative, like the title: `Fix reports leaving out the last day by ending the range at the start of the next day.`
 - Leave out details that go stale: local benchmarks, timings, and dates, and status like "tested locally".
 - For design changes, say why the new design is better than the old one, and mention alternatives you rejected if a reader would wonder about them.
-- When fixing a regression, name the commit that caused it, e.g. `Fix regression in c6720ed4d.` When a change follows up on another commit, reference it instead of explaining it again.
+- When fixing a bug, name the commit that caused it in a `Fixes: <commit>` line at the end of the body, e.g. `Fixes: c6720ed4d`, including in security fixes. If it worked before that commit, say so in the body too, e.g. `Fix regression in c6720ed4d.` Find it with `git blame` on the lines you changed, or with `git bisect`. Leave the line out if you can't tell which commit caused it, since a wrong commit is worse than none. When a change follows up on another commit, reference it instead of explaining it again.
 - List any breaking changes to the API, and any manual upgrade steps that people running their own Danbooru instance have to do, like running a script or changing their config.
 - Hard wrap the body at about 100 columns.
 - For security fixes, describe what was fixed and what it protects, but not how to exploit it: no reproduction steps or payloads. Linking to the private report, issue, or unpublished GHSA advisory is fine, and exploit details can go there.
