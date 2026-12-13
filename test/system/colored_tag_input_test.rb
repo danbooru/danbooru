@@ -80,7 +80,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     end
 
     should "color newly typed tags by category, in any case" do
-      fill_in "post_tag_string", with: "Hatsune_Miku -BKUB nonexistent_tag "
+      paste_tags("Hatsune_Miku -BKUB nonexistent_tag ")
 
       assert_selector "#{overlay} span.tag-type-4", exact_text: "Hatsune_Miku"
       assert_selector "#{overlay} span.tag-type-1", exact_text: "BKUB"
@@ -89,7 +89,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     end
 
     should "color category prefixes in any case by the category they set, and tags by their current category" do
-      fill_in "post_tag_string", with: "char:bkub ART:new_tag "
+      paste_tags("char:bkub ART:new_tag ")
 
       assert_selector "#{overlay} span.tag-type-4", exact_text: "char:"
       assert_selector "#{overlay} span.tag-type-1", exact_text: "bkub"
@@ -99,7 +99,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     end
 
     should "not look up the word being typed until the caret leaves it" do
-      fill_in "post_tag_string", with: "bkub hatsu"
+      paste_tags("bkub hatsu")
 
       assert_selector "#{overlay} span.tag-type-1", exact_text: "bkub"
       assert(@lookups.none? { |url| url.include?("hatsu") })
@@ -109,7 +109,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
       page.document.synchronize { @lookups.any? { |url| url.include?("hatsu") } or raise Capybara::ExpectationNotMet, "hatsu wasn't looked up" }
 
       # Blurring also finishes the word under the caret.
-      fill_in "post_tag_string", with: "bkub mikuu"
+      paste_tags("bkub mikuu")
       assert(@lookups.none? { |url| url.include?("mikuu") })
 
       page.execute_script("document.querySelector('#post_tag_string').blur()")
@@ -130,7 +130,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     end
 
     should "leave category prefixes uncolored when they don't set the category" do
-      fill_in "post_tag_string", with: "-char:bkub ~char:bkub (char:bkub art: "
+      paste_tags("-char:bkub ~char:bkub (char:bkub art: ")
 
       assert_selector "#{overlay} span.tag-type-1", exact_text: "bkub", count: 1
       assert_selector "#{overlay} span[class^='tag-type-']", count: 1
@@ -139,7 +139,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
 
     should "leave empty non-aliased tags uncolored" do
       create(:tag, name: "empty_typo", category: Tag.categories.general, post_count: 0)
-      fill_in "post_tag_string", with: "empty_typo bkub "
+      paste_tags("empty_typo bkub ")
 
       assert_selector "#{overlay} span.tag-type-1", exact_text: "bkub"
       assert_selector "#{overlay} span[class^='tag-type-']", count: 1
@@ -147,7 +147,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     end
 
     should "strike through newly typed deprecated tags" do
-      fill_in "post_tag_string", with: "old_tag hatsune_miku "
+      paste_tags("old_tag hatsune_miku ")
 
       assert_selector "#{overlay} span.tag-type-0.line-through", exact_text: "old_tag"
       assert_equal "line-through", page.evaluate_script("getComputedStyle(document.querySelector('.colored-tag-input-overlay .line-through')).textDecorationLine")
@@ -213,7 +213,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
       create(:tag_alias, antecedent_name: "miku", consequent_name: "hatsune_miku")
       create(:tag, name: "old_alias", category: Tag.categories.general)
       create(:tag_alias, antecedent_name: "old_alias", consequent_name: "old_tag")
-      fill_in "post_tag_string", with: "miku old_alias "
+      paste_tags("miku old_alias ")
 
       assert_selector "#{overlay} span.tag-type-4", exact_text: "miku"
       assert_selector "#{overlay} span.tag-type-0.line-through", exact_text: "old_alias"
@@ -242,7 +242,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     end
 
     should "show HTML as plain text" do
-      fill_in "post_tag_string", with: "<b>bold</b> bkub "
+      paste_tags("<b>bold</b> bkub ")
 
       assert_selector "#{overlay} span.tag-type-1", text: "bkub"
       assert_no_selector "#{overlay} b"
@@ -275,7 +275,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
 
     should "color tags in the edit dialog" do
       find("#open-edit-dialog").click
-      fill_in "post_tag_string", with: "bkub "
+      paste_tags("bkub ")
 
       assert_selector "#edit-dialog #{overlay} span.tag-type-1", text: "bkub"
       assert_overlay_matches_textarea
