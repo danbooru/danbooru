@@ -175,6 +175,16 @@ class PumaTest < ActiveSupport::TestCase
       end
     end
 
+    should "reject requests with an invalid Accept or Content-Type header" do
+      spawn_server(CONSIDER_ALL_REQUESTS_LOCAL: false) do |uri|
+        assert_equal(406, request_status(:get, uri, headers: { "Accept" => "text/html,image/" }))
+        assert_equal(406, request_status(:post, uri, headers: { "Content-Type" => "foo" }, body: "a"))
+
+        response = Danbooru::Http.post("#{uri}/posts", headers: { "Content-Type" => "foo" }, body: "a")
+        assert_equal("Not acceptable.\n", response.to_s)
+      end
+    end
+
     should "reject HTTP/1.1 requests without a Host header" do
       spawn_server do |uri|
         response = TCPSocket.open("localhost", URI.parse(uri).port) do |socket|

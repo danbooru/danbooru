@@ -155,7 +155,9 @@ Rack::Utils.multipart_total_part_limit = ENV.fetch("RACK_MULTIPART_TOTAL_PART_LI
 lowlevel_error_handler do |exception, _env, status|
   ApplicationMetrics[:puma_exceptions_total][exception: exception.class.name].increment
 
-  next [status, {}, ["Bad request.\n"]] if (400..499).cover?(status)
+  status = 406 if exception.is_a?(ActionDispatch::Http::MimeNegotiation::InvalidType)
+
+  next [status, {}, ["#{(Rack::Utils::HTTP_STATUS_CODES[status] || "Bad request").capitalize}.\n"]] if (400..499).cover?(status)
 
   backtrace = Rails.backtrace_cleaner.clean(exception.backtrace).join("\n")
   message = <<~EOS
