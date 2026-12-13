@@ -124,12 +124,12 @@ class User < ApplicationRecord
   validates :custom_style, visible_string: { allow_empty: true }, length: { maximum: 40_000 }, if: :custom_style_changed?
   validates :name, user_name: true, on: :create
   validates :password, length: { minimum: MIN_PASSWORD_LENGTH }, if: -> { new_record? || bcrypt_password_hash_changed? }
-  validates :default_image_size, inclusion: { in: %w[large original] }
+  validates :default_image_size, inclusion: { in: %w[large original] }, if: -> { new_record? || default_image_size_changed? }
   validates :time_zone, length: { maximum: 100 }, if: -> { new_record? || time_zone_changed? }
   validate :validate_time_zone, if: -> { new_record? || time_zone_changed? }
-  validates :per_page, inclusion: { in: (1..PostSets::Post::MAX_PER_PAGE), message: "must be between 1 and #{PostSets::Post::MAX_PER_PAGE}" }
+  validates :per_page, inclusion: { in: (1..PostSets::Post::MAX_PER_PAGE), message: "must be between 1 and #{PostSets::Post::MAX_PER_PAGE}" }, if: -> { new_record? || per_page_changed? }
   validates :password, confirmation: { message: "Passwords don't match" }
-  validates :comment_threshold, inclusion: { in: (-100..5), message: "must be between -100 and 5" }
+  validates :comment_threshold, inclusion: { in: (-100..5), message: "must be between -100 and 5" }, if: -> { new_record? || comment_threshold_changed? }
   validates :level, inclusion: { in: User::Levels.constants.map { |c| User::Levels.const_get(c) }}, if: :level_changed?
   validates :level, exclusion: { in: [User::Levels::ANONYMOUS] }, if: :level_changed?
   validate :validate_enable_private_favorites, on: :update

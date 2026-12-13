@@ -653,6 +653,26 @@ class UserTest < ActiveSupport::TestCase
           user = build(:user, per_page: 1000).tap(&:validate)
           assert_includes(user.errors.full_messages, "Posts per page must be between 1 and 200")
         end
+
+        should "allow unrelated updates when the saved value is invalid" do
+          @user.update_column(:per_page, 1000) # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
+
+          assert_equal(true, @user.update(comment_threshold: -10))
+        end
+      end
+
+      context "of default image size" do
+        should allow_value("large").for(:default_image_size)
+        should allow_value("original").for(:default_image_size)
+
+        should_not allow_value("medium").for(:default_image_size)
+        should_not allow_value("").for(:default_image_size)
+
+        should "allow unrelated updates when the saved value is invalid" do
+          @user.update_column(:default_image_size, "medium") # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
+
+          assert_equal(true, @user.update(per_page: 30))
+        end
       end
 
       context "of comment threshold" do
@@ -665,6 +685,12 @@ class UserTest < ActiveSupport::TestCase
         should "have a readable error message" do
           user = build(:user, comment_threshold: 6).tap(&:validate)
           assert_includes(user.errors.full_messages, "Comment threshold must be between -100 and 5")
+        end
+
+        should "allow unrelated updates when the saved value is invalid" do
+          @user.update_column(:comment_threshold, 6) # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
+
+          assert_equal(true, @user.update(per_page: 30))
         end
       end
 

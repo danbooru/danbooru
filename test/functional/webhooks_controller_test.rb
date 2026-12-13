@@ -135,14 +135,14 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, @user.email_address.reload.is_deliverable)
         end
 
-        should "process the rest of the batch when a user can't be saved" do
+        should "update users whose saved settings are invalid" do
           broken_user = create(:user, receive_email_notifications: true, email_address: build(:email_address, address: "broken@gmail.com"))
-          broken_user.update_columns(per_page: 0)
+          broken_user.update_columns(per_page: 0) # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
 
           post_sparkpost([sparkpost_event("spam_complaint", "broken@gmail.com"), sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "10")])
 
           assert_response 200
-          assert_equal(true, broken_user.reload.receive_email_notifications)
+          assert_equal(false, broken_user.reload.receive_email_notifications)
           assert_equal(false, @user.email_address.reload.is_deliverable)
         end
 

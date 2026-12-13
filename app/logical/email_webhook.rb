@@ -39,9 +39,6 @@ class EmailWebhook
       in :spam_complaint
         email_address.user.update!(receive_email_notifications: false)
       end
-    rescue ActiveRecord::RecordInvalid => e
-      # Carry on with the rest of the batch, so the provider doesn't retry it forever.
-      DanbooruLogger.log(e)
     end
   end
 
