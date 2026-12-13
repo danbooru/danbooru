@@ -29,8 +29,8 @@ class EmailWebhook
       ApplicationMetrics[:rails_email_events_total][provider: provider.to_s, type: event[:type].to_s, mailer: mailer].increment
       next unless event[:type].in?(%i[hard_bounce spam_complaint])
 
-      normalized_address = Danbooru::EmailAddress.parse(event[:address])&.canonicalized_address&.to_s
-      email_address = EmailAddress.find_by(normalized_address: normalized_address) if normalized_address.present?
+      # Match the address itself, not the normalized one, so a bounce for foo-x@yahoo.com doesn't affect foo@yahoo.com.
+      email_address = EmailAddress.find_by("lower(email_addresses.address) = lower(?)", event[:address])
       next if email_address.nil?
 
       case event[:type]

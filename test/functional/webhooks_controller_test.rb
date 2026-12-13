@@ -53,7 +53,7 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "mark the address undeliverable for an out-of-band hard bounce" do
-          post_sparkpost([sparkpost_event("out_of_band", "foobar@googlemail.com", bounce_class: "30")])
+          post_sparkpost([sparkpost_event("out_of_band", "foo.bar@gmail.com", bounce_class: "30")])
 
           assert_response 200
           assert_equal(false, @user.email_address.reload.is_deliverable)
@@ -84,6 +84,25 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
           assert_response 200
           assert_equal(true, @user.email_address.reload.is_deliverable)
           assert_equal(true, @user.reload.receive_email_notifications)
+        end
+
+        should "ignore events for other addresses that normalize to the user's address" do
+          yahoo_user = create(:user, receive_email_notifications: true, email_address: build(:email_address, address: "foo@yahoo.com"))
+
+          post_sparkpost([
+            sparkpost_event("bounce", "foobar@gmail.com", bounce_class: "10"),
+            sparkpost_event("bounce", "foo.bar+x@gmail.com", bounce_class: "10"),
+            sparkpost_event("out_of_band", "foobar@googlemail.com", bounce_class: "30"),
+            sparkpost_event("bounce", "foo-x@yahoo.com", bounce_class: "10"),
+            sparkpost_event("spam_complaint", "foo.bar+x@gmail.com"),
+            sparkpost_event("spam_complaint", "foo-x@yahoo.com"),
+          ])
+
+          assert_response 200
+          assert_equal(true, @user.email_address.reload.is_deliverable)
+          assert_equal(true, @user.reload.receive_email_notifications)
+          assert_equal(true, yahoo_user.email_address.reload.is_deliverable)
+          assert_equal(true, yahoo_user.reload.receive_email_notifications)
         end
 
         should "ignore other events and malformed events" do
