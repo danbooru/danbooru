@@ -42,6 +42,9 @@ class IpBanTest < ActiveSupport::TestCase
     should_not allow_value("ABCD::1234/32").for(:ip_addr)
     should_not allow_value("ABCD::1234/47").for(:ip_addr)
 
+    should allow_value("partial").for(:category)
+    should_not allow_value("bogus").for(:category).with_message("is not included in the list")
+
     should normalize_attribute(:reason).from(" \nfoo\tbar \n").to("foo bar")
 
     should allow_value("x" * 140).for(:reason)

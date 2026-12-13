@@ -109,7 +109,7 @@ class User < ApplicationRecord
     dark: 100,
     pumpkin_spice: 150,
     halloween_night: 200,
-  }, suffix: true
+  }, suffix: true, validate: { if: -> { new_record? || theme_changed? }}
 
   attr_reader :password
   attr_accessor :request # The HTTP request, used during signup.

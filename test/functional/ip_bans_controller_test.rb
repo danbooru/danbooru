@@ -12,12 +12,25 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         get_auth new_ip_ban_path, @admin
         assert_response :success
       end
+
+      should "render with an unknown category" do
+        get_auth new_ip_ban_path, @admin, params: { ip_ban: { category: "bogus" }}
+        assert_response :success
+      end
     end
 
     context "create action" do
       should "return an error for a missing reason" do
         assert_no_difference("IpBan.count") do
           post_auth ip_bans_path, @admin, params: { ip_ban: { ip_addr: "1.2.3.4" }}, as: :json
+        end
+
+        assert_response 422
+      end
+
+      should "return an error for an unknown category" do
+        assert_no_difference("IpBan.count") do
+          post_auth ip_bans_path, @admin, params: { ip_ban: { ip_addr: "1.2.3.4", reason: "xyz", category: "bogus" }}, as: :json
         end
 
         assert_response 422
@@ -96,6 +109,13 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_match(/deleted ip ban for #{@ip_ban.ip_addr}/, ModAction.last.description)
         assert_equal(@ip_ban, ModAction.last.subject)
         assert_equal(@admin, ModAction.last.creator)
+      end
+
+      should "return an error for an unknown category" do
+        put_auth ip_ban_path(@ip_ban), @admin, params: { ip_ban: { category: "bogus" }}, as: :json
+
+        assert_response 422
+        assert_equal("full", @ip_ban.reload.category)
       end
 
       should "mark an ip ban as undeleted" do

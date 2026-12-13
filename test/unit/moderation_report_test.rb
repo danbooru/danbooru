@@ -53,6 +53,9 @@ class ModerationReportTest < ActiveSupport::TestCase
       should validate_length_of(:reason).is_at_most(140)
       should allow_value("あ" * 140).for(:reason)
 
+      should allow_value("handled").for(:status)
+      should_not allow_value("bogus").for(:status).with_message("is not included in the list")
+
       should "allow moderators to handle existing reports with longer reasons" do
         assert_nothing_raised do
           @report.update_column(:reason, "a" * 141) # rubocop:disable Rails/SkipsModelValidations -- simulate a report saved before the limit

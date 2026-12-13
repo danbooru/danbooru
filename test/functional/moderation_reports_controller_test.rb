@@ -163,6 +163,14 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@mod, ModAction.last.creator)
       end
 
+      should "return an error for an unknown status" do
+        report = create(:moderation_report, model: @comment, creator: @user)
+        put_auth moderation_report_path(report), @mod, params: { moderation_report: { status: "bogus" }}, as: :json
+
+        assert_response 422
+        assert_equal("pending", report.reload.status)
+      end
+
       should "allow a moderator to mark a moderation report as rejected" do
         report = create(:moderation_report, model: @comment, creator: @user)
         put_auth moderation_report_path(report), @mod, params: { moderation_report: { status: "rejected" }}, xhr: true

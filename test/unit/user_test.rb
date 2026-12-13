@@ -694,6 +694,11 @@ class UserTest < ActiveSupport::TestCase
         end
       end
 
+      context "of theme" do
+        should allow_value("dark").for(:theme)
+        should_not allow_value("bogus").for(:theme).with_message("is not included in the list")
+      end
+
       context "of private favorites" do
         should "not allow enabling private favorites without a Gold account" do
           user = create(:user, enable_private_favorites: false)

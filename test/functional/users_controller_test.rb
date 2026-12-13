@@ -1125,6 +1125,13 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal("xyz", @user.reload.favorite_tags)
       end
 
+      should "return an error for an unknown theme" do
+        put_auth user_path(@user), @user, params: { user: { theme: "bogus" }}, as: :json
+
+        assert_response 422
+        assert_equal("auto", @user.reload.theme)
+      end
+
       should "not allow a user to update another user's settings" do
         put_auth user_path(@user), create(:superadmin_user), params: { user: { per_page: 123 }}
 
