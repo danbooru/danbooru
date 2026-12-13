@@ -209,15 +209,19 @@ module SystemTestHelper
   def assert_autocomplete_results(expected_results, text, selector:)
     autocomplete(selector, text)
 
-    if expected_results.empty? && text.present? && text.rstrip == text
-      assert_selector "ul.ui-autocomplete li", text: "No results", exact_text: true, count: 1
-    else
-      assert_selector "ul.ui-autocomplete li", count: expected_results.size
-    end
+    assert_selector "ul.ui-autocomplete li", count: expected_results.size
 
     expected_results.each do |result|
       assert_selector "li[data-autocomplete-value='#{result}']", count: 1
     end
+  end
+
+  # Check that typing text shows the "No results" autocomplete item.
+  # @param text [String] the text to type into the field.
+  # @param selector [String] a CSS selector for the field.
+  def assert_no_autocomplete_results(text, selector: "#tags")
+    autocomplete(selector, text)
+    assert_selector "ul.ui-autocomplete li", text: "No results", exact_text: true, count: 1
   end
 
   # Check that the text inserted after clicking the first autocomplete result equals what's expected.

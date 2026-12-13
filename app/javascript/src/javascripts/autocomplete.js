@@ -62,14 +62,7 @@ export default class Autocomplete {
 
   initializeFieldAutocomplete() {
     this.$element.autocomplete({
-      select: (event, ui) => {
-        if (!isModifiedClick(event)) {
-          this.insertCompletion(ui.item.value);
-          event.preventDefault();
-        }
-
-        return false;
-      },
+      select: (event, ui) => this.handleSelect(event, ui),
       source: async (request, respond) => {
         let results = await this.autocompleteSource(request.term);
         respond(results);
@@ -79,14 +72,7 @@ export default class Autocomplete {
 
   initializeTagAutocomplete() {
     this.$element.autocomplete({
-      select: (event, ui) => {
-        if (!isModifiedClick(event)) {
-          this.insertCompletion(ui.item.value);
-          event.preventDefault();
-        }
-
-        return false;
-      },
+      select: (event, ui) => this.handleSelect(event, ui),
       source: async (req, resp) => {
         let term = this.currentTerm();
         let results = await this.autocompleteSource(term);
@@ -218,6 +204,47 @@ export default class Autocomplete {
 
     $(input).trigger("input"); // Manually trigger an input event because programmatically editing the field won't trigger one.
     $(() => $(input).autocomplete("instance").close()); // XXX Hack to close the autocomplete menu after the input event above retriggers it
+  }
+
+  handleSelect(event, ui) {
+    if (ui.item.noResults) {
+      this.completeNoResults();
+      event.preventDefault();
+      return false;
+    }
+
+    if (!isModifiedClick(event)) {
+      this.insertCompletion(ui.item.value);
+      event.preventDefault();
+    }
+
+    return false;
+  }
+
+  completeNoResults() {
+    let input = this.$element.get(0);
+    let value = input.value;
+
+    if ($(input).is("input") && this.autocompleteType !== "tag_query") {
+      input.setSelectionRange(value.length, value.length);
+      return;
+    }
+
+    let caret = input.selectionStart;
+    let termEnd = caret + value.substring(caret).match(/^\S*/)[0].length;
+    let inserted = value[termEnd] !== " ";
+
+    if (inserted) {
+      value = `${value.substring(0, termEnd)} ${value.substring(termEnd)}`;
+      $(input).replaceFieldText(value);
+    }
+
+    input.setSelectionRange(termEnd + 1, termEnd + 1);
+
+    if (inserted) {
+      $(input).trigger("input");
+      $(() => $(input).autocomplete("instance").close());
+    }
   }
 
   moveCursorWordLeft() {
@@ -365,16 +392,13 @@ export default class Autocomplete {
     });
 
     if (items.length === 0 && query) {
-      if (query.indexOf("*") > -1) {
-        const input = document.activeElement;
-        const caret = input?.selectionEnd ?? 0,
-          value = input.value ?? "",
-          trimmedValue = value.substring(0, caret) + value.substring(caret).match(/\S*/)[0];
-        query = Autocomplete.parseTerm(trimmedValue.match(/\S*$/)[0]).term;
-      }
+      let $item = $('<li class="ui-menu-item"><div class="ui-menu-item-wrapper flex items-center" tabindex="-1"><span class="fineprint flex-grow-1">No results</span></div></li>');
+      $item.attr("data-autocomplete-type", type);
+
       items.push({
         value: query,
-        html: $('<li class="ui-menu-item" data-autocomplete-type="tag" data-autocomplete-value="" data-autocomplete-proper-name=""><div class="ui-menu-item-wrapper flex items-center" tabindex="-1"><span class="fineprint flex-grow-1">No results</span></div></li>')
+        noResults: true,
+        html: $item,
       });
     }
     return items;
