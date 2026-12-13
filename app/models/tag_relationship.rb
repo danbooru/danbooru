@@ -19,7 +19,7 @@ class TagRelationship < ApplicationRecord
     active: "active",
     deleted: "deleted",
     retired: "retired",
-  }
+  }, default: :active
 
   # TagAlias.artist, TagAlias.general, TagAlias.character, TagAlias.copyright, TagAlias.meta
   # TagImplication.artist, TagImplication.general, TagImplication.character, TagImplication.copyright, TagImplication.meta

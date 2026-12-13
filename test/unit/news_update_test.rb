@@ -2,6 +2,10 @@ require "test_helper"
 
 class NewsUpdateTest < ActiveSupport::TestCase
   context "News updates:" do
+    should "last 14 days by default" do
+      assert_equal(14.days, NewsUpdate.new.duration)
+    end
+
     context "during validation" do
       should normalize_attribute(:message).from("  foo  ").to("foo")
 

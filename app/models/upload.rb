@@ -43,7 +43,7 @@ class Upload < ApplicationRecord
     processing: "processing",
     completed: "completed",
     error: "error",
-  }, instance_methods: false
+  }, instance_methods: false, default: :pending
 
   scope :failed, -> { error }
   scope :expired, -> { processing.where(created_at: ..4.hours.ago) }

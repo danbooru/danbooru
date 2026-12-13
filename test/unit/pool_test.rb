@@ -78,6 +78,10 @@ class PoolTest < ActiveSupport::TestCase
       @pool = create(:pool, post_ids: @posts.map(&:id))
     end
 
+    should "be a series by default" do
+      assert_equal("series", Pool.new.category)
+    end
+
     should "initialize the post count" do
       assert_equal(@posts.size, @pool.post_count)
     end

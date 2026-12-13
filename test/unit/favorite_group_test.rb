@@ -5,6 +5,12 @@ class FavoriteGroupTest < ActiveSupport::TestCase
     @fav_group = create(:favorite_group)
   end
 
+  context "A new favorite group" do
+    should "be public by default" do
+      assert_equal(true, FavoriteGroup.new.is_public)
+    end
+  end
+
   context "searching by post id" do
     should "return the fav group" do
       posts = create_list(:post, 3)

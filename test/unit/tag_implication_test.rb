@@ -25,6 +25,7 @@ class TagImplicationTest < ActiveSupport::TestCase
       should normalize_attribute(:antecedent_name).from(" FOO BAR ").to("foo_bar")
       should normalize_attribute(:consequent_name).from(" FOO BAR ").to("foo_bar")
 
+      should define_enum_for(:status).backed_by_column_of_type(:string).with_default(:active)
       should allow_value("active").for(:status)
       should allow_value("deleted").for(:status)
 

@@ -39,7 +39,7 @@ class BulkUpdateRequest < ApplicationRecord
     rejected: "rejected",
     processing: "processing",
     failed: "failed",
-  }, instance_methods: false
+  }, instance_methods: false, default: :pending
 
   scope :pending_first, -> { order(Arel.sql("(case status when 'processing' then 0 when 'pending' then 1 when 'approved' then 2 when 'rejected' then 3 when 'failed' then 4 else 5 end)")) }
   scope :has_topic, -> { where.not(forum_topic: nil) }

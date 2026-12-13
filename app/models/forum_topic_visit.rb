@@ -11,7 +11,7 @@ class ForumTopicVisit < ApplicationRecord
     normal: 0,
     unread: 100,
     ignored: 200,
-  }, validate: true
+  }, validate: true, default: :normal
 
   def self.prune!(user)
     where("user_id = ? and last_read_at < ?", user.id, user.last_forum_read_at).where.not(status: :ignored).delete_all

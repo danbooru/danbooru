@@ -11,6 +11,13 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       CurrentUser.user = nil
     end
 
+    context "during validation" do
+      subject { build(:bulk_update_request) }
+
+      should define_enum_for(:status).backed_by_column_of_type(:string).with_default(:pending)
+      should_not allow_value("a" * 20_001).for(:script)
+    end
+
     should "not allow unknown statuses" do
       assert_raises(ArgumentError) { build(:bulk_update_request).status = "bogus" }
     end

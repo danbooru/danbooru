@@ -71,6 +71,10 @@ class TagTest < ActiveSupport::TestCase
   end
 
   context "A tag" do
+    should "be a general tag by default" do
+      assert_equal(Tag.categories.general, Tag.new.category)
+    end
+
     should "know its category name" do
       @tag = create(:artist_tag)
       assert_equal("Artist", @tag.category_name)
@@ -239,6 +243,25 @@ class TagTest < ActiveSupport::TestCase
       create(:artist, name: tag.name)
       Tag.find_or_create_by_name(tag.name, category: "character", current_user: create(:admin_user))
       assert(tag.reload.artist?)
+    end
+
+    should "not create a tag in a non-artist category for a name with an artist entry" do
+      artist = create(:artist)
+      Tag.where(name: artist.name).delete_all
+      tag = Tag.new(name: artist.name, category: Tag.categories.copyright)
+
+      assert_equal(false, tag.valid?)
+      assert_equal(["Artist tags must be in the Artist category"], tag.errors[:base])
+    end
+
+    should "update aliased tags when a tag is created in a non-general category" do
+      t1 = create(:tag, name: "ff7", category: Tag.categories.general)
+      create(:tag, name: "final_fantasy_vii")
+      create(:tag_alias, antecedent_name: "ff7", consequent_name: "final_fantasy_vii")
+      Tag.where(name: "final_fantasy_vii").delete_all
+      create(:tag, name: "final_fantasy_vii", category: Tag.categories.copyright, updater: User.system)
+
+      assert_equal("Copyright", t1.reload.category_name)
     end
 
     should "update post tag counts when the category is changed" do

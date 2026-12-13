@@ -16,6 +16,9 @@ class SiteCredential < ApplicationRecord
 
   enum :site, SITES.to_h { |site| [site.name, site.site_id] }, scopes: false, instance_methods: false, validate: { if: -> { new_record? || site_changed? }}
 
+  attribute :is_enabled, default: true
+  attribute :is_public, default: true
+
   enum :status, {
     unknown: 0,        # The credential hasn't been used yet, or failed for an unknown reason.
     valid: 100,        # The credential works and can be used.
@@ -23,7 +26,7 @@ class SiteCredential < ApplicationRecord
     expired: 300,      # The cookie or API key is expired.
     rate_limited: 400, # The account is rate-limited.
     banned: 500,       # The account has been banned.
-  }, prefix: "is", validate: true
+  }, prefix: "is", validate: true, default: :unknown
 
   belongs_to :creator, class_name: "User"
   has_many :mod_actions, as: :subject, dependent: :destroy

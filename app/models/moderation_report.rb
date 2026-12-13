@@ -29,7 +29,7 @@ class ModerationReport < ApplicationRecord
     pending: 0,
     rejected: 1,
     handled: 2,
-  }, validate: { if: -> { new_record? || status_changed? }}
+  }, validate: { if: -> { new_record? || status_changed? }}, default: :pending
 
   def self.model_types
     MODEL_TYPES

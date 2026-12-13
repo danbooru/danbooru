@@ -17,7 +17,7 @@ class IpBan < ApplicationRecord
   enum :category, {
     full: 0,
     partial: 100,
-  }, suffix: "ban", validate: { if: -> { new_record? || category_changed? }}
+  }, suffix: "ban", validate: { if: -> { new_record? || category_changed? }}, default: :full
 
   def self.ip_matches(ip_addr)
     where("ip_addr >>= ?", ip_addr.to_s)

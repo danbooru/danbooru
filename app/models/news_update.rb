@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class NewsUpdate < ApplicationRecord
+  attribute :duration, default: -> { 14.days }
+
   belongs_to :creator, class_name: "User"
   belongs_to :updater, class_name: "User", default: -> { creator }
   has_many :mod_actions, as: :subject, dependent: :destroy
