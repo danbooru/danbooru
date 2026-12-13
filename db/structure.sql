@@ -4428,10 +4428,10 @@ CREATE UNIQUE INDEX index_forum_topic_visits_on_user_id_and_forum_topic_id ON pu
 
 
 --
--- Name: index_forum_topic_visits_on_user_id_where_ignored; Type: INDEX; Schema: public; Owner: -
+-- Name: index_forum_topic_visits_on_user_id_and_status; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_forum_topic_visits_on_user_id_where_ignored ON public.forum_topic_visits USING btree (user_id) WHERE (status = 200);
+CREATE INDEX index_forum_topic_visits_on_user_id_and_status ON public.forum_topic_visits USING btree (user_id, status) WHERE (status <> 0);
 
 
 --
@@ -7051,6 +7051,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212180000'),
 ('20261212120000'),
 ('20261212000004'),
 ('20261212000003'),
