@@ -123,7 +123,8 @@ class ForumTopic < ApplicationRecord
     def mark_as_read!(user = CurrentUser.user)
       return if user.is_anonymous?
 
-      visit = ForumTopicVisit.create_or_find_by!(user_id: user.id, forum_topic_id: id) { |new_visit| new_visit.last_read_at = updated_at }
+      visit = ForumTopicVisit.find_by(user_id: user.id, forum_topic_id: id)
+      visit ||= ForumTopicVisit.create_or_find_by!(user_id: user.id, forum_topic_id: id) { |new_visit| new_visit.last_read_at = updated_at }
       visit.with_lock do
         visit.update!(last_read_at: updated_at, status: (visit.ignored? ? :ignored : :normal))
       end
