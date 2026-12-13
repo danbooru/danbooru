@@ -27,11 +27,11 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
 
       RetireTagRelationshipsJob.perform_now
 
-      assert_equal(true, ta0.reload.is_retired?)
-      assert_equal(true, ta1.reload.is_retired?)
-      assert_equal(false, ta2.reload.is_retired?)
-      assert_equal(false, ta3.reload.is_retired?)
-      assert_equal(false, ta4.reload.is_retired?)
+      assert_equal(true, ta0.reload.retired?)
+      assert_equal(true, ta1.reload.retired?)
+      assert_equal(false, ta2.reload.retired?)
+      assert_equal(false, ta3.reload.retired?)
+      assert_equal(false, ta4.reload.retired?)
     end
 
     should "not retire old aliases with recent posts" do
@@ -51,11 +51,11 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
 
       RetireTagRelationshipsJob.perform_now
 
-      assert_equal(true, ta0.reload.is_retired?)
-      assert_equal(false, ta1.reload.is_retired?)
-      assert_equal(false, ta2.reload.is_retired?)
-      assert_equal(false, ta3.reload.is_retired?)
-      assert_equal(false, ta4.reload.is_retired?)
+      assert_equal(true, ta0.reload.retired?)
+      assert_equal(false, ta1.reload.retired?)
+      assert_equal(false, ta2.reload.retired?)
+      assert_equal(false, ta3.reload.retired?)
+      assert_equal(false, ta4.reload.retired?)
     end
 
     should "retire empty aliases" do
@@ -73,11 +73,11 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
 
       RetireTagRelationshipsJob.perform_now
 
-      assert_equal(true, ta0.reload.is_retired?)
-      assert_equal(true, ta1.reload.is_retired?)
-      assert_equal(true, ta2.reload.is_retired?)
-      assert_equal(true, ta3.reload.is_retired?)
-      assert_equal(true, ta4.reload.is_retired?)
+      assert_equal(true, ta0.reload.retired?)
+      assert_equal(true, ta1.reload.retired?)
+      assert_equal(true, ta2.reload.retired?)
+      assert_equal(true, ta3.reload.retired?)
+      assert_equal(true, ta4.reload.retired?)
     end
 
     should "retire empty implications" do
@@ -95,11 +95,11 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
 
       RetireTagRelationshipsJob.perform_now
 
-      assert_equal(true, ta0.reload.is_retired?)
-      assert_equal(true, ta1.reload.is_retired?)
-      assert_equal(true, ta2.reload.is_retired?)
-      assert_equal(true, ta3.reload.is_retired?)
-      assert_equal(true, ta4.reload.is_retired?)
+      assert_equal(true, ta0.reload.retired?)
+      assert_equal(true, ta1.reload.retired?)
+      assert_equal(true, ta2.reload.retired?)
+      assert_equal(true, ta3.reload.retired?)
+      assert_equal(true, ta4.reload.retired?)
     end
   end
 end

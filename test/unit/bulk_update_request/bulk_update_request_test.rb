@@ -116,7 +116,7 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
 
           @ti = TagImplication.find_by(antecedent_name: "foo", consequent_name: "bar")
           assert_equal(true, @ti.present?)
-          assert_equal(true, @ti.is_deleted?)
+          assert_equal(true, @ti.deleted?)
         end
 
         should "allow the flattening of an implication tree, ie (a -> b -> c) to (a -> c)" do
@@ -136,10 +136,10 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
           perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob)
           assert_equal("approved", @bur.reload.status)
 
-          assert_equal(true, @ti1.reload.is_deleted?)
+          assert_equal(true, @ti1.reload.deleted?)
 
           @ti = TagImplication.find_by(antecedent_name: "character_(costume)_(swimsuit)_(fate)", consequent_name: "character_(fate)")
-          assert_equal(true, @ti.is_active?)
+          assert_equal(true, @ti.active?)
         end
       end
 

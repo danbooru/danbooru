@@ -147,7 +147,7 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
 
         @implication = TagImplication.find_by(antecedent_name: "foo", consequent_name: "bar")
         assert_equal(true, @implication.present?)
-        assert_equal(true, @implication.is_active?)
+        assert_equal(true, @implication.active?)
       end
 
       should "assign the right category to a new umbrella tag" do
@@ -158,7 +158,7 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
 
         @implication = TagImplication.find_by(antecedent_name: "daniel_booru_(bald)", consequent_name: "daniel_booru")
         assert_equal(true, @implication.present?)
-        assert_equal(true, @implication.is_active?)
+        assert_equal(true, @implication.active?)
         assert_equal(Tag.categories.character, Tag.find_by_name("daniel_booru").category)
       end
     end

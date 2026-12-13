@@ -19,7 +19,7 @@ class TagRelationship < ApplicationRecord
     active: "active",
     deleted: "deleted",
     retired: "retired",
-  }, instance_methods: false
+  }
 
   # TagAlias.artist, TagAlias.general, TagAlias.character, TagAlias.copyright, TagAlias.meta
   # TagImplication.artist, TagImplication.general, TagImplication.character, TagImplication.copyright, TagImplication.meta
@@ -35,20 +35,8 @@ class TagRelationship < ApplicationRecord
   validates :forum_topic, presence: { message: "must exist" }, if: -> { forum_topic_id.present? }
   validate :antecedent_and_consequent_are_different
 
-  def is_rejected?
-    status.in?(%w[retired deleted])
-  end
-
-  def is_retired?
-    status == "retired"
-  end
-
-  def is_deleted?
-    status == "deleted"
-  end
-
-  def is_active?
-    status == "active"
+  def rejected?
+    retired? || deleted?
   end
 
   # Mark an alias or implication as deleted, and log a mod action if the

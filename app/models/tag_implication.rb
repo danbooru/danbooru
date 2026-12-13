@@ -65,7 +65,7 @@ class TagImplication < TagRelationship
 
   concerning :ValidationMethods do
     def absence_of_circular_relation
-      return if is_rejected?
+      return if rejected?
 
       # We don't want a -> b -> a chains
       implied_tags = TagImplication.tags_implied_by(consequent_name).map(&:name)
@@ -76,7 +76,7 @@ class TagImplication < TagRelationship
 
     # If we already have a -> b -> c, don't allow a -> c.
     def absence_of_transitive_relation
-      return if is_rejected?
+      return if rejected?
 
       # Find everything else the antecedent implies, not including the current implication.
       implications = TagImplication.active.where("NOT (tag_implications.antecedent_name = ? AND tag_implications.consequent_name = ?)", antecedent_name, consequent_name)
@@ -88,7 +88,7 @@ class TagImplication < TagRelationship
     end
 
     def antecedent_is_not_aliased
-      return if is_rejected?
+      return if rejected?
 
       # We don't want to implicate a -> b if a is already aliased to c
       if TagAlias.active.exists?(["antecedent_name = ?", antecedent_name])
@@ -97,7 +97,7 @@ class TagImplication < TagRelationship
     end
 
     def consequent_is_not_aliased
-      return if is_rejected?
+      return if rejected?
 
       # We don't want to implicate a -> b if b is already aliased to c
       if TagAlias.active.exists?(["antecedent_name = ?", consequent_name])
