@@ -70,6 +70,18 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 422 for a duplicate favorite created at the same time as another one" do
+        create(:favorite, post: @post, user: @user)
+        Favorite.any_instance.stubs(:valid?).returns(true)
+
+        assert_no_difference [-> { @post.favorites.count }, -> { @post.reload.fav_count }, -> { @user.reload.favorite_count }] do
+          post_auth favorites_path(post_id: @post.id), @user, as: :json
+        end
+
+        assert_response 422
+        assert_equal("That record already exists.", response.parsed_body["message"])
+      end
+
       should "not include records the user can't see with only=" do
         tag = create(:tag)
         create(:ai_tag, tag: tag, media_asset: @post.media_asset)

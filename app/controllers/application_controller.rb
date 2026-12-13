@@ -212,6 +212,10 @@ class ApplicationController < ActionController::Base
         render_error_page(422, exception, template: "static/tag_limit_error", message: "You cannot search for more than #{CurrentUser.tag_query_limit} tags at a time.")
       when ParamTooLongError, Date::Error, Searchable::SearchError, Aggregatable::Error, DText::Error, PostQuery::Error, PostVersion::SearchError, ParameterBuilder::Error, UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
         render_error_page(422, exception, message: exception.message)
+      when ActiveRecord::RecordNotUnique
+        # Raised when two requests create the same record at once, and both pass the uniqueness validation before
+        # either is saved. Don't show the exception message, because it includes the duplicated values.
+        render_error_page(422, exception, message: "That record already exists.")
       when ->(e) { e.is_a?(ActiveRecord::StatementInvalid) && e.cause.is_a?(PG::InvalidRegularExpression) }
         render_error_page(422, exception, message: exception.cause.message.squish.delete_prefix("ERROR: ").upcase_first)
       when RateLimiter::RateLimitError
