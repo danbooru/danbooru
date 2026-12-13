@@ -10,7 +10,7 @@ class Source::URL::Postype < Source::URL
 
   extractors { [Source::Extractor::Postype, Source::Extractor::URLShortener] }
 
-  RESERVED_SUBDOMAINS = %w[about blog c3 i www]
+  RESERVED_SUBDOMAINS = [nil, "about", "blog", "c3", "i", "www"]
   LOCALES = %w[en ko]
 
   attr_reader :full_image_url, :post_id, :series_id, :blogname, :username, :redirect_id
@@ -34,11 +34,12 @@ class Source::URL::Postype < Source::URL
 
     # https://www.postype.com/_next/image?url=https%3A%2F%2Fd3mcojo3jv0dbr.cloudfront.net%2F2024%2F04%2F03%2F12%2F46%2F1ffb36f1881b16a5c5881fc6eaa06179.jpeg%3Fw%3D1000%26h%3D700%26q%3D65&w=3840&q=75
     in _, "postype.com", "_next", "image" if params[:url].present?
-      @full_image_url = Source::URL.parse(params[:url]).try(:full_image_url)
+      url = Source::URL.parse(params[:url])
+      @full_image_url = url.full_image_url if url.is_a?(Source::URL::Postype)
 
     # https://luland.postype.com/post/11659399
     # https://www.postype.com/post/11659399
-    in blogname, "postype.com", "post", post_id unless blogname.in?(RESERVED_SUBDOMAINS)
+    in blogname, "postype.com", "post", /\A\d+\z/ => post_id unless blogname.in?(RESERVED_SUBDOMAINS)
       @blogname = blogname
       @post_id = post_id
 
@@ -48,7 +49,7 @@ class Source::URL::Postype < Source::URL
       @post_id = post_id
 
     # https://nanbongman0.postype.com/series/964724/타투리소스
-    in blogname, "postype.com", "series", series_id, *rest unless blogname.in?(RESERVED_SUBDOMAINS)
+    in blogname, "postype.com", "series", /\A\d+\z/ => series_id, *rest unless blogname.in?(RESERVED_SUBDOMAINS)
       @blogname = blogname
       @series_id = series_id
 

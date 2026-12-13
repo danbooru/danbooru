@@ -24,5 +24,11 @@ module Source::Tests::URL
     end
 
     should parse_url("https://img.tinami.com/illust/img/287/497c8a9dc60e6.jpg").into(site_name: "Tinami")
+
+    context "Malformed URLs" do
+      should parse_url("https://www.tinami.com/search/list?prof_id=..%2F..%2Fview%2F1").into(profile_url: nil)
+      should parse_url("https://www.tinami.com/view/abc").into(page_url: nil)
+      should parse_url("https://www.tinami.com/creator/profile/abc").into(profile_url: nil)
+    end
   end
 end

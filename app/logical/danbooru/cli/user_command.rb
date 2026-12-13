@@ -136,7 +136,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
 
     user.with_lock do
       raise Thor::Error, "#{user.name} doesn't have 2FA enabled" unless user.has_2fa?
-      raise Thor::Error, user.errors.full_messages.join(", ") unless user.update(totp_secret: nil, backup_codes: nil)
+      raise Thor::Error, user.errors.full_messages.join(", ") unless user.update(totp_secret: nil, backup_codes: nil, totp_last_used_at: nil)
 
       ModAction.log("disabled 2FA for user ##{user.id}", :user_2fa_disable, subject: user, user: User.system)
       say "Disabled 2FA for #{user.name}"

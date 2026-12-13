@@ -34,5 +34,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://img.dotpicko.net/thumbnail_work/2023/06/09/20/57/thumb_e45a20d18dbca13bb52ae7f01eaf2de4db1054886d358bea0f36acfb7c1ce667.png").into(site_name: "Dotpict")
+
+    should parse_url("https://img.dotpicko.net/thumbnail_work/2023/06/09/20/57/foo").into(candidate_full_image_urls: nil)
   end
 end

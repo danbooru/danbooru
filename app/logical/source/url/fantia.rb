@@ -10,6 +10,8 @@ class Source::URL::Fantia < Source::URL
     credential :session_id, default: Danbooru.config.fantia_session_id, help: %{Your Fantia `_session_id` cookie.}
   end
 
+  RESERVED_USERNAMES = %w[commissions fanclubs mypage posts products profiles]
+
   attr_reader :full_image_url, :candidate_full_image_urls, :download_url, :fanclub_id, :username, :post_id, :product_id
 
   def self.match?(url)
@@ -61,36 +63,36 @@ class Source::URL::Fantia < Source::URL
 
     # https://fantia.jp/posts/1143951/download/1830956
     # https://www.fantia.jp/posts/1143951/download/1830956
-    in _, "posts", post_id, "download", image_id
+    in _, "posts", /\A\d+\z/ => post_id, "download", /\A\d+\z/ => image_id
       @post_id = post_id
       @download_url = "https://fantia.jp/posts/#{post_id}/download/#{image_id}"
       @image_sample = false
 
     # https://fantia.jp/posts/2533616/album_image?query=YsSkcpdnlam4JOy5dGHafbrSgfCZoMUmfrWD1XEouNkfO9Qk%2BC5Arv7ovxaiIo%2FEeJe5TI9mWDodDBp%2BzIIh70HJ6c0sWH8wMCc%2FM6IhDIKpxE%2BM1Zc1--Ol9M7yLd5TswwnZ5--wZ7u4P1tCVaAoL5ymFfA5Q%3D%3D
     # https://www.fantia.jp/posts/2533616/album_image?query=ohnfy48oGygFMkmdllgpHQQK61Mvm%2Bxy6%2FukgHOUMsbje%2BKMFaiKmLbP9hYDmeDNbJyiCbzSdN9cj3ovNY2T6N4LnRpH1%2Bpvk69f28QLG8T2zoVz%2BRNr--dGXRIUR3eSWXfSk1--IXeq0EUIc9%2Fmct%2BvbAbPqQ%3D%3D
-    in _, "posts", post_id, "album_image" if params[:query].present?
+    in _, "posts", /\A\d+\z/ => post_id, "album_image" if params[:query].to_s.match?(%r{\A[\w+/=-]+\z})
       @post_id = post_id
       @download_url = "https://fantia.jp/posts/#{post_id}/album_image?query=#{Danbooru::URL.escape(params[:query])}"
       @image_sample = false
 
     # https://fantia.jp/posts/1148334
     # https://fantia.jp/posts/2245222/post_content_photo/14978435
-    in _, "posts", /\d+/ => post_id, *rest
+    in _, "posts", /\A\d+\z/ => post_id, *rest
       @post_id = post_id
 
     # https://fantia.jp/products/249638
-    in _, "products", /\d+/ => product_id
+    in _, "products", /\A\d+\z/ => product_id
       @product_id = product_id
 
     # https://fantia.jp/fanclubs/64496
     # https://fantia.jp/fanclubs/1654/posts
     # https://job.fantia.jp/fanclubs/5734
-    in _, "fanclubs", /\d+/ => fanclub_id, *rest
+    in _, "fanclubs", /\A\d+\z/ => fanclub_id, *rest
       @fanclub_id = fanclub_id
 
     # https://fantia.jp/asanagi
     # https://fantia.jp/koruri
-    in _, username
+    in _, username unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
 
     else

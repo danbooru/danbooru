@@ -251,39 +251,53 @@ WHERE NOT bl.granted;
 -- vacuum stats
 WITH table_opts AS (
   SELECT
-    pg_class.oid, relname, nspname, array_to_string(reloptions, '') AS relopts
+    pg_class.oid, relname, nspname, reltuples, array_to_string(reloptions, '') AS relopts
   FROM
      pg_class INNER JOIN pg_namespace ns ON relnamespace = ns.oid
 ), vacuum_settings AS (
   SELECT
-    oid, relname, nspname,
+    oid, relname, nspname, reltuples,
     CASE
       WHEN relopts LIKE '%autovacuum_vacuum_threshold%'
-        THEN regexp_replace(relopts, '.*autovacuum_vacuum_threshold=([0-9.]+).*', E'\\\\\\1')::integer
+        THEN regexp_replace(relopts, '.*autovacuum_vacuum_threshold=([0-9.]+).*', '\1')::integer
         ELSE current_setting('autovacuum_vacuum_threshold')::integer
       END AS autovacuum_vacuum_threshold,
     CASE
       WHEN relopts LIKE '%autovacuum_vacuum_scale_factor%'
-        THEN regexp_replace(relopts, '.*autovacuum_vacuum_scale_factor=([0-9.]+).*', E'\\\\\\1')::real
+        THEN regexp_replace(relopts, '.*autovacuum_vacuum_scale_factor=([0-9.]+).*', '\1')::real
         ELSE current_setting('autovacuum_vacuum_scale_factor')::real
-      END AS autovacuum_vacuum_scale_factor
+      END AS autovacuum_vacuum_scale_factor,
+    -- -1 means no limit.
+    CASE
+      WHEN relopts LIKE '%autovacuum_vacuum_max_threshold%'
+        THEN regexp_replace(relopts, '.*autovacuum_vacuum_max_threshold=(-?[0-9]+).*', '\1')::integer
+        ELSE current_setting('autovacuum_vacuum_max_threshold')::integer
+      END AS autovacuum_vacuum_max_threshold
   FROM
     table_opts
+), vacuum_thresholds AS (
+  SELECT
+    oid, relname, nspname, reltuples,
+    -- LEAST ignores NULLs, so no limit if the max threshold is -1.
+    LEAST(
+      autovacuum_vacuum_threshold + (autovacuum_vacuum_scale_factor::numeric * reltuples::numeric),
+      NULLIF(autovacuum_vacuum_max_threshold, -1)
+    ) AS autovacuum_threshold
+  FROM
+    vacuum_settings
 )
 SELECT
-  vacuum_settings.nspname AS schema,
-  vacuum_settings.relname AS table,
+  vacuum_thresholds.nspname AS schema,
+  vacuum_thresholds.relname AS table,
   to_char(psut.last_vacuum, 'YYYY-MM-DD HH24:MI') AS last_vacuum,
   to_char(psut.last_autovacuum, 'YYYY-MM-DD HH24:MI') AS last_autovacuum,
-  to_char(pg_class.reltuples, '9G999G999G999') AS rowcount,
+  to_char(vacuum_thresholds.reltuples, '9G999G999G999') AS rowcount,
   to_char(psut.n_dead_tup, '9G999G999G999') AS dead_rowcount,
-  to_char(autovacuum_vacuum_threshold
-       + (autovacuum_vacuum_scale_factor::numeric * pg_class.reltuples), '9G999G999G999') AS autovacuum_threshold,
+  to_char(autovacuum_threshold, '9G999G999G999') AS autovacuum_threshold,
   CASE
-    WHEN autovacuum_vacuum_threshold + (autovacuum_vacuum_scale_factor::numeric * pg_class.reltuples) < psut.n_dead_tup
+    WHEN autovacuum_threshold < psut.n_dead_tup
     THEN 'yes'
   END AS expect_autovacuum
 FROM
-  pg_stat_user_tables psut INNER JOIN pg_class ON psut.relid = pg_class.oid
-    INNER JOIN vacuum_settings ON pg_class.oid = vacuum_settings.oid
+  pg_stat_user_tables psut INNER JOIN vacuum_thresholds ON psut.relid = vacuum_thresholds.oid
 ORDER BY 1;

@@ -3,7 +3,7 @@
 class Source::URL::Foriio < Source::URL
   site "Foriio", url: "https://foriio.com", domains: %w[foriio.com fori.io imgix.net cloudfront.net amazonaws.com]
 
-  RESERVED_USERNAMES = %w[about benefits business company contests discover keywords legal pro]
+  RESERVED_USERNAMES = %w[about benefits business company contests discover embeded keywords legal pro works]
 
   attr_reader :username, :work_id, :signed_ref, :file, :image_id
 
@@ -17,7 +17,7 @@ class Source::URL::Foriio < Source::URL
 
     # https://img.foriio.com/images/r/im_AT9deWzUD-NWfS8237_Cm4JuoWaq9gc-xQnT7-cTcDS_WJ5xqb4?w=1092 (sample)
     # https://img.foriio.com/images/r/im_AT9deWzUD-NWfS8237_Cm4JuoWaq9gc-xQnT7-cTcDS_WJ5xqb4?w=10000&fit=max (full)
-    in "img", "foriio.com", "images", "r", image_id
+    in "img", "foriio.com", "images", "r", /\Aim_[\w-]+\z/ => image_id
       @image_id = image_id
 
     # https://img.foriio.com/images/store/387d11df83ebbb2301041a7f88630bbf.jpg?auto=compress&fit=crop&h=424&w=688 (sample)
@@ -39,22 +39,22 @@ class Source::URL::Foriio < Source::URL
       @file = file
 
     # https://www.foriio.com/works/600743
-    in _, _, "works", work_id
+    in _, _, "works", /\A\d+\z/ => work_id
       @work_id = work_id
 
     # https://www.foriio.com/embeded/works/600743
-    in _, _, "embeded", "works", work_id
+    in _, _, "embeded", "works", /\A\d+\z/ => work_id
       @work_id = work_id
 
     # https://www.foriio.com/Gldnxpuff/wk_AZvoPMeMrrjD3vADRdbO7ERFLRigKXSawFcEERoBP68duQUftQ
-    in _, _, username, /\Awk_/ => signed_ref unless username.in?(RESERVED_USERNAMES)
+    in _, _, username, /\Awk_/ => signed_ref unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
       @signed_ref = signed_ref
 
     # https://fori.io/comori22
     # https://www.foriio.com/comori22
     # https://www.foriio.com/comori22/categories/Illustration
-    in _, _, username, *rest unless username.in?(RESERVED_USERNAMES)
+    in _, _, username, *rest unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
 
     # https://foriio-og-images.s3.ap-northeast-1.amazonaws.com/407656ab2d5c71a1d3b5745bcce16544

@@ -45,10 +45,19 @@ module Source::Tests::URL
         profile_url: "https://yachiyo-room.com/gallery?name=キジ丸%23とりぱらだいす〜",
       )
 
+      should parse_url("https://yachiyo-room.com/gallery?name=%82%A0").into(
+        artist_name: "%82%A0",
+        profile_url: "https://yachiyo-room.com/gallery?name=%82%A0",
+      )
+
       should_not be_profile_url(
         "https://yachiyo-room.com/gallery?name=んぽょ。&name_mode=like",
         "https://yachiyo-room.com/gallery?name=んぽょ。&name_mode=like&from=2026-01-22",
       )
+    end
+
+    context "Malformed URLs" do
+      should parse_url("https://yachiyo-room.com/oekaki/abc").into(page_url: nil)
     end
   end
 end

@@ -57,5 +57,9 @@ module Source::Tests::URL
     end
 
     should parse_url("https://comic.pixiv.net/magazines/317").into(site_name: "Pixiv Comic")
+
+    should parse_url("https://img-novel.pximg.net/img-novel/work_main/XuMaLCPDU5JqQSmaXAnq/1.jpg").into(full_image_url: "https://img-novel.pximg.net/img-novel/work_main/XuMaLCPDU5JqQSmaXAnq/1.jpg")
+
+    should parse_url("https://comic.pixiv.net/works/abc").into(page_url: nil)
   end
 end

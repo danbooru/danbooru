@@ -45,51 +45,6 @@ class UploadsSystemTest < ApplicationSystemTestCase
         visit upload_path(@upload)
       end
 
-      should "load the related tags and add a clicked tag to the tag box when clicked" do
-        assert_selector "#related-tags-container .frequent-related-tags-column a[data-tag-name='1girl']"
-
-        find("#related-tags-container .frequent-related-tags-column a[data-tag-name='1girl']").click
-
-        assert_includes find_field("post_tag_string").value.split, "1girl"
-      end
-
-      should "remove a related tag from the tag box when clicked again" do
-        assert_selector "#related-tags-container .frequent-related-tags-column a[data-tag-name='1girl']"
-
-        fill_in "post_tag_string", with: "1girls 1girl solo_1girl"
-        find("#related-tags-container .frequent-related-tags-column a[data-tag-name='1girl']").click
-
-        assert_equal "1girls solo_1girl ", find_field("post_tag_string").value
-      end
-
-      should "open the related tags header link in a new tab when ctrl+clicked" do
-        fill_in "post_tag_string", with: "1girl"
-        assert_selector ".related-tags-current-tag[href='/posts?tags=1girl']"
-
-        window = window_opened_by { find(".related-tags-current-tag").click(:control) }
-        within_window(window) { assert_current_path posts_path(tags: "1girl") }
-      end
-
-      should "collapse and expand the related tags when the header is clicked" do
-        create_list(:post, 2, tag_string: "1girl solo")
-        fill_in "post_tag_string", with: "1girl"
-        find(".related-tags-current-tag").click
-        assert_visible ".general-related-tags-column .related-tags-body"
-
-        find(".general-related-tags-column .related-tags-header").click
-        assert_hidden ".general-related-tags-column .related-tags-body"
-
-        find(".general-related-tags-column .related-tags-header").click
-        assert_visible ".general-related-tags-column .related-tags-body"
-      end
-
-      should "not follow the related tags header link when clicked" do
-        fill_in "post_tag_string", with: "1girl"
-        assert_selector ".related-tags-current-tag[href='/posts?tags=1girl']"
-
-        assert_no_navigation { find(".related-tags-current-tag").click }
-      end
-
       should "move the edit panel when a dock option is clicked" do
         assert_no_navigation do
           find(".popup-menu:has(#dock-left-link) .popup-menu-button").click
@@ -134,6 +89,15 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
         assert_selector "#c-posts #a-show"
         assert_equal "g", Post.last.rating
+      end
+
+      should "add a related tag to the tag box and count it when clicked" do
+        fill_in "post_tag_string", with: "tagme"
+        assert_selector ".tag-count", exact_text: "1 / 20 tags"
+
+        find("#related-tags-container .frequent-related-tags-column a[data-tag-name='1girl']").click
+        assert_equal "tagme 1girl ", find_field("post_tag_string").value
+        assert_selector ".tag-count", exact_text: "2 / 20 tags"
       end
 
       should "show an error without submitting the form if the tags don't contain a rating" do

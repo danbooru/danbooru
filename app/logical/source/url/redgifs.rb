@@ -17,13 +17,13 @@ class Source::URL::Redgifs < Source::URL
     # https://thumbs44.redgifs.com/ThunderousVerifiableScoter-mobile.mp4?expires=1715806200&signature=v2:41ad91e3b6fa4837191697da448ff9fa0d5386950660da2913faa00c4b029191&for=198.54.135&hash=7011125643 (sample video)
     # https://thumbs44.redgifs.com/ThunderousVerifiableScoter.mp4?expires=1715806200&signature=v2:5ade027d51718e4482c586504aeb4269be068d0c306d66895c13b1cd971c87ec (full)
     # https://thumbs46.redgifs.com/DiligentFluidBichonfrise-large.jpg?expires=1715896200&signature=v2:bda783db2b1afe2b87f83778eb5fd8cd14cda0f594079c959e24cd7be2edc007 (full non-video)
-    in /thumbs/, "redgifs.com", _
+    in /thumbs/, "redgifs.com", /\A[a-zA-Z]+(-\w+)?\.\w+\z/
       @gif_id = filename.split("-").first.downcase
       @file_url = without_params(:for, :hash).to_s
 
     # https://media.redgifs.com/ThunderousVerifiableScoter-mobile.jpg
     # https://media.redgifs.com/DrearyMatureZebu-large.jpg
-    in "media", "redgifs.com", _
+    in "media", "redgifs.com", /\A[a-zA-Z]+(-\w+)?\.\w+\z/
       @gif_id = filename.split("-").first.downcase
       @file_url = to_s
 
@@ -33,7 +33,7 @@ class Source::URL::Redgifs < Source::URL
       @gif_id = gif_id.downcase
 
     # https://i.redgifs.com/i/diligentfluidbichonfrise.jpg (not an image, redirects to https://www.redgifs.com/watch/diligentfluidbichonfrise)
-    in "i", "redgifs.com", "i", _
+    in "i", "redgifs.com", "i", /\A[a-zA-Z]+\.\w+\z/
       @gif_id = filename.downcase
 
     # https://api.redgifs.com/v2/gifs/thunderousverifiablescoter?views=yes&users=yes&niches=yes

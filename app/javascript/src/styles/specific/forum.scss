@@ -39,6 +39,12 @@ div#c-forum-topics {
       &:hover { background-color: var(--forum-topic-status-approved-color); }
     }
 
+    &.ignored {
+      color: var(--forum-topic-status-ignored-color);
+      border-color: var(--forum-topic-status-ignored-color);
+      &:hover { background-color: var(--forum-topic-status-ignored-color); }
+    }
+
     &.rejected {
       color: var(--forum-topic-status-rejected-color);
       border-color: var(--forum-topic-status-rejected-color);

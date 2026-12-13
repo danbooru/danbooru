@@ -769,7 +769,8 @@ CREATE TABLE public.forum_topic_visits (
     forum_topic_id integer NOT NULL,
     last_read_at timestamp without time zone NOT NULL,
     created_at timestamp without time zone NOT NULL,
-    updated_at timestamp without time zone NOT NULL
+    updated_at timestamp without time zone NOT NULL,
+    status integer DEFAULT 0 NOT NULL
 );
 
 
@@ -2221,7 +2222,6 @@ CREATE TABLE public.user_events (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     user_id integer NOT NULL,
-    user_session_id integer,
     category integer NOT NULL,
     ip_addr inet,
     session_id uuid,
@@ -2633,39 +2633,6 @@ CREATE SEQUENCE public.user_name_change_requests_id_seq
 --
 
 ALTER SEQUENCE public.user_name_change_requests_id_seq OWNED BY public.user_name_change_requests.id;
-
-
---
--- Name: user_sessions; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_sessions (
-    id bigint NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    ip_addr inet NOT NULL,
-    session_id character varying NOT NULL,
-    user_agent character varying
-);
-
-
---
--- Name: user_sessions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.user_sessions_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: user_sessions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.user_sessions_id_seq OWNED BY public.user_sessions.id;
 
 
 --
@@ -3139,13 +3106,6 @@ ALTER TABLE ONLY public.user_feedback ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.user_name_change_requests ALTER COLUMN id SET DEFAULT nextval('public.user_name_change_requests_id_seq'::regclass);
-
-
---
--- Name: user_sessions id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_sessions ALTER COLUMN id SET DEFAULT nextval('public.user_sessions_id_seq'::regclass);
 
 
 --
@@ -3673,14 +3633,6 @@ ALTER TABLE ONLY public.user_name_change_requests
 
 
 --
--- Name: user_sessions user_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_sessions
-    ADD CONSTRAINT user_sessions_pkey PRIMARY KEY (id);
-
-
---
 -- Name: user_upgrades user_upgrades_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3717,13 +3669,6 @@ ALTER TABLE ONLY public.wiki_pages
 --
 
 CREATE INDEX index_ai_tags_on_media_asset_id ON public.ai_tags USING btree (media_asset_id);
-
-
---
--- Name: index_ai_tags_on_score; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ai_tags_on_score ON public.ai_tags USING btree (score);
 
 
 --
@@ -3787,6 +3732,13 @@ CREATE INDEX index_artist_commentaries_on_to_tsvector_translated_description ON 
 --
 
 CREATE INDEX index_artist_commentaries_on_to_tsvector_translated_title ON public.artist_commentaries USING gin (to_tsvector('english'::regconfig, translated_title));
+
+
+--
+-- Name: index_artist_commentaries_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artist_commentaries_on_updated_at_and_id ON public.artist_commentaries USING btree (updated_at, id);
 
 
 --
@@ -3860,6 +3812,13 @@ CREATE INDEX index_artist_urls_on_regexp_replace_lower_url ON public.artist_urls
 
 
 --
+-- Name: index_artist_urls_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artist_urls_on_updated_at_and_id ON public.artist_urls USING btree (updated_at, id);
+
+
+--
 -- Name: index_artist_urls_on_url; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3895,10 +3854,10 @@ CREATE INDEX index_artist_versions_on_name ON public.artist_versions USING btree
 
 
 --
--- Name: index_artist_versions_on_updater_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_artist_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_artist_versions_on_updater_id ON public.artist_versions USING btree (updater_id);
+CREATE INDEX index_artist_versions_on_updated_at_and_id ON public.artist_versions USING btree (updated_at, id);
 
 
 --
@@ -3972,6 +3931,13 @@ CREATE INDEX index_artists_on_other_names ON public.artists USING gin (other_nam
 
 
 --
+-- Name: index_artists_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artists_on_updated_at_and_id ON public.artists USING btree (updated_at, id);
+
+
+--
 -- Name: index_bans_on_banner_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3993,13 +3959,6 @@ CREATE INDEX index_bans_on_duration ON public.bans USING btree (duration);
 
 
 --
--- Name: index_bans_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_bans_on_user_id ON public.bans USING btree (user_id);
-
-
---
 -- Name: index_bans_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4018,6 +3977,20 @@ CREATE INDEX index_bulk_update_requests_on_created_at ON public.bulk_update_requ
 --
 
 CREATE INDEX index_bulk_update_requests_on_forum_post_id ON public.bulk_update_requests USING btree (forum_post_id);
+
+
+--
+-- Name: index_bulk_update_requests_on_forum_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bulk_update_requests_on_forum_topic_id ON public.bulk_update_requests USING btree (forum_topic_id);
+
+
+--
+-- Name: index_bulk_update_requests_on_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bulk_update_requests_on_status ON public.bulk_update_requests USING btree (status);
 
 
 --
@@ -4053,13 +4026,6 @@ CREATE INDEX index_comment_votes_on_created_at ON public.comment_votes USING btr
 --
 
 CREATE INDEX index_comment_votes_on_is_deleted ON public.comment_votes USING btree (is_deleted) WHERE (is_deleted = true);
-
-
---
--- Name: index_comment_votes_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_comment_votes_on_user_id ON public.comment_votes USING btree (user_id);
 
 
 --
@@ -4140,6 +4106,13 @@ CREATE INDEX index_comments_on_score ON public.comments USING btree (score);
 
 
 --
+-- Name: index_comments_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_comments_on_updated_at_and_id ON public.comments USING btree (updated_at, id);
+
+
+--
 -- Name: index_comments_on_updater_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4193,13 +4166,6 @@ CREATE INDEX index_dmails_on_is_read ON public.dmails USING btree (is_read);
 --
 
 CREATE INDEX index_dmails_on_owner_id ON public.dmails USING btree (owner_id);
-
-
---
--- Name: index_dmails_on_title_and_body_tsvector; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_dmails_on_title_and_body_tsvector ON public.dmails USING gin (((to_tsvector('english'::regconfig, title) || to_tsvector('english'::regconfig, body))));
 
 
 --
@@ -4315,13 +4281,6 @@ CREATE UNIQUE INDEX index_email_addresses_on_normalize_address_unique ON public.
 
 
 --
--- Name: index_email_addresses_on_normalized_address; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_email_addresses_on_normalized_address ON public.email_addresses USING btree (normalized_address);
-
-
---
 -- Name: index_email_addresses_on_normalized_address_trgm; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4333,13 +4292,6 @@ CREATE INDEX index_email_addresses_on_normalized_address_trgm ON public.email_ad
 --
 
 CREATE UNIQUE INDEX index_email_addresses_on_user_id ON public.email_addresses USING btree (user_id);
-
-
---
--- Name: index_favorite_groups_on_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_favorite_groups_on_created_at ON public.favorite_groups USING btree (created_at);
 
 
 --
@@ -4413,13 +4365,6 @@ CREATE INDEX index_forum_post_votes_on_creator_id_and_created_at ON public.forum
 
 
 --
--- Name: index_forum_post_votes_on_forum_post_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_forum_post_votes_on_forum_post_id ON public.forum_post_votes USING btree (forum_post_id);
-
-
---
 -- Name: index_forum_post_votes_on_forum_post_id_and_creator_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4441,24 +4386,10 @@ CREATE INDEX index_forum_posts_on_created_at ON public.forum_posts USING btree (
 
 
 --
--- Name: index_forum_posts_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_forum_posts_on_creator_id ON public.forum_posts USING btree (creator_id);
-
-
---
 -- Name: index_forum_posts_on_creator_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_forum_posts_on_creator_id_and_created_at ON public.forum_posts USING btree (creator_id, created_at);
-
-
---
--- Name: index_forum_posts_on_topic_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_forum_posts_on_topic_id ON public.forum_posts USING btree (topic_id);
 
 
 --
@@ -4490,10 +4421,17 @@ CREATE INDEX index_forum_topic_visits_on_last_read_at ON public.forum_topic_visi
 
 
 --
--- Name: index_forum_topic_visits_on_user_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_forum_topic_visits_on_user_id_and_forum_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_forum_topic_visits_on_user_id ON public.forum_topic_visits USING btree (user_id);
+CREATE UNIQUE INDEX index_forum_topic_visits_on_user_id_and_forum_topic_id ON public.forum_topic_visits USING btree (user_id, forum_topic_id);
+
+
+--
+-- Name: index_forum_topic_visits_on_user_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_forum_topic_visits_on_user_id_and_status ON public.forum_topic_visits USING btree (user_id, status) WHERE (status <> 0);
 
 
 --
@@ -4501,13 +4439,6 @@ CREATE INDEX index_forum_topic_visits_on_user_id ON public.forum_topic_visits US
 --
 
 CREATE INDEX index_forum_topics_on_created_at ON public.forum_topics USING btree (created_at);
-
-
---
--- Name: index_forum_topics_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_forum_topics_on_creator_id ON public.forum_topics USING btree (creator_id);
 
 
 --
@@ -4808,7 +4739,7 @@ CREATE INDEX index_ip_bans_on_category ON public.ip_bans USING btree (category);
 -- Name: index_ip_bans_on_ip_addr; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_ip_bans_on_ip_addr ON public.ip_bans USING btree (ip_addr);
+CREATE INDEX index_ip_bans_on_ip_addr ON public.ip_bans USING gist (ip_addr inet_ops);
 
 
 --
@@ -4823,13 +4754,6 @@ CREATE INDEX index_ip_bans_on_is_deleted ON public.ip_bans USING btree (is_delet
 --
 
 CREATE INDEX index_ip_geolocations_on_asn ON public.ip_geolocations USING btree (asn);
-
-
---
--- Name: index_ip_geolocations_on_carrier; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_carrier ON public.ip_geolocations USING btree (carrier);
 
 
 --
@@ -4861,13 +4785,6 @@ CREATE INDEX index_ip_geolocations_on_country ON public.ip_geolocations USING bt
 
 
 --
--- Name: index_ip_geolocations_on_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_created_at ON public.ip_geolocations USING btree (created_at);
-
-
---
 -- Name: index_ip_geolocations_on_ip_addr; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4886,20 +4803,6 @@ CREATE INDEX index_ip_geolocations_on_ip_type ON public.ip_geolocations USING bt
 --
 
 CREATE INDEX index_ip_geolocations_on_is_proxy ON public.ip_geolocations USING btree (is_proxy);
-
-
---
--- Name: index_ip_geolocations_on_latitude; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_latitude ON public.ip_geolocations USING btree (latitude);
-
-
---
--- Name: index_ip_geolocations_on_longitude; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_longitude ON public.ip_geolocations USING btree (longitude);
 
 
 --
@@ -4924,41 +4827,6 @@ CREATE INDEX index_ip_geolocations_on_organization ON public.ip_geolocations USI
 
 
 --
--- Name: index_ip_geolocations_on_region; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_region ON public.ip_geolocations USING btree (region);
-
-
---
--- Name: index_ip_geolocations_on_time_zone; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_time_zone ON public.ip_geolocations USING btree (time_zone);
-
-
---
--- Name: index_ip_geolocations_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ip_geolocations_on_updated_at ON public.ip_geolocations USING btree (updated_at);
-
-
---
--- Name: index_login_sessions_on_created_at_and_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_created_at_and_id ON public.login_sessions USING btree (created_at, id);
-
-
---
--- Name: index_login_sessions_on_last_seen_at_and_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_last_seen_at_and_id ON public.login_sessions USING btree (last_seen_at, id);
-
-
---
 -- Name: index_login_sessions_on_login_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4970,20 +4838,6 @@ CREATE UNIQUE INDEX index_login_sessions_on_login_id ON public.login_sessions US
 --
 
 CREATE INDEX index_login_sessions_on_session_id ON public.login_sessions USING btree (session_id);
-
-
---
--- Name: index_login_sessions_on_status; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_status ON public.login_sessions USING btree (status);
-
-
---
--- Name: index_login_sessions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_login_sessions_on_updated_at_and_id ON public.login_sessions USING btree (updated_at, id);
 
 
 --
@@ -5078,13 +4932,6 @@ CREATE INDEX index_media_assets_on_status ON public.media_assets USING btree (st
 
 
 --
--- Name: index_media_assets_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_media_assets_on_updated_at ON public.media_assets USING btree (updated_at);
-
-
---
 -- Name: index_media_metadata_on_committed_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5117,13 +4964,6 @@ CREATE INDEX index_mod_actions_on_category ON public.mod_actions USING btree (ca
 --
 
 CREATE INDEX index_mod_actions_on_created_at ON public.mod_actions USING btree (created_at);
-
-
---
--- Name: index_mod_actions_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_mod_actions_on_creator_id ON public.mod_actions USING btree (creator_id);
 
 
 --
@@ -5166,13 +5006,6 @@ CREATE INDEX index_mod_actions_on_to_tsvector_pg_catalog_english_description ON 
 --
 
 CREATE INDEX index_moderation_reports_on_created_at ON public.moderation_reports USING btree (created_at);
-
-
---
--- Name: index_moderation_reports_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_moderation_reports_on_creator_id ON public.moderation_reports USING btree (creator_id);
 
 
 --
@@ -5225,6 +5058,13 @@ CREATE INDEX index_note_versions_on_post_id ON public.note_versions USING btree 
 
 
 --
+-- Name: index_note_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_note_versions_on_updated_at_and_id ON public.note_versions USING btree (updated_at, id);
+
+
+--
 -- Name: index_note_versions_on_updater_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5253,31 +5093,17 @@ CREATE INDEX index_notes_on_post_id ON public.notes USING btree (post_id);
 
 
 --
+-- Name: index_notes_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notes_on_updated_at_and_id ON public.notes USING btree (updated_at, id);
+
+
+--
 -- Name: index_pool_versions_on_added_post_ids; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_pool_versions_on_added_post_ids ON public.pool_versions USING btree (added_post_ids);
-
-
---
--- Name: index_pool_versions_on_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_created_at ON public.pool_versions USING btree (created_at);
-
-
---
--- Name: index_pool_versions_on_description_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_description_changed ON public.pool_versions USING btree (description_changed);
-
-
---
--- Name: index_pool_versions_on_name_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_name_changed ON public.pool_versions USING btree (name_changed);
+CREATE INDEX index_pool_versions_on_added_post_ids ON public.pool_versions USING gin (added_post_ids);
 
 
 --
@@ -5288,24 +5114,17 @@ CREATE INDEX index_pool_versions_on_pool_id ON public.pool_versions USING btree 
 
 
 --
--- Name: index_pool_versions_on_post_ids; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_pool_versions_on_post_ids ON public.pool_versions USING btree (post_ids);
-
-
---
 -- Name: index_pool_versions_on_removed_post_ids; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_pool_versions_on_removed_post_ids ON public.pool_versions USING btree (removed_post_ids);
+CREATE INDEX index_pool_versions_on_removed_post_ids ON public.pool_versions USING gin (removed_post_ids);
 
 
 --
--- Name: index_pool_versions_on_updated_at; Type: INDEX; Schema: public; Owner: -
+-- Name: index_pool_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_pool_versions_on_updated_at ON public.pool_versions USING btree (updated_at);
+CREATE INDEX index_pool_versions_on_updated_at_and_id ON public.pool_versions USING btree (updated_at, id);
 
 
 --
@@ -5365,13 +5184,6 @@ CREATE INDEX index_post_appeals_on_created_at ON public.post_appeals USING btree
 
 
 --
--- Name: index_post_appeals_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_appeals_on_creator_id ON public.post_appeals USING btree (creator_id);
-
-
---
 -- Name: index_post_appeals_on_creator_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5414,13 +5226,6 @@ CREATE INDEX index_post_approvals_on_post_id ON public.post_approvals USING btre
 
 
 --
--- Name: index_post_approvals_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_approvals_on_user_id ON public.post_approvals USING btree (user_id);
-
-
---
 -- Name: index_post_approvals_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5442,13 +5247,6 @@ CREATE INDEX index_post_disapprovals_on_post_id ON public.post_disapprovals USIN
 
 
 --
--- Name: index_post_disapprovals_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_disapprovals_on_user_id ON public.post_disapprovals USING btree (user_id);
-
-
---
 -- Name: index_post_disapprovals_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5467,13 +5265,6 @@ CREATE UNIQUE INDEX index_post_disapprovals_on_user_id_and_post_id ON public.pos
 --
 
 CREATE INDEX index_post_flags_on_created_at ON public.post_flags USING btree (created_at);
-
-
---
--- Name: index_post_flags_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_flags_on_creator_id ON public.post_flags USING btree (creator_id);
 
 
 --
@@ -5509,13 +5300,6 @@ CREATE INDEX index_post_flags_on_status ON public.post_flags USING btree (status
 --
 
 CREATE INDEX index_post_replacements_on_created_at ON public.post_replacements USING btree (created_at);
-
-
---
--- Name: index_post_replacements_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_replacements_on_creator_id ON public.post_replacements USING btree (creator_id);
 
 
 --
@@ -5564,14 +5348,7 @@ CREATE INDEX index_post_replacements_on_post_id ON public.post_replacements USIN
 -- Name: index_post_versions_on_added_tags; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_post_versions_on_added_tags ON public.post_versions USING btree (added_tags);
-
-
---
--- Name: index_post_versions_on_parent_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_versions_on_parent_changed ON public.post_versions USING btree (parent_changed);
+CREATE INDEX index_post_versions_on_added_tags ON public.post_versions USING gin (added_tags);
 
 
 --
@@ -5582,24 +5359,10 @@ CREATE INDEX index_post_versions_on_post_id ON public.post_versions USING btree 
 
 
 --
--- Name: index_post_versions_on_rating_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_versions_on_rating_changed ON public.post_versions USING btree (rating_changed);
-
-
---
 -- Name: index_post_versions_on_removed_tags; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_post_versions_on_removed_tags ON public.post_versions USING btree (removed_tags);
-
-
---
--- Name: index_post_versions_on_source_changed; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_versions_on_source_changed ON public.post_versions USING btree (source_changed);
+CREATE INDEX index_post_versions_on_removed_tags ON public.post_versions USING gin (removed_tags);
 
 
 --
@@ -5607,13 +5370,6 @@ CREATE INDEX index_post_versions_on_source_changed ON public.post_versions USING
 --
 
 CREATE INDEX index_post_versions_on_updated_at ON public.post_versions USING btree (updated_at);
-
-
---
--- Name: index_post_versions_on_updater_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_versions_on_updater_id ON public.post_versions USING btree (updater_id);
 
 
 --
@@ -5649,13 +5405,6 @@ CREATE INDEX index_post_votes_on_is_deleted ON public.post_votes USING btree (is
 --
 
 CREATE INDEX index_post_votes_on_post_id ON public.post_votes USING btree (post_id);
-
-
---
--- Name: index_post_votes_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_post_votes_on_user_id ON public.post_votes USING btree (user_id);
 
 
 --
@@ -5772,13 +5521,6 @@ ALTER INDEX public.index_posts_on_string_to_array_tag_string ALTER COLUMN 1 SET 
 
 
 --
--- Name: index_posts_on_uploader_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posts_on_uploader_id ON public.posts USING btree (uploader_id) WHERE (uploader_id IS NOT NULL);
-
-
---
 -- Name: index_posts_on_uploader_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5797,13 +5539,6 @@ CREATE UNIQUE INDEX index_rate_limits_on_key_and_action ON public.rate_limits US
 --
 
 CREATE INDEX index_reactions_on_creator_id ON public.reactions USING btree (creator_id);
-
-
---
--- Name: index_reactions_on_model; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_reactions_on_model ON public.reactions USING btree (model_type, model_id);
 
 
 --
@@ -5835,17 +5570,17 @@ CREATE INDEX index_saved_searches_on_query ON public.saved_searches USING btree 
 
 
 --
--- Name: index_saved_searches_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_saved_searches_on_user_id ON public.saved_searches USING btree (user_id);
-
-
---
 -- Name: index_saved_searches_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_saved_searches_on_user_id_and_created_at ON public.saved_searches USING btree (user_id, created_at);
+
+
+--
+-- Name: index_saved_searches_on_user_id_and_query; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_saved_searches_on_user_id_and_query ON public.saved_searches USING btree (user_id, query);
 
 
 --
@@ -6059,13 +5794,6 @@ CREATE INDEX index_tag_versions_on_previous_version_id ON public.tag_versions US
 
 
 --
--- Name: index_tag_versions_on_tag_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_tag_versions_on_tag_id ON public.tag_versions USING btree (tag_id);
-
-
---
 -- Name: index_tag_versions_on_tag_id_and_previous_version_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6101,6 +5829,20 @@ CREATE INDEX index_tags_on_array_to_tsvector_words ON public.tags USING gin (arr
 
 
 --
+-- Name: index_tags_on_category_and_post_count_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tags_on_category_and_post_count_and_id ON public.tags USING btree (category, post_count, id);
+
+
+--
+-- Name: index_tags_on_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tags_on_created_at ON public.tags USING btree (created_at);
+
+
+--
 -- Name: index_tags_on_is_deprecated; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6122,13 +5864,6 @@ CREATE INDEX index_tags_on_name_pattern ON public.tags USING btree (name text_pa
 
 
 --
--- Name: index_tags_on_name_prefix; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_tags_on_name_prefix ON public.tags USING gin (regexp_replace((name)::text, '([a-z0-9])[a-z0-9'']*($|[^a-z0-9'']+)'::text, '\1'::text, 'g'::text) public.gin_trgm_ops);
-
-
---
 -- Name: index_tags_on_name_trgm; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6140,6 +5875,13 @@ CREATE INDEX index_tags_on_name_trgm ON public.tags USING gin (name public.gin_t
 --
 
 CREATE INDEX index_tags_on_post_count ON public.tags USING btree (post_count);
+
+
+--
+-- Name: index_tags_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_tags_on_updated_at_and_id ON public.tags USING btree (updated_at, id);
 
 
 --
@@ -6241,13 +5983,6 @@ CREATE INDEX index_uploads_on_media_asset_count ON public.uploads USING btree (m
 
 
 --
--- Name: index_uploads_on_uploader_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_uploads_on_uploader_id ON public.uploads USING btree (uploader_id);
-
-
---
 -- Name: index_uploads_on_uploader_id_and_created_at_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6322,24 +6057,10 @@ CREATE INDEX index_user_events_on_session_id ON public.user_events USING btree (
 
 
 --
--- Name: index_user_events_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_events_on_updated_at ON public.user_events USING btree (updated_at);
-
-
---
 -- Name: index_user_events_on_user_agent; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_user_events_on_user_agent ON public.user_events USING gin (user_agent public.gin_trgm_ops);
-
-
---
--- Name: index_user_events_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_events_on_user_id ON public.user_events USING btree (user_id);
 
 
 --
@@ -6350,13 +6071,6 @@ CREATE INDEX index_user_events_on_user_id_and_created_at ON public.user_events U
 
 
 --
--- Name: index_user_events_on_user_session_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_events_on_user_session_id ON public.user_events USING btree (user_session_id);
-
-
---
 -- Name: index_user_feedback_on_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6364,24 +6078,10 @@ CREATE INDEX index_user_feedback_on_created_at ON public.user_feedback USING btr
 
 
 --
--- Name: index_user_feedback_on_creator_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_feedback_on_creator_id ON public.user_feedback USING btree (creator_id);
-
-
---
 -- Name: index_user_feedback_on_creator_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_user_feedback_on_creator_id_and_created_at ON public.user_feedback USING btree (creator_id, created_at);
-
-
---
--- Name: index_user_feedback_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_feedback_on_user_id ON public.user_feedback USING btree (user_id);
 
 
 --
@@ -6406,45 +6106,10 @@ CREATE INDEX index_user_name_change_requests_on_original_name ON public.user_nam
 
 
 --
--- Name: index_user_name_change_requests_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_name_change_requests_on_user_id ON public.user_name_change_requests USING btree (user_id);
-
-
---
 -- Name: index_user_name_change_requests_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_user_name_change_requests_on_user_id_and_created_at ON public.user_name_change_requests USING btree (user_id, created_at);
-
-
---
--- Name: index_user_sessions_on_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_created_at ON public.user_sessions USING btree (created_at);
-
-
---
--- Name: index_user_sessions_on_ip_addr; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_ip_addr ON public.user_sessions USING btree (ip_addr);
-
-
---
--- Name: index_user_sessions_on_session_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_session_id ON public.user_sessions USING btree (session_id);
-
-
---
--- Name: index_user_sessions_on_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_user_sessions_on_updated_at ON public.user_sessions USING btree (updated_at);
 
 
 --
@@ -6532,6 +6197,13 @@ CREATE INDEX index_users_on_last_ip_addr ON public.users USING btree (last_ip_ad
 
 
 --
+-- Name: index_users_on_level; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_users_on_level ON public.users USING btree (level);
+
+
+--
 -- Name: index_users_on_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6553,10 +6225,10 @@ CREATE INDEX index_wiki_page_versions_on_created_at ON public.wiki_page_versions
 
 
 --
--- Name: index_wiki_page_versions_on_updater_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_wiki_page_versions_on_updated_at_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_wiki_page_versions_on_updater_id ON public.wiki_page_versions USING btree (updater_id);
+CREATE INDEX index_wiki_page_versions_on_updated_at_and_id ON public.wiki_page_versions USING btree (updated_at, id);
 
 
 --
@@ -6599,13 +6271,6 @@ CREATE INDEX index_wiki_pages_on_other_names ON public.wiki_pages USING gin (oth
 --
 
 CREATE UNIQUE INDEX index_wiki_pages_on_title ON public.wiki_pages USING btree (title);
-
-
---
--- Name: index_wiki_pages_on_title_and_body_tsvector; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_wiki_pages_on_title_and_body_tsvector ON public.wiki_pages USING gin (((to_tsvector('english'::regconfig, (title)::text) || to_tsvector('english'::regconfig, body))));
 
 
 --
@@ -6873,14 +6538,6 @@ ALTER TABLE ONLY public.post_disapprovals
 
 ALTER TABLE ONLY public.post_appeals
     ADD CONSTRAINT fk_rails_4153b9e5a4 FOREIGN KEY (post_id) REFERENCES public.posts(id) DEFERRABLE INITIALLY DEFERRED;
-
-
---
--- Name: user_events fk_rails_41fefee740; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_events
-    ADD CONSTRAINT fk_rails_41fefee740 FOREIGN KEY (user_session_id) REFERENCES public.user_sessions(id) DEFERRABLE INITIALLY DEFERRED;
 
 
 --
@@ -7394,7 +7051,24 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212180000'),
+('20261212120000'),
+('20261212000004'),
+('20261212000003'),
+('20261212000002'),
+('20261212000001'),
+('20261212000000'),
+('20261211190000'),
+('20261211120006'),
+('20261211120005'),
+('20261211120004'),
+('20261211120003'),
+('20261211120002'),
+('20261211120001'),
+('20261211120000'),
 ('20261207190000'),
+('20261206164801'),
+('20261206164800'),
 ('20261206120001'),
 ('20261206120000'),
 ('20261204190000'),

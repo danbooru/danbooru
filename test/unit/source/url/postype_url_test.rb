@@ -34,5 +34,13 @@ module Source::Tests::URL
     should parse_url("https://d3mcojo3jv0dbr.cloudfront.net/2021/03/19/20/57/7e8c74bfe4a77f6a037ed8b02194955c.webp?w=240&h=180&q=65").into(site_name: "Postype")
 
     should parse_url("https://www.postype.com/en/@sanoonsnowfield/post/21587023").into(blogname: "sanoonsnowfield", post_id: "21587023")
+
+    should parse_url("https://luland.postype.com/post/abc").into(page_url: nil)
+    should parse_url("https://nanbongman0.postype.com/series/abc").into(series_id: nil)
+
+    should parse_url("https://postype.com/@fruitsnoir/post/5316533").into(blogname: "fruitsnoir", post_id: "5316533", page_url: "https://www.postype.com/@fruitsnoir/post/5316533")
+    should parse_url("https://postype.com/@fruitsnoir").into(blogname: "fruitsnoir", profile_url: "https://www.postype.com/@fruitsnoir")
+    should parse_url("https://postype.com/profile/@ep58bc").into(username: "ep58bc", profile_url: "https://www.postype.com/profile/@ep58bc")
+    should parse_url("https://www.postype.com/_next/image?url=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png&w=3840&q=75").into(full_image_url: nil)
   end
 end

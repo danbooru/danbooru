@@ -60,9 +60,14 @@ module Danbooru
 
         @url.authority = @url.normalized_authority
 
+        # Treat backslashes as slashes, like browsers do.
+        @url.path = @url.path.tr("\\", "/") if @url.normalized_scheme.in?(%w[http https])
+
         # Decode percent-encoded paths. Leave percent-encoded if characters are invalid UTF-8 or nonprintable (spaces, control characters).
-        @url.path = Addressable::URI.unencode_component(@url.path, String, "/%?#")
-        @url.path.force_encoding("ASCII-8BIT").gsub(/[^[:ascii:]]/) { |c| "%%%02X" % c.ord }.force_encoding("UTF-8") if !@url.path.valid_encoding?
+        @url.path = Danbooru::URL.unescape(@url.path, "/%?#\\")
+
+        # Resolve `.` and `..` segments, like browsers do. "/a/../b/./c" => "/b/c"
+        @url.path = Addressable::URI.normalize_path(@url.path)
         @url.path = @url.path.gsub(/[^[:graph:]]/) { |c| "%%%02X" % c.ord }
         @url.path = nil if @url.path == "/"
       end
@@ -100,14 +105,28 @@ module Danbooru
     #   Danbooru::URL.escape("大丈夫?おっぱい揉む?") # => "大丈夫%3Fおっぱい揉む%3F"
     #   Danbooru::URL.escape("#ef - a tale#") # => "%23ef%20-%20a%20tale%23"
     #
+    #   Danbooru::URL.escape("100%AB") # => "100%25AB"
+    #
     # @return [String] The escaped string
     def self.escape(string)
-      Addressable::URI.encode_component(string.to_s, %r{[/?#&+%[:space:][:cntrl:]]}).force_encoding("UTF-8")
+      Addressable::URI.encode_component(string.to_s, %r{[/\\?#&+%[:space:][:cntrl:]]}).force_encoding("UTF-8")
     end
 
-    # Unescape percent-encoded characters in a string.
-    def self.unescape(string)
-      Addressable::URI.unencode_component(string)
+    # Unescape percent-encoded characters in a string. Bytes that aren't valid UTF-8, like in Shift_JIS or EUC-KR URLs,
+    # are left percent-encoded.
+    #
+    # @example
+    #   Danbooru::URL.unescape("%E6%9D%B1%20%3F") # => "東 ?"
+    #   Danbooru::URL.unescape("%82%A0") # => "%82%A0"
+    #
+    # @param string [String] The string to unescape.
+    # @param leave_encoded [String] Characters to leave percent-encoded.
+    # @return [String] The unescaped string.
+    def self.unescape(string, leave_encoded = "")
+      unescaped = Addressable::URI.unencode_component(string.to_s, String, leave_encoded)
+      return unescaped if unescaped.valid_encoding?
+
+      unescaped.b.gsub(/[^[:ascii:]]/n) { |c| "%%%02X" % c.ord }.force_encoding("UTF-8")
     end
 
     # Normalize a URL to canonical form. Unescape percent-encoded characters that don't need to be escaped, escape the
@@ -145,7 +164,11 @@ module Danbooru
 
     # @return [Hash] the URL's query parameters
     def params
-      url.query_values.to_h.with_indifferent_access
+      # "a=1&b=x+y&c" => { "a" => "1", "b" => "x y", "c" => nil }
+      query.to_s.split("&").compact_blank.to_h do |pair|
+        key, value = pair.split("=", 2)
+        [Danbooru::URL.unescape(key.tr("+", " ")), value && Danbooru::URL.unescape(value.tr("+", " "))]
+      end.with_indifferent_access
     end
 
     # @return [String, nil] The name of the file with the file extension, or nil if not present.
@@ -178,8 +201,10 @@ module Danbooru
       components = components.dup.symbolize_keys
 
       if components.key?(:params)
-        components[:query] = components.delete(:params).to_h.map do |key, value|
+        components[:query] = components.delete(:params).to_h.filter_map do |key, value|
           next if value.nil?
+          next escaped_params[key.to_s] if value == params[key]
+
           "#{Danbooru::URL.escape(key)}=#{Danbooru::URL.escape(value)}"
         end.join("&").presence
       end
@@ -283,6 +308,28 @@ module Danbooru
     # Hash the URL for when it's used as a hash key.
     def hash
       [self.class, original_url].hash
+    end
+
+    private
+
+    # The URL's query params as "name=value" strings, escaped from the URL's own text instead of from `params`. In
+    # `params`, a literal "%AB" looks the same as a byte that isn't valid UTF-8 and was left percent-encoded, so
+    # escaping `params` again would get one of them wrong.
+    #
+    # @example
+    #   "q=a+%E6%9D%B1%25AB&sjis=%82%A0" => { "q" => "q=a%20東%25AB", "sjis" => "sjis=%82%A0" }
+    #
+    # @return [Hash{String => String}] The query params, keyed by their unescaped names.
+    def escaped_params
+      query.to_s.split("&").compact_blank.to_h do |pair|
+        # Leave "%25" encoded, so that every "%" in the result starts a percent-encoded byte, and "%3D", so that a "=" in
+        # the name doesn't end it.
+        escaped_pair = pair.split("=", 2).map do |text|
+          Addressable::URI.encode_component(Danbooru::URL.unescape(text.tr("+", " "), "%="), %r{[/?#&+[:space:][:cntrl:]]}).force_encoding("UTF-8")
+        end
+
+        [Danbooru::URL.unescape(pair.split("=", 2).first.tr("+", " ")), escaped_pair.join("=")]
+      end
     end
   end
 end

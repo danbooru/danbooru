@@ -26,7 +26,7 @@ class Source::URL::Xfolio < Source::URL
 
     # https://xfolio.jp/en/portfolio/ben1shoga/works/237599
     # https://xfolio.jp/portfolio/ben1shoga/works/237599
-    in _, "xfolio.jp", *, "portfolio", username, "works", work_id
+    in _, "xfolio.jp", *, "portfolio", username, "works", /\A\d+\z/ => work_id
       @username = username
       @work_id = work_id
 

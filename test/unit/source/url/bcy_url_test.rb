@@ -32,5 +32,7 @@ module Source::Tests::URL
     should parse_url("https://img-bcy-qn.pstatp.com/user/3026810/item/c0r0r/9639565bfd064e078f79cb74f0f88cbb.jpg").into(
       profile_url: "https://bcy.net/u/3026810",
     )
+
+    should parse_url("https://bcy.net/item/detail/abc", "https://bcy.net/illust/detail/abc/123").into(page_url: nil)
   end
 end

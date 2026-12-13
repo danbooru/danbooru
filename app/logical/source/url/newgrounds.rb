@@ -24,13 +24,14 @@ class Source::URL::Newgrounds < Source::URL
 
     # https://www.newgrounds.com/art/view/puddbytes/costanza-at-bat
     # https://www.newgrounds.com/art/view/natthelich/fire-emblem-marth-plus-progress-pic
-    in "www.newgrounds.com", "art", "view", username, work_title
+    # http://newgrounds.com/art/view/cartooncreator2000/shitpost-mugen-cam-tried-to-fit-in
+    in ("www.newgrounds.com" | "newgrounds.com"), "art", "view", /\A[a-zA-Z0-9-]+\z/ => username, work_title
       @username = username
       @work_title = work_title
 
     # https://www.newgrounds.com/portal/view/536659
     # https://www.newgrounds.com/portal/video/536659 (curl 'https://www.newgrounds.com/portal/video/536659' -H 'X-Requested-With: XMLHttpRequest')
-    in "www.newgrounds.com", "portal", ("view" | "video"), video_id
+    in "www.newgrounds.com", "portal", ("view" | "video"), /\A\d+\z/ => video_id
       @video_id = video_id
 
     # https://uploads.ungrounded.net/alternate/1801000/1801343_alternate_165104.1080p.mp4?1639666238
@@ -42,7 +43,7 @@ class Source::URL::Newgrounds < Source::URL
 
     # https://art.ngfiles.com/medium_views/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.webp?f1702161430
     # https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.jpg?f1702161372
-    in "art.ngfiles.com", ("medium_views" | "images"), _dir, /^(\d+)_(\d+)_([^_]+)_(.*)\.(\h{32})\.\w+$/
+    in "art.ngfiles.com", ("medium_views" | "images"), dir, /\A(\d+)_(\d+)_([a-zA-Z0-9-]+)_(.*)\.(\h{32})\.\w+\z/
       @project_id = $1
       @image_id = $2
       @username = $3
@@ -54,12 +55,12 @@ class Source::URL::Newgrounds < Source::URL
       # https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.jpg?f1702161372
       # https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.webp?f1702161372
       @candidate_full_image_urls = %w[png jpg gif webp].map do |file_ext|
-        original_url.to_s.gsub("/medium_views/", "/images/").gsub(".webp", ".#{file_ext}")
+        "https://art.ngfiles.com/images/#{dir}/#{filename}.#{file_ext}#{"?#{query}" if query}"
       end
 
     # https://art.ngfiles.com/images/1254000/1254722_natthelich_pandora.jpg
     # https://art.ngfiles.com/images/1033000/1033622_natthelich_fire-emblem-marth-plus-progress-pic.png?f1569487181
-    in "art.ngfiles.com", "images", _, /^(\d+)_([^_]+)_(.*)\.\w+$/
+    in "art.ngfiles.com", "images", _, /\A(\d+)_([a-zA-Z0-9-]+)_(.*)\.\w+\z/
       @work_id = $1
       @username = $2
       @work_title = $3

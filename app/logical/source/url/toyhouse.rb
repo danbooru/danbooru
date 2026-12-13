@@ -27,7 +27,7 @@ class Source::URL::Toyhouse < Source::URL
       @image_id, _rest = filename.split("_")
 
     # https://toyhou.se/~images/58037599
-    in _, "toyhou.se", "~images", image_id
+    in _, "toyhou.se", "~images", /\A\d+\z/ => image_id
       @image_id = image_id
 
     # https://toyhou.se/2712983.cudlil/19136842.reference-sheet/73741617
@@ -57,7 +57,7 @@ class Source::URL::Toyhouse < Source::URL
     # https://toyhou.se/427Deer#55232380
     # https://toyhou.se/427Deer/characters
     # https://toyhou.se/lilcudds/characters/folder:539748
-    in _, "toyhou.se", username, *rest unless username.starts_with?("~")
+    in _, "toyhou.se", username, *rest unless username.starts_with?("~") || image_url?
       @username = username
       @image_id = fragment if fragment&.match?(/^\d+$/)
 

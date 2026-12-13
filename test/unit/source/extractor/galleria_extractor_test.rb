@@ -70,7 +70,7 @@ module Source::Tests::Extractor
         "https://galleria.emotionflow.com/user_img9/75596/i1549553512126_164.jpeg",
         image_urls: %w[https://galleria.emotionflow.com/user_img9/75596/i1549553512126_164.jpeg],
         media_files: [{ file_size: 281_662 }],
-        page_url: "https://galleria.emotionflow.com/75596/1549553.html",
+        page_url: nil,
         profile_urls: %w[https://galleria.emotionflow.com/75596/],
         display_name: nil,
         username: nil,

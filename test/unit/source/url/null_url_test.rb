@@ -157,7 +157,7 @@ module Source::Tests::URL
         assert_equal("SmutBase", Source::URL.parse("https://smutba.se/artist").site_name)
         assert_equal("Tegaki", Source::URL.parse("https://tegaki.com/user/artist").site_name)
         assert_equal("YCH.art", Source::URL.parse("https://ych.art/user/artist").site_name)
-        assert_equal("Youtube", Source::URL.parse("https://youtu.be/dQw4w9WgXcQ").site_name)
+        assert_equal("YouTube", Source::URL.parse("https://youtu.be/dQw4w9WgXcQ").site_name)
       end
     end
 

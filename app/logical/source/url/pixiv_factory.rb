@@ -20,7 +20,7 @@ module Source
       # https://factory.pixiv.net/files/uploads/i/conceptual_drawing/3a6f3742-03b6-4968-9599-20dc2c0e1172/canvas_f2605b12ed.png (full)
       in "factory", "pixiv.net", "files", "uploads", "i", "conceptual_drawing", uuid, /^\w+_(\h+)\.\w+$/
         hash = $1
-        @full_image_url = "https://factory.pixiv.net/files/uploads/i/conceptual_drawing/3a6f3742-03b6-4968-9599-20dc2c0e1172/canvas_#{hash}.#{file_ext}"
+        @full_image_url = "https://factory.pixiv.net/files/uploads/i/conceptual_drawing/#{uuid}/canvas_#{hash}.#{file_ext}"
 
       # https://factory.pixiv.net/resources/images/13760863/thumb (sample)
       # https://factory.pixiv.net/resources/images/13760863/canvas (full)
@@ -30,7 +30,8 @@ module Source
 
       # https://factory.pixiv.net/_next/image?url=https%3A%2F%2Fimages.ctfassets.net%2F91hllu7j5j6t%2F55IY8dLGAZnQuRIdQQLtE9%2Fc4705fa83c046b5938beb6d2470550f8%2FThumbnail_hasuimo2.jpg&w=384&q=75
       in "factory", "pixiv.net", "_next", "image"
-        @full_image_url = Source::URL.parse(params[:url]).try(:full_image_url)
+        url = Source::URL.parse(params[:url])
+        @full_image_url = url.full_image_url if url.is_a?(Source::URL::PixivFactory)
 
       # Docs: https://www.contentful.com/developers/docs/references/images-api/#/reference/retrieval/image/retrieve-an-image/console
       # https://images.ctfassets.net/91hllu7j5j6t/55IY8dLGAZnQuRIdQQLtE9/c4705fa83c046b5938beb6d2470550f8/Thumbnail_hasuimo2.jpg?w=384&q=75 (sample)

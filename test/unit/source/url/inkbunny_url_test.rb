@@ -40,5 +40,10 @@ module Source::Tests::URL
     end
 
     should parse_url("https://nl.ib.metapix.net/files/preview/4816/4816665_DAGASI_1890.12.jpg").into(site_name: "Inkbunny")
+
+    should parse_url("https://inkbunny.net/submissionview.php?id=abc").into(submission_id: nil, page_url: nil)
+    should parse_url("https://inkbunny.net/user.php?user_id=abc").into(user_id: nil, profile_url: nil)
+
+    should parse_url("https://inkbunny.net/submissionview.php?id=%FF").into(page_url: nil)
   end
 end

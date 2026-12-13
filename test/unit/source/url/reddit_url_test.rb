@@ -40,5 +40,22 @@ module Source::Tests::URL
 
       should parse_url("https://i.redd.it/p5utgk06ryq81.png").into(site_name: "Reddit")
     end
+
+    should parse_url("https://i.redd.it/p5utgk06ryq81").into(full_image_url: nil)
+    should parse_url("https://preview.redd.it/p5utgk06ryq81").into(full_image_url: nil)
+    should parse_url("https://www.reddit.com/login").into(page_url: nil)
+    should parse_url("https://www.reddit.com/settings").into(page_url: nil)
+
+    should parse_url("https://i.redd.it/x-.png").into(full_image_url: nil)
+    should parse_url("https://preview.redd.it/my-title-v0-tvapvd0fph0d1.png?width=2549").into(title: "my-title-v0", full_image_url: "https://i.redd.it/tvapvd0fph0d1.png")
+
+    should parse_url("https://www.reddit.com/user").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/u").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/r").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/gallery").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/comments").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/media").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/answers").into(work_id: nil, page_url: nil)
+    should parse_url("https://www.reddit.com/media?url=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png").into(full_image_url: nil)
   end
 end

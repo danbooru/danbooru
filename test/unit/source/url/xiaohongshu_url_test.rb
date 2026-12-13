@@ -41,5 +41,11 @@ module Source::Tests::URL
 
     should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f?xsec_token=AB8gckcRPuWL0Y50U9clOxH6rEXF2-hNGelhwvD7cefxM=").into(xsec_token: "AB8gckcRPuWL0Y50U9clOxH6rEXF2-hNGelhwvD7cefxM=")
     should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f?xsec_token=1%26x%3D1").into(xsec_token: nil, page_url: "https://www.rednote.com/discovery/item/6421b331000000002702901f")
+
+    context "Malformed URLs" do
+      should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f?xsec_token=AB%2Bcd%3D").into(page_url: "https://www.rednote.com/discovery/item/6421b331000000002702901f?xsec_token=AB%2Bcd=")
+      should parse_url("https://www.xiaohongshu.com/explore/x").into(page_url: nil)
+      should parse_url("https://img.xiaohongshu.com/avatar/@160w.jpg").into(full_image_url: nil)
+    end
   end
 end

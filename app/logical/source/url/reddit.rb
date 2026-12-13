@@ -14,6 +14,8 @@ module Source
         [Source::Extractor::Reddit, Source::Extractor::RedditComment]
       end
 
+      RESERVED_NAMES = %w[answers best chat coins comments controversial explore gallery hot login media message new notifications password policies premium prefs r register rising search settings submit top topics u user wiki]
+
       attr_reader :subreddit, :work_id, :comment_id, :share_id, :title, :username, :full_image_url
 
       def self.match?(url)
@@ -26,13 +28,14 @@ module Source
         # https://i.redd.it/p5utgk06ryq81.png
         # https://preview.redd.it/qoyhz3o8yde71.jpg?width=1440&format=pjpg&auto=webp&s=5cbe3b0b097d6e7263761c461dae19a43038db22
         # https://preview.redd.it/thank-you-for-the-great-responses-to-my-seika-drawings-here-v0-tvapvd0fph0d1.png?width=2549&format=png&auto=webp&s=115a8f1c99df4a0ddb8c61f769a28548abe4ee17 (image in comment)
-        in ("i" | "preview"), "redd.it", _
-          @title, _, image_id = filename.rpartition("-")
-          @full_image_url = "https://i.redd.it/#{image_id}.#{file_ext}"
+        in ("i" | "preview"), "redd.it", /\A(?:(.+)-)?([a-zA-Z0-9]+)\.\w+\z/
+          @title = $1.to_s
+          @full_image_url = "https://i.redd.it/#{$2}.#{file_ext}"
 
         # https://www.reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fds05uzmtd6d61.jpg
         in _, "reddit.com", "media" if params[:url].present?
-          @full_image_url = Source::URL.parse(params[:url]).try(:full_image_url)
+          url = Source::URL.parse(params[:url])
+          @full_image_url = url.full_image_url if url.is_a?(Source::URL::Reddit)
 
         # https://external-preview.redd.it/92G2gkb545UNlA-PywJqM_F-4TT0xngvmf_gb9sFDqk.jpg?auto=webp&s=0f1e3d0603dbaabe1ead7352202d0de1653d76f6
         # https://external-preview.redd.it/VlT1G4JoqAmP_7DG5UKRCJP8eTRef7dCrRvu2ABm_Xg.png?width=1080&crop=smart&auto=webp&s=d074e9cbfcb2780e6ec0d948daff3cadc91c2a50
@@ -106,7 +109,7 @@ module Source
           @work_id = work_id
 
         # https://www.reddit.com/ttyccp
-        in _, "reddit.com", work_id
+        in _, "reddit.com", /\A[a-z0-9]+\z/ => work_id unless work_id.in?(RESERVED_NAMES)
           @work_id = work_id
 
         # https://www.redditmedia.com/mediaembed/wi4nfq

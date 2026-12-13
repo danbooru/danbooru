@@ -124,11 +124,12 @@ class BetaFeature
   # Every beta feature, including ones that aren't released to this site yet.
   # Defined after `initialize` so `new` can be called here.
   FEATURES = [
-    # new(
-    #   name: "new_uploader",
-    #   label: "New uploader",
-    #   description: "Try out the new upload page.",
-    #   released_to: "testbooru",
-    # ),
+    # When this is released to everyone, remove the `else` branch in TagEditorComponent.
+    new(
+      name: "colored_tag_input",
+      label: "Colored tag input",
+      description: "Color the tags in the tag box by their tag category.",
+      released_to: "testbooru",
+    ),
   ].freeze
 end

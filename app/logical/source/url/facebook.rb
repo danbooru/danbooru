@@ -3,7 +3,7 @@
 class Source::URL::Facebook < Source::URL
   site "Facebook", url: "https://www.facebook.com", domains: %w[facebook.com fb.com fbcdn.net akamaihd.net]
 
-  RESERVED_USERNAMES = %w[business friends help gaming groups marketplace people policies privacy reel watch permalink.php story.php]
+  RESERVED_USERNAMES = %w[business friends help gaming groups home.php login marketplace people photo photo.php policies privacy profile profile.php reel watch permalink.php story.php]
 
   attr_reader :post_id, :photo_id, :reel_id, :user_id, :username
 
@@ -35,11 +35,11 @@ class Source::URL::Facebook < Source::URL
       @photo_id = $1
 
     # https://www.facebook.com/photo?fbid=1362164640578443
-    in _, ("facebook.com" | "fb.com"), ("photo" | "photo.php") if params[:fbid].present?
+    in _, ("facebook.com" | "fb.com"), ("photo" | "photo.php") if params[:fbid].to_s.match?(/\A\d+\z/)
       @photo_id = params[:fbid]
 
     # https://www.facebook.com/profile.php?id=100007366415557&name=xhp_nt__fblite__profile__tab_bar
-    in _, ("facebook.com" | "fb.com"), ("profile" | "profile.php") if params[:id].present?
+    in _, ("facebook.com" | "fb.com"), ("profile" | "profile.php") if params[:id].to_s.match?(/\A\d+\z/)
       @user_id = params[:id]
 
     # https://www.facebook.com/profile/100007366415557

@@ -32,6 +32,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(Tag.count, response.parsed_body.css("urlset url loc").size)
       end
 
+      should "order tags with the same post count by id" do
+        tags = create_list(:tag, 3, category: Tag.categories.meta, post_count: 5)
+
+        get tags_path(search: { id: tags.map(&:id).join(","), category: Tag.categories.meta, order: "count" }, format: :json)
+        assert_response :success
+        assert_equal(tags.map(&:id).sort.reverse, response.parsed_body.pluck("id"))
+      end
+
       context "with blank search parameters" do
         should "strip the blank parameters with a redirect" do
           get tags_path, params: { search: { name: "touhou", category: "" }}
@@ -66,6 +74,9 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(name_matches: "hatsune_miku").with { @hatsune_miku }
         should respond_to_search(name_normalize: "HATSUNE_MIKU  ").with { @hatsune_miku }
         should respond_to_search(name_or_alias_matches: "miku").with { [@hatsune_miku, @miku] }
+        should respond_to_search(name_or_alias_matches: "*miku").with { [@hatsune_miku, @miku] }
+        should respond_to_search(name_or_alias_matches: "miku", category: Tag.categories.character).with { [@hatsune_miku, @miku] }
+        should respond_to_search(name_or_alias_matches: "miku", name: "miku").with { @miku }
         should respond_to_search(fuzzy_name_matches: "hatsune_mika", order: "similarity").with { @hatsune_miku }
         should respond_to_search(name: "empty", hide_empty: "true").with { [] }
         should respond_to_search(name: "empty", hide_empty: "false").with { [@empty] }
@@ -122,11 +133,66 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         get tag_path(@tag)
         assert_response :success
       end
+
+      should "find the tag by name" do
+        tag = create(:tag, name: "fate/stay_night")
+        get tag_path("fate/stay_night")
+
+        assert_response :success
+        assert_select "h1", text: "Tag: #{tag.name}"
+      end
+
+      should "find the tag by name with a format" do
+        tag = create(:tag, name: "k.k.")
+        get tag_path("k.k.", format: :json)
+
+        assert_response :success
+        assert_equal(tag.id, response.parsed_body["id"])
+      end
+
+      should "find a tag with a name containing .json, .xml, or .html before the end" do
+        tag = create(:tag, name: "foo.html5")
+        create(:tag, name: "foo.xml_bar")
+
+        get tag_path("foo.html5")
+        assert_response :success
+        assert_equal("text/html", response.media_type)
+
+        get tag_path("foo.html5.json")
+        assert_response :success
+        assert_equal("application/json", response.media_type)
+        assert_equal(tag.id, response.parsed_body["id"])
+
+        get tag_path("foo.xml_bar")
+        assert_response :success
+        assert_equal("text/html", response.media_type)
+      end
+
+      should "find a tag with a numeric name by name when prefixed with ~" do
+        tag = create(:tag, name: "2000")
+        get tag_path("~2000", format: :json)
+
+        assert_response :success
+        assert_equal(tag.id, response.parsed_body["id"])
+      end
+
+      should "return 404 for a tag name that doesn't exist" do
+        get tag_path("does_not_exist")
+        assert_response 404
+      end
     end
 
     context "edit action" do
       should "render" do
         get_auth edit_tag_path(@tag), @user
+        assert_response :success
+        assert_select("#tag_category")
+      end
+
+      should "find the tag by name" do
+        create(:tag, name: "fate/stay_night")
+        get_auth edit_tag_path("fate/stay_night"), @user
+
         assert_response :success
         assert_select("#tag_category")
       end
@@ -150,6 +216,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     context "update action" do
       setup do
         @mod = create(:moderator_user)
+      end
+
+      should "find the tag by name" do
+        @tag = create(:tag, name: "fate/stay_night", category: Tag.categories.copyright, post_count: 0)
+        put_auth tag_path("fate/stay_night"), @user, params: { tag: { category: Tag.categories.general }}
+
+        assert_redirected_to tag_path(@tag)
+        assert_equal(Tag.categories.general, @tag.reload.category)
       end
 
       should "update the category for an empty tag" do

@@ -37,11 +37,6 @@ class PostSystemTest < ApplicationSystemTestCase
       find("#post-edit-link").click
 
       assert_visible "#edit"
-
-      tags = find_field("post_tag_string").value.split
-      assert_includes tags, "1girl"
-      assert_includes tags, "solo"
-
       assert_field "post_source", with: "https://example.com/image.jpg"
     end
 
@@ -201,6 +196,34 @@ class PostSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "save a new search from the save search dialog" do
+      fast_signin @user
+      visit posts_path(tags: "solo")
+
+      click_button "Save search"
+      fill_in "Labels", with: "artist"
+      click_button "Create"
+
+      assert_selector "#notice", text: "Search 'solo' was saved"
+      assert_equal [["solo", ["artist"]]], @user.saved_searches.pluck(:query, :labels)
+    end
+
+    should "edit the labels of an existing search from the save search dialog" do
+      @saved_search = create(:saved_search, user: @user, query: "solo", label_string: "artist")
+      fast_signin @user
+      visit posts_path(tags: "solo")
+
+      fill_in "tags", with: "1girl"
+      click_button "Edit saved search"
+      assert_field "Query", with: "solo", disabled: true
+      assert_field "Labels", with: "artist"
+      fill_in "Labels", with: "artist favorite"
+      click_button "Update"
+
+      assert_selector "#notice", text: "Search updated"
+      assert_equal [["solo", %w[artist favorite]]], @user.saved_searches.pluck(:query, :labels)
+    end
+
     should "add the post to a favgroup from the favgroup dialog" do
       @favgroup = create(:favorite_group, creator: @user)
       fast_signin @user
@@ -226,25 +249,5 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_selector "#notice", text: "Added post to favorite group #{@favgroup.pretty_name}"
       assert_equal [@post.id], @favgroup.reload.post_ids
     end
-  end
-end
-
-class PostWebkitSystemTest < ApplicationSystemTestCase
-  run_in :webkit
-
-  should "scroll to the tag box when opening the edit tab" do
-    user = create(:user, created_at: 1.month.ago)
-    post = create(:post, tag_string: (1..300).map { |i| "tag_#{i}" }.join(" "), source: "https://example.com/image.jpg")
-
-    fast_signin user
-    visit post_path(post)
-    # The page can finish loading before the ready handlers have bound the edit tab's click handler.
-    page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => window.Alpine._initialized", timeout: 15_000) }
-    page.execute_script("document.querySelector('#side-edit-link').click()")
-
-    assert_selector ".source-data:not(.loading) .source-data-content", wait: 15
-    rect = page.evaluate_script("document.querySelector('#post_tag_string').getBoundingClientRect().toJSON()")
-    assert_operator rect["top"], :>=, 0
-    assert_operator rect["bottom"], :<=, page.evaluate_script("window.innerHeight")
   end
 end

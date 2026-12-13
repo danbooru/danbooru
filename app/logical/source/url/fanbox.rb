@@ -34,13 +34,13 @@ class Source::URL::Fanbox < Source::URL
 
     # https://www.fanbox.cc/@tsukiori/posts/1080657
     # https://fanbox.cc/@tsukiori/posts/1080657
-    in _, "fanbox.cc", /^@/ => username, "posts", work_id
+    in _, "fanbox.cc", /\A@[a-zA-Z0-9_-]+\z/ => username, "posts", work_id
       @username = username.delete_prefix("@")
       @work_id = work_id
 
     # https://www.fanbox.cc/@tsukiori
     # https://fanbox.cc/@shaggysusu/
-    in _, "fanbox.cc", /^@/ => username
+    in _, "fanbox.cc", /\A@[a-zA-Z0-9_-]+\z/ => username
       @username = username.delete_prefix("@")
 
     # https://pixiv.net/fanbox/creator/1566167/post/39714 (old)

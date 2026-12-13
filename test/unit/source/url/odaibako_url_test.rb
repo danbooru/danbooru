@@ -24,5 +24,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://ccs.odaibako.net/w=1600/post_images/aaaaaariko/c126b4961cea4a1c9ae016e224db2a62.jpeg.webp").into(site_name: "Odaibako")
+
+    should parse_url("https://odaibako.net/odais/foo").into(page_url: nil)
+    should parse_url("https://odaibako.net/posts/foo").into(page_url: nil)
   end
 end

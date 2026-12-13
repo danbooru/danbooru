@@ -480,6 +480,33 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           end
         end
 
+        context "without 2FA and with an undeliverable email address" do
+          should "deny logins from a new IP address" do
+            user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com", is_deliverable: false })
+
+            post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+            assert_response 401
+            assert_match(/your email address can't receive mail/, response.body)
+            assert_nil(session[:user_id])
+            assert_equal(false, user.login_sessions.exists?)
+            assert_equal(true, user.user_events.failed_login.exists?)
+            assert_equal(false, user.user_events.login_pending_verification.exists?)
+            assert_no_enqueued_jobs
+          end
+
+          should "allow logins from an authorized IP address" do
+            user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com", is_deliverable: false })
+            create(:user_event, user: user, category: :login_verification, ip_addr: "1.2.3.4")
+
+            post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+            assert_redirected_to root_path
+            assert_equal(user.id, session[:user_id])
+            assert_no_enqueued_jobs
+          end
+        end
+
         context "without 2FA or an email address" do
           should "not send a login verification email when logging in from a new IP address" do
             user = create(:builder_user, password: "password")
@@ -781,6 +808,67 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@user.id, session[:user_id])
       end
 
+      should "not accept a 2FA code that has already been used" do
+        @user = create(:user_with_2fa, password: "password")
+        freeze_time
+        code = @user.totp.code
+
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(@user), code: code, url: users_path }}
+        assert_redirected_to users_path
+
+        reset! # start a new session
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(@user), code: code, url: users_path }}
+
+        assert_response :success
+        assert_match(/has already been used/, response.body)
+        assert_nil(session[:user_id])
+        assert_equal(1, @user.login_sessions.count)
+        assert_equal(true, @user.user_events.totp_failed_login.exists?)
+      end
+
+      should "not accept a 2FA code that is older than the last used code" do
+        @user = create(:user_with_2fa, password: "password")
+        freeze_time
+        old_code = travel_to(30.seconds.ago) { @user.totp.code }
+
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(@user), code: @user.totp.code, url: users_path }}
+        assert_redirected_to users_path
+
+        reset! # start a new session
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(@user), code: old_code, url: users_path }}
+
+        assert_response :success
+        assert_nil(session[:user_id])
+      end
+
+      should "accept the next 2FA code after a code has been used" do
+        @user = create(:user_with_2fa, password: "password")
+        freeze_time
+
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(@user), code: @user.totp.code, url: users_path }}
+        assert_redirected_to users_path
+
+        travel 30.seconds
+        reset! # start a new session
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(@user), code: @user.totp.code, url: users_path }}
+
+        assert_redirected_to users_path
+        assert_equal(@user.id, session[:user_id])
+      end
+
+      should "not log the user in if 2FA was disabled after they entered their password" do
+        @user = create(:user_with_2fa, password: "password")
+        token = verify_totp_token(@user)
+        code = @user.totp.code
+        @user.update!(totp_secret: nil, backup_codes: nil)
+
+        post verify_totp_session_path, params: { totp: { user_id: token, code: code, url: users_path }}
+
+        assert_redirected_to login_path(url: users_path)
+        assert_nil(session[:user_id])
+        assert_equal(true, @user.user_events.totp_failed_login.exists?)
+      end
+
       should "not accept a 2FA token from a different session" do
         @user = create(:user_with_2fa, password: "password")
         token = verify_totp_token(@user)
@@ -985,6 +1073,21 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to users_path
           assert_equal(true, Time.zone.parse(session[:last_authenticated_at]) > 1.second.ago)
           assert_equal(true, @user.user_events.totp_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
+        end
+
+        should "fail if the user enters a 2FA code that has already been used" do
+          travel_to(1.day.ago) { login_as(@user) }
+          freeze_time
+          code = @user.totp.code
+
+          post reauthenticate_session_path, params: { session: { password: "password", verification_code: code, url: users_path }}
+          assert_redirected_to users_path
+
+          post reauthenticate_session_path, params: { session: { password: "password", verification_code: code, url: users_path }}
+
+          assert_response :success
+          assert_match(/has already been used/, response.body)
+          assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?)
         end
 
         should "succeed if the user enters the right password and backup code" do

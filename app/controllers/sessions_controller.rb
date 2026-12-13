@@ -66,8 +66,10 @@ class SessionsController < ApplicationController
 
     if @session.verify_totp!(@user, params.dig(:totp, :code))
       redirect_to @url
+    elsif @user.totp.blank? # 2FA was disabled after the user entered their password
+      redirect_to login_path(url: @url), notice: "Two-factor authentication was disabled. Please login again"
     else
-      @user.totp.errors.add(:code, "is incorrect")
+      @user.totp.errors.add(:code, @user.totp_code_error(params.dig(:totp, :code)))
       render :confirm_totp
     end
   end

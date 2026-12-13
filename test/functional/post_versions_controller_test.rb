@@ -83,8 +83,16 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("uploader_name must be a string", response.parsed_body["message"])
       end
 
-      should "not count the total number of pages for searches" do
+      should "count the total number of pages for searches by post ID" do
         get post_versions_path(search: { post_id: @post.id }, limit: 3)
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[2].id}"
+        assert_select "a.paginator-next", count: 0
+      end
+
+      should "not count the total number of pages for other searches" do
+        get post_versions_path(search: { updater_name: @user.name }, limit: 4)
 
         assert_response :success
         assert_select "a.paginator-next"

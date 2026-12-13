@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 class Source::URL::Twipple < Source::URL
-  site "Twipple", url: "https://twpf.jp", domains: %w[twpl.jp twipple.jp]
+  site "Twipple", url: "https://twpf.jp", domains: %w[twpl.jp twipple.jp twpf.jp]
 
   attr_reader :work_id, :username
 
   def self.match?(url)
-    url.domain.in?(%w[twpl.jp twipple.jp])
+    url.domain.in?(%w[twpl.jp twipple.jp twpf.jp])
   end
 
   def parse
@@ -17,7 +17,8 @@ class Source::URL::Twipple < Source::URL
       @work_id = work_id
 
     # https://twpf.jp/swacoro
-    in _, "twpl.jp", username
+    # http://twpl.jp/swacoro
+    in nil, ("twpl.jp" | "twpf.jp"), username
       @username = username
 
     else

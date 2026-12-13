@@ -40,5 +40,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://public-files.gumroad.com/zc2289rdv8fx905pgaikh40fsle2").into(site_name: "Gumroad")
+
+    should parse_url("https://gumroad.com/evil.com%5C").into(username: nil, profile_url: nil)
   end
 end

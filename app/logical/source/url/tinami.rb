@@ -35,25 +35,25 @@ class Source::URL::Tinami < Source::URL
       nil
 
     # http://www.tinami.com/creator/profile/1624
-    in _, "creator", "profile", user_id
+    in _, "creator", "profile", /\A\d+\z/ => user_id
       @user_id = user_id
 
     # https://www.tinami.com/search/list?prof_id=1624
-    in _, "search", "list" if params[:prof_id].present?
+    in _, "search", "list" if params[:prof_id].to_s.match?(/\A\d+\z/)
       @user_id = params[:prof_id]
 
     # The /profile/:id URL is not the same as the /creator/profile/:id URL
     # http://www.tinami.com/profile/1182 (creator: http://www.tinami.com/creator/profile/1624)
     # http://www.tinami.jp/p/1182
-    in _, ("profile" | "p"), profile_id
+    in _, ("profile" | "p"), /\A\d+\z/ => profile_id
       @profile_id = profile_id
 
     # https://www.tinami.com/view/461459
-    in _, "view", work_id
+    in _, "view", /\A\d+\z/ => work_id
       @work_id = work_id
 
     # https://www.tinami.com/view/tweet/card/461459 (sample image)
-    in _, "view", "tweet", "card", work_id
+    in _, "view", "tweet", "card", /\A\d+\z/ => work_id
       @work_id = work_id
 
     else

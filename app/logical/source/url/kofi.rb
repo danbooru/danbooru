@@ -49,16 +49,18 @@ class Source::URL::Kofi < Source::URL
       @commission_id = commission_id
 
     # https://ko-fi.com/post/Hooligans-Update-3-May-30th-2024-S6S0YPT5K
-    in _, _, "post", slug
-      @slug, _, @post_id = slug.rpartition("-")
+    in _, _, "post", /\A(?:(.+)-)?([A-Z0-9]+)\z/
+      @slug = $1
+      @post_id = $2
 
     # https://ko-fi.com/album/Original-Artworks-Q5Q2JPOWH
-    in _, _, "album", slug
-      @slug, _, @album_id = slug.rpartition("-")
+    in _, _, "album", /\A(?:(.+)-)?([A-Z0-9]+)\z/
+      @slug = $1
+      @album_id = $2
 
     # https://ko-fi.com/Gallery/LockedGalleryItem?id=IV7V6XDSRU#checkoutModal
     in _, _, "Gallery", "LockedGalleryItem"
-      @gallery_item_id = params[:id]
+      @gallery_item_id = params[:id] if params[:id].to_s.match?(/\A[a-zA-Z0-9]+\z/)
 
     # https://ko-fi.com/E1E7FH8ZY?viewimage=IU7U5SS0YZ
     # https://ko-fi.com/T6T41FDFF/gallery/?action=gallery
@@ -66,7 +68,7 @@ class Source::URL::Kofi < Source::URL
     # https://ko-fi-live.azurewebsites.net/D1D5VUW3P?viewimage=IV7V6X5X5F
     in _, _, /^[A-Z0-9]{9,}$/ => user_id, *rest
       @user_id = user_id
-      @gallery_item_id = params[:viewimage]
+      @gallery_item_id = params[:viewimage] if params[:viewimage].to_s.match?(/\A[a-zA-Z0-9]+\z/)
 
     # https://ko-fi.com/johndaivid
     # https://ko-fi.com/thom_sketching/gallery?viewimage=IO5O1BOYV6#galleryItemView
@@ -74,8 +76,8 @@ class Source::URL::Kofi < Source::URL
     # https://ko-fi-live.azurewebsites.net/gyngerwombatart
     in _, _, username, *rest unless username&.downcase.in?(RESERVED_USERNAMES)
       @username = username
-      @gallery_item_id = params[:viewimage]
-      @commission_id = params[:commissionAlias]
+      @gallery_item_id = params[:viewimage] if params[:viewimage].to_s.match?(/\A[a-zA-Z0-9]+\z/)
+      @commission_id = params[:commissionAlias] if params[:commissionAlias].to_s.match?(/\A[a-zA-Z0-9]+\z/)
 
     else
       nil
@@ -108,9 +110,9 @@ class Source::URL::Kofi < Source::URL
     elsif commission_id.present?
       "https://ko-fi.com/c/#{commission_id}"
     elsif post_id.present?
-      "https://ko-fi.com/post/#{slug}-#{post_id}" if slug.present? && post_id.present?
+      slug.present? ? "https://ko-fi.com/post/#{slug}-#{post_id}" : "https://ko-fi.com/post/#{post_id}"
     elsif album_id.present?
-      "https://ko-fi.com/album/#{slug}-#{album_id}" if slug.present? && album_id.present?
+      "https://ko-fi.com/album/#{slug}-#{album_id}" if slug.present?
     end
   end
 

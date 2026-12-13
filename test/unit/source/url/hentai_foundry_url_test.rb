@@ -32,5 +32,9 @@ module Source::Tests::URL
 
     should parse_url("https://thumbs.hentai-foundry.com/thumb.php?pid=795025&size=350").into(work_id: "795025")
     should parse_url("https://thumbs.hentai-foundry.com/thumb.php?pid=1/../x").into(work_id: nil)
+
+    should parse_url("https://www.hentai-foundry.com/pic-123abc").into(work_id: nil, page_url: nil)
+
+    should parse_url("https://thumbs.hentai-foundry.com/thumb.php?pid=%FF").into(work_id: nil, page_url: nil)
   end
 end

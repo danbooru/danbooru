@@ -9,7 +9,7 @@ class Source::Extractor
     end
 
     def image_urls
-      if parsed_url.image_url?
+      if parsed_url.image_url? && parsed_url.work_id.blank?
         [parsed_url.to_s]
       else
         download_button = html_response&.css("#submission-options .button").to_a.find { |el| el.text == "Download" }

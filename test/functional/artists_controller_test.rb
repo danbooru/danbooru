@@ -220,6 +220,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
           @banned = create(:artist, is_banned: true)
         end
 
+        should "order artists with the same update time by id" do
+          Artist.update_all(updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+
+          get artists_path(search: { id: Artist.ids.join(","), order: "updated_at" }, format: "json")
+          assert_response :success
+          assert_equal(Artist.ids.sort.reverse, response.parsed_body.pluck("id"))
+        end
+
         should "find artists by name" do
           get artists_path(name: "masao", format: "json")
           assert_artist_found("masao")

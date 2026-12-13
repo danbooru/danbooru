@@ -156,21 +156,27 @@ class DText
       if artist.blank?
         node["class"] += " dtext-artist-does-not-exist"
         node["title"] = "This artist page does not exist"
+      elsif artist.is_deleted?
+        node["class"] += " dtext-artist-does-not-exist"
+        node["title"] = "This artist page has been deleted"
       end
     else
       if wiki.blank?
         node["class"] += " dtext-wiki-does-not-exist"
         node["title"] = "This wiki page does not exist"
+      elsif wiki.is_deleted?
+        node["class"] += " dtext-wiki-does-not-exist"
+        node["title"] = "This wiki page has been deleted"
       end
 
       if WikiPage.is_meta_wiki?(name)
         # skip (meta wikis aren't expected to have a tag)
       elsif tag.blank?
         node["class"] += " dtext-tag-does-not-exist"
-        node["title"] = "This wiki page does not have a tag"
+        node["title"] ||= "This wiki page does not have a tag"
       elsif tag.empty?
         node["class"] += " dtext-tag-empty"
-        node["title"] = "This wiki page does not have a tag"
+        node["title"] ||= "This wiki page does not have a tag"
       end
     end
   end
@@ -438,18 +444,19 @@ class DText
   memoize def linked_forum_post_ids
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-post-id-link", prefix: "descendant::").first).filter_map do |node|
       # e.g. "/forum_posts/1234" or "/danbooru/forum_posts/1234"
-      id = node["href"][%r{/forum_posts/(\d+)\z}, 1]&.to_i
+      id = node["href"][%r{/forum_posts/(\d+)}, 1]&.to_i
       id if id&.positive?
     end.uniq
   end
 
-  # Return a list of forum topic IDs linked in a string of DText (e.g. `topic #123` or bare `/forum_topics/123` URLs).
+  # Return a list of forum topic IDs linked in a string of DText (e.g. `topic #123`, `topic #123/p2`, or bare
+  # `/forum_topics/123` URLs).
   #
   # @return [Array<Integer>] the list of linked forum topic IDs
   memoize def linked_forum_topic_ids
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-topic-id-link", prefix: "descendant::").first).filter_map do |node|
-      # e.g. "/forum_topics/1234" or "/danbooru/forum_topics/1234"
-      id = node["href"][%r{/forum_topics/(\d+)\z}, 1]&.to_i
+      # e.g. "/forum_topics/1234", "/forum_topics/1234?page=2", or "/danbooru/forum_topics/1234"
+      id = node["href"][%r{/forum_topics/(\d+)}, 1]&.to_i
       id if id&.positive?
     end.uniq
   end

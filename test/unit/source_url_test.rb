@@ -31,6 +31,10 @@ class SourceURLTest < ActiveSupport::TestCase
         assert_equal("http://example.com/foo", Source::URL.parse("http://example.com/foo").to_normalized_s)
         assert_equal("https://example.com/foo(%3F)%23%2F%25.png?a=b", Source::URL.parse("https://example.com/foo(%3F)%23%2F%25.png?a=b").to_normalized_s)
         assert_equal("https://example.com/東方(%3F).png", Source::URL.parse("https://example.com/%E6%9D%B1%E6%96%B9(%3F).png").to_normalized_s)
+        assert_equal("https://example.com/b/c", Source::URL.parse("https://example.com/a/../b/./c").to_normalized_s)
+        assert_equal("https://example.com/b", Source::URL.parse("https://example.com/a/%2E%2E/b").to_normalized_s)
+        assert_equal("https://example.com/a/..%2Fb", Source::URL.parse("https://example.com/a/..%2Fb").to_normalized_s)
+        assert_equal("https://example.com", Source::URL.parse("https://example.com/..").to_normalized_s)
       end
 
       should "not parse URLs that are too long" do
@@ -44,6 +48,28 @@ class SourceURLTest < ActiveSupport::TestCase
 
       should "parse URLs containing invalid UTF-8" do
         assert_equal("/20140924_45/dnflgmldus_1411489948549jC2ma_PNG/%BD%C3%C1%EE%C7%C3%B7%B9%BE%EE.png", Source::URL.parse("https://cafeptthumb-phinf.pstatic.net/20140924_45/dnflgmldus_1411489948549jC2ma_PNG/%BD%C3%C1%EE%C7%C3%B7%B9%BE%EE.png?type=w1600")&.path)
+      end
+
+      should "leave query params containing invalid UTF-8 percent-encoded" do
+        url = Danbooru::URL.parse("https://example.com/search?sjis=%82%A0&euckr=%BD%C3%C1%EE&bad=%FF&utf8=%E6%9D%B1&q=a+b%2Bc&empty=&flag")
+
+        assert_equal({ "sjis" => "%82%A0", "euckr" => "%BD%C3%C1%EE", "bad" => "%FF", "utf8" => "東", "q" => "a b+c", "empty" => "", "flag" => nil }, url.params)
+        assert(url.params.values.compact.all?(&:valid_encoding?))
+        assert_equal("https://example.com/search?sjis=%82%A0", url.with(params: { sjis: url.params[:sjis] }).to_s)
+        assert_equal("https://example.com/search?euckr=%BD%C3%C1%EE&x=1", Danbooru::URL.parse("https://example.com/search?euckr=%BD%C3%C1%EE").with_params(x: 1).to_s)
+        assert_equal("https://example.com/search?q=100%25AB%82%A0&x=1", Danbooru::URL.parse("https://example.com/search?q=100%25AB%82%A0").with_params(x: 1).to_s)
+        assert_equal("https://example.com/search?q=100%25AB", Danbooru::URL.parse("https://example.com/search?q=1").with_params(q: "100%AB").to_s)
+      end
+
+      should "treat backslashes in paths as slashes, but leave %5C encoded" do
+        assert_equal("https://example.com/a/b/c", Danbooru::URL.parse('https://example.com/a\b\c').to_normalized_s)
+        assert_equal(%w[a b c], Danbooru::URL.parse('https://example.com/a\b\c').path_segments)
+        assert_equal("https://example.com/a%5Cb/c", Danbooru::URL.parse("https://example.com/a%5Cb/c").to_normalized_s)
+        assert_equal(%w[a%5Cb c], Danbooru::URL.parse("https://example.com/a%5Cb/c").path_segments)
+      end
+
+      should "not raise on query params containing invalid UTF-8" do
+        assert_equal("%FF", Source::URL.parse("https://www.pixiv.net/member.php?id=%FF").params[:id])
       end
     end
 
@@ -108,6 +134,18 @@ class SourceURLTest < ActiveSupport::TestCase
         assert_equal("%23ef%20-%20a%20tale%23", Source::URL.escape("#ef - a tale#"))
         assert_equal("a%09b%0Ac%0Dd%00e", Source::URL.escape("a\tb\nc\rd\0e"))
         assert_equal("", Source::URL.escape(nil))
+        assert_equal("100%25%20%2541", Source::URL.escape("100% %41"))
+        assert_equal("100%25AB%2582%25A0", Source::URL.escape("100%AB%82%A0"))
+        assert_equal("a%5Cb", Source::URL.escape('a\b'))
+      end
+    end
+
+    context "the #unescape method" do
+      should "work" do
+        assert_equal("a b/東", Source::URL.unescape("a%20b%2F%E6%9D%B1"))
+        assert_equal("%82%A0", Source::URL.unescape("%82%A0"))
+        assert_equal("a b%FF", Source::URL.unescape("a%20b%FF"))
+        assert_equal("", Source::URL.unescape(nil))
       end
     end
   end

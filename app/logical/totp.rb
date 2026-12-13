@@ -47,10 +47,14 @@ class TOTP
   # Verify whether the given 6-digit code is correct.
   #
   # @param code [String] The 6-digit code to verify.
+  # @param after [Time, nil] If given, only accept codes newer than the code used at this time. Used to stop codes from
+  #   being reused.
   # @param window [Integer] How long to allow codes to be accepted before or after the current time,
   #   to account for clock drift between the server and client, or users entering codes just before they expire.
-  def verify(code, window: 30.seconds)
-    totp.verify(code.to_s, drift_behind: window.to_i, drift_ahead: window.to_i) != nil
+  # @return [Time, nil] The start time of the code if it's correct, or nil if it's incorrect.
+  def verify(code, after: nil, window: 30.seconds)
+    timestamp = totp.verify(code.to_s, after: after&.to_i, drift_behind: window.to_i, drift_ahead: window.to_i)
+    Time.zone.at(timestamp) if timestamp
   end
 
   # @return [String] The current 6-digit code.

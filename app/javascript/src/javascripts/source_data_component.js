@@ -1,4 +1,5 @@
 import Notice from "./notice";
+import TagEditor from "./tag_editor";
 import Utility from "./utility";
 
 class SourceDataComponent {
@@ -18,9 +19,13 @@ class SourceDataComponent {
       try {
         let script = await $.get("/source.js", { url: url, ref: ref });
         $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+        $(document).trigger("danbooru:related-tags-updated");
 
         // The source data is above the tag box, so loading it can push the tag box off the screen.
-        $("#post_tag_string:focus")[0]?.scrollIntoView({ block: "nearest" });
+        let editor = TagEditor.find();
+        if (editor.focused) {
+          editor.scrollIntoView();
+        }
       } catch (error) {
         Notice.error(`Error fetching source data (error: ${error.status} ${error.statusText})`);
       } finally {

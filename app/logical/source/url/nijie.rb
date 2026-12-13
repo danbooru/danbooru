@@ -77,7 +77,7 @@ class Source::URL::Nijie < Source::URL
   end
 
   def parse_filename
-    case filename.split("_")
+    case filename&.split("_").to_a
 
     # 28310_20131101215959.jpg
     # 236014_20170620101426_0.png

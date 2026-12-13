@@ -34,5 +34,15 @@ module Source::Tests::URL
     end
 
     should parse_url("https://imglf3.lf127.net/img/S1d2QlVsWkJhSW1qcnpIS0ZSa3ZJSzFCWFlnUWgzb01DcUdpT1lreG5yQjJVMkhGS09HNGR3PT0.png?imageView&thumbnail=1680x0&quality=96&stripmeta=0").into(site_name: "Lofter")
+
+    should parse_url("https://www.lofter.com/mentionredirect.do?blogId=1%26x%3Dy").into(user_id: nil, profile_url: nil)
+
+    should parse_url("https://www.lofter.com/mentionredirect.do?blogId=%FF").into(user_id: nil, profile_url: nil)
+    should parse_url("https://uls.lofter.com/?h5url=%FF").into(page_url: nil)
+
+    should parse_url("https://www.lofter.com/front/blog/home-page/evil.com%5C").into(username: nil, profile_url: nil)
+    should parse_url("http://www.lofter.com/blog/evil.com%5C").into(username: nil, profile_url: nil)
+
+    should parse_url("https://uls.lofter.com/?h5url=https%3A%2F%2Fevil.gumroad.com").into(username: nil, profile_url: nil)
   end
 end

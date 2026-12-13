@@ -53,6 +53,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         same_topic_reply = as(@other_user) { create(:forum_post, topic: @forum_topic, body: "Replying to forum ##{target_post.id}") }
         other_topic_post = as(@other_user) { create(:forum_post, body: "Cross-referencing forum ##{target_post.id}") }
         topic_linking_post = as(@other_user) { create(:forum_post, body: "Linking to topic ##{@forum_topic.id}") }
+        paged_topic_linking_post = as(@other_user) { create(:forum_post, body: "Linking to topic ##{@forum_topic.id}/p2") }
         private_topic = create(:mod_up_forum_topic)
         private_post = as(@mod) { create(:forum_post, topic: private_topic, body: "Secret link to forum ##{target_post.id}") }
 
@@ -61,11 +62,31 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_post_path(same_topic_reply), text: "forum ##{same_topic_reply.id}"
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(other_topic_post.topic), text: "topic ##{other_topic_post.topic_id}"
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(topic_linking_post.topic), text: "topic ##{topic_linking_post.topic_id}"
+        assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(paged_topic_linking_post.topic), text: "topic ##{paged_topic_linking_post.topic_id}"
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(private_post.topic), count: 0
 
         get_auth forum_topic_path(@forum_topic), @mod
         assert_response :success
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(private_post.topic), text: "topic ##{private_post.topic_id}"
+      end
+
+      should "show the links to mark the topic as unread and to ignore it" do
+        get_auth forum_topic_path(@forum_topic), @user
+
+        assert_response :success
+        assert_select "a[href=?]", forum_topic_visit_path(@forum_topic, forum_topic_visit: { status: "unread" }), text: "Mark as unread"
+        assert_select "a[href=?]", forum_topic_visit_path(@forum_topic, forum_topic_visit: { status: "ignored" }), text: "Ignore"
+      end
+
+      should "show the link to unignore an ignored topic" do
+        create(:forum_topic_visit, user: @user, forum_topic: @forum_topic, last_read_at: 1.day.ago, status: :ignored)
+
+        get_auth forum_topic_path(@forum_topic), @user
+
+        assert_response :success
+        assert_select "a[href=?]", forum_topic_visit_path(@forum_topic, forum_topic_visit: { status: "normal" }), text: "Unignore"
+        assert_select "a", text: "Ignore", count: 0
+        assert_select "a", text: "Mark as unread", count: 0
       end
 
       should "only keep the page param in the reply links for anonymous users" do
@@ -370,6 +391,34 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           get_auth forum_topics_path(page: 2, limit: 1), @user
           assert_response :success
           assert_select 'tr[data-is-read="false"]', count: 0
+        end
+
+        should "show ignored topics as read and label them as ignored" do
+          create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
+
+          get_auth forum_topics_path, @user
+
+          assert_response :success
+          assert_select "tr[data-id='#{@other_topic.id}'][data-is-read='true']", count: 1
+          assert_select "tr[data-id='#{@other_topic.id}'] a.topic-status.ignored", count: 1
+          assert_select "a.topic-status.ignored", count: 1
+        end
+
+        should "list only ignored topics when searching for ignored topics" do
+          create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
+
+          get_auth forum_topics_path(search: { is_ignored: "true" }), @user, as: :json
+
+          assert_response :success
+          assert_equal([@other_topic.id], response.parsed_body.pluck("id"))
+        end
+
+        should "keep ignored topics ignored after marking all as read" do
+          visit = create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
+
+          post_auth mark_all_as_read_forum_topics_path, @user
+
+          assert_equal("ignored", visit.reload.status)
         end
       end
     end

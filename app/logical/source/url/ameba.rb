@@ -3,7 +3,7 @@
 class Source::URL::Ameba < Source::URL
   site "Ameba", url: "https://ameba.jp", domains: %w[ameblo.jp ameba.jp]
 
-  attr_reader :username
+  attr_reader :username, :work_id
 
   def self.match?(url)
     url.domain.in?(%w[ameblo.jp ameba.jp])
@@ -15,8 +15,13 @@ class Source::URL::Ameba < Source::URL
     in username, "ameblo.jp", *_rest unless subdomain.in?(["www", "s", nil])
       @username = username
 
-    # http://ameblo.jp/g8set55679
     # http://ameblo.jp/hanauta-os/entry-11860045489.html
+    # https://s.ameblo.jp/hanauta-os/entry-11860045489.html
+    in _, "ameblo.jp", /\A[a-zA-Z0-9_-]+\z/ => username, /\Aentry-(\d+)\.html\z/
+      @username = username
+      @work_id = $1
+
+    # http://ameblo.jp/g8set55679
     # http://s.ameblo.jp/ma-chi-no/
     in _, "ameblo.jp", username, *_rest
       @username = username
@@ -37,6 +42,10 @@ class Source::URL::Ameba < Source::URL
     else
       nil
     end
+  end
+
+  def page_url
+    "https://ameblo.jp/#{username}/entry-#{work_id}.html" if username.present? && work_id.present?
   end
 
   def profile_url

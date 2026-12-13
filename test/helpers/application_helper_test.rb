@@ -19,6 +19,19 @@ class ApplicationHelperTest < ActionView::TestCase
       end
     end
 
+    context "duration_to_hhmmssms method" do
+      should "format durations" do
+        assert_equal("0:00.000", duration_to_hhmmssms(0))
+        assert_equal("0:01.500", duration_to_hhmmssms(1.5))
+        assert_equal("59:59.000", duration_to_hhmmssms(3599))
+        assert_equal("1:00:00.000", duration_to_hhmmssms(3600))
+        assert_equal("1:02:03.250", duration_to_hhmmssms(3723.25))
+        assert_equal("74:00:00.500", duration_to_hhmmssms(3.days + 2.hours + 0.5))
+        assert_equal("1:00.000", duration_to_hhmmssms(59.9996))
+        assert_equal("1:00:00.000", duration_to_hhmmssms(3599.9996))
+      end
+    end
+
     context "link_to_media_asset method" do
       should "render link" do
         media_asset = create(:media_asset, file_ext: "jpg")

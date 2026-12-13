@@ -42,5 +42,13 @@ module Source::Tests::URL
     end
 
     should parse_url("https://i.pinimg.com/736x/a7/7c/67/a77c67f95a4fec64de7969e98f29cf3b.jpg").into(site_name: "Pinterest")
+
+    should parse_url("https://i.pinimg.com/736x/a7/7c/67/a77c67f95a4fec64de7969e98f29cf3b").into(candidate_full_image_urls: nil)
+
+    should parse_url("https://www.pinterest.com/search/pins/?q=x").into(username: nil, profile_url: nil)
+    should parse_url("https://www.pinterest.com/settings/").into(username: nil, profile_url: nil)
+    should parse_url("https://www.pinterest.com/login/").into(username: nil, profile_url: nil)
+    should parse_url("https://www.pinterest.com/Login/").into(username: nil, profile_url: nil)
+    should parse_url("https://www.pinterest.com/business/create/").into(username: nil, profile_url: nil)
   end
 end

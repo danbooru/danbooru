@@ -2,6 +2,7 @@ import Alpine from "@alpinejs/csp";
 import AlpineCookieStorage from "./alpine_cookie_storage";
 import Draggable from "./draggable";
 import Notice from "./notice";
+import TagEditor from "./tag_editor";
 import Utility, { clamp } from "./utility";
 
 export default class UploadPostComponent {
@@ -35,7 +36,7 @@ export default class UploadPostComponent {
   checkRating(event) {
     let $form = $(event.currentTarget);
     let ratingSelected = $form.find("input[name='post[rating]']:checked").length > 0;
-    let tagString = $form.find("#post_tag_string").val();
+    let tagString = TagEditor.find(event.currentTarget).tagString;
 
     if (!ratingSelected && !/\brating:\S/i.test(tagString)) {
       event.preventDefault();

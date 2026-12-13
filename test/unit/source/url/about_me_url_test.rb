@@ -24,5 +24,10 @@ module Source::Tests::URL
 
       should parse_url("https://about.me/cdn-cgi/image/q=40").into(site_name: "About.me")
     end
+
+    should parse_url("https://about.me/login").into(username: nil, profile_url: nil)
+    should_not parse_url("https://about.me/Login").into(username: "Login")
+    should parse_url("https://about.me/cdn-cgi/image/q=40,w=120/https://evil.com/x/wokada156_1411467603_49.jpg").into(full_image_url: nil, username: nil)
+    should parse_url("https://about.me/cdn-cgi/image/q=40,w=120/https:/assets.about.me/background/users/w/o/k/wokada156_1411467603_49.jpg?x=1#y").into(full_image_url: "https://assets.about.me/background/users/w/o/k/wokada156_1411467603_49.jpg", username: "wokada156")
   end
 end

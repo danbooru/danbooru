@@ -51,7 +51,14 @@ class ChangelogGenerator
   # @return [String] The changelog in DText format.
   def render_changelog
     commit_url = "https://github.com/#{@options[:repo]}/commit"
-    compare_url = "https://github.com/#{@options[:repo]}/compare/#{@options[:commits]}"
+    # "origin/production..master" => "<production sha>..<master sha>", since GitHub doesn't know local refs. An empty
+    # side means HEAD, as in git ("..master").
+    range = @options[:commits].split(/(\.{2,3})/).map do |part|
+      next part if part.match?(/\A\.+\z/)
+
+      shell(%W[git rev-parse --verify #{part.empty? ? "HEAD" : part}^{commit}]).strip
+    end.join
+    compare_url = "https://github.com/#{@options[:repo]}/compare/#{range}"
 
     changes, fixes = ["Added a feature."], ["Fixed a bug."]
 
@@ -107,9 +114,20 @@ class ChangelogGenerator
     end
   end
 
-  # @return [Array<Hash>] The list of commits, with keys :sha, :title, and :author.
+  # @return [Array<Hash>] The list of commits, with keys :sha, :title, and :author. Commits reverted within the range
+  #   are left out, along with their reverts.
   def commits
-    @commits ||= shell(%W[git log --topo-order --first-parent --pretty=format:%H%x1f%P%x1f%an%x1f%s%x1f%b%x1e #{@options[:commits]}]).split("\x1e").map do |record|
+    # Oldest first, so reverting a revert keeps the reapply instead of dropping the original commit.
+    @commits ||= all_commits.reverse.each_with_object([]) do |commit, kept|
+      reverted = commit[:reverts] && kept.find { |c| c[:sha].start_with?(commit[:reverts]) }
+      reverted ? kept.delete(reverted) : kept << commit
+    end.reverse
+  end
+
+  # @return [Array<Hash>] Every commit in the range, with keys :sha, :title, :author, and :reverts (the sha of the
+  #   commit it reverts, if any).
+  def all_commits
+    shell(%W[git log --topo-order --first-parent --pretty=format:%H%x1f%P%x1f%an%x1f%s%x1f%b%x1e #{@options[:commits]}]).split("\x1e").map do |record|
       sha, parents, author, message, body = record.split("\x1f", 5)
       pr_number = message[/\AMerge pull request #(\d+)/, 1]
 
@@ -123,8 +141,11 @@ class ChangelogGenerator
         title = message
       end
 
+      # "This reverts commit 54369a4f995e07263b5a9530cbc3353b05c50b86." or "This reverts commit 54369a4f9. It conflicts..."
+      reverts = body.to_s[/^This reverts commit (\h{7,40})\b/, 1]
+
       title = title.gsub(/#\d+/, "issue \\0")
-      { sha: sha.strip, title: title.strip, author: author.strip }
+      { sha: sha.strip, title: title.strip, author: author.strip, reverts: reverts }
     end
   end
 

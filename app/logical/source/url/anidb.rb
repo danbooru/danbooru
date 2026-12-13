@@ -12,11 +12,11 @@ class Source::URL::Anidb < Source::URL
   def parse
     case [subdomain, domain, *path_segments]
     # https://anidb.net/creator/65313
-    in _, "anidb.net", "creator", user_id
+    in _, "anidb.net", "creator", /\A\d+\z/ => user_id
       @user_id = user_id
 
     # https://anidb.net/perl-bin/animedb.pl?show=creator&creatorid=3903
-    in _, "anidb.net", "perl-bin", "animedb.pl" if params[:show] == "creator" && params[:creatorid].present?
+    in _, "anidb.net", "perl-bin", "animedb.pl" if params[:show] == "creator" && params[:creatorid].to_s.match?(/\A\d+\z/)
       @user_id = params[:creatorid]
 
     else

@@ -36,27 +36,27 @@ class Source::URL::Xiaohongshu < Source::URL
 
     # https://img.xiaohongshu.com/avatar/5b56be0014de415b2db830a6.jpg@160w_160h_92q_1e_1c_1x.jpg (profile picture, sample)
     # https://img.xiaohongshu.com/avatar/5b56be0014de415b2db830a6.jpg (full)
-    in "img", "xiaohongshu.com", "avatar", _
+    in "img", "xiaohongshu.com", "avatar", /\A\w+\./
       @full_image_url = "https://img.xiaohongshu.com/avatar/#{basename.split("@").first}"
 
     # https://www.xiaohongshu.com/explore/6421b331000000002702901f
-    in _, ("xiaohongshu.com" | "rednote.com"), ("explore" | "search_result"), post_id
+    in _, ("xiaohongshu.com" | "rednote.com"), ("explore" | "search_result"), /\A\h+\z/ => post_id
       @post_id = post_id
       @xsec_token = params[:xsec_token] if params[:xsec_token].to_s.match?(%r{\A[\w+/=-]+\z})
 
     # https://www.xiaohongshu.com/discovery/item/65880524000000000700a643
-    in _, ("xiaohongshu.com" | "rednote.com"), "discovery", "item", post_id
+    in _, ("xiaohongshu.com" | "rednote.com"), "discovery", "item", /\A\h+\z/ => post_id
       @post_id = post_id
       @xsec_token = params[:xsec_token] if params[:xsec_token].to_s.match?(%r{\A[\w+/=-]+\z})
 
     # https://www.xiaohongshu.com/user/profile/6234917d0000000010008cf8/6421b331000000002702901f
-    in _, ("xiaohongshu.com" | "rednote.com"), "user", "profile", user_id, post_id
+    in _, ("xiaohongshu.com" | "rednote.com"), "user", "profile", /\A\h+\z/ => user_id, /\A\h+\z/ => post_id
       @user_id = user_id
       @post_id = post_id
       @xsec_token = params[:xsec_token] if params[:xsec_token].to_s.match?(%r{\A[\w+/=-]+\z})
 
     # https://www.xiaohongshu.com/user/profile/6234917d0000000010008cf8
-    in _, ("xiaohongshu.com" | "rednote.com"), "user", "profile", user_id
+    in _, ("xiaohongshu.com" | "rednote.com"), "user", "profile", /\A\h+\z/ => user_id
       @user_id = user_id
 
     # https://xhslink.com/WNd9gI
@@ -87,7 +87,7 @@ class Source::URL::Xiaohongshu < Source::URL
     return nil if post_id.blank?
 
     url = "https://www.rednote.com/discovery/item/#{post_id}"
-    url += "?xsec_token=#{xsec_token}" if xsec_token.present?
+    url += "?xsec_token=#{Danbooru::URL.escape(xsec_token)}" if xsec_token.present?
     url
   end
 

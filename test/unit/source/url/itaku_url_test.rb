@@ -28,5 +28,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://itaku.ee/api/media_2/profile_pics/profile_pics/pfp9_kI67Jq5_oyZ4mO8/sm.jpg").into(site_name: "Itaku")
+
+    should parse_url("https://itaku.ee/images/abc").into(page_url: nil)
   end
 end

@@ -323,6 +323,29 @@ class DTextTest < ActiveSupport::TestCase
         assert_no_match(/dtext-tag-does-not-exist/, format_text("[[help:nothing]]"))
       end
 
+      should "mark links to deleted wikis as deleted" do
+        create(:wiki_page, title: "deleted_wiki", is_deleted: true)
+        create(:tag, name: "deleted_tagged_wiki", post_count: 1)
+        create(:wiki_page, title: "deleted_tagged_wiki", is_deleted: true)
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist dtext-tag-does-not-exist" href="/wiki_pages/deleted_wiki" title="This wiki page has been deleted">deleted wiki</a></p>', format_text("[[deleted wiki]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist" href="/wiki_pages/deleted_tagged_wiki" title="This wiki page has been deleted">deleted tagged wiki</a></p>', format_text("[[deleted tagged wiki]]"))
+      end
+
+      should "say a missing wiki page doesn't exist, even if it doesn't have a tag" do
+        create(:tag, name: "empty_tag", post_count: 0)
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist dtext-tag-does-not-exist" href="/wiki_pages/no_tag" title="This wiki page does not exist">no tag</a></p>', format_text("[[no tag]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist dtext-tag-empty" href="/wiki_pages/empty_tag" title="This wiki page does not exist">empty tag</a></p>', format_text("[[empty tag]]"))
+      end
+
+      should "mark links to deleted artists as deleted" do
+        create(:artist_tag, name: "deleted_artist", post_count: 1)
+        create(:artist, name: "deleted_artist", is_deleted: true)
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1 dtext-artist-does-not-exist" href="/artists/show_or_new?name=deleted_artist" title="This artist page has been deleted">deleted artist</a></p>', format_text("[[deleted artist]]"))
+      end
+
       should "parse [ta:<id>], [ti:<id>], [bur:<id>] pseudo tags" do
         @bur = create(:bulk_update_request, approver: create(:admin_user))
         @ti = create(:tag_implication)
@@ -376,7 +399,7 @@ class DTextTest < ActiveSupport::TestCase
 
         html = format_text(dtext)
         assert_equal(2, html.scan("is pending approval.").size)
-        assert_no_match(/does not exist/, html)
+        assert_no_match(/bulk update request #\d+ does not exist/, html)
       end
 
       should "limit the number of tag request embeds expanded per document" do
@@ -400,7 +423,7 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal(DText::MAX_TAG_REQUEST_EMBEDS, htmls.first.scan("is pending approval.").size)
         htmls.drop(1).each do |html|
           assert_includes(html, "is pending approval.")
-          assert_no_match(/does not exist/, html)
+          assert_no_match(/bulk update request #\d+ does not exist/, html)
         end
       end
 
@@ -414,7 +437,7 @@ class DTextTest < ActiveSupport::TestCase
         later_html = DText.new(later_message, max_lines: 3).format_text(references:)
 
         assert_includes(later_html, "is pending approval.")
-        assert_no_match(/does not exist/, later_html)
+        assert_no_match(/bulk update request #\d+ does not exist/, later_html)
       end
 
       should "link artist tags to the artist page instead of the wiki page" do
@@ -489,6 +512,15 @@ class DTextTest < ActiveSupport::TestCase
       should "parse forum post links when using a relative base url" do
         assert_equal([42], DText.new("forum #42", base_url: "/danbooru").linked_forum_post_ids)
       end
+
+      should "not parse links that aren't displayed as forum post shortlinks" do
+        dtext = <<~EOS
+          "text":/forum_posts/1 [url=/forum_posts/2]text[/url] "text":https://danbooru.donmai.us/forum_posts/3
+          https://danbooru.donmai.us/forum_topics/100#forum_post_4 https://example.com/forum_posts/5 [code]forum #6[/code]
+        EOS
+
+        assert_equal([], DText.new(dtext, domain: "danbooru.donmai.us").linked_forum_post_ids)
+      end
     end
 
     context "#linked_forum_topic_ids" do
@@ -500,6 +532,20 @@ class DTextTest < ActiveSupport::TestCase
 
       should "parse forum topic links when using a relative base url" do
         assert_equal([42], DText.new("topic #42", base_url: "/danbooru").linked_forum_topic_ids)
+        assert_equal([43], DText.new("topic #43/p2", base_url: "/danbooru").linked_forum_topic_ids)
+      end
+
+      should "parse paged forum topic shortlinks" do
+        assert_equal([123, 456], DText.new("topic #123/p2, topic #456/p10, topic #123/p3, and topic #0/p2").linked_forum_topic_ids)
+      end
+
+      should "not parse links that aren't displayed as forum topic shortlinks" do
+        dtext = <<~EOS
+          "text":/forum_topics/1 [url=/forum_topics/2]text[/url] "text":https://danbooru.donmai.us/forum_topics/3
+          https://danbooru.donmai.us/forum_topics/4?page=2 https://example.com/forum_topics/5 [code]topic #6[/code]
+        EOS
+
+        assert_equal([], DText.new(dtext, domain: "danbooru.donmai.us").linked_forum_topic_ids)
       end
     end
 

@@ -21,11 +21,11 @@ class Source::URL::Odaibako < Source::URL
       @original_file_ext = $2
 
     # https://odaibako.net/odais/d811a8ae-cc45-4922-9652-d2dcfb9d3492
-    in _, _, "odais", odai_id
+    in _, _, "odais", /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/ => odai_id
       @odai_id = odai_id
 
     # https://odaibako.net/posts/01923bc559bc0fd9ac983610d654ea2d
-    in _, _, "posts", post_id
+    in _, _, "posts", /\A\h{32}\z/ => post_id
       @post_id = post_id
 
     # https://odaibako.net/u/aaaaaariko

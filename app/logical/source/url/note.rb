@@ -12,7 +12,7 @@
 class Source::URL::Note < Source::URL
   site "Note", url: "https://note.com", domains: %w[note.com note.mu st-note.com cloudfront.net amazonaws.com]
 
-  RESERVED_USERNAMES = %w[hashtag intent login magazine signup terms topic users]
+  RESERVED_USERNAMES = %w[api hashtag intent login magazine n search signup terms topic users]
 
   attr_reader :username, :post_id, :full_image_url
 
@@ -36,7 +36,7 @@ class Source::URL::Note < Source::URL
     # https://assets.st-note.com/production/uploads/images/17105324/c647f6629bcfe2638e23924d96a7aae4.jpeg (full resolution, but not original file)
     # https://d2l930y2yx77uc.cloudfront.net/production/uploads/images/17105324/c647f6629bcfe2638e23924d96a7aae4.jpeg (original file)
     # https://note-cakes-web-dev.s3.amazonaws.com/production/uploads/images/17105324/c647f6629bcfe2638e23924d96a7aae4.jpeg (original file)
-    in _, _, "production", "uploads", "images", image_id, _ if image_url?
+    in _, _, "production", "uploads", "images", image_id, /\h\.\w+\z/ if image_url?
       @full_image_url = "https://d2l930y2yx77uc.cloudfront.net/production/uploads/images/#{image_id}/#{filename[/\h+$/]}.#{file_ext}"
 
     # https://note.com/koma_labo/n/n32fb90fac512
@@ -48,7 +48,7 @@ class Source::URL::Note < Source::URL
     # https://note.com/koma_labo
     # https://note.com/schizo_emu/m/m4d6814cea4e3
     # https://note.mu/schizo_emu/m/m4d6814cea4e3
-    in _, ("note.com" | "note.mu"), username, *rest unless username.in?(RESERVED_USERNAMES)
+    in _, ("note.com" | "note.mu"), username, *rest unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
 
     # https://biz.note.com/n/n45e0b603c87e
@@ -65,15 +65,25 @@ class Source::URL::Note < Source::URL
   end
 
   def page_url
-    "#{profile_url}/n/#{post_id}" if profile_url.present? && post_id.present?
+    if username.present? && post_id.present?
+      "https://note.com/#{username}/n/#{post_id}"
+    elsif post_id.present? && main_site?
+      "https://note.com/n/#{post_id}"
+    elsif post_id.present?
+      "https://#{host}/n/#{post_id}"
+    end
   end
 
   def profile_url
     if username.present?
       "https://note.com/#{username}"
-    # https://note.finetoday.com/n/n419c467ac34e -> https://note.finetoday.com
-    elsif post_id.present?
+    # https://biz.note.com/n/n45e0b603c87e -> https://biz.note.com
+    elsif post_id.present? && !main_site?
       "https://#{host}"
     end
+  end
+
+  def main_site?
+    host.in?(%w[note.com www.note.com note.mu www.note.mu])
   end
 end

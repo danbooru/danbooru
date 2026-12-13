@@ -61,11 +61,11 @@ module Source
           @h_work_id = h_work_id
 
         # https://www.bilibili.com/p/h5/8773541
-        in ("www" | ""), "bilibili.com", "p", "h5", /^\d+$/ => h_work_id
+        in ("www" | nil), "bilibili.com", "p", "h5", /^\d+$/ => h_work_id
           @h_work_id = h_work_id
 
         # https://www.bilibili.com/read/cv7360489
-        in ("www" | ""), "bilibili.com", "read", /^cv(\d+)$/
+        in ("www" | nil), "bilibili.com", "read", /^cv(\d+)$/
           @article_id = $1
 
         # https://space.bilibili.com/355143
@@ -81,11 +81,11 @@ module Source
         # https://www.bilibili.com/video/av598699440/
         # https://www.bilibili.com/video/BV1dY4y1u7Vi/
         # http://www.bilibili.tv/video/av439451/
-        in ("www" | "m" | ""), ("bilibili.com" | "bilibili.tv"), "video", video_id
+        in ("www" | "m" | nil), ("bilibili.com" | "bilibili.tv"), "video", video_id
           @video_id = video_id
 
         # https://www.bilibili.com/s/video/BV18b4y1X7av
-        in ("www" | "m" | ""), ("bilibili.com" | "bilibili.tv"), "s", "video", video_id
+        in ("www" | "m" | nil), ("bilibili.com" | "bilibili.tv"), "s", "video", video_id
           @video_id = video_id
 
         # https://bili2233.cn/h5v55co
@@ -98,7 +98,7 @@ module Source
           @manga_id = $1
 
         # https://www.bilibili.com/blackboard/era/yWPr7A7p6Z2z2LR1.html
-        in ("www" | ""), "bilibili.com", "blackboard", "era", /^([^.]+)\.html$/
+        in ("www" | nil), "bilibili.com", "blackboard", "era", /^([^.]+)\.html$/
           @blackboard_id = $1
 
         # https://activity.hdslb.com/blackboard/static/d41d8cd98f00b204e9800998ecf8427e/6pvMXulEq2.mp4
@@ -125,7 +125,7 @@ module Source
 
       def full_image_url
         if file.present?
-          original_url.gsub(/(\.\w+)@\w+\.\w+$/, "\\1")
+          with(scheme: "https", basename: file).without(:query, :fragment).to_s
         end
       end
 

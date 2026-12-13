@@ -13,7 +13,7 @@ class Source::URL::Linktree < Source::URL
     case [subdomain, domain, *path_segments]
     # https://linktr.ee/cxlinray
     # https://linktr.ee/seamonkey_op?utm_source=linktree_admin_share
-    in _, "linktr.ee", username
+    in _, "linktr.ee", username unless username.downcase == "admin"
       @username = username
 
     else

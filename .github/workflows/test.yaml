@@ -175,7 +175,6 @@ jobs:
         run: |
           install -d -m 1777 "$RUNNER_TEMP/tmp"
           docker compose --profile test up -d --wait postgres
-          docker compose --profile test up -d --wait sftp
           if [ "${{ matrix.suite }}" != main ]; then
             docker compose --profile test up -d --wait playwright
           fi

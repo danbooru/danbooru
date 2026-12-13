@@ -3,8 +3,7 @@
 class Source::URL::ArtStation < Source::URL
   site "ArtStation", url: "https://www.artstation.com"
 
-  RESERVED_SUBDOMAINS = %w[www cdn cdna cdnb]
-  RESERVED_USERNAMES = %w[about blogs challenges guides jobs learning marketplace prints schools search studios subscribe]
+  RESERVED_USERNAMES = %w[about blogs challenges channels community contests guides jobs learning marketplace prints schools search studios subscribe]
 
   attr_reader :username, :work_id
 
@@ -23,7 +22,7 @@ class Source::URL::ArtStation < Source::URL
       @asset_type = asset_type
       @asset_subdir = subdirs.join("/")
       @file = file
-      @timestamp = query if query&.match?(/^\d+$/)
+      @timestamp = query if query&.match?(/\A\d+\z/)
 
     # https://cdn-animation.artstation.com/p/video_sources/000/466/622/workout.mp4
     in "cdn-animation.artstation.com", "p", "video_sources", *subdirs, file
@@ -35,7 +34,7 @@ class Source::URL::ArtStation < Source::URL
     # https://dudeunderscore.artstation.com/projects/NoNmD?album_id=23041
     in _, ("artwork" | "projects"), work_id
       @work_id = work_id
-      @username = subdomain unless subdomain.in?(RESERVED_SUBDOMAINS)
+      @username = subdomain unless subdomain == "www" || image_url?
 
     # https://artstation.com/artist/sa-dui
     # https://www.artstation.com/artist/sa-dui
@@ -49,13 +48,13 @@ class Source::URL::ArtStation < Source::URL
     # https://www.artstation.com/chicle/albums/all
     # https://www.artstation.com/h-battousai/albums/1480261
     # http://www.artstation.com/envie_dai/prints
-    in ("www.artstation.com" | "artstation.com"), username, *rest unless username.in?(RESERVED_USERNAMES)
+    in ("www.artstation.com" | "artstation.com"), username, *rest unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
 
     # https://sa-dui.artstation.com
     # https://hosi_na.artstation.com
     # https://heyjay.artstation.com/store/art_posters
-    in *rest unless subdomain.in?(RESERVED_SUBDOMAINS)
+    in *rest unless subdomain == "www" || image_url?
       @username = subdomain
 
     else
@@ -64,7 +63,8 @@ class Source::URL::ArtStation < Source::URL
   end
 
   def image_url?
-    subdomain.to_s.starts_with?("cdn")
+    # cdn, cdna, cdnb, cdnb3, cdn-animation
+    subdomain.to_s.match?(/\Acdn(?:[ab]\d*|-animation)?\z/)
   end
 
   def full_image_url(size = "original")

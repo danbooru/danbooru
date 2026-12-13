@@ -23,7 +23,7 @@ class Source::URL::Inkbunny < Source::URL
       @submission_id = $1.to_i
 
     # https://inkbunny.net/submissionview.php?id=3200751
-    in "inkbunny.net", "submissionview.php" if params[:id].present?
+    in "inkbunny.net", "submissionview.php" if params[:id].to_s.match?(/\A\d+\z/)
       @submission_id = params[:id].to_i
 
     # https://inkbunny.net/DAGASI
@@ -31,7 +31,7 @@ class Source::URL::Inkbunny < Source::URL
       @username = username
 
     # https://inkbunny.net/user.php?user_id=152800
-    in "inkbunny.net", "user.php" if params[:user_id].present?
+    in "inkbunny.net", "user.php" if params[:user_id].to_s.match?(/\A\d+\z/)
       @user_id = params[:user_id].to_i
 
     else

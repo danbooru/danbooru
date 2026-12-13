@@ -6,7 +6,7 @@ class Source::URL::Behance < Source::URL
     credential :session_cookie, default: Danbooru.config.behance_session_cookie, help: %{Your Behance `iat0` cookie. Uncheck "Block mature content" in https://www.behance.net/account/settings to support mature works.}
   end
 
-  RESERVED_USERNAMES = %w[about assets auth blog careers entries galleries hc hire misc joblist pro search services updates]
+  RESERVED_USERNAMES = %w[about assets auth blog careers entries galleries gallery hc hire misc joblist pro search services updates]
 
   attr_reader :full_image_url, :project_id, :module_id, :title, :username
 
@@ -33,20 +33,20 @@ class Source::URL::Behance < Source::URL
       @full_image_url = "#{site}/v1/rendition/project_modules/source/#{file}"
 
     # https://www.behance.net/gallery/97612065/SailorMoon
-    in _, "behance.net", "gallery", project_id, title
+    in _, "behance.net", "gallery", /\A\d+\z/ => project_id, title
       @project_id = project_id
       @title = title
 
     # https://www.behance.net/gallery/157659885/Street-food/modules/889506771
     # https://www.behance.net/gallery/97612065/SailorMoon/modules/563634913
-    in _, "behance.net", "gallery", project_id, title, "modules", module_id
+    in _, "behance.net", "gallery", /\A\d+\z/ => project_id, title, "modules", /\A\d+\z/ => module_id
       @project_id = project_id
       @module_id = module_id
       @title = title
 
     # https://www.behance.net/Kensukecreations
     # https://www.behance.net/Kensukecreations/projects
-    in _, "behance.net", username, *rest unless username.in?(RESERVED_USERNAMES)
+    in ("www" | nil), "behance.net", username, *rest unless username.in?(RESERVED_USERNAMES)
       @username = username
 
     # https://mir-s3-cdn-cf.behance.net/projects/404/9d2bad97612065.Y3JvcCwxMjAwLDkzOCwyODUsMzU.jpg

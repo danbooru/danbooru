@@ -14,7 +14,7 @@ module Source
       case [host, *path_segments]
 
       # https://sketch.pixiv.net/items/5835314698645024323
-      in "sketch.pixiv.net", "items", work_id
+      in "sketch.pixiv.net", "items", /\A\d+\z/ => work_id
         @work_id = work_id
 
       # https://img-sketch.pixiv.net/uploads/medium/file/4463372/8906921629213362989.jpg (page: https://sketch.pixiv.net/items/5835314698645024323)

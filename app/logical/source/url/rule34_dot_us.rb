@@ -17,7 +17,7 @@ class Source::URL::Rule34DotUs < Source::URL
     case [domain, *path_segments]
 
     # https://rule34.us/index.php?r=posts/view&id=6204967
-    in _, "index.php" if params[:r] == "posts/view" && params[:id].present?
+    in _, "index.php" if params[:r] == "posts/view" && params[:id].to_s.match?(/\A\d+\z/)
       @post_id = params[:id].to_i
 
     # https://rule34.us/hotlink.php?hash=236690fd962fa394edf9894450261dac

@@ -59,5 +59,15 @@ module Source::Tests::URL
     end
 
     should parse_url("http://onidocoro.blog14.fc2.com/file/20071003061150.png").into(site_name: "FC2")
+
+    should parse_url("https://foo.blog.fc2.com/?no=1%0Aevil").into(blog_entry: nil, page_url: nil)
+
+    should parse_url("http://abk00.blog71.fc2.com/?no=%FF").into(blog_entry: nil, page_url: nil)
+
+    should parse_url("http://blog.fc2.com/g/evil.com%5C/file/x.jpg").into(username: nil, profile_url: nil)
+    should parse_url("http://blog-imgs-61.fc2.com/o/m/o/evil.com%5C/x.jpg").into(username: nil, profile_url: nil)
+    should parse_url("http://foo.web.fc2.com//evil.com/x").into(profile_url: "http://foo.web.fc2.com//evil.com/x")
+    should parse_url("http://foo.web.fc2.com//[x/").into(profile_url: "http://foo.web.fc2.com//[x")
+    should parse_url("http://x.blog26.fc2.com/?mode=image&filename=..%2F..%2Fevil").into(album_filename: nil, page_url: nil)
   end
 end

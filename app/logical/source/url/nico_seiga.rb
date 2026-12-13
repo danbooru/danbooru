@@ -40,7 +40,7 @@ module Source
       # https://seiga.nicovideo.jp/seiga/im520647 (anonymous artist)
       # https://seiga.nicovideo.jp/seiga/im3521156
       # https://sp.seiga.nicovideo.jp/seiga/im3521156
-      in /seiga$/, "nicovideo.jp", "seiga", /^im(\d+)/ => illust_id
+      in /seiga$/, "nicovideo.jp", "seiga", /\Aim(\d+)\z/ => illust_id
         @illust_id = $1
         @image_id = $1
 
@@ -48,7 +48,7 @@ module Source
       # https://manga.nicovideo.jp/watch/mg925907
       # https://sp.seiga.nicovideo.jp/watch/mg925907
       # https://sp.manga.nicovideo.jp/watch/mg925907
-      in /(?:seiga|manga)$/, "nicovideo.jp", "watch", /^mg(\d+)/ => manga_id
+      in /(?:seiga|manga)$/, "nicovideo.jp", "watch", /\Amg(\d+)\z/ => manga_id
         @manga_id = $1
 
       # See https://wiki.archiveteam.org/index.php/Niconico#Overview_of_Video_IDs
@@ -99,7 +99,7 @@ module Source
 
       # https://dcdn.cdn.nimg.jp/priv/62a56a7f67d3d3746ae5712db9cac7d465f4a339/1592186183/10466669
       # https://dcdn.cdn.nimg.jp/nicoseiga/lohas/o/8ba0a9b2ea34e1ef3b5cc50785bd10cd63ec7e4a/1592187477/10466669
-      in "dcdn.cdn", "nimg.jpg", *, /^\d+$/ => image_id
+      in "dcdn.cdn", "nimg.jp", *, /^\d+$/ => image_id
         @image_id = image_id
 
       # https://deliver.cdn.nicomanga.jp/thumb/7891081p?1590171867
@@ -128,19 +128,19 @@ module Source
       # https://nico.ms/nm36465441
       # https://nico.ms/so40968812
       # https://nico.ms/1488526447
-      in _, "nico.ms", /^..\d+$/ => video_id
+      in _, "nico.ms", /\A(?:[a-z]{2})?\d+\z/ => video_id
         @video_id = video_id
 
       # https://seiga.nicovideo.jp/user/illust/456831
       # https://sp.seiga.nicovideo.jp/user/illust/20542122
       # https://ext.seiga.nicovideo.jp/user/illust/20542122
-      in /seiga$/, "nicovideo.jp", "user", "illust", user_id
+      in /seiga$/, "nicovideo.jp", "user", "illust", /\A\d+\z/ => user_id
         @user_id = user_id
         @profile_url = "https://seiga.nicovideo.jp/user/illust/#{user_id}"
 
       # http://seiga.nicovideo.jp/manga/list?user_id=23839737
       # http://sp.seiga.nicovideo.jp/manga/list?user_id=23839737
-      in /seiga$/, "nicovideo.jp", "manga", "list" if params[:user_id].present?
+      in /seiga$/, "nicovideo.jp", "manga", "list" if params[:user_id].to_s.match?(/\A\d+\z/)
         @user_id = params[:user_id]
         @profile_url = "https://seiga.nicovideo.jp/manga/list?user_id=#{params[:user_id]}"
 

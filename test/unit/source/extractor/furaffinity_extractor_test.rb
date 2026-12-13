@@ -29,6 +29,14 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A furaffinity thumbnail" do
+      strategy_should_work(
+        "https://t.furaffinity.net/46821705@800-1650222955.jpg",
+        image_urls: ["https://d.furaffinity.net/art/iwbitu/1650222955/1650222955.iwbitu_yubi.jpg"],
+        page_url: "https://www.furaffinity.net/view/46821705",
+      )
+    end
+
     context "An adult age-restricted furaffinity post" do
       strategy_should_work(
         "https://www.furaffinity.net/view/46590097/",

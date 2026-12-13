@@ -44,5 +44,16 @@ module Source::Tests::URL
 
     should parse_url("https://cafe.naver.com/ArticleRead.nhn?clubid=29767250&articleid=793").into(club_id: "29767250", article_id: "793")
     should parse_url("https://cafe.naver.com/ArticleRead.nhn?clubid=../x&articleid=1?x=1").into(club_id: nil, article_id: nil)
+
+    should parse_url("https://cafe.naver.com/ca-fe/cafes/abc/articles/xyz").into(page_url: nil)
+    should parse_url("https://cafe.naver.com/ca-fe/cafes/abc/members/Iep9BEdfIxd759MU7JgtSg").into(profile_url: nil)
+    should parse_url("https://cafe.naver.com/masterofeternity/abc").into(page_url: nil)
+
+    should parse_url("https://m.cafe.naver.com/ImageView.nhn?imageUrl=%FF").into(page_url: nil)
+    should parse_url("https://cafe.naver.com/foo?iframe_url=%FF").into(page_url: nil, profile_url: "https://cafe.naver.com/foo")
+
+    should parse_url("https://cafe.naver.com/ArticleList.nhn?search.clubid=29767250&search.menuid=19").into(club_id: "29767250", club_name: nil, profile_url: "https://cafe.naver.com/MyCafeIntro.nhn?clubid=29767250")
+    should parse_url("https://m.cafe.naver.com/ImageView.nhn?imageUrl=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png").into(full_image_url: nil)
+    should parse_url("https://cafe.naver.com/common/storyphoto/viewer.html?src=https%3A%2F%2Fi.pximg.net%2Fimg-original%2Fimg%2F2014%2F10%2F03%2F18%2F10%2F20%2F46324488_p0.png").into(full_image_url: nil)
   end
 end

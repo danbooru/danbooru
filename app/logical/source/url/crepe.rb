@@ -18,8 +18,9 @@ class Source::URL::Crepe < Source::URL
     case [subdomain, domain, *segments]
 
     # https://i.crepe.land/https://crepe.land/commission_type/v/vf/vff9q0hf43mcib0nq3cyf4whpzv02ajv_%E3%85%8E%E3%85%87%E3%84%B4.png?h=640&q=100&t=i&v=3a&w=1280 (sample)
-    in "i", "crepe.land", ("https:" | "http:"), "crepe.land", *_rest
-      @full_image_url = to_s[%r{\Ahttps?://i\.crepe\.land/(https?://crepe\.land/[^?#]+)}, 1]
+    in "i", "crepe.land", scheme, host, *rest if scheme.downcase.in?(%w[http: https:]) && host.downcase == "crepe.land"
+      image_path = to_s[%r{\A[^:/]+://[^/]+/[^/]+//[^/]+(/[^?#]+)}, 1]
+      @full_image_url = "https://crepe.land#{image_path}" if image_path.present?
 
     # https://crepe.land/commission_type/v/vf/vff9q0hf43mcib0nq3cyf4whpzv02ajv_%E3%85%8E%E3%85%87%E3%84%B4.png
     # https://crepe.land/portfolio/6/6h/6hwx89nokxxdag7n24ee1yfhndsu0nan_%EB%82%99%EC%84%AF%21.jpg

@@ -44,5 +44,29 @@ module Source::Tests::URL
     end
 
     should parse_url("https://art.ngfiles.com/images/1254000/1254722_natthelich_pandora.jpg").into(site_name: "Newgrounds")
+
+    should parse_url("https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.jpg?f1702161372").into(
+      candidate_full_image_urls: %w[
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.png?f1702161372
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.jpg?f1702161372
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.gif?f1702161372
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.webp?f1702161372
+      ],
+    )
+
+    should parse_url("http://art.ngfiles.com/medium_views/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.webp").into(
+      candidate_full_image_urls: %w[
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.png
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.jpg
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.gif
+        https://art.ngfiles.com/images/5267000/5267492_276880_sphenodaile_princess-of-the-thorns-pages-9-10-afterwords.1403130356bd217fb99f7ae3f9ce6029.webp
+      ],
+    )
+
+    should parse_url("https://www.newgrounds.com/art/view/evil.com%5C/foo").into(username: nil, profile_url: nil)
+    should parse_url("https://art.ngfiles.com/images/1254000/1254722_evil.com%5C_pandora.jpg").into(username: nil, profile_url: nil)
+
+    should parse_url("https://newgrounds.com/art/view/puddbytes/costanza-at-bat").into(page_url: "https://www.newgrounds.com/art/view/puddbytes/costanza-at-bat")
+    should parse_url("https://www.newgrounds.com/portal/view/abc%3Fx").into(page_url: nil)
   end
 end

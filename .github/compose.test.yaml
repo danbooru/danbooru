@@ -18,3 +18,7 @@ services:
     volumes: !override
       - danbooru-images:/images
       - ${RUNNER_TEMP}/tmp:/tmp
+
+  # CI starts with an empty database, so there's nothing to upgrade.
+  postgres:
+    depends_on: !reset {}

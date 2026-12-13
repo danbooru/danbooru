@@ -33,6 +33,19 @@ class PostVersionSystemTest < ApplicationSystemTestCase
     end
 
     context "clicking the undo selected button" do
+      should "only show the button and its divider when versions are selected" do
+        assert_no_selector "#subnav-menu", text: "|"
+        assert_no_link "subnav-undo-selected"
+
+        check id: "post-version-select-all-checkbox"
+        assert_selector "#subnav-menu", text: "|"
+        assert_link "subnav-undo-selected"
+
+        uncheck id: "post-version-select-all-checkbox"
+        assert_no_selector "#subnav-menu", text: "|"
+        assert_no_link "subnav-undo-selected"
+      end
+
       should "undo all selected post versions" do
         check id: "post-version-select-all-checkbox"
         undoable_count = all("td .post-version-select-checkbox:not(:disabled)").size

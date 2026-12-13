@@ -66,5 +66,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://f8n-ipfs-production.imgix.net/QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ/nft.png").into(site_name: "Foundation")
+
+    should parse_url("https://foundation.app/0x1234567890123456789012345678901234567890zzzz").into(profile_url: nil)
+    should parse_url("https://foundation.app/@user/coll/123abc").into(work_id: nil, page_url: nil)
   end
 end

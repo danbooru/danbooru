@@ -162,6 +162,20 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       assert(response.parsed_body["server"].key?("kernel_version"))
     end
 
+    should "show connections without a transaction start time to superadmins" do
+      # pg_stat_activity can show a connection as active with a NULL xact_start while it's starting or ending a transaction.
+      result = ApplicationRecord.connection.select_all("SELECT NULL::interval AS transaction_duration, interval '1.5 seconds' AS query_duration, 'test' AS source, NULL AS wait_event")
+      ServerStatus.any_instance.stubs(:active_postgres_connections).returns(result)
+
+      get_auth status_path(format: :json), create(:superadmin_user)
+
+      assert_response :success
+      assert_equal([{ "transaction_duration" => nil, "query_duration" => "0:01.500", "source" => "test", "wait_event" => nil }], response.parsed_body.dig("postgres", "connection_stats"))
+
+      get_auth status_path, create(:superadmin_user)
+      assert_response :success
+    end
+
     should "hide sensitive details from non-superadmins in the html response" do
       get_auth status_path, create(:admin_user)
 

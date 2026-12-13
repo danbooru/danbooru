@@ -361,7 +361,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
 
     context "user disable-2fa command" do
       setup do
-        @user = create(:user_with_2fa, name: "alice")
+        @user = create(:user_with_2fa, name: "alice", totp_last_used_at: Time.zone.now)
         @session = create(:login_session, user: @user)
       end
 
@@ -372,6 +372,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_match(/Disabled 2FA for alice/, stdout)
         assert_nil(@user.reload.totp_secret)
         assert_nil(@user.backup_codes)
+        assert_nil(@user.totp_last_used_at)
         assert_equal(true, @session.reload.revoked?)
         assert_equal("user_2fa_disable", ModAction.last.category)
         assert_equal(User.system, ModAction.last.creator)

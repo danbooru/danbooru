@@ -28,11 +28,11 @@ class Source::URL::Bcy < Source::URL
       @user_id = user_id
 
     # https://bcy.net/illust/detail/1918/754976
-    in _, "bcy.net", "illust", "detail", drawer_id, work_id
+    in _, "bcy.net", "illust", "detail", /\A\d+\z/ => drawer_id, /\A\d+\z/ => work_id
       @page_url = "https://bcy.net/illust/detail/#{drawer_id}/#{work_id}"
 
     # https://bcy.net/item/detail/6945012959928130597
-    in _, "bcy.net", "item", "detail", item_id
+    in _, "bcy.net", "item", "detail", /\A\d+\z/ => item_id
       @page_url = "https://bcy.net/item/detail/#{item_id}"
 
     # https://p3-bcy.bcyimg.com/banciyuan/4aad9c6849ca46da86532cdef8b12e42~tplv-banciyuan-obj.image

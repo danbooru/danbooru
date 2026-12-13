@@ -10,7 +10,7 @@ class Source::URL::Piapro < Source::URL
 
   RESERVED_USERNAMES = %w[
     3dm a about_us bookmark characters content content_list_recommend dm download faq follow help illust intro inquiry jump
-    license logout mailto music my_page official_collabo privacypolicy product r t text timg user user_agreement user_mod
+    license login logout mailto music my_page official_collabo privacypolicy product r search t text timg user user_agreement user_mod
   ]
 
   attr_reader :username, :post_id, :content_id, :full_image_url, :redirect_url
@@ -50,11 +50,11 @@ class Source::URL::Piapro < Source::URL
     # https://piapro.jp/my_page/?view=profile&pid=orzkakkokari
     # https://piapro.jp/my_page/?pid=soudapasuta157
     # https://piapro.jp/my_page/?piaproId=sakira
-    in _, "piapro.jp", "my_page", *rest if params[:pid].present? || params[:piaproId].present?
+    in _, "piapro.jp", "my_page", *rest if (params[:pid] || params[:piaproId]).to_s.match?(/\A[a-zA-Z0-9_-]+\z/)
       @username = params[:pid] || params[:piaproId]
 
     # https://piapro.jp/nibiirooo_
-    in _, "piapro.jp", username, *rest unless username.in?(RESERVED_USERNAMES) || image_url?
+    in _, "piapro.jp", username, *rest unless username.downcase.in?(RESERVED_USERNAMES) || image_url?
       @username = username
 
     # https://piapro.jp/jump/?url=https%3A%2F%2Fwww.google.com

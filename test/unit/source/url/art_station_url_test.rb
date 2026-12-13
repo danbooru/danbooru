@@ -7,6 +7,7 @@ module Source::Tests::URL
         "http://cdna.artstation.com/p/assets/images/images/005/804/224/large/titapa-khemakavat-sa-dui-srevere.jpg?1493887236",
         "https://cdn-animation.artstation.com/p/video_sources/000/466/622/workout.mp4",
         "https://cdna.artstation.com/p/assets/covers/images/007/262/828/small/monica-kyrie-1.jpg?1504865060",
+        "https://cdnb3.artstation.com/p/assets/images/images/003/716/071/small/aoi-ogata-hate-city.jpg?1476754974",
       )
 
       should be_profile_url(
@@ -57,5 +58,20 @@ module Source::Tests::URL
     end
 
     should parse_url("http://cdna.artstation.com/p/assets/images/images/005/804/224/large/titapa-khemakavat-sa-dui-srevere.jpg?1493887236").into(site_name: "ArtStation")
+
+    should parse_url("https://cdna.artstation.com/p/assets/images/images/005/804/224/large/x.jpg?123\nfoo").into(
+      full_image_url: "https://cdn.artstation.com/p/assets/images/images/005/804/224/original/x.jpg",
+    )
+
+    should parse_url("https://cdnfan.artstation.com").into(image_url?: false, username: "cdnfan", profile_url: "https://www.artstation.com/cdnfan")
+    should parse_url("https://cdnfan.artstation.com/projects/DVERn").into(image_url?: false, username: "cdnfan", page_url: "https://www.artstation.com/artwork/DVERn")
+    should parse_url("https://cdn-animation.artstation.com").into(username: nil, profile_url: nil)
+    should parse_url("https://cdnb3.artstation.com").into(username: nil, profile_url: nil)
+    should parse_url("https://cdnb3.artstation.com/p/assets/images/images/003/716/071/small/aoi-ogata-hate-city.jpg?1476754974").into(full_image_url: "https://cdn.artstation.com/p/assets/images/images/003/716/071/original/aoi-ogata-hate-city.jpg?1476754974")
+
+    should parse_url("https://www.artstation.com/channels/anime").into(username: nil, profile_url: nil)
+    should parse_url("https://www.artstation.com/Channels/anime").into(username: nil, profile_url: nil)
+    should parse_url("https://www.artstation.com/community").into(username: nil, profile_url: nil)
+    should parse_url("https://www.artstation.com/contests").into(username: nil, profile_url: nil)
   end
 end

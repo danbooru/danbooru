@@ -38,7 +38,7 @@ class Source::URL::Gumroad < Source::URL
     #	https://gumroad.com/aiki
     #	https://www.gumroad.com/aiki
     #	https://app.gumroad.com/aiki
-    in _, "gumroad.com", username unless username.in?(RESERVED_USERNAMES)
+    in _, "gumroad.com", /\A[a-zA-Z0-9-]+\z/ => username unless username.in?(RESERVED_USERNAMES)
       @username = username
 
     #	https://aiki.gumroad.com

@@ -14,5 +14,8 @@ module Source::Tests::URL
     end
 
     should parse_url("https://linktr.ee/cxlinray").into(site_name: "Linktree")
+
+    should parse_url("https://linktr.ee/admin").into(username: nil, profile_url: nil)
+    should_not parse_url("https://linktr.ee/Admin").into(username: "Admin")
   end
 end

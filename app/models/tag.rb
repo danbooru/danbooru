@@ -352,7 +352,14 @@ class Tag < ApplicationRecord
     end
 
     def name_or_alias_matches(name)
-      name_matches(name).or(alias_matches(name))
+      name = normalize_name(name)
+
+      if name.include?("*")
+        name_matches(name).or(alias_matches(name))
+      else
+        # Look up the alias first. With `name = ? OR name IN (subquery)`, Postgres scans the whole tags table.
+        where(name: [name, *TagAlias.active.where(antecedent_name: name).pluck(:consequent_name)]) # rubocop:disable Rails/PluckInWhere
+      end
     end
 
     def wildcard_matches(tag)
@@ -376,6 +383,15 @@ class Tag < ApplicationRecord
       names = names.map { |name| Tag.normalize_name(name) }
       names = TagAlias.to_aliased(names)
       where(name: names).to_a.in_order_of(:name, names)
+    end
+
+    # Find a tag by ID, or by name. Tags with numeric names are found by prefixing the name with `~` (e.g. `~2000`).
+    #
+    # @param id [String] The tag's ID (`1234`), name (`fate/stay_night`), or `~` followed by its name (`~2000`).
+    # @return [Tag]
+    # @raise [ActiveRecord::RecordNotFound] if the tag doesn't exist.
+    def find_by_id_or_name!(id)
+      (id =~ /\A\d+\z/) ? find(id) : find_by_name!(normalize_name(id.delete_prefix("~")))
     end
 
     def find_by_name_or_alias(name)
@@ -422,7 +438,7 @@ class Tag < ApplicationRecord
       when "date"
         q = q.order(id: :desc)
       when "count"
-        q = q.order(post_count: :desc)
+        q = q.order(post_count: :desc, id: :desc)
       when "similarity"
         q = q.order_similarity(parsed[:fuzzy_name_matches]) if parsed[:fuzzy_name_matches]
       else

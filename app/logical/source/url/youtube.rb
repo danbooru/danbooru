@@ -3,9 +3,9 @@
 # @see Source::URL::Google
 # @see Source::Extractor::Youtube
 class Source::URL::Youtube < Source::URL
-  site "Youtube", url: "https://www.youtube.com", domains: %w[youtube.com youtu.be ytimg.com ggpht.com googleusercontent.com]
+  site "YouTube", url: "https://www.youtube.com", domains: %w[youtube.com youtu.be ytimg.com ggpht.com googleusercontent.com]
 
-  RESERVED_NAMES = %w[about account ads c channel creators feed gaming learn new playables playlist podcasts post premium results shorts t user vi watch]
+  RESERVED_NAMES = %w[about account ads c channel creators feed gaming learn live new playables playlist podcasts post premium results shorts t user vi watch]
 
   attr_reader :username, :handle, :channel_name, :channel_id, :bare_id, :video_id, :post_id, :playlist_id, :full_image_url
 
@@ -22,7 +22,7 @@ class Source::URL::Youtube < Source::URL
     # https://yt3.ggpht.com/a/AATXAJw4dDQ19NyBDauQOSCTypEdS8pGleIVH81mo_Xj=s900-c-k-c0xffffffff-no-rj-mo
     # https://yt3.ggpht.com/a-/AAuE7mA3PVjbd2Cq5Nixkf7WCC1vAdf_e4KOk7P45w=s100-mo-c-c0xffffffff-rj-k-no
     # https://yt3.googleusercontent.com/5eDKuCEpw0-fZVUX29AF7XCAQY7t3FeocoiBrmQd1PGQemBcCQZlkqazoDwSvR7mbEc_IiRgNko=w1707-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj (channel banner)
-    in /^yt\d+$/, ("ggpht.com" | "googleusercontent.com"), *subdirs, image_id
+    in /^yt\d+$/, ("ggpht.com" | "googleusercontent.com"), *subdirs, /\A[\w-]+(=|\z)/ => image_id
       image_id = image_id.split("=").first
       @full_image_url = ["https://#{host}", *subdirs, "#{image_id}=d"].join("/")
 
@@ -40,43 +40,45 @@ class Source::URL::Youtube < Source::URL
 
     # https://www.youtube.com/channel/UCfrCa2Y6VulwHD3eNd3HBRA
     # https://www.youtube.com/channel/UCykMWf8B8I7c_jA8FTy2tGw/community?lb=UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf
-    in _, "youtube.com", "channel", channel_id, *rest
+    in _, "youtube.com", "channel", /\A[\w-]+\z/ => channel_id, *rest
       @channel_id = channel_id
-      @post_id = params[:lb]
+      @post_id = params[:lb] if params[:lb].to_s.match?(/\A[\w-]+\z/)
 
     # https://www.youtube.com/watch?v=dQw4w9WgXcQ
-    in _, "youtube.com", "watch"
+    in _, "youtube.com", "watch" if params[:v].to_s.match?(/\A[\w-]+\z/)
       @video_id = params[:v]
 
+    # https://www.youtube.com/live/so1hAOvpmh0
+    # https://www.youtube.com/live/lLtCCfiYIYY?si=Q1YD0Mxhs9Z1hEOl
     # https://www.youtube.com/shorts/GSR2ghvoTDY
-    in _, "youtube.com", "shorts", video_id
+    in _, "youtube.com", ("shorts" | "live"), /\A[\w-]+\z/ => video_id
       @video_id = video_id
 
     # https://www.youtube.com/embed/dQw4w9WgXcQ?si=Ui3IIE9NqhdTgJMx
-    in _, "youtube.com", "embed", video_id
+    in _, "youtube.com", "embed", /\A[\w-]+\z/ => video_id
       @video_id = video_id
 
     # https://youtu.be/dQw4w9WgXcQ?si=i9hAbs3VV0ewqq6F
-    in _, "youtu.be", video_id
+    in _, "youtu.be", /\A[\w-]+\z/ => video_id
       @video_id = video_id
 
     # https://www.youtube.com/post/UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf (redirects to https://www.youtube.com/channel/UCykMWf8B8I7c_jA8FTy2tGw/community?lb=UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf)
-    in _, "youtube.com", "post", post_id
+    in _, "youtube.com", "post", /\A[\w-]+\z/ => post_id
       @post_id = post_id
 
     # https://www.youtube.com/playlist?list=OLAK5uy_noU123lqMHztLaZkpu00qEBr0thoaq1c4
     # https://music.youtube.com/playlist?list=OLAK5uy_noU123lqMHztLaZkpu00qEBr0thoaq1c4
-    in _, "youtube.com", "playlist"
+    in _, "youtube.com", "playlist" if params[:list].to_s.match?(/\A[\w-]+\z/)
       @playlist_id = params[:list]
 
     # https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg (video thumbnail)
-    in "img", "youtube.com", "vi", video_id, _
+    in "img", "youtube.com", "vi", /\A[\w-]+\z/ => video_id, _
       @video_id = video_id
 
     # https://i.ytimg.com/vi/rZBBygITzyw/maxresdefault.jpg
     # http://i.ytimg.com/vi/kltbyO3QXo0/hqdefault.jpg
     # https://i.ytimg.com/vi/Db6MfrB7FZk/hq720.jpg?sqp=-oaymwEjCOgCEMoBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLBtaSbqvqTq7F7lmqKZ-yHMjldMqw
-    in _, "ytimg.com", "vi", video_id, _
+    in _, "ytimg.com", "vi", /\A[\w-]+\z/ => video_id, _
       @video_id = video_id
 
     # https://www.youtube.com/ruichnonomarui (channel name: https://www.youtube.com/c/ruichnonomarui)

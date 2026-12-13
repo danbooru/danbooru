@@ -41,33 +41,33 @@ class Source::URL::Miyoushe < Source::URL
     # https://www.miyoushe.com/sr/article/53098212
     # https://www.miyoushe.com/zzz/article/37712337
     # https://www.miyoushe.com/wd/article/53070231
-    in _, ("mihoyo.com" | "miyoushe.com"), subsite, "article", article_id
+    in _, ("mihoyo.com" | "miyoushe.com"), subsite, "article", /\A\d+\z/ => article_id
       @subsite = subsite
       @article_id = article_id
 
     # https://www.hoyolab.com/article/14554718
-    in _, "hoyolab.com", "article", article_id
+    in _, "hoyolab.com", "article", /\A\d+\z/ => article_id
       @article_id = article_id
 
     # https://www.hoyolab.com/genshin/article/196109
-    in _, "hoyolab.com", "genshin", "article", article_id
+    in _, "hoyolab.com", "genshin", "article", /\A\d+\z/ => article_id
       @article_id = article_id
 
     # https://bbs.mihoyo.com/bh3/accountCenter/postList?id=73731802
     # https://www.miyoushe.com/bh3/accountCenter/postList?id=73731802
     # https://www.miyoushe.com/sr/accountCenter/replyList?id=73731802
-    in _, ("mihoyo.com" | "miyoushe.com"), subsite, "accountCenter", *rest if params[:id].present?
+    in _, ("mihoyo.com" | "miyoushe.com"), subsite, "accountCenter", *rest if params[:id].to_s.match?(/\A\d+\z/)
       @subsite = subsite
       @user_id = params[:id]
 
     # https://www.hoyolab.com/accountCenter/postList?id=58551199
-    in _, "hoyolab.com", "accountCenter", *rest if params[:id].present?
+    in _, "hoyolab.com", "accountCenter", *rest if params[:id].to_s.match?(/\A\d+\z/)
       @user_id = params[:id]
 
     # https://m.bbs.mihoyo.com/bh3?channel=miyousheluodi%2F#/article/27266673
     # https://m.miyoushe.com/bh3?channel=miyousheluodi%2F#/article/27266673
     # https://m.miyoushe.com/bh3/#/accountCenter/0?id=275785895
-    in _, ("mihoyo.com" | "miyoushe.com"), subsite if fragment&.starts_with?("/")
+    in _, ("mihoyo.com" | "miyoushe.com"), subsite if fragment.to_s.match?(%r{\A/[^#]*\z})
       url = Source::URL.parse("https://www.miyoushe.com/#{subsite}#{fragment}")
       @subsite = subsite
       @article_id = url.try(:article_id)
@@ -75,7 +75,7 @@ class Source::URL::Miyoushe < Source::URL
 
     # https://m.hoyolab.com/#/article/28583736?utm_source=sns&utm_medium=twitter&utm_id=2
     # https://m.hoyolab.com/#/contribution/121
-    in "m", "hoyolab.com" if fragment&.starts_with?("/")
+    in "m", "hoyolab.com" if fragment.to_s.match?(%r{\A/[^#]*\z})
       url = Source::URL.parse("https://www.hoyolab.com#{fragment}")
       @article_id = url.try(:article_id)
       @user_id = url.try(:user_id)

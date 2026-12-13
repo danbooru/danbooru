@@ -33,5 +33,12 @@ module Source::Tests::URL
     should parse_url("https://galleria.emotionflow.com/IllustDetailV.jsp?ID=9599&TD=1").into(user_id: "9599", post_id: "1")
     should parse_url("https://galleria.emotionflow.com/IllustDetailV.jsp?ID=1/../x&TD=1%26x%3D1").into(user_id: nil, post_id: nil)
     should parse_url("https://galleria.emotionflow.com/GalleryListGridV.jsp?ID=1%26x%3D1").into(user_id: nil)
+
+    should parse_url("https://galleria.emotionflow.com/user_img9/40775/foo").into(user_id: nil, post_id: nil)
+
+    should parse_url("https://galleria.emotionflow.com/IllustDetailV.jsp?ID=%FF").into(page_url: nil)
+
+    should parse_url("https://galleria-img.emotionflow.com/user_img9/38279/i679579_387.jpeg_360.jpg?0716161312").into(user_id: "38279", post_id: "679579")
+    should parse_url("https://galleria.emotionflow.com/user_img9/75596/i1549553512126_164.jpeg").into(user_id: "75596", post_id: nil, page_url: nil)
   end
 end

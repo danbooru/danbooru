@@ -116,5 +116,9 @@ module Source::Tests::URL
         "https://music.apple.com/us/song/orpheus/1870255338",
       )
     end
+
+    should parse_url("https://a1.mzstatic.com/").into(full_image_url: nil)
+
+    should parse_url("https://music.apple.com/us/album/abc").into(page_url: nil)
   end
 end

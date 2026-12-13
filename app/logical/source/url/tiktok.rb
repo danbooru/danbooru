@@ -29,7 +29,8 @@ class Source::URL::Tiktok < Source::URL
 
     # https://vt.tiktok.com/ZSa9V7ert/
     # => https://www.tiktok.com/@pyromannce/photo/7584709238878915858?_r=1&_t=ZS-93TCD3c5ooM
-    in "vt", "tiktok.com", redirect_id
+    # https://vm.tiktok.com/ZGdXtPf2a/
+    in ("vt" | "vm"), "tiktok.com", redirect_id
       @redirect_id = redirect_id
 
     # https://www.tiktok.com/t/ZSa9V7ert/

@@ -8,5 +8,7 @@ module Source::Tests::URL
         profile_url: "https://www.animenewsnetwork.com/encyclopedia/people.php?id=17056",
       )
     end
+
+    should parse_url("https://www.animenewsnetwork.com/encyclopedia/people.php?id=1%26x%3Dy%23z").into(profile_url: nil)
   end
 end

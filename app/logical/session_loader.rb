@@ -55,6 +55,12 @@ class SessionLoader
         UserEvent.create_from_request!(user, :totp_login_pending_verification, request)
 
         user
+      # Don't let builders without 2FA log in from a new location when their email bounced, since they can't verify it.
+      elsif user.is_builder? && user.email_address.present? && !user.email_address.is_deliverable? && !user.authorized_ip?(ip_address)
+        UserEvent.create_from_request!(user, :failed_login, request)
+        errors.add(:base, "New login location detected, but your email address can't receive mail. Log in from a location you've used before and update your email address, or contact the site staff")
+
+        nil
       # Require email verification for builders without 2FA enabled who are logging in from a new location.
       elsif user.is_builder? && user.can_receive_email?(require_verified_email: false) && !user.authorized_ip?(ip_address)
         user_event = UserEvent.create_from_request!(user, :login_pending_verification, request)
@@ -101,7 +107,7 @@ class SessionLoader
     ip_ban_check!(user)
     user.limit_2fa_attempts!
 
-    if user.totp.verify(code)
+    if user.verify_totp!(code)
       login_user(user, :totp_login)
       true
     elsif user.verify_backup_code!(code)
@@ -155,7 +161,7 @@ class SessionLoader
       UserEvent.create_from_request!(user, :reauthenticate, request)
       session[:last_authenticated_at] = Time.now.utc.inspect
       true
-    elsif user.totp.verify(verification_code) # right password and right 2FA code
+    elsif user.verify_totp!(verification_code) # right password and right 2FA code
       UserEvent.create_from_request!(user, :totp_reauthenticate, request)
       session[:last_authenticated_at] = Time.now.utc.inspect
       true
@@ -165,7 +171,7 @@ class SessionLoader
       true
     else # right password and wrong 2FA code or wrong backup code
       UserEvent.create_from_request!(user, :totp_failed_reauthenticate, request)
-      errors.add(:verification_code, "is incorrect")
+      errors.add(:verification_code, user.totp_code_error(verification_code))
       false
     end
   end

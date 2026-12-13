@@ -9,7 +9,11 @@ module Source::Tests::URL
         "https://profile.ameba.jp/ameba/kbnr32rbfs",
       )
 
-      should_eventually be_page_url("http://ameblo.jp/hanauta-os/entry-11860045489.html")
+      should be_page_url(
+        "http://ameblo.jp/hanauta-os/entry-11860045489.html",
+        "https://s.ameblo.jp/hanauta-os/entry-11860045489.html",
+      )
+
       should_eventually be_image_url("http://stat.ameba.jp/user_images/20130802/21/moment1849/38/bd/p")
 
       should parse_url("http://marilyn77.ameblo.jp/").into(
@@ -24,6 +28,8 @@ module Source::Tests::URL
 
       should parse_url("http://ameblo.jp/hanauta-os/entry-11860045489.html").into(
         username: "hanauta-os",
+        work_id: "11860045489",
+        page_url: "https://ameblo.jp/hanauta-os/entry-11860045489.html",
         profile_url: "https://ameblo.jp/hanauta-os",
       )
 
@@ -39,5 +45,6 @@ module Source::Tests::URL
     end
 
     should parse_url("http://marilyn77.ameblo.jp/").into(site_name: "Ameba")
+    should parse_url("https://ameblo.jp/a%3Fb/entry-11860045489.html").into(work_id: nil, page_url: nil)
   end
 end

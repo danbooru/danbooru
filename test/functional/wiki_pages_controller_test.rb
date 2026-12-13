@@ -216,6 +216,24 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("application/json", response.media_type)
       end
 
+      should "work for a title containing .json, .xml, or .html before the end" do
+        as(@user) { create(:wiki_page, title: "foo.html5") }
+        as(@user) { create(:wiki_page, title: "foo.xml_bar") }
+
+        get wiki_page_path("foo.html5")
+        assert_response :success
+        assert_equal("text/html", response.media_type)
+
+        get wiki_page_path("foo.html5.json")
+        assert_response :success
+        assert_equal("application/json", response.media_type)
+        assert_equal("foo.html5", response.parsed_body["title"])
+
+        get wiki_page_path("foo.xml_bar")
+        assert_response :success
+        assert_equal("text/html", response.media_type)
+      end
+
       should "mark banned artists as noindex" do
         @artist = create(:artist, name: @wiki_page.title, is_banned: true)
         get wiki_page_path(@wiki_page.title)

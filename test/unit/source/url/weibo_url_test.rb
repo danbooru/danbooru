@@ -73,5 +73,15 @@ module Source::Tests::URL
     end
 
     should parse_url("http://ww1.sinaimg.cn/large/69917555gw1f6ggdghk28j20c87lbhdt.jpg").into(site_name: "Weibo")
+
+    should parse_url("https://weibo.com/5501756072/profile").into(artist_short_id: "5501756072", illust_base62_id: nil, page_url: nil, profile_url: "https://www.weibo.com/u/5501756072")
+    should parse_url("https://weibo.com/5501756072/fans").into(artist_short_id: "5501756072", illust_base62_id: nil, page_url: nil)
+    should parse_url("https://weibo.com/5501756072/followers").into(artist_short_id: "5501756072", illust_base62_id: nil, page_url: nil)
+
+    should parse_url("https://weibo.com/tv").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/TV").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/ajax/statuses").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/home").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/hot/weibo").into(username: nil, profile_url: nil)
   end
 end

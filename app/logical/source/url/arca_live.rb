@@ -28,7 +28,7 @@ class Source::URL::ArcaLive < Source::URL
       @full_image_url = with_params(type: "orig").to_s
 
     # https://arca.live/b/arknights/66031722
-    in _, "arca.live", "b", channel, post_id
+    in _, "arca.live", "b", channel, /\A\d+\z/ => post_id
       @channel = channel
       @post_id = post_id
 

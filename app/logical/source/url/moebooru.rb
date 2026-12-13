@@ -15,7 +15,7 @@ class Source::URL::Moebooru < Source::URL
 
     # https://yande.re/post/show/3
     # https://konachan.com/post/show/270803/banishment-bicycle-grass-group-male-night-original
-    in _, "post", "show", work_id, *rest
+    in _, "post", "show", /\A\d+\z/ => work_id, *rest
       @work_id = work_id
 
     # https://assets.yande.re/data/preview/7e/cf/7ecfdead705d7b956b26b1d37b98d089.jpg
@@ -26,7 +26,7 @@ class Source::URL::Moebooru < Source::URL
 
     # https://yande.re/post/show?md5=2c95b8975b73744da2bcbed9619c1d59
     # https://konachan.com/post/show?md5=955aa45f3b452b415509b47dcc9475ac
-    in _, "post", "show" if params[:md5].present?
+    in _, "post", "show" if params[:md5].to_s.match?(/\A\h{32}\z/)
       @md5 = params[:md5]
 
     # https://yande.re/post?tags=md5:2c95b8975b73744da2bcbed9619c1d59
@@ -77,7 +77,7 @@ class Source::URL::Moebooru < Source::URL
   end
 
   def work_id_from_filename
-    case CGI.unescape(filename).split
+    case Danbooru::URL.unescape(filename.to_s).split
     # yande.re 290757 sample seifuku thighhighs tsukudani_norio
     # yande.re 290757
     in "yande.re", /^\d+$/ => work_id, *rest

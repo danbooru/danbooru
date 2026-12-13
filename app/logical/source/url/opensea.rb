@@ -4,7 +4,7 @@
 class Source::URL::Opensea < Source::URL
   site "OpenSea", url: "https://opensea.io", domains: %w[opensea.io openseauserdata.com seadn.io]
 
-  RESERVED_USERNAMES = %w[about account activity assets blog careers category collection drops learn partners privacy studio tos rankings]
+  RESERVED_USERNAMES = %w[about account accounts activity assets blog careers category collection drops learn partners privacy studio tos rankings]
 
   attr_reader :username, :user_id, :chain, :contract_id, :token_id, :full_image_url
 
@@ -38,17 +38,17 @@ class Source::URL::Opensea < Source::URL
     # https://opensea.io/assets/ethereum/0x495f947276749ce646f68ac8c248420045cb7b5e/47707087614834185592401815072389651465878170492683018350293856127512379129861
     # https://opensea.io/item/ethereum/0x495f947276749ce646f68ac8c248420045cb7b5e/25498143383868488060407396481663496375452486694447065582311815598428410347521
     # https://opensea.io/item/ethereum/0xe07b8409130c8ca1548c16cf43d612c3a099e1f7/8
-    in _, "opensea.io", ("assets" | "item"), chain, contract_id, token_id
+    in _, "opensea.io", ("assets" | "item"), /\A[a-z0-9_-]+\z/ => chain, /\A0x\h{40}\z/i => contract_id, /\A\d+\z/ => token_id
       @chain = chain
       @contract_id = contract_id
       @token_id = token_id
 
     # https://opensea.io/0x7C01A933e8761DDf96C2322c772FbD2527ded439
-    in _, "opensea.io", /^0x\h{39}/ => user_id
+    in _, "opensea.io", /\A0x\h{40}\z/ => user_id
       @user_id = user_id
 
     # https://opensea.io/accounts/0xff605910dc69999dca1fe2fa289a43cc2d51f0fc
-    in _, "opensea.io", "accounts", /^0x\h{39}/ => user_id
+    in _, "opensea.io", "accounts", /\A0x\h{40}\z/ => user_id
       @user_id = user_id
 
     # https://opensea.io/tororotororo

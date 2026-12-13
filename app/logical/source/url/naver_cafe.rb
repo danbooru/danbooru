@@ -27,25 +27,27 @@ class Source::URL::NaverCafe < Source::URL
 
     # https://m.cafe.naver.com/ImageView.nhn?imageUrl=https://cafeptthumb-phinf.pstatic.net/MjAyMDEwMjFfMjIz/MDAxNjAzMjc1MTg3NjM5.waVrxNtSEW261INoEfGXuebgU4-q-IcNCg2oE7PfQ2Ug.vzDeHTJOcain0rNrITE80ulrN21UjiSEeU3X22qAEuUg.GIF/5sopu.gif
     in _, "naver.com", "ImageView.nhn" if params[:imageUrl].present?
-      @full_image_url = Source::URL.parse(params[:imageUrl]).try(:full_image_url)
+      url = Source::URL.parse(params[:imageUrl])
+      @full_image_url = url.full_image_url if url.is_a?(Source::URL::NaverCafe)
 
     # https://cafe.naver.com/common/storyphoto/viewer.html?src=https%3A%2F%2Fcafeptthumb-phinf.pstatic.net%2FMjAyMzA3MDZfMzIg%2FMDAxNjg4NjM3NzcyNDg3.CrtekTl5XiXEJCFy9532vabMKo0CaWwryTMM0Up77Jgg.8ppf2Q3uiVWUlIP6jckYwYSe5Ys-erSsd7yf8XoHECIg.PNG%2F%25EC%259C%25A0%25EC%259A%25B0%25EC%25B9%25B4_%25EC%2597%2585%25EB%25A1%259C%25EB%2593%259C%25EC%259A%25A9.png
     in _, "naver.com", "common", "storyphoto", "viewer.html" if params[:src].present?
-      @full_image_url = Source::URL.parse(params[:src]).try(:full_image_url)
+      url = Source::URL.parse(params[:src])
+      @full_image_url = url.full_image_url if url.is_a?(Source::URL::NaverCafe)
 
     # https://cafe.naver.com/ca-fe/cafes/29767250/articles/785
     # https://cafe.naver.com/f-e/cafes/30487825/articles/787181
-    in "cafe", "naver.com", ("ca-fe" | "f-e"), "cafes", club_id, "articles", article_id
+    in "cafe", "naver.com", ("ca-fe" | "f-e"), "cafes", /\A\d+\z/ => club_id, "articles", /\A\d+\z/ => article_id
       @club_id = club_id
       @article_id = article_id
 
     # https://m.cafe.naver.com/ca-fe/web/cafes/29767250/articles/785
-    in "m.cafe", "naver.com", "ca-fe", "web", "cafes", club_id, "articles", article_id
+    in "m.cafe", "naver.com", "ca-fe", "web", "cafes", /\A\d+\z/ => club_id, "articles", /\A\d+\z/ => article_id
       @club_id = club_id
       @article_id = article_id
 
     # https://cafe.naver.com/ca-fe/cafes/27842958/members/Iep9BEdfIxd759MU7JgtSg
-    in "cafe", "naver.com", "ca-fe", "cafes", club_id, "members", member_id
+    in "cafe", "naver.com", "ca-fe", "cafes", /\A\d+\z/ => club_id, "members", member_id
       @club_id = club_id
       @member_id = member_id
 
@@ -53,13 +55,13 @@ class Source::URL::NaverCafe < Source::URL
     # https://m.cafe.naver.com/ArticleRead.nhn?clubid=29767250&articleid=793
     # https://cafe.naver.com/MyCafeIntro.nhn?clubid=29314033
     # https://cafe.naver.com/ArticleList.nhn?search.clubid=29767250&search.menuid=19
-    in _, "naver.com", *rest if params[:clubid].to_s.match?(/\A\d+\z/)
-      @club_id = params[:clubid]
+    in _, "naver.com", *rest if (params[:clubid] || params[:"search.clubid"]).to_s.match?(/\A\d+\z/)
+      @club_id = params[:clubid] || params[:"search.clubid"]
       @article_id = params[:articleid] if params[:articleid].to_s.match?(/\A\d+\z/)
 
     # https://cafe.naver.com/masterofeternity/793
     # https://m.cafe.naver.com/masterofeternity/793
-    in _, "naver.com", club_name, article_id
+    in _, "naver.com", club_name, /\A\d+\z/ => article_id
       @club_name = club_name
       @article_id = article_id
 

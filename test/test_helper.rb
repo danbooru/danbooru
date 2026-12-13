@@ -121,6 +121,7 @@ class ActiveSupport::TestCase
 
       # Give each worker its own temp dir, so tests running at the same time can't see each other's temp files.
       ENV["TMPDIR"] = Dir.mktmpdir("danbooru-test-worker-#{worker}-")
+      ENV["DANBOORU_TEST_WORKER"] = worker.to_s
 
       if defined?(SimpleCov)
         SimpleCov.command_name "#{SimpleCov.command_name}-#{worker}"
@@ -193,17 +194,20 @@ class ActionDispatch::IntegrationTest
     return if user.nil? || user.is_anonymous?
     current_user_id = request&.session&.dig(:user_id)
 
+    # 2FA codes can only be used once, so forget each code used here, so the test can still use the current code.
     if current_user_id != user.id
       delete session_path if current_user_id.present? # logout
       post session_path, params: { session: { name: user.name, password: user.password }}
 
       if user.totp.present?
         post verify_totp_session_path, params: { totp: { user_id: user.signed_id(purpose: "verify_totp/#{session[:session_id]}"), code: user.totp.code }}
+        User.find(user.id).update!(totp_last_used_at: nil)
       end
     end
 
     if reauthenticate
       post reauthenticate_session_path, params: { session: { password: user.password, verification_code: user.totp&.code }}
+      User.find(user.id).update!(totp_last_used_at: nil) if user.totp.present?
     end
   end
 

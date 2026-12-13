@@ -21,7 +21,7 @@ class Source::URL::Pixellent < Source::URL
       # segments == ["users", "UbwtLvQnfEcV4d4IhAFztXXghR03", "posts", "s89Uq4Zwq8CVHQhpQ26B", "images", "thumbnail-d1280.jpg"]
       segments = Danbooru::URL.unescape(subpath).split("/")
 
-      if segments in ["users", user_id, "posts", post_id, "images", _]
+      if segments in ["users", /\A[a-zA-Z0-9]+\z/ => user_id, "posts", /\A[a-zA-Z0-9]+\z/ => post_id, "images", _]
         @user_id = user_id
         @post_id = post_id
         file = "users/#{user_id}/posts/#{post_id}/images/original"

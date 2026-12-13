@@ -11,6 +11,9 @@ class ApplicationMailer < ActionMailer::Base
 
   default from: "#{Danbooru.config.canonical_app_name} <#{Danbooru.config.contact_email}>", content_type: "text/html"
   default "Message-ID": -> { "<#{SecureRandom.uuid}@#{Danbooru.config.email_domain}>" }
+  default "X-Danbooru-Mailer": -> { action_name }
+
+  after_action :add_configured_headers
 
   def mail_user(user, require_verified_email:, **options)
     # https://www.rfc-editor.org/rfc/rfc8058#section-3.1
@@ -35,5 +38,28 @@ class ApplicationMailer < ActionMailer::Base
     return with(params) if request.nil?
 
     with(request_id: request.request_id.to_s, **params)
+  end
+
+  private
+
+  # Add the headers from the `mail_headers` config option, one per line, replacing any existing header of the same name:
+  #
+  #   X-Mail-Tag: %{mailer}
+  #   X-Provider-Options: {"campaign_id": "%{mailer}"}
+  def add_configured_headers
+    Danbooru.config.mail_headers.to_s.each_line do |line|
+      next if line.blank?
+
+      # A header name is printable ASCII except spaces and colons (RFC 5322 section 2.2).
+      name, value = line.strip.match(/\A([!-9;-~]+):(.*)\z/)&.captures
+
+      if name.nil?
+        DanbooruLogger.info("Skipping malformed line in mail_headers config: #{line.strip}")
+        next
+      end
+
+      headers[name] = nil
+      headers[name] = value.strip.gsub("%{mailer}", action_name)
+    end
   end
 end

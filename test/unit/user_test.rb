@@ -171,6 +171,20 @@ class UserTest < ActiveSupport::TestCase
       assert_equal(false, @user.authenticate_api_key(api_key.key))
     end
 
+    context "User.system" do
+      should "find the system user by name, ignoring case" do
+        Danbooru.config.stubs(:system_user).returns(@user.name.upcase)
+
+        assert_equal(@user, User.system)
+      end
+
+      should "raise an error if the system user doesn't exist" do
+        Danbooru.config.stubs(:system_user).returns("nonexistent_bot")
+
+        assert_raises(ActiveRecord::RecordNotFound) { User.system }
+      end
+    end
+
     should "verify a dummy password against bcrypt and always return false" do
       BCrypt::Password.any_instance.expects(:==).once.returns(true)
       assert_equal(false, User.verify_dummy_password?(""))
@@ -280,6 +294,49 @@ class UserTest < ActiveSupport::TestCase
         User.find(@user.id).verify_backup_code!("11111111")
 
         assert_equal(false, @user.verify_backup_code!("11111111"))
+      end
+    end
+
+    context "#verify_totp! method" do
+      setup do
+        @user = create(:user_with_2fa)
+        freeze_time
+      end
+
+      should "accept a correct code" do
+        assert_equal(true, @user.verify_totp!(@user.totp.code))
+      end
+
+      should "reject an incorrect code" do
+        assert_equal(false, @user.verify_totp!("000000"))
+      end
+
+      should "reject a code that has already been used" do
+        code = @user.totp.code
+
+        assert_equal(true, @user.verify_totp!(code))
+        assert_equal(false, @user.verify_totp!(code))
+      end
+
+      should "reject a code that was used by a concurrent request" do
+        code = @user.totp.code
+        User.find(@user.id).verify_totp!(code)
+
+        assert_equal(false, @user.verify_totp!(code))
+      end
+
+      should "reject a code that is older than the last used code" do
+        old_code = travel_to(30.seconds.ago) { @user.totp.code }
+
+        assert_equal(true, @user.verify_totp!(@user.totp.code))
+        assert_equal(false, @user.verify_totp!(old_code))
+      end
+
+      should "accept codes from a new secret after the secret is changed" do
+        @user.verify_totp!(@user.totp.code)
+
+        @user.update_totp_secret!(TOTP.generate_secret, request: stub(remote_ip: "1.1.1.1", user_agent: "Firefox", session: { session_id: "1234" }))
+        assert_equal(true, @user.verify_totp!(@user.totp.code))
       end
     end
 
@@ -702,6 +759,24 @@ class UserTest < ActiveSupport::TestCase
 
         assert_equal([other], accounts[:ip_addresses][Danbooru::IpAddress.new("1.2.3.0/24")])
         assert_nil(accounts[:ip_addresses][Danbooru::IpAddress.new("5.6.7.0/24")])
+      end
+    end
+
+    context "#has_forum_been_updated?" do
+      should "not count updates to ignored topics" do
+        user = create(:gold_user, last_forum_read_at: 1.day.ago)
+        topic = create(:forum_topic)
+        create(:forum_topic_visit, user: user, forum_topic: topic, last_read_at: 2.days.ago, status: :ignored)
+
+        assert_equal(false, user.has_forum_been_updated?)
+      end
+
+      should "count old topics marked as unread" do
+        user = create(:gold_user, last_forum_read_at: 1.day.ago)
+        topic = create(:forum_topic, updated_at: 2.days.ago)
+        create(:forum_topic_visit, user: user, forum_topic: topic, last_read_at: topic.updated_at, status: :unread)
+
+        assert_equal(true, user.has_forum_been_updated?)
       end
     end
   end

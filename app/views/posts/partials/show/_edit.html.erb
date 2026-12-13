@@ -19,18 +19,11 @@
   <%= f.input :source %>
 
   <div class="input fixed-width-container">
-    <div class="flex justify-between">
-      <span class="inline-flex gap-1 items-center">
-        <%= f.label :tag_string, "Tags" %>
+    <%= render TagEditorComponent.new(form: f, value: post.presenter.split_tag_list_text + " ", input_html: { "data-shortcut": "e" }) do |editor| %>
+      <% editor.with_header do %>
         <%= link_to external_link_icon(class: "text-xxs"), "#", id: "open-edit-dialog", "data-shortcut": "shift+e" %>
-      </span>
-
-      <span data-tag-counter data-for="#post_tag_string" class="text-muted text-sm">
-        <span class="tag-count"></span>
-      </span>
-    </div>
-
-    <%= f.input :tag_string, label: false, hint: submit_shortcut_hint, input_html: { class: "text-sm", "data-autocomplete": "tag-edit", "data-shortcut": "e", value: post.presenter.split_tag_list_text + " " } %>
+      <% end %>
+    <% end %>
   </div>
 
   <div class="input">
