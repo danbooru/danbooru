@@ -23,7 +23,7 @@ Read the code yourself. Don't rely on the candidate's description of it.
 2. **Fault:** the code does the wrong thing with it.
 3. **No guard:** nothing else stops it: no validation, policy check, rescue, database constraint, framework default, or earlier filter.
 
-Don't invent a defense to kill a finding either. "Rails probably escapes this" or "the policy probably checks that" isn't a guard until you've read it. Also check that the change introduced the problem or made it reachable; if it was already there before, mark the origin `pre-existing`.
+Don't invent a defense to kill a finding either. "Rails probably escapes this" or "the policy probably checks that" isn't a guard until you've read it. Also check whether the change introduced the problem, copied it from existing code, or made it reachable; if it was already there before and the change doesn't touch it, mark the origin `pre-existing`.
 
 "Intended" isn't a defense unless the commit message says so.
 
@@ -31,7 +31,9 @@ Code the change adds that can't run yet, because it calls something undefined or
 
 **Rule violations.** Quote the rule from `rules.md`, and check that it applies to this kind of file and this change, and that the change actually breaks it.
 
-**Simplicity, comments, and tests.** Check the suggested change is correct and simpler: the code really is unused or duplicated, the simpler version behaves the same, the test really is missing, weak, or redundant. Reject findings that are matters of taste the rules don't address.
+**Simplicity, comments, and tests.** These don't need a rule from `rules.md`. Check that the suggested change is correct and clearly better: the code really is unused, duplicated, or longer than it needs to be, and the simpler version behaves the same; the comment really restates the code, explains history, or is much longer than needed; the test really is missing, weak, or redundant. Reject them if the gain is too small for a maintainer to want the change, or if the codebase does it the other way elsewhere.
+
+**Approach.** Check that the alternative's building blocks exist and work as the candidate says, that it handles every case the change handles, and that it's clearly better, not just different. Disprove it if any of these fails, or if the codebase deliberately does it the change's way elsewhere.
 
 **Commit messages.** Check the commit in `commits.txt` against the "Commit messages" section of `rules.md`.
 
@@ -39,7 +41,7 @@ Code the change adds that can't run yet, because it calls something undefined or
 
 - `CONFIRMED`: you traced it and it's real.
 - `PLAUSIBLE`: nothing rules it out and part of it is traced, but you couldn't confirm all of it.
-- `DISPROVED`: something stops it, it isn't what the code does, it predates the change and the change doesn't make it worse, or it's taste rather than a rule.
+- `DISPROVED`: something stops it, it isn't what the code does, it predates the change and the change doesn't make it worse, or it's a matter of taste with too little gain to be worth changing.
 
 Give every candidate a verdict, with `evidence` naming the `file:line` locations that decided it.
 
@@ -52,3 +54,18 @@ Also give a `severity` for findings you don't disprove:
 Between two levels, pick the lower one.
 
 If the line or snippet is wrong, correct `line` and `snippet` to the line where the fix belongs.
+
+## Output
+
+Return only JSON in this format, with one verdict per candidate:
+
+```json
+{
+  "verdicts": [{ "id": 1, "verdict": "CONFIRMED", "evidence": "...", "severity": "error", "origin": "new", "line": 123, "snippet": "..." }]
+}
+```
+
+- `verdict`: `CONFIRMED`, `PLAUSIBLE`, or `DISPROVED`.
+- `severity`: `error`, `warning`, or `note`, or null for disproved findings.
+- `origin`: `new` or `pre-existing`.
+- `line` and `snippet`: the corrected location, or the candidate's own if it was right.
