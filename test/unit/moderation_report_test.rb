@@ -24,6 +24,14 @@ class ModerationReportTest < ActiveSupport::TestCase
       assert_equal(@mod, mod_action.creator)
     end
 
+    should "not notify the reporter again when an already handled report is saved" do
+      @report.update!(status: :handled, updater: @mod)
+
+      assert_no_difference("Dmail.count") do
+        @report.update!(status: :handled, updater: @mod)
+      end
+    end
+
     should "create a rejected mod action without notifying the reporter when marked rejected" do
       @report.updater = @mod
 

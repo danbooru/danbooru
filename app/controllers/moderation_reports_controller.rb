@@ -29,7 +29,7 @@ class ModerationReportsController < ApplicationController
 
   def update
     @moderation_report = authorize ModerationReport.find(params[:id])
-    @moderation_report.update(updater: CurrentUser.user, **permitted_attributes(@moderation_report))
+    @moderation_report.locked_update(updater: CurrentUser.user, **permitted_attributes(@moderation_report))
 
     respond_with(@moderation_report, notice: "Report updated")
   end

@@ -37,7 +37,7 @@ class ModerationReport < ApplicationRecord
 
   def notify_reporter
     return if creator == User.system
-    return unless handled? && status_before_last_save != :handled
+    return unless handled? && status_before_last_save != "handled"
 
     Dmail.create_automated(to: creator, title: "Thank you for reporting #{model.dtext_shortlink}", body: <<~EOS)
       Thank you for reporting #{model.dtext_shortlink}. Action has been taken against the user.
@@ -45,7 +45,7 @@ class ModerationReport < ApplicationRecord
   end
 
   def create_modaction
-    return unless saved_change_to_status? && status != :pending
+    return unless saved_change_to_status? && !pending?
 
     if handled?
       ModAction.log("handled modreport ##{id}", :moderation_report_handled, subject: self, user: updater)

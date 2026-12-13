@@ -163,6 +163,17 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@mod, ModAction.last.creator)
       end
 
+      should "not notify the reporter twice when two moderators handle a report at the same time" do
+        report = create(:moderation_report, model: @comment, creator: @user)
+        stale_report = ModerationReport.find(report.id)
+        report.update!(status: :handled, updater: @mod)
+        ModerationReport.stubs(:find).with(report.id.to_s).returns(stale_report)
+
+        assert_no_difference("Dmail.count") do
+          put_auth moderation_report_path(report), create(:moderator_user), params: { moderation_report: { status: "handled" }}, as: :json
+        end
+      end
+
       should "return an error for an unknown status" do
         report = create(:moderation_report, model: @comment, creator: @user)
         put_auth moderation_report_path(report), @mod, params: { moderation_report: { status: "bogus" }}, as: :json
