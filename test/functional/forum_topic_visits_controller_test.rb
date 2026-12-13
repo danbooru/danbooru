@@ -107,12 +107,62 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
 
     should "reject a status that is an array or a hash" do
       put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: ["ignored"] }}, as: :json
-      assert_response 403
+      assert_response 400
 
       put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: { x: "ignored" }}}, as: :json
-      assert_response 403
+      assert_response 400
 
       assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+
+    should "reject a missing status" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "" }}, as: :json
+      assert_response 400
+
+      put_auth forum_topic_visit_path(@topic), @user, as: :json
+      assert_response 400
+
+      assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+
+    should "say the topic was marked as read when setting a topic that wasn't ignored to normal" do
+      visit = create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 3.days.ago, status: :unread)
+
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "normal" }}
+
+      assert_redirected_to(forum_topic_path(@topic))
+      assert_equal("Topic marked as read", flash[:notice])
+      assert_equal("normal", visit.reload.status)
+    end
+
+    should "say the topic was unignored when unignoring a topic" do
+      create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 3.days.ago, status: :ignored)
+
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "normal" }}
+
+      assert_equal("Topic unignored", flash[:notice])
+    end
+
+    should "work for xml requests" do
+      put_auth forum_topic_visit_path(@topic, format: :xml), @user, params: { forum_topic_visit: { status: "ignored" }}
+
+      assert_response :success
+      assert_equal("ignored", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status)
+    end
+
+    should "return an error for an unknown format" do
+      put_auth forum_topic_visit_path(@topic, format: :foo), @user, params: { forum_topic_visit: { status: "ignored" }}
+
+      assert_response 406
+    end
+
+    should "allow banned users to ignore topics" do
+      banned_user = create(:banned_user)
+
+      put_auth forum_topic_visit_path(@topic), banned_user, params: { forum_topic_visit: { status: "ignored" }}
+
+      assert_redirected_to(forum_topic_path(@topic))
+      assert_equal("ignored", ForumTopicVisit.find_by!(user: banned_user, forum_topic: @topic).status)
     end
   end
 end
