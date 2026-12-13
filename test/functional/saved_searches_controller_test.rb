@@ -76,6 +76,18 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_match(/Query has already been saved/, response.body)
       end
 
+      should "return 422 for a duplicate search saved at the same time as another one" do
+        create(:saved_search, user: @user, query: "bkub")
+        SavedSearch.any_instance.stubs(:valid?).returns(true)
+
+        assert_no_difference("SavedSearch.count") do
+          post_auth saved_searches_path, @user, params: { saved_search: { query: "bkub" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal("That record already exists.", response.parsed_body["message"])
+      end
+
       should "return an error for a query that's too long" do
         assert_no_difference("SavedSearch.count") do
           post_auth saved_searches_path, @user, params: { saved_search: { query: "字" * 1000 }}, as: :json

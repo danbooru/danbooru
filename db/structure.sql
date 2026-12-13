@@ -5569,6 +5569,13 @@ CREATE INDEX index_saved_searches_on_user_id_and_created_at ON public.saved_sear
 
 
 --
+-- Name: index_saved_searches_on_user_id_and_query; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_saved_searches_on_user_id_and_query ON public.saved_searches USING btree (user_id, query);
+
+
+--
 -- Name: index_sent_dmails_on_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7036,6 +7043,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212120000'),
 ('20261212000004'),
 ('20261212000003'),
 ('20261212000002'),
