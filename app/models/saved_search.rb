@@ -13,6 +13,9 @@ class SavedSearch < ApplicationRecord
   normalizes :query, with: ->(query) { SavedSearch.normalize_query(query) }
   normalizes :labels, with: ->(labels) { SavedSearch.normalize_labels(labels) }
 
+  # Lock the user, so the uniqueness check can't race with another save or a tag rename merging searches.
+  before_validation(if: -> { user_id.present? && (new_record? || query_changed?) }) { User.lock.find_by(id: user_id) }
+
   validates :query, visible_string: true, if: -> { new_record? || query_changed? }
   validates :query, uniqueness: { scope: :user_id, message: "has already been saved" }, if: -> { new_record? || query_changed? }
   # Merging duplicate searches can go over the limit, so only enforce it when labels are added.
@@ -179,7 +182,10 @@ class SavedSearch < ApplicationRecord
       # If the rewritten query is one the user has already saved, the labels are added to that search and this one is deleted.
       def rewrite_queries!(old_name, new_name)
         has_tag(old_name).find_each do |saved_search|
-          saved_search.with_lock do
+          # Lock the user so they can't save the rewritten query between the duplicate check and the save.
+          transaction do
+            User.lock.find(saved_search.user_id)
+            saved_search.lock!
             saved_search.rewrite_query(old_name, new_name)
 
             # Compare the raw query, not a normalized one, because that's what the unique index is on.

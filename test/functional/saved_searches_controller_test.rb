@@ -153,6 +153,17 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_not_nil(@saved_search.reload.query)
       end
 
+      should "return 422 when changing the query to one the user saved at the same time" do
+        create(:saved_search, user: @user, query: "bkub")
+        SavedSearch.any_instance.stubs(:valid?).returns(true)
+
+        put_auth saved_search_path(@saved_search), @user, params: { saved_search: { query: "bkub" }}, as: :json
+
+        assert_response 422
+        assert_equal("That record already exists.", response.parsed_body["message"])
+        assert_not_equal("bkub", @saved_search.reload.query)
+      end
+
       should "not allow users to update saved searches belonging to other users" do
         put_auth saved_search_path(@saved_search), create(:user), params: { saved_search: { label_string: "foo" }}
         assert_response 403
