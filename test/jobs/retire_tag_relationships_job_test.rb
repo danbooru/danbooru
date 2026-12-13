@@ -118,7 +118,7 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
     should "split the list into multiple forum posts if it's too long for one" do
       new_name = "b" * TagNameValidator::MAX_TAG_LENGTH
       old_names = 520.times.map { |n| n.to_s.ljust(TagNameValidator::MAX_TAG_LENGTH, "a") }
-      Tag.insert_all!([new_name, *old_names].map { |name| { name: name, post_count: 0 } }) # rubocop:disable Rails/SkipsModelValidations
+      Tag.insert_all!([new_name, *old_names].map { |name| { name: name, category: Tag.categories.general, post_count: 0 } }) # rubocop:disable Rails/SkipsModelValidations
       TagAlias.insert_all!(old_names.map { |name| { antecedent_name: name, consequent_name: new_name, creator_id: User.system.id, status: "active" } }) # rubocop:disable Rails/SkipsModelValidations
 
       RetireTagRelationshipsJob.perform_now

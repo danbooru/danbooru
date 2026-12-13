@@ -21,6 +21,19 @@ class PostTest < ActiveSupport::TestCase
     CurrentUser.user = nil
   end
 
+  context "A new post" do
+    should "not have a default rating" do
+      assert_nil(Post.new.rating)
+    end
+
+    should "not be valid without a rating" do
+      post = build(:post, rating: nil)
+
+      assert_equal(false, post.valid?)
+      assert_equal(["Rating not selected"], post.errors.full_messages)
+    end
+  end
+
   context "Deletion:" do
     context "Expunging a post" do
       setup do
