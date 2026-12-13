@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class BulkUpdateRequest < ApplicationRecord
-  STATUSES = %w[pending approved rejected processing failed]
-
   attr_accessor :title, :reason
 
   # defines :dtext_reason
@@ -27,7 +25,6 @@ class BulkUpdateRequest < ApplicationRecord
   validates :script, visible_string: true, length: { maximum: 20_000 }, if: :script_changed?
   validates :forum_topic, presence: true, if: ->(bur) { bur.forum_topic_id.present? }
   validates :forum_post, presence: true, if: ->(bur) { bur.forum_post_id.present? }
-  validates :status, inclusion: { in: STATUSES }
   validate :validate_script, if: :script_changed?
   validate :validate_approval, on: :approval
   validate :validate_forum_topic, if: :forum_topic_changed?
@@ -36,12 +33,15 @@ class BulkUpdateRequest < ApplicationRecord
   before_save :update_tags, if: :script_changed?
   after_create :create_forum_topic
 
+  enum :status, {
+    pending: "pending",
+    approved: "approved",
+    rejected: "rejected",
+    processing: "processing",
+    failed: "failed",
+  }, instance_methods: false
+
   scope :pending_first, -> { order(Arel.sql("(case status when 'processing' then 0 when 'pending' then 1 when 'approved' then 2 when 'rejected' then 3 when 'failed' then 4 else 5 end)")) }
-  scope :pending, -> { where(status: "pending") }
-  scope :approved, -> { where(status: "approved") }
-  scope :rejected, -> { where(status: "rejected") }
-  scope :processing, -> { where(status: "processing") }
-  scope :failed, -> { where(status: "failed") }
   scope :has_topic, -> { where.not(forum_topic: nil) }
 
   module SearchMethods

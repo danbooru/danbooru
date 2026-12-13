@@ -11,6 +11,10 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       CurrentUser.user = nil
     end
 
+    should "not allow unknown statuses" do
+      assert_raises(ArgumentError) { build(:bulk_update_request).status = "bogus" }
+    end
+
     should_eventually "parse tags with tag type prefixes inside the script" do
       @bur = create(:bulk_update_request, script: "mass update aaa -> artist:bbb")
       assert_equal(%w[aaa bbb], @bur.tags)
@@ -504,9 +508,6 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       should_not allow_value(" ").for(:reason)
       should_not allow_value("x" * 20_001).for(:reason)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:reason)
-
-      should_not allow_value(0).for(:status)
-      should_not allow_value("unknown").for(:status)
 
       should allow_value("nuke fumimi").for(:reason)
       should_not allow_value("").for(:script)

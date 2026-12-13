@@ -11,6 +11,10 @@ class TagImplicationTest < ActiveSupport::TestCase
       CurrentUser.user = nil
     end
 
+    should "not allow unknown statuses" do
+      assert_raises(ArgumentError) { build(:tag_implication).status = "bogus" }
+    end
+
     context "on validation" do
       subject do
         create(:tag, name: "aaa")
@@ -23,10 +27,6 @@ class TagImplicationTest < ActiveSupport::TestCase
 
       should allow_value("active").for(:status)
       should allow_value("deleted").for(:status)
-
-      should_not allow_value("ACTIVE").for(:status)
-      should_not allow_value("error").for(:status)
-      should_not allow_value("derp").for(:status)
 
       should allow_value(nil).for(:forum_topic_id)
       should_not allow_value(-1).for(:forum_topic_id).with_message("must exist", against: :forum_topic)

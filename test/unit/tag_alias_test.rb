@@ -15,6 +15,10 @@ class TagAliasTest < ActiveSupport::TestCase
       CurrentUser.user = nil
     end
 
+    should "not allow unknown statuses" do
+      assert_raises(ArgumentError) { build(:tag_alias).status = "bogus" }
+    end
+
     context "searching by status" do
       should "work for a list of statuses" do
         @active = create(:tag_alias, status: "active")
@@ -37,10 +41,6 @@ class TagAliasTest < ActiveSupport::TestCase
 
       should allow_value("active").for(:status)
       should allow_value("deleted").for(:status)
-
-      should_not allow_value("ACTIVE").for(:status)
-      should_not allow_value("error").for(:status)
-      should_not allow_value("derp").for(:status)
 
       should allow_value(nil).for(:forum_topic_id)
       should_not allow_value(-1).for(:forum_topic_id).with_message("must exist", against: :forum_topic)

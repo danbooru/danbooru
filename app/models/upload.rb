@@ -31,7 +31,6 @@ class Upload < ApplicationRecord
   validate :validate_source, if: :source_changed?
   validates :referer_url, length: { maximum: 2000 }, allow_nil: true, if: :referer_url_changed?
   validates :referer_url, format: { with: %r{\Ahttps?://}i, message: "is not a valid URL" }, allow_blank: true, if: :referer_url_changed?
-  validates :status, inclusion: { in: %w[pending processing completed error] }
   validate :validate_file_and_source, on: :create
   validate :validate_uploader_is_not_limited, on: :create
   validates :files, uploaded_filename: true, on: :create
@@ -39,10 +38,14 @@ class Upload < ApplicationRecord
 
   after_create :async_process_upload!
 
-  scope :pending, -> { where(status: "pending") }
-  scope :processing, -> { where(status: "processing") }
-  scope :completed, -> { where(status: "completed") }
-  scope :failed, -> { where(status: "error") }
+  enum :status, {
+    pending: "pending",
+    processing: "processing",
+    completed: "completed",
+    error: "error",
+  }, instance_methods: false
+
+  scope :failed, -> { error }
   scope :expired, -> { processing.where(created_at: ..4.hours.ago) }
 
   # Only show expected errors to users so that unexpected errors don't expose internal details.
