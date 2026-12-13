@@ -371,7 +371,7 @@ WORKDIR /danbooru
 
 RUN apt-get install -y --no-install-recommends libpq-dev ragel
 
-COPY --chown=danbooru:danbooru lib/dtext_rb/ lib/dtext_rb/
+COPY --chown=danbooru:danbooru --chmod=u=rwX,go=rX lib/dtext_rb/ lib/dtext_rb/
 USER danbooru
 
 RUN <<EOS
@@ -379,7 +379,7 @@ RUN <<EOS
   bin/install
 EOS
 
-COPY --link Gemfile Gemfile.lock ./
+COPY --link --chmod=u=rwX,go=rX Gemfile Gemfile.lock ./
 
 ARG JOBS
 ARG SOURCE_DATE_EPOCH
@@ -416,7 +416,7 @@ EOS
 FROM build-node AS build-assets
 WORKDIR /danbooru
 
-COPY --link package.json package-lock.json ./
+COPY --link --chmod=u=rwX,go=rX package.json package-lock.json ./
 
 RUN <<EOS
   mkdir -p node_modules public/packs public/packs-dev
@@ -426,14 +426,14 @@ EOS
 USER danbooru
 RUN npm ci
 
-COPY --link postcss.config.js babel.config.json ./
-COPY --link config/shakapacker.yml ./config/
-COPY --link config/webpack/ ./config/webpack/
-COPY --link public/images ./public/images
-COPY --link public/logos ./public/logos
-COPY --link public/fonts ./public/fonts
-COPY --link --exclude=**/*.rb --exclude=**/*.erb app/components/ ./app/components
-COPY --link app/javascript/ ./app/javascript
+COPY --link --chmod=u=rwX,go=rX postcss.config.js babel.config.json ./
+COPY --link --chmod=u=rwX,go=rX config/shakapacker.yml ./config/
+COPY --link --chmod=u=rwX,go=rX config/webpack/ ./config/webpack/
+COPY --link --chmod=u=rwX,go=rX public/images ./public/images
+COPY --link --chmod=u=rwX,go=rX public/logos ./public/logos
+COPY --link --chmod=u=rwX,go=rX public/fonts ./public/fonts
+COPY --link --chmod=u=rwX,go=rX --exclude=**/*.rb --exclude=**/*.erb app/components/ ./app/components
+COPY --link --chmod=u=rwX,go=rX app/javascript/ ./app/javascript
 
 ARG SOURCE_DATE_EPOCH
 RUN <<EOS
@@ -498,7 +498,7 @@ EOS
 FROM danbooru-base AS danbooru-app
 USER danbooru
 
-COPY --chown=danbooru:danbooru . /danbooru
+COPY --chown=danbooru:danbooru --chmod=u=rwX,go=rX . /danbooru
 
 RUN <<EOS
   mkdir -p public/data public/packs-dev

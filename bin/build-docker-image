@@ -82,7 +82,7 @@ build() {
     tag="development${TARGET_ARCH:+-$TARGET_ARCH}"
   fi
 
-  git archive HEAD | docker buildx build - --platform "$PLATFORM" \
+  git -c tar.umask=0022 archive HEAD | docker buildx build - --platform "$PLATFORM" \
     --build-arg DOCKER_IMAGE_REVISION="$DOCKER_IMAGE_REVISION" \
     --build-arg DOCKER_IMAGE_COMMIT_DATE="$DOCKER_IMAGE_COMMIT_DATE" \
     --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
