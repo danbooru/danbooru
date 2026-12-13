@@ -480,6 +480,33 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           end
         end
 
+        context "without 2FA and with an undeliverable email address" do
+          should "deny logins from a new IP address" do
+            user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com", is_deliverable: false })
+
+            post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+            assert_response 401
+            assert_match(/your email address can't receive mail/, response.body)
+            assert_nil(session[:user_id])
+            assert_equal(false, user.login_sessions.exists?)
+            assert_equal(true, user.user_events.failed_login.exists?)
+            assert_equal(false, user.user_events.login_pending_verification.exists?)
+            assert_no_enqueued_jobs
+          end
+
+          should "allow logins from an authorized IP address" do
+            user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com", is_deliverable: false })
+            create(:user_event, user: user, category: :login_verification, ip_addr: "1.2.3.4")
+
+            post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+            assert_redirected_to root_path
+            assert_equal(user.id, session[:user_id])
+            assert_no_enqueued_jobs
+          end
+        end
+
         context "without 2FA or an email address" do
           should "not send a login verification email when logging in from a new IP address" do
             user = create(:builder_user, password: "password")

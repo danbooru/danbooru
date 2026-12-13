@@ -368,6 +368,8 @@ class ApplicationMetrics
       { name: :puma_exceptions_total,                             type: :counter, help: "Total number of exceptions caught by Puma. These are errors not caught by the normal Rails error handler, usually errors in middleware or in the error handler itself." },
       { name: :rails_exceptions_total,                            type: :counter, help: "Total number of exceptions caught by Rails. These are errors caught by the error handler in ApplicationController." },
 
+      { name: :rails_email_events_total,                          type: :counter, help: "Total number of email events received from the email provider's webhook, like deliveries, bounces, and spam complaints, by type of email." },
+
       { name: :rails_jobs_enqueued_total,                         type: :counter, help: "Total number of background jobs successfully enqueued. Does not include foreground jobs." },
       { name: :rails_jobs_attempts_total,                         type: :counter, help: "Total number of jobs attempted to be worked. Includes successful jobs, failed jobs, and retried jobs." },
       { name: :rails_jobs_worked_total,                           type: :counter, help: "Total number of jobs successfully worked." },

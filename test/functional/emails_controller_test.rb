@@ -315,6 +315,33 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_performed_jobs(1, only: MailDeliveryJob)
         end
 
+        should "mark the new address as deliverable when the old one bounced" do
+          @user.email_address.update!(is_deliverable: false)
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+
+          assert_redirected_to(settings_path)
+          assert_equal(true, @user.reload.email_address.is_deliverable)
+        end
+
+        should "mark a bounced address as deliverable and send a confirmation when the same address is submitted again" do
+          @user.email_address.update!(address: "webmaster@danbooru.donmai.us", is_verified: true, is_deliverable: false)
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "webmaster@danbooru.donmai.us" }}, reauthenticate: true
+
+          assert_redirected_to(settings_path)
+          assert_equal(true, @user.reload.email_address.is_deliverable)
+          assert_equal(false, @user.email_address.is_verified)
+          assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_confirmation] })
+        end
+
+        should "send a confirmation when a verified address is submitted again" do
+          @user.email_address.update!(address: "webmaster@danbooru.donmai.us", is_verified: true)
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "webmaster@danbooru.donmai.us" }}, reauthenticate: true
+
+          assert_redirected_to(settings_path)
+          assert_equal(false, @user.reload.email_address.is_verified)
+          assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_confirmation] })
+        end
+
         should "create a new address" do
           @user.email_address.destroy
 
