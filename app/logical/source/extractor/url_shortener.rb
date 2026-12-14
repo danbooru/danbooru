@@ -35,7 +35,7 @@ class Source::Extractor::URLShortener < Source::Extractor
   end
 
   memoize def redirect_url
-    https_url = Addressable::URI.join("https://#{host}", path)
+    https_url = "https://#{host}#{path}"
 
     case [domain, *path_segments]
 

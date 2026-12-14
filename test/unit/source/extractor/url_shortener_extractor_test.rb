@@ -141,6 +141,11 @@ module Source::Tests::Extractor
       assert_redirects_to("http://xhslink.com/a/jqL6B32eU0F7，复制本条信息，打开", nil)
     end
 
+    context "A shortened URL with a path that starts with another host" do
+      assert_redirects_to("https://tinyurl.com//is.gd/UeUnvf", nil)
+      assert_redirects_to("https://amzn.asia//amzn.asia/bGjatHL", nil)
+    end
+
     context "A valid wrapped URL" do
       assert_redirects_to("https://www.deviantart.com/users/outgoing?https%3A%2F%2Fwww.google.com%2Fsearch%3Fq=test%26foo=1", "https://www.google.com/search?q=test&foo=1")
       assert_redirects_to("https://weibo.cn/sinaurl?u=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq=test%26foo=1", "https://www.google.com/search?q=test&foo=1")
