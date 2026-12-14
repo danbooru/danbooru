@@ -30,5 +30,18 @@ module Source::Tests::URL
     should parse_url("https://itaku.ee/api/media_2/profile_pics/profile_pics/pfp9_kI67Jq5_oyZ4mO8/sm.jpg").into(site_name: "Itaku")
 
     should parse_url("https://itaku.ee/images/abc").into(page_url: nil)
+
+    should parse_url("https://itaku.ee/api/media/gallery_imgs/IMG_2679_3GtFUgB.png").into(
+      file_id: "3GtFUgB",
+      full_image_url: "https://itaku.ee/api/media/gallery_imgs/IMG_2679_3GtFUgB.png",
+    )
+    should parse_url("https://itaku.ee/api/media_2/gallery_imgs/1869351-1.output_1VWokMA.png").into(
+      file_id: "1VWokMA",
+      full_image_url: "https://itaku.ee/api/media_2/gallery_imgs/1869351-1.output_1VWokMA.png",
+    )
+    should parse_url("https://itaku.ee/api/media/gallery_vids/Final_16-9_ckftagX.mp4").into(
+      file_id: "ckftagX",
+      full_image_url: "https://itaku.ee/api/media/gallery_vids/Final_16-9_ckftagX.mp4",
+    )
   end
 end

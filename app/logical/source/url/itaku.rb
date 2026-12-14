@@ -28,7 +28,7 @@ class Source::URL::Itaku < Source::URL
     # https://itaku.ee/api/media_2/gallery_imgs/IMG_3015_4PXa7zH.png (full)
     # https://itaku.ee/api/media_2/gallery_imgs/1869351-1.output_1VWokMA.png (full)
     # https://itaku.ee/api/media/gallery_vids/Final_16-9_ckftagX.mp4
-    in _, _, "api", /media/, /gallery/, /_([a-zA-Z0-9]+)\z/ => file
+    in _, _, "api", /media/, /gallery/, /_([a-zA-Z0-9]+)\.\w+\z/ => file
       @file_id = $1
       @full_image_url = to_s
 
