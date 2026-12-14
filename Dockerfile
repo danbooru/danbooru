@@ -71,7 +71,8 @@ ARG NODE_VERSION="26.14.0"
 ARG NODE_SHA256_AMD64="9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1"
 ARG NODE_SHA256_ARM64="99064162db575e6a4cf77a6c34ea278b41d535808078766ec6ebd833915e872b"
 ARG UBUNTU_VERSION="resolute-20261123@sha256:b07ec31cd46a4745587d36604848317f140c496021be57db04360ed4835804a8"
-# Remember to update the UBUNTU_SNAPSHOT ARG below when UBUNTU_VERSION is updated
+# Remember to update the UBUNTU_SNAPSHOT ARG below when UBUNTU_VERSION is updated, then run bin/build-docker-image and
+# commit the updated docker/apt-lock/ lockfiles.
 ARG UBUNTU_SNAPSHOT="20261123T000000Z"
 
 
@@ -105,6 +106,9 @@ RUN <<EOS
 
     # Handle snapshot.ubuntu.com timeouts more gracefully
     Acquire::Retries "5";
+
+    # Record the hash of every .deb installed, for docker/apt-lock (see the apt-lock stage).
+    DPkg::Pre-Install-Pkgs { "xargs -r sha256sum | sed 's| /var/cache/apt/archives/| |' >> /var/lib/apt/installed.sha256"; };
 EOF
 
   # The snapshot server needs HTTPS, so install ca-certificates first. Install it from the release pocket only, which
@@ -631,3 +635,20 @@ ENV NODE_VERSION=$NODE_VERSION
 ENV UBUNTU_VERSION=$UBUNTU_VERSION
 
 USER danbooru
+
+
+
+# The apt lockfile: the hash of every .deb that any stage installed, in sha256sum format. It isn't used by the build,
+# it only records what was installed. bin/build-docker-image writes it to docker/apt-lock/.
+FROM base AS apt-lock-collect
+COPY --from=build-gems /var/lib/apt/installed.sha256 /installed/build-gems
+COPY --from=build-vips /var/lib/apt/installed.sha256 /installed/build-vips
+COPY --from=build-ffmpeg /var/lib/apt/installed.sha256 /installed/build-ffmpeg
+COPY --from=build-exiftool /var/lib/apt/installed.sha256 /installed/build-exiftool
+COPY --from=build-openresty /var/lib/apt/installed.sha256 /installed/build-openresty
+COPY --from=build-node /var/lib/apt/installed.sha256 /installed/build-node
+COPY --from=development-base /var/lib/apt/installed.sha256 /installed/development-base
+RUN sort -k2 -u /installed/* > /$(dpkg --print-architecture).lock
+
+FROM scratch AS apt-lock
+COPY --from=apt-lock-collect /*.lock /

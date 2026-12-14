@@ -7,6 +7,9 @@
 # `danbooru:development`. The development image contains additional tools
 # needed to rebuild the JS and CSS files during development.
 #
+# It also writes docker/apt-lock/<arch>.lock, the list of every apt package the
+# build installed. Commit it when it changes.
+#
 # Usage:
 #
 #    # Commit any changed files first or they won't be included in the build.
@@ -27,6 +30,7 @@
 #    $ DANBOORU_IMAGE=danbooru:development bin/dev
 
 set -euxo pipefail
+cd "$(git rev-parse --show-toplevel)"
 
 ARCH="$(docker info -f '{{ .ClientInfo.Arch }}')"
 CURRENT_PLATFORM="linux/$ARCH"
@@ -71,15 +75,20 @@ else
   TARGET_ARCH=""
 fi
 
-# Build the development or production target. The images are tagged `development` and `latest`, or
-# `development-arm64` and `arm64` when building for another platform.
+# Build the development or production target, or the apt lockfile. The images are tagged `development` and `latest`,
+# or `development-arm64` and `arm64` when building for another platform.
 #
-# Usage: build <development|production>
+# Usage: build <development|production|apt-lock>
 build() {
   local target="$1"
   local tag="$TARGET_ARCH"
   if [[ $target == development ]]; then
     tag="development${TARGET_ARCH:+-$TARGET_ARCH}"
+  fi
+
+  local output="type=docker,name=$IMAGE${tag:+:$tag},rewrite-timestamp=true"
+  if [[ $target == apt-lock ]]; then
+    output="type=local,dest=docker/apt-lock,platform-split=false"
   fi
 
   git -c tar.umask=0022 archive HEAD | docker buildx build - --platform "$PLATFORM" \
@@ -88,8 +97,9 @@ build() {
     --build-arg SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
     ${JOBS:+--build-arg "JOBS=$JOBS"} \
     "${CACHE_FROM[@]}" \
-    --target "$target" --file Dockerfile --output "type=docker,name=$IMAGE${tag:+:$tag},rewrite-timestamp=true"
+    --target "$target" --file Dockerfile --output "$output"
 }
 
 build development
 build production
+build apt-lock
