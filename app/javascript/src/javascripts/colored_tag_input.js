@@ -356,13 +356,15 @@ export default class ColoredTagInput {
   //
   //   <li class="tag-type-4" data-tag-name="hatsune_miku" data-is-deprecated="false">
   //
+  // AI tags can include metatags like `rating:s`, which aren't tags.
+  //
   // @returns [Boolean] Whether a tag in the textarea needs a rerender.
   addTagsFromPage() {
     let needsRender = false;
 
     document.querySelectorAll(ColoredTagInput.TAG_LIST_SELECTOR).forEach(element => {
       let category = element.className.match(/(?:^|\s)tag-type-(\d+)(?:\s|$)/)?.[1];
-      if (category !== undefined) {
+      if (category !== undefined && this.canBeTag(element.dataset.tagName)) {
         let tag = { category: Number(category), isDeprecated: element.dataset.isDeprecated === "true" };
         if (this.cacheTag(element.dataset.tagName, tag)) {
           needsRender = true;

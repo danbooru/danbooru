@@ -337,6 +337,16 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
       assert_empty @lookups
     end
 
+    should "leave metatags shown in the related tags uncolored" do
+      @user.update!(favorite_tags: "1girl rating:s")
+      visit upload_path(@upload)
+      assert_selector "#related-tags-container a[data-tag-name='rating:s']"
+      paste_tags("rating:s 1girl ")
+
+      assert_selector "#{overlay} span.tag-type-0", exact_text: "1girl"
+      assert_selector "#{overlay} span[class^='tag-type-']", count: 1
+    end
+
     # The tag is under the caret, so it isn't looked up.
     should "color tags already in the box when related tags load asynchronously without looking them up" do
       @user.update!(favorite_tags: "1girl bkub")
