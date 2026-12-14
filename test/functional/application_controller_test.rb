@@ -356,6 +356,59 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "when an action sets a long flash notice" do
+      should "truncate the notice so it fits in the session cookie" do
+        user = create(:user)
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["x" * 5000])
+
+        delete_auth user_path(user), user, params: { user: { password: "wrong" }}, reauthenticate: true
+
+        assert_redirected_to deactivate_user_path(user)
+        assert_equal("#{"x" * 497}...", flash[:notice])
+      end
+
+      should "truncate a notice made of characters that are escaped in JSON so it fits in the session cookie" do
+        user = create(:user)
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["<" * 5000])
+
+        delete_auth user_path(user), user, params: { user: { password: "wrong" }}, reauthenticate: true
+
+        assert_redirected_to deactivate_user_path(user)
+        assert(flash[:notice].start_with?("<<<"))
+        assert(flash[:notice].end_with?("..."))
+      end
+
+      should "truncate a notice made of multibyte characters so it fits in the session cookie" do
+        user = create(:user)
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["😀" * 5000])
+        delete_auth user_path(user), user, params: { user: { password: "wrong" }}, reauthenticate: true
+        assert_redirected_to deactivate_user_path(user)
+        assert(flash[:notice].start_with?("😀😀😀"))
+        assert(flash[:notice].end_with?("..."))
+      end
+
+      should "truncate a notice set by respond_with so it fits in the session cookie" do
+        saved_search = create(:saved_search)
+        errors = ActiveModel::Errors.new(saved_search)
+        errors.add(:base, "<" * 5000)
+        SavedSearch.any_instance.stubs(:errors).returns(errors)
+        delete_auth saved_search_path(saved_search), saved_search.user
+        assert_response :redirect
+        assert(flash[:notice].start_with?("<<<"))
+        assert(flash[:notice].end_with?("..."))
+      end
+
+      should "truncate a notice set by a before_action that halts the request" do
+        user = build(:user, name: "foo__bar")
+        user.save!(validate: false)
+        Danbooru.config.stubs(:app_name).returns("<" * 5000)
+        get_auth posts_path, user
+        assert_redirected_to change_name_user_path(user)
+        assert(flash[:notice].start_with?("You must change your username"))
+        assert(flash[:notice].end_with?("..."))
+      end
+    end
+
     context "when a user has an invalid username" do
       should "redirect to the name change page" do
         @user = build(:user, name: "foo__bar")
