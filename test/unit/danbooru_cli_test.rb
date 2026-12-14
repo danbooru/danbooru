@@ -186,6 +186,17 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(User::Levels::ADMIN, @user.reload.level)
       end
 
+      should "fail with the validation error if the user can't be saved" do
+        invalid_user = User.new
+        invalid_user.errors.add(:level, "is invalid")
+        User.any_instance.stubs(:save!).raises(ActiveRecord::RecordInvalid.new(invalid_user))
+        _, stderr, success = booructl("user", "set-level", "alice", "admin")
+
+        assert_equal(false, success)
+        assert_match(/Level is invalid/, stderr)
+        assert_equal(User::Levels::MEMBER, @user.reload.level)
+      end
+
       should "not change the system user" do
         _, stderr, success = booructl("user", "set-level", User.system.name, "admin")
 
