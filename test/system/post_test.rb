@@ -205,6 +205,42 @@ class PostSystemTest < ApplicationSystemTestCase
           assert_field "artist_commentary_original_description", with: "orig desc"
         end
       end
+
+      should "not append the fetched description if it only differs in line endings" do
+        as(@user) { @post.artist_commentary.update!(original_description: "line one\r\nline two") }
+        create(:artist_commentary, post: @other_post, original_title: "orig title", original_description: "line one\r\nline two")
+        fast_signin @user
+        visit post_path(@post)
+
+        click_link "Add commentary"
+        within("dialog") do
+          select "Post", from: "commentary_source_type"
+          fill_in "commentary_post_id", with: @other_post.id
+          click_button "Fetch"
+        end
+
+        assert_notice
+        assert_field "artist_commentary_original_description", with: "line one\nline two"
+      end
+
+      should "not report a conflict when the fetched commentary has no translation" do
+        as(@user) { @post.artist_commentary.update!(translated_title: "trans title", translated_description: "trans desc") }
+        create(:artist_commentary, post: @other_post, original_title: "orig title", original_description: "orig desc", translated_title: "", translated_description: "")
+        fast_signin @user
+        visit post_path(@post)
+
+        click_link "Add commentary"
+        within("dialog") do
+          select "Post", from: "commentary_source_type"
+          fill_in "commentary_post_id", with: @other_post.id
+          click_button "Fetch"
+        end
+
+        assert_notice "Artist commentary copied."
+        assert_no_selector "dialog .field_with_errors"
+        assert_field "artist_commentary_translated_title", with: "trans title"
+        assert_field "artist_commentary_translated_description", with: "trans desc"
+      end
     end
 
     should "edit the labels of an existing search from the save search dialog" do
