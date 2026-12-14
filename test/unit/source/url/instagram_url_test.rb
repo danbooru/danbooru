@@ -92,5 +92,9 @@ module Source::Tests::URL
     should parse_url("https://www.instagram.com/uid/abc").into(profile_url: nil)
 
     should parse_url("https://www.instagram.com/reels/CV7mHEwgbeF/").into(page_url: "https://www.instagram.com/p/CV7mHEwgbeF/")
+
+    should "not match fbcdn.net URLs without a subdomain" do
+      assert_equal(false, Source::URL::Instagram.match?(Danbooru::URL.parse("https://fbcdn.net/x.jpg")))
+    end
   end
 end
