@@ -1,0 +1,26 @@
+# The methods config/initializers/core_extensions.rb adds to String, copied from Danbooru::Extensions::String. RBS can't
+# include that module into String, because the module's self type is String, so keep these in sync with it by hand.
+class String
+  def invisible?: () -> bool
+  def to_escaped_for_sql_like: () -> String
+  def escape_wildcards: () -> String
+  def to_escaped_for_tsquery_split: () -> String
+  def to_escaped_for_tsquery: () -> String
+  def truthy?: () -> bool
+  def falsy?: () -> bool
+  def ilike?: (String pattern) -> bool
+  def normalize_whitespace: (?eol: String) -> String
+  def strip_zwsp: () -> String
+  def normalize_spaces: () -> String
+  def normalize_eol: (?String eol) -> String
+  def startcase: () -> String
+  def parse_json: () -> untyped
+  def parse_date!: () -> Date
+  def parse_html: (?max_errors: Integer, ?max_tree_depth: Integer) -> Nokogiri::HTML5::DocumentFragment
+  def has_balanced_parens?: (?String open, ?String close) -> bool
+end
+
+# From Danbooru::Enumerable, which config/initializers/core_extensions.rb includes into Enumerable.
+class Array[unchecked out Elem]
+  def parallel_map: [U] (?Symbol executor) { (Elem) -> U } -> Array[U]
+end

@@ -7,6 +7,7 @@
 
 target :app do
   check(
+    "app/logical/danbooru/url.rb",
     "app/logical/source/extractor.rb",
     "app/logical/source/extractor/apple_music.rb",
     "app/logical/source/extractor/minitokyo.rb",
@@ -15,6 +16,7 @@ target :app do
     "app/logical/source/url/apple_music.rb",
     "app/logical/source/url/minitokyo.rb",
     "app/logical/source/url/zerochan.rb",
+    "config/initializers/core_extensions.rb",
     inline: true,
   )
 

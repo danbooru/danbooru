@@ -41,19 +41,20 @@ module Danbooru
     # "See (https://example.com/a), or <https://example.com/b>." => "https://example.com/a", "https://example.com/b"
     TEXT_URL_REGEX = %r{[hH][tT][tT][pP][sS]?://[^[:space:]]*[^[:space:]>)\],.;:]}
 
-    # @return [String] The original URL as a string.
-    attr_reader :original_url, :url
+    # The original URL as a string.
+    attr_reader :original_url #: String
 
-    # @return [Addressable:URI] The parsed and normalized URL.
-    attr_reader :url
+    # The parsed and normalized URL.
+    attr_reader :url #: Addressable::URI
 
     delegate :ip_based?, :scheme, :host, :hostname, :port, :site, :authority, :path, :query, :fragment, :user, :password, to: :url
     delegate :sld, :tld, :etld, to: :parsed_domain, allow_nil: true
 
     # Parse a string into a URL, or raise an exception if the string is not a valid HTTP or HTTPS URL.
     #
-    # @param url [String, Danbooru::URL]
-    # @param schemes [Array<String>] The list of allowed URL schemes.
+    # @rbs url: String | Danbooru::URL | URI::Generic | Addressable::URI | nil
+    # @rbs schemes: Array[String] -- The list of allowed URL schemes.
+    # @rbs return: void
     def initialize(url, schemes: %w[http https])
       @original_url = url.to_s
       raise Error, "URL is too long (maximum is #{MAX_LENGTH} characters)" if original_url.length > MAX_LENGTH
@@ -85,8 +86,7 @@ module Danbooru
 
     # Parse a string into a URL, or raise an exception if the string is not a valid HTTP or HTTPS URL.
     #
-    # @param url [String, Danbooru::URL]
-    # @return [Danbooru::URL]
+    #: (String | Danbooru::URL | URI::Generic | nil url, **untyped options) -> instance
     def self.parse!(url, **options)
       return url if url.is_a?(Danbooru::URL)
 
@@ -95,8 +95,7 @@ module Danbooru
 
     # Parse a string into a URL, or return nil if the string is not a valid HTTP or HTTPS URL.
     #
-    # @param url [String, Danbooru::URL]
-    # @return [Danbooru::URL]
+    #: (String | Danbooru::URL | URI::Generic | nil url, **untyped options) -> instance?
     def self.parse(url, **options)
       parse!(url, **options)
     rescue Error
@@ -112,7 +111,8 @@ module Danbooru
     #
     #   Danbooru::URL.escape("100%AB") # => "100%25AB"
     #
-    # @return [String] The escaped string
+    # @rbs string: _ToS
+    # @rbs return: String -- The escaped string
     def self.escape(string)
       Addressable::URI.encode_component(string.to_s, %r{[/\\?#&+%[:space:][:cntrl:]]}).force_encoding("UTF-8")
     end
@@ -124,9 +124,9 @@ module Danbooru
     #   Danbooru::URL.unescape("%E6%9D%B1%20%3F") # => "東 ?"
     #   Danbooru::URL.unescape("%82%A0") # => "%82%A0"
     #
-    # @param string [String] The string to unescape.
-    # @param leave_encoded [String] Characters to leave percent-encoded.
-    # @return [String] The unescaped string.
+    # @rbs string: _ToS -- The string to unescape.
+    # @rbs leave_encoded: String -- Characters to leave percent-encoded.
+    # @rbs return: String -- The unescaped string.
     def self.unescape(string, leave_encoded = "")
       unescaped = Addressable::URI.unencode_component(string.to_s, String, leave_encoded)
       return unescaped if unescaped.valid_encoding?
@@ -140,9 +140,10 @@ module Danbooru
     # @example
     #   Danbooru::URL.normalize("//example.com/%E6%9D%B1%E6%96%B9 project") # => "https://example.com/東方%20project"
     #
-    # @param url [String] The URL to normalize.
-    # @param base_url [String, nil] The base URL to resolve relative URLs against. If base URL is "https://example.com", then "/path" will become "https://example.com/path".
-    # @return [String, nil] The URL in normalized form, or nil if the input string is not a valid URL.
+    # @rbs url: String -- The URL to normalize.
+    # @rbs base_url: String? -- The base URL to resolve relative URLs against. If base URL is "https://example.com", then
+    #   "/path" will become "https://example.com/path".
+    # @rbs return: String? -- The URL in normalized form, or nil if the input string is not a valid URL.
     def self.normalize(url, base_url: nil)
       return nil if url.length > MAX_LENGTH
 
@@ -152,23 +153,23 @@ module Danbooru
       parse(url)&.to_normalized_s
     end
 
-    # @return [String] the URL in unnormalized form
-    def to_s
+    # The URL in unnormalized form.
+    def to_s #: String
       original_url
     end
 
-    # @return [String] the URL in normalized form
-    def to_normalized_s
+    # The URL in normalized form.
+    def to_normalized_s #: String
       url.to_str
     end
 
-    # @return [Array<String>] the URL's path split into segments
-    def path_segments
+    # The URL's path split into segments.
+    def path_segments #: Array[String]
       path.split("/").compact_blank
     end
 
-    # @return [Hash] the URL's query parameters
-    def params
+    # The URL's query parameters.
+    def params #: ActiveSupport::HashWithIndifferentAccess[String, String?]
       # "a=1&b=x+y&c" => { "a" => "1", "b" => "x y", "c" => nil }
       query.to_s.split("&").compact_blank.to_h do |pair|
         key, value = pair.split("=", 2)
@@ -176,32 +177,32 @@ module Danbooru
       end.with_indifferent_access
     end
 
-    # @return [String, nil] The name of the file with the file extension, or nil if not present.
-    def basename
+    # The name of the file with the file extension, or nil if not present.
+    def basename #: String?
       path_segments.last
     end
 
-    # @return [String, nil] The name of the file without the file extension, or nil if not present.
-    def filename
+    # The name of the file without the file extension, or nil if not present.
+    def filename #: String?
       basename&.slice(/^(.*)\./, 1)
     end
 
-    # @return [String, nil] The file extension (without the dot), or nil if not present.
-    def file_ext
+    # The file extension (without the dot), or nil if not present.
+    def file_ext #: String?
       basename&.slice(/\.([[:alnum:]]+)$/, 1)
     end
 
-    # @return [String, nil] The username in a `http://username:password@example.com` URL.
-    def http_user
+    # The username in a `http://username:password@example.com` URL.
+    def http_user #: String?
       url.user
     end
 
     # Return a new URL with the components set to the given values. For example, return a new URL with the filename or
     # file extension set to different values.
     #
-    # @param components [Hash] The URL components to override (scheme, authority, userinfo, user, password, site, host,
-    #   port, path, basename, filename, file_ext, query, params, or fragment).
-    # @return [Danbooru::URL] The new URL.
+    # @rbs components: Hash[Symbol | String, untyped] -- The URL components to override (scheme, authority, userinfo,
+    #   user, password, site, host, port, path, basename, filename, file_ext, query, params, or fragment).
+    # @rbs return: instance -- The new URL.
     def with(components)
       components = components.dup.symbolize_keys
 
@@ -245,57 +246,55 @@ module Danbooru
 
     # Return a new URL with the given query params appended.
     #
-    # @param params [Hash] The query params to append.
-    # @return [Danbooru::URL] The new URL.
+    # @rbs **params: untyped -- The query params to append.
+    # @rbs return: instance -- The new URL.
     def with_params(**params)
       with(params: self.params.merge(params))
     end
 
     # Return a new URL with the given components removed. For example, return a new URL with the path or query params removed.
     #
-    # @param components [Array<String, Symbol>] The URL components to override (scheme, authority, userinfo, user,
-    #   password, site, host, port, path, basename, filename, file_ext, query, params, or fragment).
-    # @return [Danbooru::URL] The new URL.
+    # @rbs *components: Symbol | String -- The URL components to override (scheme, authority, userinfo, user, password,
+    #   site, host, port, path, basename, filename, file_ext, query, params, or fragment).
+    # @rbs return: instance -- The new URL.
     def without(*components)
       with(**components.index_with(nil))
     end
 
     # Return a new URL with the given query params removed.
     #
-    # @param names [Array<String, Symbol>] The names of the query params to remove.
-    # @return [Danbooru::URL] The new URL.
+    # @rbs *names: Symbol | String -- The names of the query params to remove.
+    # @rbs return: instance -- The new URL.
     def without_params(*names)
       with(params: params.without(*names))
     end
 
     # The subdomain of the URL, or nil if absent. For example, for "http://senpenbankashiki.hp.infoseek.co.jp" the
     # subdomain is "senpenbankashiki.hp".
-    #
-    # @return [String, nil]
     delegate :subdomain, to: :parsed_domain, allow_nil: true
 
     # The base-level domain of the URL, or nil if absent. For example, for "http://senpenbankashiki.hp.infoseek.co.jp"
     # the base domain is "infoseek.co.jp".
-    #
-    # @return [String, nil]
     delegate :domain, to: :parsed_domain, allow_nil: true
 
-    # @return [Danbooru::Domain, nil] The domain name of the URL, or nil if the URL doesn't have a domain.
-    memoize def parsed_domain
+    # The domain name of the URL (a Danbooru::Domain), or nil if the URL doesn't have a domain.
+    memoize def parsed_domain #: untyped
       Danbooru::Domain.parse(host) if host.present?
     end
 
-    # @return [Danbooru::IpAddress, nil] The IP address of the URL, if the URL's host is an IP address instead of a domain name.
-    memoize def ip_address
+    # The IP address of the URL (a Danbooru::IpAddress), if the URL's host is an IP address instead of a domain name.
+    memoize def ip_address #: untyped
       Danbooru::IpAddress.parse(hostname) if hostname.present?
     end
 
     # Strict equality on unnormalized URLs. `Danbooru::URL.parse("https://google.com") == Danbooru::URL.parse("https://google.com/")` is false.
+    #: (untyped other) -> bool
     def ==(other)
       self.class == other.class && to_s == other.to_s
     end
 
     # Case equality on normalized URLs. Allows comparisons with strings or regexps. `Danbooru::URL.parse("https://www.google.com") === "https://WWW.google.com/"` is true.
+    #: (untyped other) -> bool
     def ===(other)
       case other
       when Regexp
@@ -311,7 +310,7 @@ module Danbooru
     alias_method :eql?, :==
 
     # Hash the URL for when it's used as a hash key.
-    def hash
+    def hash #: Integer
       [self.class, original_url].hash
     end
 
@@ -324,7 +323,7 @@ module Danbooru
     # @example
     #   "q=a+%E6%9D%B1%25AB&sjis=%82%A0" => { "q" => "q=a%20東%25AB", "sjis" => "sjis=%82%A0" }
     #
-    # @return [Hash{String => String}] The query params, keyed by their unescaped names.
+    # @rbs return: Hash[String, String] -- The query params, keyed by their unescaped names.
     def escaped_params
       query.to_s.split("&").compact_blank.to_h do |pair|
         # Leave "%25" encoded, so that every "%" in the result starts a percent-encoded byte, and "%3D", so that a "=" in

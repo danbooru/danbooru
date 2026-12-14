@@ -11,7 +11,10 @@ TagCategory: untyped
 TagNormalizer: untyped
 
 module Danbooru
+  Domain: untyped
   Http: untyped
+  IpAddress: untyped
+  JSON: untyped
 
   def self.config: () -> untyped
 end
@@ -45,7 +48,7 @@ module Source
   end
 end
 
-# Core extensions from config/initializers/core_extensions.rb.
-class String
-  def parse_html: (?max_errors: Integer, ?max_tree_depth: Integer) -> Nokogiri::HTML5::DocumentFragment
+# Missing from the gem signature.
+class Addressable::URI
+  def self.normalize_path: (String path) -> String
 end
