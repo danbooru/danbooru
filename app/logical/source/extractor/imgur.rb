@@ -15,7 +15,7 @@ module Source
         if parsed_url.image_url? && parsed_url.file_ext == "mp4"
           image_urls_from_api.select { |url| Source::URL.parse(url).image_id == parsed_url.image_id }
         elsif parsed_url.image_url?
-          [parsed_url.full_image_url]
+          [parsed_url.full_image_url || parsed_url.to_s]
         else
           image_urls_from_api
         end
