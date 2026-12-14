@@ -69,5 +69,13 @@ module Source::Tests::URL
 
     should parse_url("https://foundation.app/0x1234567890123456789012345678901234567890zzzz").into(profile_url: nil)
     should parse_url("https://foundation.app/@user/coll/123abc").into(work_id: nil, page_url: nil)
+
+    should "work as a hash key" do
+      url = Source::URL.parse("https://f8n-ipfs-production.imgix.net/QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ/nft.png")
+
+      assert_equal("QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ", url.ipfs_hash)
+      assert_equal(1, { url => 1 }[url.dup])
+      assert_equal([url], [url, url.dup].uniq)
+    end
   end
 end
