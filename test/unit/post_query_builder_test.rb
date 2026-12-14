@@ -1668,6 +1668,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       p3 = create(:post)
 
       assert_tag_match([p1, p2, p3], "order:comment_count_asc")
+      assert_tag_match([p1, p2, p3], "order:Comment_count_ASC")
       assert_tag_match([p3, p2, p1], "order:comment_count_aſc")
       assert_tag_match([p3, p2, p1], "order:ſeries_pool_count")
     end
@@ -1696,6 +1697,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       as(create(:gold_user)) do
         assert_tag_match([p2, p1, p3], "id:#{p2.id},#{p1.id},#{p3.id} order:custom")
         assert_tag_match([p1], "id:#{p1.id} order:custom")
+        assert_tag_match([p2, p1, p3], "id:#{p2.id},#{p1.id},#{p3.id} order:Custom")
         assert_tag_match([], "id:>0 order:custom")
         assert_tag_match([], "id:1,2 id:2,3 order:custom")
         assert_tag_match([], "order:custom")

@@ -92,7 +92,8 @@ class PostQuery
           name = name.singularize + "_count" if name.in?(PostQueryBuilder::COUNT_METATAG_SYNONYMS)
 
           if name == "order"
-            attribute, direction, _tail = value.to_s.downcase.partition(/_(asc|desc)\z/i)
+            value = value.to_s.downcase(:ascii)
+            attribute, direction, _tail = value.partition(/_(asc|desc)\z/i)
             if attribute.in?(PostQueryBuilder::COUNT_METATAG_SYNONYMS)
               value = attribute.singularize + "_count" + direction
             end
