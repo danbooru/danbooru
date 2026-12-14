@@ -1583,6 +1583,11 @@ class DTextParserTest < Minitest::Test
 
     assert_parse("<p>[/quote]<br>blah</p>", "[/quote]\nblah\n")
 
+    assert_inline_parse("foo [/td] bar", "foo [/td] bar")
+    assert_inline_parse("foo [/th] bar", "foo [/th] bar")
+    assert_inline_parse("foo [/tn] bar", "foo [/tn] bar")
+    assert_inline_parse("foo &lt;/td&gt; bar", "foo </td> bar")
+
     assert_parse('<blockquote><ul><li>foo</li><li>bar</li></ul></blockquote>', "[quote]\n* foo\n* bar\n[/quote]")
     assert_parse('<blockquote><p>[/expand]<br>blah</p></blockquote>', "[quote][/expand]\nblah\n")
 
