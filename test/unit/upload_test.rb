@@ -74,6 +74,8 @@ class UploadTest < ActiveSupport::TestCase
       should "return assets for the is: tag" do
         assert_tag_match([@upload1], "is:jpg")
         assert_tag_match([@upload2, @upload1], "is:active")
+        assert_tag_match([@upload2, @upload1], "is:Active")
+        assert_tag_match([@upload1], "is:JPG")
       end
 
       should "return assets for the exif: tag" do

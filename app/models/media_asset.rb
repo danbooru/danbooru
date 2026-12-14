@@ -252,7 +252,7 @@ class MediaAsset < ApplicationRecord
       def is_matches(value)
         case value.downcase
         when *MediaAsset.statuses.keys
-          where(status: value)
+          where(status: value.downcase)
         when *FILE_TYPES
           attribute_matches(value, :file_ext, :enum)
         else

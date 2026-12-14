@@ -35,7 +35,7 @@ class UploadMediaAsset < ApplicationRecord
   def self.is_matches(value)
     case value.downcase
     when *UploadMediaAsset.statuses.keys
-      where(status: value)
+      where(status: value.downcase)
     when *MediaAsset::FILE_TYPES
       attribute_matches(value, MediaAsset.arel_table[:file_ext], :enum)
     else
