@@ -283,7 +283,7 @@ class PostQuery
         end
       elsif is_simple_tag?
         tag.try(:post_count)
-      elsif (is_metatag?(:status) || is_metatag?(:is)) && metatags.sole.value.in?(%w[pending flagged appealed modqueue unmoderated])
+      elsif (is_metatag?(:status) || is_metatag?(:is)) && metatags.sole.value.downcase.in?(%w[pending flagged appealed modqueue unmoderated])
         exact_count(timeout)
       elsif is_metatag?(:pool) || is_metatag?(:ordpool)
         name = find_metatag(:pool, :ordpool)
