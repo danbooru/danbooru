@@ -38,6 +38,9 @@ steps:
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # The firewall stops the agent if anything it reads looks like a JWT or GitHub token, even
+      # sample tokens in source URLs and tests, so mask them in the context and the checkout.
+      TOKEN_PATTERN: '\b(?:eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b'
     run: |
       mkdir -p /tmp/gh-aw/pr-review
       cd "$GITHUB_WORKSPACE"
@@ -48,6 +51,8 @@ steps:
       for f in find-bugs find-quality verify; do
         git show "$BASE_SHA:.agents/skills/pr-review/$f.md" > "/tmp/gh-aw/pr-review/$f.prompt.md"
       done
+      git grep -lzP "$TOKEN_PATTERN" | xargs -0r perl -pi -e 's/$ENV{TOKEN_PATTERN}/[TOKEN]/g'
+      perl -pi -e 's/$ENV{TOKEN_PATTERN}/[TOKEN]/g' /tmp/gh-aw/pr-review/*
 
 safe-outputs:
   create-code-scanning-alert:
