@@ -50,12 +50,12 @@ PostModeMenu.change_tag_script = function(e) {
 }
 
 PostModeMenu.initialize_selector = function() {
-  let mode = localStorage.getItem("mode");
-  if (mode === null) {
-    localStorage.setItem("mode", "view");
-    $("#mode-box select").val("view");
-  } else {
-    $("#mode-box select").val(mode);
+  let $select = $("#mode-box select");
+  $select.val(localStorage.getItem("mode") || "view");
+
+  // Fall back to view mode if the saved mode was removed from the menu.
+  if ($select.val() === null) {
+    $select.val("view");
   }
 
   $("#mode-box select").on("change.danbooru", function(e) {
