@@ -94,6 +94,14 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#image[data-muted='false']"
     end
 
+    should "set the volume to 100% when given a value that isn't a number" do
+      send_global_key("ArrowDown")
+      page.document.synchronize { (main_video["data-volume"].to_f - 0.9).abs < 0.02 }
+
+      page.execute_script("Alpine.$data(document.querySelector('#image')).player.volume = 'loud'")
+      page.document.synchronize { (main_video["data-volume"].to_f - 1.0).abs < 0.02 }
+    end
+
     should "respond to shortcuts while a video slider is focused" do
       # Pause the video, so the controls are visible and the time only changes when the shortcut seeks.
       send_global_key(" ") if main_video["data-paused"] == "false"

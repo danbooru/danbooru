@@ -306,7 +306,8 @@ export default class VideoPlayer {
   }
 
   set volume(value) {
-    value = parseFloat(value) ?? 1.0;
+    value = parseFloat(value);
+    value = Number.isNaN(value) ? 1.0 : value;
     value = round(value, 0.01);
     value = clamp(value, 0.0, 1.0);
 
