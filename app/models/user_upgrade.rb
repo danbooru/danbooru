@@ -37,11 +37,7 @@ class UserUpgrade < ApplicationRecord
   end
 
   def self.gold_price
-    if Danbooru.config.is_promotion?
-      15.00
-    else
-      20.00
-    end
+    20.00
   end
 
   def self.platinum_price

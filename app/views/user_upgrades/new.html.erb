@@ -35,14 +35,6 @@
       <% end %>
     <% end %>
 
-    <% if Danbooru.config.is_promotion? %>
-      <p>
-        <%= tag.img src: "/images/padoru.gif", width: 24, height: 24 %>
-        <b>Danbooru Winter Sale! Gold upgrades are 25% off. Sale ends <%= time_ago_in_words_tagged(Danbooru.config.winter_sale_end_date) %>.</b>
-        <%= tag.img src: "/images/padoru.gif", width: 24, height: 24 %>
-      </p>
-    <% end %>
-
     <table id="feature-comparison" class="w-full text-center table-md mt-8 mb-8">
       <thead>
         <tr>
@@ -59,9 +51,6 @@
           <td></td>
           <td>Free</td>
           <td>
-            <% if Danbooru.config.is_promotion? %>
-              <s>$20</s>
-            <% end %>
             <b><%= number_to_currency(UserUpgrade.gold_price, precision: 0) %></b>
             <div class="fineprint">One time fee</div>
           </td>
