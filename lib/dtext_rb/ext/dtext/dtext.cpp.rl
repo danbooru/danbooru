@@ -1461,13 +1461,9 @@ bool StateMachine::dstack_close_element(element_t type, const std::string_view t
     g_debug("out-of-order close %s; closing %s instead", element_names[type], element_names[dstack_peek()]);
     dstack_rewind();
     return true;
-  } else if (type >= INLINE) {
-    g_debug("out-of-order closing %s", element_names[type]);
-    append_html_escaped(tag_name);
-    return false;
   } else {
     g_debug("out-of-order closing %s", element_names[type]);
-    append_block_html_escaped(tag_name);
+    append_html_escaped(tag_name);
     return false;
   }
 }
