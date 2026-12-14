@@ -958,7 +958,7 @@ class Note {
     if (matches) {
       let note_id = parseInt(matches[1]);
       let note = Note.find(note_id);
-      note.box.show_highlighted();
+      note?.box.show_highlighted();
     }
   }
 

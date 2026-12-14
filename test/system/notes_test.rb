@@ -417,6 +417,27 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a link to a note" do
+      setup do
+        @note = as(@user) { create(:note, post: @post, x: 10, y: 10, width: 50, height: 50, body: "Existing note") }
+      end
+
+      should "highlight the note" do
+        visit post_path(@post, anchor: "note-#{@note.id}")
+
+        assert_selector ".note-box.note-box-highlighted", count: 1
+      end
+
+      should "still let the notes be toggled when the linked note is deleted" do
+        deleted_note = as(@user) { create(:note, post: @post, x: 100, y: 100, width: 50, height: 50, body: "Deleted note", is_active: false) }
+        visit post_path(@post, anchor: "note-#{deleted_note.id}")
+        assert_selector ".note-box", count: 1
+
+        find("#image").click
+        assert_selector ".note-container.hide-notes"
+      end
+    end
+
     context "translation mode" do
       should "turn off when the link in the notice is clicked" do
         visit post_path(@post)
