@@ -1,0 +1,24 @@
+# Only the parts of Danbooru::URL that the type-checked files use. app/logical/danbooru/url.rb isn't type checked yet.
+module Danbooru
+  class URL
+    extend Memoist
+
+    class Error < StandardError
+    end
+
+    def self.parse!: (String? | Danbooru::URL url, **untyped options) -> Danbooru::URL
+    def self.parse: (String? | Danbooru::URL url, **untyped options) -> Danbooru::URL?
+
+    def initialize: (String? | Danbooru::URL url, ?schemes: Array[String]) -> void
+
+    def to_s: () -> String
+    def host: () -> String?
+    def domain: () -> String?
+    def subdomain: () -> String?
+    def path_segments: () -> Array[String]
+    def params: () -> ActiveSupport::HashWithIndifferentAccess[String, String?]
+    def basename: () -> String?
+    def filename: () -> String?
+    def file_ext: () -> String?
+  end
+end

@@ -64,6 +64,9 @@ Layout/FirstHashElementIndentation:
 Layout/HashAlignment:
   EnforcedColonStyle: [key, table]
 
+Layout/LeadingCommentSpace:
+  AllowRBSInlineAnnotation: true
+
 Layout/LineLength:
   Enabled: false
 

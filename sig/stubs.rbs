@@ -1,0 +1,51 @@
+# Stand-ins for code the type-checked files use but that isn't type checked yet. Declaring a constant as `untyped`
+# makes Steep accept any method call on it, so these only stop "unknown constant" warnings.
+
+Artist: untyped
+ArtistFinder: untyped
+DText: untyped
+MediaAsset: untyped
+SiteCredential: untyped
+Tag: untyped
+TagCategory: untyped
+TagNormalizer: untyped
+
+module Danbooru
+  Http: untyped
+
+  def self.config: () -> untyped
+end
+
+module Source
+  class Site
+    def self.find_by_domain: (String? domain) -> Array[Source::Site]
+
+    def initialize: (?name: String?, ?url: String?, ?url_class: singleton(Source::URL)?, **untyped) ?{ () [self: Source::Site] -> void } -> void
+    def name: () -> String
+    def url_class: () -> singleton(Source::URL)
+    def credential: (*untyped, **untyped) ?{ (?) [self: untyped] -> void } -> void
+  end
+
+  # Methods defined by `class_attribute` and `delegate`, which inline RBS can't see.
+  class URL
+    # Declared as non-nil, though it is nil until `site` is called.
+    def self.sites: () -> Array[Source::Site]
+    def self.sites=: (Array[Source::Site]) -> Array[Source::Site]
+    def self.autoloader: () -> untyped
+  end
+
+  class URL::Null < URL
+  end
+
+  class Extractor
+    def site_name: () -> String?
+  end
+
+  class Extractor::Null < Extractor
+  end
+end
+
+# Core extensions from config/initializers/core_extensions.rb.
+class String
+  def parse_html: (?max_errors: Integer, ?max_tree_depth: Integer) -> Nokogiri::HTML5::DocumentFragment
+end
