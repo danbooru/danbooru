@@ -14,10 +14,11 @@ class Cache
   # can be generated in one batch.
   # @param keys [Array<String>] the list of keys to fetch
   # @param prefix [String] a prefix for each cache key
+  # @param expiry_in_seconds [Integer] the lifetime of the cached values
   # @yieldparam missing_keys [Array<String>] the keys that weren't in the cache
   # @yieldreturn [Hash<String, Object>] a map from each missing key to its value
   # @return [Hash<String, Object>] a map from cache keys to cache values
-  def self.get_multi(keys, prefix)
+  def self.get_multi(keys, prefix, expiry_in_seconds)
     cache_key = ->(key) { "#{prefix}:#{Cache.hash(key)}" }
     sanitized_key_to_key_hash = keys.index_by(&cache_key)
 
@@ -26,7 +27,7 @@ class Cache
     return cached if missing_keys.empty?
 
     generated = yield missing_keys
-    Rails.cache.write_multi(generated.transform_keys(&cache_key))
+    Rails.cache.write_multi(generated.transform_keys(&cache_key), expires_in: expiry_in_seconds)
     cached.merge(generated)
   end
 

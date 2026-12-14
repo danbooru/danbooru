@@ -10,6 +10,17 @@ class TagTest < ActiveSupport::TestCase
       assert_equal(Tag.categories.copyright, categories["bbb"])
       assert_equal(0, categories["ccc"])
     end
+
+    should "expire cached categories after 3 hours" do
+      assert_equal({ "uncached_tag" => 0 }, Tag.categories_for(["uncached_tag"]))
+      Tag.insert!({ name: "uncached_tag", category: Tag.categories.artist }) # rubocop:disable Rails/SkipsModelValidations -- skip the callback that updates the cached category
+
+      travel(2.hours)
+      assert_equal({ "uncached_tag" => 0 }, Tag.categories_for(["uncached_tag"]))
+
+      travel(2.hours)
+      assert_equal({ "uncached_tag" => Tag.categories.artist }, Tag.categories_for(["uncached_tag"]))
+    end
   end
 
   context "Translating tags from other sites" do

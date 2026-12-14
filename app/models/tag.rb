@@ -130,7 +130,7 @@ class Tag < ApplicationRecord
       end
 
       def categories_for(tag_names)
-        Cache.get_multi(Array(tag_names), "tag-category") do |names|
+        Cache.get_multi(Array(tag_names), "tag-category", 3.hours) do |names|
           categories = Tag.where(name: names).pluck(:name, :category).to_h
           names.index_with { |name| categories.fetch(name, 0) }
         end
