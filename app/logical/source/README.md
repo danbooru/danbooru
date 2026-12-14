@@ -25,7 +25,8 @@ The `referer_url` is the page an image URL came from, for sites like Twitter whe
 2. If the site needs a login or API key, declare it with `credential` in the `site` block, with a default from a new option in [config/danbooru_default_config.rb](../../../config/danbooru_default_config.rb).
 3. Add an extractor in [extractor/](extractor) with the same name, implementing the methods listed at the top of [extractor.rb](extractor.rb). Read credentials with `credentials[:name]`. If the extractor can't work without them, override `self.enabled?` to return `SiteCredential.for_site("<Site>").present?`.
 4. Add the site's logo as `public/logos/<site-name>-logo.png` (see [public/logos/README.md](../../../public/logos/README.md)).
-5. Add URL and extractor tests under [test/unit/source](../../../test/unit/source).
+5. Declare the extractor's `parsed_url` type in [sig/source/extractors.rbs](../../../sig/source/extractors.rbs), and check it with `bundle exec steep check` (see [sig/README.md](../../../sig/README.md)).
+6. Add URL and extractor tests under [test/unit/source](../../../test/unit/source).
 
 ## Test and debug
 

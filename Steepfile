@@ -3,7 +3,7 @@
 #   bundle exec rbs collection install  # Install the gems' type signatures, after changing gems.
 #   bundle exec steep check
 #
-# Hand-written signatures for code that isn't type checked yet are in sig/.
+# Types that can't be written inline are in sig/ (see sig/README.md).
 
 target :app do
   check "app/logical/danbooru/url.rb", inline: true
