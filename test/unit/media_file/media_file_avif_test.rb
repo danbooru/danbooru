@@ -1324,6 +1324,809 @@ class MediaFileAvifTest < ActiveSupport::TestCase
     end
   end
 
+  # bin/image parses the boxes of AVIFs itself to check that they aren't grids (see `read_boxes`). These boxes are added
+  # after Exif0.avif's `mdat`, so the image's data doesn't move. Exif0.avif has 3 top-level boxes: ftyp, meta, and mdat.
+  context "an AVIF with malformed boxes" do
+    setup do
+      @avif = File.binread("test/files/avif/Exif0.avif")
+    end
+
+    should "be read if a box has a 64-bit size" do
+      avif = @avif + [1, "free", 24, "x" * 8].pack("Na4Q>a*")
+
+      with_media_file(avif) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_490, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("d82301467632ee530aca596a171bc97a", file.md5)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be read if the last box has a size of 0, meaning it goes to the end of the file" do
+      avif = @avif + [0, "free", "x" * 10].pack("Na4a*")
+
+      with_media_file(avif) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_484, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("9ebfdb27d3d4eca8ff14fa373e515c3f", file.md5)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be read if it has 1000 boxes" do
+      avif = @avif + ([8, "free"].pack("Na4") * 997)
+
+      with_media_file(avif) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(61_442, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("9598288900baf3e8237bd1bd52a3f71e", file.md5)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if it has more than 1000 boxes" do
+      avif = @avif + ([8, "free"].pack("Na4") * 998)
+
+      with_media_file(avif) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(61_450, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("f9d5d3cd286a6421e1bb7c29db90db71", file.md5)
+        assert_equal("f9d5d3cd286a6421e1bb7c29db90db71", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if a box goes past the end of the file" do
+      with_media_file(@avif + [1000, "free", "x" * 10].pack("Na4a*")) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_484, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("330fa4e795e1d4574f162bfe6893ffcf", file.md5)
+        assert_equal("330fa4e795e1d4574f162bfe6893ffcf", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "ExifTool:Warning" => "Truncated 'free' data (missing 982 bytes)",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if a box with a 64-bit size goes past the end of the file" do
+      with_media_file(@avif + [1, "free", 1000, "x" * 8].pack("Na4Q>a*")) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_490, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("50e58696a4130d3e94ddc8e8920c081b", file.md5)
+        assert_equal("50e58696a4130d3e94ddc8e8920c081b", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "ExifTool:Warning" => "Truncated 'free' data (missing 976 bytes)",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if a box's 64-bit size is cut off" do
+      with_media_file(@avif + [1, "free", "\0\0"].pack("Na4a*")) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_476, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("ca48ac34a47cc01129dbddf4f4c4ddd2", file.md5)
+        assert_equal("ca48ac34a47cc01129dbddf4f4c4ddd2", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "ExifTool:Warning" => "Truncated atom header",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if a box is smaller than its header" do
+      with_media_file(@avif + [4, "free"].pack("Na4")) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_474, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("8226ad8a3a72af146e9a45f06e82de77", file.md5)
+        assert_equal("8226ad8a3a72af146e9a45f06e82de77", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "ExifTool:Warning" => "Invalid atom size",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "not be supported if the primary item doesn't exist" do
+      avif = @avif.dup
+      avif[avif.index("pitm") + 8, 2] = [99].pack("n")
+
+      with_media_file(avif) do |file|
+        assert_nil(file.width)
+        assert_nil(file.height)
+        assert_equal(53_466, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("0ff993e22952d0cc3ef39500f73b1ae7", file.md5)
+        assert_equal("0ff993e22952d0cc3ef39500f73b1ae7", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(false, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 99,
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be read if there's other data after the last box" do
+      with_media_file(@avif + File.binread("test/files/archive/directory.zip")) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_964, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("cbf706943ba6aa510bff3cfe1a7207ce", file.md5)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "ExifTool:Warning" => "Unknown trailer with truncated '\\x14\\x00\\x00\\x00' data at offset 0xd0da",
+        }, file.metadata.to_h)
+      end
+    end
+
+    # libheif decodes these files, but bin/image rejects them because the padding is too short to be a box.
+    should "be read if fewer than 8 bytes of padding follow the last box" do
+      with_media_file(@avif + ("\0".b * 3)) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_469, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("efc3c2c0ffa6e5fe2284538a2398be6e", file.md5)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+        }, file.metadata.to_h)
+      end
+    end
+
+    # 8 zero bytes would be a box with a size of 0, but its type isn't a box type, so it's ignored as trailing data.
+    should "not be corrupt if 8 zero bytes follow the last box" do
+      with_media_file(@avif + ("\0".b * 8)) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_474, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("56b0f09c6bbe228a64d1c6122d1e3cd4", file.md5)
+        assert_equal("7542bba93c64d7c294a48c6a5ceb9815", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
+  # AV1 has no checksums, so an AVIF with garbage in its image data usually decodes to a garbled image without an error.
+  context "a corrupt AVIF" do
+    setup do
+      @avif = File.binread("test/files/avif/Exif0.avif")
+    end
+
+    should "be corrupt if its image data is all zeros" do
+      mdat = @avif.index("mdat")
+      avif = @avif[0..(mdat + 3)] + ("\0".b * (@avif.bytesize - mdat - 4))
+
+      with_media_file(avif) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(53_466, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("2966ab88f37088bd285feb4202458ebf", file.md5)
+        assert_equal("2966ab88f37088bd285feb4202458ebf", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(0, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if its declared size is smaller than its decoded size" do
+      avif = @avif.dup
+      avif[avif.index("ispe") + 8, 8] = [320, 213].pack("NN")
+
+      with_media_file(avif) do |file|
+        assert_equal(320, file.width)
+        assert_equal(213, file.height)
+        assert_equal(53_466, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("369f47b9784032d4f118972de8ed02cf", file.md5)
+        assert_equal("369f47b9784032d4f118972de8ed02cf", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 320,
+          "File:ImageHeight" => 213,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "320x213",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if its declared size is bigger than its decoded size" do
+      avif = @avif.dup
+      avif[avif.index("ispe") + 8, 8] = [1280, 854].pack("NN")
+
+      with_media_file(avif) do |file|
+        assert_equal(1280, file.width)
+        assert_equal(854, file.height)
+        assert_equal(53_466, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("5117cee229d7f9b9bb537b99bede29e4", file.md5)
+        assert_equal("5117cee229d7f9b9bb537b99bede29e4", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 1280,
+          "File:ImageHeight" => 854,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "1280x854",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    # The `mdat` box goes past the end of the file, so it's a malformed box.
+    should "be corrupt if it's truncated" do
+      with_media_file(@avif[0, @avif.bytesize / 2]) do |file|
+        assert_equal(640, file.width)
+        assert_equal(427, file.height)
+        assert_equal(26_733, file.file_size)
+        assert_equal(:avif, file.file_ext)
+        assert_equal("image/avif", file.mime_type)
+        assert_equal("7bf55cb88fff9128ec33f74a9dfb8224", file.md5)
+        assert_equal("7bf55cb88fff9128ec33f74a9dfb8224", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(0, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "AVIF",
+          "File:ImageWidth" => 640,
+          "File:ImageHeight" => 427,
+          "QuickTime:MajorBrand" => "AV1 Image File Format (.AVIF)",
+          "QuickTime:MinorVersion" => "0.0.0",
+          "QuickTime:CompatibleBrands" => ["avif", "mif1", "miaf", "MA1A"],
+          "QuickTime:HandlerType" => "Picture",
+          "QuickTime:HandlerDescription" => "libavif",
+          "QuickTime:ImageSpatialExtent" => "640x427",
+          "QuickTime:ImagePixelDepth" => "8 8 8",
+          "QuickTime:AV1ConfigurationVersion" => 1,
+          "QuickTime:SeqProfile" => 1,
+          "QuickTime:SeqLevelIdx0" => 31,
+          "QuickTime:SeqTier0" => 0,
+          "QuickTime:HighBitDepth" => 0,
+          "QuickTime:TwelveBit" => 0,
+          "QuickTime:ChromaFormat" => "YUV 4:4:4",
+          "QuickTime:ChromaSamplePosition" => "Unknown",
+          "QuickTime:InitialDelaySamples" => 1,
+          "QuickTime:ColorProfiles" => "nclx",
+          "QuickTime:ColorPrimaries" => "BT.709",
+          "QuickTime:TransferCharacteristics" => "sRGB or sYCC",
+          "QuickTime:MatrixCoefficients" => "BT.601",
+          "QuickTime:VideoFullRangeFlag" => "Full",
+          "QuickTime:MediaDataSize" => 53_184,
+          "QuickTime:MediaDataOffset" => 282,
+          "Meta:PrimaryItemReference" => 1,
+          "ExifTool:Warning" => "Truncated 'mdat' data (missing 26733 bytes)",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
   context "libheif" do
     should "only be able to decode AV1 images" do
       libheif = Module.new do

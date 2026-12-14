@@ -729,4 +729,159 @@ class MediaFilePngTest < ActiveSupport::TestCase
       assert_equal(64 * 32 * 3 * 2, MediaFile.open("test/files/png/test-interlaced-16bit.png").in_memory_size)
     end
   end
+
+  context "a PNG with a bad chunk CRC" do
+    should "be corrupt if the chunk's data is wrong" do
+      png = File.binread("test/files/png/test.png")
+      offset = png.index("IDAT") + 100
+      png.setbyte(offset, png.getbyte(offset) ^ 0xFF)
+
+      with_media_file(png) do |file|
+        assert_equal(768, file.width)
+        assert_equal(1024, file.height)
+        assert_equal(446_148, file.file_size)
+        assert_equal(:png, file.file_ext)
+        assert_equal("image/png", file.mime_type)
+        assert_equal("d387f7dbde7491182f2a20d0e44403ab", file.md5)
+        assert_equal("d387f7dbde7491182f2a20d0e44403ab", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "PNG",
+          "PNG:ImageWidth" => 768,
+          "PNG:ImageHeight" => 1024,
+          "PNG:BitDepth" => 8,
+          "PNG:ColorType" => "RGB",
+          "PNG:Compression" => "Deflate/Inflate",
+          "PNG:Filter" => "Adaptive",
+          "PNG:Interlace" => "Noninterlaced",
+          "PNG:VirtualImageWidth" => 768,
+          "PNG:VirtualImageHeight" => 1024,
+          "PNG:VirtualPageUnits" => 0,
+          "PNG-pHYs:PixelsPerUnitX" => 2834,
+          "PNG-pHYs:PixelsPerUnitY" => 2834,
+          "PNG-pHYs:PixelUnits" => "meters",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if the CRC is wrong" do
+      png = File.binread("test/files/png/test.png")
+      idat = png.index("IDAT")
+      crc = idat + 4 + png[idat - 4, 4].unpack1("N")
+      png.setbyte(crc, png.getbyte(crc) ^ 0xFF)
+
+      with_media_file(png) do |file|
+        assert_equal(768, file.width)
+        assert_equal(1024, file.height)
+        assert_equal(446_148, file.file_size)
+        assert_equal(:png, file.file_ext)
+        assert_equal("image/png", file.mime_type)
+        assert_equal("86fa9c470bc46d29f67efe649596003e", file.md5)
+        assert_equal("86fa9c470bc46d29f67efe649596003e", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "PNG",
+          "PNG:ImageWidth" => 768,
+          "PNG:ImageHeight" => 1024,
+          "PNG:BitDepth" => 8,
+          "PNG:ColorType" => "RGB",
+          "PNG:Compression" => "Deflate/Inflate",
+          "PNG:Filter" => "Adaptive",
+          "PNG:Interlace" => "Noninterlaced",
+          "PNG:VirtualImageWidth" => 768,
+          "PNG:VirtualImageHeight" => 1024,
+          "PNG:VirtualPageUnits" => 0,
+          "PNG-pHYs:PixelsPerUnitX" => 2834,
+          "PNG-pHYs:PixelsPerUnitY" => 2834,
+          "PNG-pHYs:PixelUnits" => "meters",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
+  context "a PNG with other data after the IEND chunk" do
+    should "have the same pixel hash as without it" do
+      with_media_file(File.binread("test/files/png/test.png") + File.binread("test/files/archive/directory.zip")) do |file|
+        assert_equal(768, file.width)
+        assert_equal(1024, file.height)
+        assert_equal(446_646, file.file_size)
+        assert_equal(:png, file.file_ext)
+        assert_equal("image/png", file.mime_type)
+        assert_equal("15bf8c23c58459d01b8ad2c232f5cbfd", file.md5)
+        assert_equal("d351db38efb2697d355cf89853099539", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "PNG",
+          "PNG:ImageWidth" => 768,
+          "PNG:ImageHeight" => 1024,
+          "PNG:BitDepth" => 8,
+          "PNG:ColorType" => "RGB",
+          "PNG:Compression" => "Deflate/Inflate",
+          "PNG:Filter" => "Adaptive",
+          "PNG:Interlace" => "Noninterlaced",
+          "PNG:VirtualImageWidth" => 768,
+          "PNG:VirtualImageHeight" => 1024,
+          "PNG:VirtualPageUnits" => 0,
+          "PNG-pHYs:PixelsPerUnitX" => 2834,
+          "PNG-pHYs:PixelsPerUnitY" => 2834,
+          "PNG-pHYs:PixelUnits" => "meters",
+          "ExifTool:Warning" => "[minor] Trailer data after PNG IEND chunk",
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
+  context "a PNG whose header claims a size bigger than the upload limits" do
+    should "not be decoded" do
+      chunk = ->(type, data) { [data.bytesize, type, data, Zlib.crc32(type + data)].pack("Na4a*N") }
+      png = "\x89PNG\r\n\x1A\n".b + chunk.call("IHDR", [60_000, 60_000, 8, 2, 0, 0, 0].pack("NNCCCCC")) +
+        chunk.call("IDAT", Zlib::Deflate.deflate("\0" * 1000)) + chunk.call("IEND", "")
+
+      with_media_file(png) do |file|
+        assert_equal(60_000, file.width)
+        assert_equal(60_000, file.height)
+        assert_equal(74, file.file_size)
+        assert_equal(:png, file.file_ext)
+        assert_equal("image/png", file.mime_type)
+        assert_equal("1d9557d1cfd365fa242adfc251952d60", file.md5)
+        assert_equal("1d9557d1cfd365fa242adfc251952d60", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "PNG",
+          "PNG:ImageWidth" => 60_000,
+          "PNG:ImageHeight" => 60_000,
+          "PNG:BitDepth" => 8,
+          "PNG:ColorType" => "RGB",
+          "PNG:Compression" => "Deflate/Inflate",
+          "PNG:Filter" => "Adaptive",
+          "PNG:Interlace" => "Noninterlaced",
+        }, file.metadata.to_h)
+
+        error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(file, create(:user)) }
+        assert_match(/\AImage resolution is too large/, error.message)
+      end
+    end
+  end
 end

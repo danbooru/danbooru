@@ -13,6 +13,7 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         "test/files/webm/test-16x16-squished-aspect.webm" => [28, 150, "ef5997ce5e02d70b6d24fe22bb88d42c"],
         "test/files/webm/test-512x512-fake-dimensions.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
         "test/files/webm/test-512x512-anamorphic.webm" => [150, 75, "411563e4f0c5065b011fe2d35c327316"],
+        "test/files/webm/test-512x512-unknown-size.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
         "test/files/webm/test-512x512.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
         "test/files/webm/test-aac.webm" => [150, 84, "06144114b871a49c730b784edc1fa06a"],
         "test/files/webm/test-audio.webm" => [150, 84, "84faa5e35d23bdb816e05de0439c9b43"],
@@ -36,6 +37,7 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         "test/files/webm/test-16x16-squished-aspect.webm" => [135, 720, "54fa92e27fa942f3e3a0bc2ff905c87e"],
         "test/files/webm/test-512x512-anamorphic.webm" => [720, 360, "ed13ad8fcb48effc25d8a7a16d9c8ec9"],
         "test/files/webm/test-512x512-fake-dimensions.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
+        "test/files/webm/test-512x512-unknown-size.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
         "test/files/webm/test-512x512.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
         "test/files/webm/test-aac.webm" => [720, 405, "4ed098190fc04c63d4b3264ff049e731"],
         "test/files/webm/test-audio.webm" => [720, 405, "22945d987f0747213af1d445ed7d9d30"],
@@ -751,6 +753,222 @@ class MediaFileWebmTest < ActiveSupport::TestCase
       assert_equal(141.0, file.duration)
       assert_equal(1, file.frame_count)
       assert_equal(false, file.is_corrupt?)
+    end
+  end
+
+  context "a WebM truncated before its first frame" do
+    should "be corrupt" do
+      webm = File.binread("test/files/webm/test-512x512.webm")
+
+      with_media_file(webm[0, webm.bytesize / 2]) do |file|
+        assert_equal(0, file.width)
+        assert_equal(0, file.height)
+        assert_equal(6172, file.file_size)
+        assert_equal(:webm, file.file_ext)
+        assert_equal("video/webm", file.mime_type)
+        assert_equal("285b78e6afcda01aacfb4753372c1796", file.md5)
+        assert_equal("285b78e6afcda01aacfb4753372c1796", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(true, file.is_animated?)
+        assert_equal(0.48, file.duration)
+        assert_equal(0, file.frame_count)
+        assert_equal(0.0, file.frame_rate)
+        assert_equal({
+          "File:FileType" => "WEBM",
+          "Matroska:EBMLVersion" => 1,
+          "Matroska:EBMLReadVersion" => 1,
+          "Matroska:EBMLMaxIDLength" => 4,
+          "Matroska:EBMLMaxSizeLength" => 8,
+          "Matroska:DocType" => "webm",
+          "Matroska:DocTypeVersion" => 2,
+          "Matroska:DocTypeReadVersion" => 2,
+          "Matroska:SeekID" => "0xc53bb6b (Cues)",
+          "Matroska:SeekPosition" => 12_316,
+          "Info:TimecodeScale" => "1 ms",
+          "Info:MuxingApp" => "Lavf56.16.102",
+          "Info:WritingApp" => "Lavf56.16.102",
+          "Info:SegmentUID" => "6c3b10b9abab7bacb1f3289196185ac8",
+          "Info:Duration" => "0.48 s",
+          "Track1:TrackNumber" => 1,
+          "Track1:TrackUID" => "01",
+          "Track1:TrackLacing" => "No",
+          "Track1:TrackLanguage" => "und",
+          "Track1:CodecID" => "V_VP8",
+          "Track1:TrackType" => "Video",
+          "Track1:VideoFrameRate" => 50,
+          "Track1:ImageWidth" => 512,
+          "Track1:ImageHeight" => 512,
+          "FFmpeg:Error" => "ffmpeg failed: [in#0/matroska,webm @ 0xADDRESS] File ended prematurely",
+          "FFmpeg:PixFmt" => "yuv420p",
+          "FFmpeg:FrameCount" => 0,
+          "FFmpeg:VideoCodec" => "vp8",
+        }, file.metadata.to_h.merge("FFmpeg:Error" => file.metadata["FFmpeg:Error"].gsub(/0x[0-9a-f]+/, "0xADDRESS")))
+
+        error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(file, create(:user)) }
+        assert_equal("File is corrupt", error.message)
+      end
+    end
+  end
+
+  context "a WebM truncated after its first frame" do
+    should "be corrupt" do
+      webm = File.binread("test/files/webm/test-512x512.webm")
+
+      with_media_file(webm[0, webm.bytesize * 9 / 10]) do |file|
+        assert_equal(512, file.width)
+        assert_equal(512, file.height)
+        assert_equal(11_110, file.file_size)
+        assert_equal(:webm, file.file_ext)
+        assert_equal("video/webm", file.mime_type)
+        assert_equal("626ab3f89e533d796506e400e1ced7af", file.md5)
+        assert_equal("626ab3f89e533d796506e400e1ced7af", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(true, file.is_animated?)
+        assert_equal(0.48, file.duration)
+        assert_equal(7, file.frame_count)
+        assert_equal(14.583333333333334, file.frame_rate)
+        assert_equal({
+          "File:FileType" => "WEBM",
+          "Matroska:EBMLVersion" => 1,
+          "Matroska:EBMLReadVersion" => 1,
+          "Matroska:EBMLMaxIDLength" => 4,
+          "Matroska:EBMLMaxSizeLength" => 8,
+          "Matroska:DocType" => "webm",
+          "Matroska:DocTypeVersion" => 2,
+          "Matroska:DocTypeReadVersion" => 2,
+          "Matroska:SeekID" => "0xc53bb6b (Cues)",
+          "Matroska:SeekPosition" => 12_316,
+          "Info:TimecodeScale" => "1 ms",
+          "Info:MuxingApp" => "Lavf56.16.102",
+          "Info:WritingApp" => "Lavf56.16.102",
+          "Info:SegmentUID" => "6c3b10b9abab7bacb1f3289196185ac8",
+          "Info:Duration" => "0.48 s",
+          "Track1:TrackNumber" => 1,
+          "Track1:TrackUID" => "01",
+          "Track1:TrackLacing" => "No",
+          "Track1:TrackLanguage" => "und",
+          "Track1:CodecID" => "V_VP8",
+          "Track1:TrackType" => "Video",
+          "Track1:VideoFrameRate" => 50,
+          "Track1:ImageWidth" => 512,
+          "Track1:ImageHeight" => 512,
+          "FFmpeg:Error" => "ffmpeg failed: [in#0/matroska,webm @ 0xADDRESS] File ended prematurely",
+          "FFmpeg:PixFmt" => "yuv420p",
+          "FFmpeg:FrameCount" => 7,
+          "FFmpeg:VideoCodec" => "vp8",
+          "FFmpeg:VideoProfile" => "0",
+          "FFmpeg:VideoBitRate" => 176_366,
+        }, file.metadata.to_h.merge("FFmpeg:Error" => file.metadata["FFmpeg:Error"].gsub(/0x[0-9a-f]+/, "0xADDRESS")))
+
+        assert_match(/File ended prematurely/, file.error)
+      end
+    end
+  end
+
+  # Like WebMs recorded in browsers with MediaRecorder, which are written as they're recorded.
+  context "a WebM with an unknown segment size and no cues" do
+    should "be parsed correctly" do
+      MediaFile.open("test/files/webm/test-512x512-unknown-size.webm") do |file|
+        assert_equal(512, file.width)
+        assert_equal(512, file.height)
+        assert_equal(12_240, file.file_size)
+        assert_equal(:webm, file.file_ext)
+        assert_equal("video/webm", file.mime_type)
+        assert_equal("fa68117da870bf8145e2dd690c5e7e89", file.md5)
+        assert_equal("fa68117da870bf8145e2dd690c5e7e89", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(true, file.is_animated?)
+        assert_equal(0.48, file.duration)
+        assert_equal(10, file.frame_count)
+        assert_equal(20.833333333333336, file.frame_rate)
+        assert_equal({
+          "File:FileType" => "WEBM",
+          "Matroska:EBMLVersion" => 1,
+          "Matroska:EBMLReadVersion" => 1,
+          "Matroska:EBMLMaxIDLength" => 4,
+          "Matroska:EBMLMaxSizeLength" => 8,
+          "Matroska:DocType" => "webm",
+          "Matroska:DocTypeVersion" => 2,
+          "Matroska:DocTypeReadVersion" => 2,
+          "Matroska:SeekID" => "0x254c367 (Tags)",
+          "Matroska:SeekPosition" => 322,
+          "Matroska:Encoder" => "Lavf63.16.100",
+          "Info:TimecodeScale" => "1 ms",
+          "Info:MuxingApp" => "Lavf63.16.100",
+          "Info:WritingApp" => "Lavf63.16.100",
+          "Track1:TrackNumber" => 1,
+          "Track1:TrackUID" => "bba68904c3cdd028",
+          "Track1:TrackLacing" => "No",
+          "Track1:TrackLanguage" => "und",
+          "Track1:CodecID" => "V_VP8",
+          "Track1:TrackType" => "Video",
+          "Track1:VideoFrameRate" => 50,
+          "Track1:ImageWidth" => 512,
+          "Track1:ImageHeight" => 512,
+          "Track1:VideoScanType" => "Progressive",
+          "FFmpeg:PixFmt" => "yuv420p",
+          "FFmpeg:FrameCount" => 10,
+          "FFmpeg:VideoCodec" => "vp8",
+          "FFmpeg:VideoProfile" => "0",
+          "FFmpeg:VideoBitRate" => 196_650,
+        }, file.metadata.to_h)
+      end
+    end
+
+    should "be corrupt if it's missing part of its last frame" do
+      webm = File.binread("test/files/webm/test-512x512-unknown-size.webm")
+
+      with_media_file(webm[0...-5]) do |file|
+        assert_equal(512, file.width)
+        assert_equal(512, file.height)
+        assert_equal(12_235, file.file_size)
+        assert_equal(:webm, file.file_ext)
+        assert_equal("video/webm", file.mime_type)
+        assert_equal("d4ad44573564d1930673259af6190edc", file.md5)
+        assert_equal("d4ad44573564d1930673259af6190edc", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(true, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(9, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "WEBM",
+          "Matroska:EBMLVersion" => 1,
+          "Matroska:EBMLReadVersion" => 1,
+          "Matroska:EBMLMaxIDLength" => 4,
+          "Matroska:EBMLMaxSizeLength" => 8,
+          "Matroska:DocType" => "webm",
+          "Matroska:DocTypeVersion" => 2,
+          "Matroska:DocTypeReadVersion" => 2,
+          "Matroska:SeekID" => "0x254c367 (Tags)",
+          "Matroska:SeekPosition" => 322,
+          "Matroska:Encoder" => "Lavf63.16.100",
+          "Info:TimecodeScale" => "1 ms",
+          "Info:MuxingApp" => "Lavf63.16.100",
+          "Info:WritingApp" => "Lavf63.16.100",
+          "Track1:TrackNumber" => 1,
+          "Track1:TrackUID" => "bba68904c3cdd028",
+          "Track1:TrackLacing" => "No",
+          "Track1:TrackLanguage" => "und",
+          "Track1:CodecID" => "V_VP8",
+          "Track1:TrackType" => "Video",
+          "Track1:VideoFrameRate" => 50,
+          "Track1:ImageWidth" => 512,
+          "Track1:ImageHeight" => 512,
+          "Track1:VideoScanType" => "Progressive",
+          "FFmpeg:Error" => "ffmpeg failed: [in#0/matroska,webm @ 0xADDRESS] File ended prematurely",
+          "FFmpeg:PixFmt" => "yuv420p",
+          "FFmpeg:FrameCount" => 9,
+          "FFmpeg:VideoCodec" => "vp8",
+          "FFmpeg:VideoProfile" => "0",
+        }, file.metadata.to_h.merge("FFmpeg:Error" => file.metadata["FFmpeg:Error"].gsub(/0x[0-9a-f]+/, "0xADDRESS")))
+
+        assert_match(/File ended prematurely/, file.error)
+      end
     end
   end
 end

@@ -431,4 +431,71 @@ class MediaFileGifTest < ActiveSupport::TestCase
       }, file.metadata.to_h)
     end
   end
+
+  context "a GIF with invalid LZW data" do
+    should "be corrupt" do
+      gif = File.binread("test/files/gif/test-static-32x32.gif")
+      gif[-40, 30] = "\xFF".b * 30
+
+      with_media_file(gif) do |file|
+        assert_equal(32, file.width)
+        assert_equal(32, file.height)
+        assert_equal(408, file.file_size)
+        assert_equal(:gif, file.file_ext)
+        assert_equal("image/gif", file.mime_type)
+        assert_equal("4195eb252d1b618c1d826f6bfa9fd8a8", file.md5)
+        assert_equal("4195eb252d1b618c1d826f6bfa9fd8a8", file.pixel_hash)
+        assert_equal(true, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "GIF",
+          "GIF:GIFVersion" => "89a",
+          "GIF:ImageWidth" => 32,
+          "GIF:ImageHeight" => 32,
+          "GIF:HasColorMap" => "Yes",
+          "GIF:ColorResolutionDepth" => 5,
+          "GIF:BitsPerPixel" => 5,
+          "GIF:BackgroundColor" => 25,
+          "GIF:TransparentColor" => 25,
+          "ExifTool:Error" => "Unknown file type",
+          "Vips:Error" => "libvips error",
+        }, file.metadata.to_h)
+      end
+    end
+  end
+
+  context "a GIF with other data after the trailer" do
+    should "have the same pixel hash as without it" do
+      with_media_file(File.binread("test/files/gif/test-static-32x32.gif") + File.binread("test/files/archive/directory.zip")) do |file|
+        assert_equal(32, file.width)
+        assert_equal(32, file.height)
+        assert_equal(906, file.file_size)
+        assert_equal(:gif, file.file_ext)
+        assert_equal("image/gif", file.mime_type)
+        assert_equal("8dbc2ac973e0a3bbde60ea86c40c2c01", file.md5)
+        assert_equal("d42cd8553aa008b4ef9bc253ff4f1239", file.pixel_hash)
+        assert_equal(false, file.is_corrupt?)
+        assert_equal(true, file.is_supported?)
+        assert_equal(false, file.is_animated?)
+        assert_nil(file.duration)
+        assert_equal(1, file.frame_count)
+        assert_nil(file.frame_rate)
+        assert_equal({
+          "File:FileType" => "GIF",
+          "GIF:GIFVersion" => "89a",
+          "GIF:ImageWidth" => 32,
+          "GIF:ImageHeight" => 32,
+          "GIF:HasColorMap" => "Yes",
+          "GIF:ColorResolutionDepth" => 5,
+          "GIF:BitsPerPixel" => 5,
+          "GIF:BackgroundColor" => 25,
+          "GIF:TransparentColor" => 25,
+        }, file.metadata.to_h)
+      end
+    end
+  end
 end
