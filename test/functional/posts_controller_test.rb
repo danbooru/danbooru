@@ -1774,10 +1774,11 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not delete the post if the post is already deleted" do
-        delete_auth post_path(@post), @user, params: { commit: "Delete" }
+        @post.update!(is_deleted: true)
+        delete_auth post_path(@post), @approver, params: { commit: "Delete" }
 
         assert_response 403
-        assert_equal(false, @post.is_deleted?)
+        assert_equal(true, @post.reload.is_deleted?)
         assert_equal(0, @post.flags.count)
       end
 
@@ -1785,7 +1786,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         delete_auth post_path(@post), @user, params: { commit: "Delete" }
 
         assert_response 403
-        assert_equal(false, @post.is_deleted?)
+        assert_equal(false, @post.reload.is_deleted?)
         assert_equal(0, @post.flags.count)
       end
 
