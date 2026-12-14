@@ -177,14 +177,13 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(User::Levels::MEMBER, @user.reload.level)
       end
 
-      should "fail with the validation error if the user is invalid" do
+      should "change the level when a saved setting is invalid" do
         @user.per_page = 1000
         @user.save!(validate: false)
-        _, stderr, success = booructl("user", "set-level", "alice", "admin")
+        _, _, success = booructl("user", "set-level", "alice", "admin")
 
-        assert_equal(false, success)
-        assert_match(/Posts per page must be between/, stderr)
-        assert_equal(User::Levels::MEMBER, @user.reload.level)
+        assert_equal(true, success)
+        assert_equal(User::Levels::ADMIN, @user.reload.level)
       end
 
       should "not change the system user" do
