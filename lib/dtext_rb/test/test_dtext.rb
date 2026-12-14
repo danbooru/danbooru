@@ -901,7 +901,10 @@ class DTextParserTest < Minitest::Test
 
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us:443/posts">x</a></p>', '"x":[https://danbooru.donmai.us:443/posts]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="HTTPS://danbooru.donmai.us/posts">x</a></p>', '"x":[HTTPS://danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
-    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://DANBOORU.donmai.us/posts">x</a></p>', '"x":[https://DANBOORU.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://DANBOORU.donmai.us/posts">x</a></p>', '"x":[https://DANBOORU.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://DANBOORU.donmai.us/posts">https://DANBOORU.donmai.us/posts</a></p>', 'https://DANBOORU.donmai.us/posts', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts">x</a></p>', '"x":[https://danbooru.donmai.us/posts]', domain: "Danbooru.Donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts">https://danbooru.donmai.us/posts</a></p>', 'https://danbooru.donmai.us/posts', domain: "Danbooru.Donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://user@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://user:pass@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user:pass@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://evil.com@danbooru.donmai.us/posts">x</a></p>', '"x":[https://evil.com@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
@@ -926,6 +929,9 @@ class DTextParserTest < Minitest::Test
 
     assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us/posts/1234?q=touhou', internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us:443/posts/1234', internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://Danbooru.Donmai.us/posts/1234', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us/posts/1234', internal_domains: %w[Danbooru.Donmai.us])
+    assert_parse('<p><a class="dtext-link" href="https://Danbooru.Donmai.us/posts/1234#comment-5678">https://Danbooru.Donmai.us/posts/1234#comment-5678</a></p>', 'https://Danbooru.Donmai.us/posts/1234#comment-5678', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts/1234#comment-5678">https://danbooru.donmai.us/posts/1234#comment-5678</a></p>', 'https://danbooru.donmai.us/posts/1234#comment-5678', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
 
     assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us/posts/1234', internal_domains: %w[danbooru.donmai.us])
