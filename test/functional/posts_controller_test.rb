@@ -1802,7 +1802,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         delete_auth post_path(@post), @approver, xhr: true
 
         assert_response :success
-        assert_equal(false, @post.is_deleted?)
+        assert_equal(false, @post.reload.is_deleted?)
       end
 
       should "not raise an exception and should show an error notice if the reason is blank" do
