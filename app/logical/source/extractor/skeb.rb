@@ -75,7 +75,7 @@ module Source
       end
 
       def cached_request_key=(value)
-        Cache.put("skeb-request-key", value)
+        Cache.put("skeb-request-key", value, 24.hours) if value.present?
         cached_request_key(true)
       end
 

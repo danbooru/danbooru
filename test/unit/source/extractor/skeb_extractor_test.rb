@@ -263,5 +263,23 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "The cached request key" do
+      should "expire after 24 hours" do
+        extractor = Source::Extractor.find("https://skeb.jp/@kokuzou593/works/45")
+        extractor.cached_request_key = "abc"
+        assert_equal("abc", Cache.get("skeb-request-key"))
+
+        travel 25.hours
+        assert_nil(Cache.get("skeb-request-key"))
+      end
+
+      should "not be replaced by a blank key" do
+        extractor = Source::Extractor.find("https://skeb.jp/@kokuzou593/works/45")
+        extractor.cached_request_key = "abc"
+        extractor.cached_request_key = nil
+        assert_equal("abc", Cache.read("skeb-request-key"))
+      end
+    end
   end
 end
