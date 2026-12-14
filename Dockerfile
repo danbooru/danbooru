@@ -159,15 +159,17 @@ EOS
 
 # Build Ruby. Output is in /usr/local.
 FROM build-base AS build-ruby
+ARG RUBY_BUILD_DEPS="rustc libssl-dev libgmp-dev libyaml-dev libffi-dev libreadline-dev zlib1g-dev"
+ARG GEMS_BUILD_DEPS="libpq-dev ragel"
+RUN apt-get install -y --no-install-recommends $RUBY_BUILD_DEPS $GEMS_BUILD_DEPS
+
 # Defaults to the number of CPUs. Setting it means not using CI's build cache.
 ARG JOBS
 ARG RUBY_VERSION
 ARG RUBY_MAJOR_VERSION
 ARG RUBY_SHA256
-ARG RUBY_BUILD_DEPS="rustc libssl-dev libgmp-dev libyaml-dev libffi-dev libreadline-dev zlib1g-dev"
 ARG SOURCE_DATE_EPOCH
 RUN <<EOS
-  apt-get install -y --no-install-recommends $RUBY_BUILD_DEPS
   curl -fsSL -o ruby.tar.gz "https://cache.ruby-lang.org/pub/ruby/${RUBY_MAJOR_VERSION}/ruby-${RUBY_VERSION}.tar.gz"
   echo "${RUBY_SHA256}  ruby.tar.gz" | sha256sum -c
   tar --strip-components=1 -xzvf ruby.tar.gz
@@ -192,12 +194,14 @@ EOS
 # Build MozJPEG. Output is in /usr/local.
 # TODO: remove -DCMAKE_POLICY_VERSION_MINIMUM=3.5 once MozJPEG is updated
 FROM build-base AS build-mozjpeg
+ARG MOZJPEG_BUILD_DEPS="cmake nasm libpng-dev zlib1g-dev"
+ARG VIPS_BUILD_DEPS="meson libgirepository1.0-dev libfftw3-dev libwebp-dev liborc-dev liblcms2-dev libpng-dev libexpat1-dev libglib2.0-dev libgif-dev libexif-dev libheif-dev"
+RUN apt-get install -y --no-install-recommends $MOZJPEG_BUILD_DEPS $VIPS_BUILD_DEPS
+
 ARG JOBS
 ARG MOZJPEG_VERSION
 ARG MOZJPEG_SHA256
-ARG MOZJPEG_BUILD_DEPS="cmake nasm libpng-dev zlib1g-dev"
 RUN <<EOS
-  apt-get install -y --no-install-recommends $MOZJPEG_BUILD_DEPS
   curl -fsSL -o mozjpeg.tar.gz "https://github.com/mozilla/mozjpeg/archive/refs/tags/v${MOZJPEG_VERSION}.tar.gz"
   echo "${MOZJPEG_SHA256}  mozjpeg.tar.gz" | sha256sum -c
   tar --strip-components=1 -xzvf mozjpeg.tar.gz
@@ -216,9 +220,7 @@ EOS
 FROM build-mozjpeg AS build-vips
 ARG VIPS_VERSION
 ARG VIPS_SHA256
-ARG VIPS_BUILD_DEPS="meson libgirepository1.0-dev libfftw3-dev libwebp-dev liborc-dev liblcms2-dev libpng-dev libexpat1-dev libglib2.0-dev libgif-dev libexif-dev libheif-dev"
 RUN <<EOS
-  apt-get install -y --no-install-recommends $VIPS_BUILD_DEPS
   curl -fsSL -o vips.tar.xz "https://github.com/libvips/libvips/releases/download/${VIPS_VERSION}/vips-${VIPS_VERSION#v}.tar.xz"
   echo "${VIPS_SHA256}  vips.tar.xz" | sha256sum -c
   tar --strip-components=1 -xJvf vips.tar.xz
@@ -237,10 +239,12 @@ EOS
 
 # Build FFmpeg. Output is in /usr/local.
 FROM build-base AS build-ffmpeg
+ARG FFMPEG_BUILD_DEPS="nasm libx264-dev libx265-dev libsvtav1enc-dev libvpx-dev libdav1d-dev zlib1g-dev"
+RUN apt-get install -y --no-install-recommends $FFMPEG_BUILD_DEPS
+
 ARG JOBS
 ARG FFMPEG_VERSION
 ARG FFMPEG_SHA256
-ARG FFMPEG_BUILD_DEPS="nasm libx264-dev libx265-dev libsvtav1enc-dev libvpx-dev libdav1d-dev zlib1g-dev"
 ARG FFMPEG_BUILD_OPTIONS="\
   --disable-ffplay --disable-network --disable-doc --disable-static --enable-shared --enable-gpl \
   --enable-libx264 --enable-libx265 --enable-libsvtav1 --enable-libvpx --enable-libdav1d --enable-zlib \
@@ -267,7 +271,6 @@ ARG FFMPEG_BUILD_OPTIONS="\
 "
 
 RUN <<EOS
-  apt-get install -y --no-install-recommends $FFMPEG_BUILD_DEPS
   curl -fsSL -o ffmpeg.tar.gz "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n${FFMPEG_VERSION}.tar.gz"
   echo "${FFMPEG_SHA256}  ffmpeg.tar.gz" | sha256sum -c
   tar --strip-components=1 -xzvf ffmpeg.tar.gz
@@ -286,12 +289,13 @@ EOS
 
 # Build ExifTool. Output is in /usr/local.
 FROM build-base AS build-exiftool
+ARG EXIFTOOL_BUILD_DEPS="perl perl-modules-5.40 libarchive-zip-perl"
+RUN apt-get install -y --no-install-recommends $EXIFTOOL_BUILD_DEPS
+
 ARG JOBS
 ARG EXIFTOOL_VERSION
 ARG EXIFTOOL_SHA256
-ARG EXIFTOOL_BUILD_DEPS="perl perl-modules-5.40 libarchive-zip-perl"
 RUN <<EOS
-  apt-get install -y --no-install-recommends $EXIFTOOL_BUILD_DEPS
   curl -fsSL -o exiftool.tar.gz "https://github.com/exiftool/exiftool/archive/refs/tags/${EXIFTOOL_VERSION}.tar.gz"
   echo "${EXIFTOOL_SHA256}  exiftool.tar.gz" | sha256sum -c
   tar --strip-components=1 -xzvf exiftool.tar.gz
@@ -311,10 +315,12 @@ EOS
 
 # Build OpenResty. Output is in /usr/local.
 FROM build-base AS build-openresty
+ARG OPENRESTY_BUILD_DEPS="libssl-dev libpcre2-dev zlib1g-dev"
+RUN apt-get install -y --no-install-recommends $OPENRESTY_BUILD_DEPS
+
 ARG JOBS
 ARG OPENRESTY_VERSION
 ARG OPENRESTY_SHA256
-ARG OPENRESTY_BUILD_DEPS="libssl-dev libpcre2-dev zlib1g-dev"
 ARG OPENRESTY_BUILD_OPTIONS="\
  --with-threads --with-compat --with-pcre-jit --with-file-aio \
  --with-http_gunzip_module --with-http_gzip_static_module \
@@ -323,7 +329,6 @@ ARG OPENRESTY_BUILD_OPTIONS="\
 "
 
 RUN <<EOS
-  apt-get install -y --no-install-recommends $OPENRESTY_BUILD_DEPS
   curl -fsSL -o openresty.tar.gz "https://github.com/openresty/openresty/releases/download/${OPENRESTY_VERSION}/openresty-${OPENRESTY_VERSION#v}.tar.gz"
   echo "${OPENRESTY_SHA256}  openresty.tar.gz" | sha256sum -c
   tar --strip-components=1 -xzvf openresty.tar.gz
@@ -341,13 +346,13 @@ EOS
 
 # Install NodeJS. Output is in /usr/local.
 FROM build-base AS build-node
+RUN apt-get install -y --no-install-recommends xz-utils
+
 ARG NODE_VERSION
 ARG NODE_SHA256_AMD64
 ARG NODE_SHA256_ARM64
 ARG TARGETARCH
 RUN <<EOS
-  apt-get install -y --no-install-recommends xz-utils
-
   case "$TARGETARCH" in
     amd64) NODE_ARCH="x64" NODE_SHA256="$NODE_SHA256_AMD64" ;;
     arm64) NODE_ARCH="arm64" NODE_SHA256="$NODE_SHA256_ARM64" ;;
@@ -372,8 +377,6 @@ EOS
 # Build Ruby gems. Output is in /home/danbooru/bundle.
 FROM build-ruby AS build-gems
 WORKDIR /danbooru
-
-RUN apt-get install -y --no-install-recommends libpq-dev ragel
 
 COPY --chown=danbooru:danbooru --chmod=u=rwX,go=rX lib/dtext_rb/ lib/dtext_rb/
 USER danbooru
