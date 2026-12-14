@@ -35,6 +35,8 @@ module Source::Tests::URL
 
     should parse_url("https://www.postype.com/en/@sanoonsnowfield/post/21587023").into(blogname: "sanoonsnowfield", post_id: "21587023")
 
+    should parse_url("https://luland.postype.com/post/11659399").into(blogname: "luland", post_id: "11659399")
+    should parse_url("https://www.postype.com/post/12206917").into(blogname: nil, post_id: "12206917")
     should parse_url("https://luland.postype.com/post/abc").into(page_url: nil)
     should parse_url("https://nanbongman0.postype.com/series/abc").into(series_id: nil)
 
