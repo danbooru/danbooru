@@ -19,5 +19,32 @@ class SourceSiteTest < ActiveSupport::TestCase
       sites = Source::Site.sites
       assert_equal(sites.size, sites.map(&:site_id).uniq.size)
     end
+
+    should "set option properties in a block" do
+      site = Source::Site.new(name: "Example")
+      option = site.option(:foo) do
+        type :boolean
+        default true
+        help "Foo"
+      end
+      credential = site.credential(:bar) { type :integer }
+
+      assert_equal(:boolean, option.type)
+      assert_equal(true, option.default)
+      assert_equal("Foo", option.help)
+      assert_equal(:integer, credential.type)
+      assert_equal(:credential, credential.kind)
+      assert_equal(:baz, Source::Site::OptionDefinition.new(site, :foo) { name "baz" }.name)
+      assert_equal([credential], site.credentials)
+    end
+
+    should "set an option's name in a block" do
+      site = Source::Site.new(name: "Example")
+      site.option { name :foo }
+      site.option(:bar) { name :baz }
+
+      assert_equal(%w[foo baz], site.options.keys)
+      assert_equal(:foo, site.options[:foo].name)
+    end
   end
 end
