@@ -97,6 +97,7 @@ class ForumPostComponentTest < ViewComponent::TestCase
       end
 
       should "not show the report notice to regular users" do
+        create(:moderation_report, model: @forum_post)
         render_forum_post(@forum_post, current_user: create(:user))
 
         assert_no_css(".moderation-report-notice")

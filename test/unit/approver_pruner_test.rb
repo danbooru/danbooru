@@ -103,11 +103,26 @@ class ApproverPrunerTest < ActiveSupport::TestCase
     end
 
     should "not demote inactive approvers if the config option is disabled" do
+      travel_to(Date.parse("2020-01-20")) { ApproverPruner.dmail_inactive_approvers! }
       Danbooru.config.stubs(:approver_pruning_enabled?).returns(false)
 
-      assert_equal([@approver.id], ApproverPruner.inactive_approvers.map(&:id))
-      assert_nothing_raised { ApproverPruner.prune! }
+      travel_to(Date.parse("2020-02-01")) do
+        assert_equal([@approver.id], ApproverPruner.warned_inactive_approvers.map(&:id))
+        assert_nothing_raised { ApproverPruner.prune! }
+      end
+
       assert_equal(User::Levels::APPROVER, @approver.reload.level)
+      assert_equal(1, @approver.dmails.received.count)
+    end
+
+    should "not dmail inactive approvers if the config option is disabled" do
+      Danbooru.config.stubs(:approver_pruning_enabled?).returns(false)
+
+      travel_to(Date.parse("2020-01-20")) do
+        assert_equal([@approver.id], ApproverPruner.inactive_approvers.map(&:id))
+        ApproverPruner.dmail_inactive_approvers!
+      end
+
       assert_equal(0, @approver.dmails.received.count)
     end
 

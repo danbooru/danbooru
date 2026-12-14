@@ -26,7 +26,8 @@ class PostVotesTooltipComponentTest < ViewComponent::TestCase
       assert_css(".post-votes-tooltip")
       assert_text("+1 / -0")
       assert_css(".post-voter i.align-middle", text: "hidden")
-      assert_no_css(".post-voter a.user-#{private_voter.level}")
+      assert_no_css(".post-voter a")
+      assert_no_text(private_voter.pretty_name)
     end
 
     should "hide downvoter names from other non-admin users" do
@@ -40,7 +41,8 @@ class PostVotesTooltipComponentTest < ViewComponent::TestCase
       assert_css(".post-votes-tooltip")
       assert_text("+0 / -1")
       assert_css(".post-voter i.align-middle", text: "hidden")
-      assert_no_css(".post-voter a.user-#{downvoter.level}")
+      assert_no_css(".post-voter a")
+      assert_no_text(downvoter.pretty_name)
     end
   end
 end

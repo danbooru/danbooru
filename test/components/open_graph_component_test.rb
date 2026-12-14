@@ -24,9 +24,9 @@ class OpenGraphComponentTest < ViewComponent::TestCase
       media_asset = create(:media_asset, file_ext: "jpg", status: :deleted)
       render_inline(OpenGraphComponent.new(media_asset: media_asset, current_user: User.anonymous))
 
-      assert_no_css("meta[property='og:image']")
-      assert_no_css("meta[property='og:video']")
-      assert_no_css("meta[name='twitter:card']")
+      assert_no_css("meta[property='og:image']", visible: :all)
+      assert_no_css("meta[property='og:video']", visible: :all)
+      assert_no_css("meta[name='twitter:card']", visible: :all)
     end
   end
 end
