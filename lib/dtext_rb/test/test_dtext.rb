@@ -1327,6 +1327,8 @@ class DTextParserTest < Minitest::Test
 
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user@gmail.com</a>', "mailto:user@gmail.com")
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user@gmail.com</a>', "<mailto:user@gmail.com>")
+    assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="MAILTO:user@gmail.com">user@gmail.com</a>', "MAILTO:user@gmail.com")
+    assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="Mailto:user@gmail.com">user@gmail.com</a>', "<Mailto:user@gmail.com>")
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user@gmail.com</a>', '[url]mailto:user@gmail.com[/url]')
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user</a>', '"user":mailto:user@gmail.com')
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user</a>', '"user":[mailto:user@gmail.com]')
