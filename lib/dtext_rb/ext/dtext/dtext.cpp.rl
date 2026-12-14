@@ -69,6 +69,10 @@ static unsigned char ascii_tolower(unsigned char c) {
   return (c >= 'A' && c <= 'Z') ? c ^ 0x20 : c;
 }
 
+static bool ascii_iequals(const std::string_view a, const std::string_view b) {
+  return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return ascii_tolower(x) == ascii_tolower(y); });
+}
+
 static bool ascii_isdigit(unsigned char c) {
   return c >= '0' && c <= '9';
 }
@@ -977,12 +981,12 @@ bool StateMachine::is_internal_url(const std::string_view url) {
     auto userinfo_end = authority.find_last_of('@');
     auto host = userinfo_end == std::string_view::npos ? authority : authority.substr(userinfo_end + 1);
 
-    return host.substr(0, host.find(':')) == options.domain;
+    return is_current_domain(host.substr(0, host.find(':')));
   }
 }
 
 bool StateMachine::is_current_domain(const std::string_view domain) {
-  return !options.domain.empty() && domain == options.domain;
+  return !options.domain.empty() && ascii_iequals(domain, options.domain);
 }
 
 void StateMachine::append(const auto c) {
@@ -1110,7 +1114,7 @@ void StateMachine::append_bare_unnamed_url(const std::string_view url) {
 void StateMachine::append_unnamed_url(const std::string_view url) {
   DText::URL parsed_url(url);
 
-  if (std::ranges::find(options.internal_domains, parsed_url.domain) != options.internal_domains.end()) {
+  if (std::ranges::any_of(options.internal_domains, [&](auto domain) { return ascii_iequals(domain, parsed_url.domain); })) {
     append_internal_url(parsed_url);
   } else if (parsed_url.scheme == "mailto") {
     auto title = url;
