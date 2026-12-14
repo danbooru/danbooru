@@ -54,7 +54,7 @@ class Source::Extractor::Vk < Source::Extractor
     if parsed_url.username.present?
       parsed_url.username
     elsif parsed_referer&.username.present?
-      parsed_url.referer
+      parsed_referer.username
     elsif page_type == "wall"
       page&.at(".wi_head .Avatar")&.attr("aria-label")
     elsif page_type == "photo"

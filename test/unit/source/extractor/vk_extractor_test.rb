@@ -20,6 +20,18 @@ module Source::Tests::Extractor
       )
     end
 
+    context "An image URL with a referer" do
+      strategy_should_work(
+        "https://sun9-5.userapi.com/c855416/v855416689/142081/zu0CJ7Su5KY.jpg",
+        referer: "https://vk.com/sgips?z=photo-111670353_457285023%2Fwall-111670353_64279",
+        image_urls: %w[https://pp.userapi.com/c855416/v855416689/142081/zu0CJ7Su5KY.jpg],
+        media_files: [{ file_size: 288_978 }],
+        page_url: "https://vk.com/?z=photo-111670353_457285023/wall-111670353_64279",
+        username: "sgips",
+        profile_urls: %w[https://vk.com/sgips],
+      )
+    end
+
     context "A full image URL" do
       strategy_should_work(
         "https://sun9-5.userapi.com/c855416/v855416689/142081/zu0CJ7Su5KY.jpg",
