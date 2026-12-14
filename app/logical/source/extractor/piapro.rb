@@ -21,11 +21,11 @@ class Source::Extractor::Piapro < Source::Extractor
   end
 
   # Fallback for when the image is not downloadable.
-  def sample_image_url
+  def sample_image_url #: String?
     page&.at(".contents_illust_img img")&.attr("src")&.then { |url| URI.join("https://piapro.jp", url).to_s }
   end
 
-  memoize def download_url
+  memoize def download_url #: String?
     return nil unless content_id.present? && download_token.present? && post_type != "text" && downloads_enabled?
 
     http.cache(1.minute).post("https://piapro.jp/download/content/", form: {
@@ -81,11 +81,11 @@ class Source::Extractor::Piapro < Source::Extractor
     end
   end
 
-  def downloads_enabled?
+  def downloads_enabled? #: bool
     page.present? && page.at(".contents_license_list.no_license").nil?
   end
 
-  memoize def post_type
+  memoize def post_type #: String?
     # <div class="page_contents_inner"><section class="contents_box contents_illust">...
     classes = page&.at("div.page_contents_inner > section.contents_box")&.classes.to_a
     classes.last.delete_prefix("contents_") # => "illust", "music", "text", or "3d"

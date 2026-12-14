@@ -203,7 +203,8 @@ module Source
     # Download the file at the given url. Raises Danbooru::Http::DownloadError if the download fails, or
     # Danbooru::Http::FileTooLargeError if the file is too large.
     #
-    # @return [MediaFile] the downloaded file
+    # @rbs download_url: String
+    # @rbs return: untyped -- The downloaded MediaFile.
     def download_file!(download_url)
       _response, file = http_downloader.download_media(download_url)
       file
@@ -215,7 +216,8 @@ module Source
       Danbooru::Http.external
     end
 
-    # @return [Danbooru::Http] The HTTP client to use for downloading files. Extractors can override this to add custom headers or cookies.
+    # @rbs return: untyped -- The HTTP client to use for downloading files. Extractors can override this to add custom
+    #   headers or cookies.
     memoize def http_downloader
       http.timeout(DOWNLOAD_TIMEOUT).max_size(MediaAsset::MAX_FILE_SIZE).use(:spoof_referrer).use(:unpolish_cloudflare)
     end
@@ -261,8 +263,8 @@ module Source
       end
     end
 
-    # @return [Array<SiteCredential>] All credentials available for this site. May be empty if none are configured or working.
-    #   May be overriden by extractors to filter out rate-limited credentials. Credentials are taken from the constructor,
+    # @rbs return: Array[untyped] -- All credentials available for this site. May be empty if none are configured or
+    #   working. May be overriden by extractors to filter out rate-limited credentials. Credentials are taken from the constructor,
     #   the environment, the config file, or the database, in that order.
     memoize def site_credentials
       if default_credentials.present?
@@ -272,7 +274,7 @@ module Source
       end
     end
 
-    # @return [SiteCredential, nil] Which credential to use for this site. May be nil if none are configured or working.
+    # @rbs return: untyped -- Which credential to use for this site. May be nil if none are configured or working.
     #   Extractors can override this to pick the best credential if multiple are available. The default is to choose the
     #   least recently used credential.
     memoize def site_credential
@@ -289,9 +291,7 @@ module Source
     # we extract the profile URL(s) and look for artist entries with a matching profile URL. For URLs from unknown sites
     # (e.g., personal artist websites), we look for a prefix match of the URL (that is, we look for artist URLs that are
     # from the same site and that have the same subfolders).
-    #
-    # @return [ActiveRecord::Relation<Artist>]
-    def artists
+    def artists #: untyped
       if parsed_url&.profile_url?
         Artist.active.has_normalized_url([parsed_url&.profile_url])
       elsif parsed_url&.recognized?
@@ -383,20 +383,23 @@ module Source
 
     # Check whether a URL exists with a HEAD request. Used to guess full image URLs, so the timeout is short.
     #
-    # @param url [String] The URL to check.
-    # @param timeout [ActiveSupport::Duration] How long to wait for the response.
-    # @return [Boolean] True if the URL returned a 2xx response, false if it didn't or the request failed.
+    # @rbs url: String? -- The URL to check.
+    # @rbs timeout: ActiveSupport::Duration -- How long to wait for the response.
+    # @rbs return: bool -- True if the URL returned a 2xx response, false if it didn't or the request failed.
     def http_exists?(url, timeout: 5.seconds)
       return false if url.blank?
       http_downloader.timeout(timeout.to_f).head(url).status.success?
     end
 
-    # @return [Array<Source::Extractor>] Return the list of image URL extractors.
-    def image_sources
+    # Return the list of image URL extractors.
+    def image_sources #: Array[Source::Extractor?]
       image_urls.map { |image_url| Source::Extractor.find(image_url, parent_extractor: self) }
     end
 
-    # @return [Enumerator] An enumerator that lets you iterate across the chain of parent extractors.
+    # Iterate across the chain of parent extractors, or return an enumerator that does if no block is given.
+    #
+    #: () { (Source::Extractor) -> void } -> void
+    #: () -> Enumerator[Source::Extractor, void]
     def each_parent
       return enum_for(:each_parent) unless block_given?
 
@@ -407,8 +410,8 @@ module Source
       end
     end
 
-    # @return [Array<Source::Extractor>] Return the list of parent extractors.
-    def parent_extractors
+    # Return the list of parent extractors.
+    def parent_extractors #: Array[Source::Extractor]
       each_parent.to_a
     end
 

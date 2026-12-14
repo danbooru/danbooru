@@ -90,7 +90,7 @@ class Source::Extractor
     end
 
     # The commentary with reblogs presented as a linear list of quotes, rather than as nested quotes.
-    def linear_artist_commentary_desc
+    def linear_artist_commentary_desc #: String?
       return artist_commentary_desc if post[:trail].blank?
 
       post[:trail].to_a.map do |item|
@@ -190,7 +190,7 @@ class Source::Extractor
       end
     end
 
-    memoize def post_url_from_image_html
+    memoize def post_url_from_image_html #: Source::URL?
       # https://at.tumblr.com/everythingfox/everythingfox-so-sleepy/d842mqsx8lwd
       if parsed_url.subdomain == "at"
         response = http.get(parsed_url)
@@ -230,7 +230,7 @@ class Source::Extractor
       parsed_url.blog_name || parsed_referer&.blog_name || post_url_from_image_html&.try(:blog_name) # Don't crash with custom domains
     end
 
-    memoize def work_id
+    memoize def work_id #: String?
       parsed_url.work_id || parsed_referer&.work_id || post_url_from_image_html&.try(:work_id)
     end
 

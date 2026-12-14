@@ -106,19 +106,19 @@ class Source::Extractor::Vk < Source::Extractor
     end
   end
 
-  def mobile_url
+  def mobile_url #: String?
     parsed_url.mobile_url || parsed_referer&.mobile_url
   end
 
-  def page_type
+  def page_type #: String?
     parsed_url.page_type || parsed_referer&.page_type
   end
 
-  def id
+  def id #: String?
     parsed_url.id || parsed_referer&.id
   end
 
-  def parent_id
+  def parent_id #: String?
     parsed_url.parent_id || parsed_referer&.parent_id
   end
 
@@ -127,11 +127,11 @@ class Source::Extractor::Vk < Source::Extractor
   end
 
   # The id of the original post, if this is a repost.
-  def original_post_id
+  def original_post_id #: String?
     page&.at(".wall_item")&.attr("data-copy") if page_type == "wall"
   end
 
-  def repost?
+  def repost? #: bool
     original_post_id.present?
   end
 

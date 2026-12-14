@@ -64,11 +64,11 @@ module Source
         end
       end
 
-      def blog_name
+      def blog_name #: String?
         blog_page&.at("#header h1 a")&.text
       end
 
-      def blog_entry
+      def blog_entry #: String?
         parsed_url.blog_entry || parsed_referer&.blog_entry
       end
 

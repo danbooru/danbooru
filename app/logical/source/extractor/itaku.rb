@@ -54,15 +54,15 @@ class Source::Extractor::Itaku < Source::Extractor
     end
   end
 
-  def image_id
+  def image_id #: String?
     parsed_url.image_id || parsed_referer&.image_id
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 
-  def commission_id
+  def commission_id #: String?
     parsed_url.commission_id || parsed_referer&.commission_id
   end
 

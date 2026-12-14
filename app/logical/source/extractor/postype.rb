@@ -32,7 +32,7 @@ class Source::Extractor::Postype < Source::Extractor
     parsed_url.username || parsed_referer&.username || post.dig(:profile, :hash)
   end
 
-  def blog_name
+  def blog_name #: String?
     parsed_url.blogname || parsed_referer&.blogname || post.dig(:channel, :name)
   end
 
@@ -83,15 +83,15 @@ class Source::Extractor::Postype < Source::Extractor
     end
   end
 
-  def blog_url
+  def blog_url #: String?
     "https://www.postype.com/@#{blog_name}" if blog_name.present?
   end
 
-  def profile_page_url
+  def profile_page_url #: String?
     "https://www.postype.com/profile/@#{username}" if username.present?
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 

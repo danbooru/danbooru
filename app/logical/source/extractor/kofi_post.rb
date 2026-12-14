@@ -42,11 +42,11 @@ class Source::Extractor::KofiPost < Source::Extractor::Kofi
     user_id
   end
 
-  def slug
+  def slug #: String?
     parsed_url.slug || parsed_referer&.slug
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 

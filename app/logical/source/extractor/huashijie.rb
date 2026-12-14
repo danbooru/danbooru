@@ -80,19 +80,19 @@ module Source
         end
       end
 
-      def work_id
+      def work_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def product_id
+      def product_id #: String?
         parsed_url.product_id || parsed_referer&.product_id
       end
 
-      def work_api_url
+      def work_api_url #: String?
         "https://app.huashijie.art/api/work/detail?channel=wap&platform=wap&userId=#{credentials[:user_id]}&token=#{credentials[:session_cookie]}&workId=#{work_id}" if work_id.present?
       end
 
-      def product_api_url
+      def product_api_url #: String?
         "https://app.huashijie.art/api/product/detail?channel=wap&platform=wap&userId=#{credentials[:user_id]}&token=#{credentials[:session_cookie]}&productId=#{product_id}" if product_id.present?
       end
 

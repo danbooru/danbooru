@@ -58,7 +58,7 @@ class Source::Extractor::Pinterest < Source::Extractor
     api_response.dig("native_creator", "domain_url")
   end
 
-  def pin_id
+  def pin_id #: String?
     parsed_url.pin_id || parsed_referer&.pin_id
   end
 

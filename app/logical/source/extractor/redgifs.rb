@@ -19,7 +19,7 @@ class Source::Extractor::Redgifs < Source::Extractor
     end
   end
 
-  memoize def image_urls_from_api
+  memoize def image_urls_from_api #: Array[String]
     gifs = gallery_id.present? ? gallery[:gifs].to_a : [gif].compact_blank
 
     gifs.filter_map do |gif|
@@ -73,7 +73,7 @@ class Source::Extractor::Redgifs < Source::Extractor
     DText.from_plaintext(artist_commentary_desc)
   end
 
-  def gif_id
+  def gif_id #: String?
     parsed_url.gif_id || parsed_referer&.gif_id
   end
 
@@ -90,7 +90,7 @@ class Source::Extractor::Redgifs < Source::Extractor
   end
 
   # True if this is the first post in the gallery. False if this is not the first post, or if this is not part of a gallery.
-  def cover_gif?
+  def cover_gif? #: bool
     gallery_id.present? && gif_id == cover_gif[:id]
   end
 

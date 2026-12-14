@@ -42,7 +42,7 @@ class Source::Extractor::RedditComment < Source::Extractor::Reddit
     comment["author"]
   end
 
-  def comment_id
+  def comment_id #: String?
     parsed_url.comment_id || parsed_referer&.comment_id
   end
 

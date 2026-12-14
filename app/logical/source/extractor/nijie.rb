@@ -32,7 +32,7 @@ module Source
         "https://nijie.info/members.php?id=#{artist_id}"
       end
 
-      def popup_url
+      def popup_url #: String?
         return nil if illust_id.blank?
         "https://nijie.info/view_popup.php?id=#{illust_id}"
       end
@@ -91,23 +91,23 @@ module Source
         end
       end
 
-      def illust_id
+      def illust_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def artist_id_from_url
+      def artist_id_from_url #: String?
         parsed_url.user_id || parsed_referer&.user_id
       end
 
-      def artist_id_from_page
+      def artist_id_from_page #: Integer?
         artist_anchor&.attr("href")&.match(/members\.php\?id=(\d+)/) { $1.to_i }
       end
 
-      def artist_id
+      def artist_id #: (String | Integer)?
         artist_id_from_url || artist_id_from_page
       end
 
-      def doujin?
+      def doujin? #: bool
         page&.at("#dojin_left").present?
       end
 
@@ -119,6 +119,7 @@ module Source
         request popup_url
       end
 
+      #: (String? url) -> untyped
       def request(url)
         return nil if url.blank?
 
@@ -147,6 +148,7 @@ module Source
         (Cache.read(nijie_tok_cache_key) if nijie_tok_cache_key.present?) || credentials[:nijie_tok]
       end
 
+      #: (untyped response) -> void
       def save_nijie_tok!(response)
         cookie = response.cookies.find { |c| c.name == "nijie_tok" }
         return if cookie&.value.blank? || cookie.expires.nil? || cookie.expires <= Time.zone.now || nijie_tok_cache_key.nil?
@@ -154,7 +156,7 @@ module Source
         Cache.put(nijie_tok_cache_key, cookie.value, cookie.expires - Time.zone.now)
       end
 
-      def nijie_tok_cache_key
+      def nijie_tok_cache_key #: String?
         "nijie-tok:#{Cache.hash(credentials[:session_id])}" if credentials[:session_id].present?
       end
     end

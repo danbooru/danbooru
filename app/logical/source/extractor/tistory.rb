@@ -63,7 +63,7 @@ class Source::Extractor::Tistory < Source::Extractor
     end
   end
 
-  def mobile_page_url
+  def mobile_page_url #: String?
     parsed_url.mobile_page_url || parsed_referer&.mobile_page_url
   end
 

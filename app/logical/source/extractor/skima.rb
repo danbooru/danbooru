@@ -21,8 +21,8 @@ class Source::Extractor::Skima < Source::Extractor
     end
   end
 
-  # @return [Array<String>] The image URLs linked from the page. These are samples on commission pages, and full images
-  #   everywhere else.
+  # @rbs return: Array[String] -- The image URLs linked from the page. These are samples on commission pages, and full
+  #   images everywhere else.
   memoize def page_image_urls
     if commission.present?
       commission[:itemResources].to_a.pluck(:original).compact
@@ -77,7 +77,7 @@ class Source::Extractor::Skima < Source::Extractor
     end
   end
 
-  def user_id
+  def user_id #: String?
     # <a href="/profile/galleries?id=1927">
     # <a href="/profile?id=1927" target="_blank" data-gtm-event="profile">
     page_user_id = page&.at(".gallery-head__name .username a, .details .username a")&.attr("href").to_s[/[?&]id=(\d+)/, 1]
@@ -85,28 +85,28 @@ class Source::Extractor::Skima < Source::Extractor
     api_user[:userId]&.to_s || page_user_id || parsed_url.user_id || parsed_referer&.user_id
   end
 
-  def gallery_id
+  def gallery_id #: String?
     parsed_url.gallery_id || parsed_referer&.gallery_id
   end
 
-  def item_id
+  def item_id #: String?
     parsed_url.item_id || parsed_referer&.item_id
   end
 
-  def dl_product_id
+  def dl_product_id #: String?
     parsed_url.dl_product_id || parsed_referer&.dl_product_id
   end
 
-  def international?
+  def international? #: bool
     Source::URL.parse(page_url)&.international? || false
   end
 
   # Samples have the same hash as the original image, but not always the same extension, so we have to try each one.
   # Full image URLs are returned as is, without any requests.
   #
-  # @param image_url [String] The sample or full image URL.
-  # @param previous_image_url [String, nil] The previous image in the post. Its extension is tried first.
-  # @return [String] The full image URL, or the sample URL if the full image wasn't found.
+  # @rbs image_url: String -- The sample or full image URL.
+  # @rbs previous_image_url: String? -- The previous image in the post. Its extension is tried first.
+  # @rbs return: String -- The full image URL, or the sample URL if the full image wasn't found.
   def full_image_url(image_url, previous_image_url: nil)
     candidates = Source::URL.parse(image_url).try(:candidate_full_image_urls).to_a
     candidates = candidates.partition { |candidate| File.extname(candidate) == File.extname(previous_image_url) }.flatten if previous_image_url.present?

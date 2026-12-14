@@ -28,7 +28,7 @@ class Source::Extractor::KofiGalleryItem < Source::Extractor::Kofi
     gallery_page&.at(".modal-caption-pdg div")&.to_html&.gsub("\n", "<br>")
   end
 
-  def gallery_item_id
+  def gallery_item_id #: String?
     parsed_url.gallery_item_id || parsed_referer&.gallery_item_id
   end
 

@@ -50,11 +50,11 @@ class Source::Extractor::Foriio < Source::Extractor
     []
   end
 
-  def work_id
+  def work_id #: String?
     parsed_url.work_id || parsed_referer&.work_id
   end
 
-  def signed_ref
+  def signed_ref #: String?
     parsed_url.signed_ref || parsed_referer&.signed_ref
   end
 

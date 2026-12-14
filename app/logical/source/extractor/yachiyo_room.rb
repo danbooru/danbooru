@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
 class Source::Extractor::YachiyoRoom < Source::Extractor
-  delegate :image_url?, :page_url?, :profile_url?, to: :parsed_url
-
   def image_urls
-    if image_url?
+    if parsed_url.image_url?
       [parsed_url.full_image_url]
-    elsif page_url?
+    elsif parsed_url.page_url?
       # <meta property="og:image" content="https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png">
       image_url = Source::URL.parse(page&.at("meta[property='og:image']")&.[](:content))
       (image_url.is_a?(Source::URL::YachiyoRoom) && image_url.image_url?) ? [image_url.full_image_url] : []
@@ -16,9 +14,9 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
   end
 
   def display_name
-    return parsed_url.params["name"] if profile_url?
+    return parsed_url.params["name"] if parsed_url.profile_url?
 
-    page&.at("a[href^='/gallery?name=']")&.text if page_url?
+    page&.at("a[href^='/gallery?name=']")&.text if parsed_url.page_url?
   end
 
   def profile_url
@@ -26,11 +24,11 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
   end
 
   def artist_commentary_title
-    page&.at("td:contains('タイトル')")&.next_sibling&.text if page_url?
+    page&.at("td:contains('タイトル')")&.next_sibling&.text if parsed_url.page_url?
   end
 
   def artist_commentary_desc
-    page&.at("td:contains('タイトル')")&.parent&.parent&.parent&.next_sibling&.text if page_url?
+    page&.at("td:contains('タイトル')")&.parent&.parent&.parent&.next_sibling&.text if parsed_url.page_url?
   end
 
   def published_at
@@ -39,7 +37,7 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
   end
 
   def tags
-    if page_url?
+    if parsed_url.page_url?
       return page&.search("a[href^='/gallery?tag=']").to_a.map do |a|
         [
           a.text.strip,
@@ -52,6 +50,6 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
   end
 
   memoize def page
-    http.cache(1.minute).parsed_get(parsed_url.page_url) if page_url?
+    http.cache(1.minute).parsed_get(parsed_url.page_url) if parsed_url.page_url?
   end
 end

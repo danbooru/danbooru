@@ -23,7 +23,7 @@ module Source
         "https://opensea.io/#{username}" if username.present?
       end
 
-      def creator_public_key_url
+      def creator_public_key_url #: String?
         "https://opensea.io/#{creator["address"]}" if creator["address"].present?
       end
 
@@ -73,6 +73,7 @@ module Source
         http.cache(1.minute).parsed_get("https://opensea.io/#{address}")
       end
 
+      #: (untyped document) -> Array[untyped]
       def urql_data(document)
         scripts = document&.css("script")&.grep(/urql_transport/).to_a
 

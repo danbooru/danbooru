@@ -42,11 +42,11 @@ class Source::Extractor::Xfolio < Source::Extractor
     page&.search(".creatorInfo").to_a.first&.attr("data-creator-name")
   end
 
-  def work_id
+  def work_id #: String?
     parsed_url.work_id || parsed_referer&.work_id
   end
 
-  def image_id
+  def image_id #: String?
     parsed_url.image_id || parsed_referer&.image_id
   end
 

@@ -97,11 +97,11 @@ class Source::Extractor::NaverCafe < Source::Extractor
     end
   end
 
-  def member_url
+  def member_url #: String?
     "https://cafe.naver.com/ca-fe/cafes/#{club_id}/members/#{member_id}" if club_id.present? && member_id.present?
   end
 
-  def cafe_url
+  def cafe_url #: String?
     "https://cafe.naver.com/#{club_name}" if club_name.present?
   end
 
@@ -117,7 +117,7 @@ class Source::Extractor::NaverCafe < Source::Extractor
     parsed_url.club_id || parsed_referer&.club_id || page&.at('a[name="myCafeUrlLink"]')&.attr(:href)&.then { |url| Source::URL.parse("https://cafe.naver.com#{url}")&.club_id }
   end
 
-  def article_id
+  def article_id #: String?
     parsed_url.article_id || parsed_referer&.article_id
   end
 

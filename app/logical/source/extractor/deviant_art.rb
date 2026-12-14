@@ -11,7 +11,7 @@ module Source
         [image_url, *additional_image_urls].compact.uniq
       end
 
-      def image_url
+      def image_url #: String?
         if download_url.present?
           download_url
         elsif sample_image_url.present?
@@ -30,7 +30,7 @@ module Source
       end
 
       # Get the best possible sample URL based on the width/height restrictions in the sample token.
-      memoize def sample_image_url
+      memoize def sample_image_url #: String?
         if subscribers_only? || premium_only?
           nil
         elsif deviation["media"].present?
@@ -47,6 +47,7 @@ module Source
         end
       end
 
+      #: (untyped media) -> String?
       def best_image_url_for(media)
         sample_token = media["token"].to_a.first
         full_token = media["token"].to_a.second
@@ -105,14 +106,14 @@ module Source
 
       # If true, then this a subscribers-only post (a paid reward).
       # https://www.deviantart.com/team/journal/Subscriptions-Beta-Make-Money-Connect-with-Fans-890005897
-      def subscribers_only?
+      def subscribers_only? #: bool
         tier_access = deviation.present? ? deviation["tierAccess"] : api_deviation["tier_access"]
         tier_access == "locked"
       end
 
       # If true, then this is either a premium gallery (a paid reward) or a watchers-only post.
       # https://www.deviantart.com/team/journal/Create-Exclusive-Content-with-Premium-Galleries-847238532
-      def premium_only?
+      def premium_only? #: bool
         has_access = deviation.present? ? deviation.dig("premiumFolderData", "hasAccess") : api_deviation.dig("premium_folder_data", "has_access")
         has_access == false
       end
@@ -121,7 +122,7 @@ module Source
         stash_page || deviation["url"].presence || page_url_from_image_url
       end
 
-      def page_url_from_image_url
+      def page_url_from_image_url #: String?
         # Old image URLs redirect to new wixmp.com URLs that can be used to get the page URL.
         stash_page || parsed_url.page_url_from_redirect(http.cache(1.minute)) || parsed_referer&.page_url
       end
@@ -130,7 +131,7 @@ module Source
       #
       # Image: https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/83d3eb4d-13e5-4aea-a08f-8d4331d033c4/dcmjs1s-389a7505-142d-4b34-a790-ab4ea1ec9eaa.png?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7InBhdGgiOiJcL2ZcLzgzZDNlYjRkLTEzZTUtNGFlYS1hMDhmLThkNDMzMWQwMzNjNFwvZGNtanMxcy0zODlhNzUwNS0xNDJkLTRiMzQtYTc5MC1hYjRlYTFlYzllYWEucG5nIn1dXSwiYXVkIjpbInVybjpzZXJ2aWNlOmZpbGUuZG93bmxvYWQiXX0.pIddc32BoLpAJt6D8YcRFonoVy9nC8RgROlYwMp3huo
       # Page: https://sta.sh/01pwva4zzf98
-      def stash_page
+      def stash_page #: String?
         parsed_url.stash_url || parsed_referer&.stash_url
       end
 
@@ -256,7 +257,7 @@ module Source
         end
       end
 
-      def deviation_id
+      def deviation_id #: Integer?
         parsed_url.work_id || parsed_referer&.work_id
       end
 

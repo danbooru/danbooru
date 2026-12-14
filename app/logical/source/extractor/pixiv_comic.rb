@@ -84,7 +84,7 @@ class Source::Extractor::PixivComic < Source::Extractor
     parsed_url.work_id || parsed_referer&.work_id || story["work_id"]
   end
 
-  def story_id
+  def story_id #: String?
     parsed_url.story_id || parsed_referer&.story_id
   end
 
@@ -92,7 +92,7 @@ class Source::Extractor::PixivComic < Source::Extractor
     parsed_url.novel_work_id || parsed_referer&.novel_work_id || novel_story["work_id"]
   end
 
-  def novel_story_id
+  def novel_story_id #: String?
     parsed_url.novel_story_id || parsed_referer&.novel_story_id
   end
 
@@ -139,7 +139,7 @@ class Source::Extractor::PixivComic < Source::Extractor
     http.headers("X-Requested-With": "pixivcomic", "X-Client-Hash": hash, "X-Client-Time": time).cache(1.minute).parsed_get(url)
   end
 
-  def salt
+  def salt #: String
     page_json.dig(:props, :pageProps, :salt).to_s
   end
 

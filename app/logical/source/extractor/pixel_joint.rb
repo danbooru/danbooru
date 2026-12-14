@@ -15,13 +15,13 @@ class Source::Extractor::PixelJoint < Source::Extractor
   end
 
   # <img id='mainimg' src="/files/icons/full/cat__r16042437891.png" alt="cat" width='200' height='200' border='0' />
-  memoize def page_image_url
+  memoize def page_image_url #: String?
     src = page&.at("#mainimg")&.[]("src")
     Danbooru::URL.normalize(src, base_url: "https://pixeljoint.com") if src.present?
   end
 
   # <img id='smallimg' src="/files/icons/cat_icon.png" alt="cat" width='67' height='66' border='0' />
-  memoize def page_thumbnail_path
+  memoize def page_thumbnail_path #: String?
     src = page&.at("#smallimg")&.[]("src")
     Danbooru::URL.parse(Danbooru::URL.normalize(src, base_url: "https://pixeljoint.com"))&.path if src.present?
   end

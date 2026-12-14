@@ -35,7 +35,7 @@ class Source::Extractor
       "https://x.com/#{username}" if username.present?
     end
 
-    def intent_url
+    def intent_url #: String?
       "https://x.com/i/user/#{user_id}" if user_id.present?
     end
 
@@ -55,7 +55,7 @@ class Source::Extractor
       graphql_tweet.dig(:core, :user_results, :result, :legacy, :name)
     end
 
-    def graphql_tweet_created_at
+    def graphql_tweet_created_at #: Time?
       date_string = graphql_tweet.dig(:legacy, :created_at)
       if date_string.present?
         Time.strptime(date_string, "%a %b %d %H:%M:%S %z %Y").utc
@@ -90,7 +90,7 @@ class Source::Extractor
       DText.from_html(html_artist_commentary_desc, base_url: "https://x.com")
     end
 
-    def html_artist_commentary_desc
+    def html_artist_commentary_desc #: String?
       return nil if artist_commentary_desc.blank?
 
       html = "".dup
@@ -223,6 +223,7 @@ class Source::Extractor
       )
     end
 
+    #: (String path, ?cache: ActiveSupport::Duration, **untyped params) -> untyped
     def parsed_get(path, cache: 1.minute, **params)
       headers = { "x-client-transaction-id": tid_generator.transaction_id(path) }
       cache_key = "x.com#{path}?#{params.to_query}"
@@ -262,7 +263,7 @@ class Source::Extractor
       TwitterTransactionIdGenerator.new(http: Danbooru::Http.external)
     end
 
-    def status_id
+    def status_id #: String?
       parsed_url.status_id || parsed_referer&.status_id
     end
   end

@@ -23,7 +23,7 @@ class Source::Extractor::Inkbunny < Source::Extractor
     "https://inkbunny.net/#{username}" if username.present?
   end
 
-  def user_url
+  def user_url #: String?
     "https://inkbunny.net/user.php?user_id=#{submission[:user_id]}" if submission.present?
   end
 
@@ -58,7 +58,7 @@ class Source::Extractor::Inkbunny < Source::Extractor
     end
   end
 
-  def submission_id
+  def submission_id #: Integer?
     parsed_url.submission_id || parsed_referer&.submission_id
   end
 
@@ -102,6 +102,7 @@ class Source::Extractor::Inkbunny < Source::Extractor
 
   # Send params in the POST body so the session ID isn't in the URL. These requests aren't cached because the
   # credentials are in the POST body, and the HTTP cache doesn't include the body in the cache key.
+  #: (String url, **untyped params) -> untyped
   def request(url, **params)
     response = http.parsed_post(url, form: params.merge(sid: cached_session_id)) || {}
 

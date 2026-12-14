@@ -5,7 +5,6 @@ module Source
   class Extractor
     class Moebooru < Source::Extractor
       delegate :artist_name, :profile_url, :display_name, :username, :tag_name, :artist_commentary_title, :artist_commentary_desc, :dtext_artist_commentary_title, :dtext_artist_commentary_desc, to: :sub_extractor, allow_nil: true
-      delegate :site_name, :domain, to: :parsed_url
 
       def image_urls
         return [] if post_md5.blank? || file_ext.blank?
@@ -14,12 +13,12 @@ module Source
 
       def page_url
         return nil if post_id.blank?
-        "https://#{domain}/post/show/#{post_id}"
+        "https://#{parsed_url.domain}/post/show/#{post_id}"
       end
 
       def tags
         api_response[:tags].to_s.split.map do |tag|
-          [tag, "https://#{domain}/post?tags=#{Danbooru::URL.escape(tag)}"]
+          [tag, "https://#{parsed_url.domain}/post?tags=#{Danbooru::URL.escape(tag)}"]
         end
       end
 
@@ -39,7 +38,7 @@ module Source
           return {}
         end
 
-        http.cache(1.minute).parsed_get("https://#{domain}/post.json", params: params)&.first&.with_indifferent_access || {}
+        http.cache(1.minute).parsed_get("https://#{parsed_url.domain}/post.json", params: params)&.first&.with_indifferent_access || {}
       end
 
       def http_downloader
@@ -48,7 +47,7 @@ module Source
       end
 
       concerning :HelperMethods do
-        def sub_extractor
+        def sub_extractor #: Source::Extractor?
           return nil if parent_extractor.present?
 
           @sub_extractor ||= Source::Extractor.find(api_response[:source], default_extractor: nil, parent_extractor: self)
@@ -67,23 +66,23 @@ module Source
             api_response[:file_url][/\.(jpg|jpeg|png|gif)\z/i, 1]
 
           # on yande.re, the file extension doesn't matter, any random string will work. This means we can't guess the true file extension.
-          elsif domain == "yande.re"
+          elsif parsed_url.domain == "yande.re"
             "png"
 
           # the api_response wasn't available because it's a deleted post.
           elsif post_md5.present?
-            %w[jpg png gif].find { |ext| http_exists?("https://#{domain}/image/#{post_md5}.#{ext}") }
+            %w[jpg png gif].find { |ext| http_exists?("https://#{parsed_url.domain}/image/#{post_md5}.#{ext}") }
 
           else
             nil
           end
         end
 
-        def post_id_from_url
+        def post_id_from_url #: String?
           parsed_url.work_id || parsed_referer&.work_id
         end
 
-        def post_md5_from_url
+        def post_md5_from_url #: String?
           parsed_url.md5 || parsed_referer&.md5
         end
 

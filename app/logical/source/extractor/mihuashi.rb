@@ -53,7 +53,7 @@ module Source
         end
       end
 
-      def account_url
+      def account_url #: String?
         "https://www.mihuashi.com/users/#{Danbooru::URL.escape(username)}" if username.present?
       end
 
@@ -153,27 +153,27 @@ module Source
         end
       end
 
-      def work_id
+      def work_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def stall_id
+      def stall_id #: String?
         parsed_url.stall_id || parsed_referer&.stall_id
       end
 
-      def project_id
+      def project_id #: String?
         parsed_url.project_id || parsed_referer&.project_id
       end
 
-      def character_id
+      def character_id #: String?
         parsed_url.character_id || parsed_referer&.character_id
       end
 
-      def a_work_id
+      def a_work_id #: String?
         parsed_url.a_work_id || parsed_referer&.a_work_id
       end
 
-      def a_work_activity
+      def a_work_activity #: String?
         parsed_url.a_work_activity || parsed_referer&.a_work_activity
       end
 

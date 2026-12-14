@@ -39,7 +39,7 @@ class Source::Extractor::Google < Source::Extractor
     sub_extractor&.artists || []
   end
 
-  memoize def sub_extractor
+  memoize def sub_extractor #: Source::Extractor?
     parsed_referer&.extractor_class&.new(parsed_url, referer_url: parsed_referer, parent_extractor: self)
   end
 end

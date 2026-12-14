@@ -59,6 +59,7 @@ class Source::Extractor::Carrd < Source::Extractor
   end
 
   # Given an <img> or <video> element, extract the relative URL from the data-src or src attribute and turn it into an absolute URL.
+  #: (untyped element) -> String?
   def extract_image_url(element)
     image_url = [element["data-src"], element["src"], element["href"]].compact.find { |src| src.starts_with?("assets") }
     return nil unless image_url.present?
@@ -67,7 +68,7 @@ class Source::Extractor::Carrd < Source::Extractor
     image_url.try(:full_image_url)&.to_s || image_url.to_s
   end
 
-  def page_id
+  def page_id #: String?
     parsed_url.page_id || parsed_referer&.page_id
   end
 

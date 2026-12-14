@@ -32,15 +32,15 @@ class Source::Extractor::Fandom < Source::Extractor
     DText.from_html(artist_commentary_desc, base_url: "")
   end
 
-  def wiki
+  def wiki #: String?
     parsed_url.wiki || parsed_referer&.wiki
   end
 
-  def file
+  def file #: String?
     parsed_url.file || parsed_referer&.file
   end
 
-  def wiki_url
+  def wiki_url #: String?
     parsed_url.profile_url || parsed_referer&.profile_url
   end
 

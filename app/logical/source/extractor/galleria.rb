@@ -58,7 +58,7 @@ class Source::Extractor::Galleria < Source::Extractor
     end
   end
 
-  def user_id
+  def user_id #: String?
     parsed_url.user_id || parsed_referer&.user_id
   end
 

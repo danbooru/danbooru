@@ -57,7 +57,7 @@ class Source::Extractor::Dotpict < Source::Extractor
     parsed_url.user_id || parsed_referer&.user_id || api_response.dig("data", "work", "user", "id")
   end
 
-  def work_id
+  def work_id #: String?
     parsed_url.work_id || parsed_referer&.work_id
   end
 
@@ -67,7 +67,7 @@ class Source::Extractor::Dotpict < Source::Extractor
   end
 
   # The API requires tokens derived from the current minute, as computed by the site's JS.
-  def api_headers
+  def api_headers #: Hash[Symbol, String]
     minute = 60 * (Time.now.to_i / 60)
     { "X-TOKEN1": Digest::MD5.hexdigest("aS!e$M#{minute}"), "X-TOKEN2": Digest::MD5.hexdigest("UwY@a3#{minute}") }
   end

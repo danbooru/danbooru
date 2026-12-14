@@ -72,15 +72,15 @@ module Source
         end
       end
 
-      def work_id
+      def work_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def goods_id
+      def goods_id #: String?
         parsed_url.goods_id || parsed_referer&.goods_id
       end
 
-      def commission_id
+      def commission_id #: String?
         parsed_url.commission_id || parsed_referer&.commission_id
       end
 

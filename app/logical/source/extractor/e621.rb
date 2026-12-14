@@ -85,11 +85,12 @@ class Source::Extractor::E621 < Source::Extractor
     response.is_a?(Hash) ? response : {}
   end
 
+  #: (String? url, **untyped) -> untyped
   def request(url, **)
     http.cache(1.minute).headers(accept: "application/json").parsed_get(url)
   end
 
-  def sub_extractor
+  def sub_extractor #: Source::Extractor?
     return nil if parent_extractor.present?
 
     url = api_response[:sources].to_a.filter_map do |url|

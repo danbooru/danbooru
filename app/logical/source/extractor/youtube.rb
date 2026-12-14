@@ -71,7 +71,7 @@ class Source::Extractor::Youtube < Source::Extractor
   #
   # YouTube replaces YouTube URLs with "chips": an icon (an attachment run) and a label, like "   • Video title...  " or
   # "   / @handle  ". The label isn't what the author wrote, so chips are replaced with the URL.
-  def video_commentary_desc
+  def video_commentary_desc #: String?
     return if video_description[:content].nil?
 
     text = video_description[:content].encode("UTF-16LE")
@@ -99,7 +99,8 @@ class Source::Extractor::Youtube < Source::Extractor
   #
   #   "paragraphStyleRuns": [{ "listGroup": { "listItems": [{ "listType": "LIST_TYPE_BULLET", "startIndex": 805, "length": 35 }, ...] } }]
   #
-  # @return [Hash{Integer => String}] The HTML tags to insert at each position in the text, e.g. { 805 => "<ul><li>", 840 => "</li><li>" }.
+  # @rbs return: Hash[Integer, String] -- The HTML tags to insert at each position in the text, e.g. { 805 => "<ul><li>",
+  #   840 => "</li><li>" }.
   def video_list_tags
     lists = video_description[:paragraphStyleRuns].to_a.map { |run| run.dig(:listGroup, :listItems).to_a }
     lists = lists.select { |items| items.present? && items.all? { |item| item[:listType] == "LIST_TYPE_BULLET" } }
@@ -117,6 +118,7 @@ class Source::Extractor::Youtube < Source::Extractor
   end
 
   # Convert the text between `from` and `to` to HTML, inserting the given tags at each position (`from` and `to` included).
+  #: (String text, Integer from, Integer to, Hash[Integer, String] tags) -> String
   def video_text_with_tags_to_html(text, from, to, tags)
     points = [from, to, *tags.keys.grep(from..to)].uniq.sort
 
@@ -125,12 +127,14 @@ class Source::Extractor::Youtube < Source::Extractor
     end.join + tags[to].to_s
   end
 
+  #: (String? utf16_text) -> String
   def video_text_to_html(utf16_text)
     # Remove the U+202A and U+202C bidi marks around mentions ("\u202A@vensen5150\u202C").
     text = utf16_text.to_s.encode("UTF-8", invalid: :replace, undef: :replace).delete("\u202A\u202C")
     CGI.escapeHTML(text).gsub("\r\n", "\n").delete("\r").gsub("\n", "<br>")
   end
 
+  #: (untyped command, String link_text, ?chip: bool) -> String
   def video_link_to_html(command, link_text, chip: false)
     url = command&.dig(:commandMetadata, :webCommandMetadata, :url).to_s
 
@@ -157,7 +161,7 @@ class Source::Extractor::Youtube < Source::Extractor
     end
   end
 
-  def html_artist_commentary_desc
+  def html_artist_commentary_desc #: String
     community_post.dig(:contentText, :runs).to_a.map do |run|
       text = CGI.escapeHTML(run[:text].to_s).gsub("\r\n", "\n").delete("\r").normalize_whitespace.gsub("\n", "<br>")
       url = run.dig(:navigationEndpoint, :commandMetadata, :webCommandMetadata, :url)
@@ -173,13 +177,13 @@ class Source::Extractor::Youtube < Source::Extractor
     end.join
   end
 
-  def community_post_id
+  def community_post_id #: String?
     # Use `try` because parsed_url may be a Source::URL::Google, which handles *.googleusercontent.com album covers and
     # doesn't have a `post_id`.
     parsed_url.try(:post_id) || parsed_referer.try(:post_id)
   end
 
-  def video_id
+  def video_id #: String?
     parsed_url.try(:video_id) || parsed_referer.try(:video_id)
   end
 
@@ -187,7 +191,7 @@ class Source::Extractor::Youtube < Source::Extractor
     parsed_url.try(:channel_id) || parsed_referer.try(:channel_id) || author_endpoint["browseId"]
   end
 
-  def handle
+  def handle #: String?
     # "/@Mirae_Somang" -> "Mirae_Somang", "/@%EB%8B%AC%EB%B6%89%EC%9D%80-s1h" -> "달붉은-s1h"
     parsed_url.try(:handle) || parsed_referer.try(:handle) || author_endpoint["canonicalBaseUrl"]&.delete_prefix("/@")&.then { Danbooru::URL.unescape(it) }
   end
@@ -199,11 +203,11 @@ class Source::Extractor::Youtube < Source::Extractor
     post_author || video_author || {}
   end
 
-  def channel_url
+  def channel_url #: String?
     "https://www.youtube.com/channel/#{channel_id}" if channel_id.present?
   end
 
-  def handle_url
+  def handle_url #: String?
     "https://www.youtube.com/@#{handle}" if handle.present?
   end
 
@@ -225,7 +229,7 @@ class Source::Extractor::Youtube < Source::Extractor
     ) || {}
   end
 
-  def video_contents
+  def video_contents #: Array[untyped]
     community_post_json.dig("contents", "twoColumnWatchNextResults", "results", "results", "contents").to_a
   end
 

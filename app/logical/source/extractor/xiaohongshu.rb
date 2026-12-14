@@ -57,7 +57,7 @@ class Source::Extractor::Xiaohongshu < Source::Extractor
     DText.from_html(artist_commentary_desc, base_url: "https://www.xiaohongshu.com")
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 

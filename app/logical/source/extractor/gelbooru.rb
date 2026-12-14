@@ -34,7 +34,7 @@ module Source
         site_tags + source_tags
       end
 
-      def site_tags
+      def site_tags #: Array[[String, String]]
         return [] if api_response.blank?
 
         tags = api_response[:tags].split + ["rating:#{api_response[:rating]}"]
@@ -43,7 +43,7 @@ module Source
         end
       end
 
-      def source_tags
+      def source_tags #: Array[[String, String?]]
         sub_extractor&.tags.to_a
       end
 
@@ -55,7 +55,7 @@ module Source
         sub_extractor&.profile_urls.to_a
       end
 
-      def domain
+      def domain #: String?
         parsed_url.domain
       end
 
@@ -63,7 +63,7 @@ module Source
         parsed_url.post_id || parsed_referer&.post_id || api_response[:id]
       end
 
-      def api_url
+      def api_url #: (String | Danbooru::URL)?
         # https://gelbooru.com//index.php?page=dapi&s=post&q=index&tags=md5:338078144fe77c9e5f35dbb585e749ec
         # https://gelbooru.com//index.php?page=dapi&s=post&q=index&tags=id:7903922
         url = parsed_url.api_url || parsed_referer&.api_url
@@ -79,7 +79,7 @@ module Source
         parsed_get(api_url, format: :xml)&.dig("posts", "post") || {}
       end
 
-      def sub_extractor
+      def sub_extractor #: Source::Extractor?
         return nil if parent_extractor.present? || !api_response[:source].to_s.match?(%r{\Ahttps?://}i)
 
         @sub_extractor ||= Source::Extractor.find(api_response[:source], default_extractor: nil, parent_extractor: self)

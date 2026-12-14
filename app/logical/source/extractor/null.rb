@@ -104,7 +104,7 @@ module Source
         response.parse if response&.status == 200 && response.mime_type == "text/html"
       end
 
-      memoize def sub_extractor
+      memoize def sub_extractor #: Source::Extractor?
         if parsed_url.nil? || !parsed_url.scheme.in?(%w[http https])
           nil
         elsif tumblr_url.present?
@@ -127,7 +127,7 @@ module Source
         end
       end
 
-      def is_carrd?
+      def is_carrd? #: bool
         # Older sites use div#wrapper > div#main, newer sites use div.site-wrapper > div.site-main.
         carrd_layout = "body.is-loading > div#wrapper > div#main > div.inner, body.is-loading > div.site-wrapper > div.site-main > div.inner"
 
@@ -142,7 +142,7 @@ module Source
         end
       end
 
-      def is_misskey?
+      def is_misskey? #: bool
         # https://mk.yopo.work/notes/995ig09wop
         if Source::URL::Misskey.new(url).page_url?
           page&.at('meta[name="application-name"]')&.attr("content") == "Misskey"
@@ -163,7 +163,7 @@ module Source
       concerning :TumblrMethods do
         extend Memoist
 
-        memoize def tumblr_url
+        memoize def tumblr_url #: String?
           "https://www.tumblr.com/#{tumblr_name}/#{tumblr_post_id}" if tumblr_post_id.present? && tumblr_name.present?
         end
 

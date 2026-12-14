@@ -19,11 +19,11 @@ class Source::Extractor::Misskey < Source::Extractor
     end
   end
 
-  def account_url
+  def account_url #: String?
     "#{base_url}/users/#{user_id}" if base_url.present? && user_id.present? && remote_host.nil?
   end
 
-  def remote_username_url
+  def remote_username_url #: String?
     "#{remote_instance_url}/@#{username}" if remote_instance_url.present? && username.present?
   end
 
@@ -43,11 +43,11 @@ class Source::Extractor::Misskey < Source::Extractor
     parsed_url.user_id || parsed_referer&.user_id || user["id"]
   end
 
-  def note_id
+  def note_id #: String?
     parsed_url.note_id || parsed_referer&.note_id
   end
 
-  def play_id
+  def play_id #: String?
     parsed_url.play_id || parsed_referer&.play_id
   end
 
@@ -80,7 +80,7 @@ class Source::Extractor::Misskey < Source::Extractor
   end
 
   # The base URL of the current instance.
-  memoize def base_url
+  memoize def base_url #: String?
     # Images are usually hosted on a separate domain, so we only take the base URL from the page URL (if present).
     if parsed_url.page_url?
       parsed_url.site
@@ -90,12 +90,12 @@ class Source::Extractor::Misskey < Source::Extractor
   end
 
   # The base URL of the remote instance, if this note came from a remote instance.
-  def remote_instance_url
+  def remote_instance_url #: String?
     "https://#{remote_host}" if remote_host.present?
   end
 
   # The base URL of the instance this note originally came from.
-  def origin_instance_url
+  def origin_instance_url #: String?
     remote_instance_url || base_url
   end
 

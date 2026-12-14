@@ -18,7 +18,7 @@ module Source
 
       # The commentary contains all the videos and images, but not the original files, only samples.
       # The API has to be used to find the originals.
-      memoize def image_urls_from_commentary
+      memoize def image_urls_from_commentary #: Array[Source::URL]
         artist_commentary_desc.to_s.parse_html.css("img:not(.arca-emoticon), video:not(.arca-emoticon)").to_a.filter_map do |element|
           url = element.attr("data-originalurl") || element.attr("src")
           Source::URL.parse(URI.join("https:", url).to_s)
@@ -75,11 +75,11 @@ module Source
         end
       end
 
-      def post_id
+      def post_id #: String?
         parsed_url.post_id || parsed_referer&.post_id
       end
 
-      def api_url
+      def api_url #: String?
         "https://arca.live/api/app/view/article/breaking/#{post_id}" if post_id.present?
       end
 

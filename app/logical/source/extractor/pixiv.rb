@@ -34,7 +34,7 @@ module Source
         end
       end
 
-      def original_urls
+      def original_urls #: Array[String]
         if ugoira_zip_url.present?
           [ugoira_zip_url.to_s]
         elsif api_pages.present?
@@ -59,7 +59,7 @@ module Source
         end
       end
 
-      def stacc_url
+      def stacc_url #: String?
         "https://www.pixiv.net/stacc/#{username}" if username.present?
       end
 
@@ -79,11 +79,11 @@ module Source
         [display_name, (username unless username&.starts_with?("user_"))].compact_blank.uniq(&:downcase)
       end
 
-      def api_created_date
+      def api_created_date #: Time?
         Time.iso8601(api_response["createDate"]).utc if api_response["createDate"]
       end
 
-      def api_updated_date
+      def api_updated_date #: Time?
         if api_novel_series.present?
           date_string = api_response["updateDate"]
         else
@@ -191,7 +191,7 @@ module Source
         end
       end
 
-      # @return [Source::URL, nil] The URL to the current ugoira zip file, or nil if this is not a ugoira.
+      # @rbs return: Source::URL? -- The URL to the current ugoira zip file, or nil if this is not a ugoira.
       memoize def ugoira_zip_url
         frame_url = api_pages.pluck("urls")&.pick("original")
         zip_url = Source::URL.parse(frame_url)&.ugoira_zip_url
@@ -199,7 +199,7 @@ module Source
         Source::URL.parse(zip_url)
       end
 
-      # @return [Array<String>] The list of URLs to the individual frames in the original ugoira.
+      # @rbs return: Array[String] -- The list of URLs to the individual frames in the original ugoira.
       memoize def ugoira_frame_urls
         base_frame_url = api_pages.pluck("urls")&.pick("original")&.then { |url| Source::URL.parse(url) }
 
@@ -208,7 +208,7 @@ module Source
         end
       end
 
-      # @return [Array<MediaFile>] The list of individual frames in the original ugoira.
+      # @rbs return: Array[untyped] -- The list of individual frames (MediaFiles) in the original ugoira.
       memoize def ugoira_frames
         ugoira_frame_urls.parallel_map do |url|
           # XXX dup the downloader to avoid sharing it across threads because the underlying HTTP.rb library isn't thread-safe.
@@ -217,7 +217,7 @@ module Source
         end
       end
 
-      # @return [MediaFile, nil] The original ugoira built from the individual frames.
+      # @rbs return: untyped -- The original ugoira (a MediaFile) built from the individual frames, or nil.
       memoize def ugoira_file
         return unless ugoira_frames.present? && ugoira_frame_delays.present?
 
@@ -242,19 +242,19 @@ module Source
         translated_tags.merge(split_tags.index_with { |tag| tag.split("/").flat_map { translated_parts.fetch(it, []) } })
       end
 
-      def is_ugoira?
+      def is_ugoira? #: bool
         parsed_url.is_ugoira? || original_urls.any? { |url| Source::URL.parse(url).is_ugoira? }
       end
 
-      memoize def illust_id
+      memoize def illust_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      memoize def novel_id
+      memoize def novel_id #: String?
         parsed_url.novel_id || parsed_referer&.novel_id
       end
 
-      memoize def novel_series_id
+      memoize def novel_series_id #: String?
         parsed_url.novel_series_id || parsed_referer&.novel_series_id
       end
 

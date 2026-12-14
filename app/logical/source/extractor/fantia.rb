@@ -125,11 +125,11 @@ class Source::Extractor
       end
     end
 
-    def work_type
+    def work_type #: String?
       parsed_url.work_type || parsed_referer&.work_type
     end
 
-    def work_id
+    def work_id #: String?
       parsed_url.work_id || parsed_referer&.work_id
     end
 

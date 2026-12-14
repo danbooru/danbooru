@@ -5,7 +5,6 @@
 # TODO: Add more shorteners from https://wiki.archiveteam.org/index.php/URLTeam. Use data dumps to unshorten dead URLs?
 class Source::Extractor::URLShortener < Source::Extractor
   delegate :page_url, :profile_url, :artist_name, :display_name, :username, :tag_name, :published_at, :updated_at, :artist_commentary_title, :artist_commentary_desc, :dtext_artist_commentary_title, :dtext_artist_commentary_desc, to: :sub_extractor, allow_nil: true
-  delegate :domain, :site, :host, :path, :path_segments, :params, :query, to: :parsed_url
 
   def image_urls
     sub_extractor&.image_urls || []
@@ -27,17 +26,17 @@ class Source::Extractor::URLShortener < Source::Extractor
     sub_extractor&.artists || []
   end
 
-  memoize def sub_extractor
+  memoize def sub_extractor #: Source::Extractor?
     # In case the URL leads to a chain of URL shorteners, don't go more than five redirects deep.
     return nil if parent_extractors.grep(Source::Extractor::URLShortener).size > 5
 
     Source::URL.parse(redirect_url)&.extractor(parent_extractor: self)
   end
 
-  memoize def redirect_url
-    https_url = "https://#{host}#{path}"
+  memoize def redirect_url #: String?
+    https_url = "https://#{parsed_url.host}#{parsed_url.path}"
 
-    case [domain, *path_segments]
+    case [parsed_url.domain, *parsed_url.path_segments]
 
     # curl -v https://amzn.asia/bGjatHL
     # Returns 301 on success and 404 on error. Doesn't support HEAD.
@@ -53,8 +52,8 @@ class Source::Extractor::URLShortener < Source::Extractor
     # curl -I https://hoyo.link/aifgFBAL
     # curl -I https://hoyo.link/80GCFBAL?q=25tufAgwB8N
     in "hoyo.link", id
-      if params[:q].present?
-        url = http.redirect_url("https://bbs-api-os.hoyolab.com/community/misc/api/transit", method: "GET", params: { q: params[:q] })
+      if parsed_url.params[:q].present?
+        url = http.redirect_url("https://bbs-api-os.hoyolab.com/community/misc/api/transit", method: "GET", params: { q: parsed_url.params[:q] })
         url&.params&.dig(:url) || url&.to_s
       else
         url = http.redirect_url(https_url, method: "GET")&.to_s
@@ -118,47 +117,47 @@ class Source::Extractor::URLShortener < Source::Extractor
 
     # https://href.li/?https://www.google.com
     in "href.li", *_rest
-      url = query&.delete_prefix("?")
+      url = parsed_url.query&.delete_prefix("?")
       Source::URL.parse(url)&.to_s
 
     # https://unsafelink.com/https://x.com/horuhara/status/1839132898785636671?t=RtemijMNpG1bdpziXac6-Q&s=19
     # Used by arca.live.
     in "unsafelink.com", *_rest
-      url = path.delete_prefix("/")
-      url = "#{url}?#{query}" if query.present?
+      url = parsed_url.path.delete_prefix("/")
+      url = "#{url}?#{parsed_url.query}" if parsed_url.query.present?
       Source::URL.parse(url)&.to_s
 
     # https://www.deviantart.com/users/outgoing?https://www.google.com
     in "deviantart.com", "users", "outgoing"
-      url = query&.delete_prefix("?")
+      url = parsed_url.query&.delete_prefix("?")
       url = Danbooru::URL.unescape(url) if url.present?
       Source::URL.parse(url)&.to_s
 
     # https://nijie.info/jump.php?https%3A%2F%2Fwww.google.com
     in "nijie.info", "jump.php"
-      url = query&.delete_prefix("?")
+      url = parsed_url.query&.delete_prefix("?")
       url = Danbooru::URL.unescape(url) if url.present?
       Source::URL.parse(url)&.to_s
 
     # https://www.pixiv.net/jump.php?https%3A%2F%2Fwww.google.com
     in "pixiv.net", "jump.php"
-      url = query&.delete_prefix("?")
+      url = parsed_url.query&.delete_prefix("?")
       url = Danbooru::URL.unescape(url) if url.present?
       Source::URL.parse(url)&.to_s
 
     # https://piapro.jp/jump/?url=https%3A%2F%2Fwww.google.com
     in "piapro.jp", "jump"
-      url = Danbooru::URL.unescape(params[:url]) if params[:url].present?
+      url = Danbooru::URL.unescape(parsed_url.params[:url]) if parsed_url.params[:url].present?
       Source::URL.parse(url)&.to_s
 
     # https://vk.com/away.php?to=https%3A%2F%2Fwww.google.com
     in "vk.com", "away.php"
-      url = Danbooru::URL.unescape(params[:to]) if params[:to].present?
+      url = Danbooru::URL.unescape(parsed_url.params[:to]) if parsed_url.params[:to].present?
       Source::URL.parse(url)&.to_s
 
     # https://weibo.cn/sinaurl?u=https%3A%2F%2Fwww.google.com
     in "weibo.com" | "weibo.cn", "sinaurl"
-      url = Danbooru::URL.unescape(params[:u]) if params[:u].present?
+      url = Danbooru::URL.unescape(parsed_url.params[:u]) if parsed_url.params[:u].present?
       Source::URL.parse(url)&.to_s
 
     # curl -I https://x.gd/uysub

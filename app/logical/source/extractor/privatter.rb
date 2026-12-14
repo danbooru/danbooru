@@ -25,15 +25,15 @@ class Source::Extractor::Privatter < Source::Extractor
     parsed_url.username || parsed_referer&.username || username_from_page
   end
 
-  def username_from_page
+  def username_from_page #: String?
     page&.search("a[href*='/u/']")&.first&.attr("href")&.delete_prefix("/u/")
   end
 
-  def profile_url_from_page
+  def profile_url_from_page #: String?
     "https://privatter.net/u/#{username_from_page}" if username_from_page.present? # relative link
   end
 
-  def images_from_page
+  def images_from_page #: Array[String]
     page&.search("p.image a, span.imgredir > a").to_a.map { |elem| elem.attr("href") }.uniq
   end
 

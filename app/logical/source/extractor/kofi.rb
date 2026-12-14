@@ -20,11 +20,11 @@ class Source::Extractor::Kofi < Source::Extractor
     [username_url, user_id_url].compact
   end
 
-  def username_url
+  def username_url #: String?
     "https://ko-fi.com/#{username}" if username.present?
   end
 
-  def user_id_url
+  def user_id_url #: String?
     "https://ko-fi.com/#{user_id}" if user_id.present?
   end
 
@@ -36,7 +36,7 @@ class Source::Extractor::Kofi < Source::Extractor
     parsed_url.username || parsed_referer&.username || profile_page&.at('link[rel="canonical"]')&.attr(:href)&.then { |url| Source::URL.parse(url)&.username }
   end
 
-  def user_id
+  def user_id #: String?
     parsed_url.user_id || parsed_referer&.user_id || profile_page&.at("a[data-reported-page-id]")&.attr("data-reported-page-id")
   end
 
@@ -48,7 +48,7 @@ class Source::Extractor::Kofi < Source::Extractor
     DText.from_html(artist_commentary_desc, base_url: "https://ko-fi.com")
   end
 
-  def profile_id
+  def profile_id #: String?
     parsed_url.username || parsed_referer&.username || parsed_url.user_id || parsed_referer&.user_id
   end
 
@@ -56,6 +56,7 @@ class Source::Extractor::Kofi < Source::Extractor
     backend_get("/#{profile_id}") if profile_id.present?
   end
 
+  #: (String? path) -> untyped
   def backend_get(path)
     http.cache(1.minute).parsed_get("https://ko-fi.com#{path}") if path.present?
   end
