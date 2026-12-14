@@ -64,7 +64,7 @@ Return only JSON in this format:
 
 - `rule`: the closest of these rule ids: `missing-test`, `weak-test`, `excessive-test`, `unnecessary-code`, `unnecessary-abstraction`, `overcomplicated`, `duplicated-code`, `better-approach`, `unnecessary-comment`, `overlong-comment`, `project-rule`, `commit-message`, `mixed-commit`.
 - `file` and `line`: where the change belongs, on the head side, or null for commit message findings. `snippet`: that line, copied exactly, or the commit's short hash for commit message findings.
-- `title`: the problem in one short sentence.
+- `title`: the problem in one short sentence, 70 characters at most.
 - `scenario`: why it's a problem, with the rule it breaks, quoted from `rules.md`, when there is one. The kinds of problems listed in this prompt aren't rules; don't quote them as rules.
 - `fix`: what to change, in a sentence or two: the line to remove, the simpler code, the missing test case, or the rewritten commit message.
 - `origin`: `new` or `pre-existing`.

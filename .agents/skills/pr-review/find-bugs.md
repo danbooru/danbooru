@@ -85,7 +85,7 @@ Return only JSON in this format:
   - Performance: `n-plus-one`, `slow-query`, `unbounded-work`, `slow-request`, `other-performance`
   - Security: `authorization`, `visibility-leak`, `xss`, `injection`, `ssrf`, `open-redirect`, `dos`, `file-upload`, `auth-session`, `secrets`, `caching`, `other-security`
 - `file` and `line`: where the fix belongs, on the head side. `snippet`: that line, copied exactly.
-- `title`: the problem in one short sentence.
+- `title`: the problem in one short sentence, 70 characters at most.
 - `scenario`: how to reproduce it, as a few short instructions a tester could follow, each in its own sentence, ending with what goes wrong. For example: "Open a post with no tags and click Edit. Type a tag and press Enter. The tag isn't added, and the box is cleared." or "As an anonymous user, request `/comments.json?search[creator_id]=5`. Deleted comments are returned." Then give the cause in one short sentence, with at most one `file:line`. Don't walk through the code path.
 - `fix`: the fix, in a sentence.
 - `origin`: `new` or `pre-existing`.
