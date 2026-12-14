@@ -12,6 +12,7 @@ target :app do
     "app/logical/source/extractor/apple_music.rb",
     "app/logical/source/extractor/minitokyo.rb",
     "app/logical/source/extractor/zerochan.rb",
+    "app/logical/source/site.rb",
     "app/logical/source/url.rb",
     "app/logical/source/url/apple_music.rb",
     "app/logical/source/url/minitokyo.rb",

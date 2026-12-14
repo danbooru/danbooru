@@ -20,15 +20,6 @@ module Danbooru
 end
 
 module Source
-  class Site
-    def self.find_by_domain: (String? domain) -> Array[Source::Site]
-
-    def initialize: (?name: String?, ?url: String?, ?url_class: singleton(Source::URL)?, **untyped) ?{ () [self: Source::Site] -> void } -> void
-    def name: () -> String
-    def url_class: () -> singleton(Source::URL)
-    def credential: (*untyped, **untyped) ?{ (?) [self: untyped] -> void } -> void
-  end
-
   # Methods defined by `class_attribute` and `delegate`, which inline RBS can't see.
   class URL
     # Declared as non-nil, though it is nil until `site` is called.
