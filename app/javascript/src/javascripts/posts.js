@@ -130,7 +130,7 @@ Post.initialize_links = function() {
     var current_post_id = $("meta[name=post-id]").attr("content");
     var other_post_id = parseInt(prompt("Enter the ID of the post to copy all notes to:"), 10);
 
-    if (other_post_id !== null) {
+    if (!Number.isNaN(other_post_id)) {
       $.ajax("/posts/" + current_post_id + "/copy_notes", {
         type: "PUT",
         data: {

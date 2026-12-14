@@ -243,6 +243,22 @@ class PostSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "not copy notes when the copy notes prompt is cancelled" do
+      as(@user) { create(:note, post: @post) }
+      @other_post = create(:post)
+      fast_signin @user
+      visit post_path(@post)
+      page.execute_script("window.__errors = []; Danbooru.Notice.error = (message) => window.__errors.push(message);")
+
+      dismiss_prompt { click_link "Copy notes" }
+      accept_prompt(with: "not a number") { click_link "Copy notes" }
+      accept_prompt(with: @other_post.id.to_s) { click_link "Copy notes" }
+
+      assert_notice "Successfully copied notes to post ##{@other_post.id}"
+      assert_equal [], page.evaluate_script("window.__errors")
+      assert_equal 1, @other_post.notes.count
+    end
+
     should "edit the labels of an existing search from the save search dialog" do
       @saved_search = create(:saved_search, user: @user, query: "solo", label_string: "artist")
       fast_signin @user
