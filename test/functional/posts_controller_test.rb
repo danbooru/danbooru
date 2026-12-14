@@ -690,6 +690,11 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to(@post)
         end
 
+        should "ignore case" do
+          get posts_path, params: { md5: @post.md5.upcase }
+          assert_redirected_to(@post)
+        end
+
         should "return error on nonexistent md5" do
           get posts_path(md5: "foo")
           assert_response 404
