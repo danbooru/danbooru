@@ -23,6 +23,11 @@ class Source::URL::Dotpict < Source::URL
     in "img", "dotpicko.net", "work", year, month, day, hour, minute, file
       @full_image_url = to_s
 
+    # https://jumpanaatta.dotpict.net/works/5356301
+    in username, "dotpict.net", "works", work_id, *rest unless username.nil?
+      @username = username
+      @work_id = work_id
+
     # https://dotpict.net/works/4814277
     in _, "dotpict.net", "works", work_id, *rest
       @work_id = work_id
@@ -35,11 +40,6 @@ class Source::URL::Dotpict < Source::URL
     # https://dotpict.net/@your_moms_house
     in _, "dotpict.net", /^@/ => username
       @username = username.delete_prefix("@")
-
-    # https://jumpanaatta.dotpict.net/works/5356301
-    in username, "dotpict.net", "works", work_id
-      @username = username
-      @work_id = work_id
 
     # https://jumpanaatta.dotpict.net/
     # https://www.dotpict.net/ (yes, this is a valid user subdomain for https://dotpict.net/@www)

@@ -36,5 +36,16 @@ module Source::Tests::URL
     should parse_url("https://img.dotpicko.net/thumbnail_work/2023/06/09/20/57/thumb_e45a20d18dbca13bb52ae7f01eaf2de4db1054886d358bea0f36acfb7c1ce667.png").into(site_name: "Dotpict")
 
     should parse_url("https://img.dotpicko.net/thumbnail_work/2023/06/09/20/57/foo").into(candidate_full_image_urls: nil)
+
+    should parse_url("https://jumpanaatta.dotpict.net/works/5356301").into(
+      work_id: "5356301",
+      page_url: "https://dotpict.net/works/5356301",
+      profile_url: "https://dotpict.net/@jumpanaatta",
+    )
+    should parse_url("https://www.dotpict.net/works/5356301").into(
+      work_id: "5356301",
+      profile_url: "https://dotpict.net/@www",
+    )
+    should parse_url("https://dotpict.net/works/4814277").into(work_id: "4814277", profile_url: nil)
   end
 end
