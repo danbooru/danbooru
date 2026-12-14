@@ -7,6 +7,18 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "new action" do
+      should "not show the upgrade account notice on the upgrade page" do
+        Danbooru.config.stubs(:user_upgrades_enabled?).returns(true)
+        @user = create(:user)
+
+        get_auth posts_path, @user
+        assert_select "#upgrade-account-notice"
+
+        get_auth new_user_upgrade_path, @user
+        assert_response :success
+        assert_select "#upgrade-account-notice", count: 0
+      end
+
       should "render for a self upgrade to Gold" do
         @user = create(:user)
         get_auth new_user_upgrade_path, @user
