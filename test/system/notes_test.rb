@@ -329,6 +329,24 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a note whose body looks like JSON" do
+      should "show a JSON object as written in the edit dialog" do
+        as(@user) { create(:note, post: @post, x: 50, y: 50, width: 100, height: 80, body: '{"a": 1}') }
+        visit post_path(@post)
+        open_note_edit_dialog
+
+        assert_equal '{"a": 1}', find(".note-edit-dialog textarea").value
+      end
+
+      should "show null as written in the edit dialog" do
+        as(@user) { create(:note, post: @post, x: 50, y: 50, width: 100, height: 80, body: "null") }
+        visit post_path(@post)
+        open_note_edit_dialog
+
+        assert_equal "null", find(".note-edit-dialog textarea").value
+      end
+    end
+
     context "moving and resizing a note" do
       setup do
         as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Existing note") }

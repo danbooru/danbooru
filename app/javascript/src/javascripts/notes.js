@@ -925,7 +925,7 @@ class Note {
         y: $article.data("y"),
         w: $article.data("width"),
         h: $article.data("height"),
-        original_body: $article.data("body"),
+        original_body: $article.attr("data-body"),
         sanitized_body: $article.html()
       });
     });
