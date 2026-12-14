@@ -101,6 +101,13 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @comment.reload.score)
       end
 
+      should "keep the non-AJAX reply link when voting from the comments index grouped by comment" do
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: 1, component: { context: "index_by_comment" }}, xhr: true
+
+        assert_response :success
+        assert_match(%r{<a href=\\"/comments/new\?}, response.body)
+      end
+
       should "not allow anonymous users to vote" do
         post comment_comment_votes_path(comment_id: @comment.id, score: "1"), xhr: true
         assert_response 403
