@@ -45,14 +45,4 @@ Cookie.getItem = Cookie.get;
 Cookie.setItem = Cookie.put;
 Cookie.removeItem = Cookie.remove;
 
-Cookie.initialize = function() {
-  if (this.get("hide-upgrade-account") !== "1") {
-    $("#upgrade-account").show();
-  }
-}
-
-$(function() {
-  Cookie.initialize();
-});
-
 export default Cookie
