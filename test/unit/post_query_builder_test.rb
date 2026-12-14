@@ -1961,6 +1961,15 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
         assert_fast_count(3, "-pool:#{pool1.name}")
       end
 
+      should "return the correct count for a pool:<wildcard> search" do
+        create(:pool, name: "wildcard_pool_a", post_ids: create_list(:post, 3).pluck(:id))
+        create(:pool, name: "wildcard_pool_b", post_ids: create_list(:post, 2).pluck(:id))
+
+        assert_fast_count(5, "pool:wildcard_pool_*")
+        assert_fast_count(5, "ordpool:wildcard_pool_*")
+        assert_nil(PostQuery.normalize("pool:wildcard_pool_*").pool)
+      end
+
       should "return the correct favorite count for a fav:<name> search" do
         user = create(:user, favorite_count: 41)
         create(:favorite, user: user)

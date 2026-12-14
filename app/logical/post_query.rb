@@ -288,7 +288,7 @@ class PostQuery
       elsif is_metatag?(:pool) || is_metatag?(:ordpool)
         name = find_metatag(:pool, :ordpool)
 
-        if name.downcase.in?(Pool::RESERVED_NAMES)
+        if name.downcase.in?(Pool::RESERVED_NAMES) || name.include?("*")
           nil
         else
           Pool.find_by_name(name)&.post_count || 0

@@ -982,6 +982,13 @@ class PostTest < ActiveSupport::TestCase
             assert_equal([@post.id], @pool.reload.post_ids)
           end
 
+          should "not treat * in the pool name as a wildcard" do
+            @pool = create(:pool, name: "abc", post_ids: [@post.id])
+            @post.update(tag_string: "aaa pool:ab* -pool:ab*")
+
+            assert_equal([@post.id], @pool.reload.post_ids)
+          end
+
           should "remove the post from the pool by name" do
             @pool = create(:pool, name: "abc", post_ids: [@post.id])
             @post.update(tag_string: "aaa -pool:abc")

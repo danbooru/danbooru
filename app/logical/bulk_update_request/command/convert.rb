@@ -103,7 +103,7 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
 
   # Look up the pool by exact name, so wildcards (`pool:cute_*`) and special values (`pool:any`) don't match.
   def pool
-    Pool.find_by_name(from_query.find_metatag(:pool).escape_wildcards)
+    Pool.find_by_name(from_query.find_metatag(:pool))
   end
 
   def convert_pool_to_tag(approved_at: nil)

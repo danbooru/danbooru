@@ -25,6 +25,10 @@ class PoolTest < ActiveSupport::TestCase
       @pool2 = create(:pool, name: "Yuru_Yuri_-_\\\\Akarin!!//")
 
       assert_equal(@pool.id, Pool.find_by_name("test pool").id)
+      assert_equal(@pool2.id, Pool.find_by_name("yuru_yuri_-_\\\\akarin!!//").id)
+      assert_nil(Pool.find_by_name("test*"))
+      assert_nil(Pool.find_by_name("*"))
+      assert_nil(Pool.find_by_name("yuru_yuri_-_\\akarin!!//"))
 
       assert_search_equals(@pool, name_contains: "test pool")
       assert_search_equals(@pool, name_contains: "tes")
