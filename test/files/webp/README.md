@@ -8,3 +8,4 @@ Test file sources:
 Generated test files:
 
 * `test-p3-profile.webp`: a 64x48 gradient drawn with libvips, with libvips' built-in Display P3 profile (CC0).
+* `test-6000x4000.webp`: `png/test-6000x4000.png` saved as a lossless WebP by libvips.

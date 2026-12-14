@@ -5,3 +5,6 @@ Generated test files:
   (#4658).
 
 Both were written by hand, with uncompressed LZW data.
+
+* `test-6000x4000.gif`: `png/test-6000x4000.png` converted with ImageMagick's `convert -strip`.
+* `test-static-32x32-interlaced.gif`: `test-static-32x32.gif` converted with ImageMagick's `convert -strip -interlace GIF`.

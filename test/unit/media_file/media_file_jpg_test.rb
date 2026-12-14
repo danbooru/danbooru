@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class MediaFileJpgTest < ActiveSupport::TestCase
   context "Opening a file with a block" do
@@ -145,6 +146,29 @@ class MediaFileJpgTest < ActiveSupport::TestCase
         "test/files/jpg/test-weird-profile.jpg" => "0365fdfe0e905167c14c67e2bbdf8110",
         "test/files/jpg/test.jpg" => "01cb481ec7730b7cfced57ffa5abd196",
       )
+    end
+  end
+
+  context "Generated JPEGs" do
+    should "have the right pixel hashes" do
+      assert_generated_pixel_hash("e13633b2f2930898c5b42b4d0aaf3e63", "jpg", "grey")
+      assert_generated_pixel_hash("db893a859fc9af35d782a55f8dd634dd", "jpg", "rgb", subsample_mode: :off)
+      assert_generated_pixel_hash("d4b477e918751295262f30fbfb03ba6f", "jpg", "rgb", restart_interval: 16)
+      assert_generated_pixel_hash("aaccbaee48d0fe7e58f897fdace74930", "jpg", "cmyk")
+
+      # Big images test that the whole image is hashed, and that libvips can hold progressive and rotated images in memory.
+      assert_generated_pixel_hash("7f543822e78bd316e04fdc44ce64624c", "jpg", "rgb", size: [6000, 4000])
+      assert_generated_pixel_hash("7f543822e78bd316e04fdc44ce64624c", "jpg", "rgb", size: [6000, 4000], interlace: true)
+      assert_generated_pixel_hash("2baea32cf87e59c28536a60e933df643", "jpg", "rotated", size: [6000, 4000])
+
+      # Progressive JPEGs only differ from baseline ones in how the coefficients are read, so they're only tested with RGB.
+      # assert_generated_pixel_hash("e13633b2f2930898c5b42b4d0aaf3e63", "jpg", "grey", interlace: true)
+      # assert_generated_pixel_hash("db893a859fc9af35d782a55f8dd634dd", "jpg", "rgb", subsample_mode: :off, interlace: true)
+      # assert_generated_pixel_hash("d4b477e918751295262f30fbfb03ba6f", "jpg", "rgb", restart_interval: 16, interlace: true)
+      # assert_generated_pixel_hash("aaccbaee48d0fe7e58f897fdace74930", "jpg", "cmyk", interlace: true)
+
+      # Progressive JPEGs always have optimized Huffman tables.
+      # assert_generated_pixel_hash("d4b477e918751295262f30fbfb03ba6f", "jpg", "rgb", optimize_coding: true)
     end
   end
 

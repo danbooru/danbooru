@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class MediaFilePngTest < ActiveSupport::TestCase
   context "Pixel hashes" do
@@ -12,6 +13,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit-p3-profile.png" => "64c0e8538389564d1e8d4e33035287bc",
         "test/files/png/test-16bit.png" => "bc2582992afba42caec33539188f6dc2",
         "test/files/png/test-1x30000.png" => "9137af0d734ea40a81192c45d9fb083c",
+        "test/files/png/test-6000x4000.png" => "9b5c168fd91cb44effa9613d62883748",
         "test/files/png/test-corrupt.png" => "45be9407698ec596ae981ce82488deb1",
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
         "test/files/png/test-gamma-1.8.png" => :known_bug,
@@ -22,6 +24,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-interlaced.png" => "ee7c665158dd66584c9dadf1ca910f00",
         "test/files/png/test-offset-canvas.png" => "350c787e77c3bd294632076d238cf926",
         "test/files/png/test-p3-profile.png" => "e14ba019e86b2f8244af7c3841ded411",
+        "test/files/png/test-palette-4bit.png" => "43b475b29e9c48dc102c03ac1217b6e7",
         "test/files/png/test-rotation-bad-chunk.png" => "723bce01fcc6b8444ae362467e8628af",
         "test/files/png/test-rotation-good-chunk.png" => "74a09fe28c95001f3ddd251a9fbb5d3a",
         "test/files/png/test-smpte-st-2084-profile.png" => "2414f820b2ec4d91867c10e1a59d493b",
@@ -44,6 +47,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
         # XXX: no preview because the width rounds down to 0. See the #7118 test below.
         "test/files/png/test-1x30000.png" => :known_bug,
+        "test/files/png/test-6000x4000.png" => [150, 100, "3f2de228a99bd5652dcedfa32a1bb09c"],
         "test/files/png/test-corrupt.png" => nil,
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
         "test/files/png/test-gamma-1.8.png" => :known_bug,
@@ -54,6 +58,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-interlaced.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
         "test/files/png/test-offset-canvas.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
         "test/files/png/test-p3-profile.png" => [64, 48, "1f37432e8aaabfe2d706298e676e4001"],
+        "test/files/png/test-palette-4bit.png" => [64, 85, "629a439a9117f70ae66bfc956ed70004"],
         "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "f0c3b707b69c92c5f27bf0b4f8100aad"],
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "8aea457981c3bac825b50cf64b787398"],
         "test/files/png/test-truncated.png" => [150, 150, "35613c2e95624be33073b0afda16e252"],
@@ -77,6 +82,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
         # XXX: no preview because the width rounds down to 0. See the #7118 test below.
         "test/files/png/test-1x30000.png" => :known_bug,
+        "test/files/png/test-6000x4000.png" => [720, 480, "60f8a85a778f16a05c5f5516cccf7a84"],
         "test/files/png/test-corrupt.png" => nil,
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
         "test/files/png/test-gamma-1.8.png" => :known_bug,
@@ -87,6 +93,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-interlaced.png" => [64, 32, "ee7c665158dd66584c9dadf1ca910f00"],
         "test/files/png/test-offset-canvas.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
         "test/files/png/test-p3-profile.png" => [64, 48, "5d62731be89a9b955c3e052a049e6c28"],
+        "test/files/png/test-palette-4bit.png" => [64, 85, "cd211e8ee2e8d5052063ecfa0a56523e"],
         "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "22af908360d7c1de4b718ec08f171d4d"],
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "13a80598169691c44211a5ee8585158c"],
         "test/files/png/test-smpte-st-2084-profile.png" => [500, 500, "c94dc8fbdddc8f378a9fae838e6ac49a"],
@@ -94,6 +101,38 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-wide-gamut-profile.png" => [64, 48, "0ca8dfbd7b76c4707fa865ac720494cd"],
         "test/files/png/test.png" => [540, 720, "04cc6060af7f88fbd8827343df83d80c"],
       )
+    end
+  end
+
+  context "Generated PNGs" do
+    should "have the right pixel hashes" do
+      assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey")
+      assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey", bitdepth: 16)
+      assert_generated_pixel_hash("f6dfb698f425fb40d6e6a38720fa3e44", "png", "grey", bitdepth: 1)
+      assert_generated_pixel_hash("4ba55474ed59981247336a18bed7c71c", "png", "grey", bitdepth: 2)
+      assert_generated_pixel_hash("f7d73fe323d30a8e03b78ede7558f539", "png", "grey", bitdepth: 4)
+      assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha")
+      assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha", bitdepth: 16)
+      assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", bitdepth: 16)
+      assert_generated_pixel_hash("426c0801915416ffce6b6e855b629259", "png", "rgba")
+      assert_generated_pixel_hash("426c0801915416ffce6b6e855b629259", "png", "rgba", bitdepth: 16)
+
+      # Big images test that the whole image is hashed, and that libvips can hold interlaced and rotated images in memory.
+      assert_generated_pixel_hash("9e0640d4ad35e114c563fbbb505e019f", "png", "rgb", size: [6000, 4000])
+      assert_generated_pixel_hash("141c67a80ab59a0c1ed094363be4a908", "png", "rgba", size: [6000, 4000], bitdepth: 16, interlace: true)
+      assert_generated_pixel_hash("8c5a2c77f057a3e748b720a60125f9c9", "png", "rotated", size: [6000, 4000])
+
+      # Interlaced PNGs are deinterlaced the same way for every color type, so they're only tested with the biggest kind.
+      # assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey", interlace: true)
+      # assert_generated_pixel_hash("dc1c845d8b8c3b818eba1078cc9ed294", "png", "grey", bitdepth: 16, interlace: true)
+      # assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha", interlace: true)
+      # assert_generated_pixel_hash("4db5870983ad75287bb897ce0faebf68", "png", "grey-alpha", bitdepth: 16, interlace: true)
+      # assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", interlace: true)
+      # assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", bitdepth: 16, interlace: true)
+      # assert_generated_pixel_hash("426c0801915416ffce6b6e855b629259", "png", "rgba", interlace: true)
+
+      # Compressed PNGs are tested by test/files/png/test-6000x4000.png.
+      # assert_generated_pixel_hash("ef1460124f17f5228497c6393d0a55bc", "png", "rgb", compression: 6)
     end
   end
 
