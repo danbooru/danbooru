@@ -229,7 +229,7 @@ class ApplicationController < ActionController::Base
       when ActiveRecord::ConnectionNotEstablished, PG::ConnectionBad
         render_error_page(503, exception, message: "The database is unavailable. Try again later.", layout: "blank")
       else
-        raise exception if Rails.env.development? || Danbooru.config.debug_mode
+        raise exception if Rails.env.development? || Danbooru.config.debug_mode.to_s.truthy?
         render_error_page(500, exception)
       end
     end

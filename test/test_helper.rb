@@ -114,7 +114,7 @@ class ActiveSupport::TestCase
   mock_post_version_service!
   mock_pool_version_service!
 
-  unless Danbooru.config.debug_mode
+  unless Danbooru.config.debug_mode.to_s.truthy?
     parallelize
     parallelize_setup do |worker|
       Rails.application.load_seed

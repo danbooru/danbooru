@@ -320,6 +320,14 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_match(/NoMethodError/, response.body.to_s)
         assert_no_match(/pwned/, response.body.to_s)
       end
+
+      should "render the error page when DANBOORU_DEBUG_MODE is false" do
+        Danbooru.config.stubs(:debug_mode).returns("false")
+        get user_path(@user)
+
+        assert_response 500
+        assert_match(/NoMethodError/, response.body.to_s)
+      end
     end
 
     context "on a cross-origin request for a .js response" do
