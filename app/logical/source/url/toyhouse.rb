@@ -3,7 +3,7 @@
 class Source::URL::Toyhouse < Source::URL
   site "Toyhouse", url: "https://toyhou.se"
 
-  attr_reader :image_id, :image_hash, :character_id, :character_name, :gallery_id, :gallery_name, :username,
+  attr_reader :image_id, :character_id, :character_name, :gallery_id, :gallery_name, :username,
               :board_id, :board_name, :forum_id, :forum_name
 
   def self.match?(url)

@@ -61,7 +61,7 @@ class Source::URL::Fandom < Source::URL
     [nil,  "zoe"] =>                            "zoneoftheenders",
   }.with_indifferent_access
 
-  attr_reader :wiki_db_name, :file, :path_prefix, :image_uuid, :full_image_path, :page
+  attr_reader :wiki_db_name, :file, :path_prefix, :image_uuid, :page
 
   def self.match?(url)
     url.domain.in?(%w[nocookie.net fandom.com wikia.com])
