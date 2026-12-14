@@ -272,7 +272,7 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         bur = assert_can_approve_bur("mass update foo -> parent:#{parent.id} new_tag", @admin)
 
         error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
-        assert_equal("post ##{parent.id} couldn't be updated: Post cannot have itself as a parent", error.message)
+        assert_equal("post ##{parent.id} couldn't be updated: A post cannot be its own parent", error.message)
         assert_equal("failed", bur.reload.status)
         assert_nil(child.reload.parent_id)
         assert_equal("foo", child.tag_string)
