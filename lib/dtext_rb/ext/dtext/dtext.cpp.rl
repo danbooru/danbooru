@@ -966,8 +966,9 @@ bool StateMachine::is_internal_url(const std::string_view url) {
   } else if (options.domain.empty() || url.empty()) {
     return false;
   } else {
-    // Get the domain name part of the URL (`https://user@danbooru.donmai.us:443/posts` => `danbooru.donmai.us`). This is
-    // done by hand instead of with std::regex because std::regex recurses once per character and overflows the stack on long URLs.
+    // Get the domain name part of the URL (`https://danbooru.donmai.us:443/posts` => `danbooru.donmai.us`). URLs with a
+    // username (`https://user@danbooru.donmai.us`) are external, like they are in append_unnamed_url. This is done by
+    // hand instead of with std::regex because std::regex recurses once per character and overflows the stack on long URLs.
     auto starts_with_ignore_case = [&](std::string_view prefix) {
       return url.size() >= prefix.size() && std::equal(prefix.begin(), prefix.end(), url.begin(), [](char a, char b) { return a == ascii_tolower(b); });
     };
@@ -978,10 +979,11 @@ bool StateMachine::is_internal_url(const std::string_view url) {
     }
 
     auto authority = url.substr(scheme_size, url.find_first_of("/\\?#", scheme_size) - scheme_size);
-    auto userinfo_end = authority.find_last_of('@');
-    auto host = userinfo_end == std::string_view::npos ? authority : authority.substr(userinfo_end + 1);
+    if (authority.find('@') != std::string_view::npos) {
+      return false;
+    }
 
-    return is_current_domain(host.substr(0, host.find(':')));
+    return is_current_domain(authority.substr(0, authority.find(':')));
   }
 }
 
