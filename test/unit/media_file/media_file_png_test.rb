@@ -25,6 +25,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-rotation-bad-chunk.png" => "723bce01fcc6b8444ae362467e8628af",
         "test/files/png/test-rotation-good-chunk.png" => "74a09fe28c95001f3ddd251a9fbb5d3a",
         "test/files/png/test-smpte-st-2084-profile.png" => "2414f820b2ec4d91867c10e1a59d493b",
+        "test/files/png/test-truncated.png" => "5e8724d331693a2e6508666c0bcc6e1b",
         "test/files/png/test-wide-gamut-profile.png" => "9705fa306571074dc89fdd96d9814435",
         "test/files/png/test.png" => "d351db38efb2697d355cf89853099539",
       )
@@ -55,6 +56,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-p3-profile.png" => [64, 48, "1f37432e8aaabfe2d706298e676e4001"],
         "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "f0c3b707b69c92c5f27bf0b4f8100aad"],
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "8aea457981c3bac825b50cf64b787398"],
+        "test/files/png/test-truncated.png" => [150, 150, "35613c2e95624be33073b0afda16e252"],
         "test/files/png/test-wide-gamut-profile.png" => [64, 48, "fa59897bb249b05485379eb0b0847a28"],
         "test/files/png/test.png" => [113, 150, "1601c102d365a1de190daec46301aeeb"],
 
@@ -88,6 +90,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "22af908360d7c1de4b718ec08f171d4d"],
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "13a80598169691c44211a5ee8585158c"],
         "test/files/png/test-smpte-st-2084-profile.png" => [500, 500, "c94dc8fbdddc8f378a9fae838e6ac49a"],
+        "test/files/png/test-truncated.png" => [512, 512, "9b3a0627913259128ccb0dc8a6eb019f"],
         "test/files/png/test-wide-gamut-profile.png" => [64, 48, "0ca8dfbd7b76c4707fa865ac720494cd"],
         "test/files/png/test.png" => [540, 720, "04cc6060af7f88fbd8827343df83d80c"],
       )
@@ -187,6 +190,42 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "PNG:Filter" => "Adaptive",
         "PNG:Interlace" => "Noninterlaced",
         "PNG:Gamma" => 1,
+        "Vips:Error" => "libvips error",
+      }, file.metadata.to_h)
+    end
+  end
+
+  context "a PNG that's cut off partway through its pixels" do
+    should "be parsed correctly" do
+      # libvips fails after it's written part of the pixels for `pixel_hash`.
+      file = MediaFile.open("test/files/png/test-truncated.png")
+
+      assert_equal(512, file.width)
+      assert_equal(512, file.height)
+      assert_equal(1286, file.file_size)
+      assert_equal(:png, file.file_ext)
+      assert_equal("image/png", file.mime_type)
+      assert_equal("5e8724d331693a2e6508666c0bcc6e1b", file.md5)
+      assert_equal("5e8724d331693a2e6508666c0bcc6e1b", file.pixel_hash)
+      assert_equal(true, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+      assert_equal(false, file.is_animated?)
+      assert_nil(file.duration)
+      assert_equal(1, file.frame_count)
+      assert_nil(file.frame_rate)
+      assert_equal({
+        "File:FileType" => "PNG",
+        "PNG:ImageWidth" => 512,
+        "PNG:ImageHeight" => 512,
+        "PNG:BitDepth" => 8,
+        "PNG:ColorType" => "Grayscale",
+        "PNG:Compression" => "Deflate/Inflate",
+        "PNG:Filter" => "Adaptive",
+        "PNG:Interlace" => "Noninterlaced",
+        "PNG-pHYs:PixelsPerUnitX" => 1000,
+        "PNG-pHYs:PixelsPerUnitY" => 1000,
+        "PNG-pHYs:PixelUnits" => "meters",
+        "ExifTool:Warning" => "Truncated PNG image",
         "Vips:Error" => "libvips error",
       }, file.metadata.to_h)
     end

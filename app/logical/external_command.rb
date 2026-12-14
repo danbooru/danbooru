@@ -37,7 +37,7 @@ class ExternalCommand
 
   # What every command can do: load shared libraries, and use basic syscalls for memory, files, threads, and signals.
   # This leaves out syscalls for starting processes, opening network sockets, creating namespaces, tracing processes,
-  # signalling any process, and other things these programs don't need. Commands are killed if they use any other syscall.
+  # signalling other processes, and other things these programs don't need. Commands are killed if they use any other syscall.
   BASE_PROFILE = {
     # /usr/lib has the dynamic linker, which has to be executable, and the coreutils programs (cat, echo, env...) that
     # /usr/bin links to.
@@ -171,16 +171,12 @@ class ExternalCommand
     sandbox = sandbox?
     # Commands are killed if the Rails process dies, because only the Rails process enforces the timeout.
     command = ["setpriv", "--pdeathsig", "KILL", *(sandbox ? sandbox_args : []), "--", *argv]
-    filter = Seccomp.allow(BASE_PROFILE[:syscalls] + profile.fetch(:syscalls, [])).to_bpf if sandbox
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     output = output_writer = stdin = stdin_writer = pid = exited = status = nil
 
     begin
       output, output_writer = IO.pipe
-      # setpriv reads the seccomp filter from stdin. The command gets an empty stdin after setpriv has read it.
       stdin, stdin_writer = IO.pipe
-      stdin_writer.write(filter) if sandbox
-      stdin_writer.close
 
       # Ruby makes pipes non-blocking, which would make the command's writes fail when the pipe is full, so it would lose output.
       output_writer.nonblock = false
@@ -203,6 +199,16 @@ class ExternalCommand
 
       output_writer.close
       stdin.close
+
+      # setpriv waits for the seccomp filter on stdin, so it can include the command's pid. The command gets an empty
+      # stdin. If setpriv fails before reading the filter, the error is in the output.
+      begin
+        stdin_writer.write(seccomp_filter(pid)) if sandbox
+      rescue Errno::EPIPE
+        nil
+      end
+      stdin_writer.close
+
       exited = IO.for_fd(LibC.pidfd_open!(pid))
       result = read_output!(output, deadline)
 
@@ -244,6 +250,16 @@ class ExternalCommand
     raise Error, "can't run #{program}: Landlock isn't supported by this kernel (set DANBOORU_DISABLE_UPLOAD_SANDBOX=true to disable sandboxing)" unless Landlock.supported?
 
     true
+  end
+
+  # @param pid [Integer] The command's pid.
+  # @return [String] The seccomp filter for the command, as BPF for setpriv.
+  def seccomp_filter(pid)
+    # Commands can signal their own threads, like Ruby waking its threads or abort() killing itself. setpriv keeps its pid
+    # when it runs the command.
+    own_signals = ["tgkill", :allow, [[0, :eq, pid]]]
+
+    Seccomp.allow(BASE_PROFILE[:syscalls] + profile.fetch(:syscalls, []) + [own_signals]).to_bpf
   end
 
   # @return [Array<String>] The setpriv options for running the command with Landlock and the seccomp filter from stdin.

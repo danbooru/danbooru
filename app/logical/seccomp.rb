@@ -234,9 +234,8 @@ module Seccomp
       signal
       pause
     ] + [
-      # abort() sends itself SIGABRT. Seccomp can't check that the target is the process itself, so this fails instead
-      # of being allowed, and abort() falls back to crashing with an illegal instruction instead of being killed by seccomp.
-      ["tgkill", errno(Errno::EPERM::Errno), [[2, :eq, Signal.list["ABRT"]]]],
+      # Seccomp can't check that tkill targets the process itself, so abort() falls back to crashing with an illegal
+      # instruction instead of being killed by seccomp.
       ["tkill", errno(Errno::EPERM::Errno), [[1, :eq, Signal.list["ABRT"]]]],
     ],
     "@system-info" => %w[

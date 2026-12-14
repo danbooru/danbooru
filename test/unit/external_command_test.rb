@@ -468,8 +468,13 @@ class ExternalCommandTest < ActiveSupport::TestCase
       should "not let commands signal other processes" do
         assert_raises(ExternalCommand::SyscallError) { syscall!("kill", Process.pid, 0) }
         assert_raises(ExternalCommand::SyscallError) { syscall!("tgkill", Process.pid, Process.pid, 0) }
-        assert_equal("[-1, #{Errno::EPERM::Errno}]\n", syscall!("tgkill", Process.pid, Process.pid, Signal.list["ABRT"]))
+        assert_raises(ExternalCommand::SyscallError) { syscall!("tgkill", Process.pid, Process.pid, Signal.list["ABRT"]) }
         assert_equal("[-1, #{Errno::EPERM::Errno}]\n", syscall!("tkill", Process.pid, Signal.list["ABRT"]))
+      end
+
+      should "let commands signal their own threads" do
+        # "Process.pid" is the command's own pid.
+        assert_match(/\A\[0, /, syscall!("tgkill", "Process.pid", "Process.pid", Signal.list["VTALRM"]))
       end
 
       should "not let commands use dangerous syscalls" do

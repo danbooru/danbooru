@@ -6,3 +6,5 @@ Generated test files:
 * `test-arithmetic.jpg`: the same gradient in RGB, saved by MozJPEG with `cjpeg -arithmetic -quality 90`.
 * `test-rotation-orientation-5.jpg`, `test-rotation-orientation-7.jpg`: the same gradient with the mirrored EXIF
   orientations 5 and 7, set with exiftool (#3692).
+* `test-truncated.jpg`: a 512x512 greyscale gradient drawn with libvips, saved as a baseline JPEG at quality 10 and cut
+  off at half its size, so it's corrupt but libvips decodes the first half of it.
