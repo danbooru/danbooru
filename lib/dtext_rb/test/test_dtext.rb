@@ -866,6 +866,13 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', 'https://danbooru.donmai.us/login', domain: "danbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', 'https://danbooru.donmai.us/login', domain: "testbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', 'https://danbooru.donmai.us/login', domain: "")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://evil.com:x/">http://evil.com:x/</a></p>', '<http://evil.com:x/>')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://evil.com:x/">http://evil.com:x/</a></p>', '<http://evil.com:x/>', domain: "")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//evil.com">//evil.com</a></p>', '[url]//evil.com[/url]')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="/\\evil.com">/\\evil.com</a></p>', '[url]/\\evil.com[/url]')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//evil.com">//evil.com</a></p>', '[url]//evil.com[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="/posts">/posts</a></p>', '[url]/posts[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="#dtext-see-also">#dtext-see-also</a></p>', '[url]#dtext-see-also[/url]', domain: "danbooru.donmai.us")
 
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us">https://danbooru.donmai.us</a></p>', '<https://danbooru.donmai.us>', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', '<https://danbooru.donmai.us/login>', domain: "danbooru.donmai.us")

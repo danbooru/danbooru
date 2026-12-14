@@ -981,6 +981,10 @@ bool StateMachine::is_internal_url(const std::string_view url) {
   }
 }
 
+bool StateMachine::is_current_domain(const std::string_view domain) {
+  return !options.domain.empty() && domain == options.domain;
+}
+
 void StateMachine::append(const auto c) {
   output += c;
 }
@@ -1092,6 +1096,11 @@ void StateMachine::append_id_link(const char * title, const char * id_name, cons
   append("</a>");
 }
 
+// True for `/posts` or `#dtext-see-also`, but not for protocol-relative URLs like `//evil.com` or `/\evil.com`.
+static bool is_relative_url(const std::string_view url) {
+  return url.starts_with('#') || (url.starts_with('/') && !url.starts_with("//") && !url.starts_with("/\\"));
+}
+
 void StateMachine::append_bare_unnamed_url(const std::string_view url) {
   auto [trimmed_url, leftovers] = trim_url(url);
   append_unnamed_url(trimmed_url);
@@ -1106,9 +1115,9 @@ void StateMachine::append_unnamed_url(const std::string_view url) {
   } else if (parsed_url.scheme == "mailto") {
     auto title = url;
     title.remove_prefix(sizeof("mailto"));
-    append_absolute_link(url, title, parsed_url.domain == options.domain);
+    append_absolute_link(url, title, is_current_domain(parsed_url.domain));
   } else {
-    append_absolute_link(url, url, parsed_url.domain == options.domain);
+    append_absolute_link(url, url, is_relative_url(url) || is_current_domain(parsed_url.domain));
   }
 }
 
@@ -1165,7 +1174,7 @@ void StateMachine::append_internal_url(const DText::URL& url) {
     }
   }
 
-  append_absolute_link(url.url, url.url, url.domain == options.domain);
+  append_absolute_link(url.url, url.url, is_current_domain(url.domain));
 }
 
 void StateMachine::append_named_url(const std::string_view url, const std::string_view title) {
