@@ -1116,7 +1116,7 @@ void StateMachine::append_unnamed_url(const std::string_view url) {
 
   if (std::ranges::any_of(options.internal_domains, [&](auto domain) { return ascii_iequals(domain, parsed_url.domain); })) {
     append_internal_url(parsed_url);
-  } else if (parsed_url.scheme == "mailto") {
+  } else if (ascii_iequals(parsed_url.scheme, "mailto")) {
     auto title = url;
     title.remove_prefix(sizeof("mailto"));
     append_absolute_link(url, title, is_current_domain(parsed_url.domain));
