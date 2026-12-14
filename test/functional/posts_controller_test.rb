@@ -1056,6 +1056,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a.comment-upvote-link[href=?]", login_path(url: post_path(@post)), count: 2
       end
 
+      should "not link to danbooru.donmai.us when the post is hidden by safe mode" do
+        @post = create(:post, rating: "e")
+        get post_path(@post, safe_mode: true)
+
+        assert_response :success
+        assert_select ".image-container p", text: /Disable safe mode to view it/
+        assert_select ".image-container a[href='https://danbooru.donmai.us']", count: 0
+      end
+
       should "show previews of the child posts" do
         create_list(:post, 3, parent: @post)
 
