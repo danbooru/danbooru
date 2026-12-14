@@ -45,7 +45,7 @@ module Source::Tests::Extractor
 
     context "A stale session ID should automatically refresh the session ID" do
       setup do
-        Cache.put("inkbunny-session-id", "invalid")
+        Cache.put("inkbunny-session-id", "invalid", 1.hour)
       end
 
       strategy_should_work(

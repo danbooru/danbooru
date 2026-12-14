@@ -89,15 +89,15 @@ class TagTest < ActiveSupport::TestCase
 
     should "reset its category after updating" do
       tag = create(:artist_tag)
-      assert_equal(Tag.categories.artist, Cache.get("tag-category:#{Cache.hash(tag.name)}"))
+      assert_equal(Tag.categories.artist, Cache.read("tag-category:#{Cache.hash(tag.name)}"))
 
       tag.update!(category: Tag.categories.copyright, updater: create(:user))
-      assert_equal(Tag.categories.copyright, Cache.get("tag-category:#{Cache.hash(tag.name)}"))
+      assert_equal(Tag.categories.copyright, Cache.read("tag-category:#{Cache.hash(tag.name)}"))
     end
 
     should "not update the category cache or enqueue post count updates if the transaction rolls back" do
       tag = create(:artist_tag, post_count: 1)
-      assert_equal(Tag.categories.artist, Cache.get("tag-category:#{Cache.hash(tag.name)}"))
+      assert_equal(Tag.categories.artist, Cache.read("tag-category:#{Cache.hash(tag.name)}"))
 
       assert_no_enqueued_jobs(only: UpdateTagCategoryPostCountsJob) do
         Tag.transaction(requires_new: true) do
@@ -106,7 +106,7 @@ class TagTest < ActiveSupport::TestCase
         end
       end
 
-      assert_equal(Tag.categories.artist, Cache.get("tag-category:#{Cache.hash(tag.name)}"))
+      assert_equal(Tag.categories.artist, Cache.read("tag-category:#{Cache.hash(tag.name)}"))
     end
 
     context "not be settable to an invalid category" do

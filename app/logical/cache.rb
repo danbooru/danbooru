@@ -19,6 +19,8 @@ class Cache
   # @yieldreturn [Hash<String, Object>] a map from each missing key to its value
   # @return [Hash<String, Object>] a map from cache keys to cache values
   def self.get_multi(keys, prefix, expiry_in_seconds)
+    raise ArgumentError, "Cache entries must have an expiry" if expiry_in_seconds.nil?
+
     cache_key = ->(key) { "#{prefix}:#{Cache.hash(key)}" }
     sanitized_key_to_key_hash = keys.index_by(&cache_key)
 
@@ -31,13 +33,23 @@ class Cache
     cached.merge(generated)
   end
 
+  # Get a value from the cache, without writing anything.
+  # @param key [String] the key to read
+  # @return the cached value, or nil if it isn't cached
+  def self.read(key)
+    Rails.cache.read(key)
+  end
+
   # Get a value from the cache. If the value isn't in the cache, use the block
-  # to generate the value.
+  # to generate the value and cache it.
   # @param key [String] the key to fetch
   # @param expiry_in_seconds [Integer] the lifetime of the cached value
   # @param options [Hash] options to pass to Rails.cache.fetch
   # @return the cached value
-  def self.get(key, expiry_in_seconds = nil, **options, &block)
+  def self.get(key, expiry_in_seconds, **options, &block)
+    raise ArgumentError, "Cache.get needs a block; use Cache.read to read without writing" if block.nil?
+    raise ArgumentError, "Cache entries must have an expiry" if expiry_in_seconds.nil?
+
     Rails.cache.fetch(key, expires_in: expiry_in_seconds, **options, &block)
   end
 
@@ -46,7 +58,9 @@ class Cache
   # @param value [Object] the value to cache
   # @param expiry_in_seconds [Integer] the lifetime of the cached value
   # @return the cached value
-  def self.put(key, value, expiry_in_seconds = nil)
+  def self.put(key, value, expiry_in_seconds)
+    raise ArgumentError, "Cache entries must have an expiry" if expiry_in_seconds.nil?
+
     Rails.cache.write(key, value, expires_in: expiry_in_seconds)
     value
   end

@@ -268,10 +268,10 @@ module Source::Tests::Extractor
       should "expire after 24 hours" do
         extractor = Source::Extractor.find("https://skeb.jp/@kokuzou593/works/45")
         extractor.cached_request_key = "abc"
-        assert_equal("abc", Cache.get("skeb-request-key"))
+        assert_equal("abc", Cache.read("skeb-request-key"))
 
         travel 25.hours
-        assert_nil(Cache.get("skeb-request-key"))
+        assert_nil(Cache.read("skeb-request-key"))
       end
 
       should "not be replaced by a blank key" do
