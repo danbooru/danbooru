@@ -1051,6 +1051,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href='#{user_api_keys_path(@user)}']", text: "View"
       end
 
+      should "show the configured sample width in the default image size option" do
+        Danbooru.config.stubs(:large_image_width).returns(1000)
+        get_auth edit_user_path(@user), @user
+
+        assert_response :success
+        assert_select "select#user_default_image_size option[value=large]", text: "1000px"
+      end
+
       should "link to the 2FA settings for a user with 2FA" do
         user = create(:user_with_2fa)
         get_auth edit_user_path(user), user

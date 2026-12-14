@@ -49,7 +49,7 @@
 
             <%= f.input :enable_safe_mode, as: :boolean, wrapper: "stacked-toggle-switch", label: "Safe mode", hint: "Show only safe images. Hide sensitive, questionable and explicit images." %>
             <%= f.input :per_page, label: "Posts per page", hint: "Number of thumbnails per page (max: #{PostSets::Post::MAX_PER_PAGE})", input_html: { min: 1, max: PostSets::Post::MAX_PER_PAGE } %>
-            <%= f.input :default_image_size, hint: "Show full original images or resized #{Danbooru.config.large_image_width}px width samples.", label: "Default image width", collection: [["850px", "large"], ["original", "original"]], include_blank: false %>
+            <%= f.input :default_image_size, hint: "Show full original images or resized #{Danbooru.config.large_image_width}px width samples.", label: "Default image width", collection: [["#{Danbooru.config.large_image_width}px", "large"], ["original", "original"]], include_blank: false %>
             <%= f.input :receive_email_notifications, as: :boolean, wrapper: "stacked-toggle-switch", hint: "Receive an email when you receive a new dmail." %>
             <%= f.input :time_zone, include_blank: false, hint: "The timezone to use for timestamps." %>
             <%= f.input :comment_threshold, hint: "Comments at or below this score will be hidden by default.", input_html: { min: -100, max: 5 } %>
