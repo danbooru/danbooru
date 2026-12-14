@@ -35,7 +35,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
         fill_in "upload_source", with: "https://example.com"
         find("#upload_source").send_keys(:enter)
 
-        assert_selector "#notice a[href='#{Danbooru.config.issues_url}/new'][target='_blank']", text: "GitHub"
+        assert_selector "#notice a[href='#{Danbooru.config.source_code_url}/issues/new'][target='_blank']", text: "GitHub"
       end
     end
 

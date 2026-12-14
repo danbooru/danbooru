@@ -206,10 +206,6 @@ module Danbooru
       "https://github.com/danbooru/danbooru"
     end
 
-    def issues_url
-      "#{source_code_url}/issues"
-    end
-
     # The maximum number of threads to use for certain operations, such as generating thumbnails or processing bulk
     # update requests.
     #
@@ -245,11 +241,6 @@ module Danbooru
 
     # An array of regexes containing disallowed usernames.
     def user_name_blacklist
-      []
-    end
-
-    # An array of regexes containing disallowed words in comments and forum posts.
-    def comment_blacklist
       []
     end
 
