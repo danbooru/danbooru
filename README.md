@@ -85,10 +85,6 @@ The following features are delegated to the [Reportbooru service](https://github
 * Missed searches report
 * Popular searches report
 
-### Recommender Service
-
-Post recommendations require the [Recommender service](https://github.com/danbooru/recommender).
-
 ## Development
 
 See [docs/README.md](docs/README.md) for information on the project structure, development workflow, and how to contribute.
