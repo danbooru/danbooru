@@ -1167,6 +1167,14 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([disapproved], "-status:unmoderated")
     end
 
+    should "treat status:unmoderated searches as user dependent" do
+      assert_equal(true, PostQuery.new("status:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("status:Unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("is:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("-is:unmoderated").is_user_dependent_search?)
+      assert_equal(false, PostQuery.new("status:pending").is_user_dependent_search?)
+    end
+
     should "return nothing for the -status:any metatag" do
       create(:post)
 
