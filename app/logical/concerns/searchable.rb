@@ -804,15 +804,20 @@ module Searchable
       relation = self.relation
 
       # Split on commas, then on spaces unless the value is an enum name containing spaces (e.g. "Bugs & Features").
-      enum_names = relation.defined_enums[name.to_s].keys.map(&:downcase)
-      parse_values = ->(value) { value.split(",").map(&:strip).flat_map { |v| v.downcase.in?(enum_names) ? [v] : v.split } }
+      # Look up enum names case-insensitively (e.g. "Pending" => "pending"). Drop unknown names, which Rails would turn
+      # into `IS NULL`, but keep integer values (e.g. "0").
+      enum_names = relation.defined_enums[name.to_s].keys.index_by(&:downcase)
+      parse_values = lambda do |key|
+        values = params[key].to_s.split(",").map(&:strip).flat_map { |v| enum_names.key?(v.downcase) ? [v] : v.split }
+        list_param(key, values).filter_map { |v| enum_names.fetch(v.downcase) { v if v.match?(/\A[0-9]+\z/) } }
+      end
 
       if params[name].present?
-        relation = visible(relation, name).where(name => list_param(name, parse_values.call(params[name].to_s)))
+        relation = visible(relation, name).where(name => parse_values.call(name))
       end
 
       if params[:"#{name}_not"].present?
-        relation = visible(relation, name).where.not(name => list_param(:"#{name}_not", parse_values.call(params[:"#{name}_not"].to_s)))
+        relation = visible(relation, name).where.not(name => parse_values.call(:"#{name}_not"))
       end
 
       relation = search_context(relation).search_numeric_attribute(name, key: :"#{name}_id")

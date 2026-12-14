@@ -520,9 +520,17 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@pf1, status: "pending")
         assert_search_equals(@pf1, status: "pending,blah")
         assert_search_equals(@pf1, status: "pending blah")
+        assert_search_equals(@pf1, status: "Pending")
+        assert_search_equals(@pf1, status: "PENDING,blah")
+        assert_search_equals(@pf1, status: "blah Pending")
 
         assert_search_equals(@pf2, status_not: "pending")
+        assert_search_equals(@pf2, status_not: "Pending")
         assert_search_equals([], status_not: "pending,rejected")
+        assert_search_equals([], status: "blah")
+        assert_search_equals([@pf2, @pf1], status_not: "blah")
+        assert_search_equals(@pf2, status_not: "pending,blah")
+        assert_search_equals(@pf1, status: "0")
 
         assert_search_equals(@pf1, status_id: "0")
         assert_search_equals(@pf1, status_id_eq: "0")
@@ -533,6 +541,16 @@ class SearchableTest < ActiveSupport::TestCase
 
         assert_search_equals(@pf2, status_id_not: "0")
         assert_search_equals(@pf2, status_id_not_eq: "0")
+      end
+
+      should "not match null values for unknown enum names" do
+        geo1 = create(:ip_geolocation, ip_type: :isp)
+        geo2 = create(:ip_geolocation, ip_type: nil)
+        mod = create(:moderator)
+
+        assert_equal([], IpGeolocation.search({ ip_type: "blah" }, mod).to_a)
+        assert_equal([geo1], IpGeolocation.search({ ip_type: "isp,blah" }, mod).to_a)
+        assert_equal([geo1.id, geo2.id].sort, IpGeolocation.search({ ip_type_not: "blah" }, mod).ids.sort)
       end
 
       should "support multiple operators on the same attribute" do
