@@ -67,6 +67,17 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
       assert_autocomplete_equals([], "search:art", :saved_search_label, current_user: User.anonymous)
     end
 
+    should "autocomplete saved search labels with escaped wildcards" do
+      user = create(:user)
+      create(:saved_search, query: "bkub", labels: ['to*do', "todo_later", 'back\slash'], user: user)
+
+      assert_autocomplete_equals(["to*do", "todo_later"], "to*", :saved_search_label, current_user: user)
+      assert_autocomplete_equals(["to*do"], 'to\**', :saved_search_label, current_user: user)
+      assert_autocomplete_equals(["to*do"], 'to\*do', :saved_search_label, current_user: user)
+      assert_autocomplete_equals(['back\slash'], 'back\\\\*', :saved_search_label, current_user: user)
+      assert_autocomplete_equals(['back\slash'], 'back\\', :saved_search_label, current_user: user)
+    end
+
     should "autocomplete single tags" do
       create(:tag, name: "touhou")
       assert_autocomplete_includes("touhou", "tou", :tag)
