@@ -535,7 +535,7 @@ class DText
     "[quote]\n#{object.creator.name} said in #{object.dtext_shortlink}:\n\n#{stripped_body}\n[/quote]\n\n"
   end
 
-  # Remove all [<tag>] blocks from the DText.
+  # Remove all [<tag>] blocks from the DText, including ones written as <tag> (or <blockquote> for quotes).
   #
   # @param tag [String] the type of block to remove
   # @return [String] the DText output
@@ -543,9 +543,10 @@ class DText
     n = 0
     stripped = "".dup
     string = dtext.to_s.dup
+    html_tags = (tag == "quote") ? "quote|blockquote" : tag
 
-    string.gsub!(/\s*\[#{tag}\](?!\])\s*/mi, "\n\n[#{tag}]\n\n")
-    string.gsub!(%r{\s*\[/#{tag}\]\s*}mi, "\n\n[/#{tag}]\n\n")
+    string.gsub!(/\s*(?:\[#{tag}\](?!\])|<(?:#{html_tags})>)\s*/mi, "\n\n[#{tag}]\n\n")
+    string.gsub!(%r{\s*(?:\[/#{tag}\]|</(?:#{html_tags})>)\s*}mi, "\n\n[/#{tag}]\n\n")
     string.gsub!(/(?:\r?\n){3,}/, "\n\n")
     string.strip!
 

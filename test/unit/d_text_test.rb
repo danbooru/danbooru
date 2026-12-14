@@ -917,6 +917,36 @@ class DTextTest < ActiveSupport::TestCase
       end
     end
 
+    context "#strip_blocks" do
+      should "strip [quote] blocks" do
+        assert_equal("a\n\nc", DText.new("a\n\n[quote]b[/quote]\n\nc").strip_blocks("quote"))
+        assert_equal("a\n\nc", DText.new("a [quote]\nb\n[/quote] c").strip_blocks("quote"))
+        assert_equal("a\n\nc", DText.new("a\n\n[QUOTE]b[/Quote]\n\nc").strip_blocks("quote"))
+      end
+
+      should "strip <quote> and <blockquote> blocks" do
+        assert_equal("a\n\nc", DText.new("a\n\n<quote>b</quote>\n\nc").strip_blocks("quote"))
+        assert_equal("a\n\nc", DText.new("a\n\n<blockquote>b</blockquote>\n\nc").strip_blocks("quote"))
+        assert_equal("a\n\nc", DText.new("a\n\n<QUOTE>b</Quote>\n\nc").strip_blocks("quote"))
+        assert_equal("a\n\nc", DText.new("a\n\n<BlockQuote>b</BLOCKQUOTE>\n\nc").strip_blocks("quote"))
+      end
+
+      should "strip nested quotes" do
+        assert_equal("a\n\ne", DText.new("a[quote]b<quote>c</quote>d[/quote]e").strip_blocks("quote"))
+        assert_equal("a\n\ne", DText.new("a<blockquote>b[quote]c[/quote]d</blockquote>e").strip_blocks("quote"))
+      end
+
+      should "not strip wiki links or text that isn't a quote" do
+        assert_equal("[[quote]] <q>b</q> [blockquote]c[/blockquote]", DText.new("[[quote]] <q>b</q> [blockquote]c[/blockquote]").strip_blocks("quote"))
+      end
+    end
+
+    context "#extract_mention" do
+      should "ignore mentions inside <quote> blocks" do
+        assert_equal("hi @foo", DText.new("<quote>@foo said:\n\nbye</quote>\n\nhi @foo").extract_mention("@foo"))
+      end
+    end
+
     context "#mentions" do
       should "parse mentions in dtext" do
         assert_equal(["foo", "bar"], DText.new("@foo @bar").mentions)
