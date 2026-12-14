@@ -40,6 +40,8 @@ module Source
     class_attribute :autoloader, default: Zeitwerk::Loader
 
     # A macro that defines a new site with the given name and options.
+    #
+    # @rbs (String name, **untyped options) ?{ () [self: Source::Site] -> void } -> void
     def self.site(name, **options, &block)
       self.sites ||= []
       self.sites << Site.new(name: name, url_class: self, **options, &block)
@@ -66,8 +68,7 @@ module Source
 
     # Parse a URL into a subclass of Source::URL, or raise an exception if the URL is not a valid HTTP or HTTPS URL.
     #
-    # @param url [String, Danbooru::URL]
-    # @return [Source::URL]
+    #: (String? | Danbooru::URL url) -> Source::URL
     def self.parse!(url)
       return url if url.is_a?(Source::URL)
 
@@ -80,8 +81,7 @@ module Source
 
     # Parse a string into a URL, or return nil if the string is not a valid HTTP or HTTPS URL.
     #
-    # @param url [String, Danbooru::URL]
-    # @return [Danbooru::URL]
+    #: (String? | Danbooru::URL url) -> Source::URL?
     def self.parse(url)
       parse!(url)
     rescue Error
@@ -104,23 +104,23 @@ module Source
       end
     end
 
-    # @return [Source::Extractor, nil] The extractor class to use for this URL. By default, it's the Source::Extractor subclass
-    #   with the same name as this Source::URL subclass. Subclasses can override this to use different extractors for different URLs.
-    def extractor_class
+    # The extractor class to use for this URL. By default, it's the Source::Extractor subclass with the same name as this
+    # Source::URL subclass. Subclasses can override this to use different extractors for different URLs.
+    def extractor_class #: singleton(Source::Extractor)?
       self.class.extractors.sole if self.class.extractors.one?
     end
 
     # Return the extractor corresponding to this URL.
     #
-    # @param options [Hash] The options to pass to the extractor.
-    # @return [Source::Extractor, nil] The extractor for this URL, or nil if one doesn't exist.
+    # @rbs **: untyped -- The options to pass to the extractor.
+    # @rbs return: Source::Extractor? -- The extractor for this URL, or nil if one doesn't exist.
     def extractor(**)
       extractor_class&.new(self, **)
     end
 
-    # @return [Source::Site, nil] The site this URL belongs to. May be overridden if the URL class handles multiple
-    # sites. By default, if there are multiple sites it chooses the site with the same domain.
-    def source_site
+    # The site this URL belongs to. May be overridden if the URL class handles multiple sites. By default, if there are
+    # multiple sites it chooses the site with the same domain.
+    def source_site #: Source::Site?
       if self.class.sites.one?
         self.class.sites.sole
       else
@@ -129,15 +129,13 @@ module Source
       end
     end
 
-    # @return [String, nil] # The name of the site this URL belongs to.
-    def site_name
+    # The name of the site this URL belongs to.
+    def site_name #: String?
       source_site&.name
     end
 
     # True if the URL is from a recognized site. False if the URL is from an unrecognized site.
-    #
-    # @return [Boolean]
-    def recognized?
+    def recognized? #: bool
       true # overridden in Source::URL::Null to return false for unknown sites
     end
 
@@ -148,9 +146,7 @@ module Source
     # * https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png
     # * https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/intermediary/f/8b472d70-a0d6-41b5-9a66-c35687090acc/d23jbr4-8a06af02-70cb-46da-8a96-42a6ba73cdb4.jpg/v1/fill/w_786,h_1017,q_70,strp/silverhawks_quicksilver_by_edsfox_d23jbr4-pre.jpg
     # * https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb.jpg:orig
-    #
-    # @return [Boolean]
-    def image_url?
+    def image_url? #: bool
       file_ext.to_s.downcase.in?(%w[jpg jpeg png gif webp webm avif mp4 swf flac mp3 ogg wav])
     end
 
@@ -160,9 +156,7 @@ module Source
     #
     # * https://www.pixiv.net/artworks/46324488
     # * https://x.com/motty08111213/status/943446161586733056
-    #
-    # @return [Boolean]
-    def page_url?
+    def page_url? #: bool
       page_url.present? && !image_url?
     end
 
@@ -172,9 +166,7 @@ module Source
     #
     # * https://www.pixiv.net/users/9948
     # * https://x.com/bkub_comic
-    #
-    # @return [Boolean]
-    def profile_url?
+    def profile_url? #: bool
       profile_url.present? && !page_url? && !image_url?
     end
 
@@ -194,9 +186,7 @@ module Source
     #
     # * https://www.pixiv.net/stacc/bkubb
     # * https://x.com/i/889592953
-    #
-    # @return [Boolean]
-    def secondary_url?
+    def secondary_url? #: bool
       false
     end
 
@@ -219,9 +209,7 @@ module Source
     #
     # * https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb.jpg:orig
     #   => nil
-    #
-    # @return [String, nil]
-    def page_url
+    def page_url #: String?
       nil
     end
 
@@ -240,9 +228,7 @@ module Source
     # * https://www.pixiv.net/stacc/bkubb
     # * https://x.com/bkub_comic
     # * https://x.com/i/user/889592953
-    #
-    # @return [String, nil]
-    def profile_url
+    def profile_url #: String?
       nil
     end
 
@@ -253,7 +239,7 @@ module Source
     # Posts will be tagged "bad_source" if this returns true for the post's source URL. If this returns false, then the
     # bad_source tag will be removed. If this returns nil, then the bad_source tag will not be added or removed.
     #
-    # @return [Boolean, nil] True if the URL is a bad source, false if it's not a bad source, or nil if we don't know
+    # @rbs return: bool? -- True if the URL is a bad source, false if it's not a bad source, or nil if we don't know
     #   whether it's a bad source or not.
     def bad_source?
       recognized? && !image_url? && !page_url?
@@ -267,7 +253,7 @@ module Source
     # Posts will be tagged "bad_link" if this returns true for the post's source URL. If this returns false, then the
     # bad_link tag will be removed. If this returns nil, then the bad_link tag will not be added or removed.
     #
-    # @return [Boolean, nil] True if the URL is a bad link, false if it's not a bad link, or nil if we don't know
+    # @rbs return: bool? -- True if the URL is a bad link, false if it's not a bad link, or nil if we don't know
     #   whether it's a bad link or not.
     def bad_link?
       recognized? && image_url? && page_url.nil?
@@ -275,8 +261,8 @@ module Source
 
     # Determine if the URL is considered an "image sample".
     #
-    # @return [Boolean, nil] True if the URL is an image sample, false if it's not an image sample, or nil if we don't know
-    #   whether it's an image sample or not.
+    # @rbs return: bool? -- True if the URL is an image sample, false if it's not an image sample, or nil if we don't
+    #   know whether it's an image sample or not.
     def image_sample?
       nil
     end

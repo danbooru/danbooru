@@ -2,7 +2,7 @@
 
 class Source::URL::AppleMusic < Source::URL
   site "Apple Music", url: "https://music.apple.com", domains: %w[apple.com mzstatic.com]
-  attr_reader :album_id, :album_name, :artist_name, :artist_id, :country_code, :full_image_url
+  attr_reader :album_id, :album_name, :artist_name, :artist_id, :country_code, :full_image_url #: String?
 
   def self.match?(url)
     url.host.in?(%w[music.apple.com itunes.apple.com]) || url.domain == "mzstatic.com"

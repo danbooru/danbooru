@@ -19,11 +19,11 @@ module Source
         end
       end
 
-      def work_id
+      def work_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def api_url
+      def api_url #: String?
         "https://www.zerochan.net/#{work_id}?json" if work_id.present?
       end
 

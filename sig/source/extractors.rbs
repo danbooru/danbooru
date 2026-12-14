@@ -1,0 +1,14 @@
+# Each extractor's URLs are parsed by its own Source::URL subclass, so `parsed_url` returns that subclass.
+
+class Source::Extractor::AppleMusic
+  def parsed_url: () -> Source::URL::AppleMusic
+end
+
+class Source::Extractor::Minitokyo
+  def parsed_url: () -> Source::URL::Minitokyo
+end
+
+class Source::Extractor::Zerochan
+  def parsed_url: () -> Source::URL::Zerochan
+  def parsed_referer: () -> Source::URL::Zerochan?
+end

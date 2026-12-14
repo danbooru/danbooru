@@ -6,7 +6,7 @@ class Source::URL::Zerochan < Source::URL
     credential :session_cookie, default: Danbooru.config.zerochan_session_cookie, help: %{Your Zerochan `z_hash` cookie.}
   end
 
-  attr_reader :full_image_url, :title, :size, :work_id, :filetype
+  attr_reader :full_image_url, :title, :size, :work_id, :filetype #: String?
 
   def self.match?(url)
     url.domain == "zerochan.net"
