@@ -237,9 +237,10 @@ module Danbooru
     # Return the URL that the given URL redirects to, or nil on error. This does not follow multiple redirects.
     #
     # @param method [String] The HTTP method to use, GET or HEAD. HEAD may be faster, but may fail for some sites.
+    # @param options [Hash] The request options, like `params:` or `headers:`.
     # @return [Danbooru::URL, nil] The URL this URL redirects to, or nil on error.
-    def redirect_url(url, method: "HEAD")
-      response = no_follow.request(method.downcase, url)
+    def redirect_url(url, method: "HEAD", **options)
+      response = no_follow.request(method.downcase, url, **options)
       return nil unless response.status.redirect?
       Danbooru::URL.parse(response.headers["Location"])
     end

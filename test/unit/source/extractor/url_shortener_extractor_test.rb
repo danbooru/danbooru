@@ -109,6 +109,7 @@ module Source::Tests::Extractor
       assert_redirects_to("https://href.li/?bad", nil)
       assert_redirects_to("https://hoyo.link/bad", nil)
       assert_redirects_to("https://hoyo.link/80GCFBAL?q=bad", nil)
+      assert_redirects_to("https://hoyo.link/80GCFBAL?q=25tufAgwB8N%26foo%3Dbar", nil)
       assert_redirects_to("https://photos.app.goo.gl/bad", nil)
       assert_redirects_to("https://is.gd/zzqpxkv8w7d2", nil)
       assert_redirects_to("https://ow.ly/qwoifjqwio", nil)

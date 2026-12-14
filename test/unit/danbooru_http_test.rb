@@ -381,6 +381,11 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
         assert_nil(Danbooru::Http.redirect_url("https://google.dne"))
       end
+
+      should "escape URL params" do
+        url = Danbooru::Http.redirect_url(httpbin_url("redirect-to"), method: "GET", params: { url: "https://example.com/?a=1&b=2" })
+        assert_equal("https://example.com/?a=1&b=2", url.to_s)
+      end
     end
 
     context "cache feature" do
