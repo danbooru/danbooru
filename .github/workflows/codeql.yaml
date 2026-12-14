@@ -18,13 +18,61 @@ on:
     - cron: "17 4 * * 1" # Weekly, Monday at 04:17 UTC.
   workflow_dispatch:
 
+# Don't cancel runs on master, because the next push only analyzes the languages it changes.
 concurrency:
   group: "codeql-${{ github.ref }}"
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Only analyze the languages changed by the pull request or push. Skipped languages keep their
+  # results from the last analysis. Scheduled and manual runs analyze every language.
+  changes:
+    name: Check Changed Files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      languages: ${{ steps.filter.outputs.changes || '["actions","c-cpp","javascript-typescript","ruby"]' }}
+
+    steps:
+      - name: Checkout
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # https://github.com/dorny/paths-filter
+      - name: Filter changed files
+        id: filter
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4.0.3
+        with:
+          # Diff pull requests with git instead of listing their files through the API.
+          token: ""
+          filters: |
+            actions:
+              - &config
+                - .github/workflows/codeql.yaml
+                - .github/codeql/**
+              - .github/workflows/**
+              - .github/actions/**
+            c-cpp:
+              - *config
+              - "**/*.{c,cc,cpp,h,hpp,rl}"
+            javascript-typescript:
+              - *config
+              - "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue,html,htm}"
+            ruby:
+              - *config
+              - "**/*.{rb,erb,rake,builder,gemspec,ru}"
+              - "**/{Gemfile,Rakefile}"
+              - bin/**
+
   analyze:
     name: Analyze (${{ matrix.language }})
+    needs: changes
+    if: needs.changes.outputs.languages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -35,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, c-cpp, javascript-typescript, ruby]
+        language: ${{ fromJSON(needs.changes.outputs.languages) }}
 
     steps:
       - name: Checkout repository

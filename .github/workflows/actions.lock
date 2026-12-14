@@ -5,6 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/codeql.yaml':
         - 'actions/checkout@v7.0.1'
+        - 'dorny/paths-filter@v4.0.3'
         - 'github/codeql-action@v4.39.5'
     '.github/workflows/deploy.yaml': []
     '.github/workflows/docker-build.yaml':
