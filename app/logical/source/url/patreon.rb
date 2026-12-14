@@ -6,7 +6,8 @@ class Source::URL::Patreon < Source::URL
   RESERVED_USERNAMES = %w[api bepatron c cw card-teaser-image collection checkout explore file home join
                           login m messages notifications policy posts profile search settings user]
 
-  attr_reader :username, :user_id, :post_id, :attachment_id, :title, :shop_title, :shop_item_id, :media_hash, :media_params
+  attr_reader :username, :user_id, :post_id, :attachment_id, :title, :shop_title, :shop_item_id, :media_hash #: String?
+  attr_reader :media_params #: untyped
 
   def self.match?(url)
     url.domain.in?(%w[patreon.com patreonusercontent.com])

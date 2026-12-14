@@ -3,7 +3,7 @@
 class Source::URL::Yfrog < Source::URL
   site "Yfrog", url: "http://yfrog.com"
 
-  attr_reader :post_id, :username
+  attr_reader :post_id, :username #: String?
 
   def self.match?(url)
     url.domain == "yfrog.com"

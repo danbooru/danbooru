@@ -3,7 +3,7 @@
 class Source::URL::Imgbb < Source::URL
   site "ImgBB", url: "https://imgbb.com"
 
-  attr_reader :username
+  attr_reader :username #: String?
 
   def self.match?(url)
     url.domain == "imgbb.com"

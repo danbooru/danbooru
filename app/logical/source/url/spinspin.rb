@@ -4,7 +4,7 @@
 class Source::URL::Spinspin < Source::URL
   site "SpinSpin", url: "https://spin-spin.com", domains: %w[spin-spin.com spinspin.net cloudfront.net]
 
-  attr_reader :username, :post_id
+  attr_reader :username, :post_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[spin-spin.com spinspin.net]) || url.host == "d320v6c020sgby.cloudfront.net"

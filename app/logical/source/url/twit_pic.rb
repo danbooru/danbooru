@@ -24,7 +24,7 @@
 class Source::URL::TwitPic < Source::URL
   site "TwitPic", url: "https://twitpic.com", domains: %w[twitpic.com twimg.com cloudfront.net]
 
-  attr_reader :base36_id, :username
+  attr_reader :base36_id, :username #: String?
 
   def self.match?(url)
     url.host.in?(%w[twitpic.com o.twimg.com dn3pm25xmtlyu.cloudfront.net d3j5vwomefv46c.cloudfront.net])

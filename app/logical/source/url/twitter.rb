@@ -27,7 +27,7 @@ class Source::URL::Twitter < Source::URL
 
   extractors { [Source::Extractor::Twitter, Source::Extractor::URLShortener] }
 
-  attr_reader :status_id, :username, :user_id, :full_image_url, :base10_snowflake_id, :base64_snowflake_id, :timestamp, :redirect_id
+  attr_reader :status_id, :username, :user_id, :full_image_url, :base10_snowflake_id, :base64_snowflake_id, :timestamp, :redirect_id #: String?
 
   def self.match?(url)
     # https://o.twimg.com URLs are handled by Source::URL::TwitPic.
@@ -185,11 +185,12 @@ class Source::URL::Twitter < Source::URL
     redirect_id.present? ? Source::Extractor::URLShortener : Source::Extractor::Twitter
   end
 
-  def profile_banner?
+  def profile_banner? #: bool
     @profile_banner == true
   end
 
   # Usernames are 1-15 letters, numbers, or underscores, optionally with a leading @ (https://x.com/@eemapso).
+  #: (String username) -> bool
   def reserved_username?(username)
     !username.match?(/\A@?\w{1,15}\z/) || username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
   end
@@ -233,7 +234,7 @@ class Source::URL::Twitter < Source::URL
     profile_url? && username.blank?
   end
 
-  def parsed_date
+  def parsed_date #: Time?
     if base10_snowflake_id
       self.class.parse_time_from_snowflake_id(base10_snowflake_id.to_i)
     elsif base64_snowflake_id
@@ -244,6 +245,7 @@ class Source::URL::Twitter < Source::URL
     end
   end
 
+  #: (Integer? snowflake_id) -> Time?
   def self.parse_time_from_snowflake_id(snowflake_id)
     # The status IDs and media IDs are "snowflakes" that contain the creation timestamp.
     # https://en.wikipedia.org/wiki/Snowflake_ID

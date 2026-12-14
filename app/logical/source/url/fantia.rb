@@ -12,7 +12,8 @@ class Source::URL::Fantia < Source::URL
 
   RESERVED_USERNAMES = %w[commissions fanclubs mypage posts products profiles]
 
-  attr_reader :full_image_url, :candidate_full_image_urls, :download_url, :fanclub_id, :username, :post_id, :product_id
+  attr_reader :full_image_url, :download_url, :fanclub_id, :username, :post_id, :product_id #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain == "fantia.jp"
@@ -129,11 +130,11 @@ class Source::URL::Fantia < Source::URL
     profile_url? && fanclub_id.blank?
   end
 
-  def work_id
+  def work_id #: String?
     @post_id || @product_id
   end
 
-  def work_type
+  def work_type #: String?
     if @post_id.present?
       "post"
     elsif @product_id.present?

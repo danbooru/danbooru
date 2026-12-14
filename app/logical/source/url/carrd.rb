@@ -6,7 +6,8 @@ class Source::URL::Carrd < Source::URL
 
   site "Carrd", url: "https://carrd.co", domains: DOMAINS
 
-  attr_reader :username, :page_id, :full_image_url, :candidate_full_image_urls
+  attr_reader :username, :page_id, :full_image_url #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain.in?(DOMAINS)
@@ -46,7 +47,7 @@ class Source::URL::Carrd < Source::URL
     end
   end
 
-  def custom_domain?
+  def custom_domain? #: bool
     !domain.in?(DOMAINS)
   end
 

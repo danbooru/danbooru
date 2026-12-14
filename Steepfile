@@ -14,9 +14,7 @@ target :app do
     "app/logical/source/extractor/zerochan.rb",
     "app/logical/source/site.rb",
     "app/logical/source/url.rb",
-    "app/logical/source/url/apple_music.rb",
-    "app/logical/source/url/minitokyo.rb",
-    "app/logical/source/url/zerochan.rb",
+    "app/logical/source/url",
     "config/initializers/core_extensions.rb",
     inline: true,
   )

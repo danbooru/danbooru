@@ -6,7 +6,7 @@ class Source::URL::Opensea < Source::URL
 
   RESERVED_USERNAMES = %w[about account accounts activity assets blog careers category collection drops learn partners privacy studio tos rankings]
 
-  attr_reader :username, :user_id, :chain, :contract_id, :token_id, :full_image_url
+  attr_reader :username, :user_id, :chain, :contract_id, :token_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[opensea.io openseauserdata.com seadn.io])

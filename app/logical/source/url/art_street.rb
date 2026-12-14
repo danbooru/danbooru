@@ -5,7 +5,8 @@ class Source::URL::ArtStreet < Source::URL
     credential :session_cookie, default: Danbooru.config.art_street_session_cookie, help: "Your 'MSID' cookie. Go to your profile settings and set your age to 18+ to view R-18 works."
   end
 
-  attr_reader :picture_id, :book_id, :full_image_url, :author_id, :user_id
+  attr_reader :picture_id, :book_id, :full_image_url, :user_id #: String?
+  attr_reader :author_id #: (Integer | String)?
 
   def self.match?(url)
     url.domain == "medibang.com" || url.host.in?(%w[dthezntil550i.cloudfront.net dqmk835cy5zzx.cloudfront.net])

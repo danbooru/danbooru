@@ -5,7 +5,7 @@ class Source::URL::Xfolio < Source::URL
     credential :session_cookie, default: Danbooru.config.xfolio_session, help: %{Your Xfolio `xfolio_session` cookie}
   end
 
-  attr_reader :username, :work_id, :image_id
+  attr_reader :username, :work_id, :image_id #: String?
 
   def self.match?(url)
     url.domain == "xfolio.jp"

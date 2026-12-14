@@ -13,7 +13,7 @@ class Source::URL::Postype < Source::URL
   RESERVED_SUBDOMAINS = [nil, "about", "blog", "c3", "i", "www"]
   LOCALES = %w[en ko]
 
-  attr_reader :full_image_url, :post_id, :series_id, :blogname, :username, :redirect_id
+  attr_reader :full_image_url, :post_id, :series_id, :blogname, :username, :redirect_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[postype.com posty.pe]) || url.host.in?(%w[d2ufj6gm1gtdrc.cloudfront.net d3mcojo3jv0dbr.cloudfront.net d33pksfia2a94m.cloudfront.net])

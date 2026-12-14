@@ -5,7 +5,7 @@ class Source::URL::Crepe < Source::URL
 
   extractors { [Source::Extractor::Crepe, Source::Extractor::URLShortener] }
 
-  attr_reader :username, :commission_slug, :portfolio_slug, :redirect_id, :full_image_url
+  attr_reader :username, :commission_slug, :portfolio_slug, :redirect_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[crepe.cm crepe.land kre.pe])

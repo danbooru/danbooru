@@ -6,7 +6,7 @@ class Source::URL::Misskey < Source::URL
   site "Misskey.art", url: "https://misskey.art"
   site "Misskey.design", url: "https://misskey.design"
 
-  attr_reader :username, :user_id, :note_id, :play_id
+  attr_reader :username, :user_id, :note_id, :play_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[misskey.io misskey.art misskey.design misskeyusercontent.com misskeyusercontent.jp]) || url.host.match?(/\A(s3|nos3)\.arkjp\.net\z/)

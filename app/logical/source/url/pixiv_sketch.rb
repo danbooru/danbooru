@@ -4,7 +4,7 @@ module Source
   class URL::PixivSketch < Source::URL
     site "Pixiv Sketch", url: "https://sketch.pixiv.net", domains: %w[pixiv.net pximg.net]
 
-    attr_reader :work_id, :username, :full_image_url
+    attr_reader :work_id, :username, :full_image_url #: String?
 
     def self.match?(url)
       url.host.in?(%w[sketch.pixiv.net img-sketch.pixiv.net img-sketch.pximg.net])
@@ -46,7 +46,7 @@ module Source
       "https://sketch.pixiv.net/@#{username}" if username.present?
     end
 
-    def api_url
+    def api_url #: String?
       # https://sketch.pixiv.net/api/items/5835314698645024323.json (won't work in the browser; use curl)
       "https://sketch.pixiv.net/api/items/#{work_id}.json" if work_id.present?
     end

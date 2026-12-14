@@ -5,7 +5,9 @@ class Source::URL::Poipiku < Source::URL
     credential :session_cookie, default: Danbooru.config.poipiku_session_cookie, help: %{Your Poipiku `POIPIKU_LK` cookie.}
   end
 
-  attr_reader :user_id, :post_id, :image_dir, :image_id, :image_hash, :original_file_ext, :expires, :signature, :key_pair_id
+  attr_reader :image_dir, :image_hash, :original_file_ext, :expires, :signature, :key_pair_id #: String?
+  attr_reader :post_id, :image_id #: Integer?
+  attr_reader :user_id #: (Integer | String)?
 
   def self.match?(url)
     url.domain == "poipiku.com"
@@ -98,7 +100,7 @@ class Source::URL::Poipiku < Source::URL
     subdomain.in?(%w[img img-org cdn])
   end
 
-  def full_image_url
+  def full_image_url #: String?
     # 2nd or later image
     # https://cdn.poipiku.com/009416896/010718302_023702506_X5LNftu5w.jpeg?Expires=XXX&Signature=XXX&Key-Pair-Id=XXX
     if user_id && post_id && image_id && image_hash && original_file_ext
@@ -115,7 +117,7 @@ class Source::URL::Poipiku < Source::URL
     end
   end
 
-  def url_signature
+  def url_signature #: String
     if expires && signature && key_pair_id
       "?Expires=#{expires}&Signature=#{signature}&Key-Pair-Id=#{key_pair_id}"
     else

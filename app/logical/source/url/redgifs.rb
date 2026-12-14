@@ -4,7 +4,7 @@
 class Source::URL::Redgifs < Source::URL
   site "Redgifs", url: "https://www.redgifs.com"
 
-  attr_reader :gif_id, :username, :file_url
+  attr_reader :gif_id, :username, :file_url #: String?
 
   def self.match?(url)
     url.domain == "redgifs.com"

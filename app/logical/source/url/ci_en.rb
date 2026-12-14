@@ -5,7 +5,7 @@ class Source::URL::CiEn < Source::URL
     credential :session_cookie, default: Danbooru.config.ci_en_session_cookie, help: %{Your Ci-En `ci_en_session` cookie.}
   end
 
-  attr_reader :creator_id, :article_id, :image_type
+  attr_reader :creator_id, :article_id, :image_type #: String?
 
   def self.match?(url)
     url.host.in?(%w[ci-en.jp ci-en.net ci-en.dlsite.com media.ci-en.jp])

@@ -3,7 +3,7 @@
 class Source::URL::Bluesky < Source::URL
   site "Bluesky", url: "https://bsky.app", domains: %w[bsky.app bsky.social bsky.network]
 
-  attr_reader :user_did, :user_handle, :post_id
+  attr_reader :user_did, :user_handle, :post_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[bsky.app bsky.social bsky.network])
@@ -56,7 +56,7 @@ class Source::URL::Bluesky < Source::URL
     host == "cdn.bsky.app" || path == "/xrpc/com.atproto.sync.getBlob"
   end
 
-  def full_image_url
+  def full_image_url #: String?
     "https://bsky.social/xrpc/com.atproto.sync.getBlob?did=#{user_did}&cid=#{@image_cid}" if user_did.present? && @image_cid.present?
   end
 

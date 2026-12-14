@@ -3,7 +3,7 @@
 class Source::URL::Mishimmie < Source::URL
   site "Mishimmie", url: "https://shimmie.katawa-shoujo.com"
 
-  attr_reader :work_id
+  attr_reader :work_id #: String?
 
   def self.match?(url)
     url.host == "shimmie.katawa-shoujo.com"

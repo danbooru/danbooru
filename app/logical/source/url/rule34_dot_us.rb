@@ -7,7 +7,8 @@
 class Source::URL::Rule34DotUs < Source::URL
   site "Rule34.us", url: "https://rule34.us"
 
-  attr_reader :post_id, :md5, :image_type, :full_image_url
+  attr_reader :md5, :image_type, :full_image_url #: String?
+  attr_reader :post_id #: Integer?
 
   def self.match?(url)
     url.domain.in?(%w[rule34.us])

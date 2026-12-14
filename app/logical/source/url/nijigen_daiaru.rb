@@ -3,7 +3,7 @@
 class Source::URL::NijigenDaiaru < Source::URL
   site "Nijigen Daiaru", url: "http://nijigen-daiaru.com"
 
-  attr_reader :work_id
+  attr_reader :work_id #: String?
 
   def self.match?(url)
     url.domain == "nijigen-daiaru.com"

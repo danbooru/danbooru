@@ -14,7 +14,7 @@ class Source::URL::Note < Source::URL
 
   RESERVED_USERNAMES = %w[api hashtag intent login magazine n search signup terms topic users]
 
-  attr_reader :username, :post_id, :full_image_url
+  attr_reader :username, :post_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[note.com note.mu st-note.com]) || url.host.in?(%w[d291vdycu0ht11.cloudfront.net d2l930y2yx77uc.cloudfront.net note-cakes-web-dev.s3.amazonaws.com])
@@ -83,7 +83,7 @@ class Source::URL::Note < Source::URL
     end
   end
 
-  def main_site?
+  def main_site? #: bool
     host.in?(%w[note.com www.note.com note.mu www.note.mu])
   end
 end

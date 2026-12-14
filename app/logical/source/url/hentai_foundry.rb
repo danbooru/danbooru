@@ -3,7 +3,7 @@
 class Source::URL::HentaiFoundry < Source::URL
   site "Hentai Foundry", url: "https://www.hentai-foundry.com"
 
-  attr_reader :username, :work_id, :file
+  attr_reader :username, :work_id, :file #: String?
 
   def self.match?(url)
     url.domain == "hentai-foundry.com"

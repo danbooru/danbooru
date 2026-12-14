@@ -3,7 +3,7 @@
 class Source::URL::E621 < Source::URL
   site "e621", url: "https://e621.net", domains: %w[e621.net e926.net]
 
-  attr_reader :user_id, :post_id, :md5, :full_image_url
+  attr_reader :user_id, :post_id, :md5, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[e621.net e926.net])

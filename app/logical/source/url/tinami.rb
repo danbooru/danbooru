@@ -16,7 +16,7 @@ class Source::URL::Tinami < Source::URL
     credential :session_id, default: Danbooru.config.tinami_session_id, help: %{Your Tinami `Tinami2SESSID` cookie.}
   end
 
-  attr_reader :user_id, :profile_id, :work_id
+  attr_reader :user_id, :profile_id, :work_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[tinami.com tinami.jp])

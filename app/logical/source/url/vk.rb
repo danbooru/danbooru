@@ -9,7 +9,7 @@ class Source::URL::Vk < Source::URL
   PAGE_TYPES = %w[album albums audio audios board clip club doc docs event id market page photo photos post product public topic uslugi video videos wall wpt]
   ID_REGEX = /\A(#{Regexp.union(PAGE_TYPES)})(-?\d+)(?:_(\d+))?\z/ # wall-111670353_64474
 
-  attr_reader :full_image_url, :username, :page_type, :id, :owner_id, :item_id, :parent_id, :parent_owner_id, :parent_item_id, :article_slug, :doc_hash, :redirect_url
+  attr_reader :full_image_url, :username, :page_type, :id, :owner_id, :item_id, :parent_id, :parent_owner_id, :parent_item_id, :article_slug, :doc_hash, :redirect_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[vk.com vk.cc vk.me vk.ru vk.team vk.company vkontakte.ru mvk.com userapi.com])
@@ -135,15 +135,16 @@ class Source::URL::Vk < Source::URL
     redirect_url.present? ? Source::Extractor::URLShortener : Source::Extractor::Vk
   end
 
+  #: (String id) -> Array[String?]
   def parse_id(id)
     id.match(ID_REGEX).to_a
   end
 
-  def wall_id
+  def wall_id #: String?
     owner_id if page_type == "wall"
   end
 
-  def mobile_url
+  def mobile_url #: String?
     if id.present? && parent_id.present?
       "https://m.vk.com/#{id}?list=#{parent_id}"
     elsif id.present? && doc_hash.present?

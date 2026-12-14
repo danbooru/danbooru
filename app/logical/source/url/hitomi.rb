@@ -3,7 +3,8 @@
 class Source::URL::Hitomi < Source::URL
   site "Hitomi", url: "https://hitomi.la"
 
-  attr_reader :gallery_id, :image_id
+  attr_reader :gallery_id #: String?
+  attr_reader :image_id #: Integer?
 
   def self.match?(url)
     url.domain == "hitomi.la"

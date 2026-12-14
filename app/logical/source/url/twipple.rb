@@ -3,7 +3,7 @@
 class Source::URL::Twipple < Source::URL
   site "Twipple", url: "https://twpf.jp", domains: %w[twpl.jp twipple.jp twpf.jp]
 
-  attr_reader :work_id, :username
+  attr_reader :work_id, :username #: String?
 
   def self.match?(url)
     url.domain.in?(%w[twpl.jp twipple.jp twpf.jp])

@@ -28,7 +28,7 @@ module Source
       credential :user_session, default: Danbooru.config.nico_seiga_user_session, help: %{Your NicoSeiga `user_session` cookie.}
     end
 
-    attr_reader :illust_id, :manga_id, :image_id, :oekaki_id, :video_id, :user_id, :username, :profile_url
+    attr_reader :illust_id, :manga_id, :image_id, :oekaki_id, :video_id, :user_id, :username, :profile_url #: String?
 
     def self.match?(url)
       url.domain.in?(%w[nicovideo.jp nicoseiga.jp nicomanga.jp nimg.jp nico.ms])

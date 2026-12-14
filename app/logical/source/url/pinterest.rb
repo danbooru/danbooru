@@ -7,7 +7,8 @@ class Source::URL::Pinterest < Source::URL
 
   RESERVED_NAMES = %w[business docs ideas login pin resource search settings shopping today videos _]
 
-  attr_reader :pin_id, :username, :full_image_url, :candidate_full_image_urls, :redirect_id
+  attr_reader :pin_id, :username, :full_image_url, :redirect_id #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain.in?(%w[pinterest.com pinterest.jp pinimg.com pin.it]) || url.sld == "pinterest" # matches pinterest.info, pinterest.co.uk, etc

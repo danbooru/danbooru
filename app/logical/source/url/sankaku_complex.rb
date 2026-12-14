@@ -3,7 +3,7 @@
 class Source::URL::SankakuComplex < Source::URL
   site "Sankaku Complex", url: "https://chan.sankakucomplex.com"
 
-  attr_reader :md5
+  attr_reader :md5 #: String?
 
   def self.match?(url)
     url.domain == "sankakucomplex.com"

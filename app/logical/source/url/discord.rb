@@ -6,7 +6,7 @@ class Source::URL::Discord < Source::URL
   # Unix time in milliseconds that must be added to the snowflake ID's timestamp.
   DISCORD_EPOCH = 1_420_070_400_000 # 2015-01-01T00:00:00Z
 
-  attr_reader :server_name, :server_id, :channel_id, :message_id, :attachment_id
+  attr_reader :server_name, :server_id, :channel_id, :message_id, :attachment_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[discord.gg discord.com discordapp.com discordapp.net])
@@ -58,7 +58,7 @@ class Source::URL::Discord < Source::URL
 
   # Message and attachment IDs are snowflakes that contain the time the message was sent or the file was uploaded.
   # https://discord.com/developers/docs/reference#snowflakes
-  def parsed_date
+  def parsed_date #: Time?
     snowflake_id = message_id || attachment_id
     Danbooru::Helpers.time_from_ms_since_epoch((snowflake_id.to_i >> 22) + DISCORD_EPOCH) if snowflake_id.present?
   end

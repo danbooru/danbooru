@@ -3,7 +3,7 @@
 class Source::URL::Odaibako < Source::URL
   site "Odaibako", url: "https://odaibako.net"
 
-  attr_reader :username, :odai_id, :post_id, :image_hash, :original_file_ext
+  attr_reader :username, :odai_id, :post_id, :image_hash, :original_file_ext #: String?
 
   def self.match?(url)
     url.domain == "odaibako.net"
@@ -37,7 +37,7 @@ class Source::URL::Odaibako < Source::URL
     end
   end
 
-  def full_image_url
+  def full_image_url #: String?
     if username.present? && image_hash.present? && original_file_ext.present?
       "https://ccs.odaibako.net/_/post_images/#{username}/#{image_hash}.#{original_file_ext}"
     end

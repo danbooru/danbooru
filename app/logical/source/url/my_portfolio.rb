@@ -14,7 +14,7 @@ class Source::URL::MyPortfolio < Source::URL
 
   RESERVED_USERNAMES = [nil, "cdn", "www"]
 
-  attr_reader :username, :artist_uuid, :image_uuid, :image_size, :page_title
+  attr_reader :username, :artist_uuid, :image_uuid, :image_size, :page_title #: String?
 
   def self.match?(url)
     url.domain == "myportfolio.com"
@@ -56,6 +56,7 @@ class Source::URL::MyPortfolio < Source::URL
   end
 
   # https://pro2-bar-s3-cdn-cf6.myportfolio.com
+  #: (String? username) -> bool
   def reserved_username?(username)
     username.in?(RESERVED_USERNAMES) || username.match?(/\Apro\d*-.*-cdn-/)
   end

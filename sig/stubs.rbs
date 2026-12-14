@@ -28,9 +28,6 @@ module Source
     def self.autoloader: () -> untyped
   end
 
-  class URL::Null < URL
-  end
-
   class Extractor
     def site_name: () -> String?
   end

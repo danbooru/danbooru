@@ -27,8 +27,8 @@ class Source::URL::Null < Source::URL
     end
   end
 
-  # @return [String, nil] The name of the site, or nil if it's not a site we know about.
-  def known_site_name
+  # The name of the site, or nil if it's not a site we know about.
+  def known_site_name #: String?
     case [subdomain, domain]
     in "myship", "7-11.com.tw"
       "7-Eleven MyShip"

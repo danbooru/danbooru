@@ -5,7 +5,7 @@ class Source::URL::Lofter < Source::URL
 
   RESERVED_USERNAMES = %w[i uls www]
 
-  attr_reader :username, :user_id, :work_id, :full_image_url
+  attr_reader :username, :user_id, :work_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[lofter.com 127.net lf127.net 126.net])

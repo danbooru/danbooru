@@ -3,7 +3,7 @@
 class Source::URL::Privatter < Source::URL
   site "Privatter", url: "https://privatter.net", domains: %w[privatter.net cloudfront.net]
 
-  attr_reader :filename, :post_id, :username, :blog_id
+  attr_reader :filename, :post_id, :username, :blog_id #: String?
 
   def self.match?(url)
     url.domain == "privatter.net" || url.host == "d2pqhom6oey9wx.cloudfront.net"
@@ -34,7 +34,7 @@ class Source::URL::Privatter < Source::URL
     end
   end
 
-  def full_image_url
+  def full_image_url #: String?
     "https://d2pqhom6oey9wx.cloudfront.net/img_original/#{filename}" if filename.present?
   end
 

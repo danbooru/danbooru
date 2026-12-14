@@ -5,7 +5,8 @@ class Source::URL::Itaku < Source::URL
 
   RESERVED_USERNAMES = %w[about help home tags]
 
-  attr_reader :username, :image_id, :post_id, :commission_id, :file_id, :candidate_full_image_urls, :full_image_url
+  attr_reader :username, :image_id, :post_id, :commission_id, :file_id, :full_image_url #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain == "itaku.ee"

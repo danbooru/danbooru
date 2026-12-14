@@ -3,7 +3,7 @@
 class Source::URL::Anifty < Source::URL
   site "Anifty", url: "https://anifty.jp", domains: %w[anifty.jp imgix.net googleapis.com]
 
-  attr_reader :username, :artist_hash, :work_id, :file, :work_type
+  attr_reader :username, :artist_hash, :work_id, :file, :work_type #: String?
 
   def self.match?(url)
     url.domain == "anifty.jp" || url.host == "anifty.imgix.net" || (url.host == "storage.googleapis.com" && url.path.include?("/anifty-media/"))
@@ -47,7 +47,7 @@ class Source::URL::Anifty < Source::URL
     file.present? && artist_hash.present?
   end
 
-  def full_image_url
+  def full_image_url #: String?
     "https://storage.googleapis.com/anifty-media/#{work_type}/#{artist_hash}/#{file}" if image_url?
   end
 

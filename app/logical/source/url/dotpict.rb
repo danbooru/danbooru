@@ -3,7 +3,8 @@
 class Source::URL::Dotpict < Source::URL
   site "Dotpict", url: "https://dotpict.net", domains: %w[dotpict.net dotpicko.net]
 
-  attr_reader :username, :user_id, :work_id, :full_image_url, :candidate_full_image_urls
+  attr_reader :username, :user_id, :work_id, :full_image_url #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain.in?(%w[dotpict.net dotpicko.net])

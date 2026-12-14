@@ -4,7 +4,7 @@
 class Source::URL::PixelJoint < Source::URL
   site "Pixel Joint", url: "https://pixeljoint.com", domains: %w[pixeljoint.com]
 
-  attr_reader :work_id, :user_id
+  attr_reader :work_id, :user_id #: String?
 
   def self.match?(url)
     url.domain == "pixeljoint.com"

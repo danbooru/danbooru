@@ -7,7 +7,7 @@ module Source
   class URL::PixivFactory < Source::URL
     site "Pixiv Factory", url: "https://factory.pixiv.net", domains: %w[pixiv.net ctfassets.net]
 
-    attr_reader :full_image_url, :image_id, :collection_name
+    attr_reader :full_image_url, :image_id, :collection_name #: String?
 
     def self.match?(url)
       url.host == "factory.pixiv.net" || ([url.domain, *url.path_segments] in "ctfassets.net", "91hllu7j5j6t", *)

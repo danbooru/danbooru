@@ -11,7 +11,7 @@
 class Source::URL::Foundation < Source::URL
   site "Foundation", url: "https://foundation.app", domains: %w[foundation.app imgix.net cloudfront.net]
 
-  attr_reader :username, :user_id, :token_id, :work_id, :slug, :ipfs_hash, :collection, :full_image_url
+  attr_reader :username, :user_id, :token_id, :work_id, :slug, :ipfs_hash, :collection, :full_image_url #: String?
 
   IMAGE_HOSTS = %w[f8n-ipfs-production.imgix.net f8n-production-collection-assets.imgix.net d2ybmb80bbm9ts.cloudfront.net]
 
@@ -115,7 +115,7 @@ class Source::URL::Foundation < Source::URL
     end
   end
 
-  def ipfs_url
+  def ipfs_url #: String?
     "ipfs://#{ipfs_hash}/nft.#{file_ext}" if ipfs_hash.present? && file_ext.present?
   end
 end

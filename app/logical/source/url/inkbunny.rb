@@ -9,7 +9,8 @@ class Source::URL::Inkbunny < Source::URL
     credential :password, default: Danbooru.config.inkbunny_password, help: %{Your Inkbunny password. Go to https://inkbunny.net/account.php and enable API access, then go to https://inkbunny.net/userrate.php and enable all ratings.}
   end
 
-  attr_reader :username, :user_id, :submission_id
+  attr_reader :username #: String?
+  attr_reader :user_id, :submission_id #: Integer?
 
   def self.match?(url)
     url.domain == "inkbunny.net" || url.host.end_with?(".ib.metapix.net")

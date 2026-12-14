@@ -4,7 +4,8 @@
 class Source::URL::Danbooru2 < Source::URL
   site "Danbooru", url: "https://danbooru.donmai.us", domains: %w[donmai.us donmai.moe]
 
-  attr_reader :user_id, :post_id, :media_asset_id, :md5, :image_url, :full_image_url
+  attr_reader :user_id, :post_id, :media_asset_id, :md5, :full_image_url #: String?
+  attr_reader :image_url #: true?
 
   def self.match?(url)
     url.domain.in?(%w[donmai.us donmai.moe])
@@ -48,10 +49,11 @@ class Source::URL::Danbooru2 < Source::URL
     end
   end
 
-  def candidate_full_image_urls
+  def candidate_full_image_urls #: Array[String?]
     %w[jpg png gif mp4 webm webp avif zip swf].map { |ext| full_image_url_for(ext) }
   end
 
+  #: (String? file_ext) -> String?
   def full_image_url_for(file_ext)
     if image_url? && md5.present?
       "https://cdn.donmai.us/original/#{md5[0..1]}/#{md5[2..3]}/#{md5}.#{file_ext}"

@@ -33,7 +33,7 @@
 # @see Danbooru::URL
 module Source
   class URL < Danbooru::URL
-    # @return [Array<Source::Site>] The list of sites handled by this class.
+    # The list of sites handled by this class.
     class_attribute :sites
 
     # The autoloader used to load Source::URL subclasses.
@@ -57,7 +57,10 @@ module Source
     #
     # When called with a block, this sets the list of extractors. When not called with a block, it returns them.
     #
-    # @return [Array<Source::Extractor>] The extractor classes used by this URL class.
+    # Returns the extractor classes used by this URL class.
+    #
+    #: () { () -> Array[singleton(Source::Extractor)] } -> Symbol
+    #: () -> Array[singleton(Source::Extractor)]
     def self.extractors(&block)
       if block_given?
         define_singleton_method(:extractors, &block) # redefine this method to return the list of extractors
@@ -68,7 +71,7 @@ module Source
 
     # Parse a URL into a subclass of Source::URL, or raise an exception if the URL is not a valid HTTP or HTTPS URL.
     #
-    #: (String? | Danbooru::URL url) -> Source::URL
+    #: (String? | Danbooru::URL | URI::Generic url) -> Source::URL
     def self.parse!(url)
       return url if url.is_a?(Source::URL)
 
@@ -81,7 +84,7 @@ module Source
 
     # Parse a string into a URL, or return nil if the string is not a valid HTTP or HTTPS URL.
     #
-    #: (String? | Danbooru::URL url) -> Source::URL?
+    #: (String? | Danbooru::URL | URI::Generic url) -> Source::URL?
     def self.parse(url)
       parse!(url)
     rescue Error
@@ -90,13 +93,14 @@ module Source
 
     # Subclasses should implement this to return true for URLs that should be handled by the subclass.
     #
-    # @param url [Danbooru::URL] The source URL.
+    # @rbs url: Danbooru::URL -- The source URL.
+    # @rbs return: bool
     def self.match?(url)
       raise NotImplementedError
     end
 
-    # @return [Array<Source::URL>] The set of Source::URL subclasses. Loaded lazily on demand, and cached because
-    #   `descendants` is slow.
+    # @rbs return: Array[singleton(Source::URL)] -- The set of Source::URL subclasses. Loaded lazily on demand, and
+    #   cached because `descendants` is slow.
     def self.url_subclasses
       @url_subclasses ||= begin
         autoloader&.eager_load_namespace(Source::URL)
@@ -172,9 +176,7 @@ module Source
 
     # The sort order of this site in artist URL lists. Lower values come first. Sites with extractors come before
     # known sites without them, which come before unknown sites (1000, see Source::URL::Null).
-    #
-    # @return [Integer]
-    def sorting_priority
+    def sorting_priority #: Integer
       self.class.extractors.any? ? 500 : 750
     end
 

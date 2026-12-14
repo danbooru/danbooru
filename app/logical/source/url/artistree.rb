@@ -5,7 +5,7 @@ class Source::URL::Artistree < Source::URL
 
   RESERVED_USERNAMES = %w[artist-guide blog cookie-policy contact faq mission press privacy-policy search static team terms-and-conditions]
 
-  attr_reader :username, :commission_id
+  attr_reader :username, :commission_id #: String?
 
   def self.match?(url)
     url.domain == "artistree.io" || url.host == "dwxo6p939as9l.cloudfront.net"

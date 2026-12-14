@@ -3,7 +3,7 @@
 class Source::URL::Bcy < Source::URL
   site "BCY", url: "https://bcy.net", domains: %w[bcy.net bcyimg.com pstatp.com]
 
-  attr_reader :user_id, :drawer_id, :date, :page_url, :full_image_url
+  attr_reader :user_id, :drawer_id, :date, :page_url, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[bcy.net bcyimg.com]) || url.host == "img-bcy-qn.pstatp.com"

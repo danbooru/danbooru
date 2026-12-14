@@ -15,7 +15,8 @@ class Source::URL::Gelbooru < Source::URL
   site "Safebooru", url: "https://safebooru.org"
   site "TBIB", url: "https://tbib.org"
 
-  attr_reader :post_id, :md5, :image_type, :full_image_url
+  attr_reader :post_id #: (Integer | String)?
+  attr_reader :md5, :image_type, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[gelbooru.com safebooru.org tbib.org rule34.xxx])
@@ -109,7 +110,7 @@ class Source::URL::Gelbooru < Source::URL
     end
   end
 
-  def api_url
+  def api_url #: String?
     # https://gelbooru.com//index.php?page=dapi&s=post&q=index&tags=id:7903922
     # https://safebooru.org/index.php?page=dapi&s=post&q=index&tags=id:4197087
     # https://tbib.org/index.php?page=dapi&s=post&q=index&tags=id:11509246

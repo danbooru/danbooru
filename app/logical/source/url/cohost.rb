@@ -5,7 +5,7 @@ class Source::URL::Cohost < Source::URL
 
   RESERVED_USERNAMES = %w[rc static]
 
-  attr_reader :full_image_url, :username, :post_id, :title, :slug
+  attr_reader :full_image_url, :username, :post_id, :title, :slug #: String?
 
   def self.match?(url)
     url.domain.in?(%w[cohost.org cohostcdn.org])

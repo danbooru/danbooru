@@ -9,7 +9,7 @@ class Source::URL::Furaffinity < Source::URL
     credential :cookie_b, default: Danbooru.config.furaffinity_cookie_b, help: %{Your Furaffinity `cookie_b` cookie. Warning: logging out of Furaffinity will invalidate this cookie.}
   end
 
-  attr_reader :work_id, :username, :filename
+  attr_reader :work_id, :username, :filename #: String?
 
   def self.match?(url)
     url.domain.in?(%w[furaffinity.net fxraffinity.net fxfuraffinity.net vxfuraffinity.net xfuraffinity.net])
