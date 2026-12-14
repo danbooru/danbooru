@@ -42,5 +42,20 @@ class RubocopCopsTest < ActiveSupport::TestCase
       assert_equal([], offenses(@cop, "http.cache(1.minute).parsed_get(url)"))
       assert_equal([], offenses(@cop, "begin; rescue Danbooru::Http::DownloadError; end"))
     end
+
+    # Run the real bin/rubocop from a subdirectory, so this also checks that the plugin and its Include and
+    # Exclude paths don't depend on the current directory.
+    should "only run on extractors with the repo's .rubocop.yml" do
+      assert_equal([@cop::JSON_MSG], rubocop_offenses("extractor/zerochan.rb", "JSON.parse(text)"))
+      assert_equal([@cop::JSON_MSG], rubocop_offenses("url/zerochan.rb", "JSON.parse(text)"))
+      assert_equal([], rubocop_offenses("extractor.rb", "JSON.parse(text)"))
+      assert_equal([], rubocop_offenses("../../models/post.rb", "JSON.parse(text)"))
+    end
+  end
+
+  def rubocop_offenses(path, source)
+    args = [Rails.root.join("bin/rubocop").to_s, "--only", "Danbooru/ExtractorHelpers", "--format", "json", "--stdin", path]
+    output, _status = Open3.capture2(*args, stdin_data: source, chdir: Rails.root.join("app/logical/source"))
+    JSON.parse(output)["files"].flat_map { |file| file["offenses"] }.map { |offense| offense["message"].delete_prefix("Danbooru/ExtractorHelpers: ") }
   end
 end

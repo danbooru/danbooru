@@ -10,10 +10,10 @@ plugins:
   - rubocop-rails
   - rubocop-factory_bot
   - rubocop-performance
-
-# Custom cops for rules in CONTRIBUTING.md.
-require:
-  - ./lib/rubocop/cop/danbooru/extractor_helpers.rb
+  # Custom cops for rules in CONTRIBUTING.md.
+  - rubocop-danbooru:
+      require_path: "<%= File.expand_path("lib/rubocop/danbooru/plugin.rb") %>" # Relative to this file, not the current directory.
+      plugin_class_name: RuboCop::Danbooru::Plugin
 
 AllCops:
   NewCops: enable
@@ -43,13 +43,6 @@ AllCops:
 
 Bundler/OrderedGems:
   Enabled: false
-
-Danbooru/ExtractorHelpers:
-  Enabled: true
-  Include:
-    - "app/logical/source/**/*.rb"
-  Exclude:
-    - "app/logical/source/extractor.rb"
 
 Layout/CaseIndentation:
   EnforcedStyle: end
