@@ -325,9 +325,9 @@ export default class UgoiraRenderer {
     return { length: 1, start: n => 0, end: n => endTime };
   }
 
-  // Finds the frame at the given time.
+  // Finds the frame at the given time. Returns the last frame if the time is the end of the ugoira.
   frameAt(seconds) {
-    return this._frames.find(frame => frame.frameStart <= seconds && seconds < frame.frameEnd);
+    return this._frames.find(frame => frame.frameStart <= seconds && seconds < frame.frameEnd) ?? this._frames.at(-1);
   }
 
   // Dispatches a custom event on the <canvas> element.

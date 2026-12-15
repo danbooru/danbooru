@@ -18,6 +18,15 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     element.assert_matches_selector(:css, ":hover", wait: 5)
   end
 
+  def playback_time
+    page.evaluate_script("parseFloat(document.querySelector('#image .video-slider').value)")
+  end
+
+  # Returns a hash of the frame the ugoira is showing.
+  def canvas_image
+    Digest::MD5.hexdigest(page.evaluate_script("document.querySelector('#image canvas').toDataURL()"))
+  end
+
   context "Video Player:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)
@@ -223,6 +232,37 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
 
       assert_selector "#image[data-paused='#{main_paused_after}']", wait: 5 # the shortcut should apply to the main video once no embed is hovered
       assert_selector "#{embed_selector}[data-paused='true']", wait: 5 # the embed should stay paused
+    end
+  end
+
+  context "A ugoira" do
+    setup do
+      @post = create(:post_with_file, filename: "ugoira/ugoira-95239241-danbooru.zip")
+    end
+
+    should "show the last frame when dragging the playback slider to the end" do
+      visit post_path(@post, size: "original")
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+      send_global_key("0")
+      first_frame = canvas_image
+
+      hover_and_wait(main_video)
+      slider = page.evaluate_script("document.querySelector('#image .video-slider').getBoundingClientRect().toJSON()")
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.mouse.move(slider["left"] + 5, slider["top"] + (slider["height"] / 2))
+        playwright_page.mouse.down
+        playwright_page.mouse.move(slider["right"] + 20, slider["top"] + (slider["height"] / 2))
+        playwright_page.mouse.up
+      end
+      assert_in_delta 1.7, playback_time, 0.001
+      end_frame = canvas_image
+
+      send_global_key("ArrowLeft")
+      assert_in_delta 1.683, playback_time, 0.001
+      assert_equal canvas_image, end_frame
+      assert_not_equal first_frame, end_frame
     end
   end
 
