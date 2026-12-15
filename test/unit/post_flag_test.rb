@@ -117,6 +117,7 @@ class PostFlagTest < ActiveSupport::TestCase
       should_not allow_value("").for(:reason)
       should_not allow_value(" ").for(:reason)
       should_not allow_value("\u200B").for(:reason)
+      should validate_length_of(:reason).is_at_most(140)
     end
 
     context "when normalizing the reason" do

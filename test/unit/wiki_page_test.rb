@@ -79,6 +79,12 @@ class WikiPageTest < ActiveSupport::TestCase
       end
     end
 
+    context "during body validation" do
+      subject { build(:wiki_page) }
+
+      should validate_length_of(:body).is_at_most(80_000)
+    end
+
     context "during other names validation" do
       subject { build(:wiki_page) }
 

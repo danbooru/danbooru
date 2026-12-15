@@ -112,6 +112,12 @@ class PostDisapprovalTest < ActiveSupport::TestCase
       end
     end
 
+    context "during validation" do
+      subject { build(:post_disapproval) }
+
+      should validate_length_of(:message).is_at_most(140)
+    end
+
     context "when normalizing the message" do
       should normalize_attribute(:message).from(" ").to(nil)
       should normalize_attribute(:message).from("  \u200B  ").to(nil)

@@ -1,15 +1,6 @@
 require "test_helper"
 
 class ArtistCommentaryTest < ActiveSupport::TestCase
-  should "A post should not have more than one commentary" do
-    post = create(:post)
-
-    assert_raise(ActiveRecord::RecordInvalid) do
-      create(:artist_commentary, post_id: post.id)
-      create(:artist_commentary, post_id: post.id)
-    end
-  end
-
   context "An artist commentary" do
     context "when searched" do
       setup do
@@ -110,12 +101,13 @@ class ArtistCommentaryTest < ActiveSupport::TestCase
     end
 
     context "during validation" do
-      subject { build(:artist_commentary) }
+      subject { create(:artist_commentary) }
 
-      should_not allow_value("x" * 700).for(:original_title)
-      should_not allow_value("x" * 700).for(:translated_title)
-      should_not allow_value("x" * 60_000).for(:original_description)
-      should_not allow_value("x" * 60_000).for(:translated_description)
+      should validate_uniqueness_of(:post_id)
+      should validate_length_of(:original_title).is_at_most(600)
+      should validate_length_of(:translated_title).is_at_most(300)
+      should validate_length_of(:original_description).is_at_most(55_000)
+      should validate_length_of(:translated_description).is_at_most(55_000)
     end
   end
 end
