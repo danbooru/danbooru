@@ -102,6 +102,30 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector("#image") { (it["data-volume"].to_f - 1.0).abs < 0.02 }
     end
 
+    should "not mute other videos after showing an embedded video" do
+      visit post_path(@post)
+
+      assert_selector "#image[data-muted='false']"
+    end
+
+    should "remember when the user mutes an embedded video" do
+      # The other embedded videos have no sound, so they can't be unmuted.
+      embed_post = create(:post_with_file, filename: "mp4/test-audio.mp4")
+      create(:comment, creator: @user, post: @post, body: "!post ##{embed_post.id}")
+      visit post_path(@post)
+
+      embed = find(".dtext-media-embed[data-id='#{embed_post.id}'] .video-component")
+      hover_and_wait(embed)
+      send_global_key("m")
+      embed.assert_matches_selector(:css, "[data-muted='false']")
+      send_global_key("m")
+      embed.assert_matches_selector(:css, "[data-muted='true']")
+
+      visit post_path(@post)
+
+      assert_selector "#image[data-muted='true']"
+    end
+
     should "respond to shortcuts while a video slider is focused" do
       # Pause the video, so the controls are visible and the time only changes when the shortcut seeks.
       send_global_key(" ") if main_video["data-paused"] == "false"
@@ -143,6 +167,8 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     should "add the post to a favorite group with the number keys instead of seeking while the favorite group dialog is open" do
       favgroup = create(:favorite_group, creator: @user)
       fast_signin @user
+      # Start muted, because browsers only autoplay videos with sound when they're muted.
+      page.execute_script("localStorage.setItem('video.muted', 'true')")
       visit post_path(@post)
       assert_selector "#image[data-state='ready']", wait: 10
       # Wait for autoplay to start, so it doesn't start playing again right after the video is paused.

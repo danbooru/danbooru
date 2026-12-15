@@ -337,6 +337,11 @@ export default class VideoPlayer {
   }
 
   onVolumeChange() {
+    // Don't save the volume the player starts with. Embedded videos start muted, and that shouldn't mute other videos.
+    if (this.video.volume === this._volume && this.video.muted === this._muted) {
+      return;
+    }
+
     this._volume = this.video.volume;
     this._muted = this.video.muted;
     localStorage.setItem("video.volume", this._volume);
