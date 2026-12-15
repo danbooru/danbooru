@@ -15,12 +15,14 @@ class Source::URL::FourChan < Source::URL
     case [subdomain, domain, *path_segments]
 
     # https://boards.4channel.org/vt/thread/37293562#p37294005
+    # https://boards.4channel.org/vt/thread/37293562/#p37294005
+    # https://boards.4channel.org/vt/thread/37293562/#37294005
     # http://boards.4chan.org/a/res/41938201
     # http://zip.4chan.org/jp/res/3598845.html
     in _, ("4channel.org" | "4chan.org"), /\A[a-z0-9]+\z/ => board, route, /\A([0-9]+)(?:\.html)?\z/, *slug if route.in?(%w[thread res]) && (slug.empty? || (route == "thread" && slug.one?))
       @board = board
       @thread_id = $1.to_i
-      @post_id = fragment.to_s[/^p([0-9]+)$/, 1]&.to_i
+      @post_id = fragment.to_s[/\A[pq]?([0-9]+)\z/, 1]&.to_i
 
     # https://i.4cdn.org/vt/1668729957824814.webm
     # https://i.4cdn.org/vt/1668729957824814s.jpg
