@@ -45,24 +45,33 @@ class PoolsController < ApplicationController
   end
 
   def update
-    @pool = authorize Pool.find(params[:id])
-    @pool.update(permitted_attributes(@pool))
+    @pool = Pool.find(params[:id])
+    @pool.with_lock do
+      authorize @pool
+      @pool.update(permitted_attributes(@pool))
+    end
 
     respond_with(@pool, notice: "Pool updated")
   end
 
   def destroy
-    @pool = authorize Pool.find(params[:id])
-    @pool.update(is_deleted: true)
-    @pool.create_mod_action_for_delete
+    @pool = Pool.find(params[:id])
+    @pool.with_lock do
+      authorize @pool
+      @pool.update(is_deleted: true)
+      @pool.create_mod_action_for_delete
+    end
 
     respond_with(@pool, notice: "Pool deleted")
   end
 
   def undelete
-    @pool = authorize Pool.find(params[:id])
-    @pool.update(is_deleted: false)
-    @pool.create_mod_action_for_undelete
+    @pool = Pool.find(params[:id])
+    @pool.with_lock do
+      authorize @pool
+      @pool.update(is_deleted: false)
+      @pool.create_mod_action_for_undelete
+    end
 
     respond_with(@pool, notice: "Pool undeleted")
   end
@@ -70,7 +79,10 @@ class PoolsController < ApplicationController
   def revert
     @pool = authorize Pool.find(params[:id])
     @version = @pool.versions.find(params[:version_id])
-    @pool.revert_to(@version, attributes: policy(@pool).permitted_attributes_for_update)
+    @pool.with_lock do
+      authorize @pool
+      @pool.revert_to(@version, attributes: policy(@pool).permitted_attributes_for_update)
+    end
 
     respond_with(@pool, notice: "Pool reverted") do |format|
       format.js

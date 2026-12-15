@@ -71,11 +71,13 @@ class PostsController < ApplicationController
       @original_post = Post.find_by!(md5: @post.md5)
 
       # Don't let users edit posts they can't see, so they can't make them visible by removing restricted tags or changing the rating.
-      if policy(@original_post).update?
-        @original_post.update(rating: @post.rating.presence || @original_post.rating, parent_id: @post.parent_id || @original_post.parent_id, tag_string: "#{@original_post.tag_string} #{params.dig(:post, :tag_string)}")
-        flash[:notice] = "Duplicate of post ##{@original_post.id}; merging tags"
-      else
-        flash[:notice] = "Duplicate of post ##{@original_post.id}"
+      @original_post.with_lock do
+        if policy(@original_post).update?
+          flash[:notice] = "Duplicate of post ##{@original_post.id}; merging tags"
+          @original_post.update(rating: @post.rating.presence || @original_post.rating, parent_id: @post.parent_id || @original_post.parent_id, tag_string: "#{@original_post.tag_string} #{params.dig(:post, :tag_string)}") || raise(ActiveRecord::Rollback)
+        else
+          flash[:notice] = "Duplicate of post ##{@original_post.id}"
+        end
       end
 
       redirect_to @original_post
@@ -86,8 +88,11 @@ class PostsController < ApplicationController
   end
 
   def update
-    @post = authorize Post.find(params[:id])
-    @post.update(permitted_attributes(@post))
+    @post = Post.find(params[:id])
+    @post.with_lock do
+      authorize @post
+      @post.update(permitted_attributes(@post)) || raise(ActiveRecord::Rollback)
+    end
     respond_with_post_after_update(@post)
   end
 
@@ -106,7 +111,10 @@ class PostsController < ApplicationController
   def revert
     @post = authorize Post.find(params[:id])
     @version = @post.versions.find(params[:version_id])
-    @post.revert_to(@version, attributes: policy(@post).permitted_attributes_for_update)
+    @post.with_lock do
+      authorize @post
+      @post.revert_to(@version, attributes: policy(@post).permitted_attributes_for_update) || raise(ActiveRecord::Rollback)
+    end
 
     respond_with(@post) do |format|
       format.html { redirect_to @post }
@@ -115,8 +123,11 @@ class PostsController < ApplicationController
 
   def copy_notes
     @post = Post.find(params[:id])
-    @other_post = authorize Post.find(params.expect(:other_post_id))
-    @post.copy_notes_to(@other_post)
+    @other_post = Post.find(params.expect(:other_post_id))
+    @other_post.with_lock do
+      authorize @other_post
+      @post.copy_notes_to(@other_post)
+    end
 
     if @post.errors.any?
       @error_message = @post.errors.full_messages.join("; ")
@@ -137,8 +148,11 @@ class PostsController < ApplicationController
   end
 
   def mark_as_translated
-    @post = authorize Post.find(params[:id])
-    @post.mark_as_translated(params[:post])
+    @post = Post.find(params[:id])
+    @post.with_lock do
+      authorize @post
+      @post.mark_as_translated(params[:post]) || raise(ActiveRecord::Rollback)
+    end
     respond_with_post_after_update(@post)
   end
 

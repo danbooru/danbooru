@@ -99,6 +99,30 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Pool updated", flash[:notice])
       end
 
+      should "keep posts added after the pool was loaded" do
+        stale_pool = Pool.find(@pool.id)
+        Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
+        as(@mod) { @pool.add!(@post) }
+
+        put_auth pool_path(@pool), @user, params: { pool: { name: "xyz" }}
+
+        assert_redirected_to @pool
+        assert_equal([@post.id], @pool.reload.post_ids)
+        assert_equal([@post.id], @pool.versions.last.post_ids)
+        assert_equal([], @pool.versions.last.removed_post_ids)
+      end
+
+      should "not allow members to update a pool that was deleted after it was loaded" do
+        stale_pool = Pool.find(@pool.id)
+        Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
+        as(@mod) { @pool.update!(is_deleted: true) }
+
+        put_auth pool_path(@pool), @user, params: { pool: { name: "xyz" }}
+
+        assert_response 403
+        assert_equal("Beautiful_Smile", @pool.reload.name)
+      end
+
       should "not allow updating unpermitted attributes" do
         put_auth pool_path(@pool), @user, params: { pool: { is_deleted: true, post_count: -42 }}
 
@@ -115,6 +139,18 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @pool
         assert_equal(true, @pool.reload.is_deleted?)
         assert_equal("Pool deleted", flash[:notice])
+      end
+
+      should "keep posts added after the pool was loaded" do
+        stale_pool = Pool.find(@pool.id)
+        Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
+        as(@user) { @pool.update!(post_ids: [@post.id]) }
+
+        delete_auth pool_path(@pool), @mod
+
+        assert_equal(true, @pool.reload.is_deleted?)
+        assert_equal([@post.id], @pool.versions.last.post_ids)
+        assert_equal([], @pool.versions.last.removed_post_ids)
       end
 
       should "not allow banned builders to delete a pool" do
@@ -134,6 +170,19 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @pool
         assert_equal(false, @pool.reload.is_deleted?)
         assert_equal("Pool undeleted", flash[:notice])
+      end
+
+      should "keep posts added after the pool was loaded" do
+        @pool = as(@mod) { create(:pool, is_deleted: true) }
+        stale_pool = Pool.find(@pool.id)
+        Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
+        as(create(:moderator_user)) { @pool.update!(post_ids: [@post.id]) }
+
+        post_auth undelete_pool_path(@pool), @mod
+
+        assert_equal(false, @pool.reload.is_deleted?)
+        assert_equal([@post.id], @pool.versions.last.post_ids)
+        assert_equal([], @pool.versions.last.removed_post_ids)
       end
 
       should "not allow banned builders to undelete a pool" do
@@ -159,6 +208,19 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @pool
         assert_equal([@post.id], @pool.reload.post_ids)
         assert_equal("Pool reverted", flash[:notice])
+      end
+
+      should "record a change saved after the pool was loaded in the new version" do
+        version = @pool.versions.first
+        stale_pool = Pool.find(@pool.id)
+        Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
+        as(@user) { @pool.update!(category: "collection") }
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id }
+
+        assert_redirected_to @pool
+        assert_equal([@post.id], @pool.reload.post_ids)
+        assert_equal("collection", @pool.versions.last.category)
       end
 
       should "show an error if the old name is taken" do
