@@ -23,16 +23,5 @@ FactoryBot.define do
       purchaser factory: :user
       upgrade_type { "gold" }
     end
-
-    factory :gift_platinum_upgrade do
-      purchaser factory: :user
-      upgrade_type { "platinum" }
-    end
-
-    factory :gift_gold_to_platinum_upgrade do
-      recipient factory: :gold_user
-      purchaser factory: :user
-      upgrade_type { "gold_to_platinum" }
-    end
   end
 end

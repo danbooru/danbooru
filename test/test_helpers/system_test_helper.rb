@@ -79,28 +79,6 @@ module SystemTestHelper
     end
   end
 
-  # @param name [String] the username.
-  # @param password [String] the password.
-  def signup(name, password: "password")
-    visit new_user_path
-    fill_in "Username", with: name
-    fill_in "Password", with: password
-    fill_in "Confirm password", with: password
-    click_button "Sign up"
-
-    assert_no_link "Login"
-  end
-
-  # @param user [User] the user to log in as, or a fresh one if omitted.
-  def signin(user = create(:user))
-    visit new_session_path
-    fill_in "Name", with: user.name
-    fill_in "Password", with: user.password
-    click_button "Login"
-
-    assert_no_link "Login"
-  end
-
   # Log in as the given user, without going through the login form.
   # @param user [User] the user to log in as, or a fresh one if omitted.
   # @param reauthenticate [Boolean] if true, also confirm the password so the user can access pages that use
