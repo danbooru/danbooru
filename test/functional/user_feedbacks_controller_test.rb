@@ -87,13 +87,17 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
           post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "positive", user_name: @user.name, body: "xxx" }}
           assert_response :redirect
         end
+
+        assert_equal("positive", UserFeedback.last.category)
       end
 
       should "allow gold users to create neutral feedbacks" do
         assert_difference("UserFeedback.count", 1) do
-          post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "positive", user_name: @user.name, body: "xxx" }}
+          post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "neutral", user_name: @user.name, body: "xxx" }}
           assert_response :redirect
         end
+
+        assert_equal("neutral", UserFeedback.last.category)
       end
 
       should "allow gold users to create negative feedbacks" do
@@ -101,6 +105,8 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
           post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "negative", user_name: @user.name, body: "xxx" }}
           assert_response :redirect
         end
+
+        assert_equal("negative", UserFeedback.last.category)
       end
 
       should "not allow users to create feedbacks for themselves" do
