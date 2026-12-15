@@ -80,6 +80,10 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       errors.add(:base, "Can't #{to_dtext} ('#{name}:' metatag is not allowed in the search)")
     end
 
+    if (search_error = from_query.error)
+      errors.add(:base, "Can't #{to_dtext} (#{search_error})")
+    end
+
     # Pools are looked up by exact name, so wildcards (`pool:cute_*`) and special values (`pool:any`) are rejected.
     from_query.select_metatags(:pool).each do |metatag|
       if Pool.find_by_name(metatag.value).nil?
