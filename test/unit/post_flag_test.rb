@@ -9,16 +9,6 @@ class PostFlagTest < ActiveSupport::TestCase
       end
     end
 
-    context "an approver" do
-      should "be able to flag an unlimited number of posts" do
-        @user = create(:approver)
-
-        assert_nothing_raised do
-          create_list(:post_flag, 6, creator: @user, status: :pending)
-        end
-      end
-    end
-
     context "a user with unlimited flags" do
       should "be able to flag an unlimited number of posts" do
         @user = create(:approver)

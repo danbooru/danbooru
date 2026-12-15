@@ -47,11 +47,6 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(creator: { level: User::Levels::BUILDER }).with { @other_implication }
       end
 
-      should "list all tag implications" do
-        get tag_implications_path
-        assert_response :success
-      end
-
       should "list all tag_implications (with search)" do
         get tag_implications_path, params: { search: { antecedent_name: "aaa" }}
         assert_response :success
