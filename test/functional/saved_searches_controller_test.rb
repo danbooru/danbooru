@@ -59,6 +59,25 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#saved-search-#{@saved_search.id}"
       end
+
+      should "not show another user's saved searches" do
+        get_auth saved_searches_path, create(:user)
+
+        assert_response :success
+        assert_select "#saved-search-#{@saved_search.id}", count: 0
+      end
+
+      should "not show another user's saved searches in the API" do
+        get_auth saved_searches_path, create(:user), as: :json
+
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "not allow anonymous users" do
+        get saved_searches_path
+        assert_response 403
+      end
     end
 
     context "create action" do

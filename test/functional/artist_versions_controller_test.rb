@@ -48,6 +48,20 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(updater: { level: User::Levels::BUILDER }).with { [@versions[2], @versions[0]] }
       should respond_to_search(artist: { name: "masao" }).with { @versions.reverse }
       should respond_to_search(artist: { name: "doesntexist" }).with { [] }
+
+      context "for a banned artist" do
+        setup do
+          as(@builder) { @artist.update!(is_banned: true) }
+        end
+
+        context "as an anonymous user" do
+          should respond_to_search.with { [] }
+        end
+
+        context "as a member" do
+          should respond_to_search.as_user { create(:user) }.with { @artist.versions.reverse }
+        end
+      end
     end
 
     context "show action" do
