@@ -75,10 +75,11 @@ export default class VideoPlayer {
     this.$container.find("canvas, video").on("volumechange", event => this.onVolumeChange());
     this.$container.find("canvas, video").on("error", event => this.onError(event));
     this.$container.find(".video-slider").on("pointerdown", event => this.onDragStart(event));
-    this.$container.find(".video-slider").on("pointerup", event => this.onDragEnd(event));
+    // The browser sends pointercancel instead of pointerup when it uses the touch to scroll the page.
+    this.$container.find(".video-slider").on("pointerup pointercancel", event => this.onDragEnd(event));
     this.$container.find(".video-slider").on("input", event => this.onDrag(event));
     this.$container.find(".volume-slider").on("pointerdown", event => this.onVolumeDragStart(event));
-    this.$container.find(".volume-slider").on("pointerup", event => this.onVolumeDragEnd(event));
+    this.$container.find(".volume-slider").on("pointerup pointercancel", event => this.onVolumeDragEnd(event));
     this.$container.find(".volume-slider").on("input", event => this.onVolumeDrag(event));
     this.$container.find(".video-slider, .volume-slider").on("keydown", null, this.SHORTCUTS, event => this.onKeypress(event));
 
