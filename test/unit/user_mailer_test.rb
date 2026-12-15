@@ -65,6 +65,13 @@ class UserMailerTest < ActionMailer::TestCase
         assert_emails(1) { mail.deliver_now }
       end
 
+      should "link to the site's own pages with full URLs" do
+        dmail = create(:dmail, owner: @user, to: @user, body: 'post #1 "posts":/posts')
+        html = UserMailer.dmail_notice(dmail).body.to_s.parse_html
+
+        assert_equal([Routes.post_url(1), Routes.posts_url], html.css(".prose a").pluck("href"))
+      end
+
       should "not send an email for a user without an email address" do
         @user = create(:user)
         @dmail = create(:dmail, owner: @user, to: @user)

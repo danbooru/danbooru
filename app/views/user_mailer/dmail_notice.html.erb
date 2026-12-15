@@ -5,7 +5,7 @@
 <div class="prose" style="margin: 0 2em">
   <b><%= @dmail.title %></b>
 
-  <%= format_text(@dmail.body, base_url: root_url) %>
+  <%= format_text(@dmail.body, base_url: root_url.chomp("/")) %>
 </div>
 
 <%= link_to "Reply", new_dmail_url(respond_to_id: @dmail) %> |
