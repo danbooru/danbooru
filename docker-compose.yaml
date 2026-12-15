@@ -95,7 +95,6 @@ x-sqs-env: &sqs-env
   DANBOORU_AWS_ACCESS_KEY_ID: dummy
   DANBOORU_AWS_SECRET_ACCESS_KEY: dummy
   DANBOORU_AWS_SQS_ARCHIVES_URL: http://sqs:9324/000000000000/danbooru.fifo
-  DANBOORU_AWS_SQS_HOST: http://sqs:9324
 
 x-base-template: &base-template
   # You can set DANBOORU_IMAGE to `ghcr.io/danbooru/danbooru:master` to get the latest unstable release,

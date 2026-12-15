@@ -33,10 +33,6 @@ class UserPolicy < ApplicationPolicy
     user.is_moderator?
   end
 
-  def upgrade?
-    !user.is_anonymous?
-  end
-
   def fix_counts?
     !user.is_anonymous?
   end
