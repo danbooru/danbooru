@@ -456,6 +456,25 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, TagAlias.exists?(antecedent_name: "big_tag_b", consequent_name: "big_tag_a", status: "active"))
         end
 
+        should "not let the job from a rejected approval process the BUR after it's edited and approved again by a moderator" do
+          delete_auth bulk_update_request_path(@bulk_update_request), @mod
+          put_auth bulk_update_request_path(@bulk_update_request), @admin, params: { bulk_update_request: { script: "alias small_tag_a -> small_tag_b" }}
+
+          travel(5.minutes) do
+            post_auth approve_bulk_update_request_path(@bulk_update_request), @mod
+            assert_equal("processing", @bulk_update_request.reload.status)
+          end
+
+          earlier_job, later_job = enqueued_jobs.select { |job| job["job_class"] == "ProcessBulkUpdateRequestJob" }
+          ActiveJob::Base.execute(earlier_job)
+          assert_equal("processing", @bulk_update_request.reload.status)
+          assert_equal(false, TagAlias.exists?(antecedent_name: "small_tag_a", consequent_name: "small_tag_b"))
+
+          ActiveJob::Base.execute(later_job)
+          assert_equal("approved", @bulk_update_request.reload.status)
+          assert_equal(true, TagAlias.exists?(antecedent_name: "small_tag_a", consequent_name: "small_tag_b", status: "active"))
+        end
+
         should "not allow anyone to edit it" do
           [@user, @admin, create(:superadmin_user)].each do |user|
             put_auth bulk_update_request_path(@bulk_update_request), user, params: { bulk_update_request: { script: "alias big_tag_b -> big_tag_a" }}

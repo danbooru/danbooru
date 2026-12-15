@@ -91,9 +91,9 @@ class BulkUpdateRequest::Processor
   # Schedule the bulk update request to be processed later, in the background.
   def process_later!
     if bulk_update_request.is_queued?
-      ProcessBulkUpdateRequestJob.set(wait: BulkUpdateRequest::PROCESSING_DELAY).perform_later(bulk_update_request:)
+      ProcessBulkUpdateRequestJob.set(wait: BulkUpdateRequest::PROCESSING_DELAY).perform_later(bulk_update_request)
     else
-      ProcessBulkUpdateRequestJob.perform_later(bulk_update_request:)
+      ProcessBulkUpdateRequestJob.perform_later(bulk_update_request)
     end
   end
 
