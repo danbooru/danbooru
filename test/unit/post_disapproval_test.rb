@@ -115,6 +115,7 @@ class PostDisapprovalTest < ActiveSupport::TestCase
     context "during validation" do
       subject { build(:post_disapproval) }
 
+      should validate_inclusion_of(:reason).in_array(%w[disinterest poor_quality breaks_rules])
       should validate_length_of(:message).is_at_most(140)
     end
 

@@ -19,6 +19,8 @@ class UserFeedbackTest < ActiveSupport::TestCase
     end
 
     context "on validation" do
+      should validate_inclusion_of(:category).in_array(%w[positive negative neutral])
+
       should allow_value("x" * 1500).for(:body)
 
       should_not allow_value("").for(:body)
