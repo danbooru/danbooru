@@ -348,6 +348,15 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a missing title" do
+        assert_no_difference("WikiPage.count") do
+          post_auth wiki_pages_path, @user, params: { wiki_page: { body: "abc" }}, as: :json
+        end
+
+        assert_response 422
+        assert_includes(response.parsed_body.dig("errors", "title"), "can't be blank")
+      end
+
       should "create a wiki_page" do
         assert_difference("WikiPage.count", 1) do
           post_auth wiki_pages_path, @user, params: { wiki_page: { title: "abc", body: "abc" }}
