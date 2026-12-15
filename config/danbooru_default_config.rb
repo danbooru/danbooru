@@ -890,19 +890,6 @@ module Danbooru
       # "redis://localhost:6379"
     end
 
-    # True if the Winter Sale is active.
-    def is_promotion?
-      false
-    end
-
-    # The end date of the Winter Sale.
-    def winter_sale_end_date
-    end
-
-    # The forum topic linked to in the Winter Sale notice.
-    def winter_sale_forum_topic_id
-    end
-
     # A list of emojis supported in DText.
     def dtext_emojis
       @dtext_emojis ||= {
