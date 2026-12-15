@@ -6,7 +6,9 @@ class ForumTopicPolicy < ApplicationPolicy
   end
 
   def show?
-    user.level >= record.min_level_id
+    # Use the saved level if the topic is being changed to an invalid level, which fails validation.
+    min_level = record.min_level_id || ForumTopic.min_levels[record.min_level_in_database]
+    user.level >= min_level
   end
 
   def create?
