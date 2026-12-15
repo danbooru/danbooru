@@ -151,6 +151,9 @@ Performance/TimesMap:
 Rails/Blank:
   UnlessPresent: false
 
+Rails/Date:
+  EnforcedStyle: strict
+
 Rails/DynamicFindBy:
   Enabled: false
 

@@ -63,9 +63,9 @@ module ApproverPruner
   # Send a warning dmail to approvers who are pending demotion.
   def dmail_inactive_approvers!
     return unless enabled?
-    return unless Date.current >= Date.current.next_month.beginning_of_month - WARNING_PERIOD
+    return unless Time.zone.today >= Time.zone.today.next_month.beginning_of_month - WARNING_PERIOD
 
-    days_until_next_month = (Date.current.next_month.beginning_of_month - Date.current).to_i
+    days_until_next_month = (Time.zone.today.next_month.beginning_of_month - Time.zone.today).to_i
 
     inactive_approvers.each do |user|
       Dmail.create_automated(

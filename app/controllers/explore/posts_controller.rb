@@ -38,7 +38,7 @@ module Explore
 
     private
 
-    def parse_date(params, default: Date.current)
+    def parse_date(params, default: Time.zone.today)
       date = params[:date].present? ? params[:date].to_s.parse_date! : default
       scale = params[:scale].in?(["day", "week", "month"]) ? params[:scale] : "day"
       min_date = date.send("beginning_of_#{scale}")
