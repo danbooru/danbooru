@@ -11,7 +11,7 @@ class MediaAssetGalleryComponent < ApplicationComponent
   def initialize(inline: false, size: DEFAULT_SIZE, classes: [])
     super
     @inline = inline
-    @size = size
+    @size = size.to_i.in?(MediaAssetPreviewComponent::SIZES) ? size.to_i : DEFAULT_SIZE
     @classes = classes
   end
 end
