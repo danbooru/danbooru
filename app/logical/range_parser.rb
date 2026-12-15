@@ -100,7 +100,7 @@ class RangeParser
 
   def items
     items = string.split(/[, ]+/, max_items + 2).compact_blank
-    raise ParseError, "too many items (max: #{max_items})" if items.size > max_items
+    raise ParseError, "Can't search for more than #{max_items} items in a list" if items.size > max_items
     items
   end
 
@@ -140,6 +140,8 @@ class RangeParser
   #
   #: (String string) -> untyped
   def parse_value(string)
+    raise ParseError, "Search value can't be blank" if string.blank?
+
     case type
     when :enum
       string.downcase
@@ -154,7 +156,7 @@ class RangeParser
       DurationParser.parse(string).to_f
 
     when :md5
-      raise ParseError, "#{string} is not a valid MD5" unless string.match?(/\A[0-9a-fA-F]{32}\z/)
+      raise ParseError, "'#{string}' is not a valid MD5" unless string.match?(/\A[0-9a-fA-F]{32}\z/)
       string.downcase
 
     when :date, :datetime
@@ -164,7 +166,7 @@ class RangeParser
       end
 
       date = Time.zone.parse(string)
-      raise ParseError, "#{string} is not a valid date" if date.nil?
+      raise ParseError, "'#{string}' is not a valid date" if date.nil?
       clamp_time(date)
 
     when :age
@@ -176,12 +178,12 @@ class RangeParser
     when :ratio
       # "16:9", "16/9", "1.78", ".5", "178e-2"
       number = /(?:\d{1,20}(?:\.\d{0,50})?|\.\d{1,50})(?:[eE][+-]?\d{1,2})?/
-      raise ParseError, "#{string} is not a valid ratio" unless string.match?(%r{\A[+-]?#{number}(?:[:/]#{number})?\z}o)
+      raise ParseError, "'#{string}' is not a valid ratio" unless string.match?(%r{\A[+-]?#{number}(?:[:/]#{number})?\z}o)
 
       Rational(string.tr(":", "/")).to_f.round(2) # raises ZeroDivisionError if the denominator is zero
 
     when :filesize
-      raise ParseError, "#{string} is not a valid filesize" unless string =~ /\A(\d+(?:\.\d*)?|\d*\.\d+)([kKmM]?)[bB]?\Z/
+      raise ParseError, "'#{string}' is not a valid file size" unless string =~ /\A(\d+(?:\.\d*)?|\d*\.\d+)([kKmM]?)[bB]?\Z/
 
       size = Float($1)
       unit = $2
@@ -200,8 +202,9 @@ class RangeParser
     else
       raise NotImplementedError, "unrecognized type #{type} for #{string}"
     end
-  rescue ArgumentError, ZeroDivisionError, FloatDomainError => e
-    raise ParseError, e.message
+  rescue ArgumentError, ZeroDivisionError, FloatDomainError
+    name = { float: "number", age: "duration", interval: "duration", datetime: "date", filesize: "file size" }.fetch(type, type)
+    raise ParseError, "'#{string}' is not a valid #{name}"
   end
 
   # Clamp a time to the years Postgres supports (4713 BC to 294276 AD), so that dates that are too far away don't raise an

@@ -58,6 +58,24 @@ class RangeParserTest < ActiveSupport::TestCase
     end
   end
 
+  context "RangeParser.parse with an invalid value" do
+    should "raise ParseError with a message saying what's wrong" do
+      assert_equal("'foo' is not a valid integer", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo") }.message)
+      assert_equal("Search value can't be blank", assert_raises(RangeParser::ParseError) { RangeParser.parse("") }.message)
+      assert_equal("Search value can't be blank", assert_raises(RangeParser::ParseError) { RangeParser.parse("", :md5) }.message)
+      assert_equal("'42.0' is not a valid integer", assert_raises(RangeParser::ParseError) { RangeParser.parse(">42.0") }.message)
+      assert_equal("'foo' is not a valid number", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :float) }.message)
+      assert_equal("'1:0' is not a valid ratio", assert_raises(RangeParser::ParseError) { RangeParser.parse("1:0", :ratio) }.message)
+      assert_equal("'foo' is not a valid ratio", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :ratio) }.message)
+      assert_equal("'2021-13-01' is not a valid date", assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-13-01", :date) }.message)
+      assert_equal("'foo' is not a valid date", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :date) }.message)
+      assert_equal("'foo' is not a valid duration", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :age) }.message)
+      assert_equal("'foo' is not a valid duration", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :duration) }.message)
+      assert_equal("'foo' is not a valid MD5", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :md5) }.message)
+      assert_equal("'foo' is not a valid file size", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :filesize) }.message)
+    end
+  end
+
   context "RangeParser.parse with type :duration" do
     should "parse instants with 5% tolerance" do
       assert_equal([:between, (57.0..63.0)], RangeParser.parse("1min", :duration))
