@@ -183,6 +183,25 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @comment.votes.count)
       end
 
+      should "not allow scores that only start with a valid score" do
+        vote = create(:comment_vote, comment: @comment, user: @user, score: -1)
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: "1abc" }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: "1.9" }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: true }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        assert_equal(false, vote.reload.is_deleted?)
+        assert_equal(-1, @comment.reload.score)
+      end
+
       should "not allow voting on deleted comments" do
         @comment.update!(is_deleted: true)
 
