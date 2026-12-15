@@ -490,6 +490,15 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return an error for a nonexistent post when the comment embeds an image" do
+        assert_no_difference("Comment.count") do
+          post_auth comments_path, @user, params: { comment: { post_id: -1, body: "!post ##{@post.id}" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "post"))
+      end
+
       should "not allow commenting on banned posts" do
         @post.update!(is_banned: true)
 
