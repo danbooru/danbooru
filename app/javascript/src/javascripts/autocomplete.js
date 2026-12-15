@@ -34,9 +34,6 @@ export default class Autocomplete {
           return;
         }
 
-        if ($(this).data("ui-autocomplete")) {
-          $(this).data("ui-autocomplete").menu.bindings = $();
-        }
         this._super(value, event);
       },
     });

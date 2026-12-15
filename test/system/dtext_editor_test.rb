@@ -350,6 +350,26 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           assert_equal "hello post #123", @full_editor_field.value
         end
 
+        should "convert a wiki page URL with a dot in the title to a wiki link" do
+          url = URI.join(current_url, "/wiki_pages/st._louis_(azur_lane)").to_s
+          @full_editor_field.set("hello ")
+          select_dtext(6, 6, selector: @full_editor_selector)
+
+          paste_dtext(url, selector: @full_editor_selector)
+
+          assert_equal "hello [[st. louis (azur lane)]]", @full_editor_field.value
+        end
+
+        should "not convert a wiki page API URL to a wiki link" do
+          url = URI.join(current_url, "/wiki_pages/touhou.json").to_s
+          @full_editor_field.set("hello ")
+          select_dtext(6, 6, selector: @full_editor_selector)
+
+          paste_dtext(url, selector: @full_editor_selector)
+
+          assert_equal "hello #{url}", @full_editor_field.value
+        end
+
         should "create a named link when text is selected" do
           same_site_url = URI.join(current_url, "/posts/123").to_s
           {

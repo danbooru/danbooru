@@ -21,6 +21,13 @@ class ModeratorDashboardControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "highlight the Dashboard link in the navbar" do
+        get_auth moderator_dashboard_path, @admin
+
+        assert_select "#nav-dashboard.current"
+        assert_select "#nav-more.current", count: 0
+      end
+
       should "render with search params" do
         get_auth moderator_dashboard_path, @admin, params: { search: { min_date: 1.day.ago.to_date, max_level: User::Levels::BUILDER }}
         assert_response :success

@@ -126,6 +126,15 @@ class TagScriptSystemTest < ApplicationSystemTestCase
         assert_equal "solo -tagme", saved_tag_script("1")
       end
 
+      should "fall back to view mode when the saved mode is no longer an option" do
+        page.execute_script("localStorage.setItem('mode', 'approve')")
+        visit posts_path
+
+        assert_equal "view", find("select[name=mode]").value
+        assert_selector "body[data-mode-menu='view']:not([data-mode-menu-active='true'])"
+        assert_equal "view", page.evaluate_script("localStorage.getItem('mode')")
+      end
+
       should "switch back to view mode when the field is emptied and loses focus" do
         switch_mode "Tag script"
         tag_script_field.set("solo")

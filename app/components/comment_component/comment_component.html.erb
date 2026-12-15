@@ -76,7 +76,7 @@
         <span class="comment-reply">
           <% if current_user.is_anonymous? %>
             <%= link_to "Reply", login_url %>
-          <% elsif context == :index_by_comment %>
+          <% elsif context.to_s == "index_by_comment" %>
             <%= link_to "Reply", new_comment_path(id: comment, comment: { post_id: comment.post_id }) %>
           <% else %>
             <%= link_to "Reply", new_comment_path(id: comment, comment: { post_id: comment.post_id }), remote: true %>

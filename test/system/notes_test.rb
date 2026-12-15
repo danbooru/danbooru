@@ -329,6 +329,24 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a note whose body looks like JSON" do
+      should "show a JSON object as written in the edit dialog" do
+        as(@user) { create(:note, post: @post, x: 50, y: 50, width: 100, height: 80, body: '{"a": 1}') }
+        visit post_path(@post)
+        open_note_edit_dialog
+
+        assert_equal '{"a": 1}', find(".note-edit-dialog textarea").value
+      end
+
+      should "show null as written in the edit dialog" do
+        as(@user) { create(:note, post: @post, x: 50, y: 50, width: 100, height: 80, body: "null") }
+        visit post_path(@post)
+        open_note_edit_dialog
+
+        assert_equal "null", find(".note-edit-dialog textarea").value
+      end
+    end
+
     context "moving and resizing a note" do
       setup do
         as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Existing note") }
@@ -396,6 +414,27 @@ class NotesSystemTest < ApplicationSystemTestCase
 
         assert_selector ".note-box.movable"
         assert_no_selector ".note-box.unsaved"
+      end
+    end
+
+    context "a link to a note" do
+      setup do
+        @note = as(@user) { create(:note, post: @post, x: 10, y: 10, width: 50, height: 50, body: "Existing note") }
+      end
+
+      should "highlight the note" do
+        visit post_path(@post, anchor: "note-#{@note.id}")
+
+        assert_selector ".note-box.note-box-highlighted", count: 1
+      end
+
+      should "still let the notes be toggled when the linked note is deleted" do
+        deleted_note = as(@user) { create(:note, post: @post, x: 100, y: 100, width: 50, height: 50, body: "Deleted note", is_active: false) }
+        visit post_path(@post, anchor: "note-#{deleted_note.id}")
+        assert_selector ".note-box", count: 1
+
+        find("#image").click
+        assert_selector ".note-container.hide-notes"
       end
     end
 

@@ -43,7 +43,7 @@ class NavbarComponent < ApplicationComponent
 
   def nav_link_match(url)
     url =~ case controller_name
-    when "sessions", "users", "admin/users"
+    when "sessions", "users"
       %r{^/(session|users)}
 
     when "comments"
@@ -52,7 +52,7 @@ class NavbarComponent < ApplicationComponent
     when "notes", "note_versions"
       %r{^/notes}
 
-    when "posts", "uploads", "post_versions", "explore/posts", "moderator/post/dashboards", "favorites"
+    when "posts", "uploads", "post_versions", "favorites"
       %r{^/post}
 
     when "artists", "artist_versions"
@@ -64,7 +64,7 @@ class NavbarComponent < ApplicationComponent
     when "pools", "pool_versions"
       %r{^/pools}
 
-    when "moderator/dashboards"
+    when "moderator_dashboard"
       %r{^/moderator}
 
     when "wiki_pages", "wiki_page_versions"

@@ -50,12 +50,12 @@ PostModeMenu.change_tag_script = function(e) {
 }
 
 PostModeMenu.initialize_selector = function() {
-  let mode = localStorage.getItem("mode");
-  if (mode === null) {
-    localStorage.setItem("mode", "view");
-    $("#mode-box select").val("view");
-  } else {
-    $("#mode-box select").val(mode);
+  let $select = $("#mode-box select");
+  $select.val(localStorage.getItem("mode") || "view");
+
+  // Fall back to view mode if the saved mode was removed from the menu.
+  if ($select.val() === null) {
+    $select.val("view");
   }
 
   $("#mode-box select").on("change.danbooru", function(e) {
@@ -135,11 +135,11 @@ PostModeMenu.open_edit = function(post_id) {
   var $post = $("#post_" + post_id);
   $("#quick-edit-div").slideDown("fast");
   $("#quick-edit-form").attr("data-post-id", post_id);
-  $('#post_old_tag_string').val($post.data("tags"));
+  $('#post_old_tag_string').val($post.attr("data-tags"));
   let editor = TagEditor.find();
   // Notify ColoredTagInput to reset its per-post lookup budget before the new post's tags are set.
   $(editor.textarea).trigger("danbooru:open-quick-edit");
-  editor.setTagString($post.data("tags") + " ");
+  editor.setTagString($post.attr("data-tags") + " ");
   editor.focus();
 }
 

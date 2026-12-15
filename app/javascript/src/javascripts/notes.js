@@ -925,7 +925,7 @@ class Note {
         y: $article.data("y"),
         w: $article.data("width"),
         h: $article.data("height"),
-        original_body: $article.data("body"),
+        original_body: $article.attr("data-body"),
         sanitized_body: $article.html()
       });
     });
@@ -958,7 +958,7 @@ class Note {
     if (matches) {
       let note_id = parseInt(matches[1]);
       let note = Note.find(note_id);
-      note.box.show_highlighted();
+      note?.box.show_highlighted();
     }
   }
 

@@ -45,7 +45,8 @@ export default class DTextEditor {
     [/^\/notes\/(\d+)$/,                (id) => `note #${id}`],
     [/^\/pools\/(\d+)$/,                (id) => `pool #${id}`],
     [/^\/posts\/(\d+)$/,                (id) => `post #${id}`],
-    [/^\/wiki_pages\/([^.]+)$/,         (title) => `[[${title.replace(/_/g, " ")}]]`],
+    // /wiki_pages/st._louis_(azur_lane), but not /wiki_pages/touhou.json
+    [/^\/wiki_pages\/(?!.*\.(?:json|xml|html)$)(.+)$/, (title) => `[[${title.replace(/_/g, " ")}]]`],
     [/^\/users\/(\d+)$/,                (id) => `user #${id}`],
   ]);
 
