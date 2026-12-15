@@ -129,7 +129,7 @@ class BetaFeature
       name: "colored_tag_input",
       label: "Colored tag input",
       description: "Color the tags in the tag box by their tag category.",
-      released_to: "testbooru",
+      released_to: "production",
     ),
   ].freeze
 end
