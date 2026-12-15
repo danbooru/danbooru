@@ -30,5 +30,12 @@ class SiteCredentialTest < ActiveSupport::TestCase
 
       assert_equal({ "rate_limit" => { "TweetDetail" => { "remaining" => 0, "limit" => 300 }}}, @credential.reload.metadata)
     end
+
+    should "not allow a credential that isn't a string" do
+      credential = build(:site_credential, site: "Pixiv", credential: { phpsessid: ["foo"] })
+
+      assert_not(credential.valid?)
+      assert_equal(["phpsessid must be a string"], credential.errors[:credential])
+    end
   end
 end

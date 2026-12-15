@@ -35,7 +35,7 @@ class SiteCredential < ApplicationRecord
   validates :credential, presence: true
   validate :validate_credential, if: :credential_changed?
 
-  normalizes :credential, with: ->(credential) { credential.transform_values(&:strip) }
+  normalizes :credential, with: ->(credential) { credential.transform_values { |value| value.is_a?(String) ? value.strip : value } }
 
   after_destroy :create_mod_action
   after_save :create_mod_action
@@ -105,6 +105,7 @@ class SiteCredential < ApplicationRecord
 
     credential_names.each do |name|
       errors.add(:credential, "must include #{name}") if credential[name].blank?
+      errors.add(:credential, "#{name} must be a string") unless credential[name].nil? || credential[name].is_a?(String)
     end
 
     credential.each_key do |name|
