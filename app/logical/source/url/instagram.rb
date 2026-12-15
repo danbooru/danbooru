@@ -29,7 +29,7 @@ class Source::URL::Instagram < Source::URL
     # https://www.instagram.com/peachmomoko60/p/CyyRYaBxp25/
     in _, "instagram.com", username, ("p" | "reel" | "tv"), /\A[\w-]+\z/ => work_id unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
       @work_id = work_id
-      @username = username
+      @username = username.delete_prefix("@")
 
     # https://www.instagram.com/uid/25025320
     in _, "instagram.com", "uid", /\A\d+\z/ => user_id
@@ -45,12 +45,12 @@ class Source::URL::Instagram < Source::URL
 
     # https://www.instagram.com/stories/artgerm/4020743644683831577/
     in _, "instagram.com", "stories", username, /\A\d+\z/ => story_id
-      @username = username
+      @username = username.delete_prefix("@")
       @story_id = story_id
 
     # https://www.instagram.com/stories/itomugi/
     in _, "instagram.com", "stories", username, *rest
-      @username = username
+      @username = username.delete_prefix("@")
 
     # https://www.instagram.com/itomugi/
     # https://www.instagram.com/itomugi/tagged/
@@ -63,7 +63,7 @@ class Source::URL::Instagram < Source::URL
 
     # https://instagr.am/Zurasuta
     in _, "instagr.am", username unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
-      @username = username
+      @username = username.delete_prefix("@")
 
     else
       nil
