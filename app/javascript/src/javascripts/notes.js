@@ -1,5 +1,5 @@
 import CurrentUser from './current_user';
-import Utility, { clamp, isTouchscreen } from './utility';
+import Utility, { clamp, errorFromResponse, isTouchscreen } from './utility';
 import Notice from "./notice";
 import Draggable from "./draggable";
 import escape from "lodash/escape";
@@ -552,7 +552,7 @@ class Note {
       }
     }
 
-    async preview_text(text) {
+    async preview_text(text, show_error = true) {
       this.display_text("Loading...");
 
       try {
@@ -562,7 +562,10 @@ class Note {
         this.display_text(response.sanitized_body);
       } catch (xhr) {
         this.display_text("<em>Preview failed</em>");
-        Notice.error(`Unable to preview note: ${escape(xhr.responseJSON.reasons.join("; "))}`);
+
+        if (show_error) {
+          Notice.error(`Unable to preview note: ${Note.error_message(xhr, "Try again.")}`);
+        }
       }
 
       this.initialize();
@@ -660,7 +663,7 @@ class Note {
       };
 
       note.original_body = text;
-      note.body.preview_text(text);
+      note.body.preview_text(text, false); // Don't let the preview's error replace the save error.
 
       // Disable the Save button until the note is saved, so that clicking it twice doesn't create the note twice.
       $save_button.prop("disabled", true);
@@ -677,9 +680,7 @@ class Note {
         $dialog.dialog("close");
         $note_box.removeClass("unsaved");
       } catch (xhr) {
-        // Network errors and server errors don't have a JSON error message.
-        let reason = xhr.responseJSON?.reason || xhr.responseJSON?.reasons?.join("; ") || "Couldn't save the note. Try again.";
-        Notice.error("Error: " + escape(reason));
+        Notice.error(`Error: ${Note.error_message(xhr, "Couldn't save the note. Try again.")}`);
       } finally {
         $save_button.prop("disabled", false);
       }
@@ -700,7 +701,12 @@ class Note {
       }
 
       if (!note.is_new()) {
-        await $.ajax(`/notes/${note.id}.json`, { type: "DELETE" });
+        try {
+          await $.ajax(`/notes/${note.id}.json`, { type: "DELETE" });
+        } catch (xhr) {
+          Notice.error(`Error: ${Note.error_message(xhr, "Couldn't delete the note. Try again.")}`);
+          return;
+        }
       }
 
       note.box.$note_box.remove();
@@ -909,6 +915,14 @@ class Note {
 
       this.normalize_sizes($element.children(), font_size);
     });
+  }
+
+  // @param {jqXHR} xhr - The failed request.
+  // @param {String} fallback - The message to use if the server didn't send one, like after a network error.
+  // @returns {String} The error message, HTML-escaped because notices are HTML.
+  static error_message(xhr, fallback) {
+    let response = xhr.responseJSON ?? {};
+    return escape(response.reasons?.join("; ") || response.message || errorFromResponse(response) || fallback);
   }
 
   static find(id) {
