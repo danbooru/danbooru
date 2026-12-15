@@ -3,6 +3,12 @@ require "application_system_test_case"
 class DtextEditorSystemTest < ApplicationSystemTestCase
   run_in :chromium, :firefox
 
+  # Upload an image from the comment editor's "Insert image" menu.
+  def insert_test_image
+    find(".new-comment a[title='Insert image']").click
+    find(".popup-menu-content input[type=file]", visible: :all).attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s, make_visible: true)
+  end
+
   def click_dtext_button(title)
     selector = ".dtext-editor a[title^='#{title}']"
 
@@ -276,11 +282,71 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
       end
 
       should "insert an uploaded image from the image menu" do
-        find(".new-comment a[title='Insert image']").click
-        find(".popup-menu-content input[type=file]", visible: :all).attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s, make_visible: true)
+        insert_test_image
 
         assert_field @full_editor_field[:id], with: /\A\* !asset #\d+\z/
         assert_no_selector ".popup-menu-content", visible: :visible
+      end
+
+      should "show an error when uploading an image returns an error without a message" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 500, contentType: "application/json", body: { success: false, message: "" }.to_json) })
+        end
+        insert_test_image
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "show an error when uploading an image returns an HTML error page" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>") })
+        end
+        insert_test_image
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "show an error when the server can't be reached while uploading an image" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads.json", ->(route, _request) { route.abort })
+        end
+        insert_test_image
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      context "when checking the status of an uploaded image fails" do
+        setup do
+          page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+          # Make the upload look unfinished when it's created, so the page has to check its status.
+          page.driver.with_playwright_page do |playwright_page|
+            playwright_page.route("**/uploads.json", lambda do |route, _request|
+              response = route.fetch
+              route.fulfill(response: response, json: response.json.merge("status" => "pending"))
+            end)
+          end
+        end
+
+        should "insert the image if a later check succeeds" do
+          polls = 0
+          page.driver.with_playwright_page do |playwright_page|
+            playwright_page.route("**/uploads/*.json", ->(route, _request) { ((polls += 1) == 1) ? route.abort : route.continue })
+          end
+
+          insert_test_image
+
+          assert_field @full_editor_field[:id], with: /\A\* !asset #\d+\z/
+        end
+
+        should "show an error after several failures in a row" do
+          page.driver.with_playwright_page do |playwright_page|
+            playwright_page.route("**/uploads/*.json", ->(route, _request) { route.abort })
+          end
+
+          insert_test_image
+
+          assert_notice(/Couldn't check if the upload finished\. Go to upload #\d+ to see it\./)
+        end
       end
 
       context "the edit/preview toggle" do
