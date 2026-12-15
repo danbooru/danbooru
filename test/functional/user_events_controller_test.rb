@@ -120,6 +120,9 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth user_events_path(search: { user_agent_ilike: "nonexistent*" }), @mod, as: :json
         assert_equal([], response.parsed_body)
+
+        get_auth user_events_path(search: { session_id_like: "*" }), @mod, as: :json
+        assert_response 422
       end
 
       should "only show the session search field to moderators" do
