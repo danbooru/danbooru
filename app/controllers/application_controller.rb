@@ -96,9 +96,9 @@ class ApplicationController < ActionController::Base
     request.flash_hash&.to_session_value&.dig("flashes")&.each do |key, value|
       next unless value.is_a?(String)
 
-      truncated = value.truncate(500)
+      truncated = value.truncate_bytes(500, omission: "...")
       # Characters like `<` take 6 bytes each in the session's JSON, so shorten the message until it fits.
-      truncated = truncated.truncate(truncated.size / 2) while truncated.to_json.bytesize > 1000
+      truncated = truncated.truncate_bytes(truncated.bytesize / 2, omission: "...") while truncated.to_json.bytesize > 1000
       flash[key] = truncated if truncated != value
     end
   end
@@ -144,11 +144,11 @@ class ApplicationController < ActionController::Base
 
     if notice.present? && (request.format.html? || request.format.js?)
       if request.format.html? && !request.get?
-        flash[:notice] = notice.truncate(500)
+        flash[:notice] = notice.truncate_bytes(500, omission: "...")
       elsif request.format.js?
-        flash.now[:notice] = DText.new(notice.truncate(500), inline: true).format_text
+        flash.now[:notice] = DText.new(notice.truncate_bytes(500, omission: "..."), inline: true).format_text
       else
-        flash.now[:notice] = notice.truncate(500)
+        flash.now[:notice] = notice.truncate_bytes(500, omission: "...")
       end
     end
 

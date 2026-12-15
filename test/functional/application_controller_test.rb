@@ -407,6 +407,35 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert(flash[:notice].start_with?("You must change your username"))
         assert(flash[:notice].end_with?("..."))
       end
+
+      should "not split emoji made of several characters when truncating a notice" do
+        user = create(:user)
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["👨‍👩‍👧" * 1000])
+
+        delete_auth user_path(user), user, params: { user: { password: "wrong" }}, reauthenticate: true
+
+        assert_redirected_to deactivate_user_path(user)
+        assert_equal("#{"👨‍👩‍👧" * 27}...", flash[:notice])
+      end
+
+      should "not split a character from its accents when truncating a notice" do
+        user = create(:user)
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["xe#{"\u0301" * 5000}"])
+
+        delete_auth user_path(user), user, params: { user: { password: "wrong" }}, reauthenticate: true
+
+        assert_redirected_to deactivate_user_path(user)
+        assert_equal("x...", flash[:notice])
+      end
+
+      should "not split emoji made of several characters when truncating a notice shown on a rendered page" do
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["👨‍👩‍👧" * 1000])
+
+        post_auth wiki_pages_path, create(:user), params: { wiki_page: { title: "" }}
+
+        assert_response :success
+        assert_equal("#{"👨‍👩‍👧" * 27}...", flash[:notice])
+      end
     end
 
     context "when a user has an invalid username" do
