@@ -74,7 +74,7 @@
       "datasourceTemplate": "docker"
     },
     {
-      "description": "Track the Playwright server version run by the playwright service, so it can be grouped with the Playwright image and client gem.",
+      "description": "Track the Playwright server version run by the playwright service as the Playwright image, so it always gets the same version as the image.",
       "customType": "regex",
       "managerFilePatterns": [
         "/^docker-compose\\.dev\\.yaml$/"
@@ -82,8 +82,9 @@
       "matchStrings": [
         "npx -y playwright@(?<currentValue>[0-9.]+) "
       ],
-      "depNameTemplate": "playwright",
-      "datasourceTemplate": "npm"
+      "depNameTemplate": "mcr.microsoft.com/playwright",
+      "datasourceTemplate": "docker",
+      "extractVersionTemplate": "^v(?<version>[0-9.]+)-[a-z]+$"
     },
     {
       "description": "Track any '# github-release: owner/repo' comment followed by 'ARG FOO_VERSION=\"...\"' and 'ARG FOO_SHA256=\"...\"' lines in the Dockerfile, checking GitHub releases for new versions and updating the checksum of the downloaded release attachment.",
@@ -142,13 +143,13 @@
       ]
     },
     {
-      "description": "Keep the Playwright client gem, server image, and server version in sync, since the client and server must be the same version.",
+      "description": "Update the Playwright server image, server version, and client gem in the same PR, since the client and server must be the same version. Image tags have no release date, so skip the minimum release age.",
       "groupName": "playwright",
       "matchPackageNames": [
-        "playwright-ruby-client",
         "mcr.microsoft.com/playwright",
-        "playwright"
-      ]
+        "playwright-ruby-client"
+      ],
+      "minimumReleaseAge": null
     },
     {
       "description": "Only open PRs for the GitHub CLI when they're approved on the Dependency Dashboard. It's a dev-only tool that doesn't need every release.",

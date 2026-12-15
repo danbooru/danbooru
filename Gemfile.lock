@@ -621,6 +621,7 @@ DEPENDENCIES
   net-sftp (~> 4)
   nokogiri (~> 1)
   pg (~> 1)
+  playwright-ruby-client (= 1.65.1)
   pry-rails (~> 0.3)
   public_suffix (~> 7)
   puma (~> 8)
