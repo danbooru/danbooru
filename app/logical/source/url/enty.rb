@@ -39,19 +39,19 @@ class Source::URL::Enty < Source::URL
       @file = file
 
     # https://enty.jp/posts/141598?ref=newest_post_pc
-    in _, "enty.jp", "posts", work_id
+    in _, "enty.jp", "posts", /\A\d+\z/ => work_id
       @work_id = work_id
 
     # https://enty.jp/en/posts/141598?ref=newest_post_pc
-    in _, "enty.jp", ("en" | "ja"), "posts", work_id
+    in _, "enty.jp", ("en" | "ja"), "posts", /\A\d+\z/ => work_id
       @work_id = work_id
 
     # https://enty.jp/kouyoumatsunaga?active_tab=posts#2
-    in (nil | "www"), "enty.jp", username unless username.downcase.in?(RESERVED_NAMES)
+    in (nil | "www"), "enty.jp", /\A[\w-]+\z/ => username unless username.downcase.in?(RESERVED_NAMES)
       @username = username
 
     # https://enty.jp/en/kouyoumatsunaga?active_tab=posts#2
-    in (nil | "www"), "enty.jp", ("en" | "ja"), username unless username.downcase.in?(RESERVED_NAMES)
+    in (nil | "www"), "enty.jp", ("en" | "ja"), /\A[\w-]+\z/ => username unless username.downcase.in?(RESERVED_NAMES)
       @username = username
 
     else

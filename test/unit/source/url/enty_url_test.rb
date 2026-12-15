@@ -35,5 +35,11 @@ module Source::Tests::URL
     should parse_url("https://www.enty.jp/kouyoumatsunaga").into(username: "kouyoumatsunaga", profile_url: "https://enty.jp/kouyoumatsunaga")
     should parse_url("https://enty.jp/uploads").into(username: nil, profile_url: nil)
     should parse_url("https://img01.enty.jp/foo").into(username: nil, profile_url: nil)
+
+    should parse_url("https://enty.jp/v-mag").into(username: "v-mag", profile_url: "https://enty.jp/v-mag")
+    should parse_url("https://enty.jp/foo%3F").into(username: nil, profile_url: nil)
+    should parse_url("https://enty.jp/en/..%2Ffoo").into(username: nil, profile_url: nil)
+    should parse_url("https://enty.jp/posts/new").into(page_url: nil, bad_source?: true)
+    should parse_url("https://enty.jp/ja/posts/new").into(page_url: nil, bad_source?: true)
   end
 end

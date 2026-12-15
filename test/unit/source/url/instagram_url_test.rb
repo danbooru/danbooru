@@ -111,5 +111,12 @@ module Source::Tests::URL
     should parse_url("https://www.instagram.com/stories/@itomugi/").into(profile_url: "https://www.instagram.com/itomugi/")
     should parse_url("https://www.instagram.com/stories/@artgerm/4020743644683831577/").into(page_url: "https://www.instagram.com/stories/artgerm/4020743644683831577/", profile_url: "https://www.instagram.com/artgerm/")
     should parse_url("https://instagr.am/@Zurasuta").into(profile_url: "https://www.instagram.com/Zurasuta/")
+
+    should parse_url("https://www.instagram.com/Adam%20kang%20art/").into(username: nil, profile_url: nil)
+    should parse_url("https://www.instagram.com/..%2Ffoo").into(username: nil, profile_url: nil)
+    should parse_url("https://www.instagram.com/@../").into(username: nil, profile_url: nil)
+    should parse_url("https://www.instagram.com/stories/foo%3F/").into(username: nil, profile_url: nil)
+    should parse_url("https://instagr.am/foo%FF").into(username: nil, profile_url: nil)
+    should parse_url("https://www.instagram.com/foo%3F/p/CyyRYaBxp25/").into(username: nil, page_url: "https://www.instagram.com/p/CyyRYaBxp25/", profile_url: nil)
   end
 end

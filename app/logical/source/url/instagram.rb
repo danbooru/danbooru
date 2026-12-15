@@ -8,6 +8,8 @@
 class Source::URL::Instagram < Source::URL
   RESERVED_USERNAMES = %w[about accounts direct explore legal p reel reels s share stories tv uid]
 
+  USERNAME_REGEX = /\A@?\w[\w.]*\z/ # itomugi, @the.name
+
   site "Instagram", url: "https://www.instagram.com", domains: %w[instagram.com instagr.am cdninstagram.com]
 
   attr_reader :username, :user_id, :work_id, :story_id, :highlight_id
@@ -29,7 +31,7 @@ class Source::URL::Instagram < Source::URL
     # https://www.instagram.com/peachmomoko60/p/CyyRYaBxp25/
     in _, "instagram.com", username, ("p" | "reel" | "tv"), /\A[\w-]+\z/ => work_id unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
       @work_id = work_id
-      @username = username.delete_prefix("@")
+      @username = username.delete_prefix("@") if username.match?(USERNAME_REGEX)
 
     # https://www.instagram.com/uid/25025320
     in _, "instagram.com", "uid", /\A\d+\z/ => user_id
@@ -44,17 +46,17 @@ class Source::URL::Instagram < Source::URL
       nil
 
     # https://www.instagram.com/stories/artgerm/4020743644683831577/
-    in _, "instagram.com", "stories", username, /\A\d+\z/ => story_id
+    in _, "instagram.com", "stories", USERNAME_REGEX => username, /\A\d+\z/ => story_id
       @username = username.delete_prefix("@")
       @story_id = story_id
 
     # https://www.instagram.com/stories/itomugi/
-    in _, "instagram.com", "stories", username, *rest
+    in _, "instagram.com", "stories", USERNAME_REGEX => username, *rest
       @username = username.delete_prefix("@")
 
     # https://www.instagram.com/itomugi/
     # https://www.instagram.com/itomugi/tagged/
-    in (nil | "www" | "m"), "instagram.com", username, *rest unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
+    in (nil | "www" | "m"), "instagram.com", USERNAME_REGEX => username, *rest unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
       @username = username.delete_prefix("@")
 
     # https://instagr.am/p/CJVuiRZjrB9/
@@ -62,7 +64,7 @@ class Source::URL::Instagram < Source::URL
       @work_id = work_id
 
     # https://instagr.am/Zurasuta
-    in _, "instagr.am", username unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
+    in _, "instagr.am", USERNAME_REGEX => username unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
       @username = username.delete_prefix("@")
 
     else
