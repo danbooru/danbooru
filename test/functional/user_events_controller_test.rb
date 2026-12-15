@@ -4,6 +4,8 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
   context "The user events controller" do
     context "index action" do
       should "return 400 for a user_id param that isn't a string or integer" do
+        @mod = create(:moderator_user)
+
         get_auth user_events_path(user_id: [@user.id]), @mod
         assert_response 400
 
