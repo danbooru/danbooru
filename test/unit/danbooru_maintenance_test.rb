@@ -27,6 +27,14 @@ class DanbooruMaintenanceTest < ActiveSupport::TestCase
         perform_enqueued_jobs
       end
     end
+
+    should "run at midnight in the app's time zone" do
+      event = Clockwork.manager.instance_variable_get(:@events).find { |event| event.to_s == "daily" }
+      event.instance_variable_set(:@last, nil)
+
+      assert_equal(false, event.run_now?(Time.utc(2026, 1, 15)))
+      assert_equal(true, event.run_now?(Time.utc(2026, 1, 15, 5)))
+    end
   end
 
   context "weekly maintenance" do
@@ -57,11 +65,12 @@ class DanbooruMaintenanceTest < ActiveSupport::TestCase
       end
 
       should "not run on a day other than the first of the month" do
-        assert_equal(false, @event.run_now?(Time.utc(2026, 1, 15)))
+        assert_equal(false, @event.run_now?(Time.utc(2026, 1, 15, 5)))
       end
 
-      should "run on the first of the month" do
-        assert_equal(true, @event.run_now?(Time.utc(2026, 1, 1)))
+      should "run at midnight on the first of the month in the app's time zone" do
+        assert_equal(false, @event.run_now?(Time.utc(2026, 1, 1)))
+        assert_equal(true, @event.run_now?(Time.utc(2026, 1, 1, 5)))
       end
     end
   end

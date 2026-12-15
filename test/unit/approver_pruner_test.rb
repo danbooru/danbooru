@@ -1,6 +1,20 @@
 require "test_helper"
 
 class ApproverPrunerTest < ActiveSupport::TestCase
+  # Run the cron jobs due between two times. Pass UTC times, like Clockwork does in production, not `Time.current`.
+  def run_cron(from, to)
+    (from.to_i..to.to_i).step(1.hour.to_i) do |timestamp|
+      time = Time.at(timestamp).utc
+
+      @events.select { |event| event.run_now?(time) }.each do |event|
+        travel_to(time) do
+          event.run(time)
+          perform_enqueued_jobs
+        end
+      end
+    end
+  end
+
   context "ApproverPruner" do
     setup do
       Danbooru.config.stubs(:approver_pruning_enabled?).returns(true)
@@ -126,31 +140,39 @@ class ApproverPrunerTest < ActiveSupport::TestCase
       assert_equal(0, @approver.dmails.received.count)
     end
 
-    # @see https://github.com/danbooru/danbooru/issues/5435
-    should "not demote inactive approvers before the first of the month" do
-      monthly_event = Clockwork.manager.instance_variable_get(:@events).find { |event| event.to_s == "monthly" }
+    context "when run by cron" do
+      setup do
+        @events = Clockwork.manager.instance_variable_get(:@events).select { |event| event.to_s.in?(%w[weekly monthly]) }
 
-      # Simulate the cron container restarting on some day in the middle of the
-      # month, which resets Clockwork's in-memory record of when the job last ran.
-      monthly_event.instance_variable_set(:@last, nil)
-
-      travel_to(Date.parse("2020-01-20")) { ApproverPruner.dmail_inactive_approvers! }
-
-      (Date.parse("2020-01-15")...Date.parse("2020-02-01")).each do |date|
-        travel_to(date) do
-          monthly_event.run(Time.current) if monthly_event.run_now?(Time.current)
-          perform_enqueued_jobs
-        end
+        # Simulate the cron container restarting, which makes Clockwork forget when the jobs last ran.
+        @events.each { |event| event.instance_variable_set(:@last, nil) }
       end
 
-      assert_equal(User::Levels::APPROVER, @approver.reload.level)
+      should "warn inactive approvers with the number of days left until the first of the month" do
+        run_cron(Time.utc(2026, 11, 29), Time.utc(2026, 11, 29, 23))
 
-      travel_to(Date.parse("2020-02-01")) do
-        monthly_event.run(Time.current) if monthly_event.run_now?(Time.current)
-        perform_enqueued_jobs
+        assert_equal(1, @approver.dmails.received.count)
+        assert_match(/You will lose your approval privileges in 2 days unless/, @approver.dmails.received.first.body)
       end
 
-      assert_equal(User::Levels::CONTRIBUTOR, @approver.reload.level)
+      should "not warn inactive approvers on the day they're demoted when the first of the month is a Sunday" do
+        run_cron(Time.utc(2026, 10, 18), Time.utc(2026, 11, 1, 23))
+
+        dmails = @approver.dmails.received.reorder(:id)
+        assert_equal([ApproverPruner::WARNING_TITLE, ApproverPruner::WARNING_TITLE, "Approver inactivity"], dmails.map(&:title))
+        assert_match(/in 14 days unless/, dmails.first.body)
+        assert_match(/in 7 days unless/, dmails.second.body)
+        assert_equal(User::Levels::CONTRIBUTOR, @approver.reload.level)
+      end
+
+      # @see https://github.com/danbooru/danbooru/issues/5435
+      should "not demote inactive approvers before the first of the month in the app's time zone" do
+        run_cron(Time.utc(2020, 1, 15), Time.utc(2020, 2, 1, 4)) # 11 PM Eastern on January 31st
+        assert_equal(User::Levels::APPROVER, @approver.reload.level)
+
+        run_cron(Time.utc(2020, 2, 1, 5), Time.utc(2020, 2, 1, 5)) # midnight Eastern on February 1st
+        assert_equal(User::Levels::CONTRIBUTOR, @approver.reload.level)
+      end
     end
   end
 end

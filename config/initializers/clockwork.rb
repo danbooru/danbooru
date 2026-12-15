@@ -4,6 +4,11 @@
 # See also `app/logical/danbooru_maintenance.rb`.
 
 module Clockwork
+  # Run jobs in the app's time zone instead of the server's. This must come before the jobs are defined.
+  configure do |config|
+    config[:tz] = Rails.configuration.time_zone
+  end
+
   # Touch a heartbeat file every minute so that health checks can tell we're alive and processing cronjobs.
   every(1.minute, "heartbeat") do
     File.write("tmp/danbooru-cron-heartbeat.txt", Time.now.utc.to_s + "\n")
