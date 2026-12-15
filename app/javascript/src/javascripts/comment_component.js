@@ -1,3 +1,5 @@
+import { isModifiedClick } from "./utility";
+
 class CommentComponent {
   static initialize() {
     if ($("#c-posts #a-show, #c-comments").length) {
@@ -7,6 +9,10 @@ class CommentComponent {
   }
 
   static showNewCommentForm(e) {
+    if (isModifiedClick(e)) {
+      return;
+    }
+
     $(e.target).hide();
     var $form = $(e.target).closest("div.new-comment").find("form");
     $form.show();

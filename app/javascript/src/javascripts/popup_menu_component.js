@@ -1,4 +1,4 @@
-import { createTooltip } from './utility';
+import { createTooltip, isModifiedClick } from './utility';
 
 class PopupMenuComponent {
   static initialize() {
@@ -39,7 +39,7 @@ class PopupMenuComponent {
 
   // Hides the menu when a menu item is clicked.
   static onMenuItemClicked(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.button === 1) {
+    if (isModifiedClick(event) || event.button === 1) {
       return;
     }
 

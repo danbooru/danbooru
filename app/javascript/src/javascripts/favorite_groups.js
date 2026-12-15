@@ -1,5 +1,5 @@
 import Notice from "./notice";
-import Utility from "./utility";
+import Utility, { isModifiedClick } from "./utility";
 
 let FavoriteGroup = {};
 
@@ -17,7 +17,7 @@ FavoriteGroup.initialize_add_to_favgroup_dialog = function() {
 }
 
 FavoriteGroup.add_post = function(e) {
-  if (e.ctrlKey || e.metaKey || e.shiftKey) {
+  if (isModifiedClick(e)) {
     return;
   }
 

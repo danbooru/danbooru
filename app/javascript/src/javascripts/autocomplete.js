@@ -1,4 +1,4 @@
-import { clamp, isBeforeInputEventAvailable, wordAtCaret } from './utility'
+import { clamp, isBeforeInputEventAvailable, isModifiedClick, wordAtCaret } from './utility'
 import UndoStack from './undo_stack';
 import Utility from './utility';
 
@@ -63,7 +63,7 @@ export default class Autocomplete {
   initializeFieldAutocomplete() {
     this.$element.autocomplete({
       select: (event, ui) => {
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        if (!isModifiedClick(event)) {
           this.insertCompletion(ui.item.value);
           event.preventDefault();
         }
@@ -80,7 +80,7 @@ export default class Autocomplete {
   initializeTagAutocomplete() {
     this.$element.autocomplete({
       select: (event, ui) => {
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        if (!isModifiedClick(event)) {
           this.insertCompletion(ui.item.value);
           event.preventDefault();
         }

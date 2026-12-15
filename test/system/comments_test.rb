@@ -186,6 +186,17 @@ class CommentsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "open the new comment page in a new tab when Leave a comment is ctrl+clicked" do
+      fast_signin @user
+      visit post_path(@post)
+
+      window = window_opened_by { find(".new-comment .expand-comment-response").click(:control) }
+      within_window(window) { assert_current_path new_comment_path(comment: { post_id: @post.id }) }
+
+      assert_visible ".new-comment .expand-comment-response"
+      assert_hidden ".new-comment form"
+    end
+
     context "clicking a quoted comment" do
       setup do
         @quoted_comment = as(@user) { create(:comment, post: @post, body: "the original comment") }

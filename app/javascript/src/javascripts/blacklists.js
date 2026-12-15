@@ -1,4 +1,4 @@
-import { splitWords } from './utility';
+import { isModifiedClick, splitWords } from './utility';
 import Cookie from './cookie';
 import Alpine from '@alpinejs/csp';
 
@@ -256,6 +256,18 @@ class Rule {
 
   toggle() {
     this.enabled = !this.enabled;
+  }
+
+  // Toggle the rule when its link is clicked. Let the browser handle ctrl+clicks and other modified clicks.
+  //
+  // @param {MouseEvent} event - The click event.
+  onClick(event) {
+    if (isModifiedClick(event)) {
+      return;
+    }
+
+    event.preventDefault();
+    this.toggle();
   }
 
   // @param {Post} post - The post to check against this rule.

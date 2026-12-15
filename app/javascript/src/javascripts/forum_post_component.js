@@ -1,4 +1,5 @@
 import Swipeable from "./swipeable";
+import { isModifiedClick } from "./utility";
 
 class ForumPostComponent {
   static initialize() {
@@ -16,6 +17,10 @@ class ForumPostComponent {
   }
 
   static showNewForumPostForm(e) {
+    if (isModifiedClick(e)) {
+      return;
+    }
+
     $("#topic-response").show();
     $("#forum_post_body").get(0).scrollIntoView(false);
     $("#forum_post_body").selectEnd();
@@ -27,11 +32,19 @@ class ForumPostComponent {
   }
 
   static showEditPostForm(e) {
+    if (isModifiedClick(e)) {
+      return;
+    }
+
     $(this).closest(".forum-post").find(".edit_forum_post").show();
     e.preventDefault();
   }
 
   static showEditTopicForm(e) {
+    if (isModifiedClick(e)) {
+      return;
+    }
+
     $(this).closest(".forum-post").find(".edit_forum_topic").show();
     e.preventDefault();
   }

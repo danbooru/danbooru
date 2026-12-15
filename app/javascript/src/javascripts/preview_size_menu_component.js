@@ -1,4 +1,5 @@
 import Cookie from './cookie';
+import { isModifiedClick } from './utility';
 
 export default class PreviewSizeMenuComponent {
   static initialize() {
@@ -6,6 +7,10 @@ export default class PreviewSizeMenuComponent {
   }
 
   static onClick(e) {
+    if (isModifiedClick(e)) {
+      return;
+    }
+
     let url = new URL($(e.target).get(0).href);
     let size = url.searchParams.get("size");
 

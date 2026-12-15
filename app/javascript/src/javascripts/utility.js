@@ -18,6 +18,14 @@ export function round(value, precision) {
   return Math.round(value / precision) * precision;
 }
 
+// Use this in click handlers on links, to let the browser handle clicks that open the link in a new tab or window.
+//
+// @param {MouseEvent|jQuery.Event|null} event - The click event, or null if the handler wasn't called by a click.
+// @returns {Boolean} True if ctrl, cmd, alt, or shift was held during the click.
+export function isModifiedClick(event) {
+  return Boolean(event?.ctrlKey || event?.metaKey || event?.altKey || event?.shiftKey);
+}
+
 Utility.meta = function(key) {
   return $("meta[name=" + key + "]").attr("content");
 }

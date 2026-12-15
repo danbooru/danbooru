@@ -203,6 +203,23 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_clicked_autocomplete_equals("-rating:sensitive ", "-rating:s")
       assert_clicked_autocomplete_equals("tag rating:sensitive ", "tag rating:s")
     end
+
+    should "let the browser handle alt+clicks on completions" do
+      create(:tag, name: "bkub", post_count: 42)
+      create(:wiki_page, title: "bkub")
+
+      [[posts_path, "#tags"], [wiki_pages_path, "[data-autocomplete='wiki-page']"]].each do |path, selector|
+        visit path
+        # Record whether our click handler canceled the click, then cancel it, since browsers do different things with it.
+        page.execute_script("window.addEventListener('click', e => { window.clickCanceled = e.defaultPrevented; e.preventDefault(); })")
+        field = first(selector)
+        field.send_keys("bk")
+        find(".ui-autocomplete a", text: "bkub").click(:alt)
+
+        assert_equal false, page.evaluate_script("window.clickCanceled")
+        assert_equal "bk", field.value
+      end
+    end
   end
 
   context "DText autocomplete" do
