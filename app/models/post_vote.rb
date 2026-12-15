@@ -42,12 +42,6 @@ class PostVote < ApplicationRecord
     end
   end
 
-  def validate_vote_is_unique
-    if !is_deleted? && PostVote.active.where.not(id: id).exists?(post: post, user: user)
-      errors.add(:user, "have already voted for this post")
-    end
-  end
-
   def update_score_on_create
     if is_positive?
       Post.update_counters(post_id, { score: score, up_score: score })

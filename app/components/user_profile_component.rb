@@ -13,10 +13,6 @@ class UserProfileComponent < ApplicationComponent
     @show_votes = show_votes
   end
 
-  def posts_for_saved_search_category(category)
-    PostQuery.new("search:#{category}", current_user: current_user).posts_with_timeout(10)
-  end
-
   def uploads
     PostQuery.new("user:#{user.name}", current_user: current_user).posts_with_timeout(6, count: user.post_upload_count, includes: [:media_asset, :vote_by_current_user])
   end

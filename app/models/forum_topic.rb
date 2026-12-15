@@ -175,10 +175,6 @@ class ForumTopic < ApplicationRecord
     end
   end
 
-  def page_for(post_id)
-    (forum_posts.where(id: ...post_id).count / Danbooru.config.posts_per_page.to_f).ceil
-  end
-
   def last_page
     (response_count / Danbooru.config.posts_per_page.to_f).ceil
   end
