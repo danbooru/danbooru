@@ -8,6 +8,7 @@ class UserNameChangeRequestsController < ApplicationController
 
   def index
     @change_requests = authorize UserNameChangeRequest.visible(CurrentUser.user).paginated_search(params)
+    @change_requests = @change_requests.includes(:user) if request.format.html?
     respond_with(@change_requests)
   end
 
