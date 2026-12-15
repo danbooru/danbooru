@@ -17,6 +17,13 @@ class PostDisapprovalTest < ActiveSupport::TestCase
         assert_nil(@post_disapproval.message)
       end
 
+      should "not be allowed on an active post" do
+        @post_disapproval = build(:post_disapproval, post: create(:post), user: @alice)
+
+        assert_equal(false, @post_disapproval.valid?)
+        assert_equal(["is already active and cannot be disapproved"], @post_disapproval.errors[:post])
+      end
+
       context "made by alice" do
         setup do
           @disapproval = create(:post_disapproval, user: @alice, post: @post1)
