@@ -1,10 +1,6 @@
 # frozen_string_literal: true
 
 module ForumTopicsHelper
-  def new_forum_topic?(topic, read_forum_topics)
-    read_forum_topics.map(&:id).exclude?(topic.id)
-  end
-
   def forum_topic_status(topic)
     if topic.bulk_update_requests.any?(&:is_pending?)
       :pending
