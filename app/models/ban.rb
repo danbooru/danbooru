@@ -67,7 +67,7 @@ class Ban < ApplicationRecord
   end
 
   def validate_ban_is_editable
-    if created_at + duration_was < Time.zone.now
+    if expired?
       errors.add(:base, "You can't update an expired ban")
     end
   end
@@ -130,7 +130,7 @@ class Ban < ApplicationRecord
   end
 
   def expired?
-    persisted? && expires_at < Time.zone.now
+    persisted? && created_at + duration_in_database < Time.zone.now
   end
 
   def create_feedback
