@@ -144,7 +144,7 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow non-admins to ban artists" do
-        put_auth ban_artist_path(@artist.id), @user
+        put_auth ban_artist_path(@artist.id), create(:moderator_user)
         assert_response 403
         assert_equal(false, @artist.reload.is_banned?)
       end
@@ -157,6 +157,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to(@artist)
         assert_equal(false, @artist.reload.is_banned?)
+      end
+
+      should "not allow non-admins to unban artists" do
+        @artist.ban!(@admin)
+        put_auth unban_artist_path(@artist.id), create(:moderator_user)
+
+        assert_response 403
+        assert_equal(true, @artist.reload.is_banned?)
       end
     end
 
