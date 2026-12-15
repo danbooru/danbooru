@@ -1,1 +1,1 @@
-Danbooru.Utility.dialog("Appeal post", "<%= j render "post_appeals/form", post_appeal: @post_appeal, inline: true %>");
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Appeal post ##{@post_appeal.post_id}")) { render "post_appeals/form", post_appeal: @post_appeal, inline: true } %>", "<%= j request.fullpath %>");

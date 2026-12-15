@@ -10,11 +10,49 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
     should "return 404 for actions that don't exist" do
       @post_disapproval = create(:post_disapproval, post: @post, user: @approver)
 
-      get_auth "/post_disapprovals/new", @approver
-      assert_response 404
-
       delete_auth "/post_disapprovals/#{@post_disapproval.id}", @approver
       assert_response 404
+    end
+
+    context "new action" do
+      should "render for html and js" do
+        get_auth new_post_disapproval_path(post_disapproval: { post_id: @post.id }), @approver
+        assert_response :success
+
+        get_auth new_post_disapproval_path(post_disapproval: { post_id: @post.id }), @approver, xhr: true, as: :js
+        assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
+      end
+
+      should "not allow non-approvers" do
+        get_auth new_post_disapproval_path(post_disapproval: { post_id: @post.id }), create(:user)
+        assert_response 403
+      end
+
+      should "return 404 for a nonexistent post" do
+        get_auth new_post_disapproval_path(post_disapproval: { post_id: 0 }), @approver
+        assert_response 404
+      end
+    end
+
+    context "edit action" do
+      setup do
+        @post_disapproval = create(:post_disapproval, post: @post, user: @approver, reason: "poor_quality")
+      end
+
+      should "render for html and js" do
+        get_auth edit_post_disapproval_path(@post_disapproval), @approver
+        assert_response :success
+
+        get_auth edit_post_disapproval_path(@post_disapproval), @approver, xhr: true, as: :js
+        assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
+      end
+
+      should "not allow editing by another user" do
+        get_auth edit_post_disapproval_path(@post_disapproval), create(:approver)
+        assert_response 403
+      end
     end
 
     context "create action" do
@@ -61,6 +99,13 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
         post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: @post.id, reason: "breaks_rules" }, format: "js" }
         assert_response :success
         assert_equal("breaks_rules", @disapproval.reload.reason)
+      end
+
+      should "re-render the form on an html request with a missing post" do
+        assert_no_difference("PostDisapproval.count") do
+          post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: 0, reason: "breaks_rules" }}
+          assert_response :success
+        end
       end
     end
 

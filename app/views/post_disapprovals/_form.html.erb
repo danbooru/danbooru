@@ -1,0 +1,11 @@
+<p>You can supply a short message to the uploader explaining why you rejected this upload.</p>
+
+<%= edit_form_for(post_disapproval, format: (:js if local_assigns[:inline]), remote: local_assigns[:inline]) do |f| %>
+  <%= f.hidden_field :post_id if post_disapproval.new_record? %>
+  <%= f.input :reason, collection: PostDisapproval::REASONS.map { |x| [x.humanize, x] }, include_blank: false %>
+  <%= f.input :message, hint: submit_shortcut_hint, as: :dtext, inline: true, input_html: { autofocus: true } %>
+  <div class="dialog-buttons">
+    <%= f.submit_button create: "Reject", update: "Update" %>
+    <%= f.cancel_button if local_assigns[:inline] %>
+  </div>
+<% end %>

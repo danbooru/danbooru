@@ -1,0 +1,9 @@
+<div id="c-artist-commentaries">
+  <div id="a-edit" class="fixed-width-container">
+    <h1><%= @artist_commentary.new_record? ? "Add" : "Edit" %> Artist Commentary for <%= link_to "Post ##{@post.id}", @post %></h1>
+
+    <%= render "artist_commentaries/form", post: @post, artist_commentary: @artist_commentary %>
+  </div>
+</div>
+
+<%= render "secondary_links" %>

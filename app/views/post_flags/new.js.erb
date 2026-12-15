@@ -1,1 +1,1 @@
-Danbooru.Utility.dialog("Flag post", "<%= j render "post_flags/form", post_flag: @post_flag, inline: true %>");
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "Flag post ##{@post_flag.post_id}")) { render "post_flags/form", post_flag: @post_flag, inline: true } %>", "<%= j request.fullpath %>");

@@ -8,6 +8,11 @@ class SavedSearchesController < ApplicationController
     respond_with(@saved_searches)
   end
 
+  def new
+    @saved_search = authorize SavedSearch.new(permitted_attributes(SavedSearch))
+    respond_with(@saved_search)
+  end
+
   def edit
     @saved_search = authorize SavedSearch.find(params[:id])
     respond_with(@saved_search)

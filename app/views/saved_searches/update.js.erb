@@ -1,5 +1,9 @@
 <% if @saved_search.errors.any? %>
   Danbooru.Notice.error("<%= j @saved_search.errors.full_messages.join(', ') %>");
 <% else %>
-  Danbooru.Notice.info("Search updated");
+  if ($("#c-saved-searches #a-index").length) {
+    location.reload();
+  } else {
+    Danbooru.Notice.info("Search updated");
+  }
 <% end %>

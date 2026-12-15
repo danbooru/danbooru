@@ -1,10 +1,1 @@
-$("<%= j render "static/dtext_help" %>").dialog({
-  title: "DText Help",
-  width: 700,
-  modal: true,
-  buttons: {
-    "Close": function() {
-      $(this).dialog("close");
-    }
-  }
-});
+Danbooru.Dialog.open("<%= j render(DialogComponent.new(title: "DText Help")) { render "static/dtext_help" } %>", "<%= j request.fullpath %>");

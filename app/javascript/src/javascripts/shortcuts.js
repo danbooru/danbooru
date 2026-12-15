@@ -1,4 +1,5 @@
 import Utility, { splitWords } from './utility'
+import Dialog from './dialog'
 import { hideAll } from 'tippy.js';
 
 // Site-wide keyboard shortcuts, and shortcuts for links with a `data-shortcut` attribute. Exposed to userscripts as
@@ -35,12 +36,9 @@ export default class Shortcuts {
   // the arrow keys.
   static NON_TEXT_INPUT_TYPES = ["button", "checkbox", "color", "file", "image", "reset", "submit"];
 
-  // A promise for the keyboard shortcuts help dialog, once it starts loading.
-  static keyboard_shortcuts_dialog = null;
-
   static initialize() {
     Shortcuts.showMacLabels(document.body);
-    $(document).on("dialogcreate.danbooru", event => Shortcuts.showMacLabels(event.target));
+    $(document).on("dialog:create.danbooru", event => Shortcuts.showMacLabels(event.target));
 
     Utility.keydown("s", "scroll_down", Shortcuts.nav_scroll_down);
     Utility.keydown("w", "scroll_up", Shortcuts.nav_scroll_up);
@@ -137,18 +135,8 @@ export default class Shortcuts {
     hideAll({ duration: 0 });
   }
 
-  // Load the help once, and reuse the dialog afterwards. Pressing ? again while it loads or while it's open reuses the
-  // same dialog instead of opening another one.
   static keyboard_shortcuts() {
-    Shortcuts.keyboard_shortcuts_dialog ??= $.get("/static/keyboard_shortcuts").then(html => {
-      const content = $(html).find("#a-keyboard-shortcuts").children();
-      return $("<div>").append(content).dialog({ title: "Keyboard Shortcuts", width: 800, modal: true, autoOpen: false });
-    });
-
-    Shortcuts.keyboard_shortcuts_dialog.then(
-      dialog => dialog.dialog("open"),
-      () => { Shortcuts.keyboard_shortcuts_dialog = null; },
-    );
+    Dialog.load("/static/keyboard_shortcuts", { name: "keyboard shortcuts" });
   }
 
   // @param {KeyboardEvent} event - The keydown event.
@@ -230,7 +218,7 @@ export default class Shortcuts {
   static matchShortcut(event, shortcuts, element) {
     const target = event.target;
     const inEditable = element !== target && target instanceof Element && Shortcuts.isEditable(target);
-    const dialog = target instanceof Element ? target.closest(".ui-dialog") : null;
+    const dialog = target instanceof Element ? target.closest("dialog, .ui-dialog") : null;
     const inDialog = dialog !== null && !dialog.contains(element);
 
     if (inEditable || inDialog) {

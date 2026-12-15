@@ -1,0 +1,96 @@
+/* The default width, with no specificity so that width utilities like `w-320px` override it. */
+:where(dialog.dialog-component) {
+  width: 700px;
+}
+
+dialog.dialog-component {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100vh - 1rem);
+  margin: auto;
+  overflow: visible; /* Don't cut off autocomplete menus, which are added inside the dialog. */
+  color: var(--text-color);
+  background: var(--dialog-background-color);
+  border: 1px solid var(--dialog-border-color);
+
+  &[open] {
+    display: flex;
+  }
+
+  /* The dialog is focused when it opens, so keys like Escape go to it. It isn't a control, so don't outline it. */
+  &:focus {
+    outline: none;
+  }
+
+  /* After the dialog is moved or resized, it's placed with `left` and `top` instead of being centered. */
+  &.dialog-moved {
+    inset: auto;
+    margin: 0;
+  }
+
+  .dialog-titlebar {
+    padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+    cursor: move;
+    touch-action: none;
+    background-color: var(--dialog-titlebar-background-color);
+    color: var(--dialog-titlebar-color);
+  }
+
+  .dialog-close-button {
+    height: 1.25rem;
+    padding-top: 0;
+    padding-bottom: 0;
+    color: var(--grey-5); /* The same grey in every theme, like the jQuery UI close icon this replaced. */
+  }
+
+  .dialog-resize-handle {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    width: 0.75rem;
+    height: 0.75rem;
+    cursor: se-resize;
+    touch-action: none;
+    background: linear-gradient(135deg, transparent 50%, var(--dialog-border-color) 50%);
+
+    /* Bigger for fingers. */
+    @media (pointer: coarse) {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
+  .dialog-content {
+    min-height: 0; /* Let the content scroll when the dialog is taller than the screen. */
+  }
+
+  /* Keep the button bar at the bottom of the dialog. */
+  .dialog-content:has(.dialog-buttons) {
+    padding-bottom: 0;
+  }
+
+  .dialog-content:has(.dialog-buttons), .dialog-content :has(.dialog-buttons) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dialog-content :has(.dialog-buttons) {
+    flex-grow: 1;
+  }
+
+  /* Keep the buttons visible when the content scrolls, and wrap them when the dialog is narrow. */
+  .dialog-buttons {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    background: var(--dialog-background-color);
+    gap: 0.375rem;
+    margin: auto -0.75rem 0;
+    border-top-width: 1px;
+    padding: 1rem 0.75rem;
+  }
+}
