@@ -274,6 +274,14 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, user.user_events.totp_login_pending_verification.exists?(login_session_id: nil))
       end
 
+      should "not include form params in the canonical URL" do
+        user = create(:user_with_2fa, password: "password")
+
+        post session_path, params: { session: { name: user.name, password: "password" }}
+        assert_response :success
+        assert_select "link[rel=canonical][href=?]", session_url
+      end
+
       should "not log the user in if the captcha is invalid" do
         # https://developers.cloudflare.com/turnstile/reference/testing/#dummy-sitekeys-and-secret-keys
         Danbooru.config.stubs(:captcha_site_key).returns("3x00000000000000000000FF") # forces an interactive challenge
@@ -1094,6 +1102,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_match(/has already been used/, response.body)
+          assert_select "link[rel=canonical][href=?]", reauthenticate_session_url
           assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?)
         end
 

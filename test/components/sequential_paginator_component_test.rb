@@ -5,9 +5,8 @@ class SequentialPaginatorComponentTest < ViewComponent::TestCase
     should "render previous and next links" do
       create_list(:tag, 10)
       records = Tag.all.paginate(2, limit: 3, page_limit: 100)
-      params = ActionController::Parameters.new(controller: "tags", action: "index")
 
-      render_inline(SequentialPaginatorComponent.new(records: records, params: params))
+      with_request_url("/tags") { render_inline(SequentialPaginatorComponent.new(records: records)) }
 
       assert_css(".sequential-paginator")
       assert_css("a.paginator-prev[rel='prev']")
