@@ -61,6 +61,19 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "allow searching by category" do
+        get post_events_path(search: { category: "Upload" }), as: :json
+        assert_equal([["Post", @post.id]], response.parsed_body.pluck("model_type", "model_id"))
+
+        get post_events_path(search: { category: "Flag" }), as: :json
+        assert_equal([["PostFlag", @flag.id]], response.parsed_body.pluck("model_type", "model_id"))
+
+        get post_events_path(search: { category: "Delete" }), as: :json
+        assert_equal([["ModAction", ModAction.post_delete.first.id]], response.parsed_body.pluck("model_type", "model_id"))
+      end
+
+      should respond_to_search(category: "Blah").with { [] }
+
       context "for a moderator" do
         should "render" do
           get_auth post_events_path, create(:mod_user)
@@ -82,11 +95,6 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal(@flag.creator_id, response.parsed_body.find { |event| event["model_type"] == "PostFlag" }["creator_id"])
         end
-
-        should respond_to_search(category: "Upload").with { PostEvent.find_by!(model: @post) }
-        should respond_to_search(category: "Flag").with { PostEvent.find_by!(model: @flag) }
-        should respond_to_search(category: "Delete").with { PostEvent.find_by!(model: ModAction.post_delete.first) }
-        should respond_to_search(category: "Blah").with { [] }
       end
 
       context "for a non-moderator" do
@@ -105,10 +113,6 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_nil(response.parsed_body.find { |event| event["model_type"] == "PostFlag" }["creator_id"])
         end
-
-        should respond_to_search(category: "Upload").with { PostEvent.find_by!(model: @post) }
-        should respond_to_search(category: "Flag").with { PostEvent.find_by!(model: @flag) }
-        should respond_to_search(category: "Delete").with { PostEvent.find_by!(model: ModAction.post_delete.first) }
       end
     end
   end
