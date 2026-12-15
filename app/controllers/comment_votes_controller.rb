@@ -36,7 +36,11 @@ class CommentVotesController < ApplicationController
 
   def destroy
     @comment_vote = authorize CommentVote.find(params[:id])
-    @comment_vote.locked_update(is_deleted: true, updater: CurrentUser.user)
+
+    # Lock the comment before the vote, like `create` does, so they can't deadlock.
+    @comment_vote.comment.with_lock do
+      @comment_vote.locked_update(is_deleted: true, updater: CurrentUser.user)
+    end
 
     respond_with(@comment_vote)
   end
