@@ -16,5 +16,13 @@ class MediaAssetsSystemTest < ApplicationSystemTestCase
       assert_notice "Copied!"
       assert_clipboard "asset ##{media_asset.id}"
     end
+
+    should "wrap long AI tag names" do
+      ai_tag = create(:ai_tag, tag: create(:tag, name: "a" * 150))
+      visit media_asset_path(ai_tag.media_asset)
+
+      assert_link ai_tag.name
+      assert_equal false, find(".media-asset-sidebar").evaluate_script("this.scrollWidth > this.clientWidth")
+    end
   end
 end

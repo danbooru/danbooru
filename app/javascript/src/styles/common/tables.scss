@@ -33,7 +33,7 @@ table.striped {
  * other columns shrink to fit their contents.
  */
 table.autofit {
-  td, th, .col-fit {
+  td, th {
     white-space: nowrap;
     padding-right: 2em;
   }
@@ -41,10 +41,6 @@ table.autofit {
   .col-expand {
     white-space: normal;
     width: 100%;
-  }
-
-  .col-normal {
-    white-space: normal;
   }
 }
 
