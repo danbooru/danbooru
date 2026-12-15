@@ -99,7 +99,7 @@ class RangeParser
 
   def items
     items = string.split(/[, ]+/, max_items + 2).compact_blank
-    raise ParseError, "too many items (max: #{max_items})" if items.size > max_items
+    raise ParseError, "Can't search for more than #{max_items} items in a list" if items.size > max_items
     items
   end
 
@@ -141,6 +141,8 @@ class RangeParser
   # @param string [String] the value to parse
   # @return [Object] the parsed value
   def parse_value(string)
+    raise ParseError, "Search value can't be blank" if string.blank?
+
     case type
     when :enum
       string.downcase
@@ -155,7 +157,7 @@ class RangeParser
       DurationParser.parse(string).to_f
 
     when :md5
-      raise ParseError, "#{string} is not a valid MD5" unless string.match?(/\A[0-9a-fA-F]{32}\z/)
+      raise ParseError, "'#{string}' is not a valid MD5" unless string.match?(/\A[0-9a-fA-F]{32}\z/)
       string.downcase
 
     when :date, :datetime
@@ -165,7 +167,7 @@ class RangeParser
       end
 
       date = Time.zone.parse(string)
-      raise ParseError, "#{string} is not a valid date" if date.nil?
+      raise ParseError, "'#{string}' is not a valid date" if date.nil?
       date
 
     when :age
@@ -175,11 +177,11 @@ class RangeParser
       DurationParser.parse_duration(string)
 
     when :ratio
-      string = string.tr(":", "/") # "2:3" => "2/3"
-      Rational(string).to_f.round(2) # raises ArgumentError or ZeroDivisionError if string is invalid
+      ratio = string.tr(":", "/") # "2:3" => "2/3"
+      Rational(ratio).to_f.round(2) # raises ArgumentError or ZeroDivisionError if string is invalid
 
     when :filesize
-      raise ParseError, "#{string} is not a valid filesize" unless string =~ /\A(\d+(?:\.\d*)?|\d*\.\d+)([kKmM]?)[bB]?\Z/
+      raise ParseError, "'#{string}' is not a valid file size" unless string =~ /\A(\d+(?:\.\d*)?|\d*\.\d+)([kKmM]?)[bB]?\Z/
 
       size = Float($1)
       unit = $2
@@ -198,7 +200,8 @@ class RangeParser
     else
       raise NotImplementedError, "unrecognized type #{type} for #{string}"
     end
-  rescue ArgumentError, ZeroDivisionError => e
-    raise ParseError, e.message
+  rescue ArgumentError, ZeroDivisionError
+    name = { float: "number", age: "duration", interval: "duration", datetime: "date" }.fetch(type, type)
+    raise ParseError, "'#{string}' is not a valid #{name}"
   end
 end
