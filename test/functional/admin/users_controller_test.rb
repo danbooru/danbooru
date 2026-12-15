@@ -84,6 +84,16 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
           assert_equal(@mod, ModAction.last.creator)
         end
 
+        should "fail when the level doesn't change" do
+          put_auth admin_user_path(@user), @mod, params: { user: { level: "20" }}, reauthenticate: true
+
+          assert_response(403)
+          assert_equal(20, @user.reload.level)
+          assert_equal(false, @user.feedback.exists?)
+          assert_equal(false, @user.dmails.received.exists?)
+          assert_equal(false, @user.mod_actions.user_level_change.exists?)
+        end
+
         context "when promoting the user to an admin" do
           should "fail" do
             put_auth admin_user_path(@user), @mod, params: { user: { level: "50" }}, reauthenticate: true

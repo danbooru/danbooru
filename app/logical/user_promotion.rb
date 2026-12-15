@@ -22,9 +22,12 @@ class UserPromotion
       user.level = new_level
 
       validate! if validate
-      create_user_feedback
-      create_dmail
-      create_mod_actions
+
+      if user.level_changed?
+        create_user_feedback
+        create_dmail
+        create_mod_actions
+      end
 
       user.save!
     end
@@ -33,9 +36,9 @@ class UserPromotion
   private
 
   def create_mod_actions
-    if user.level_changed? && user.level >= user.level_was
+    if user.level > user.level_was
       ModAction.log(%{promoted "#{user.name}":#{Routes.user_path(user)} from #{user.level_string_was} to #{user.level_string}}, :user_level_change, subject: user, user: promoter)
-    elsif user.level_changed? && user.level < user.level_was
+    else
       ModAction.log(%{demoted "#{user.name}":#{Routes.user_path(user)} from #{user.level_string_was} to #{user.level_string}}, :user_level_change, subject: user, user: promoter)
     end
   end
@@ -51,6 +54,8 @@ class UserPromotion
       raise User::PrivilegeError, "You can't promote other users to your rank or above"
     elsif user.level_was >= promoter.level
       raise User::PrivilegeError, "You can't promote or demote other users at your rank or above"
+    elsif !user.level_changed?
+      raise User::PrivilegeError, "#{user.name} is already at the #{user.level_string} level"
     elsif !user.valid?
       raise User::PrivilegeError, user.errors.full_messages.join(", ")
     end
