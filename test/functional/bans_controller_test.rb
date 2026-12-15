@@ -250,6 +250,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
           delete_auth ban_path(@ban.id), @mod, reauthenticate: true
 
           assert_redirected_to @ban.user
+          assert_equal("Ban removed", flash[:notice])
           assert_equal(false, @ban.user.reload.is_banned?)
           assert_match(/unbanned <@#{@ban.user.name}>/, ModAction.last.description)
           assert_equal(@ban.user, ModAction.last.subject)
@@ -266,6 +267,7 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_redirected_to @ban.user
+        assert_not_equal("Ban removed", flash[:notice])
       end
 
       should "not destroy the ban if the moderator hasn't recently reauthenticated" do

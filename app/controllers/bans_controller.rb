@@ -45,6 +45,6 @@ class BansController < ApplicationController
     @ban = authorize Ban.find(params[:id])
     @ban.updater = CurrentUser.user
     @ban.destroy
-    respond_with(@ban, noticed: "Ban removed", location: @ban.user)
+    respond_with(@ban, notice: "Ban removed", location: @ban.user)
   end
 end
