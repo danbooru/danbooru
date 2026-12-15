@@ -878,6 +878,19 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([], last_comment_bumped_at_lteq: "20260201T012344Z")
       end
 
+      should "use the current time zone for comparison operators" do
+        @post = create(:post, last_comment_bumped_at: "2026-02-01T20:00:00Z")
+
+        # Feb 2, 2026 starts at 2026-02-01T15:00:00Z in Tokyo.
+        Time.use_zone("Asia/Tokyo") do
+          assert_search_equals([@post], last_comment_bumped_at: ">=2026-02-02")
+          assert_search_equals([@post], last_comment_bumped_at_gteq: "2026-02-02")
+          assert_search_equals([], last_comment_bumped_at_lt: "2026-02-02")
+          assert_search_equals([@post], last_comment_bumped_at_eq: "2026-02-02 05:00")
+          assert_search_equals([@post], last_comment_bumped_at_eq: "2026-02-01T20:00:00Z")
+        end
+      end
+
       should "raise an error for invalid times in comparison operators" do
         error = assert_raises(Searchable::SearchError) { Post.search({ created_at_gt: "foo" }, User.anonymous) }
         assert_equal("created_at_gt must be a date, like 2021-11-05", error.message)
