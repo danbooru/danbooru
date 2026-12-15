@@ -463,7 +463,7 @@ class ApplicationController < ActionController::Base
   end
 
   def ip_ban_check
-    raise User::PrivilegeError if !request.get? && !current_user.is_moderator? && IpBan.hit!(:full, request.remote_ip)
+    raise User::PrivilegeError if !request.get? && !request.head? && !current_user.is_moderator? && IpBan.hit!(:full, request.remote_ip)
   end
 
   # The user making the request, or the anonymous user if they aren't logged in. Typed as never nil, but don't call it in

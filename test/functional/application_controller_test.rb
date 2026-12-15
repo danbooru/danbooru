@@ -942,6 +942,15 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @ip_ban.reload.hit_count)
       end
 
+      should "not block read requests" do
+        get post_path(@post), headers: { REMOTE_ADDR: "1.2.3.4" }
+        assert_response 200
+
+        head post_path(@post), headers: { REMOTE_ADDR: "1.2.3.4" }
+        assert_response 200
+        assert_equal(0, @ip_ban.reload.hit_count)
+      end
+
       should "not block write requests from moderators" do
         post_auth favorites_path(post_id: @post.id), create(:moderator_user), as: :json, headers: { REMOTE_ADDR: "1.2.3.4" }
 
