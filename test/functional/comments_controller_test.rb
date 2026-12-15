@@ -180,6 +180,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_equal("'foo' is not a valid integer", response.parsed_body["message"])
         end
 
+        should "return an error for a date comparison with an invalid value" do
+          get comments_path(format: :json), params: { group_by: "comment", search: { created_at_gt: "foo" }}
+
+          assert_response 422
+          assert_equal("created_at_gt must be a date, like 2021-11-05", response.parsed_body["message"])
+        end
+
         context "as the creator of a deleted comment" do
           comments = respond_to_search.as_user { @deleted_comment.creator }
 
