@@ -53,6 +53,13 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "keep the search terms in the search form" do
+        get_auth dmails_path(search: { title_matches: "UMAD", message_matches: "blah" }), @user
+
+        assert_select "input[name='search[title_matches]'][value='UMAD']"
+        assert_select "input[name='search[message_matches]'][value='blah']"
+      end
+
       should "return 422 for a message_matches param that isn't a string" do
         get_auth dmails_path, @user, params: { search: { message_matches: ["a", "b"] }}, as: :json
         assert_response 422
