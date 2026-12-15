@@ -17,7 +17,7 @@ class FavoriteTest < ActiveSupport::TestCase
         assert_equal(1, @user1.reload.favorite_count)
         assert_equal(1, @p1.reload.fav_count)
         assert_equal(0, @p1.reload.score)
-        assert_equal(false, PostVote.positive.exists?(post: @p1, user: @user))
+        assert_equal(false, PostVote.positive.exists?(post: @p1, user: @user1))
 
         Favorite.destroy_by(post: @p1, user: @user1)
 

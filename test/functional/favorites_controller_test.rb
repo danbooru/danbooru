@@ -186,8 +186,11 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "allow banned users to destroy favorites" do
-        assert_difference [-> { @faved_post.favorites.count }, -> { @faved_post.reload.fav_count }, -> { @user.reload.favorite_count }], -1 do
-          delete_auth favorite_path(@faved_post.id), @user, as: :javascript
+        @banned_user = create(:banned_user)
+        create(:favorite, post: @faved_post, user: @banned_user)
+
+        assert_difference [-> { @faved_post.favorites.count }, -> { @faved_post.reload.fav_count }, -> { @banned_user.reload.favorite_count }], -1 do
+          delete_auth favorite_path(@faved_post.id), @banned_user, as: :javascript
           assert_response :redirect
         end
       end
