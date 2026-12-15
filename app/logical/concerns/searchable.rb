@@ -658,7 +658,7 @@ module Searchable
 
     # Parse the value of a comparison operator like `search[duration_gt]=1d` or `search[id_gt]=1234`. Values are parsed
     # here because Postgres raises an error for intervals it can't parse, and Rails silently casts invalid numbers like
-    # `1e30` or `foo` to `1` or `0`, and invalid dates to NULL.
+    # `1e30` or `foo` to `1` or `0`, casts invalid dates to NULL, and ignores the current time zone.
     def comparison_value(key, type, attr)
       string = params[key].to_s.strip
 
@@ -670,11 +670,9 @@ module Searchable
       when :float
         Float(string)
       when :datetime
-        # Plain numbers like `20211105` aren't allowed, the same as in `search[created_at]=20211105`.
-        raise ArgumentError if string.match?(/\A[+-]?\d+\.?\d*\z/)
-        ActiveModel::Type::DateTime.new.cast(string) || raise(ArgumentError)
+        RangeParser.new(string, :datetime).parse_value(string)
       end
-    rescue ArgumentError
+    rescue ArgumentError, RangeParser::ParseError
       expected = { interval: "a duration, like 1d or 2 weeks", integer: "an integer", float: "a number", datetime: "a date, like 2021-11-05" }
       raise SearchError, "#{key} must be #{expected.fetch(type)}"
     end
