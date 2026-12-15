@@ -146,6 +146,13 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "not allow updating feedbacks given by other users" do
+        put_auth user_feedback_path(@user_feedback), create(:gold_user), params: { user_feedback: { body: "xyz" }}
+
+        assert_response 403
+        assert_not_equal("xyz", @user_feedback.reload.body)
+      end
+
       should "allow deleting feedbacks given to others" do
         put_auth user_feedback_path(@user_feedback), @critic, params: { user_feedback: { is_deleted: true }}
 
