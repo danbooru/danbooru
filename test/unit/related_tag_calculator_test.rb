@@ -25,6 +25,17 @@ class RelatedTagCalculatorTest < ActiveSupport::TestCase
 
         assert_equal(%w[aaa bbb ccc ddd], RelatedTagCalculator.frequent_tags_for_post_array(posts).map(&:name))
       end
+
+      should "break ties by name and return at most max_tags tags" do
+        create(:post, tag_string: "zzz yyy xxx www")
+        create(:post, tag_string: "zzz yyy xxx")
+        create(:post, tag_string: "zzz xxx vvv")
+        posts = Post.user_tag_match("zzz", @user)
+
+        assert_equal(%w[xxx zzz yyy vvv www], RelatedTagCalculator.frequent_tags_for_post_array(posts).map(&:name))
+        assert_equal(%w[xxx zzz yyy], RelatedTagCalculator.frequent_tags_for_post_array(posts, max_tags: 3).map(&:name))
+        assert_equal([], RelatedTagCalculator.frequent_tags_for_post_array([]))
+      end
     end
 
     context "#frequent_tags_for_search" do
