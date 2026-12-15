@@ -44,6 +44,59 @@ class UploadsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "an upload with several files" do
+      setup do
+        files = build_list(:upload_media_asset, 2, media_asset: nil, status: "pending")
+        @upload = create(:upload, uploader: @user, status: "processing", media_asset_count: 2, upload_media_assets: files)
+      end
+
+      should "show an error and stop checking after several failures in a row" do
+        polls = 0
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/upload_media_assets.js*", lambda do |route, _request|
+            polls += 1
+            route.abort
+          end)
+        end
+        visit upload_upload_media_assets_path(@upload)
+        page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+
+        assert_notice "Couldn't check if the files finished uploading. Reload the page to try again."
+        page.evaluate_async_script("setTimeout(arguments[0], 200)") # Long enough for another check to be sent.
+        assert_equal 5, polls
+      end
+
+      should "not check again after all the files are finished" do
+        requests = []
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/upload_media_assets.js*", ->(route, _request) { requests << route })
+          visit upload_upload_media_assets_path(@upload)
+          page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+          page.document.synchronize { requests.any? or raise Capybara::ExpectationNotMet, "The page didn't check the files" }
+
+          @upload.upload_media_assets.each { |asset| asset.update!(status: "failed", error: "File is corrupt") }
+          requests.first.continue
+        end
+
+        assert_selector ".upload-media-asset-preview", text: "Failed", count: 2
+        page.evaluate_async_script("setTimeout(arguments[0], 200)") # Long enough for another check to be sent.
+        assert_equal 1, requests.size
+      end
+
+      should "show the finished files if a later check succeeds" do
+        polls = 0
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/upload_media_assets.js*", ->(route, _request) { ((polls += 1) == 1) ? route.abort : route.continue })
+        end
+        visit upload_upload_media_assets_path(@upload)
+        assert_selector ".upload-media-asset-loading", count: 2
+
+        @upload.upload_media_assets.each { |asset| asset.update!(status: "failed", error: "File is corrupt") }
+        assert_selector ".upload-media-asset-preview", text: "Failed", count: 2
+        assert_no_selector ".upload-media-asset-loading"
+      end
+    end
+
     # The upload job isn't run here, so the page keeps polling the pending upload.
     context "when checking the upload's status fails" do
       should "show an error with a link to the upload after several failures in a row" do

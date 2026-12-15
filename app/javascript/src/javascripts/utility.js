@@ -102,23 +102,34 @@ export function createTooltip(name, options = {}) {
 // How long to wait between checks of an upload's status, in milliseconds.
 Utility.upload_poll_delay = 250;
 
-// Wait a moment, then get the upload's current status. If the request fails, try again a few times, waiting longer after
-// each failure. Throws an error with an HTML message if it keeps failing.
+// Wait a moment, then send a request. If it fails, try again a few times, waiting longer after each failure.
 //
-// @param {Number} id - The ID of the upload.
-// @returns {Object} - The upload object.
-export async function pollUpload(id) {
+// @param {Function} request - A function that sends the request and returns a promise.
+// @param {String} errorMessage - The message of the error to throw if the request keeps failing. May contain HTML.
+// @returns {Object} - The response.
+export async function poll(request, errorMessage) {
   for (let failures = 0; failures < 5; failures++) {
     await delay(Utility.upload_poll_delay * (2 ** failures));
 
     try {
-      return await $.get(`/uploads/${id}.json`);
+      return await request();
     } catch (err) {
       // Try again.
     }
   }
 
-  throw new Error(`Couldn't check if the upload finished. Go to <a href="/uploads/${id}" target="_blank">upload #${id}</a> to see it.`);
+  throw new Error(errorMessage);
+}
+
+// Wait a moment, then get the upload's current status. Throws an error with an HTML message if it keeps failing.
+//
+// @param {Number} id - The ID of the upload.
+// @returns {Object} - The upload object.
+export async function pollUpload(id) {
+  return poll(
+    () => $.get(`/uploads/${id}.json`),
+    `Couldn't check if the upload finished. Go to <a href="/uploads/${id}" target="_blank">upload #${id}</a> to see it.`
+  );
 }
 
 // Upload a list of files or a URL to the site.
