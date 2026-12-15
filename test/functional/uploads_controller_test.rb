@@ -107,6 +107,39 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should uploads.search_params(media_assets: { file_size: 1_000_000 }).with { @upload }
         should uploads.search_params(media_assets: { md5: "blah" }).with { [] }
 
+        should "find uploads by their posts" do
+          posted_upload = create(:completed_source_upload, uploader: @user)
+          post = create(:post, media_asset: posted_upload.media_assets.first, tag_string: "touhou")
+
+          get_auth uploads_path(search: { posts: { id: post.id }}), @user, as: :json
+          assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { posts_tags_match: "touhou" }), @user, as: :json
+          assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { has_posts: true }), @user, as: :json
+          assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { has_posts: false }), @user, as: :json
+          assert_equal([@upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { has_posts: true }), create(:moderator_user), as: :json
+          assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { has_posts: true }), create(:user), as: :json
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+
+        should "find uploads by whether they have media assets" do
+          empty_upload = create(:upload, uploader: @user, source: "https://example.com")
+
+          get_auth uploads_path(search: { has_media_assets: true }), @user, as: :json
+          assert_equal([@upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { has_media_assets: false }), @user, as: :json
+          assert_equal([empty_upload.id], response.parsed_body.pluck("id"))
+        end
+
         should "not allow md5 range searches in ai_tags_match by non-moderators" do
           get_auth uploads_path(search: { ai_tags_match: "md5:>=#{"0" * 32}" }), @user, as: :json
           assert_equal([], response.parsed_body.pluck("id"))

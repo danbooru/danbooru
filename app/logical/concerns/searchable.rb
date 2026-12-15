@@ -917,10 +917,10 @@ module Searchable
       if model == Post && params["#{attr}_tags_match"].present?
         posts = Post.user_tag_match(params["#{attr}_tags_match"], current_user).reorder(nil)
 
-        if association.through_reflection?
+        if association.through_reflection? && !association.through_reflection.through_reflection?
           relation = visible(relation, attr).includes(association.through_reflection.name).where(association.through_reflection.name => { attr => posts })
         else
-          relation = visible(relation, attr).where(attr => posts)
+          relation = where_association(visible(relation, attr), association, posts)
         end
       end
 
@@ -929,19 +929,29 @@ module Searchable
       end
 
       if parameter_hash?(params[attr])
-        if association.through_reflection?
-          source_association = association.source_reflection
-          through_association = association.through_reflection
-
-          source_subquery = source_association.klass.visible(current_user).search(params[attr], current_user).reorder(nil)
-          through_subquery = through_association.klass.visible(current_user).where(source_association.name => source_subquery)
-          relation = visible(relation, attr).where(through_association.name => through_subquery)
-        else
-          relation = visible(relation, attr).where(attr => model.visible(current_user).search(params[attr], current_user).reorder(nil))
-        end
+        subquery = model.visible(current_user).search(params[attr], current_user).reorder(nil)
+        relation = where_association(visible(relation, attr), association, subquery)
       end
 
       relation
+    end
+
+    # Find records whose association contains a record in the subquery.
+    def where_association(relation, association, subquery)
+      association, subquery = resolve_through_association(association, subquery)
+      relation.where(association.name => subquery)
+    end
+
+    # Turn a search on a `through` association into a search on the direct association it starts from. Handles ones that
+    # go through another `through` association, like Upload -> upload_media_assets -> media_assets -> posts.
+    #
+    # @return [Array(ActiveRecord::Reflection, ActiveRecord::Relation)] The direct association, and the records to find in it.
+    def resolve_through_association(association, subquery)
+      return [association, subquery] unless association.through_reflection?
+
+      through_association = association.through_reflection
+      through_subquery = through_association.klass.visible(current_user).where(association.source_reflection.name => subquery)
+      resolve_through_association(through_association, through_subquery)
     end
 
     def search_polymorphic_attribute(attr)
@@ -971,14 +981,9 @@ module Searchable
         return exists ? visible(relation, name).where.not("#{name}_id" => nil) : visible(relation, name).where("#{name}_id" => nil)
       end
 
-      association = relation.reflect_on_association(name)
-      primary_key = association.active_record_primary_key
-      foreign_key = association.foreign_key
-      # The belongs_to macro has its primary and foreign keys reversed
-      primary_key, foreign_key = foreign_key, primary_key if association.macro == :belongs_to
-      return relation if primary_key.nil? || foreign_key.nil?
+      association, records = resolve_through_association(relation.reflect_on_association(name), model.visible(current_user).model_restriction)
 
-      model_exists = model.visible(current_user).model_restriction.where(model.arel_table[foreign_key].eq(relation.arel_table[primary_key])).arel.exists
+      model_exists = records.where(records.arel_table[association.join_primary_key].eq(relation.arel_table[association.join_foreign_key])).arel.exists
       if exists
         visible(relation, name).attribute_restriction(name).where(model_exists)
       else
