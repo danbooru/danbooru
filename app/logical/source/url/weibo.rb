@@ -13,7 +13,7 @@ class Source::URL::Weibo < Source::URL
 
   extractors { [Source::Extractor::Weibo, Source::Extractor::URLShortener] }
 
-  RESERVED_USERNAMES = %w[ajax detail home hot n p profile sinaurl status tv u]
+  RESERVED_USERNAMES = %w[ajax detail home hot n p profile search share show sinaurl status ttarticle tv u visitor]
 
   attr_reader :full_image_url, :artist_short_id, :artist_long_id, :illust_long_id, :illust_base62_id, :display_name, :username, :redirect_url, :redirect_id
 

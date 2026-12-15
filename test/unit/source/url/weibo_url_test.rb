@@ -83,5 +83,11 @@ module Source::Tests::URL
     should parse_url("https://weibo.com/ajax/statuses").into(username: nil, profile_url: nil)
     should parse_url("https://weibo.com/home").into(username: nil, profile_url: nil)
     should parse_url("https://weibo.com/hot/weibo").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/ttarticle/p/show?id=2309404735657162703503").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/TTArticle/p/show?id=2309404735657162703503").into(username: nil, profile_url: nil)
+    should parse_url("https://video.weibo.com/show?fid=1034:4914351942074379").into(username: nil, profile_url: nil)
+    should parse_url("http://weibointl.api.weibo.com/share/186815811.html?weibo_id=4571261655324870").into(username: nil, profile_url: nil)
+    should parse_url("https://m.weibo.cn/search?containerid=231522type%3D1").into(username: nil, profile_url: nil)
+    should parse_url("https://passport.weibo.com/visitor/visitor").into(username: nil, profile_url: nil)
   end
 end
