@@ -1,3 +1,4 @@
+import Notice from "./notice";
 import Utility from "./utility";
 
 let FavoriteGroup = {};
@@ -23,7 +24,8 @@ FavoriteGroup.add_post = function(e) {
   e.preventDefault();
   let favgroup_id = $(e.currentTarget).data("favgroup-id");
   let post_id = $(e.currentTarget).data("post-id") || Utility.meta("post-id");
-  $.ajax({ type: "PUT", url: `/favorite_groups/${favgroup_id}/add_post.js`, data: { post_id } }).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }));
+  $.ajax({ type: "PUT", url: `/favorite_groups/${favgroup_id}/add_post.js`, data: { post_id } }).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }))
+    .fail(() => Notice.error("Couldn't add the post to the favorite group. Try again."));
 }
 
 FavoriteGroup.add_post_by_number = function(e) {
