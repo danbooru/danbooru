@@ -2312,6 +2312,39 @@ class PostTest < ActiveSupport::TestCase
       end
     end
 
+    context "when the number of tags changed per minute is limited" do
+      setup do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        @post = create(:post, tag_string: "tag1")
+        %w[tag2 tag3 tag4].each { |name| create(:tag, name: name) }
+      end
+
+      should "not allow a member to change too many tags on another user's post" do
+        stub_const(Post, :MAX_CHANGED_TAGS, 2) do
+          as(create(:user)) { @post.update(tag_string: "tag1 tag2 tag3 tag4") }
+        end
+
+        assert_equal(["You can't add or remove more than 2 tags per 1 minute. Wait a while and try again"], @post.errors[:base])
+        assert_equal("tag1", @post.reload.tag_string)
+      end
+
+      should "not limit the uploader" do
+        stub_const(Post, :MAX_CHANGED_TAGS, 2) do
+          as(@post.uploader) { @post.update!(tag_string: "tag1 tag2 tag3 tag4") }
+        end
+
+        assert_equal("tag1 tag2 tag3 tag4", @post.reload.tag_string)
+      end
+
+      should "not limit builders" do
+        stub_const(Post, :MAX_CHANGED_TAGS, 2) do
+          as(create(:builder_user)) { @post.update!(tag_string: "tag1 tag2 tag3 tag4") }
+        end
+
+        assert_equal("tag1 tag2 tag3 tag4", @post.reload.tag_string)
+      end
+    end
+
     context "A post" do
       setup { @post = create(:post) }
       subject { @post }
