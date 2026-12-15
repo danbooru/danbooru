@@ -1,7 +1,7 @@
 require "test_helper"
 
 class PostEventsControllerTest < ActionDispatch::IntegrationTest
-  context "The post approvals controller" do
+  context "The post events controller" do
     context "index action" do
       setup do
         @user = create(:user)

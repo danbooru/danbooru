@@ -71,7 +71,7 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(user, ModAction.tag_implication_delete.last.creator)
       end
 
-      should "not allow members to delete aliases" do
+      should "not allow members to delete implications" do
         delete_auth tag_implication_path(@tag_implication), create(:user)
 
         assert_response 403
