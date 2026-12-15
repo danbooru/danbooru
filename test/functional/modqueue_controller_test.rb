@@ -15,6 +15,21 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "render for approvers" do
+        get_auth modqueue_index_path, create(:approver)
+        assert_response :success
+      end
+
+      should "not render for members" do
+        get_auth modqueue_index_path, @user
+        assert_response 403
+      end
+
+      should "not render for contributors" do
+        get_auth modqueue_index_path, create(:contributor_user)
+        assert_response 403
+      end
+
       should "render in list mode" do
         create(:pending_post)
         get_auth modqueue_index_path(mode: "list"), @admin
