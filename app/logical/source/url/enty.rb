@@ -47,11 +47,11 @@ class Source::URL::Enty < Source::URL
       @work_id = work_id
 
     # https://enty.jp/kouyoumatsunaga?active_tab=posts#2
-    in _, "enty.jp", username unless username in RESERVED_NAMES
+    in _, "enty.jp", username unless username.downcase.in?(RESERVED_NAMES)
       @username = username
 
     # https://enty.jp/en/kouyoumatsunaga?active_tab=posts#2
-    in _, "enty.jp", ("en" | "ja"), username unless username in RESERVED_NAMES
+    in _, "enty.jp", ("en" | "ja"), username unless username.downcase.in?(RESERVED_NAMES)
       @username = username
 
     else
