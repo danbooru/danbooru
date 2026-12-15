@@ -1932,8 +1932,8 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
       should "return the exact count for a status:pending search in any case" do
         create(:pending_post)
-        Cache.put("post-count:status:Pending", 100)
-        Cache.put("post-count:is:PENDING", 100)
+        Cache.put("post-count:status:Pending", 100, 1.minute)
+        Cache.put("post-count:is:PENDING", 100, 1.minute)
 
         assert_fast_count(1, "status:Pending")
         assert_fast_count(1, "is:PENDING")
