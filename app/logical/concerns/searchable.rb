@@ -364,9 +364,10 @@ module Searchable
       column = columns_hash[field.to_s]
     end
 
-    return arg unless column&.type == :integer
+    # Computed values like `SUM(score) AS score` have no column, so clamp them to 64 bits.
+    return arg unless column.nil? || column.type == :integer
 
-    max = (2**((8 * (column.limit || 8)) - 1)) - 1
+    max = (2**((8 * (column&.limit || 8)) - 1)) - 1
     clamp = ->(value) { value.is_a?(Numeric) ? value.clamp(-max - 1, max) : value }
 
     case arg
