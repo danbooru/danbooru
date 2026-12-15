@@ -102,7 +102,7 @@ Keep the closing message to what needs the user's attention: the findings that a
 
 Start with the first bullet, with no introduction. If every finding is in the tool call, say nothing more; if nothing survived at all, say so in one line. Don't repeat, count, or point to the reported findings, and leave out the verifier's evidence, how many candidates it disproved, the checkout or worktree, and what you didn't do, like running tests or posting to GitHub.
 
-Don't post the review to GitHub unless the user asks you to or passed `--comment`, and then only as step 5 says. Report security findings privately (see SECURITY.md), not in public comments.
+Don't post the review to GitHub unless the user asks you to or passed `--comment`, and then only as step 5 says.
 
 Delete the context folder when you're done, and leave the worktree if you entered one.
 
@@ -124,7 +124,7 @@ Only with `--comment`, or when the user asks you to post the review.
    **Fix:** let Tab through when the only menu item is "No results".
    ```
 
-   Leave out security findings, which go in a private report instead, and pre-existing findings, unless the user asks for them. Say in one line which ones you left out.
+   Leave out pre-existing findings, unless the user asks for them. Say in one line which ones you left out.
 2. Give the user the file's path and its contents, and ask them to edit it if they want, then confirm. Don't post until they say yes.
 3. Read the file again, since the user may have changed it, and post it as one review:
 

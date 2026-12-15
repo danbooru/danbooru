@@ -23,4 +23,4 @@ The workflow differs from SKILL.md only where CI has to:
 - Its subagents are defined in the workflow itself, not in `.claude/agents/`, since the checkout is the pull request's and could edit them.
 - Its subagents return their JSON, and the main agent writes `candidates.json`, since its Bash only allows a few read-only commands.
 - It takes no arguments: it reviews the pull request at the `high` level, and every pass runs on the model and effort level set in the workflow.
-- It reports findings as code scanning alerts, so it skips pre-existing findings and commit message findings, which have no line of a file to point at, and has no closing message.
+- It posts the findings as a pull request review without asking first, with the ones on lines outside the diff in the review's body. It skips pre-existing findings and commit message findings, and has no closing message.
