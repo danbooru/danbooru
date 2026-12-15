@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Source::URL::Minitokyo < Source::URL
-  RESERVED_USERNAMES = %w[forum gallery my static www]
+  RESERVED_USERNAMES = [nil, "forum", "gallery", "my", "static", "www"]
 
   site "Minitokyo", url: "http://www.minitokyo.net"
 
