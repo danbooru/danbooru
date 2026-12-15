@@ -292,9 +292,7 @@ class PostSystemTest < ApplicationSystemTestCase
       @favgroup = create(:favorite_group, creator: @user)
       fast_signin @user
       visit post_path(@post)
-      page.driver.with_playwright_page do |playwright_page|
-        playwright_page.route("**/favorite_groups/*/add_post.js", ->(route, _request) { route.fulfill(status: 429, body: "") })
-      end
+      stub_browser_request("**/favorite_groups/*/add_post.js", status: 429, body: "")
 
       click_link "Add to fav group"
       click_link @favgroup.pretty_name

@@ -127,12 +127,9 @@ class NotesSystemTest < ApplicationSystemTestCase
       should "show an error and let the note be saved again if the request fails" do
         find(".note-edit-dialog textarea").set("This is a note")
 
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/notes.json", ->(route, _request) { route.abort })
-          within(".note-edit-dialog") { click_button "Save" }
-          assert_notice(/Couldn't save the note/)
-          playwright_page.unroute("**/notes.json")
-        end
+        stub_browser_request("**/notes.json", times: 1, &:abort)
+        within(".note-edit-dialog") { click_button "Save" }
+        assert_notice(/Couldn't save the note/)
 
         within(".note-edit-dialog") { click_button "Save" }
 
@@ -326,25 +323,21 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
 
       should "show the save error right away and not replace it with the preview's error" do
-        page.driver.with_playwright_page do |playwright_page|
-          pending_preview = nil
-          playwright_page.route("**/notes/preview.json", ->(route, _request) { pending_preview = route })
-          playwright_page.route("**/notes/#{@note.id}.json", ->(route, _request) { route.abort })
-          within(".note-edit-dialog") { click_button "Save" }
+        pending_preview = nil
+        stub_browser_request("**/notes/preview.json") { |route| pending_preview = route }
+        stub_browser_request("**/notes/#{@note.id}.json", &:abort)
+        within(".note-edit-dialog") { click_button "Save" }
 
-          assert_notice "Error: Couldn't save the note. Try again."
-          assert_selector ".note-edit-dialog button:not([disabled])", text: "Save"
-          pending_preview.abort
-        end
+        assert_notice "Error: Couldn't save the note. Try again."
+        assert_selector ".note-edit-dialog button:not([disabled])", text: "Save"
+        pending_preview.abort
 
         assert_selector ".note-body", text: "Preview failed", visible: :all
         assert_notice "Error: Couldn't save the note. Try again."
       end
 
       should "escape the server's error message" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/notes/#{@note.id}.json", ->(route, _request) { route.fulfill(status: 422, contentType: "application/json", body: { message: "<b>x</b>" }.to_json) })
-        end
+        stub_browser_request("**/notes/#{@note.id}.json", status: 422, json: { message: "<b>x</b>" })
         within(".note-edit-dialog") { click_button "Save" }
 
         assert_notice "Error: <b>x</b>"
@@ -365,9 +358,7 @@ class NotesSystemTest < ApplicationSystemTestCase
         find(".note-edit-dialog textarea").hover
         assert_no_selector ".note-body", visible: true
 
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/notes/preview.json", ->(route, _request) { route.abort })
-        end
+        stub_browser_request("**/notes/preview.json", &:abort)
         within(".note-edit-dialog") { click_button "Preview" }
 
         assert_notice "Unable to preview note: Try again."

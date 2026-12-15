@@ -289,27 +289,21 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
       end
 
       should "show an error when uploading an image returns an error without a message" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 500, contentType: "application/json", body: { success: false, message: "" }.to_json) })
-        end
+        stub_browser_request("**/uploads.json", status: 500, json: { success: false, message: "" })
         insert_test_image
 
         assert_notice "Upload failed. Try again."
       end
 
       should "show an error when uploading an image returns an HTML error page" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>") })
-        end
+        stub_browser_request("**/uploads.json", status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>")
         insert_test_image
 
         assert_notice "Upload failed. Try again."
       end
 
       should "show an error when the server can't be reached while uploading an image" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads.json", ->(route, _request) { route.abort })
-        end
+        stub_browser_request("**/uploads.json", &:abort)
         insert_test_image
 
         assert_notice "Upload failed. Try again."
@@ -328,19 +322,14 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
         setup do
           page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
           # Make the upload look unfinished when it's created, so the page has to check its status.
-          page.driver.with_playwright_page do |playwright_page|
-            playwright_page.route("**/uploads.json", lambda do |route, _request|
-              response = route.fetch
-              route.fulfill(response: response, json: response.json.merge("status" => "pending"))
-            end)
+          stub_browser_request("**/uploads.json") do |route|
+            response = route.fetch
+            route.fulfill(response: response, json: response.json.merge("status" => "pending"))
           end
         end
 
         should "insert the image if a later check succeeds" do
-          polls = 0
-          page.driver.with_playwright_page do |playwright_page|
-            playwright_page.route("**/uploads/*.json", ->(route, _request) { ((polls += 1) == 1) ? route.abort : route.continue })
-          end
+          stub_browser_request("**/uploads/*.json", times: 1, &:abort)
 
           insert_test_image
 
@@ -348,9 +337,7 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
         end
 
         should "show an error after several failures in a row" do
-          page.driver.with_playwright_page do |playwright_page|
-            playwright_page.route("**/uploads/*.json", ->(route, _request) { route.abort })
-          end
+          stub_browser_request("**/uploads/*.json", &:abort)
 
           insert_test_image
 

@@ -168,38 +168,32 @@ class DialogSystemTest < ApplicationSystemTestCase
     end
 
     should "show an error notice when loading a dialog fails" do
-      page.driver.with_playwright_page do |playwright_page|
-        playwright_page.route("**/post_flags/new*", lambda do |route, _request|
-          route.fulfill(status: 500, contentType: "text/html", body: "Server error")
-        end)
+      stub_browser_request("**/post_flags/new*", status: 500, contentType: "text/html", body: "Server error")
 
-        click_link "Flag"
-        assert_notice "Error loading the flag dialog."
-        assert_no_selector "dialog"
-      end
+      click_link "Flag"
+      assert_notice "Error loading the flag dialog."
+      assert_no_selector "dialog"
     end
 
     should "time out and show an error notice when loading a dialog hangs" do
       page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 100")
 
-      page.driver.with_playwright_page do |playwright_page|
-        hung_once = false
-        playwright_page.route("**/post_flags/new*", lambda do |route, _request|
-          if hung_once
-            route.continue
-          else
-            hung_once = true
-          end
-        end)
-
-        click_link "Flag"
-        assert_notice "Error loading the flag dialog."
-        assert_no_selector "dialog"
-
-        page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 3000")
-        click_link "Flag"
-        assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
+      hung_once = false
+      stub_browser_request("**/post_flags/new*") do |route|
+        if hung_once
+          route.continue
+        else
+          hung_once = true
+        end
       end
+
+      click_link "Flag"
+      assert_notice "Error loading the flag dialog."
+      assert_no_selector "dialog"
+
+      page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 3000")
+      click_link "Flag"
+      assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
     end
 
     should "not navigate when a link with data-method is clicked while its dialog is open" do

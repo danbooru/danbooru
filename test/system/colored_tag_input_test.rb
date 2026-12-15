@@ -117,9 +117,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     end
 
     should "leave the tags uncolored when looking them up fails, without looking them up again" do
-      page.driver.with_playwright_page do |playwright_page|
-        playwright_page.route("**/tags.json*", ->(route, _request) { route.fulfill(status: 500, body: "error") })
-      end
+      stub_browser_request("**/tags.json*", status: 500, body: "error")
       paste_tags("bkub ")
       page.document.synchronize { @lookups.any? or raise Capybara::ExpectationNotMet, "The tags weren't looked up" }
 
@@ -351,11 +349,7 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     should "color tags already in the box when related tags load asynchronously without looking them up" do
       @user.update!(favorite_tags: "1girl bkub")
       release_related_tags = nil
-      page.driver.with_playwright_page do |playwright_page|
-        playwright_page.route("**/related_tag.js*", lambda { |route, _request|
-          release_related_tags = -> { route.continue }
-        })
-      end
+      stub_browser_request("**/related_tag.js*") { |route| release_related_tags = -> { route.continue } }
       visit upload_path(@upload)
       # Turn off autocomplete, so its results for `bkub` don't color it before the related tags load.
       page.execute_script("$('#post_tag_string').autocomplete('disable')")

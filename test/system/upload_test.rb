@@ -46,7 +46,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
     context "when creating the upload fails without an error message" do
       should "show an error if the server can't be reached" do
-        page.driver.with_playwright_page { |playwright_page| playwright_page.route("**/uploads.json", ->(route, _request) { route.abort }) }
+        stub_browser_request("**/uploads.json", &:abort)
         submit_url
 
         assert_notice "Upload failed. Try again."
@@ -54,18 +54,14 @@ class UploadsSystemTest < ApplicationSystemTestCase
       end
 
       should "show an error if the server returns an HTML error page" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>") })
-        end
+        stub_browser_request("**/uploads.json", status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>")
         submit_url
 
         assert_notice "Upload failed. Try again."
       end
 
       should "show an error if uploading a file returns an unexpected error" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 500, contentType: "application/json", body: { success: false, message: "" }.to_json) })
-        end
+        stub_browser_request("**/uploads.json", status: 500, json: { success: false, message: "" })
         visit new_upload_path
         attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
 
@@ -75,9 +71,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
     context "dropping a file" do
       should "show an error if the server returns an HTML error page" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>") })
-        end
+        stub_browser_request("**/uploads.json", status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>")
         visit new_upload_path
         attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
 
@@ -85,7 +79,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
       end
 
       should "show an error if the server can't be reached" do
-        page.driver.with_playwright_page { |playwright_page| playwright_page.route("**/uploads.json", ->(route, _request) { route.abort }) }
+        stub_browser_request("**/uploads.json", &:abort)
         visit new_upload_path
         attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
 
@@ -108,11 +102,9 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
       should "show an error and stop checking after several failures in a row" do
         polls = 0
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/upload_media_assets.js*", lambda do |route, _request|
-            polls += 1
-            route.abort
-          end)
+        stub_browser_request("**/upload_media_assets.js*") do |route|
+          polls += 1
+          route.abort
         end
         visit upload_upload_media_assets_path(@upload)
         page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
@@ -124,15 +116,13 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
       should "not check again after all the files are finished" do
         requests = []
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/upload_media_assets.js*", ->(route, _request) { requests << route })
-          visit upload_upload_media_assets_path(@upload)
-          page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
-          page.document.synchronize { requests.any? or raise Capybara::ExpectationNotMet, "The page didn't check the files" }
+        stub_browser_request("**/upload_media_assets.js*") { |route| requests << route }
+        visit upload_upload_media_assets_path(@upload)
+        page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+        page.document.synchronize { requests.any? or raise Capybara::ExpectationNotMet, "The page didn't check the files" }
 
-          @upload.upload_media_assets.each { |asset| asset.update!(status: "failed", error: "File is corrupt") }
-          requests.first.continue
-        end
+        @upload.upload_media_assets.each { |asset| asset.update!(status: "failed", error: "File is corrupt") }
+        requests.first.continue
 
         assert_selector ".upload-media-asset-preview", text: "Failed", count: 2
         page.evaluate_async_script("setTimeout(arguments[0], 200)") # Long enough for another check to be sent.
@@ -140,10 +130,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
       end
 
       should "show the finished files if a later check succeeds" do
-        polls = 0
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/upload_media_assets.js*", ->(route, _request) { ((polls += 1) == 1) ? route.abort : route.continue })
-        end
+        stub_browser_request("**/upload_media_assets.js*", times: 1, &:abort)
         visit upload_upload_media_assets_path(@upload)
         assert_selector ".upload-media-asset-loading", count: 2
 
@@ -156,9 +143,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
     # The upload job isn't run here, so the page keeps polling the pending upload.
     context "when checking the upload's status fails" do
       should "show an error with a link to the upload after several failures in a row" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads/*.json", ->(route, _request) { route.abort })
-        end
+        stub_browser_request("**/uploads/*.json", &:abort)
         submit_url
 
         link = find("#notice a", text: /upload #\d+/)
@@ -169,11 +154,9 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
       should "keep polling if the failures aren't in a row" do
         polls = 0
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/uploads/*.json", lambda do |route, _request|
-            polls += 1
-            (polls % 3 == 0) ? route.continue : route.abort
-          end)
+        stub_browser_request("**/uploads/*.json") do |route|
+          polls += 1
+          (polls % 3 == 0) ? route.continue : route.abort
         end
         submit_url
 
@@ -211,9 +194,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
       end
 
       should "show an error when the iqdb results fail to load" do
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/iqdb_queries.js*", ->(route, _request) { route.fulfill(status: 500, body: "") })
-        end
+        stub_browser_request("**/iqdb_queries.js*", status: 500, body: "")
         visit upload_path(@upload)
 
         assert_notice "Couldn't load the similar images. Reload the page to try again."

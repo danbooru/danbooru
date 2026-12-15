@@ -9,9 +9,7 @@ class PoolOrderSystemTest < ApplicationSystemTestCase
       pool = as(user) { create(:pool, post_ids: [create(:post).id]) }
       fast_signin user
       visit edit_pool_order_path(pool)
-      page.driver.with_playwright_page do |playwright_page|
-        playwright_page.route("**/pools/*", ->(route, _request) { route.fulfill(status: 429, body: "") })
-      end
+      stub_browser_request("**/pools/*", status: 429, body: "")
       click_button "Update"
 
       assert_notice "Couldn't save the order. Try again."

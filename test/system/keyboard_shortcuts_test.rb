@@ -140,40 +140,28 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       requests = 0
       visit_with_shortcuts posts_path
 
-      page.driver.with_playwright_page do |playwright_page|
-        playwright_page.route("**/static/keyboard_shortcuts", lambda do |route, _request|
-          requests += 1
-          route.continue
-        end)
-
-        send_global_key("Shift+Slash")
-        send_global_key("Shift+Slash")
-        assert_selector "dialog", count: 1
-        assert_equal 1, requests
+      stub_browser_request("**/static/keyboard_shortcuts") do |route|
+        requests += 1
+        route.continue
       end
+
+      send_global_key("Shift+Slash")
+      send_global_key("Shift+Slash")
+      assert_selector "dialog", count: 1
+      assert_equal 1, requests
     end
 
     should "show an error notice when loading the keyboard shortcuts help fails and allow retrying" do
       visit_with_shortcuts posts_path
 
-      page.driver.with_playwright_page do |playwright_page|
-        failed_once = false
-        playwright_page.route("**/static/keyboard_shortcuts", lambda do |route, _request|
-          if failed_once
-            route.continue
-          else
-            failed_once = true
-            route.fulfill(status: 500, contentType: "text/html", body: "Server error")
-          end
-        end)
+      stub_browser_request("**/static/keyboard_shortcuts", times: 1, status: 500, contentType: "text/html", body: "Server error")
 
-        send_global_key("Shift+Slash")
-        assert_notice "Error loading the keyboard shortcuts dialog."
-        assert_no_selector "dialog"
+      send_global_key("Shift+Slash")
+      assert_notice "Error loading the keyboard shortcuts dialog."
+      assert_no_selector "dialog"
 
-        send_global_key("Shift+Slash")
-        assert_selector "dialog", text: "Keyboard Shortcuts"
-      end
+      send_global_key("Shift+Slash")
+      assert_selector "dialog", text: "Keyboard Shortcuts"
     end
 
     should "reopen the keyboard shortcuts help after closing it" do
