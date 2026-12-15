@@ -142,6 +142,21 @@ module Source::Tests::URL
         page_url: "https://popnmusic.fandom.com/wiki/File:Mimi_(Eva).gif",
       )
 
+      should parse_url("https://zato.fandom.com/wiki/File:Cafe-meeting-halucination(%3F).png").into(
+        file: "Cafe-meeting-halucination(?).png",
+        page_url: "https://zato.fandom.com/wiki/File:Cafe-meeting-halucination(%3F).png",
+      )
+
+      should parse_url("https://neptunia.fandom.com/wiki/File:Plutia_B%2BNvZ.png").into(
+        file: "Plutia_B+NvZ.png",
+        page_url: "https://neptunia.fandom.com/wiki/File:Plutia_B%2BNvZ.png",
+      )
+
+      should parse_url("https://typemoon.fandom.com/wiki/File:Aozaki%20Aoko%20Blue.png").into(
+        file: "Aozaki Aoko Blue.png",
+        page_url: "https://typemoon.fandom.com/wiki/File:Aozaki%20Aoko%20Blue.png",
+      )
+
       should parse_url("http://typemoon.wikia.com/wiki/File:Memories_of_Trifas.png").into(
         page_url: "https://typemoon.fandom.com/wiki/File:Memories_of_Trifas.png",
         profile_url: "https://typemoon.fandom.com",
@@ -182,6 +197,8 @@ module Source::Tests::URL
     should parse_url("https://static.wikia.nocookie.net/sao/images/a/ab/Foo.png?path-prefix=..%2F..%2Fevil").into(
       full_image_url: "https://static.wikia.nocookie.net/sao/images/f/f8/Foo.png?format=original",
     )
+    should parse_url("https://typemoon.fandom.com/wiki/File:..%2F..%2Fevil").into(page_url: "https://typemoon.fandom.com/wiki/File:..%2F..%2Fevil")
+    should parse_url("https://typemoon.fandom.com/wiki/File:%FF.png").into(page_url: "https://typemoon.fandom.com/wiki/File:%25FF.png")
     should parse_url("https://static.wikia.nocookie.net/sao/images/thumb/a/ab/Foo.png/500px-Foo.png?path-prefix=..%2F..%2Fevil").into(
       full_image_url: "https://static.wikia.nocookie.net/sao/images/f/f8/Foo.png?format=original",
     )

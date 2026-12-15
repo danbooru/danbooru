@@ -111,7 +111,7 @@ class Source::URL::Fandom < Source::URL
       # https://genshin-impact.fandom.com/Ningguang/Gallery
       # https://genshin-impact.fandom.com/ja/凝光/ギャラリー
       @page = segments.join("/")
-      @file = @page.starts_with?("File:") ? @page.delete_prefix("File:") : params[:file]
+      @file = @page.starts_with?("File:") ? Danbooru::URL.unescape(@page.delete_prefix("File:")) : params[:file]
 
     # http://images3.wikia.nocookie.net/fireemblem/images/archive/2/2b/20080623085034%21Dorothy.JPG
     else
