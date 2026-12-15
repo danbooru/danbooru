@@ -36,7 +36,7 @@ class Ban < ApplicationRecord
   before_validation { user&.lock! }
   validates :duration, presence: true
   validates :duration, inclusion: { in: DURATIONS, message: "%{value} is not a valid ban duration" }, if: :duration_changed?
-  validates :reason, visible_string: true, length: { maximum: 600 }, if: :reason_changed?
+  validates :reason, visible_string: true, length: { maximum: 600 }, if: -> { new_record? || reason_changed? }
   validate :validate_ban_is_editable, on: :update
   validate :validate_user_is_bannable, on: :create
   validate :validate_deletions, on: :create

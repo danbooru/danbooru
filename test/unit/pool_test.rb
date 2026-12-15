@@ -296,6 +296,12 @@ class PoolTest < ActiveSupport::TestCase
       should_not allow_value("x" * 171).for(:name)
     end
 
+    context "when validating the name of an existing pool" do
+      subject { create(:pool) }
+
+      should_not allow_value(nil).for(:name).with_message("can't be blank")
+    end
+
     context "when validating post_ids" do
       should_not allow_value(Pool::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
     end

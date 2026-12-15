@@ -14,8 +14,16 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
     context "during validation" do
       subject { build(:bulk_update_request) }
 
+      should_not allow_value(nil).for(:script).with_message("can't be blank")
+
       should define_enum_for(:status).backed_by_column_of_type(:string).with_default(:pending)
       should_not allow_value("a" * 20_001).for(:script)
+    end
+
+    context "during validation of an existing request" do
+      subject { create(:bulk_update_request) }
+
+      should_not allow_value(nil).for(:script).with_message("can't be blank")
     end
 
     should "not allow unknown statuses" do
