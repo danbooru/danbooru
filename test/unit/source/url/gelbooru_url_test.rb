@@ -24,6 +24,8 @@ module Source::Tests::URL
         "https://ny5webm.rule34.xxx//images/4653/3c63956b940d0ff565faa8c7555b4686.mp4?5303486",
         "https://img.rule34.xxx//images/4977/7d76919c2f713c580f69fe129d2d1a44.jpeg?5668795",
         "https://us.rule34.xxx/thumbnails/6120/thumbnail_0a8fff70045826d2b39fcde4eed17584.jpg?6961597",
+        "http://rule34.xxx//images/993/5625625970c9ce8c5121fde518c2c4840801cd29.jpg?992983",
+        "http://aimg.rule34.xxx//samples/1267/sample_d628f215f27815dc9c1d365a199ee68e807efac1.jpg?1309664",
       )
 
       should be_page_url(
@@ -120,6 +122,9 @@ module Source::Tests::URL
       )
       should parse_url("https://ny5webm.rule34.xxx//images/4653/3c63956b940d0ff565faa8c7555b4686.mp4?5303486").into(
         page_url: "https://rule34.xxx/index.php?page=post&s=view&id=5303486",
+      )
+      should parse_url("http://rule34.xxx//images/993/5625625970c9ce8c5121fde518c2c4840801cd29.jpg?992983").into(
+        page_url: "https://rule34.xxx/index.php?page=post&s=view&id=992983",
       )
       should parse_url("https://img.rule34.xxx//images/4977/7d76919c2f713c580f69fe129d2d1a44.jpeg?5668795").into(
         page_url: "https://rule34.xxx/index.php?page=post&s=view&id=5668795",

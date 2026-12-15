@@ -187,6 +187,16 @@ module Source::Tests::URL
         parsed_date: Time.utc(2017, 4, 19, 12, 10, 4, 604_000),
       )
 
+      should parse_url("https://pbs.twimg.com/profile_images/378800000407443399/86afa3ac94a11ecd1ea585e987f65a83.jpeg").into(
+        full_image_url: "https://pbs.twimg.com/profile_images/378800000407443399/86afa3ac94a11ecd1ea585e987f65a83.jpeg",
+        image_sample?: false,
+      )
+
+      should parse_url("https://pbs.twimg.com/profile_images/378800000407443399/86afa3ac94a11ecd1ea585e987f65a83_normal.jpeg").into(
+        full_image_url: "https://pbs.twimg.com/profile_images/378800000407443399/86afa3ac94a11ecd1ea585e987f65a83.jpeg",
+        image_sample?: true,
+      )
+
       should parse_url("https://a2.twimg.com/profile_images/1210943186/KABABABABA.jpg").into(
         page_url: nil,
         profile_url: nil,

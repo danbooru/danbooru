@@ -18,8 +18,6 @@ class Source::Extractor::Google < Source::Extractor
       sub_extractor.image_urls
     elsif parsed_url.full_image_url.present?
       [parsed_url.full_image_url]
-    elsif parsed_url.image_url?
-      [parsed_url.image_url]
     else
       []
     end

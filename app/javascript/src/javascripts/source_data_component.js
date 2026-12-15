@@ -9,7 +9,6 @@ class SourceDataComponent {
 
   static async fetchData(e) {
     let url = $("#post_source").val();
-    let ref = $("#post_referer_url").val();
 
     e.preventDefault();
 
@@ -17,7 +16,7 @@ class SourceDataComponent {
       $(".source-data").addClass("loading");
 
       try {
-        let script = await $.get("/source.js", { url: url, ref: ref });
+        let script = await $.get("/source.js", { url: url });
         $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
         $(document).trigger("danbooru:related-tags-updated");
 

@@ -21,8 +21,6 @@ class Source::URL::URLShortener < Source::URL
   site "WordPress", url: "https://wordpress.com", domains: %w[wp.me]
   site "X.gd", url: "https://x.gd", domains: %w[x.gd]
 
-  attr_reader :redirect_url
-
   def self.match?(url)
     # https://amzn.asia/bGjatHL / https://amzn.asia/d/j0P2N9X
     # https://amzn.to/2oaTatI

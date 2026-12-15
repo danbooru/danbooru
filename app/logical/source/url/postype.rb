@@ -38,9 +38,12 @@ class Source::URL::Postype < Source::URL
       @full_image_url = url.full_image_url if url.is_a?(Source::URL::Postype)
 
     # https://luland.postype.com/post/11659399
-    # https://www.postype.com/post/11659399
     in blogname, "postype.com", "post", /\A\d+\z/ => post_id unless blogname.in?(RESERVED_SUBDOMAINS)
       @blogname = blogname
+      @post_id = post_id
+
+    # https://www.postype.com/post/12206917 (posty.pe short links redirect here)
+    in _, "postype.com", "post", /\A\d+\z/ => post_id
       @post_id = post_id
 
     # https://www.postype.com/@fruitsnoir/post/5316533

@@ -3,8 +3,6 @@
 class Source::URL::Null < Source::URL
   site "Null"
 
-  attr_reader :work_id, :page_url, :profile_url
-
   def self.match?(_url)
     true
   end
@@ -38,8 +36,6 @@ class Source::URL::Null < Source::URL
       "Amino"
     in _, "anilist.co"
       "AniList"
-    in "music", "apple.com"
-      "Apple Music"
     in _, "archiveofourown.org"
       "Archive of Our Own"
     in _, "artfight.net"
@@ -244,10 +240,6 @@ class Source::URL::Null < Source::URL
       "TensorArt"
     in _, "theinterviews.jp"
       "The Interviews"
-    in _, "tistory.com"
-      "Tistory"
-    in "t1", "daumcdn.net"
-      "Tistory"
     in _, "ec-toranoana.tw"
       "Toranoana"
     in "bxp-content-static.prod.public", "atl-paas.net"
@@ -261,8 +253,6 @@ class Source::URL::Null < Source::URL
     in _, "vrchat.com"
       "VRChat"
     in _, "webtoons.com"
-      "Webtoons"
-    in "webtoons-static"
       "Webtoons"
     in _, ("weebly.com" | "weeblysite.com")
       "Weebly"
@@ -386,11 +376,6 @@ class Source::URL::Null < Source::URL
     in _, "mega.nz", *rest
       nil
 
-    # https://www.mihuashi.com/profiles/75614
-    # https://www.mihuashi.com/artworks/14704979
-    in _, "mihuashi.com", *rest
-      nil
-
     # http://mixi.jp/show_friend.pl?id=310102
     in _, "mixi.jp", *rest
       nil
@@ -507,10 +492,6 @@ class Source::URL::Null < Source::URL
     # http://www.ustream.tv/channel/633b
     # http://www.ustream.tv/user/kazaputi
     in _, "ustream.tv", *rest
-      nil
-
-    # https://vk.com/id425850679
-    in _, "vk.com", *rest
       nil
 
     # http://spibal.webclap.com
