@@ -34,6 +34,9 @@ module Source::Tests::URL
 
     should parse_url("https://i.4cdn.org/vt/1668729957824814.webm").into(site_name: "4chan")
 
+    should parse_url("https://boards.4channel.org/vt/thread/37293562/thread-title#p37294005").into(page_url: "https://boards.4chan.org/vt/thread/37293562#p37294005")
+    should parse_url("https://boards.4channel.org/vt/thread/37293562/thread-title#q37294005").into(page_url: "https://boards.4chan.org/vt/thread/37293562#p37294005")
+    should parse_url("https://boards.4channel.org/vt/thread/37293562/thread-title#37294005").into(page_url: "https://boards.4chan.org/vt/thread/37293562#p37294005")
     should parse_url("https://boards.4channel.org/vt/thread/37293562#p37294005").into(page_url: "https://boards.4chan.org/vt/thread/37293562#p37294005")
     should parse_url("https://boards.4channel.org/vt/thread/37293562#q37294005").into(page_url: "https://boards.4chan.org/vt/thread/37293562#p37294005")
     should parse_url("https://boards.4channel.org/vt/thread/37293562/#p37294005").into(page_url: "https://boards.4chan.org/vt/thread/37293562#p37294005")
