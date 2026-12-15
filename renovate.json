@@ -18,7 +18,8 @@
     "lib/dtext_rb/Dockerfile"
   ],
   "labels": ["Upstream"],
-  "semanticCommits": "enabled",
+  "semanticCommits": "disabled",
+  "commitMessagePrefix": "deps:",
   "customManagers": [
     {
       "description": "Track the Ruby version pinned in the Dockerfile so it can be grouped with .ruby-version",
@@ -73,6 +74,18 @@
       "datasourceTemplate": "docker"
     },
     {
+      "description": "Track the Playwright server version run by the playwright service, so it can be grouped with the Playwright image and client gem.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^docker-compose\\.dev\\.yaml$/"
+      ],
+      "matchStrings": [
+        "npx -y playwright@(?<currentValue>[0-9.]+) "
+      ],
+      "depNameTemplate": "playwright",
+      "datasourceTemplate": "npm"
+    },
+    {
       "description": "Track any '# github-release: owner/repo' comment followed by 'ARG FOO_VERSION=\"...\"' and 'ARG FOO_SHA256=\"...\"' lines in the Dockerfile, checking GitHub releases for new versions and updating the checksum of the downloaded release attachment.",
       "customType": "regex",
       "managerFilePatterns": [
@@ -94,14 +107,6 @@
         "bundler"
       ],
       "rangeStrategy": "update-lockfile"
-    },
-    {
-      "description": "Give highest priority to npm/bundler updates",
-      "matchPackageNames": [
-        "npm",
-        "bundler"
-      ],
-      "prPriority": 100
     },
     {
       "description": "Group all non-major updates together",
@@ -126,14 +131,24 @@
       "rangeStrategy": "bump"
     },
     {
-      "description": "Don't auto-open pulls for the following packages",
-      "matchDatasources": [
-        "docker"
+      "description": "Keep the Node version in the Dockerfile and the pr-review workflow in sync by updating them in the same PR.",
+      "groupName": "node version",
+      "matchManagers": [
+        "custom.regex",
+        "github-actions"
       ],
+      "matchDepNames": [
+        "node"
+      ]
+    },
+    {
+      "description": "Keep the Playwright client gem, server image, and server version in sync, since the client and server must be the same version.",
+      "groupName": "playwright",
       "matchPackageNames": [
-        "mcr.microsoft.com/playwright"
-      ],
-      "dependencyDashboardApproval": true
+        "playwright-ruby-client",
+        "mcr.microsoft.com/playwright",
+        "playwright"
+      ]
     },
     {
       "description": "Renovate can't update the checksums of source downloads that aren't GitHub release attachments, so remind reviewers to update them by hand.",
