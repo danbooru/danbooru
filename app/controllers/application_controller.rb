@@ -88,6 +88,21 @@ class ApplicationController < ActionController::Base
 
   private
 
+  # Truncate the flash messages saved for the next request, so a long message can't overflow the 4KB session cookie.
+  # This runs after the action, its callbacks, and any `rescue_from` handler, but before the flash is saved.
+  def process_action(...)
+    super
+  ensure
+    request.flash_hash&.to_session_value&.dig("flashes")&.each do |key, value|
+      next unless value.is_a?(String)
+
+      truncated = value.truncate_bytes(500, omission: "...")
+      # Characters like `<` take 6 bytes each in the session's JSON, so shorten the message until it fits.
+      truncated = truncated.truncate_bytes(truncated.bytesize / 2, omission: "...") while truncated.to_json.bytesize > 1000
+      flash[key] = truncated if truncated != value
+    end
+  end
+
   # Responds to a request and returns either an HTML, JS, JSON, or XML response, depending on the requested response format.
   #
   # If the model has errors, an error notice will be shown for HTML or JS responses.
@@ -129,11 +144,11 @@ class ApplicationController < ActionController::Base
 
     if notice.present? && (request.format.html? || request.format.js?)
       if request.format.html? && !request.get?
-        flash[:notice] = notice.truncate(500)
+        flash[:notice] = notice.truncate_bytes(500, omission: "...")
       elsif request.format.js?
-        flash.now[:notice] = DText.new(notice.truncate(500), inline: true).format_text
+        flash.now[:notice] = DText.new(notice.truncate_bytes(500, omission: "..."), inline: true).format_text
       else
-        flash.now[:notice] = notice.truncate(500)
+        flash.now[:notice] = notice.truncate_bytes(500, omission: "...")
       end
     end
 
