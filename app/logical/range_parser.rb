@@ -159,6 +159,11 @@ class RangeParser
       string.downcase
 
     when :date, :datetime
+      # Plain numbers are ambiguous: `3600` could be an age in seconds, and `211105` would be a date in the year 21.
+      if type == :datetime && string.match?(/\A[+-]?\d+\.?\d*\z/)
+        raise ParseError, "'#{string}' is not a valid date. Use a date like 2021-11-05"
+      end
+
       date = Time.zone.parse(string)
       raise ParseError, "#{string} is not a valid date" if date.nil?
       date

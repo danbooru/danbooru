@@ -585,9 +585,11 @@ module Searchable
 
       if params[key].present?
         if type == :datetime
-          # Try to parse dates as relative (like <1w) first,
-          # and if that fails then try again as date strings.
-          relation = visible(relation, attr).where_numeric_matches(attr, params[key], :age)
+          # Only try to parse the value as an age if every part of it has a unit, like `<1w` or `1d..2d`.
+          parts = params[key].to_s.split(/[, <>=]+|\.{2,}/).compact_blank
+          first_type = parts.all?(/[a-zA-Z]/) ? :age : type
+
+          relation = visible(relation, attr).where_numeric_matches(attr, params[key], first_type)
           if relation.none?
             relation = visible(self.relation, attr).where_numeric_matches(attr, params[key], type)
           end

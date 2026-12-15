@@ -846,6 +846,23 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([@post], last_comment_bumped_at: ">2026-02-01T00:00:00Z")
         assert_search_equals([], last_comment_bumped_at: "<2026-02-01T00:00:00Z")
       end
+
+      should "not treat plain numbers as ages or dates" do
+        travel_to(Time.zone.parse("2026-12-01 12:00:00")) do
+          @post1 = create(:post, last_comment_bumped_at: Time.zone.parse("2021-11-05 12:00:00"))
+          @post2 = create(:post, last_comment_bumped_at: 30.minutes.ago)
+
+          assert_search_equals([@post1], last_comment_bumped_at: "2021-11-05")
+          assert_search_equals([@post1], last_comment_bumped_at: "20211105T120000")
+          assert_search_equals([@post2], last_comment_bumped_at: "<3600s")
+
+          assert_search_equals([], last_comment_bumped_at: "20211105")
+          assert_search_equals([], last_comment_bumped_at: "<3600")
+          assert_search_equals([], last_comment_bumped_at: ">86400")
+          assert_search_equals([], last_comment_bumped_at: "1w..60")
+          assert_search_equals([], last_comment_bumped_at: "<1w,3600")
+        end
+      end
     end
   end
 

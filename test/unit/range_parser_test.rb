@@ -136,6 +136,20 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_equal([:eq, Time.zone.parse("2026-11-21 15:00")], RangeParser.parse("2026-11-21T15:00", :datetime))
     end
 
+    should "not parse plain numbers for type :datetime" do
+      assert_equal("'20211105' is not a valid date. Use a date like 2021-11-05", assert_raises(RangeParser::ParseError) { RangeParser.parse("20211105", :datetime) }.message)
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("<3600", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(">86400", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("30", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("-30", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("11.05", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-11-05..20211106", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-11-05,20211106", :datetime) }
+
+      assert_equal([:eq, Time.zone.parse("2021-11-05 12:00")], RangeParser.parse("20211105T120000", :datetime))
+      assert_equal([:between, Time.zone.parse("2021-11-05").all_day], RangeParser.parse("20211105", :date))
+    end
+
     should "use whole days in the current time zone" do
       Time.use_zone("Asia/Tokyo") do
         assert_equal([:between, (Time.utc(2026, 10, 31, 15)...Time.utc(2026, 11, 21, 15))], RangeParser.parse("2026-11-01..2026-11-21", :date))
