@@ -29,6 +29,35 @@ class RangeParserTest < ActiveSupport::TestCase
     end
   end
 
+  context "RangeParser.parse with type :ratio" do
+    should "parse numbers and ratios" do
+      assert_equal([:eq, 1.78], RangeParser.parse("16:9", :ratio))
+      assert_equal([:eq, 1.78], RangeParser.parse("16/9", :ratio))
+      assert_equal([:eq, 1.78], RangeParser.parse("1.78", :ratio))
+      assert_equal([:eq, 1.78], RangeParser.parse("1.7777777777777777777777777777778", :ratio))
+      assert_equal([:eq, 1.83], RangeParser.parse("16.5:9", :ratio))
+      assert_equal([:eq, 0.5], RangeParser.parse(".5", :ratio))
+      assert_equal([:eq, 1.78], RangeParser.parse("178e-2", :ratio))
+      assert_equal([:eq, -1.0], RangeParser.parse("-1", :ratio))
+      assert_equal([:gt, 1.33], RangeParser.parse(">4:3", :ratio))
+      assert_equal([:between, (1.0..2.0)], RangeParser.parse("1:1..2:1", :ratio))
+    end
+
+    should "not allow invalid ratios" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1e100", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1:1e100", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1e1_0_0", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1" * 100, :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1e-100", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1:#{"1" * 21}", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1.#{"1" * 51}", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(".#{"1" * 51}", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1:0", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1:2:3", :ratio) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :ratio) }
+    end
+  end
+
   context "RangeParser.parse with type :duration" do
     should "parse instants with 5% tolerance" do
       assert_equal([:between, (57.0..63.0)], RangeParser.parse("1min", :duration))

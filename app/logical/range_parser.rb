@@ -170,8 +170,11 @@ class RangeParser
       DurationParser.parse_duration(string)
 
     when :ratio
-      string = string.tr(":", "/") # "2:3" => "2/3"
-      Rational(string).to_f.round(2) # raises ArgumentError or ZeroDivisionError if string is invalid
+      # "16:9", "16/9", "1.78", ".5", "178e-2"
+      number = /(?:\d{1,20}(?:\.\d{0,50})?|\.\d{1,50})(?:[eE][+-]?\d{1,2})?/
+      raise ParseError, "#{string} is not a valid ratio" unless string.match?(%r{\A[+-]?#{number}(?:[:/]#{number})?\z}o)
+
+      Rational(string.tr(":", "/")).to_f.round(2) # raises ZeroDivisionError if the denominator is zero
 
     when :filesize
       raise ParseError, "#{string} is not a valid filesize" unless string =~ /\A(\d+(?:\.\d*)?|\d*\.\d+)([kKmM]?)[bB]?\Z/
