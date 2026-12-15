@@ -109,6 +109,11 @@ module Source::Tests::URL
         page_url: "https://typemoon.fandom.com/fr/wiki/File:Aozaki_Aoko_Blue.png",
       )
 
+      should parse_url("http://img3.wikia.nocookie.net/__cb20140404214519/typemoon/images/thumb/f/fd/Aozaki_Aoko_Blue.png/500px-Aozaki_Aoko_Blue.png?path-prefix=fr").into(
+        full_image_url: "https://static.wikia.nocookie.net/typemoon/fr/images/f/fd/Aozaki_Aoko_Blue.png?format=original",
+        page_url: "https://typemoon.fandom.com/fr/wiki/File:Aozaki_Aoko_Blue.png",
+      )
+
       should parse_url("http://img3.wikia.nocookie.net/__cb20130520180921/allanimefanon/images/thumb/8/82/2560-1600-104761.jpg/2000px-2560-1600-104761.jpg").into(
         page_url: "https://allanimefanon.fandom.com/wiki/File:2560-1600-104761.jpg",
       )
@@ -175,6 +180,9 @@ module Source::Tests::URL
       full_image_url: "https://static.wikia.nocookie.net/sao/images/f/f8/Foo.png?format=original",
     )
     should parse_url("https://static.wikia.nocookie.net/sao/images/a/ab/Foo.png?path-prefix=..%2F..%2Fevil").into(
+      full_image_url: "https://static.wikia.nocookie.net/sao/images/f/f8/Foo.png?format=original",
+    )
+    should parse_url("https://static.wikia.nocookie.net/sao/images/thumb/a/ab/Foo.png/500px-Foo.png?path-prefix=..%2F..%2Fevil").into(
       full_image_url: "https://static.wikia.nocookie.net/sao/images/f/f8/Foo.png?format=original",
     )
     should parse_url("https://vignette.wikia.nocookie.net/p__/images/3/3f/Yukiko_Amagi_%28BlazBlue_Cross_Tag_Battle%2C_Character_Select_Artwork%29.png/revision/latest?cb=20171119153335&path-prefix=protagonist").into(
