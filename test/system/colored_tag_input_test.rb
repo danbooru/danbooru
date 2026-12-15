@@ -60,7 +60,6 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     create(:tag, name: "bkub", category: Tag.categories.artist, post_count: 42)
     create(:tag, name: "old_tag", post_count: 1, is_deprecated: true)
     @user = create(:user, favorite_tags: "1girl", created_at: 1.month.ago)
-    BetaFeature.stubs(:release_stage).returns("testbooru")
     set_beta_feature("colored_tag_input", true)
   end
 
