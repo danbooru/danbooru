@@ -151,6 +151,16 @@
       ]
     },
     {
+      "description": "Only open PRs for the GitHub CLI when they're approved on the Dependency Dashboard. It's a dev-only tool that doesn't need every release.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "gh"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Renovate can't update the checksums of source downloads that aren't GitHub release attachments, so remind reviewers to update them by hand.",
       "matchManagers": [
         "custom.regex"

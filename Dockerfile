@@ -70,6 +70,10 @@ ARG OPENRESTY_SHA256="71d49935bdc186dafc1f4b0a8ba44dba1bf4abc8ca52d4621f2039ec8f
 ARG NODE_VERSION="26.14.0"
 ARG NODE_SHA256_AMD64="9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1"
 ARG NODE_SHA256_ARM64="99064162db575e6a4cf77a6c34ea278b41d535808078766ec6ebd833915e872b"
+# github: cli/cli
+ARG GH_VERSION="2.107.0"
+ARG GH_SHA256_AMD64="3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270"
+ARG GH_SHA256_ARM64="2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f"
 ARG UBUNTU_VERSION="resolute-20261123@sha256:b07ec31cd46a4745587d36604848317f140c496021be57db04360ed4835804a8"
 # Remember to update the UBUNTU_SNAPSHOT ARG below when UBUNTU_VERSION is updated, then run bin/build-docker-image and
 # commit the updated docker/apt-lock/ lockfiles.
@@ -587,7 +591,7 @@ FROM runtime-base AS development-base
 ARG SOURCE_DATE_EPOCH
 RUN <<EOS
   apt-get update
-  apt-get install -y --no-install-recommends g++ make ragel git sudo gpg socat libyaml-dev libpq-dev gh ripgrep openssh-client strace gdb \
+  apt-get install -y --no-install-recommends g++ make ragel git sudo gpg socat libyaml-dev libpq-dev ripgrep openssh-client strace gdb \
     dropbear-bin openssh-sftp-server # for the SFTP tests in test/unit/storage_manager_test.rb
   rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/cache/ldconfig/aux-cache
 
@@ -596,6 +600,26 @@ RUN <<EOS
 
   touch /home/danbooru/.sudo_as_admin_successful
   chown danbooru:danbooru /danbooru /home/danbooru/.sudo_as_admin_successful
+EOS
+
+# Install the GitHub CLI from GitHub, because the version in the Ubuntu snapshot is too old.
+ARG GH_VERSION
+ARG GH_SHA256_AMD64
+ARG GH_SHA256_ARM64
+ARG TARGETARCH
+RUN <<EOS
+  case "$TARGETARCH" in
+    amd64) GH_SHA256="$GH_SHA256_AMD64" ;;
+    arm64) GH_SHA256="$GH_SHA256_ARM64" ;;
+    *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;;
+  esac
+
+  curl -fsSL -o /tmp/gh.tar.gz "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${TARGETARCH}.tar.gz"
+  echo "${GH_SHA256}  /tmp/gh.tar.gz" | sha256sum -c
+  tar -xzf /tmp/gh.tar.gz --strip-components=1 -C /usr/local "gh_${GH_VERSION}_linux_${TARGETARCH}/bin/gh"
+  rm /tmp/gh.tar.gz
+
+  gh --version
 EOS
 
 
