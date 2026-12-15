@@ -118,7 +118,7 @@ class Post < ApplicationRecord
   scope :for_user, ->(user_id) { where(uploader_id: user_id) }
 
   if PostVersion.enabled?
-    has_many :versions, -> { Rails.env.test? ? order("post_versions.updated_at ASC, post_versions.id ASC") : order("post_versions.updated_at ASC") }, class_name: "PostVersion", dependent: :destroy
+    has_many :versions, -> { order(version: :asc, id: :asc) }, class_name: "PostVersion", dependent: :destroy
   end
 
   def self.new_from_upload(upload_media_asset, tag_string: nil, rating: nil, parent_id: nil, source: nil, artist_commentary: {}, is_pending: nil, add_artist_tag: false)
