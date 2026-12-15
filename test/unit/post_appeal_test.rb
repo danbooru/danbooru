@@ -94,11 +94,16 @@ class PostAppealTest < ActiveSupport::TestCase
 
       context "normalization" do
         should normalize_attribute(:reason).from(" ").to("")
+        should normalize_attribute(:reason).from(nil).to("")
         should normalize_attribute(:reason).from("  \u200B  ").to("")
         should normalize_attribute(:reason).from(" foo ").to("foo")
         should normalize_attribute(:reason).from("foo\tbar").to("foo bar")
         should normalize_attribute(:reason).from("foo\nbar").to("foo\r\nbar")
         should normalize_attribute(:reason).from("Pokémon".unicode_normalize(:nfd)).to("Pokémon".unicode_normalize(:nfc))
+
+        should "default to an empty reason" do
+          assert_equal("", PostAppeal.new.reason)
+        end
       end
     end
   end

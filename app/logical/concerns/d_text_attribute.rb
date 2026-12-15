@@ -58,8 +58,10 @@ module DTextAttribute
         memoize "dtext_#{name}_was"                  # memoize :dtext_body_was
 
         prepended do
-          # normalizes :body, with: ->(value) { value.to_s.unicode_normalize(:nfc).normalize_whitespace.strip }
-          normalizes name, with: ->(value) { value.to_s.unicode_normalize(:nfc).normalize_whitespace(eol: "\r\n").strip }
+          # attribute :body, default: ""
+          # normalizes :body, with: ->(value) { value.to_s.unicode_normalize(:nfc).normalize_whitespace.strip }, apply_to_nil: true
+          attribute name, default: ""
+          normalizes name, with: ->(value) { value.to_s.unicode_normalize(:nfc).normalize_whitespace(eol: "\r\n").strip }, apply_to_nil: true
 
           if media_embeds.present? && method_defined?(:"#{name}_changed?")
             # validates :body, media_embed: { ... }, if: :body_changed?

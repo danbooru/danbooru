@@ -316,6 +316,7 @@ class PoolTest < ActiveSupport::TestCase
 
     context "when normalizing the description" do
       should normalize_attribute(:description).from(" ").to("")
+      should normalize_attribute(:description).from(nil).to("")
       should normalize_attribute(:description).from("  \u200B  ").to("")
       should normalize_attribute(:description).from(" foo ").to("foo")
       should normalize_attribute(:description).from("foo\tbar").to("foo bar")
