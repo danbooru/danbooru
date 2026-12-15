@@ -1,1 +1,5 @@
-location.reload();
+<% if @favorite_group.errors.any? %>
+  Danbooru.Notice.error("<%= j format_text(@favorite_group.errors.full_messages.join("; "), inline: true) %>");
+<% else %>
+  location.reload();
+<% end %>

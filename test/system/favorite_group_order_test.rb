@@ -32,5 +32,23 @@ class FavoriteGroupOrderTest < ApplicationSystemTestCase
 
       assert_equal [posts[1].id, posts[0].id], favgroup.reload.post_ids
     end
+
+    should "show an error and keep the typed order when saving fails" do
+      user = create(:user)
+      posts = create_list(:post, 3)
+      favgroup = create(:favorite_group, creator: user, post_ids: posts.map(&:id))
+      typed_order = "#{posts[2].id} #{posts[0].id} #{posts[1].id} 0"
+
+      stub_const(FavoriteGroup, :ORDER_LIMIT, 2) do
+        fast_signin user
+        visit edit_favorite_group_order_path(favgroup)
+        fill_in "Posts", with: typed_order
+        click_button "Update"
+
+        assert_notice("Cannot add invalid post(s) to favgroup: 0")
+        assert_field "Posts", with: typed_order
+        assert_equal(posts.map(&:id), favgroup.reload.post_ids)
+      end
+    end
   end
 end
