@@ -11,6 +11,7 @@ class CommentVote < ApplicationRecord
   validates :score, inclusion: { in: [-1, 1], message: "must be 1 or -1" }
 
   before_save :update_score_on_delete_or_undelete, if: -> { !new_record? && is_deleted_changed? }
+  before_create :remove_conflicting_votes, unless: :is_deleted?
   before_create :update_score_on_create
 
   deletable
@@ -32,6 +33,12 @@ class CommentVote < ApplicationRecord
   def validate_vote_is_unique
     if !is_deleted? && CommentVote.active.where.not(id: id).exists?(comment_id: comment_id, user_id: user_id)
       errors.add(:user, "have already voted for this comment")
+    end
+  end
+
+  def remove_conflicting_votes
+    CommentVote.active.where(comment: comment, user: user).find_each do |vote|
+      vote.soft_delete!(updater: user)
     end
   end
 

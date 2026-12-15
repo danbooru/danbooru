@@ -13,12 +13,13 @@ class CommentVoteTest < ActiveSupport::TestCase
       should validate_inclusion_of(:score).in_array([-1, 1]).with_message("must be 1 or -1")
     end
 
-    should "not allow creating duplicate active votes" do
-      v1 = create(:comment_vote, comment: @comment, user: @user)
-      v2 = build(:comment_vote, comment: @comment, user: @user)
+    should "not allow duplicate active votes" do
+      v1 = create(:comment_vote, comment: @comment, user: @user, is_deleted: true)
+      create(:comment_vote, comment: @comment, user: @user)
 
       assert_raise(ActiveRecord::RecordNotUnique) do
-        v2.save(validate: false)
+        v1.assign_attributes(is_deleted: false, updater: @user)
+        v1.save(validate: false)
       end
     end
 
@@ -27,9 +28,18 @@ class CommentVoteTest < ActiveSupport::TestCase
       v2 = create(:comment_vote, comment: @comment, user: @user, is_deleted: true)
       v3 = create(:comment_vote, comment: @comment, user: @user, is_deleted: true)
 
-      assert_equal(true, v1.valid?)
-      assert_equal(true, v2.valid?)
-      assert_equal(true, v3.valid?)
+      assert_equal(false, v1.reload.is_deleted?)
+      assert_equal(true, v2.reload.is_deleted?)
+      assert_equal(true, v3.reload.is_deleted?)
+    end
+
+    should "replace the user's existing vote" do
+      v1 = create(:comment_vote, comment: @comment, user: @user, score: 1)
+      v2 = create(:comment_vote, comment: @comment, user: @user, score: -1)
+
+      assert_equal(true, v1.reload.is_deleted?)
+      assert_equal(false, v2.reload.is_deleted?)
+      assert_equal(-1, @comment.reload.score)
     end
 
     context "creating" do
