@@ -210,6 +210,15 @@ class UploadsSystemTest < ApplicationSystemTestCase
         assert_visible "#iqdb-similar"
       end
 
+      should "show an error when the iqdb results fail to load" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/iqdb_queries.js*", ->(route, _request) { route.fulfill(status: 500, body: "") })
+        end
+        visit upload_path(@upload)
+
+        assert_notice "Couldn't load the similar images. Reload the page to try again."
+      end
+
       should "show an error without submitting the form if the rating is not selected" do
         fill_in "post_tag_string", with: "tagme"
 
