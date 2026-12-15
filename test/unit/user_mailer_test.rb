@@ -35,6 +35,18 @@ class UserMailerTest < ActionMailer::TestCase
       end
     end
 
+    context "links in emails" do
+      should "be full URLs on the site's canonical domain" do
+        mail = UserMailer.welcome_user(@user)
+        links = Nokogiri::HTML5(mail.body.to_s).css("a").pluck("href")
+
+        assert_includes(links, "#{Danbooru.config.canonical_url}/")
+        assert_empty(links.reject { |link| link.start_with?("#{Danbooru.config.canonical_url}/") })
+        assert_equal("#{@user.name} <#{Danbooru.config.canonical_url}/users/#{@user.id}>", mail["X-Danbooru-User"].to_s)
+        assert(mail["List-Unsubscribe"].to_s.start_with?("<#{Danbooru.config.canonical_url}/"))
+      end
+    end
+
     context "dmail_notice method" do
       should "work" do
         @dmail = create(:dmail, owner: @user, to: @user)

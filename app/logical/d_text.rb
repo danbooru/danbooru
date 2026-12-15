@@ -594,6 +594,8 @@ class DText
         html_to_plaintext(node, depth + 1, max_depth:, lines:).strip.gsub(/^/, "> ")
       when "details"
         html_to_plaintext(node.css("> div"), depth + 1, max_depth:, lines:)
+      when "emoji"
+        ":#{node["data-name"]}:#{"\n\n" if node["data-mode"] == "block"}"
       when "text"
         node.text
       else
@@ -940,18 +942,20 @@ class DText
     ActionController::Base.helpers.excerpt(strip_blocks("quote").gsub(/\r\n|\r|\n/, "\n"), needle, separator: "\n\n", radius: 1, omission: "\n[...]\n").strip
   end
 
-  # Generate a short plain text excerpt from a DText string.
+  # Generate a short plain text excerpt from a DText string. Embedded posts and tag requests are left out, and emoji
+  # are left as `:name:`.
   #
   # @param length [Integer] the max length of the output
   # @param lines [Integer] the max number of lines in the output
   # @param separator [String, Regexp, nil] if present, truncate at the last match of this pattern (e.g. a whitespace character) instead of mid-word
-  # @param html [String] the output of `format_text`, if it was already rendered
   # @return [String] a plain text string
-  def excerpt(length: 160, lines: 1, separator: nil, html: format_text)
-    html = DText.parse_html(html)
-    plaintext = DText.html_to_plaintext(html, lines:)
+  def excerpt(length: 160, lines: 1, separator: nil)
+    # Don't use `format_text` because it looks up every linked record, which the plain text doesn't need.
+    plaintext = DText.html_to_plaintext(parsed_html, lines:)
 
     plaintext.strip.split(/\r\n|\r|\n/).first(lines).join("\n").truncate(length, separator:)
+  rescue DText::Error
+    ""
   end
 
   # Check whether the DText takes up more than the given number of lines when rendered. Stops counting once the

@@ -120,8 +120,8 @@ class RelatedTagCalculator
   # @param max_tags [Integer} the maxmimum number of tags to return
   # @return [Array<Tag>] the set of frequent tags, ordered by most frequent
   def self.frequent_tags_for_post_array(posts, categories: TagCategory.category_ids, max_tags: 10)
-    tags_with_counts = posts.flat_map(&:tag_array).group_by(&:itself).transform_values(&:size)
-    tag_names = tags_with_counts.sort_by { |tag_name, count| [-count, tag_name] }.map(&:first).take(max_tags * 2)
+    tags_with_counts = posts.flat_map(&:tag_array).tally
+    tag_names = tags_with_counts.min_by(max_tags * 2) { |tag_name, count| [-count, tag_name] }.map(&:first)
     Tag.where(name: tag_names, category: categories).to_a.in_order_of(:name, tag_names).take(max_tags)
   end
 

@@ -18,6 +18,34 @@ class PostPreviewComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for a post in a tag search" do
+      should "include the search in the link" do
+        @post = create(:post)
+        node = render_preview(@post, current_user: User.anonymous, tags: "fate/stay_night rating:s a&b=c +d 東方")
+
+        assert_equal("/posts/#{@post.id}?q=fate%2Fstay_night+rating%3As+a%26b%3Dc+%2Bd+%E6%9D%B1%E6%96%B9", node.css("article a").attr("href").value)
+      end
+
+      should "not include blank searches or searches over 1000 characters in the link" do
+        @post = create(:post)
+        blank = render_preview(@post, current_user: User.anonymous, tags: " ")
+        long = render_preview(@post, current_user: User.anonymous, tags: "a" * 1001)
+
+        assert_equal("/posts/#{@post.id}", blank.css("article a").attr("href").value)
+        assert_equal("/posts/#{@post.id}", long.css("article a").attr("href").value)
+      end
+    end
+
+    context "with a link target that isn't a post" do
+      should "link to the link target" do
+        @post = create(:post)
+        @pool = as(create(:user)) { create(:pool, post_ids: [@post.id]) }
+        node = render_preview(@post, current_user: User.anonymous, link_target: @pool, tags: "touhou")
+
+        assert_equal("/pools/#{@pool.id}?q=touhou", node.css("article a").attr("href").value)
+      end
+    end
+
     context "for a video post" do
       should "render" do
         @post = create(:post_with_file, filename: "webm/test-512x512.webm").reload

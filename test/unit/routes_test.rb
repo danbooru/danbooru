@@ -32,4 +32,17 @@ class RoutesTest < ActiveSupport::TestCase
       assert_equal([], unrouted_actions.sort, "These public controller methods don't have a route. Make them private if they aren't actions, or remove them if they're unused.")
     end
   end
+
+  context "The Routes class" do
+    should "generate paths outside of a request" do
+      assert_equal("/posts?tags=touhou", Routes.posts_path(tags: "touhou"))
+    end
+
+    should "generate full URLs on the site's canonical domain outside of a request" do
+      user = create(:user)
+
+      assert_equal("#{Danbooru.config.canonical_url}/users/#{user.id}", Routes.user_url(user))
+      assert_equal("#{Danbooru.config.canonical_url}/users/#{user.id}", Routes.url_for(user))
+    end
+  end
 end

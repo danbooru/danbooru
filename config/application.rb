@@ -175,13 +175,12 @@ module Danbooru
     canonical_url = Danbooru::URL.parse!(Danbooru.config.canonical_url)
     config.relative_url_root = canonical_url.path.presence
 
-    # Set this in an initializer because calling `Rails.application.routes` here would prevent routes from being lazy loaded.
-    initializer "danbooru.default_url_options" do |app|
-      app.routes.default_url_options = {
-        host: canonical_url.host,
-        port: canonical_url.port,
-      }
-    end
+    # The host for links generated outside of a request, in emails and by `Routes`. Don't set `default_url_options` on the
+    # routes instead, because then Rails uses a slower way of generating every link on the site.
+    config.action_mailer.default_url_options = {
+      host: canonical_url.host,
+      port: canonical_url.port,
+    }
   end
 
   I18n.enforce_available_locales = false

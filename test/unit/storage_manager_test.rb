@@ -107,6 +107,14 @@ class StorageManagerTest < ActiveSupport::TestCase
       end
     end
 
+    should "reuse the same connection for multiple operations" do
+      tempfile("blah") { |f| @storage_manager.store(f, "blah.txt") }
+      @storage_manager.open("blah.txt").close
+      @storage_manager.delete("blah.txt")
+
+      assert_equal(1, File.read("#{@sftp_dir}/dropbear.log").scan("Child connection from").size)
+    end
+
     should "not break when the process forks with open connections" do
       tempfile("before") { |f| @storage_manager.store(f, "fork.txt") }
 
@@ -241,6 +249,14 @@ class StorageManagerTest < ActiveSupport::TestCase
 
         assert_raises(Net::SFTP::StatusException) { @storage_manager.open("no_read.txt") }
       end
+    end
+  end
+
+  context "StorageManager::SFTP#file_url" do
+    should "return the URL without connecting to the server" do
+      storage_manager = StorageManager::SFTP.new("sftp.invalid", base_dir: "/images", base_url: "https://cdn.example.com")
+
+      assert_equal("https://cdn.example.com/original/test.jpg", storage_manager.file_url("/original/test.jpg"))
     end
   end
 

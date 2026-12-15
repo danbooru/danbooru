@@ -183,6 +183,30 @@ class DTextTest < ActiveSupport::TestCase
         dtext = "#{"[expand]" * 50}x#{"[/expand]" * 50}"
         assert_excerpt("", dtext)
       end
+
+      should "skip embedded tag requests" do
+        bur = create(:bulk_update_request, script: "create alias foo -> bar")
+
+        assert_excerpt("They're the same thing.", "[bur:#{bur.id}]\n\nThey're the same thing.")
+        assert_excerpt("", "[bur:#{bur.id}]")
+      end
+
+      should "leave emoji as plain text codes" do
+        assert_excerpt(":smile: hi", ":smile: hi")
+        assert_excerpt(":smile:", ":smile:")
+        assert_excerpt("hi :smile:", "hi :SMILE:")
+        assert_excerpt(":smile:", ":smile:\n\nhi")
+        assert_excerpt("hi\n\n:smile:\n\nyo", "hi\n\n:smile:\n\nyo", lines: 5)
+        assert_excerpt(":smile:...", ":smile: :smile: :smile:", length: 12, separator: /[[:space:]]/)
+      end
+
+      should "return an empty string for nil or for HTML that is nested too deeply" do
+        assert_excerpt("", nil)
+
+        dtext = DText.new("x")
+        dtext.stubs(:to_html).returns("<div>" * 1_000)
+        assert_equal("", dtext.excerpt)
+      end
     end
 
     context ".preprocess" do
