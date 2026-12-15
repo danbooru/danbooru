@@ -116,6 +116,24 @@ class ApproverPrunerTest < ActiveSupport::TestCase
       assert_equal("You will lose approval privileges soon", @approver.dmails.received.last.title)
     end
 
+    should "not dmail inactive approvers twice if the job runs again on the same day" do
+      travel_to(Time.zone.parse("2020-01-19 00:00")) { ApproverPruner.dmail_inactive_approvers! }
+      travel_to(Time.zone.parse("2020-01-19 05:00")) { ApproverPruner.dmail_inactive_approvers! }
+      assert_equal(1, @approver.dmails.received.count)
+
+      travel_to(Time.zone.parse("2020-01-26 00:00")) { ApproverPruner.dmail_inactive_approvers! }
+      assert_equal(2, @approver.dmails.received.count)
+    end
+
+    should "dmail inactive approvers even if another user sent them a dmail with the same title" do
+      travel_to(Time.zone.parse("2020-01-19 00:00")) do
+        create(:dmail, from: create(:user), to: @approver, owner: @approver, title: ApproverPruner::WARNING_TITLE)
+        ApproverPruner.dmail_inactive_approvers!
+      end
+
+      assert_equal(1, @approver.dmails.received.where(from: User.system).count)
+    end
+
     should "not demote inactive approvers if the config option is disabled" do
       travel_to(Date.parse("2020-01-20")) { ApproverPruner.dmail_inactive_approvers! }
       Danbooru.config.stubs(:approver_pruning_enabled?).returns(false)
