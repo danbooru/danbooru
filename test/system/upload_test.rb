@@ -44,6 +44,62 @@ class UploadsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "when creating the upload fails without an error message" do
+      should "show an error if the server can't be reached" do
+        page.driver.with_playwright_page { |playwright_page| playwright_page.route("**/uploads.json", ->(route, _request) { route.abort }) }
+        submit_url
+
+        assert_notice "Upload failed. Try again."
+        assert_selector "#upload_source:not([disabled])"
+      end
+
+      should "show an error if the server returns an HTML error page" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>") })
+        end
+        submit_url
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "show an error if uploading a file returns an unexpected error" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 500, contentType: "application/json", body: { success: false, message: "" }.to_json) })
+        end
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
+
+        assert_notice "Upload failed. Try again."
+      end
+    end
+
+    context "dropping a file" do
+      should "show an error if the server returns an HTML error page" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads.json", ->(route, _request) { route.fulfill(status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>") })
+        end
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "show an error if the server can't be reached" do
+        page.driver.with_playwright_page { |playwright_page| playwright_page.route("**/uploads.json", ->(route, _request) { route.abort }) }
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "say why if the file type isn't supported" do
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/README.md").to_s) { find(".dropzone-container").click }
+
+        assert_notice "You can't upload files of this type."
+      end
+    end
+
     context "an upload with several files" do
       setup do
         files = build_list(:upload_media_asset, 2, media_asset: nil, status: "pending")

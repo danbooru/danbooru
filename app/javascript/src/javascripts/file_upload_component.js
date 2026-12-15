@@ -68,8 +68,11 @@ export default class FileUploadComponent {
     dropzone.on("error", (file, response) => {
       this.$dropzone.find(".dropzone-hint").show();
       dropzone.removeFile(file);
-      let msg = uploadError(response);
-      Notice.error(msg);
+
+      // If the file was sent, then a string is an HTML error page or a network error. Otherwise, it's Dropzone's reason
+      // for rejecting the file, like the file being too big.
+      let message = file.xhr && typeof response === "string" ? null : uploadError(response);
+      Notice.error(message || "Upload failed. Try again.");
     });
 
     return dropzone;
@@ -157,7 +160,7 @@ export default class FileUploadComponent {
     let upload = e.originalEvent?.detail?.[0];
     let message = uploadError(upload);
 
-    Notice.error(`Upload failed: ${message}`);
+    Notice.error(message ? `Upload failed: ${message}` : "Upload failed. Try again.");
   }
 
   get $dropzone() {
