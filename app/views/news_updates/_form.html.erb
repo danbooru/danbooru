@@ -1,6 +1,6 @@
 <%= edit_form_for(news_update) do |f| %>
     <%= f.input :message, as: :dtext %>
-    <%= f.label :duration_in_days, "Duration" %>
-    <p><%= f.number_field :duration_in_days, label: "Days", min: 1, max: 30, value: news_update.duration.in_days.to_i %> days</p>
+    <% durations = (NewsUpdate::DURATIONS | [news_update.duration_in_database].compact).sort %>
+    <%= f.input :duration, collection: durations.map { |duration| [duration.inspect, duration.iso8601] }, selected: news_update.duration&.iso8601, include_blank: false %>
     <%= f.submit_button %>
 <% end %>

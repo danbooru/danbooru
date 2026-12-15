@@ -65,6 +65,19 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "keep a duration that isn't in the menu" do
+        @news_update = build(:news_update, creator: @admin, updater: @admin, duration: 10.days)
+        @news_update.save!(validate: false)
+
+        get_auth edit_news_update_path(@news_update), @admin
+        assert_select "select[name='news_update[duration]'] option[selected]", count: 1, text: "10 days"
+
+        put_auth news_update_path(@news_update), @admin, params: { news_update: { message: "zzz", duration: "P10D" }}
+        assert_redirected_to(news_updates_path)
+        assert_equal("zzz", @news_update.reload.message)
+        assert_equal(10.days, @news_update.duration)
+      end
+
       should "work for an admin" do
         @news_update = create(:news_update, creator: @admin)
         @other_admin = create(:admin_user)
@@ -88,9 +101,28 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "set the duration" do
+        post_auth news_updates_path, @admin, params: { news_update: { message: "foo", duration: "P2D" }}
+
+        assert_redirected_to(news_updates_path)
+        assert_equal(2.days, NewsUpdate.last.duration)
+      end
+
+      should "return an error for an invalid duration" do
+        assert_no_difference("NewsUpdate.count") do
+          post_auth news_updates_path, @admin, params: { news_update: { message: "foo", duration: true }}, as: :json
+          assert_response 422
+          assert_equal(["is not a valid duration"], response.parsed_body.dig("errors", "duration"))
+
+          post_auth news_updates_path, @admin, params: { news_update: { message: "foo", duration: "foo" }}
+          assert_response :success
+          assert_match(/is not a valid duration/, response.body)
+        end
+      end
+
       should "return an error for a missing message" do
         assert_no_difference("NewsUpdate.count") do
-          post_auth news_updates_path, @admin, params: { news_update: { duration_in_days: 1 }}, as: :json
+          post_auth news_updates_path, @admin, params: { news_update: { duration: "P1D" }}, as: :json
         end
 
         assert_response 422
