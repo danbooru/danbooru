@@ -18,6 +18,10 @@ class Source::URL::Paheal < Source::URL
       @md5 = md5
       @work_id = Regexp.last_match(1)
 
+    # https://rule34.paheal.net/post/view/852405
+    in "rule34", "paheal.net", "post", "view", /\A\d+\z/ => work_id
+      @work_id = work_id
+
     # http://rule34.paheal.net/post/list/Reach025/
     else
       nil
