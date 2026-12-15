@@ -11,6 +11,13 @@ class UploadsSystemTest < ApplicationSystemTestCase
     assert_selector "#p-single-asset-upload"
   end
 
+  def submit_url
+    visit new_upload_path
+    page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+    fill_in "upload_source", with: "https://example.com"
+    find("#upload_source").send_keys(:enter)
+  end
+
   context "Uploads:" do
     setup do
       create(:tag, name: "1girl")
@@ -31,11 +38,39 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
     should "show a clickable link to open an issue when uploading a webpage from an unsupported site" do
       perform_enqueued_jobs do
-        visit new_upload_path
-        fill_in "upload_source", with: "https://example.com"
-        find("#upload_source").send_keys(:enter)
+        submit_url
 
         assert_selector "#notice a[href='#{Danbooru.config.source_code_url}/issues/new'][target='_blank']", text: "GitHub"
+      end
+    end
+
+    # The upload job isn't run here, so the page keeps polling the pending upload.
+    context "when checking the upload's status fails" do
+      should "show an error with a link to the upload after several failures in a row" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads/*.json", ->(route, _request) { route.abort })
+        end
+        submit_url
+
+        link = find("#notice a", text: /upload #\d+/)
+        assert_equal upload_path(Upload.last), URI(link[:href]).path
+        assert_selector "#upload_source:not([disabled])"
+        assert_no_selector ".file-upload-component .spinner-icon"
+      end
+
+      should "keep polling if the failures aren't in a row" do
+        polls = 0
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/uploads/*.json", lambda do |route, _request|
+            polls += 1
+            (polls % 3 == 0) ? route.continue : route.abort
+          end)
+        end
+        submit_url
+
+        page.document.synchronize(5) { polls >= 9 or raise Capybara::ExpectationNotMet, "The page stopped polling" }
+        Upload.last.update!(status: "error", error: "File is corrupt")
+        assert_notice "Upload failed: File is corrupt."
       end
     end
 

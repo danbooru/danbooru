@@ -99,6 +99,28 @@ export function createTooltip(name, options = {}) {
   });
 }
 
+// How long to wait between checks of an upload's status, in milliseconds.
+Utility.upload_poll_delay = 250;
+
+// Wait a moment, then get the upload's current status. If the request fails, try again a few times, waiting longer after
+// each failure. Throws an error with an HTML message if it keeps failing.
+//
+// @param {Number} id - The ID of the upload.
+// @returns {Object} - The upload object.
+export async function pollUpload(id) {
+  for (let failures = 0; failures < 5; failures++) {
+    await delay(Utility.upload_poll_delay * (2 ** failures));
+
+    try {
+      return await $.get(`/uploads/${id}.json`);
+    } catch (err) {
+      // Try again.
+    }
+  }
+
+  throw new Error(`Couldn't check if the upload finished. Go to <a href="/uploads/${id}" target="_blank">upload #${id}</a> to see it.`);
+}
+
 // Upload a list of files or a URL to the site.
 export async function uploadFilesOrURL(filesOrURL) {
   if (typeof filesOrURL === "string") {

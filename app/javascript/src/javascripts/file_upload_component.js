@@ -1,10 +1,8 @@
 import Dropzone from 'dropzone';
-import { delay, uploadError } from "./utility";
+import { pollUpload, uploadError } from "./utility";
 import Notice from "./notice";
 
 export default class FileUploadComponent {
-  static POLL_DELAY = 250;
-
   static initialize() {
     $(".file-upload-component").toArray().forEach(element => {
       new FileUploadComponent($(element));
@@ -121,8 +119,14 @@ export default class FileUploadComponent {
     this.loadingStart();
 
     while (upload.media_asset_count <= 1 && upload.status !== "completed" && upload.status !== "error") {
-      await delay(FileUploadComponent.POLL_DELAY);
-      upload = await $.get(`/uploads/${upload.id}.json`);
+      try {
+        upload = await pollUpload(upload.id);
+      } catch (error) {
+        this.$dropzone.removeClass("success");
+        this.loadingStop();
+        Notice.error(error.message);
+        return;
+      }
     }
 
     if (upload.status === "error") {
