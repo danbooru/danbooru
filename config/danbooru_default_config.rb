@@ -191,7 +191,7 @@ module Danbooru
     def log_level
       if ENV["RAILS_LOG_LEVEL"].present?
         ENV["RAILS_LOG_LEVEL"]
-      elsif debug_mode
+      elsif Danbooru.config.debug_mode.to_s.match?(/\A(true|t|yes|y|on|1)\z/i) # String#truthy? isn't loaded yet
         :debug
       elsif !Rails.env.local?
         :error

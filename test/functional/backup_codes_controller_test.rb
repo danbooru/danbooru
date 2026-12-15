@@ -54,6 +54,16 @@ class BackupCodesControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, @user.user_events.backup_code_generate.exists?)
           assert_equal([1111_1111, 2222_2222, 3333_3333], @user.backup_codes)
         end
+
+        should "show the site's name in the text file" do
+          Danbooru.config.stubs(:canonical_app_name).returns("Testbooru")
+          @user = create(:user_with_2fa, backup_codes: [1111_1111, 2222_2222, 3333_3333])
+          get_auth user_backup_codes_path(@user, format: :txt), @user, reauthenticate: true
+
+          assert_response :success
+          assert_match(/backup codes for your Testbooru account/, response.body)
+          assert_match(/11111111/, response.body)
+        end
       end
 
       context "for a user who hasn't authenticated recently" do

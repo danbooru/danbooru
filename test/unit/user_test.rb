@@ -643,6 +643,21 @@ class UserTest < ActiveSupport::TestCase
       end
 
       context "of posts per page" do
+        should "default to the posts_per_page config option" do
+          Danbooru.config.stubs(:posts_per_page).returns(50)
+
+          assert_equal(50, User.new.per_page)
+          assert_equal(50, User.anonymous.per_page)
+        end
+
+        should "clamp an out-of-range posts_per_page config option" do
+          Danbooru.config.stubs(:posts_per_page).returns("500")
+          assert_equal(PostSets::Post::MAX_PER_PAGE, User.new.per_page)
+
+          Danbooru.config.stubs(:posts_per_page).returns("abc")
+          assert_equal(1, User.new.per_page)
+        end
+
         should allow_value(1).for(:per_page)
         should allow_value(200).for(:per_page)
 
