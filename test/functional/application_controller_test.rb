@@ -289,6 +289,44 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "on a HEAD request" do
+      should "return the same status and headers as GET for a JSON page" do
+        create(:tag)
+
+        get tags_path(format: :json)
+        assert_response 200
+        etag = response.headers["ETag"]
+
+        head tags_path(format: :json)
+        assert_response 200
+        assert_equal("application/json", response.media_type)
+        assert_equal(etag, response.headers["ETag"])
+        assert_empty(response.body)
+      end
+
+      should "return the same status and headers as GET for an XML page" do
+        create(:tag)
+
+        get tags_path(format: :xml)
+        assert_response 200
+        etag = response.headers["ETag"]
+
+        head tags_path(format: :xml)
+        assert_response 200
+        assert_equal("application/xml", response.media_type)
+        assert_equal(etag, response.headers["ETag"])
+        assert_empty(response.body)
+      end
+
+      should "return 406 Not Acceptable for a page without an HTML template" do
+        head forum_post_vote_path(create(:forum_post_vote))
+
+        assert_response 406
+        assert_nil(response.location)
+        assert_empty(response.body)
+      end
+    end
+
     should "return 404 Not Found for an unsupported method on the root path" do
       post root_path
       assert_response 404

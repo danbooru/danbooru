@@ -18,4 +18,10 @@ class ApplicationResponder < ActionController::Responder
 
     super
   end
+
+  # Respond to HEAD requests like GET requests. Otherwise the responder treats them like updates and returns a 204 or a
+  # redirect.
+  def get?
+    super || request.head?
+  end
 end
