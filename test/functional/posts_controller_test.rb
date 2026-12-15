@@ -1373,6 +1373,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a video post" do
+        should "ignore a start time that isn't a number" do
+          post = create(:post, file_ext: "mp4", media_asset: build(:media_asset, file_ext: "mp4", duration: 1.0))
+
+          get post_path(post, time: ["1"])
+          assert_response :success
+          assert_select "#image[data-start-time='0.0']"
+
+          get post_path(post, time: { x: "1" })
+          assert_response :success
+          assert_select "#image[data-start-time='0.0']"
+
+          get post_path(post, time: "1e400")
+          assert_response :success
+          assert_select "#image[data-start-time='0.0']"
+        end
+
         should "render" do
           post = create(:post, file_ext: "mp4", media_asset: build(:media_asset, file_ext: "mp4", duration: 1.0))
           get_auth post_path(post), @user
