@@ -190,6 +190,15 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @post.reload.is_flagged?)
         assert_equal(0, @post.flags.count)
       end
+
+      should "not allow banned users to flag posts" do
+        @post = create(:post)
+        post_auth post_flags_path, create(:banned_user), params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
+
+        assert_response 403
+        assert_equal(false, @post.reload.is_flagged?)
+        assert_equal(0, @post.flags.count)
+      end
     end
 
     context "edit action" do

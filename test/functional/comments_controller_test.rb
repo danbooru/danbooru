@@ -494,6 +494,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "not allow banned users to comment" do
+        assert_no_difference("Comment.count") do
+          post_auth comments_path, create(:banned_user), params: { comment: { post_id: @post.id, body: "blah" }}
+        end
+        assert_response 403
+      end
+
       should "keep the comment text when the comment is invalid" do
         body = "too many images\n!post ##{@post.id}\n!post ##{@post.id}"
 

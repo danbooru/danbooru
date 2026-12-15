@@ -529,6 +529,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(forum_topic_path(forum_topic))
         assert_equal("Contests", forum_topic.category)
       end
+
+      should "not allow banned users to create topics" do
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, create(:banned_user), params: { forum_topic: { title: "bababa", original_post_attributes: { body: "xaxaxa" }}}
+          assert_response 403
+        end
+      end
     end
 
     context "update action" do

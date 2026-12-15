@@ -151,6 +151,13 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "not allow banned users to create requests" do
+        assert_no_difference(["BulkUpdateRequest.count", "ForumTopic.count", "ForumPost.count"]) do
+          post_auth bulk_update_requests_path, create(:banned_user), params: { bulk_update_request: attributes_for(:bulk_update_request) }
+          assert_response 403
+        end
+      end
     end
 
     context "#update" do

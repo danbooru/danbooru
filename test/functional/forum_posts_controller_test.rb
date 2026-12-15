@@ -321,6 +321,13 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         post_auth forum_posts_path, @mod, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
         assert_redirected_to(forum_topic_path(@forum_topic))
       end
+
+      should "not allow banned users to create posts" do
+        assert_no_difference("ForumPost.count") do
+          post_auth forum_posts_path, create(:banned_user), params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+          assert_response 403
+        end
+      end
     end
 
     context "update action" do
