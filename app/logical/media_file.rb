@@ -324,7 +324,7 @@ class MediaFile
     eval(template.src)
   end
 
-  # Scale `width` and `height` to fit within `max_width` and `max_height`.
+  # Scale `width` and `height` to fit within `max_width` and `max_height`. Each side is at least 1 pixel.
   def self.scale_dimensions(width, height, max_width, max_height)
     max_width ||= Float::INFINITY
     max_height ||= Float::INFINITY
@@ -333,7 +333,7 @@ class MediaFile
       [width, height]
     else
       scale = [max_width.to_f / width.to_f, max_height.to_f / height.to_f].min
-      [(width * scale).round.to_i, (height * scale).round.to_i]
+      [(width * scale).round.clamp(1..), (height * scale).round.clamp(1..)]
     end
   end
 

@@ -63,9 +63,12 @@ class FFmpeg
     # `scale=iw*sar:ih` corrects for non-square pixels, so that the preview has the same shape as the displayed video.
     #
     # Scale frames down before `thumbnail`, because it keeps 300 of them in memory, which would take several GB
-    # for a 4K video.
-    filters = "scale=iw*sar:ih,scale=#{PREVIEW_SIZE}:#{PREVIEW_SIZE}:force_original_aspect_ratio=decrease:flags=lanczos,thumbnail=300"
-    FFmpeg.shell!("ffmpeg #{input_args} -vf #{filters} -frames:v 1 -y #{vp.path.shellescape}", read: [file.path], write: [vp.path])
+    # for a 4K video. This doesn't use `force_original_aspect_ratio` because it fails when the short side of a very
+    # narrow video rounds down to 0.
+    width = "clip(round(#{PREVIEW_SIZE}*iw/ih),1,#{PREVIEW_SIZE})"
+    height = "clip(round(#{PREVIEW_SIZE}*ih/iw),1,#{PREVIEW_SIZE})"
+    filters = "scale=iw*sar:ih,scale='#{width}':'#{height}':flags=lanczos,thumbnail=300"
+    FFmpeg.shell!("ffmpeg #{input_args} -vf #{filters.shellescape} -frames:v 1 -y #{vp.path.shellescape}", read: [file.path], write: [vp.path])
 
     MediaFile.open(vp)
   rescue StandardError
