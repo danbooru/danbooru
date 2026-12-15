@@ -225,4 +225,32 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#{embed_selector}[data-paused='true']", wait: 5 # the embed should stay paused
     end
   end
+
+  context "A ugoira with a missing WebM sample" do
+    setup do
+      @post = create(:post_with_file, filename: "ugoira/ugoira-95239241-danbooru.zip")
+      samples = Dir.glob("#{@media_temp_dir}/**/*.webm")
+      assert_equal 1, samples.size
+      File.delete(samples.first)
+    end
+
+    should "only show the error after switching to the sample" do
+      visit post_path(@post, size: "original")
+      page.document.synchronize { page.evaluate_script("document.querySelector('#image video').error !== null") or raise Capybara::ExpectationNotMet, "The sample didn't fail to load" }
+
+      assert_selector "#image[data-quality='original'][data-state='ready']"
+
+      hover_and_wait(main_video)
+      main_video.find(".popup-menu-button").click
+      click_link "WebM"
+
+      assert_selector "#image[data-state='error'] .video-component-error-message"
+    end
+
+    should "show the error when the sample is selected" do
+      visit post_path(@post, size: "large")
+
+      assert_selector "#image[data-quality='sample'][data-state='error'] .video-component-error-message"
+    end
+  end
 end

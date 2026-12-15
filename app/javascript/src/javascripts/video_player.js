@@ -73,8 +73,7 @@ export default class VideoPlayer {
     this.$container.find("canvas, video").on("play", event => this.onPlay());
     this.$container.find("canvas, video").on("pause", event => this.onPause());
     this.$container.find("canvas, video").on("volumechange", event => this.onVolumeChange());
-    this.$container.find("canvas, video").on("error", event => this._error ??= event.target.error?.message ?? "An unknown error occurred while loading the video.");
-    this.$container.find("canvas, video").on("error", event => this.pause());
+    this.$container.find("canvas, video").on("error", event => this.onError(event));
     this.$container.find(".video-slider").on("pointerdown", event => this.onDragStart(event));
     this.$container.find(".video-slider").on("pointerup", event => this.onDragEnd(event));
     this.$container.find(".video-slider").on("input", event => this.onDrag(event));
@@ -140,6 +139,16 @@ export default class VideoPlayer {
 
   onPause() {
     this.paused = true;
+  }
+
+  // Ignores errors in the qualities that aren't selected. `setQuality` shows them if the user switches to that quality.
+  onError(event) {
+    if (event.target.dataset.variant !== this.quality) {
+      return;
+    }
+
+    this._error ??= event.target.error?.message ?? "An unknown error occurred while loading the video.";
+    this.pause();
   }
 
   // Resumes playing if it was previously playing before it was last paused.
