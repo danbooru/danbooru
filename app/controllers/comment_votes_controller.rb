@@ -26,7 +26,7 @@ class CommentVotesController < ApplicationController
     @comment = Comment.find(params[:comment_id])
 
     @comment.with_lock do
-      @comment_vote = authorize CommentVote.new(comment: @comment, score: params[:score], user: CurrentUser.user)
+      @comment_vote = authorize CommentVote.new(comment: @comment, score: params.expect(:score), user: CurrentUser.user)
 
       @comment_vote.save
     end
