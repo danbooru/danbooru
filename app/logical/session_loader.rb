@@ -353,7 +353,7 @@ class SessionLoader
   # https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Save-Data
   # https://www.keycdn.com/blog/save-data
   def set_save_data_mode
-    save_data = params[:save_data].presence || request.cookies[:save_data].presence || request.headers["Save-Data"].presence || "false"
+    save_data = params[:save_data].presence || request.headers["Save-Data"].presence || "false"
     CurrentUser.save_data = save_data.truthy?
   end
 
