@@ -28,7 +28,7 @@ module PopularPostsHelper
     when "day"
       date.strftime("%B %d, %Y")
     when "week"
-      "#{min_date.strftime("%B %d, %Y")} - #{max_date.strftime("%B %d, %Y")}"
+      "#{min_date.strftime("%B %d, %Y")} - #{(max_date - 1.day).strftime("%B %d, %Y")}"
     when "month"
       date.strftime("%B %Y")
     end
