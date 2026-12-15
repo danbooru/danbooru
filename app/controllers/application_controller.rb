@@ -201,6 +201,8 @@ class ApplicationController < ActionController::Base
         render_error_page(400, exception, message: exception.message)
       when ActionController::BadRequest, ActionController::ParameterMissing, ActionController::UnfilteredParameters
         render_error_page(400, exception, message: exception.message)
+      when ActionDispatch::RemoteIp::IpSpoofAttackError
+        render_error_page(400, exception, message: "The Client-IP, Forwarded, and X-Forwarded-For headers don't match")
       when RequestBodyNotAllowedError
         render_error_page(400, exception, message: "Request body not allowed for #{request.method} request")
       when SessionLoader::AuthenticationFailure, CaptchaService::Error
