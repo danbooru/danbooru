@@ -14,6 +14,7 @@ class PostReplacement < ApplicationRecord
   attribute :replacement_url, default: ""
 
   validates :replacement_file, uploaded_filename: true, on: :create
+  validates :replacement_url, length: { maximum: 2000 }, if: :replacement_url_changed?
 
   def initialize_fields
     self.original_url = post.source

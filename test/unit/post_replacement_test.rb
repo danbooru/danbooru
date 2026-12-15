@@ -3,6 +3,10 @@ require "test_helper"
 class PostReplacementTest < ActiveSupport::TestCase
   context "PostReplacement" do
     context "during validation" do
+      subject { build(:post_replacement) }
+
+      should validate_length_of(:replacement_url).is_at_most(2000)
+
       should "not allow files with filenames that aren't valid UTF-8" do
         file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
         replacement = build(:post_replacement, replacement_file: file)
