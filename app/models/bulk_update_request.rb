@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class BulkUpdateRequest < ApplicationRecord
-  attr_accessor :title, :reason
+  attribute :title, :string
+  attribute :reason, :string
 
   # defines :dtext_reason
   # XXX media embed validations must match forum post validations
