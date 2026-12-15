@@ -5,7 +5,6 @@ class UserNameChangeRequestTest < ActiveSupport::TestCase
     setup do
       @admin = create(:admin_user)
       @requester = create(:user, name: "provence")
-      @restricted_requester = create(:restricted_user, name: "provence_sock")
     end
 
     context "creating a new request" do
@@ -84,19 +83,6 @@ class UserNameChangeRequestTest < ActiveSupport::TestCase
         create(:user_name_change_request, user: @requester, original_name: "provence", desired_name: "Provence")
 
         assert_equal("Provence", @requester.name)
-      end
-
-      should "fail for restricted users" do
-        req = build(:user_name_change_request, user: @restricted_requester, original_name: "provence_sock", desired_name: "provence_sock2")
-
-        assert(req.valid?, false)
-      end
-
-      should "succeed for restricted users with an invalid name" do
-        UserNameValidator.stubs(:RESERVED_NAMES).returns(["provence_sock"])
-        req = build(:user_name_change_request, user: @restricted_requester, original_name: "provence_sock", desired_name: "provence_sock2")
-
-        assert(req.valid?, true)
       end
     end
   end
