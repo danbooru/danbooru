@@ -1,4 +1,5 @@
 import Notice from './notice';
+import { errorFromResponse } from './utility';
 import escape from 'lodash/escape';
 
 let PostVersion = {};
@@ -40,7 +41,8 @@ PostVersion.undo_selected = async function () {
     try {
       await $.ajax(`/post_versions/${id}/undo.json`, { method: "PUT" });
     } catch (xhr) {
-      let message = xhr.responseJSON?.message || "Couldn't undo the next change.";
+      let response = xhr.responseJSON ?? {};
+      let message = response.message || errorFromResponse(response) || "Couldn't undo the next change.";
       Notice.error(`${updated}/${selected_rows.length} changes undone. Error: ${escape(message)}`);
       return;
     }

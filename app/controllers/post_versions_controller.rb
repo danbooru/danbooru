@@ -28,9 +28,12 @@ class PostVersionsController < ApplicationController
     @post_version.post.with_lock do
       authorize @post_version
       @post_version.undo!
+      raise ActiveRecord::Rollback if @post_version.errors.any?
     end
 
-    respond_with(@post_version, location: post_versions_path(search: { post_id: @post_version.post_id }))
+    respond_with(@post_version) do |format|
+      format.html { redirect_to post_versions_path(search: { post_id: @post_version.post_id }) }
+    end
   end
 
   private

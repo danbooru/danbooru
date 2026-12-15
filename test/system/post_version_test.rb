@@ -58,6 +58,18 @@ class PostVersionSystemTest < ApplicationSystemTestCase
         assert_equal("bkub tagme", @post.reload.tag_string)
       end
 
+      should "show the validation errors when undoing a version would make the post invalid" do
+        as(@user) { @post.update!(source: "https://example.com") }
+        @post.versions.third.tap { |third| third.source = "https://example.com/#{"x" * 1200}" }.save!(validate: false)
+        visit post_versions_path(search: { post_id: @post.id })
+
+        find("tr[data-id='#{@post.versions.last.id}'] .post-version-select-checkbox").check
+        click_link "subnav-undo-selected"
+
+        assert_notice "0/1 changes undone. Error: Source is too long (maximum is 1200 characters)"
+        assert_equal("https://example.com", @post.reload.source)
+      end
+
       should "show an error when undoing a version fails without an error message" do
         page.driver.with_playwright_page do |playwright_page|
           playwright_page.route("**/undo.json", ->(route, _request) { route.fulfill(status: 500, contentType: "application/json", body: { success: false, message: "" }.to_json) })

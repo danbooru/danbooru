@@ -258,6 +258,25 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("http://blah.com", @post.source)
       end
 
+      should "show the validation errors if undoing the edit would make the post invalid" do
+        version = @post.versions.second
+        @post.versions.first.tap { |first| first.source = "http://blah.com/#{"x" * 1200}" }.save!(validate: false)
+
+        put_auth undo_post_version_path(version), @user
+        assert_redirected_to post_versions_path(search: { post_id: @post.id })
+        assert_match(/Source is too long/, flash[:notice])
+
+        put_auth undo_post_version_path(version, format: :js), @user
+        assert_match(/Notice\.error\(.*Source is too long/, response.body)
+
+        put_auth undo_post_version_path(version, format: :json), @user
+        assert_response 422
+        assert_equal(["is too long (maximum is 1200 characters)"], response.parsed_body.dig("errors", "source"))
+
+        assert_equal("2 3", @post.reload.tag_string)
+        assert_equal("http://xxx.com", @post.source)
+      end
+
       should "keep an edit saved after the post was loaded" do
         version = @post.versions.second
         stale_version = PostVersion.find(version.id)
