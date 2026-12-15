@@ -125,6 +125,10 @@ class SourceURLTest < ActiveSupport::TestCase
         assert_equal("http://google.com/test.jpg?foo=bar", Source::URL.parse("http://google.com/image.jpg?foo=bar").with(filename: "test").to_s)
         assert_equal("http://google.com/test.png?foo=bar", Source::URL.parse("http://google.com/image.jpg?foo=bar").with(basename: "test.png").to_s)
       end
+
+      should "raise an error for an invalid site" do
+        assert_raises(Danbooru::URL::Error) { Source::URL.parse("http://google.com/image.jpg").with(site: "not a url") }
+      end
     end
 
     context "the #escape method" do

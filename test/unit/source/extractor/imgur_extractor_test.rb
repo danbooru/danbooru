@@ -207,5 +207,22 @@ module Source::Tests::Extractor
         tags: [],
       )
     end
+
+    context "A malformed i.imgur.com image URL" do
+      strategy_should_work(
+        "https://i.imgur.com/abc.jpg",
+        image_urls: %w[https://i.imgur.com/abc.jpg],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

@@ -55,6 +55,20 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
       end
+
+      should "show the file size for mode=test when the server doesn't send a Content-Length" do
+        get_auth source_path, @user, params: { url: "https://img-sketch.pixiv.net/uploads/user_icon/file/7715599/6647008392636698519.jpg", mode: "test" }
+
+        assert_response :success
+        assert_includes(response.body, "{ file_size: 301_545 }")
+      end
+
+      should "show the uncompressed file size for mode=test when the server gzips the file" do
+        get_auth source_path, @user, params: { url: "https://s.pinimg.com/favicon.ico", mode: "test" }
+
+        assert_response :success
+        assert_includes(response.body, "{ file_size: 1_150 }")
+      end
     end
   end
 end

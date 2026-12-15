@@ -6,7 +6,7 @@ class Source::Extractor::Pinterest < Source::Extractor
     if parsed_url.full_image_url.present?
       [parsed_url.full_image_url]
     elsif parsed_url.image_url?
-      [parsed_url.candidate_full_image_urls.find { |url| http_exists?(url) } || parsed_url.to_s]
+      [parsed_url.candidate_full_image_urls.to_a.find { |url| http_exists?(url) } || parsed_url.to_s]
     else
       image_urls_from_api
     end

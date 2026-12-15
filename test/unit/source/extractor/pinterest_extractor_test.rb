@@ -118,5 +118,23 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "#haibanerenmei #rakka #lain #lainiwakura #serialexperimentslain #letsalllovelain #milkoutsideabag #milkchan #молоковнутрипакета #милкчан #icons #icon #poster",
       )
     end
+
+    context "A pinimg.com image URL without subdirectories" do
+      strategy_should_work(
+        "https://s.pinimg.com/favicon.ico",
+        image_urls: %w[https://s.pinimg.com/favicon.ico],
+        media_files: [{ file_size: 1_150 }],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

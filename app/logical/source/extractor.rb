@@ -421,13 +421,21 @@ module Source
     end
 
     memoize def test_case
-      file_sizes = image_urls.filter_map do |url| # rubocop:disable Lint/UselessAssignment
-        response = http_downloader.head(url)
-        file_size = response.headers["Content-Length"] || "0"
-        file_size = "0" if !response.status.success?
+      file_sizes = image_urls.map do |url| # rubocop:disable Lint/UselessAssignment
+        # Ask for the uncompressed file, so the Content-Length isn't the gzipped size. Download the file if the server
+        # doesn't send a Content-Length.
+        response = http_downloader.headers("Accept-Encoding": "identity").head(url)
+        file_size = response.headers["Content-Length"]&.to_i if response.status.success?
+        if file_size.nil?
+          file = download_file!(url)
+          file_size = file.file_size
+        end
 
-        pretty_file_size = file_size.reverse.chars.each_slice(3).map(&:join).join("_").reverse # "1234567" -> "1_234_567"
-        "{ file_size: #{pretty_file_size} }"
+        "{ file_size: #{file_size.to_fs(:delimited, delimiter: "_")} }" # 1234567 -> "1_234_567"
+      rescue Danbooru::Http::Error
+        "{ file_size: 0 }"
+      ensure
+        file&.close
       end
 
       template = Erubi::Engine.new <<~TEST.chomp

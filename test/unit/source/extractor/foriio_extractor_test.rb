@@ -114,5 +114,23 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A Foriio avatar image URL" do
+      strategy_should_work(
+        "https://img.foriio.com/profiles/252553/avatar/thumb2x/bb8a1fe59e9a",
+        image_urls: %w[https://img.foriio.com/profiles/252553/avatar/thumb2x/bb8a1fe59e9a],
+        media_files: [{ file_size: 146_593 }],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

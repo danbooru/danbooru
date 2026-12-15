@@ -13,7 +13,7 @@ class Source::URL::Instagram < Source::URL
   attr_reader :username, :user_id, :work_id, :story_id, :highlight_id
 
   def self.match?(url)
-    url.domain.in?(%w[instagram.com instagr.am cdninstagram.com]) || (url.domain == "fbcdn.net" && url.subdomain.include?("instagram"))
+    url.domain.in?(%w[instagram.com instagr.am cdninstagram.com]) || (url.domain == "fbcdn.net" && url.subdomain.to_s.include?("instagram"))
   end
 
   def parse

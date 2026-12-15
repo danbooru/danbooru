@@ -210,7 +210,7 @@ module Danbooru
       end
 
       if components.key?(:site)
-        site = Danbooru::URL.parse(components.delete(:site))
+        site = Danbooru::URL.parse!(components.delete(:site))
         components[:scheme] = site.scheme
         components[:authority] = site.authority
       end

@@ -378,5 +378,39 @@ module Source::Tests::Extractor
         image_urls: ["https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:3jogsxcisdcdzwjobhxbav2w&cid=bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4"],
       )
     end
+
+    context "A malformed cdn.bsky.app image URL" do
+      strategy_should_work(
+        "https://cdn.bsky.app/img/feed_fullsize/plain/foo",
+        image_urls: %w[https://cdn.bsky.app/img/feed_fullsize/plain/foo],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A malformed getBlob image URL" do
+      strategy_should_work(
+        "https://bsky.social/xrpc/com.atproto.sync.getBlob?did=x",
+        image_urls: %w[https://bsky.social/xrpc/com.atproto.sync.getBlob?did=x],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

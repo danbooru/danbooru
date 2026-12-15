@@ -142,5 +142,23 @@ module Source::Tests::Extractor
         EOS
       )
     end
+
+    context "A Pixiv Sketch user icon URL" do
+      strategy_should_work(
+        "https://img-sketch.pixiv.net/uploads/user_icon/file/7715599/6647008392636698519.jpg",
+        image_urls: %w[https://img-sketch.pixiv.net/uploads/user_icon/file/7715599/6647008392636698519.jpg],
+        media_files: [{ file_size: 301_545 }],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

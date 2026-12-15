@@ -6,7 +6,7 @@ module Source
     class Minitokyo < Source::Extractor
       def image_urls
         if parsed_url.image_url?
-          [parsed_url.full_image_url]
+          [parsed_url.full_image_url || parsed_url.to_s]
         elsif parsed_url.work_id.present?
           alternate_image_urls.presence || [full_image_url].compact
         else

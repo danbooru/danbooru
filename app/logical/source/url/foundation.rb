@@ -11,7 +11,7 @@
 class Source::URL::Foundation < Source::URL
   site "Foundation", url: "https://foundation.app", domains: %w[foundation.app imgix.net cloudfront.net]
 
-  attr_reader :username, :user_id, :token_id, :work_id, :slug, :hash, :collection, :full_image_url
+  attr_reader :username, :user_id, :token_id, :work_id, :slug, :ipfs_hash, :collection, :full_image_url
 
   IMAGE_HOSTS = %w[f8n-ipfs-production.imgix.net f8n-production-collection-assets.imgix.net d2ybmb80bbm9ts.cloudfront.net]
 
@@ -55,14 +55,14 @@ class Source::URL::Foundation < Source::URL
     # https://f8n-ipfs-production.imgix.net/QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ/nft.png
     # https://f8n-ipfs-production.imgix.net/QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ/nft.png?q=80&auto=format%2Ccompress&cs=srgb&max-w=1680&max-h=1680
     in "f8n-ipfs-production.imgix.net", hash, /^nft/
-      @hash = hash
+      @ipfs_hash = hash
       @full_image_url = without(:query).to_s
 
     # https://f8n-production-collection-assets.imgix.net/0x3B3ee1931Dc30C1957379FAc9aba94D1C48a5405/128711/QmcBfbeCMSxqYB3L1owPAxFencFx3jLzCPFx6xUBxgSCkH/nft.png
     in "f8n-production-collection-assets.imgix.net", /^0x\w{40}$/ => token_id, /^\d+$/ => work_id, hash, /^nft/
       @token_id = token_id
       @work_id = work_id
-      @hash = hash
+      @ipfs_hash = hash
       @full_image_url = without(:query).to_s
 
     # https://assets.prod.foundation.app/resized/MS8weEE1NmFBNjlCOWJiMDNjOWRiNjI3ZjU0ODNlQWJmOTJkYkYzOWRjREMvMTEvbmZ0LmpwZw__w1200-h1200.webp
@@ -84,7 +84,7 @@ class Source::URL::Foundation < Source::URL
     # https://d2ybmb80bbm9ts.cloudfront.net/zd/BD/QmXiCEoBLcpfvpEwAEanLXe3Tjr5ykYJFzCVfpzDDQzdBD/nft_q4.mp4
     # https://video.prod.foundation.app/zd/BD/QmXiCEoBLcpfvpEwAEanLXe3Tjr5ykYJFzCVfpzDDQzdBD/nft.mp4
     in _, _, _, hash, /^nft/ if image_url?
-      @hash = hash
+      @ipfs_hash = hash
       @full_image_url = to_s
 
     # https://f8n-production.s3.us-east-2.amazonaws.com/creators/profile/g891rteqf.png
@@ -116,6 +116,6 @@ class Source::URL::Foundation < Source::URL
   end
 
   def ipfs_url
-    "ipfs://#{hash}/nft.#{file_ext}" if hash.present? && file_ext.present?
+    "ipfs://#{ipfs_hash}/nft.#{file_ext}" if ipfs_hash.present? && file_ext.present?
   end
 end

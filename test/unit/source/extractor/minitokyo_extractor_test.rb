@@ -285,5 +285,22 @@ module Source::Tests::Extractor
         page_url: nil,
       )
     end
+
+    context "A malformed static.minitokyo.net image URL" do
+      strategy_should_work(
+        "http://static.minitokyo.net/foo.jpg",
+        image_urls: %w[http://static.minitokyo.net/foo.jpg],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: nil,
+      )
+    end
   end
 end

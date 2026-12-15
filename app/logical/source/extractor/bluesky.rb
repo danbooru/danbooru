@@ -4,7 +4,7 @@
 class Source::Extractor::Bluesky < Source::Extractor
   def image_urls
     if parsed_url.image_url?
-      [parsed_url.full_image_url]
+      [parsed_url.full_image_url || parsed_url.to_s]
     else
       image_urls_from_api
     end

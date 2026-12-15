@@ -108,8 +108,10 @@ module Source
     #
     # @param name [String, nil] The name of the option.
     # @param params [Hash<Symbol, Object>] The parameters for the option.
-    def option(name = nil, **params)
-      @options[name] = OptionDefinition.new(self, name, **params)
+    # @yield The block is evaluated in the context of the option.
+    def option(name = nil, **params, &block)
+      option = OptionDefinition.new(self, name, **params, &block)
+      @options[option.name] = option
     end
 
     # Define a credential (password, session cookie, etc) for this site.
@@ -126,6 +128,7 @@ module Source
     # boolean, etc), default value, a help string, and a kind (whether they're a normal setting or a credential).
     class OptionDefinition
       attr_reader :site
+      attr_writer :type, :kind, :default, :help
 
       # @param site [Site] The site this option belongs to.
       # @param name [String, Symbol] The name of the option.
@@ -136,13 +139,17 @@ module Source
       # @yieldparam [Option] The block is evaluated in the context of the option, allowing you to set properties with e.g `option { type :boolean }`
       def initialize(site, name, type: :string, default: nil, kind: :setting, help: nil, &block)
         @site = site
-        @name = name.to_sym
+        @name = name&.to_sym
         @type = type || :string
         @default = default
         @kind = kind
         @help = help
 
         instance_eval(&block) if block_given?
+      end
+
+      def name=(name)
+        @name = name.to_sym
       end
 
       # Get the value if no argument is given, or set the value if given an argument.
