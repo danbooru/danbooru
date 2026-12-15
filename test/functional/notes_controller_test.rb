@@ -89,6 +89,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
         assert_equal(0, post.notes.count)
       end
+
+      should "not allow banned users to create notes" do
+        post = create(:post)
+        post_auth notes_path, create(:banned_user), params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id }, format: :json }
+
+        assert_response 403
+        assert_equal(0, post.notes.count)
+      end
     end
 
     context "update action" do
@@ -111,6 +119,13 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         put_auth note_path(@note), @user, params: { format: "json", id: @note.id, note: { post_id: @other.id }}
         assert_response 403
         assert_not_equal(@other.id, @note.reload.post_id)
+      end
+
+      should "not allow banned users to update notes" do
+        put_auth note_path(@note), create(:banned_user), params: { note: { body: "xyz" }}
+
+        assert_response 403
+        assert_equal("000", @note.reload.body)
       end
 
       should "delete a note" do
@@ -138,6 +153,13 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         delete_auth note_path(@note), @user
         assert_redirected_to @note
         assert_equal(false, @note.reload.is_active?)
+      end
+
+      should "not allow banned users to delete notes" do
+        delete_auth note_path(@note), create(:banned_user)
+
+        assert_response 403
+        assert_equal(true, @note.reload.is_active?)
       end
     end
 
