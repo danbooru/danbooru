@@ -11,6 +11,8 @@ import TagEditor from './tag_editor'
 let Post = {};
 
 Post.pending_update_count = 0;
+Post.update_errors = []; // The HTML error messages for the posts that failed in the current batch of updates.
+Post.MAX_UPDATE_ERRORS = 5;
 Post.EDIT_DIALOG_WIDTH = 640;
 Post.EDIT_DIALOG_MIN_HEIGHT = 320;
 
@@ -351,7 +353,15 @@ Post.initialize_post_sections = function() {
 }
 
 Post.show_pending_update_notice = function() {
-  if (Post.pending_update_count === 0) {
+  if (Post.update_errors.length > 0) {
+    // Keep showing the errors until the next batch of updates.
+    let hidden_count = Post.update_errors.length - Post.MAX_UPDATE_ERRORS;
+    let errors = Post.update_errors.slice(0, Post.MAX_UPDATE_ERRORS);
+    if (hidden_count > 0) {
+      errors.push(`and ${hidden_count} more`);
+    }
+    Notice.error(errors.join("<br>"));
+  } else if (Post.pending_update_count === 0) {
     Notice.info("Posts updated");
   } else {
     Notice.info(`Updating posts (${Post.pending_update_count} pending)...`);
@@ -377,6 +387,10 @@ Post.favorite = async function(post_id, favorite) {
 }
 
 Post.update = async function(post_id, mode, params) {
+  if (Post.pending_update_count === 0) {
+    Post.update_errors = [];
+  }
+
   try {
     Post.pending_update_count += 1;
     Post.show_pending_update_notice()
@@ -387,11 +401,12 @@ Post.update = async function(post_id, mode, params) {
 
     let script = await $.ajax({ type: "PUT", url: `/posts/${post_id}.js`, data: { mode, show_votes, size, ...params }});
     $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
-
+  } catch (err) {
+    let reason = { 403: " (access denied)", 429: " (too many requests)" }[err.status] ?? "";
+    Post.update_errors.push(`Couldn't update post #${post_id}${reason}`);
+  } finally {
     Post.pending_update_count -= 1;
     Post.show_pending_update_notice();
-  } catch (err) {
-    Post.pending_update_count -= 1;
   }
 }
 
