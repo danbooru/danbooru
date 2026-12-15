@@ -5,7 +5,7 @@ class Source::URL::Vk < Source::URL
 
   extractors { [Source::Extractor::Vk, Source::Extractor::URLShortener] }
 
-  RESERVED_USERNAMES = %w[about audio away.php blog clips games groups feed jobs join legal login mobile products technology services terms video]
+  RESERVED_USERNAMES = %w[about audio away.php blog clips games groups feed im jobs join legal login mobile products search technology services terms video]
   PAGE_TYPES = %w[album albums audio audios board clip club doc docs event id market page photo photos post product public topic uslugi video videos wall wpt]
   ID_REGEX = /\A(#{Regexp.union(PAGE_TYPES)})(-?\d+)(?:_(\d+))?\z/ # wall-111670353_64474
 
@@ -52,7 +52,9 @@ class Source::URL::Vk < Source::URL
     # https://vk.ru/album455763461_00?z=photo455763461_457250373%2Falbum455763461_00
     # https://vk.com/?z=photo-143305139_457245182/wall-143305139_11133
     in _, "vk.com" | "vk.ru" | "vkontakte.ru", *ids if params[:z].present? && ids.size <= 1
-      @username = ids.first unless ids.first&.match?(ID_REGEX)
+      # "@sgips-tri-istorii-o-lovce" => "sgips"
+      name = ids.first.to_s[/\A@([a-zA-Z0-9_.]+)(?:-.+)?\z/, 1] || ids.first.to_s[/\A[a-zA-Z0-9_.]+\z/]
+      @username = name unless name.nil? || name.match?(ID_REGEX) || name.downcase.in?(RESERVED_USERNAMES)
 
       # https://vk.com/wall-143305139_11128?z=photo-143305139_457245182%2Fwall-143305139_11133
       if params[:z].include?("/")
@@ -120,6 +122,10 @@ class Source::URL::Vk < Source::URL
     in _, "vk.com" | "vk.ru" | "vkontakte.ru", username, *rest unless username.downcase.in?(RESERVED_USERNAMES) || username.start_with?("@")
       @username = username
       @id, @page_type, @owner_id, @item_id = parse_id(params[:w]) if params[:w].present?
+
+    # https://vk.com/feed?w=wall-185765571_2636
+    in _, "vk.com" | "vk.ru" | "vkontakte.ru", *_rest if params[:w].present?
+      @id, @page_type, @owner_id, @item_id = parse_id(params[:w])
 
     # https://vk.com/feed?section=search&q=%23Pixelart
     # https://vk.com/video?section=tagged&id=46468795637

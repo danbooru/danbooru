@@ -75,5 +75,17 @@ module Source::Tests::URL
     should parse_url("https://vk.com/photos123").into(username: nil, profile_url: "https://vk.com/wall123")
     should parse_url("https://vk.com/docs123").into(username: nil, profile_url: "https://vk.com/wall123")
     should parse_url("https://vk.com/board123").into(username: nil, profile_url: "https://vk.com/wall-123")
+
+    should parse_url("https://vk.com/feed?z=photo-143305139_457245182%2Falbum-143305139_00").into(username: nil, page_url: "https://vk.com/?z=photo-143305139_457245182/album-143305139_00", profile_url: "https://vk.com/wall-143305139")
+    should parse_url("https://vk.com/Video?z=video-162468097_456239018").into(username: nil, page_url: "https://vk.com/video-162468097_456239018", profile_url: "https://vk.com/wall-162468097")
+    should parse_url("https://vk.com/search?z=photo-111670353_457285023").into(username: nil, profile_url: "https://vk.com/wall-111670353")
+    should parse_url("https://vk.com/im").into(username: nil, profile_url: nil)
+    should parse_url("https://vk.com/feed?w=wall-185765571_2636").into(username: nil, page_url: "https://vk.com/wall-185765571_2636", profile_url: "https://vk.com/wall-185765571")
+    should parse_url("https://vk.com/search?w=wall-185765571_2636").into(username: nil, page_url: "https://vk.com/wall-185765571_2636", profile_url: "https://vk.com/wall-185765571")
+    should parse_url("https://vk.com/im?w=foo").into(username: nil, page_url: nil, profile_url: nil)
+    should parse_url("https://vk.com/foo%3F?z=photo-111670353_457285023").into(username: nil, profile_url: "https://vk.com/wall-111670353")
+    should parse_url("https://vk.com/@sgips?z=photo-111670353_457285023").into(username: "sgips", page_url: "https://vk.com/photo-111670353_457285023", profile_url: "https://vk.com/sgips")
+    should parse_url("https://vk.com/@sgips-tri-istorii-o-lovce?z=photo-111670353_457285023").into(username: "sgips", article_slug: nil, page_url: "https://vk.com/photo-111670353_457285023", profile_url: "https://vk.com/sgips")
+    should parse_url("https://vk.com/@-foo?z=photo-111670353_457285023").into(username: nil, page_url: "https://vk.com/photo-111670353_457285023")
   end
 end
