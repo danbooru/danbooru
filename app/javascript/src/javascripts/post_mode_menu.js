@@ -135,11 +135,11 @@ PostModeMenu.open_edit = function(post_id) {
   var $post = $("#post_" + post_id);
   $("#quick-edit-div").slideDown("fast");
   $("#quick-edit-form").attr("data-post-id", post_id);
-  $('#post_old_tag_string').val($post.data("tags"));
+  $('#post_old_tag_string').val($post.attr("data-tags"));
   let editor = TagEditor.find();
   // Notify ColoredTagInput to reset its per-post lookup budget before the new post's tags are set.
   $(editor.textarea).trigger("danbooru:open-quick-edit");
-  editor.setTagString($post.data("tags") + " ");
+  editor.setTagString($post.attr("data-tags") + " ");
   editor.focus();
 }
 
