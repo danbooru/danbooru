@@ -250,14 +250,6 @@ module ApplicationHelper
     end
   end
 
-  def link_to_wikis(*wiki_titles, **options)
-    links = wiki_titles.map do |title|
-      link_to_wiki title.tr("_", " "), title
-    end
-
-    to_sentence(links, **options)
-  end
-
   def link_to_media_asset(media_asset, url: media_asset, classes: nil, **options)
     duration_text = media_asset.duration.present? ? " (#{duration_to_hhmmss(media_asset.duration)})" : ""
     size_text = "#{media_asset.image_width}x#{media_asset.image_height}"

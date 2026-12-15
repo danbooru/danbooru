@@ -4,7 +4,6 @@
 #
 # @see https://guides.rubyonrails.org/debugging_rails_applications.html#the-logger
 class DanbooruLogger
-  HEADERS = %w[referer sec-fetch-dest sec-fetch-mode sec-fetch-site sec-fetch-user]
   PARAMETER_FILTER = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 
   attr_reader :logger, :default_level
@@ -61,14 +60,6 @@ class DanbooruLogger
     add_attributes("session", session_params(session))
     add_attributes("cookie", cookie_params(request.cookies))
     add_attributes("user", user_params(request, user))
-  end
-
-  # Get logged HTTP headers from request.
-  def self.header_params(request)
-    headers = request.headers.to_h.select { |header, _value| header.start_with?("HTTP_") }
-    headers = headers.transform_keys { |header| header.delete_prefix("HTTP_").downcase }
-    headers = headers.slice(*HEADERS)
-    headers
   end
 
   def self.request_params(request)

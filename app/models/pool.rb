@@ -122,10 +122,6 @@ class Pool < ApplicationRecord
     category == "series"
   end
 
-  def is_collection?
-    category == "collection"
-  end
-
   def pretty_name
     name.tr("_", " ")
   end

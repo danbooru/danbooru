@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class Post < ApplicationRecord
-  class DeletionError < StandardError; end
-
   # XXX Not used until the column is backfilled. Replaces is_pending, is_flagged, and is_deleted.
   self.ignored_columns += [:status]
 
@@ -337,10 +335,6 @@ class Post < ApplicationRecord
 
     def normalized_source
       parsed_source&.page_url || source
-    end
-
-    def source_domain
-      parsed_source&.domain.to_s
     end
   end
 
@@ -725,10 +719,6 @@ class Post < ApplicationRecord
   concerning :PoolMethods do
     def pools
       Pool.where_array_includes_all(:post_ids, [id])
-    end
-
-    def has_active_pools?
-      pools.undeleted.present?
     end
 
     def remove_from_all_pools

@@ -375,12 +375,6 @@ class Tag < ApplicationRecord
       where_like(Arel.sql("array_initials(words)"), abbrev)
     end
 
-    def named_or_aliased(names)
-      names = names.map { |name| Tag.normalize_name(name) }
-      names = TagAlias.to_aliased(names)
-      where(name: names)
-    end
-
     def named_or_aliased_in_order(names)
       names = names.map { |name| Tag.normalize_name(name) }
       names = TagAlias.to_aliased(names)
@@ -469,14 +463,6 @@ class Tag < ApplicationRecord
     def is_cosplay_tag?
       name.end_with?("_(cosplay)")
     end
-  end
-
-  def implied_tags
-    TagImplication.tags_implied_by([name])
-  end
-
-  def implies?(tag_name)
-    implied_tags.exists?(name: tag_name)
   end
 
   def posts
