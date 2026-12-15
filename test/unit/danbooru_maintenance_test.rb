@@ -35,6 +35,13 @@ class DanbooruMaintenanceTest < ActiveSupport::TestCase
       assert_equal(false, event.run_now?(Time.utc(2026, 1, 15)))
       assert_equal(true, event.run_now?(Time.utc(2026, 1, 15, 5)))
     end
+
+    should "run the day after daylight saving time starts, when it's only been 23 hours since the last run" do
+      event = Clockwork.manager.instance_variable_get(:@events).find { |event| event.to_s == "daily" }
+      event.instance_variable_set(:@last, Time.utc(2026, 3, 8, 5).in_time_zone(Rails.configuration.time_zone))
+
+      assert_equal(true, event.run_now?(Time.utc(2026, 3, 9, 4)))
+    end
   end
 
   context "weekly maintenance" do
