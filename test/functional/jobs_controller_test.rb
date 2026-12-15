@@ -99,6 +99,13 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         put_auth cancel_job_path(@job), @user, xhr: true
         assert_response :success
       end
+
+      should "not allow moderators to cancel jobs" do
+        put_auth cancel_job_path(@job), create(:moderator_user), xhr: true
+
+        assert_response 403
+        assert_nil(@job.reload.finished_at)
+      end
     end
 
     context "retry action" do
@@ -108,6 +115,14 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         put_auth retry_job_path(@job), @user, xhr: true
         assert_response :success
       end
+
+      should "not allow moderators to retry jobs" do
+        @job.discard_job("Canceled")
+        put_auth retry_job_path(@job), create(:moderator_user), xhr: true
+
+        assert_response 403
+        assert_not_nil(@job.reload.finished_at)
+      end
     end
 
     context "run action" do
@@ -116,12 +131,27 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         put_auth run_job_path(@job), @user, xhr: true
         assert_response :success
       end
+
+      should "not allow moderators to run jobs" do
+        assert_no_changes(-> { @job.reload.scheduled_at }) do
+          put_auth run_job_path(@job), create(:moderator_user), xhr: true
+          assert_response 403
+        end
+      end
     end
 
     context "destroy action" do
       should "work" do
         delete_auth job_path(@job), @user, xhr: true
         assert_response :success
+        assert_equal(false, GoodJob::Job.exists?(@job.id))
+      end
+
+      should "not allow moderators to destroy jobs" do
+        delete_auth job_path(@job), create(:moderator_user), xhr: true
+
+        assert_response 403
+        assert_equal(true, GoodJob::Job.exists?(@job.id))
       end
     end
   end
