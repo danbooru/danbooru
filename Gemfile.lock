@@ -146,7 +146,6 @@ GEM
     connection_pool (3.0.3)
     crass (1.0.9)
     csv (3.3.7)
-    daemons (1.4.1)
     date (3.7.0)
     debug (1.11.2)
       irb (~> 1.10)
@@ -285,8 +284,6 @@ GEM
     json (3.3.0)
     jwt (3.4.0)
       base64
-    kramdown (2.6.1)
-      rexml (>= 3.4.4)
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
     listen (3.10.1)
@@ -610,7 +607,6 @@ DEPENDENCIES
   clockwork (~> 4)
   connection_pool (~> 3)
   crass (~> 1)
-  daemons (~> 1)
   debug (~> 1)
   derailed_benchmarks (~> 2)
   diff-lcs (~> 2)
@@ -629,7 +625,6 @@ DEPENDENCIES
   hsluv (~> 1)
   http (~> 6)
   json (~> 3)
-  kramdown (~> 2)
   listen (~> 3)
   mail (~> 2)
   memoist (~> 0.16)
@@ -726,7 +721,6 @@ CHECKSUMS
   connection_pool (3.0.3) sha256=e0f8ee3ee0039396753e06e8a2dde0ef028e40f7df29e97f57da7577c489cb5e
   crass (1.0.9) sha256=5d39d4246b0b2d42abf3af08dde783c0d1015d3e7dbec0e764bbf0c61baa215c
   csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
-  daemons (1.4.1) sha256=8fc76d76faec669feb5e455d72f35bd4c46dc6735e28c420afb822fac1fa9a1d
   date (3.7.0) sha256=8676f1f164308c4c8f93d7123559f3b7ac05663e91d19787b1b511d7fa78cbd0
   debug (1.11.2) sha256=8f124b8f1811a1f02b28087fea6febd663176311ff378e148fbdffbcf001b894
   debug_inspector (1.2.0) sha256=9bdfa02eebc3da163833e6a89b154084232f5766087e59573b70521c77ea68a2
@@ -777,7 +771,6 @@ CHECKSUMS
   jmespath (1.7.0) sha256=bc157b11bf3fd676b1156d64370f62c65d9d5a9b5dd827360957f42321d76ca7
   json (3.3.0) sha256=94cf56d788d6c3f7728e8e8d8d1a33f6423f8497a65239c0710dd6a3320f4a0a
   jwt (3.4.0) sha256=e1a3211c224b2b7927c5ef8c7324721b03c45681fdbeb9fd0ce37543b777ab66
-  kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
   language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
   lint_roller (1.1.0) sha256=2c0c845b632a7d172cb849cc90c1bce937a28c5c8ccccb50dfd46a485003cc87
   listen (3.10.1) sha256=4c3f32855657f348747da4dd2372ff3790d90a6b1d3e4f21a3706adb2d04783c
