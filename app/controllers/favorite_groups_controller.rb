@@ -13,7 +13,7 @@ class FavoriteGroupsController < ApplicationController
 
   def show
     @favorite_group = authorize FavoriteGroup.find(params[:id])
-    @posts = @favorite_group.posts.paginate(params[:page], limit: per_page, count: @favorite_group.post_count)
+    @posts = @favorite_group.posts.includes(:media_asset).paginate(params[:page], limit: per_page, count: @favorite_group.post_count)
 
     respond_with(@favorite_group)
   end

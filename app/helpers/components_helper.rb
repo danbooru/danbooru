@@ -12,8 +12,6 @@ module ComponentsHelper
   def render_post_gallery(posts, **options, &_block)
     return tag.p("The search timed out.") if posts.nil?
 
-    posts = posts.includes(:media_asset) if posts.is_a?(ActiveRecord::Relation)
-
     render(PostGalleryComponent.new(**options)) do |gallery|
       posts.each do |post|
         gallery.with_post(post: post, size: gallery.size, **options)

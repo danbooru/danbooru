@@ -15,7 +15,7 @@ class PoolsController < ApplicationController
 
   def show
     @pool = authorize Pool.find(params[:id])
-    @posts = @pool.posts.paginate(params[:page], limit: per_page, count: @pool.post_count)
+    @posts = @pool.posts.includes(:media_asset).paginate(params[:page], limit: per_page, count: @pool.post_count)
     respond_with(@pool)
   end
 
