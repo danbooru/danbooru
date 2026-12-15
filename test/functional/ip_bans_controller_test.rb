@@ -48,6 +48,13 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_equal(IpBan.last, ModAction.last.subject)
         assert_equal(@admin, ModAction.last.creator)
       end
+
+      should "not allow members to create ip bans" do
+        assert_no_difference("IpBan.count") do
+          post_auth ip_bans_path, create(:user), params: { ip_ban: { ip_addr: "1.2.3.4", reason: "xyz" }}
+          assert_response 403
+        end
+      end
     end
 
     context "index action" do
@@ -128,6 +135,13 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_match(/undeleted ip ban for #{@ip_ban.ip_addr}/, ModAction.last.description)
         assert_equal(@ip_ban, ModAction.last.subject)
         assert_equal(@admin, ModAction.last.creator)
+      end
+
+      should "not allow members to update ip bans" do
+        put_auth ip_ban_path(@ip_ban), create(:user), params: { ip_ban: { is_deleted: true }}
+
+        assert_response 403
+        assert_equal(false, @ip_ban.reload.is_deleted?)
       end
     end
   end

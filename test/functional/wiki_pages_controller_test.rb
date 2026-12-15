@@ -419,6 +419,21 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         @wiki_page.reload
         assert_equal(true, @wiki_page.is_deleted?)
       end
+
+      should "not allow members to delete locked wiki pages" do
+        as(@mod) { @wiki_page.update!(is_locked: true) }
+        delete_auth wiki_page_path(@wiki_page), @user
+
+        assert_response 403
+        assert_equal(false, @wiki_page.reload.is_deleted?)
+      end
+
+      should "not allow banned users to delete wiki pages" do
+        delete_auth wiki_page_path(@wiki_page), create(:banned_user)
+
+        assert_response 403
+        assert_equal(false, @wiki_page.reload.is_deleted?)
+      end
     end
 
     context "revert action" do
