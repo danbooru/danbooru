@@ -137,6 +137,16 @@ class CommentsSystemTest < ApplicationSystemTestCase
         assert_notice "Copied!"
         assert_clipboard(/#{Regexp.escape(comment_path(@comment))}\z/)
       end
+
+      should "open the comment in a new tab without copying the link when Copy Link is ctrl+clicked" do
+        within "#comment_#{@comment.id}" do
+          find(".popup-menu-button").click
+          new_window = window_opened_by { find_link("Copy Link").click(:control) }
+          within_window(new_window) { assert_selector "#comment_#{@comment.id}:target" }
+        end
+
+        assert_no_text "Copied!"
+      end
     end
 
     context "the comment's dropdown menu, as a moderator" do

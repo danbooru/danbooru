@@ -24,6 +24,12 @@ class CommentComponentTest < ViewComponent::TestCase
 
         assert_css("article#comment_#{@comment.id}")
       end
+
+      should "tell search engines not to follow the Copy Link link" do
+        render_comment(@comment)
+
+        assert_css(".comment-copy-link[rel=nofollow]", visible: :all)
+      end
     end
 
     context "for a deleted comment" do

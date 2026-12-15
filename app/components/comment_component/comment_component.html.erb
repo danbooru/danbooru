@@ -149,7 +149,7 @@
           <% end %>
 
           <% menu.with_item do %>
-            <%= link_to "#", class: "comment-copy-link", "x-on:click.prevent": "$copyToClipboard('#{j comment_url(comment)}')" do %>
+            <%= link_to comment_url(comment), class: "comment-copy-link", rel: "nofollow", "x-on:click": "$copyLink($event)" do %>
               <%= link_icon %> Copy Link
             <% end %>
           <% end %>

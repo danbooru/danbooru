@@ -89,6 +89,16 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
         assert_notice "Copied!"
         assert_clipboard(/#{Regexp.escape(forum_post_path(@forum_post))}\z/)
       end
+
+      should "open the post in a new tab without copying the link when Copy Link is ctrl+clicked" do
+        within "#forum_post_#{@forum_post.id}" do
+          find(".popup-menu-button").click
+          new_window = window_opened_by { find_link("Copy Link").click(:control) }
+          within_window(new_window) { assert_selector "#forum_post_#{@forum_post.id}:target" }
+        end
+
+        assert_no_text "Copied!"
+      end
     end
 
     context "clicking Reply on a post" do

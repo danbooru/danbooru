@@ -80,6 +80,19 @@ export async function copyToClipboard(text, message = "Copied!") {
   }
 }
 
+// Copy a link's URL when it's clicked. Let the browser handle ctrl+clicks and other modified clicks.
+//
+// @param {MouseEvent} event - The click event on the link.
+// @param {String} [message] - The notice to show after the link is copied.
+export function copyLink(event, message) {
+  if (isModifiedClick(event)) {
+    return;
+  }
+
+  event.preventDefault();
+  copyToClipboard(event.currentTarget.href, message);
+}
+
 export function printPage(url) {
   let iframe = document.createElement("iframe");
   iframe.style.display = "none";
@@ -284,6 +297,7 @@ $.fn.selectEnd = function() {
 }
 
 Utility.copyToClipboard = copyToClipboard;
+Utility.copyLink = copyLink;
 Utility.printPage = printPage;
 Utility.alpineReady = alpineReady;
 
