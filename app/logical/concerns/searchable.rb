@@ -325,6 +325,7 @@ module Searchable
 
   # @param exact [Boolean] If true, only allow exact matches, not ranges. Used for hashes, so they can't be guessed one
   #   character at a time with range searches.
+  # @raise [SearchError] If the value can't be parsed, like `abc` for an integer.
   def attribute_matches(value, field, type = :integer, exact: false)
     operator, arg = RangeParser.parse(value, type)
     return none if exact && !(operator in :eq | :in)
@@ -345,8 +346,8 @@ module Searchable
     end
 
     relation
-  rescue RangeParser::ParseError
-    none
+  rescue RangeParser::ParseError => e
+    raise SearchError, e.message
   end
 
   # Clamp integers to the range of the column's type, so that numbers that are too large for the column don't raise an
@@ -417,13 +418,15 @@ module Searchable
   #
   # Post.order_custom("1,2,3") => [post #1, post #2, post #3]
   def order_custom(string)
+    return none if string.blank?
+
     operator, ids = RangeParser.parse(string, :integer)
     return none unless operator in :in | :eq
 
     ids = Array.wrap(ids)
     in_order_of(:id, ids)
-  rescue RangeParser::ParseError
-    none
+  rescue RangeParser::ParseError => e
+    raise SearchError, e.message
   end
 
   def apply_default_order(params)
@@ -589,9 +592,10 @@ module Searchable
           parts = params[key].to_s.split(/[, <>=]+|\.{2,}/).compact_blank
           first_type = parts.all?(/[a-zA-Z]/) ? :age : type
 
-          relation = visible(relation, attr).where_numeric_matches(attr, params[key], first_type)
-          if relation.none?
-            relation = visible(self.relation, attr).where_numeric_matches(attr, params[key], type)
+          relation = begin
+            visible(relation, attr).where_numeric_matches(attr, params[key], first_type)
+          rescue SearchError
+            visible(relation, attr).where_numeric_matches(attr, params[key], type)
           end
         else
           relation = visible(relation, attr).where_numeric_matches(attr, params[key], type)

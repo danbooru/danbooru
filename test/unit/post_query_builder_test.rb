@@ -184,7 +184,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
         ].each do |query|
           sql = begin
             Post.user_tag_match(query, user).to_sql
-          rescue PostQuery::Error
+          rescue PostQuery::Error, Searchable::SearchError
             next
           end
 
@@ -197,49 +197,55 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     context "for an invalid metatag value" do
-      should "return nothing" do
-        create(:post_with_file, created_at: Time.zone.parse("2021-06-15 12:00:00"), score: 42)
+      should "raise an error" do
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("score:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("score:42x") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("score:x42") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("score:42.0") }
 
-        assert_tag_match([], "score:foo")
-        assert_tag_match([], "score:42x")
-        assert_tag_match([], "score:x42")
-        assert_tag_match([], "score:42.0")
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("mpixels:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("mpixels:0.1675foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("mpixels:foo0.1675") }
 
-        assert_tag_match([], "mpixels:foo")
-        assert_tag_match([], "mpixels:0.1675foo")
-        assert_tag_match([], "mpixels:foo0.1675")
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("ratio:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("ratio:1.49foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("ratio:foo1.49") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("ratio:1:0") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("ratio:1/0") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("ratio:-149/-100") }
 
-        assert_tag_match([], "ratio:foo")
-        assert_tag_match([], "ratio:1.49foo")
-        assert_tag_match([], "ratio:foo1.49")
-        assert_tag_match([], "ratio:1:0")
-        assert_tag_match([], "ratio:1/0")
-        assert_tag_match([], "ratio:-149/-100")
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("filesize:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("filesize:28086foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("filesize:foo28086") }
 
-        assert_tag_match([], "filesize:foo")
-        assert_tag_match([], "filesize:28086foo")
-        assert_tag_match([], "filesize:foo28086")
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("date:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("date:2021-13-01") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("date:2021-01-32") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("date:01-32-2021") }
 
-        assert_tag_match([], "filesize:foo")
-        assert_tag_match([], "filesize:28086foo")
-        assert_tag_match([], "filesize:foo28086")
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("age:foo") }
 
-        assert_tag_match([], "date:foo")
-        assert_tag_match([], "date:2021-13-01")
-        assert_tag_match([], "date:2021-01-32")
-        assert_tag_match([], "date:01-32-2021")
-        assert_tag_match([], "date:13-01-2021")
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("duration:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("duration:1x") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("duration:30s1m") }
 
-        assert_tag_match([], "age:foo")
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("md5:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("pixelhash:foo") }
+      end
+
+      should "not raise an error for unusual but valid values" do
+        create(:post, created_at: Time.zone.parse("2021-06-15 12:00:00"))
+
         assert_tag_match([], "age:30")
+        assert_tag_match([], "date:13-01-2021")
+      end
 
-        assert_tag_match([], "duration:foo")
-        assert_tag_match([], "duration:1x")
-        assert_tag_match([], "duration:30s1m")
-
-        assert_tag_match([], "md5:foo")
-
-        assert_tag_match([], "pixelhash:foo")
+      should "raise an error when the metatag is negated or in an OR group" do
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("-score:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("-date:2021-13-01") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("-md5:foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("-id:1,foo") }
+        assert_raises(Searchable::SearchError) { Post.user_tag_match("~score:foo ~id:1") }
       end
     end
 
@@ -1233,10 +1239,9 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2], "-md5:ecef68c44edb8a0d6a3070b5f8e8ee76")
       assert_tag_match([post2], "-md5:ECEF68C44EDB8A0D6A3070B5F8E8EE76")
 
-      assert_tag_match([], "md5:xyz")
-      assert_tag_match([], "md5:ecef68c44edb8a0d6a3070b5f8e8ee76 md5:xyz")
-
-      assert_tag_match([post2, post1], "-md5:xyz")
+      assert_raises(Searchable::SearchError) { Post.user_tag_match("md5:xyz") }
+      assert_raises(Searchable::SearchError) { Post.user_tag_match("md5:ecef68c44edb8a0d6a3070b5f8e8ee76 md5:xyz") }
+      assert_raises(Searchable::SearchError) { Post.user_tag_match("-md5:xyz") }
     end
 
     should "return posts for the pixelhash:<md5> metatag" do
@@ -1250,10 +1255,9 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2], "-pixelhash:01cb481ec7730b7cfced57ffa5abd196")
       assert_tag_match([post2], "-pixelhash:01CB481EC7730B7CFCED57FFA5ABD196")
 
-      assert_tag_match([], "pixelhash:xyz")
-      assert_tag_match([], "pixelhash:01cb481ec7730b7cfced57ffa5abd196 pixelhash:xyz")
-
-      assert_tag_match([post2, post1], "-pixelhash:xyz")
+      assert_raises(Searchable::SearchError) { Post.user_tag_match("pixelhash:xyz") }
+      assert_raises(Searchable::SearchError) { Post.user_tag_match("pixelhash:01cb481ec7730b7cfced57ffa5abd196 pixelhash:xyz") }
+      assert_raises(Searchable::SearchError) { Post.user_tag_match("-pixelhash:xyz") }
     end
 
     should "return posts for a source:<text> search" do
