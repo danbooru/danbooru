@@ -141,7 +141,6 @@ class PostTest < ActiveSupport::TestCase
           # must be a builder to update deleted pools. must be >1 week old to remove posts from pools.
           CurrentUser.user = create(:builder_user, created_at: 1.month.ago)
 
-          SqsService.any_instance.stubs(:send_message)
           @pool = create(:pool)
           @pool.add!(@post)
 
@@ -958,7 +957,7 @@ class PostTest < ActiveSupport::TestCase
           end
 
           should "not allow a pool to exceed its max post limit when adding via pool:id" do
-            PoolVersion.stubs(:enabled?).returns(false)
+            PoolVersion.stubs(:create_from_pool!)
             @pool = create(:pool, post_ids: (1..Pool::MAX_POST_COUNT).map(&:-@))
             @post = create(:post)
 
@@ -2029,7 +2028,7 @@ class PostTest < ActiveSupport::TestCase
         should "merge with the previous version if the updater is the same user and it's been less than an hour" do
           post = create(:post, tag_string: "foo")
 
-          assert_difference("PostVersion.count", 0) do
+          assert_no_difference(["PostVersion.count", "CurrentUser.user.reload.post_update_count"]) do
             post.update(tag_string: "foo bar")
           end
 
@@ -2063,13 +2062,34 @@ class PostTest < ActiveSupport::TestCase
           post = create(:post, tag_string: "aaa bbb ccc")
           travel(2.hours)
 
-          # XXX in the test environment the update count gets bumped twice: and
-          # once by Post#post_update_count, and once by the counter cache. in
-          # production the counter cache doesn't bump the count, because
-          # versions are created on a separate server.
-          assert_difference("CurrentUser.user.reload.post_update_count", 2) do
+          assert_difference("CurrentUser.user.reload.post_update_count", 1) do
             post.update(tag_string: "zzz")
           end
+        end
+
+        should "not create a version if the save is rolled back" do
+          post = create(:post, tag_string: "foo")
+          travel(2.hours)
+
+          assert_no_difference("PostVersion.count") do
+            Post.transaction do
+              post.update!(tag_string: "bar")
+              raise ActiveRecord::Rollback
+            end
+          end
+        end
+
+        should "compare the new version to the latest version, even if it has a later timestamp" do
+          post = create(:post, tag_string: "foo")
+          post.versions.last.update!(updated_at: 1.day.from_now)
+
+          as(create(:user)) { post.update!(tag_string: "bar") }
+
+          assert_equal([1, 2], post.versions.reorder(:version).pluck(:version))
+          version = post.versions.find_by!(version: 2)
+          assert_equal(["bar"], version.added_tags)
+          assert_equal(["foo"], version.removed_tags)
+          assert_equal(false, version.rating_changed)
         end
 
         should "reset its tag array cache" do
