@@ -542,6 +542,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert(ModAction.exists?(category: "forum_topic_lock", subject: @forum_topic, creator: @mod))
       end
 
+      should "not allow users to sticky their own topics" do
+        put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { is_sticky: true }}
+
+        assert_response 403
+        assert_equal(false, @forum_topic.reload.is_sticky?)
+      end
+
       should "apply the line limits when a mod edits the original post of a topic created by the system user" do
         topic = create(:forum_topic, creator: User.system, original_post: build(:forum_post, creator: User.system, body: "abc"))
         put_auth forum_topic_path(topic), @mod, params: { forum_topic: { original_post_attributes: { id: topic.original_post.id, body: "a\n" * 501 }}}
@@ -689,6 +696,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_equal(false, ModAction.exists?(category: "forum_topic_delete", subject: @forum_topic, creator: @mod))
       end
+
+      should "not allow users to delete their own topics" do
+        delete_auth forum_topic_path(@forum_topic), @user
+
+        assert_response 403
+        assert_equal(false, @forum_topic.reload.is_deleted?)
+      end
     end
 
     context "undelete action" do
@@ -709,6 +723,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
         assert_equal(false, ModAction.exists?(category: "forum_topic_undelete", subject: @forum_topic, creator: @mod))
+      end
+
+      should "not allow users to undelete their own topics" do
+        @forum_topic.update!(is_deleted: true, updater: create(:moderator_user))
+        post_auth undelete_forum_topic_path(@forum_topic), @user
+
+        assert_response 403
+        assert_equal(true, @forum_topic.reload.is_deleted?)
       end
     end
   end
