@@ -4,6 +4,7 @@ import Shortcuts from "./shortcuts";
 import { emojiMatches, uploadFilesOrURL } from "./utility";
 import Alpine from "@alpinejs/csp";
 import { computePosition, autoPlacement, inline, shift } from "@floating-ui/dom";
+import escape from "lodash/escape";
 
 // @see app/components/dtext_editor_component.rb
 export default class DTextEditor {
@@ -378,7 +379,8 @@ export default class DTextEditor {
       let upload = await uploadFilesOrURL(filesOrURL);
       this.uploading = false;
 
-      let dtext = upload.upload_media_assets.map(uma => {
+      let failed = upload.upload_media_assets.filter(uma => uma.status === "failed");
+      let dtext = upload.upload_media_assets.filter(uma => uma.status !== "failed").map(uma => {
         if (uma.media_asset.post) {
           return `${prefix}!post #${uma.media_asset.post.id}${suffix}`;
         } else {
@@ -387,6 +389,11 @@ export default class DTextEditor {
       }).join("\n");
 
       this.insertBlockText(dtext);
+
+      if (failed.length > 0) {
+        let errors = escape(failed.map(uma => uma.error).join("; "));
+        Notice.error(`${failed.length} of ${upload.upload_media_assets.length} files couldn't be uploaded: ${errors}`);
+      }
     } catch (error) {
       Notice.error(error.message);
     } finally {

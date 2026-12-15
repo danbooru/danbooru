@@ -315,6 +315,15 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
         assert_notice "Upload failed. Try again."
       end
 
+      should "insert the good images and show an error for the rest when some of them are corrupt" do
+        files = %w[test-corrupt.jpg test.jpg].map { |name| Rails.root.join("test/files/jpg", name).to_s }
+        find(".new-comment a[title='Insert image']").click
+        find(".popup-menu-content input[type=file]", visible: :all).attach_file(files, make_visible: true)
+
+        assert_field @full_editor_field[:id], with: /\A\* !asset #\d+\z/
+        assert_notice "1 of 2 files couldn't be uploaded: File is corrupt"
+      end
+
       context "when checking the status of an uploaded image fails" do
         setup do
           page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
