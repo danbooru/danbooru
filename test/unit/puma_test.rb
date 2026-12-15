@@ -138,7 +138,10 @@ class PumaTest < ActiveSupport::TestCase
         files3 = 3.times.to_h { |i| [:"file#{i}", HTTP::FormData::File.new(StringIO.new("a"), filename: "#{i}.txt")] }
 
         assert_equal(200, request_status(:post, uri, form: files2))
-        assert_equal(500, request_status(:post, uri, form: files3))
+
+        response = Danbooru::Http.post("#{uri}/posts", form: files3)
+        assert_equal(400, response.status.to_i)
+        assert_match(/Invalid request parameters: Maximum file multiparts in content reached/, response.to_s)
       end
     end
 
@@ -148,14 +151,14 @@ class PumaTest < ActiveSupport::TestCase
         parts3 = 3.times.to_h { |i| [:"part#{i}", HTTP::FormData::Part.new("a")] }
 
         assert_equal(200, request_status(:post, uri, form: parts2))
-        assert_equal(500, request_status(:post, uri, form: parts3))
+        assert_equal(400, request_status(:post, uri, form: parts3))
       end
     end
 
     should "reject multipart forms with too much non-file data" do
       spawn_server(RACK_MULTIPART_BUFFERED_UPLOAD_BYTESIZE_LIMIT: 1024) do |uri|
         assert_equal(200, request_status(:post, uri, form: { q: HTTP::FormData::Part.new("a" * 960) }))
-        assert_equal(500, request_status(:post, uri, form: { q: HTTP::FormData::Part.new("a" * 1024) }))
+        assert_equal(400, request_status(:post, uri, form: { q: HTTP::FormData::Part.new("a" * 1024) }))
       end
     end
 
@@ -181,7 +184,41 @@ class PumaTest < ActiveSupport::TestCase
         assert_equal(406, request_status(:post, uri, headers: { "Content-Type" => "foo" }, body: "a"))
 
         response = Danbooru::Http.post("#{uri}/posts", headers: { "Content-Type" => "foo" }, body: "a")
-        assert_equal("Not acceptable.\n", response.to_s)
+        assert_match(/is not a valid MIME type/, response.to_s)
+      end
+    end
+
+    should "reject malformed query strings and urlencoded form bodies" do
+      spawn_server(CONSIDER_ALL_REQUESTS_LOCAL: false) do |uri|
+        # Send the URL over a raw socket, because HTTP clients escape the bare `%`.
+        response = TCPSocket.open("localhost", URI.parse(uri).port) do |socket|
+          socket.write("GET /posts.json?tags=nylon_(nylon_100%) HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+          socket.read
+        end
+
+        assert_match(%r{\AHTTP/1\.1 400 }, response)
+        assert_match(%r{^content-type: application/json; charset=utf-8\r$}, response)
+        assert_match(/"message":"Invalid query parameters: invalid %-encoding \(nylon_\(nylon_100%\)\)"/, response)
+
+        assert_equal(400, request_status(:post, uri, headers: { "Content-Type" => "application/x-www-form-urlencoded" }, body: "tags=100%"))
+        assert_equal(400, request_status(:get, uri, params: { "a" => 1, "a[b]" => 2 }))
+      end
+    end
+
+    should "reject requests with an unsupported HTTP method" do
+      spawn_server(CONSIDER_ALL_REQUESTS_LOCAL: false) do |uri|
+        response = Danbooru::Http.post("#{uri}/posts", headers: { "X-Http-Method-Override" => "LINK" })
+        assert_equal(405, response.status.to_i)
+        assert_equal("GET, HEAD, POST, PUT, PATCH, DELETE", response.headers["Allow"])
+        assert_match(/The HTTP method isn&#39;t supported/, response.to_s)
+
+        response = TCPSocket.open("localhost", URI.parse(uri).port) do |socket|
+          socket.write("FOO /posts HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+          socket.read
+        end
+
+        assert_match(%r{\AHTTP/1\.1 501 }, response)
+        assert_match(/\r\n\r\nNot implemented: the HTTP method or Transfer-Encoding isn't supported\.\n\z/, response)
       end
     end
 
@@ -193,7 +230,19 @@ class PumaTest < ActiveSupport::TestCase
         end
 
         assert_match(%r{\AHTTP/1\.1 400 }, response)
-        assert_match(/\r\n\r\nBad request\.\n\z/, response)
+        assert_match(/\r\n\r\nBad request: the HTTP request is malformed, or the URL or headers are too large\.\n\z/, response)
+      end
+    end
+
+    should "reject requests with an unsupported HTTP version" do
+      spawn_server do |uri|
+        response = TCPSocket.open("localhost", URI.parse(uri).port) do |socket|
+          socket.write("GET /up HTTP/2.0\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+          socket.read
+        end
+
+        assert_match(%r{\AHTTP/1\.1 505 }, response)
+        assert_match(/\r\n\r\nThe HTTP version isn't supported\.\n\z/, response)
       end
     end
   end

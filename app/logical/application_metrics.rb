@@ -365,8 +365,8 @@ class ApplicationMetrics
       { name: :rails_sql_query_duration_seconds,                  type: :counter, help: "Time spent processing SQL queries." },
       { name: :rails_active_record_instantiations_total,          type: :counter, help: "Total number of Active Record objects instantiated." },
 
-      { name: :puma_exceptions_total,                             type: :counter, help: "Total number of exceptions caught by Puma. These are errors not caught by the normal Rails error handler, usually errors in middleware or in the error handler itself." },
-      { name: :rails_exceptions_total,                            type: :counter, help: "Total number of exceptions caught by Rails. These are errors caught by the error handler in ApplicationController." },
+      { name: :puma_exceptions_total,                             type: :counter, help: "Total number of exceptions caught by Puma. These are malformed requests rejected by Puma, or errors not caught by Rails." },
+      { name: :rails_exceptions_total,                            type: :counter, help: "Total number of exceptions caught by Rails. These are errors caught by the error handler in ApplicationController, or by ExceptionsApp if the controller is blank." },
 
       { name: :rails_email_events_total,                          type: :counter, help: "Total number of email events received from the email provider's webhook, like deliveries, bounces, and spam complaints, by type of email." },
 
