@@ -29,7 +29,7 @@ class PostReplacementsController < ApplicationController
   end
 
   def create
-    @post_replacement = authorize PostReplacement.new(creator: CurrentUser.user, post_id: params[:post_id], **permitted_attributes(PostReplacement))
+    @post_replacement = authorize PostReplacement.new(creator: CurrentUser.user, post: Post.find(params.expect(:post_id)), **permitted_attributes(PostReplacement))
     @post_replacement.save
 
     respond_with(@post_replacement, notice: "Post replaced") do |format|

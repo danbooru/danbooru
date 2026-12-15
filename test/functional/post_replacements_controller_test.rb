@@ -338,6 +338,21 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 400 for a missing or malformed post" do
+        user = create(:moderator_user)
+
+        post_auth post_replacements_path(format: :json), user, params: { post_replacement: { replacement_url: "https://example.com/image.jpg" }}
+        assert_response 400
+
+        post_auth post_replacements_path(format: :json), user, params: { post_id: ["1"], post_replacement: { replacement_url: "https://example.com/image.jpg" }}
+        assert_response 400
+      end
+
+      should "return 404 for a nonexistent post" do
+        post_auth post_replacements_path(format: :json), create(:moderator_user), params: { post_id: 0, post_replacement: { replacement_url: "https://example.com/image.jpg" }}
+        assert_response 404
+      end
+
       should "not allow non-mods to replace posts" do
         assert_difference("PostReplacement.count", 0) do
           @post = create(:post)
