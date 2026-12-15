@@ -63,9 +63,13 @@ BCrypt::Engine.cost = BCrypt::Engine::MIN_COST
 Rails.root.glob("test/factories/*.rb").each { |file| require file }
 Rails.root.glob("test/test_helpers/*.rb").each { |file| require file }
 
+# Escape HTML in test names. Remove this once minitest-reporters does it: https://github.com/minitest-reporters/minitest-reporters/pull/377
+html_reporter = Minitest::Reporters::HtmlReporter.new(reports_dir: "tmp/html-test-results")
+def html_reporter.friendly_name(test) = ERB::Util.h(super)
+
 Minitest::Reporters.use!([
   Minitest::Reporters::ProgressReporter.new(detailed_skip: false),
-  Minitest::Reporters::HtmlReporter.new(reports_dir: "tmp/html-test-results"),
+  html_reporter,
   Minitest::Reporters::JUnitReporter.new("tmp/junit-test-results"),
   (GithubReporter.new(summary_path: ENV["GITHUB_STEP_SUMMARY"]) if ENV["GITHUB_STEP_SUMMARY"].present?),
 ].compact)
