@@ -3,7 +3,7 @@
 class Source::URL::Enty < Source::URL
   site "Enty", url: "https://enty.jp", domains: %w[enty.jp amazonaws.com]
 
-  RESERVED_NAMES = %w[blogs en messages posts products ranking search series service_navigations signout titles users]
+  RESERVED_NAMES = %w[blogs en ja messages posts products ranking search series service_navigations signout titles uploads users]
 
   attr_reader :work_id, :image_id, :username, :user_id, :file
 
@@ -47,11 +47,11 @@ class Source::URL::Enty < Source::URL
       @work_id = work_id
 
     # https://enty.jp/kouyoumatsunaga?active_tab=posts#2
-    in _, "enty.jp", username unless username.downcase.in?(RESERVED_NAMES)
+    in (nil | "www"), "enty.jp", username unless username.downcase.in?(RESERVED_NAMES)
       @username = username
 
     # https://enty.jp/en/kouyoumatsunaga?active_tab=posts#2
-    in _, "enty.jp", ("en" | "ja"), username unless username.downcase.in?(RESERVED_NAMES)
+    in (nil | "www"), "enty.jp", ("en" | "ja"), username unless username.downcase.in?(RESERVED_NAMES)
       @username = username
 
     else

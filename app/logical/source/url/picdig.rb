@@ -28,7 +28,7 @@ class Source::URL::Picdig < Source::URL
       @image_id = $1
 
     # https://picdig.net/supercanoyan/projects/71c55605-3eca-4660-991c-ee24b9a7b684
-    in _, username, "projects", /^[0-9a-f-]{36}$/ => project_id
+    in _, username, "projects", /^[0-9a-f-]{36}$/ => project_id unless username.downcase.in?(RESERVED_NAMES)
       @username = username
       @project_id = project_id
 

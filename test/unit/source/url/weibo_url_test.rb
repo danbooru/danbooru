@@ -89,5 +89,20 @@ module Source::Tests::URL
     should parse_url("http://weibointl.api.weibo.com/share/186815811.html?weibo_id=4571261655324870").into(username: nil, profile_url: nil)
     should parse_url("https://m.weibo.cn/search?containerid=231522type%3D1").into(username: nil, profile_url: nil)
     should parse_url("https://passport.weibo.com/visitor/visitor").into(username: nil, profile_url: nil)
+
+    should parse_url("https://s.weibo.com/weibo?q=%23fgo%23").into(username: nil, profile_url: nil)
+    should parse_url("https://card.weibo.com/article/m/show/id/2309404735657162703503").into(username: nil, profile_url: nil)
+    should parse_url("https://passport.weibo.com/sso/signin").into(username: nil, profile_url: nil)
+    should parse_url("https://passport.weibo.cn/signin/login").into(username: nil, profile_url: nil)
+    should parse_url("https://lottery.media.weibo.com/lottery/h5/history/list").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/newlogin?tabtype=weibo").into(username: nil, profile_url: nil)
+    should parse_url("https://weibo.com/sorry").into(username: nil, profile_url: nil)
+    should parse_url("https://tw.weibo.com/SEINEN").into(username: "SEINEN", profile_url: "https://www.weibo.com/SEINEN")
+    should parse_url("https://m.weibo.cn/endlessnsmt").into(username: "endlessnsmt", profile_url: "https://www.weibo.com/endlessnsmt")
+    should parse_url("https://WWW.WEIBO.COM/endlessnsmt").into(username: "endlessnsmt", profile_url: "https://www.weibo.com/endlessnsmt")
+    should parse_url("https://www.weibo.com/foo%3F").into(username: nil, profile_url: nil)
+    should parse_url("https://www.weibo.com/foo%FF").into(username: nil, profile_url: nil)
+    should parse_url("https://www.weibo.com/..%2Ffoo").into(username: nil, profile_url: nil)
+    should parse_url("https://www.weibo.com/foo%0Abar").into(username: nil, profile_url: nil)
   end
 end
