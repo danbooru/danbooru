@@ -211,6 +211,33 @@ class TagEditorSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "show an error when the recent and frequent tags fail to load" do
+      visit post_path(create(:post, source: ""))
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/related_tag.js*", ->(route, _request) { route.fulfill(status: 500, body: "") })
+      end
+      find("#post-edit-link").click
+
+      assert_notice "Couldn't load your recent and frequent tags."
+    end
+
+    should "not show an error when loading the recent and frequent tags is aborted, like when leaving the page" do
+      aborted = false
+      visit post_path(create(:post, source: ""))
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/related_tag.js*", lambda do |route, _request|
+          route.abort
+          aborted = true
+        end)
+      end
+      find("#post-edit-link").click
+
+      page.document.synchronize { aborted or raise Capybara::ExpectationNotMet, "The tags weren't requested" }
+      # Wait until the failure has been handled and the notice would have opened.
+      page.evaluate_async_script("const done = arguments[0]; const check = () => $.active ? setTimeout(check, 50) : setTimeout(done, 100); check()")
+      assert_no_selector "#notice .prose", text: /\S/, visible: :all
+    end
+
     context "in the post index quick edit form" do
       should "save the edited tags" do
         post = create(:post, tag_string: "1girl", source: "")
