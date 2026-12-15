@@ -107,16 +107,18 @@
     </li>
   </menu>
 
-  <div id="quick-edit-div" style="display: none;">
-    <h2>Edit</h2>
+  <% if policy(Post).can_use_mode_menu? %>
+    <div id="quick-edit-div" style="display: none;">
+      <h2>Edit</h2>
 
-    <%= edit_form_for(:post, html: { id: "quick-edit-form" }) do |f| %>
-      <%= f.input :old_tag_string, as: :hidden %>
-      <%= render TagEditorComponent.new(form: f) %>
-      <%= f.submit_button "Update", data: { disable_with: false } %>
-      <%= f.cancel_button %>
-    <% end %>
-  </div>
+      <%= edit_form_for(:post, html: { id: "quick-edit-form" }) do |f| %>
+        <%= f.input :old_tag_string, as: :hidden %>
+        <%= render TagEditorComponent.new(form: f) %>
+        <%= f.submit_button "Update", data: { disable_with: false } %>
+        <%= f.cancel_button %>
+      <% end %>
+    </div>
+  <% end %>
 
   <div id="excerpt" style="display: none;">
     <% if @post_set.artist.present? && @post_set.artist.is_banned? && !CurrentUser.user.is_approver? %>

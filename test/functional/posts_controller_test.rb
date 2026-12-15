@@ -40,11 +40,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         create_list(:post, 2)
       end
 
-      should "render the quick edit form buttons" do
-        get posts_path
+      should "render the quick edit form buttons for Gold users" do
+        get_auth posts_path, create(:gold_user)
         assert_response :success
         assert_select "#quick-edit-form input.button-primary[type=submit][value=Update]"
         assert_select "#quick-edit-form button.button-outline-primary[type=button][name=cancel]", text: "Cancel"
+      end
+
+      should "not render the quick edit form for Members" do
+        get_auth posts_path, create(:member_user)
+        assert_response :success
+        assert_select "#mode-box", count: 0
+        assert_select "#quick-edit-form", count: 0
       end
 
       context "the deleted sidebar link" do
