@@ -574,6 +574,9 @@ class SearchableTest < ActiveSupport::TestCase
       end
 
       should "support multiple operators on the same attribute" do
+        @pf1 = create(:post_flag, status: :pending)
+        @pf2 = create(:post_flag, status: :rejected)
+
         assert_search_equals(@pf1, status: "pending", status_id: PostFlag.statuses[:pending])
         assert_search_equals([], status: "pending", status_id: PostFlag.statuses[:rejected])
         assert_search_equals(@pf1, status_id: PostFlag.statuses[:pending], status_id_not: PostFlag.statuses[:rejected])
@@ -654,8 +657,12 @@ class SearchableTest < ActiveSupport::TestCase
       end
 
       should "support multiple operators on the same attribute" do
+        @wp1 = create(:wiki_page, other_names: ["a1", "b2"])
+        @wp2 = create(:wiki_page, other_names: ["c3", "d4"])
+
         assert_search_equals(@wp1, other_names_include_any: "a1", other_name_count: 2)
         assert_search_equals(@wp2, other_names_include_any: "c3", other_name_count: 2)
+        assert_search_equals([], other_names_include_any: "a1", other_name_count: 3)
       end
 
       context "with a normalization" do
