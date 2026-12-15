@@ -27,11 +27,11 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
   end
 
   def searched_pools
-    from_query.select_metatags(:pool).filter_map { |metatag| Pool.find_by_name(metatag.value.escape_wildcards) }
+    from_query.select_metatags(:pool).filter_map { |metatag| Pool.find_by_name(metatag.value) }
   end
 
   def edited_pools
-    tag_edit.metatag_terms.select { |metatag| metatag.name.in?(%w[pool -pool newpool]) }.filter_map { |metatag| Pool.find_by_name(metatag.value.escape_wildcards) }
+    tag_edit.metatag_terms.select { |metatag| metatag.name.in?(%w[pool -pool newpool]) }.filter_map { |metatag| Pool.find_by_name(metatag.value) }
   end
 
   # Moderators can approve adding a single tag to a few posts, like `mass update id:1,2,3 -> tag`.
@@ -82,7 +82,7 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
 
     # Pools are looked up by exact name, so wildcards (`pool:cute_*`) and special values (`pool:any`) are rejected.
     from_query.select_metatags(:pool).each do |metatag|
-      if Pool.find_by_name(metatag.value.escape_wildcards).nil?
+      if Pool.find_by_name(metatag.value).nil?
         errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} does not exist)")
       end
     end
@@ -95,7 +95,7 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
 
     # Post edits look up pools by wildcard, so `pool:cute_*` would add posts to whichever pool matched first.
     tag_edit.metatag_terms.each do |metatag|
-      if metatag.name.in?(%w[pool -pool]) && Pool.find_by_name(metatag.value.escape_wildcards).nil?
+      if metatag.name.in?(%w[pool -pool]) && Pool.find_by_name(metatag.value).nil?
         errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} does not exist)")
       elsif metatag.name == "newpool" && metatag.value.include?("*")
         errors.add(:base, "Can't #{to_dtext} (pool names can't contain asterisks)")
@@ -161,7 +161,7 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
 
   def self.validate_unmodified!(query, approved_at)
     query.select_metatags(:pool).each do |metatag|
-      pool = Pool.find_by_name(metatag.value.escape_wildcards)
+      pool = Pool.find_by_name(metatag.value)
       if pool.present? && pool.updated_at > approved_at
         raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} was modified after approval"
       end

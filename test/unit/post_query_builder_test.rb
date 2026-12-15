@@ -1167,6 +1167,14 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([disapproved], "-status:unmoderated")
     end
 
+    should "treat status:unmoderated searches as user dependent" do
+      assert_equal(true, PostQuery.new("status:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("status:Unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("is:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("-is:unmoderated").is_user_dependent_search?)
+      assert_equal(false, PostQuery.new("status:pending").is_user_dependent_search?)
+    end
+
     should "return nothing for the -status:any metatag" do
       create(:post)
 
@@ -1660,6 +1668,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       p3 = create(:post)
 
       assert_tag_match([p1, p2, p3], "order:comment_count_asc")
+      assert_tag_match([p1, p2, p3], "order:Comment_count_ASC")
       assert_tag_match([p3, p2, p1], "order:comment_count_aſc")
       assert_tag_match([p3, p2, p1], "order:ſeries_pool_count")
     end
@@ -1688,6 +1697,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       as(create(:gold_user)) do
         assert_tag_match([p2, p1, p3], "id:#{p2.id},#{p1.id},#{p3.id} order:custom")
         assert_tag_match([p1], "id:#{p1.id} order:custom")
+        assert_tag_match([p2, p1, p3], "id:#{p2.id},#{p1.id},#{p3.id} order:Custom")
         assert_tag_match([], "id:>0 order:custom")
         assert_tag_match([], "id:1,2 id:2,3 order:custom")
         assert_tag_match([], "order:custom")
@@ -1920,6 +1930,15 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
         assert_fast_count(100, "score:42")
       end
 
+      should "return the exact count for a status:pending search in any case" do
+        create(:pending_post)
+        Cache.put("post-count:status:Pending", 100)
+        Cache.put("post-count:is:PENDING", 100)
+
+        assert_fast_count(1, "status:Pending")
+        assert_fast_count(1, "is:PENDING")
+      end
+
       should "return the correct cached count for a pool:<id> search" do
         posts1 = create_list(:post, 3)
         posts2 = create_list(:post, 2)
@@ -1940,6 +1959,15 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
         assert_fast_count(3, "-pool:#{pool1.id}")
         assert_fast_count(3, "-pool:#{pool1.name}")
+      end
+
+      should "return the correct count for a pool:<wildcard> search" do
+        create(:pool, name: "wildcard_pool_a", post_ids: create_list(:post, 3).pluck(:id))
+        create(:pool, name: "wildcard_pool_b", post_ids: create_list(:post, 2).pluck(:id))
+
+        assert_fast_count(5, "pool:wildcard_pool_*")
+        assert_fast_count(5, "ordpool:wildcard_pool_*")
+        assert_nil(PostQuery.normalize("pool:wildcard_pool_*").pool)
       end
 
       should "return the correct favorite count for a fav:<name> search" do

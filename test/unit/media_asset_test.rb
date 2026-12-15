@@ -70,6 +70,8 @@ class MediaAssetTest < ActiveSupport::TestCase
       should "return assets for the is: tag" do
         assert_tag_match([@asset1], "is:jpg")
         assert_tag_match([@asset2, @asset1], "is:active")
+        assert_tag_match([@asset2, @asset1], "is:Active")
+        assert_tag_match([@asset1], "is:JPG")
       end
 
       should "return assets for the exif: tag" do

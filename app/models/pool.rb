@@ -103,8 +103,13 @@ class Pool < ApplicationRecord
     end
   end
 
+  # Find a pool by ID or by exact name, ignoring case. Unlike `named`, `*` isn't treated as a wildcard.
   def self.find_by_name(name)
-    named(name).try(:first)
+    if name.to_s.match?(/\A\d+\z/)
+      find_by(id: name.to_i)
+    elsif name
+      where_iequals(:name, normalize_name_for_search(name)).first
+    end
   end
 
   def versions

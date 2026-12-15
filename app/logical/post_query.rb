@@ -183,7 +183,7 @@ class PostQuery
     metatags.any? do |metatag|
       # XXX date: is user dependent because it depends on the current user's time zone
       metatag.name.in?(%w[date upvoter upvote downvoter downvote commenter comm comment search flagger fav ordfav ordvote favgroup ordfavgroup]) ||
-      metatag.name == "status" && metatag.value == "unmoderated" ||
+      metatag.name.in?(%w[status is]) && metatag.value.downcase == "unmoderated" ||
       metatag.name == "disapproved" && !metatag.value.downcase.in?(PostDisapproval::REASONS)
     end
   end
@@ -283,12 +283,12 @@ class PostQuery
         end
       elsif is_simple_tag?
         tag.try(:post_count)
-      elsif (is_metatag?(:status) || is_metatag?(:is)) && metatags.sole.value.in?(%w[pending flagged appealed modqueue unmoderated])
+      elsif (is_metatag?(:status) || is_metatag?(:is)) && metatags.sole.value.downcase.in?(%w[pending flagged appealed modqueue unmoderated])
         exact_count(timeout)
       elsif is_metatag?(:pool) || is_metatag?(:ordpool)
         name = find_metatag(:pool, :ordpool)
 
-        if name.downcase.in?(Pool::RESERVED_NAMES)
+        if name.downcase.in?(Pool::RESERVED_NAMES) || name.include?("*")
           nil
         else
           Pool.find_by_name(name)&.post_count || 0

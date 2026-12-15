@@ -332,7 +332,7 @@ class AutocompleteService
   # @param string [String] the name of the label
   # @return [Array<Hash>] the autocomplete results
   def autocomplete_saved_search_label(string)
-    string = "*" + string + "*" unless string.include?("*")
+    string = "*" + string.escape_wildcards + "*" unless string.include?("*")
     labels = current_user.saved_searches.labels_like(string).take(limit)
 
     labels.map do |label|

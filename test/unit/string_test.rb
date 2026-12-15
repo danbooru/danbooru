@@ -15,6 +15,57 @@ class StringTest < ActiveSupport::TestCase
     end
   end
 
+  context "String#ilike?" do
+    should "treat * as a wildcard" do
+      assert_equal(true, "foo_bar".ilike?("foo*"))
+      assert_equal(true, "foo_bar".ilike?("*bar"))
+      assert_equal(true, "foo_bar".ilike?("*o_b*"))
+      assert_equal(true, "foo_bar".ilike?("**"))
+      assert_equal(false, "foo_bar".ilike?("bar*"))
+    end
+
+    should "be case-insensitive" do
+      assert_equal(true, "Foo_Bar".ilike?("fOO*"))
+      assert_equal(true, "foo_bar".ilike?("FOO_BAR"))
+    end
+
+    should "treat \\* as a literal *" do
+      assert_equal(true, "a*b".ilike?('a\*b'))
+      assert_equal(false, "axb".ilike?('a\*b'))
+      assert_equal(false, 'a\*b'.ilike?('a\*b'))
+      assert_equal(true, "a*bc".ilike?('a\**'))
+      assert_equal(false, "abc".ilike?('a\**'))
+    end
+
+    should "treat \\\\ as a literal \\" do
+      assert_equal(true, 'a\b'.ilike?('a\\\\b*'))
+      assert_equal(false, 'a\\\\b'.ilike?('a\\\\b*'))
+      assert_equal(true, 'a\bc'.ilike?('a\\\\*'))
+      assert_equal(false, 'a\*'.ilike?('a\\\\\*x'))
+      assert_equal(true, 'a\*'.ilike?('a\\\\\*'))
+    end
+
+    should "treat \\\\* as a literal \\ followed by a wildcard" do
+      assert_equal(true, 'a\xyz'.ilike?('a\\\\*'))
+      assert_equal(false, "axyz".ilike?('a\\\\*'))
+    end
+
+    should "match patterns without * literally" do
+      assert_equal(true, 'a\\\\b'.ilike?('a\\\\b'))
+      assert_equal(false, 'a\b'.ilike?('a\\\\b'))
+      assert_equal(true, 'A\b'.ilike?('a\b'))
+    end
+
+    should "treat other characters literally" do
+      assert_equal(true, "a.b".ilike?("a.b"))
+      assert_equal(false, "axb".ilike?("a.b"))
+      assert_equal(false, "axb".ilike?("a.*"))
+      assert_equal(true, "a.b".ilike?("a.*"))
+      assert_equal(true, "(foo)".ilike?("(*)"))
+      assert_equal(true, 'a\b'.ilike?('a\b*'))
+    end
+  end
+
   context "String#normalize_whitespace" do
     should "normalize unicode spaces" do
       assert_equal("foo bar", "foo bar".normalize_whitespace)

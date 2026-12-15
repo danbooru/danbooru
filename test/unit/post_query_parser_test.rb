@@ -217,6 +217,10 @@ class PostQueryParserTest < ActiveSupport::TestCase
       assert_parse_equals("order:appeal_count", "order:appeals")
       assert_parse_equals("order:approval_count", "order:approvals")
       assert_parse_equals("order:replacement_count", "order:replacements")
+
+      assert_parse_equals("order:comment_count", "order:Comment_count")
+      assert_parse_equals("order:comment_count_asc", "order:COMMENTS_ASC")
+      assert_parse_equals("order:custom", "order:Custom")
     end
 
     should "parse wildcard tags correctly" do

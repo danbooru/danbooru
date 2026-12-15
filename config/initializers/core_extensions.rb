@@ -58,19 +58,22 @@ module Danbooru
       end
 
       # Do a case-insensitive wildcard match against `pattern`. The `*` character is treated as a wildcard, `\*` is
-      # treated as a literal `*`, and `\\` is treated as a literal `\`.
+      # treated as a literal `*`, and `\\` is treated as a literal `\`. Patterns without `*` are matched literally, like
+      # in `where_like`.
       def ilike?(pattern)
         return casecmp?(pattern) unless pattern.include?("*")
 
-        pattern = Regexp.escape(pattern).gsub(/\\\*|\\\\\*|\\\\\\\\/) do |str|
+        # 'a\**\\b' => /\Aa\*.*\\b\z/
+        regex = pattern.gsub(/\\\*|\\\\?|\*+|[^\\*]+/) do |str|
           case str
-          when '\*'       then ".*"
-          when '\\\*'     then '\\\*'
-          when "\\\\\\\\" then "\\\\"
+          when '\*' then '\*'
+          when "\\\\", "\\" then "\\\\"
+          when /\A\*+\z/ then ".*"
+          else Regexp.escape(str)
           end
         end
 
-        match?(/\A#{pattern}\z/i)
+        match?(/\A#{regex}\z/mi)
       end
 
       # Normalize horizontal and vertical whitespace characters, and strip zero-width space characters.
