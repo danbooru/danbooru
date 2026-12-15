@@ -56,6 +56,14 @@ class PostPreviewComponent < ApplicationComponent
     { class: [classes, *preview_class].compact.join(" "), **data_attributes, **html }
   end
 
+  # @return [String] The path the thumbnail links to, including the current search.
+  def link_path
+    return polymorphic_path(link_target, q: tags) unless link_target.is_a?(Post)
+
+    # Add the search by hand, because Rails generates paths much faster when they don't have any params.
+    tags ? "#{post_path(link_target)}?#{{ q: tags }.to_query}" : post_path(link_target)
+  end
+
   def variant
     case size
     when "150", "180"
