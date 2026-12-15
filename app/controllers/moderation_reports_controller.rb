@@ -5,7 +5,7 @@ class ModerationReportsController < ApplicationController
 
   def index
     @moderation_reports = authorize ModerationReport.visible(CurrentUser.user).paginated_search(params, max_limit: request.format.html? ? 200 : 1_000, count_pages: true)
-    @moderation_reports = @moderation_reports.includes(:creator, :model) if request.format.html?
+    @moderation_reports = @moderation_reports.includes(:creator, model: [:creator, :from]) if request.format.html?
 
     respond_with(@moderation_reports)
   end
