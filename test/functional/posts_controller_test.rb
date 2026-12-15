@@ -493,6 +493,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".tag-change-notice"
         end
 
+        should "show the wiki's links and excerpt in the wiki excerpt and the meta description" do
+          create(:tag, name: "hat", category: Tag.categories.general, post_count: 1)
+          as(@user) { create(:wiki_page, title: "1girl", body: "A [[hat]] and a [[nonexistent tag]].\n\nSecond paragraph.") }
+          create(:post, tag_string: "1girl")
+          get posts_path, params: { tags: "1girl" }
+
+          assert_response :success
+          assert_select "#excerpt a.dtext-wiki-link.tag-type-#{Tag.categories.general}", text: "hat"
+          assert_select "#excerpt a.dtext-wiki-link.dtext-wiki-does-not-exist.dtext-tag-does-not-exist", text: "nonexistent tag"
+          assert_select "meta[name=description][content=?]", "See 1 1Girl images on #{Danbooru.config.app_name}. A hat and a nonexistent tag."
+        end
+
         should "show deleted posts for a status:DELETED search" do
           create(:deleted_post)
           get_auth posts_path(tags: "status:DELETED"), @user
