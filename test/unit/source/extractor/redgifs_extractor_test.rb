@@ -5,7 +5,7 @@ module Source::Tests::Extractor
     setup do
       # Cache token across tests so that we don't get IP banned for requesting bearer tokens too frequently.
       @bearer_token ||= Source::Extractor::Redgifs.new(nil).bearer_token
-      Cache.put("redgifs-bearer-token", @bearer_token)
+      Cache.put("redgifs-bearer-token", @bearer_token, 1.hour)
     end
 
     context "A sample video URL" do
@@ -157,7 +157,7 @@ module Source::Tests::Extractor
 
     context "An expired bearer token should automatically be refreshed" do
       setup do
-        Cache.put("redgifs-bearer-token", "invalid")
+        Cache.put("redgifs-bearer-token", "invalid", 1.hour)
       end
 
       strategy_should_work(

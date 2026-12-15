@@ -420,7 +420,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         response = Danbooru::Http.cache(1.hour, key: "timeout-test").get(httpbin_url("uuid"))
 
         assert_equal(597, response.status)
-        assert_nil(Cache.get("http:timeout-test"))
+        assert_nil(Cache.read("http:timeout-test"))
       end
 
       should "not cache 4xx responses" do
@@ -491,7 +491,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           response = Danbooru::Http.max_size(1_000).cache(1.hour, key: "too-large-test").get(url)
 
           assert_equal(595, response.status)
-          assert_nil(Cache.get("http:too-large-test"))
+          assert_nil(Cache.read("http:too-large-test"))
         end
       end
 

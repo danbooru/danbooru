@@ -144,7 +144,7 @@ module Source
       # Nijie sends a new nijie_tok cookie with each response, which expires 60 days later. Cache the newest one so the
       # login stays alive past the expiry of the nijie_tok cookie in the site credential.
       def nijie_tok
-        (Cache.get(nijie_tok_cache_key) if nijie_tok_cache_key.present?) || credentials[:nijie_tok]
+        (Cache.read(nijie_tok_cache_key) if nijie_tok_cache_key.present?) || credentials[:nijie_tok]
       end
 
       def save_nijie_tok!(response)

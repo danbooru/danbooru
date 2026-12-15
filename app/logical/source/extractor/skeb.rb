@@ -71,11 +71,11 @@ module Source
       end
 
       memoize def cached_request_key
-        Cache.get("skeb-request-key", 24.hours, skip_nil: true)
+        Cache.read("skeb-request-key")
       end
 
       def cached_request_key=(value)
-        Cache.put("skeb-request-key", value)
+        Cache.put("skeb-request-key", value, 24.hours) if value.present?
         cached_request_key(true)
       end
 

@@ -149,7 +149,7 @@ module Source::Tests::Extractor
 
         extractor = Source::Extractor::Douyin.new("https://www.douyin.com/note/12345", credentials: { uifid: "foo" })
         assert_equal({}, extractor.aweme)
-        assert_nil(Cache.get("http:douyin-aweme-detail:12345"))
+        assert_nil(Cache.read("http:douyin-aweme-detail:12345"))
       end
     end
 
