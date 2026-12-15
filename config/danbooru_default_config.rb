@@ -350,10 +350,10 @@ module Danbooru
     def mail_delivery_url
       # For Gmail. Replace `username@gmail.com` with your Gmail address.
       # You'll need to enable 2FA and use an app password: https://myaccount.google.com/apppasswords.
-      # "smtps://username@gmail.com:password@smtp.gmail.com:587"
+      # "smtps://username@gmail.com:password@smtp.gmail.com:465"
 
       # For Amazon SES. https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html
-      # "smtps://username:password@email.us-east-1.amazonaws.com"
+      # "smtps://username:password@email-smtp.us-east-1.amazonaws.com"
 
       # You can set `authentication` to login, plain, or cram_md5 if your server requires LOGIN, PLAIN, or CRAM-MD5 authentication.
       # "smtp://username:password@example.com:587?authentication=login"
