@@ -249,8 +249,11 @@ export default class UgoiraRenderer {
           this.readyState = Math.max(this.readyState, HTMLMediaElement.HAVE_FUTURE_DATA);
         }
 
-        if (this._currentFrame === null) {
-          this.drawFrame(this.currentTime);
+        this.drawFrame(this.currentTime);
+
+        // Until the frame at the current time loads, show a frame from before it, not one from later in the ugoira.
+        if (this._currentFrame === null && this._frames[frame].frameStart <= this.currentTime) {
+          this.drawFrame(this._frames[frame].frameStart);
         }
 
         this.triggerEvent("progress", { frame: this._loadedFrame });
@@ -287,7 +290,11 @@ export default class UgoiraRenderer {
     let now = this.now();
     let elapsedTime = now - (this._previousTime ?? now);
 
-    this.currentTime = (this.currentTime + (elapsedTime * this.playbackRate)) % this.duration;
+    // Wait for the current time to load if the ugoira was started partway through.
+    if (this._loadedFrame !== null && this.currentTime <= this.buffered.end(0)) {
+      this.currentTime = (this.currentTime + (elapsedTime * this.playbackRate)) % this.duration;
+    }
+
     this._previousTime = now;
     this._animationId = requestAnimationFrame(() => this.onAnimationFrame());
   }
@@ -296,9 +303,10 @@ export default class UgoiraRenderer {
     return this._currentTime;
   }
 
-  // Sets the current playback time and redraws the frame if it has changed. Doesn't allow seeking past loaded frames.
+  // Sets the current playback time and redraws the frame if it has changed. Seeking past the loaded frames is allowed,
+  // because playback waits for the frame at the current time to load.
   set currentTime(seconds) {
-    this._currentTime = clamp(seconds, 0, this.buffered.end(0));
+    this._currentTime = clamp(seconds, 0, this._frames.at(-1).frameEnd);
     this.drawFrame(this.currentTime);
     this.triggerEvent("timeupdate");
   }

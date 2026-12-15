@@ -27,6 +27,26 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     Digest::MD5.hexdigest(page.evaluate_script("document.querySelector('#image canvas').toDataURL()"))
   end
 
+  def switch_quality(name)
+    hover_and_wait(main_video)
+    main_video.find(".popup-menu-button").click
+    click_link name
+  end
+
+  # Make ugoira downloads wait until `window.releaseDownloads()` is called.
+  def hold_ugoira_downloads
+    page.driver.with_playwright_page do |playwright_page|
+      playwright_page.add_init_script(script: <<~JS)
+        const originalFetch = window.fetch;
+        const released = new Promise(resolve => window.releaseDownloads = resolve);
+        window.fetch = async (url, ...args) => {
+          if (String(url).includes(".zip")) { await released; }
+          return originalFetch(url, ...args);
+        };
+      JS
+    end
+  end
+
   context "Video Player:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)
@@ -264,6 +284,65 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_equal canvas_image, end_frame
       assert_not_equal first_frame, end_frame
     end
+
+    should "start at the time in the URL after the frames load slowly" do
+      hold_ugoira_downloads
+      visit post_path(@post, size: "original", time: 1.2)
+      assert_selector "#image[data-paused='false']"
+      sleep 0.5
+      assert_in_delta 1.2, playback_time, 0.001
+
+      send_global_key(" ")
+      assert_selector "#image[data-paused='true']"
+      page.execute_script("window.releaseDownloads()")
+      assert_selector "#image[data-state='ready']", wait: 10
+      page.document.synchronize { page.evaluate_script("document.querySelector('#image').videoPlayer.video.readyState") == 4 or raise Capybara::ExpectationNotMet, "The ugoira didn't load" }
+      assert_in_delta 1.2, playback_time, 0.001
+      start_frame = canvas_image
+
+      send_global_key("0")
+      assert_not_equal canvas_image, start_frame
+      send_global_key("7") # 1.19 seconds, in the same frame as 1.2 seconds
+      assert_equal canvas_image, start_frame
+    end
+
+    should "keep the current time when switching from the sample to the original while paused" do
+      visit post_path(@post, size: "large")
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+      send_global_key("5")
+      assert_in_delta 0.85, playback_time, 0.001
+
+      switch_quality("Original")
+      assert_selector "#image canvas"
+      assert_selector "#image[data-state='ready']", wait: 10
+
+      assert_selector "#image[data-paused='true']"
+      assert_in_delta 0.85, playback_time, 0.001
+    end
+
+    should "keep the current time when switching from the sample to the original while playing" do
+      visit post_path(@post, size: "large")
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "true"
+      assert_selector "#image[data-paused='false']"
+      3.times { send_global_key("<") } # Play slowly, so the video doesn't loop before the quality is switched.
+      send_global_key("5")
+
+      page.execute_script(<<~JS)
+        const image = document.querySelector("#image");
+        image.querySelector("video").addEventListener("pause", event => window.sampleTime = event.target.currentTime);
+        image.querySelector("canvas").addEventListener("timeupdate", () => {
+          if (!image.videoPlayer.paused) { window.originalTime ??= image.videoPlayer.video.currentTime; }
+        });
+      JS
+      switch_quality("Original")
+      page.document.synchronize { page.evaluate_script("window.originalTime") or raise Capybara::ExpectationNotMet, "The original didn't play" }
+
+      assert_selector "#image[data-paused='false']"
+      assert_in_delta page.evaluate_script("window.sampleTime"), page.evaluate_script("window.originalTime"), 0.1
+    end
   end
 
   context "A ugoira with a missing WebM sample" do
@@ -280,9 +359,7 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
 
       assert_selector "#image[data-quality='original'][data-state='ready']"
 
-      hover_and_wait(main_video)
-      main_video.find(".popup-menu-button").click
-      click_link "WebM"
+      switch_quality("WebM")
 
       assert_selector "#image[data-state='error'] .video-component-error-message"
     end

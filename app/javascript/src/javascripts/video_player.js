@@ -403,8 +403,9 @@ export default class VideoPlayer {
     let bufferedDuration = buffered.length > 0 ? buffered.end(buffered.length - 1) : 0;
 
     // The browser sometimes says the video is ready before it says it has buffered anything. Don't go by readyState
-    // alone, because it drops during seeks and stalls, which would show the spinner in the middle of playback.
-    this.loaded = bufferedDuration > 0 || this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    // alone, because it drops during seeks and stalls, which would show the spinner in the middle of playback. Compare
+    // against the current time, so the spinner stays up while a ugoira started partway through waits for that frame.
+    this.loaded = bufferedDuration > this.currentTime || this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
 
     // XXX Some webm samples have an incorrect duration, which causes the load progress to be wrong.
     // Ex: https://danbooru.donmai.us/posts/3448662
