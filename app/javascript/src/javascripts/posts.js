@@ -11,8 +11,6 @@ import TagEditor from './tag_editor'
 let Post = {};
 
 Post.pending_update_count = 0;
-Post.LOW_TAG_COUNT = 10;
-Post.HIGH_TAG_COUNT = 20;
 Post.EDIT_DIALOG_WIDTH = 640;
 Post.EDIT_DIALOG_MIN_HEIGHT = 320;
 
