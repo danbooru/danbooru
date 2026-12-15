@@ -90,6 +90,12 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_equal("other_names must be a string", response.parsed_body["message"])
     end
 
+    should "return 422 for a number that is too large for the database" do
+      post_auth pools_path, create(:builder_user), params: { pool: { name: "test", category: "series", post_ids: ["99999999999999999999"] }}, as: :json
+      assert_response 422
+      assert_equal("Number is out of range.", response.parsed_body["message"])
+    end
+
     should "not fail for an only param that isn't a string" do
       post_auth favorites_path, create(:user), params: { post_id: create(:post).id, only: true }, as: :json
       assert_response 201
