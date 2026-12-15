@@ -10,7 +10,7 @@ class ModerationReportPolicy < ApplicationPolicy
   end
 
   def create?
-    unbanned? && policy(record.model).try(:reportable?)
+    unbanned? && record.model_type.in?(ModerationReport::MODEL_TYPES) && policy(record.model).try(:reportable?)
   end
 
   def update?
