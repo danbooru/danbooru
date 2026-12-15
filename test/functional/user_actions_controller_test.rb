@@ -80,6 +80,14 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "link saved searches to their search" do
+        saved_search = create(:saved_search, query: "touhou solo", user: create(:moderator_user))
+        get_auth user_user_actions_path(saved_search.user), saved_search.user
+
+        assert_response :success
+        assert_select "a[href='#{posts_path(tags: "touhou solo")}']", text: "touhou solo"
+      end
+
       should "return the full date and time of each event" do
         comment = travel_to(Time.zone.parse("2025-06-15 12:34:56")) { create(:comment) }
 

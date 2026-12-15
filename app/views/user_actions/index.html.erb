@@ -105,7 +105,7 @@
           <% when "PostVote" %>
             <%= link_to_user user %> <%= model.is_positive? ? "upvoted" : "downvoted" %> <%= link_to model.post.dtext_shortlink, model.post %>.
           <% when "SavedSearch" %>
-            <%= link_to_user user %> saved search <%= link_to model.query, posts_path(tag: model.query) %>.
+            <%= link_to_user user %> saved search <%= link_to model.query, posts_path(tags: model.query) %>.
           <% when "Upload" %>
             <%= link_to_user user %> created <%= link_to model.dtext_shortlink, model %>.
           <% when "User" %>
