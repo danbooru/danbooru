@@ -18,14 +18,17 @@ class UserNameChangeRequestsController < ApplicationController
   end
 
   def new
-    @user = params[:id].present? ? User.find(params.expect(:id)) : CurrentUser.user
-    @change_request = authorize UserNameChangeRequest.new(user: @user, **permitted_attributes(UserNameChangeRequest))
+    attributes = permitted_attributes(UserNameChangeRequest)
+    user_id = params[:id].present? ? params.expect(:id) : attributes[:user_id].presence
+    @user = user_id ? User.find(user_id) : CurrentUser.user
+    @change_request = authorize UserNameChangeRequest.new(**attributes, user: @user)
     respond_with(@change_request)
   end
 
   def create
-    user = User.find(params.dig(:user_name_change_request, :user_id))
-    @change_request = authorize UserNameChangeRequest.new(updater: CurrentUser.user, original_name: user.name, **permitted_attributes(UserNameChangeRequest))
+    attributes = permitted_attributes(UserNameChangeRequest)
+    user = User.find(attributes[:user_id])
+    @change_request = authorize UserNameChangeRequest.new(updater: CurrentUser.user, original_name: user.name, **attributes)
     @change_request.save
 
     respond_with(@change_request, notice: "Name changed", location: @change_request.user)
