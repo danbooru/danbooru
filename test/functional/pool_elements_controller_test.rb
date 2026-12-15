@@ -70,6 +70,19 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal([@post.id], @pool.reload.post_ids)
       end
+
+      should "not allow banned users to add a post to a pool" do
+        post_auth pool_element_path, create(:banned_user), params: { pool_id: @pool.id, post_id: @post.id, format: "json" }
+        assert_response 403
+        assert_equal([], @pool.reload.post_ids)
+      end
+
+      should "not allow members to add a post to a deleted pool" do
+        as(@mod) { @pool.update!(is_deleted: true) }
+        post_auth pool_element_path, @user, params: { pool_id: @pool.id, post_id: @post.id, format: "json" }
+        assert_response 403
+        assert_equal([], @pool.reload.post_ids)
+      end
     end
   end
 end
