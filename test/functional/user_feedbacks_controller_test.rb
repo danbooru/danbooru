@@ -34,6 +34,12 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         get_auth user_feedback_path(@user_feedback), @mod
         assert_response :success
       end
+
+      should "not allow members to see deleted feedbacks" do
+        @user_feedback = create(:user_feedback, is_deleted: true)
+        get_auth user_feedback_path(@user_feedback), @user
+        assert_response 403
+      end
     end
 
     context "index action" do
@@ -112,6 +118,13 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
       should "not allow users to create feedbacks for themselves" do
         assert_no_difference("UserFeedback.count") do
           post_auth user_feedbacks_path, @critic, params: { user_feedback: { user_id: @critic.id, category: "positive", body: "xxx" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow members to create feedbacks" do
+        assert_no_difference("UserFeedback.count") do
+          post_auth user_feedbacks_path, @user, params: { user_feedback: { user_id: @critic.id, category: "positive", body: "xxx" }}
           assert_response 403
         end
       end
