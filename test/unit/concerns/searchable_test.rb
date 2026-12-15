@@ -884,13 +884,45 @@ class SearchableTest < ActiveSupport::TestCase
           assert_search_equals([@post1], last_comment_bumped_at: "2021-11-05")
           assert_search_equals([@post1], last_comment_bumped_at: "20211105T120000")
           assert_search_equals([@post2], last_comment_bumped_at: "<3600s")
-
-          assert_search_equals([], last_comment_bumped_at: "20211105")
-          assert_search_equals([], last_comment_bumped_at: "<3600")
-          assert_search_equals([], last_comment_bumped_at: ">86400")
-          assert_search_equals([], last_comment_bumped_at: "1w..60")
-          assert_search_equals([], last_comment_bumped_at: "<1w,3600")
         end
+
+        error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "20211105" }, User.anonymous) }
+        assert_equal("'20211105' is not a valid date. Use a date like 2021-11-05", error.message)
+
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "<3600" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: ">86400" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "1w..60" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "<1w,3600" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at_not: "20211105" }, User.anonymous) }
+      end
+
+      should "raise an error for invalid times" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid date", error.message)
+      end
+    end
+
+    context "a numeric attribute with an invalid value" do
+      should "raise an error" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ score: ">foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid integer", error.message)
+      end
+
+      should "raise an error when negated" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ score_not: "foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid integer", error.message)
+
+        error = assert_raises(Searchable::SearchError) { Post.search({ id_not: "1,foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid integer", error.message)
+
+        error = assert_raises(Searchable::SearchError) { Post.search({ created_at_not: "foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid date", error.message)
+      end
+    end
+
+    context "order=custom" do
+      should "raise an error for invalid IDs" do
+        assert_raises(Searchable::SearchError) { Post.search({ id: "foo", order: "custom" }, User.anonymous) }
       end
     end
   end

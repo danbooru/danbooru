@@ -183,6 +183,11 @@ class MediaAssetTest < ActiveSupport::TestCase
         assert_tag_match([], (1..10).map { "nomatch#{it}" }.push("rating:g").join(" or "))
       end
 
+      should "raise an error for invalid metatag values" do
+        assert_raises(Searchable::SearchError) { MediaAsset.ai_tags_match("-id:foo", current_user: User.anonymous) }
+        assert_raises(Searchable::SearchError) { MediaAsset.ai_tags_match("solo,foo%", current_user: User.anonymous) }
+      end
+
       should "not limit the number of terms in ai_tags_match?" do
         assert(@asset1.ai_tags_match?((1..20).map { "nomatch#{it}" }.push("rating:g").join(" or ")))
       end

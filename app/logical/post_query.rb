@@ -336,6 +336,16 @@ class PostQuery
   end
 
   concerning :ValidationMethods do
+    # Check the search by building the SQL query, which parses every metatag value but doesn't load any posts.
+    #
+    # @rbs return: String? -- What's wrong with the search, or nil if it's valid.
+    def error
+      posts
+      nil
+    rescue Error, Searchable::SearchError => e
+      e.message
+    end
+
     def validate_tag_limit!
       return if is_empty_search? || is_simple_tag?
       raise TagLimitError if tag_limit.present? && term_count > tag_limit

@@ -161,6 +161,25 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           should comments.search_params(creator_name: -> { @deleted_comment.creator.name }).with { [] }
         end
 
+        should "return an error for a numeric search with too many items" do
+          get comments_path(format: :json), params: { group_by: "comment", search: { id: (1..(RangeParser::MAX_ITEMS + 1)).to_a.join(",") }}
+
+          assert_response 422
+          assert_equal("Can't search for more than 1000 items in a list", response.parsed_body["message"])
+        end
+
+        should "return an error for a numeric search with an invalid value" do
+          get comments_path(format: :json), params: { group_by: "comment", search: { score: "foo" }}
+
+          assert_response 422
+          assert_equal("'foo' is not a valid integer", response.parsed_body["message"])
+
+          get comments_path(format: :json), params: { group_by: "comment", search: { score_not: "foo" }}
+
+          assert_response 422
+          assert_equal("'foo' is not a valid integer", response.parsed_body["message"])
+        end
+
         context "as the creator of a deleted comment" do
           comments = respond_to_search.as_user { @deleted_comment.creator }
 
