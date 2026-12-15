@@ -202,6 +202,22 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(-1, @comment.reload.score)
       end
 
+      should "not allow members to vote on comments on banned posts" do
+        @comment.post.update!(is_banned: true)
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: -1), @user, as: :json
+
+        assert_response 403
+        assert_equal(0, @comment.reload.score)
+      end
+
+      should "allow approvers to vote on comments on banned posts" do
+        @comment.post.update!(is_banned: true)
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: 1), create(:approver), as: :json
+
+        assert_response 201
+        assert_equal(1, @comment.reload.score)
+      end
+
       should "not allow voting on deleted comments" do
         @comment.update!(is_deleted: true)
 

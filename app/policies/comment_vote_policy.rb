@@ -2,7 +2,7 @@
 
 class CommentVotePolicy < ApplicationPolicy
   def create?
-    unbanned? && !record.comment.is_deleted?
+    unbanned? && !record.comment.is_deleted? && record.comment.post.visible?(user)
   end
 
   def destroy?
