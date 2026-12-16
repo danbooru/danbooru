@@ -12,6 +12,28 @@ class DtextPreviewsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "render nothing for an empty body" do
+        post_auth dtext_preview_path, @user, params: { body: "" }
+
+        assert_response :success
+        assert_equal("", response.body)
+      end
+
+      should "treat a body param that is a number as a string" do
+        post_auth dtext_preview_path, @user, params: { body: 123 }, as: :json
+
+        assert_response :success
+        assert_equal("<p>123</p>", response.body)
+      end
+
+      should "return 400 for a body param that is an array or hash" do
+        post_auth dtext_preview_path, @user, params: { body: ["x"] }
+        assert_response 400
+
+        post_auth dtext_preview_path, @user, params: { body: { a: "x" }}
+        assert_response 400
+      end
+
       should "reject an overlong body" do
         post_auth dtext_preview_path, @user, params: { body: "a" * ForumPost::MAX_BODY_LENGTH }
         assert_response :success
