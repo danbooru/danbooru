@@ -72,22 +72,22 @@ class DmcaRequestTest < ActiveSupport::TestCase
     end
 
     should "encrypt the personal info in the database" do
-      dmca_request = create(:dmca_request, name: "John Doe", email: "test@gmail.com", address: "123 Fake Street", proof: "source: me", signature: "John Doe")
-      row = DmcaRequest.connection.select_one("SELECT name, email, address, proof, signature FROM dmca_requests WHERE id = #{dmca_request.id}")
+      dmca_request = create(:dmca_request, submitter_name: "John Doe", submitter_email: "test@gmail.com", address: "123 Fake Street", proof: "source: me", signature: "John Doe")
+      row = DmcaRequest.connection.select_one("SELECT submitter_name, submitter_email, address, proof, signature FROM dmca_requests WHERE id = #{dmca_request.id}")
 
-      assert_equal(["John Doe", "test@gmail.com", "123 Fake Street", "source: me", "John Doe"], dmca_request.reload.values_at(:name, :email, :address, :proof, :signature))
+      assert_equal(["John Doe", "test@gmail.com", "123 Fake Street", "source: me", "John Doe"], dmca_request.reload.values_at(:submitter_name, :submitter_email, :address, :proof, :signature))
       row.each_value { |value| assert_no_match(/John Doe|test@gmail\.com|123 Fake Street|source: me/, value) }
     end
 
     should "filter personal info from inspect" do
-      dmca_request = create(:dmca_request, name: "John Doe", email: "test@gmail.com", address: "123 Fake Street", proof: "source: me", signature: "John Sig")
+      dmca_request = create(:dmca_request, submitter_name: "John Doe", submitter_email: "test@gmail.com", address: "123 Fake Street", proof: "source: me", signature: "John Sig")
 
       assert_no_match(/John Doe|test@gmail\.com|123 Fake Street|source: me|John Sig/, dmca_request.inspect)
     end
 
     context "validations" do
       should "require the name, email, signature, and URLs" do
-        %i[name email signature infringing_urls original_urls].each do |field|
+        %i[submitter_name submitter_email signature infringing_urls original_urls].each do |field|
           [nil, "", " \n "].each do |value|
             dmca_request = build(:dmca_request, field => value)
 
@@ -96,7 +96,7 @@ class DmcaRequestTest < ActiveSupport::TestCase
           end
         end
 
-        %i[name signature infringing_urls original_urls].each do |field|
+        %i[submitter_name signature infringing_urls original_urls].each do |field|
           dmca_request = build(:dmca_request, field => "\u200B")
 
           assert_equal(false, dmca_request.valid?)
@@ -126,13 +126,13 @@ class DmcaRequestTest < ActiveSupport::TestCase
       end
 
       should "normalize email case and name unicode for exact search" do
-        dmca_request = create(:dmca_request, name: "Cafe\u0301", email: "MixedCase@Gmail.com")
+        dmca_request = create(:dmca_request, submitter_name: "Cafe\u0301", submitter_email: "MixedCase@Gmail.com")
 
-        assert_equal("Café", dmca_request.name)
-        assert_equal("mixedcase@gmail.com", dmca_request.email)
-        assert_equal([dmca_request], DmcaRequest.where(name: "Café").to_a)
-        assert_equal([dmca_request], DmcaRequest.where(name: "Cafe\u0301").to_a)
-        assert_equal([dmca_request], DmcaRequest.where(email: "MIXEDCASE@gmail.com").to_a)
+        assert_equal("Café", dmca_request.submitter_name)
+        assert_equal("mixedcase@gmail.com", dmca_request.submitter_email)
+        assert_equal([dmca_request], DmcaRequest.where(submitter_name: "Café").to_a)
+        assert_equal([dmca_request], DmcaRequest.where(submitter_name: "Cafe\u0301").to_a)
+        assert_equal([dmca_request], DmcaRequest.where(submitter_email: "MIXEDCASE@gmail.com").to_a)
       end
 
       should "not require the address or proof" do
@@ -140,7 +140,7 @@ class DmcaRequestTest < ActiveSupport::TestCase
       end
 
       should "limit the length of each field" do
-        { name: 200, email: 200, signature: 200, address: 1000, proof: 10_000, infringing_urls: 50_000, original_urls: 50_000 }.each do |field, max|
+        { submitter_name: 200, submitter_email: 200, signature: 200, address: 1000, proof: 10_000, infringing_urls: 50_000, original_urls: 50_000 }.each do |field, max|
           dmca_request = build(:dmca_request, field => "x" * (max + 1))
 
           assert_equal(false, dmca_request.valid?)
@@ -150,10 +150,10 @@ class DmcaRequestTest < ActiveSupport::TestCase
 
       should "reject invalid email addresses" do
         ["not an email", "\u200B", "a@gmail.com, b@gmail.com", "a@gmail.com\nBcc: b@gmail.com", "<a@gmail.com>", "a@localhost"].each do |email|
-          dmca_request = build(:dmca_request, email: email)
+          dmca_request = build(:dmca_request, submitter_email: email)
 
           assert_equal(false, dmca_request.valid?)
-          assert_equal(["is invalid"], dmca_request.errors[:email])
+          assert_equal(["is invalid"], dmca_request.errors[:submitter_email])
         end
       end
     end
@@ -184,7 +184,7 @@ class DmcaRequestTest < ActiveSupport::TestCase
         [@old_handled, @old_rejected].each do |dmca_request|
           dmca_request.reload
 
-          assert_equal([nil, nil, nil, nil, nil], dmca_request.values_at(:name, :email, :address, :proof, :signature))
+          assert_equal([nil, nil, nil, nil, nil], dmca_request.values_at(:submitter_name, :submitter_email, :address, :proof, :signature))
           assert_equal(true, dmca_request.purged?)
           assert_equal("https://example.com/1.html\nhttps://example.com/2.html", dmca_request.infringing_urls)
           assert_equal("https://google.com/1.html\nhttps://google.com/2.html", dmca_request.original_urls)
@@ -198,9 +198,9 @@ class DmcaRequestTest < ActiveSupport::TestCase
       end
 
       should "keep the personal info of pending or recent requests" do
-        assert_equal("John Doe", @old_pending.reload.name)
-        assert_equal("John Doe", @boundary_handled.reload.name)
-        assert_equal("John Doe", @new_handled.reload.name)
+        assert_equal("John Doe", @old_pending.reload.submitter_name)
+        assert_equal("John Doe", @boundary_handled.reload.submitter_name)
+        assert_equal("John Doe", @new_handled.reload.submitter_name)
       end
     end
   end

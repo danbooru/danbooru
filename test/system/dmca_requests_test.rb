@@ -12,8 +12,8 @@ class DmcaRequestsSystemTest < ApplicationSystemTestCase
       wait_for_captcha
       assert_button "Submit", disabled: true
 
-      find("#dmca_name").fill_in(with: "John Doe")
-      find("#dmca_email").fill_in(with: "test@gmail.com")
+      find("#dmca_submitter_name").fill_in(with: "John Doe")
+      find("#dmca_submitter_email").fill_in(with: "test@gmail.com")
       find("#dmca_infringing_urls").fill_in(with: "https://example.com/1.html")
       find("#dmca_original_urls").fill_in(with: "https://google.com/1.html")
       find("#dmca_signature").fill_in(with: "John Doe")
@@ -22,7 +22,7 @@ class DmcaRequestsSystemTest < ApplicationSystemTestCase
       click_button "Submit", disabled: false
 
       assert_no_button "Submit"
-      assert_equal("John Doe", DmcaRequest.last.name)
+      assert_equal("John Doe", DmcaRequest.last.submitter_name)
     end
   end
 end

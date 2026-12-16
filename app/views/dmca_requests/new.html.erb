@@ -17,8 +17,8 @@
     <hr class="border">
 
     <%= edit_form_for(@dmca, as: :dmca, url: dmca_path, method: :post, validate: true, error_notice: false, html: { autocomplete: "on", "data-validate-form": "true" }) do |f| %>
-      <%= f.input :name, label: "Your name (required)", required: true, input_html: { maxlength: 200 } %>
-      <%= f.input :email, label: "Your email address (required)", as: :email, required: true, input_html: { maxlength: 200 } %>
+      <%= f.input :submitter_name, label: "Your name (required)", required: true, input_html: { maxlength: 200 } %>
+      <%= f.input :submitter_email, label: "Your email address (required)", as: :email, required: true, input_html: { maxlength: 200 } %>
       <%= f.input :address, label: "Your contact information (physical address and phone number)", as: :text, required: false, input_html: { maxlength: 1000 } %>
       <%= f.input :infringing_urls, label: "A list of links to each #{@danbooru} post you would like to have removed (one per line). Please list each individual post, not a tag search or profile page.", as: :text, required: true, input_html: { maxlength: 50_000 } %>
       <%= f.input :original_urls, label: "A list of links to the original location of each of these works on your Twitter, Pixiv, or other accounts or personal websites (one per line).", as: :text, required: true, input_html: { maxlength: 50_000 } %>

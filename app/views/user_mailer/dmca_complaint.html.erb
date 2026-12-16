@@ -1,7 +1,7 @@
 <p>A new DMCA notice has been submitted: <%= link_to "DMCA request ##{@dmca.id}", dmca_request_url(@dmca) %></p>
 
-<p>Name: <%= @dmca[:name] %></p>
-<p>Email: <%= @dmca[:email] %></p>
+<p>Name: <%= @dmca[:submitter_name] %></p>
+<p>Email: <%= @dmca[:submitter_email] %></p>
 
 <p>Address:</p>
 <p style="white-space: pre-wrap;"><%= @dmca[:address] %></p>

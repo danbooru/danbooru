@@ -46,6 +46,8 @@ en:
       dmca_request:
         infringing_urls: "Infringing URLs"
         original_urls: "Original URLs"
+        submitter_email: "Email"
+        submitter_name: "Name"
       email_address:
         normalized_address: "Email address"
       favorite:

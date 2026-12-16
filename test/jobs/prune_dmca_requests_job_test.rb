@@ -7,7 +7,7 @@ class PruneDmcaRequestsJobTest < ActiveJob::TestCase
 
       PruneDmcaRequestsJob.perform_now
 
-      assert_nil(dmca_request.reload.email)
+      assert_nil(dmca_request.reload.submitter_email)
     end
   end
 end

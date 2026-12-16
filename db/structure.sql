@@ -525,8 +525,8 @@ CREATE TABLE public.dmca_requests (
     updated_at timestamp(6) without time zone NOT NULL,
     public_id character varying NOT NULL,
     status integer DEFAULT 0 NOT NULL,
-    name character varying,
-    email character varying,
+    submitter_name character varying,
+    submitter_email character varying,
     address character varying,
     infringing_urls text NOT NULL,
     original_urls text NOT NULL,
@@ -7051,6 +7051,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261216120000'),
 ('20261212180000'),
 ('20261212120000'),
 ('20261212000004'),

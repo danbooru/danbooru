@@ -6,8 +6,8 @@
     <h1>DMCA Requests</h1>
 
     <%= search_form_for(dmca_requests_path) do |f| %>
-      <%= f.input :name, label: "Name", input_html: { value: params[:search][:name] } %>
-      <%= f.input :email, label: "Email", input_html: { value: params[:search][:email] } %>
+      <%= f.input :submitter_name, label: "Name", input_html: { value: params[:search][:submitter_name] } %>
+      <%= f.input :submitter_email, label: "Email", input_html: { value: params[:search][:submitter_email] } %>
       <%= f.input :infringing_url, label: "Infringing URL", input_html: { value: params[:search][:infringing_url] } %>
       <%= f.input :status, label: "Status", collection: DmcaRequest.statuses.keys, include_blank: true, selected: params[:search][:status] %>
       <%= f.submit "Search" %>
@@ -22,9 +22,9 @@
         <% if dmca_request.purged? %>
           <em>Purged</em>
         <% else %>
-          <%= dmca_request.name %>
-          <%= link_to "»", dmca_requests_path(search: { name: dmca_request.name }) %>
-          <div class="text-muted"><%= dmca_request.email %></div>
+          <%= dmca_request.submitter_name %>
+          <%= link_to "»", dmca_requests_path(search: { submitter_name: dmca_request.submitter_name }) %>
+          <div class="text-muted"><%= dmca_request.submitter_email %></div>
         <% end %>
       <% end %>
 

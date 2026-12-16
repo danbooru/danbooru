@@ -48,7 +48,7 @@ class DmcaRequestsController < ApplicationController
     UserMailer.with_request(request, dmca: @dmca).dmca_complaint.deliver_later
 
     # Rate limit confirmation emails per canonical recipient so attackers with many IPs or email aliases can't flood someone's inbox.
-    canonical_email = Danbooru::EmailAddress.canonicalize(@dmca.email)&.to_s || @dmca.email.downcase
+    canonical_email = Danbooru::EmailAddress.canonicalize(@dmca.submitter_email)&.to_s || @dmca.submitter_email.downcase
     recipient_key = "email/#{Digest::SHA256.hexdigest(canonical_email)}"
     limited = RateLimiter.new("dmca_requests:email", [recipient_key], rate: 1.0 / 15.minutes, burst: 3).limited?
     # The Mail gem encodes line breaks in addresses, so the address can't add headers.

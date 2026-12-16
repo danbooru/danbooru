@@ -22,7 +22,7 @@ class DmcaRequestPolicy < ApplicationPolicy
   end
 
   def permitted_attributes_for_create
-    [:name, :email, :address, :infringing_urls, :original_urls, :proof, :signature]
+    [:submitter_name, :submitter_email, :address, :infringing_urls, :original_urls, :proof, :signature]
   end
 
   def permitted_attributes_for_update
@@ -38,6 +38,6 @@ class DmcaRequestPolicy < ApplicationPolicy
   end
 
   def searchable_attributes
-    [:id, :created_at, :updated_at, :status, :original_urls, :danbooru_urls, :post_ids, { name: :exact, email: :exact, public_id: :exact }]
+    [:id, :created_at, :updated_at, :status, :original_urls, :danbooru_urls, :post_ids, { submitter_name: :exact, submitter_email: :exact, public_id: :exact }]
   end
 end

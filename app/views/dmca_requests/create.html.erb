@@ -4,10 +4,10 @@
   <div id="a-dmca" class="prose fixed-width-container">
     <h1>DMCA Notice</h1>
 
-    <p>Your DMCA notice has been submitted. Please allow up to 48 hours for it to be processed. A confirmation email will be sent to <%= @dmca[:email] %>. You may not receive a response unless further information is needed from you. You may contact <%= link_to Danbooru.config.dmca_email, "mailto:#{Danbooru.config.dmca_email}" %> if you have any further questions.</p>
+    <p>Your DMCA notice has been submitted. Please allow up to 48 hours for it to be processed. A confirmation email will be sent to <%= @dmca[:submitter_email] %>. You may not receive a response unless further information is needed from you. You may contact <%= link_to Danbooru.config.dmca_email, "mailto:#{Danbooru.config.dmca_email}" %> if you have any further questions.</p>
 
-    <p>Your name: <%= @dmca[:name] %></p>
-    <p>Your email: <%= @dmca[:email] %></p>
+    <p>Your name: <%= @dmca[:submitter_name] %></p>
+    <p>Your email: <%= @dmca[:submitter_email] %></p>
 
     <p>Your address:</p>
     <p class="whitespace-pre-wrap"><%= @dmca[:address] %></p>

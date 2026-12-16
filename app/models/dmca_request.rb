@@ -13,25 +13,25 @@ class DmcaRequest < ApplicationRecord
   # Reserved for future claimant-facing status lookup URLs (unused for now).
   attribute :public_id, :string, default: -> { SecureRandom.alphanumeric(16, chars: [*"0".."9", *"a".."z"]) }
 
-  encrypts :name, :email, deterministic: true
+  encrypts :submitter_name, :submitter_email, deterministic: true
   encrypts :address, :proof, :signature
 
   # Hide personal info in `inspect` and exception messages.
-  self.filter_attributes += %i[name email address proof signature]
+  self.filter_attributes += %i[submitter_name submitter_email address proof signature]
 
   has_many :mod_actions, as: :subject, dependent: :destroy
 
-  normalizes :name, :signature, with: ->(value) { value.unicode_normalize(:nfc).strip }
-  normalizes :email, with: ->(value) { value.unicode_normalize(:nfc).strip.downcase }
+  normalizes :submitter_name, :signature, with: ->(value) { value.unicode_normalize(:nfc).strip }
+  normalizes :submitter_email, with: ->(value) { value.unicode_normalize(:nfc).strip.downcase }
   # Browsers submit line breaks in textareas as CRLF. URLs aren't Unicode normalized because that would change them.
   normalizes :address, :proof, with: ->(value) { value.unicode_normalize(:nfc).gsub("\r\n", "\n").strip }
   normalizes :infringing_urls, :original_urls, with: ->(value) { value.gsub("\r\n", "\n").strip }
 
   # The request's contents can't be changed after it's submitted, so they're only validated on create.
   with_options on: :create do
-    validates :name, :signature, visible_string: true, length: { maximum: 200 }
-    validates :email, presence: true, length: { maximum: 200 }
-    validate { errors.add(:email, "is invalid") if email.present? && !Danbooru::EmailAddress.is_valid?(email) }
+    validates :submitter_name, :signature, visible_string: true, length: { maximum: 200 }
+    validates :submitter_email, presence: true, length: { maximum: 200 }
+    validate { errors.add(:submitter_email, "is invalid") if submitter_email.present? && !Danbooru::EmailAddress.is_valid?(submitter_email) }
     validates :address, length: { maximum: 1000 }
     validates :proof, length: { maximum: 10_000 }
     validates :infringing_urls, :original_urls, visible_string: true, length: { maximum: 50_000 }
@@ -81,7 +81,7 @@ class DmcaRequest < ApplicationRecord
   end
 
   def self.prune!
-    where.not(status: :pending).where(created_at: ...PERSONAL_INFO_RETENTION.ago).where.not(name: nil).update_all(name: nil, email: nil, address: nil, proof: nil, signature: nil, updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+    where.not(status: :pending).where(created_at: ...PERSONAL_INFO_RETENTION.ago).where.not(submitter_name: nil).update_all(submitter_name: nil, submitter_email: nil, address: nil, proof: nil, signature: nil, updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def self.search(params, current_user)
@@ -98,7 +98,7 @@ class DmcaRequest < ApplicationRecord
   end
 
   def purged?
-    name.nil?
+    submitter_name.nil?
   end
 
   def create_modaction

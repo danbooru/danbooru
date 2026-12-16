@@ -18,8 +18,8 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
   context "create action" do
     setup do
       @valid_dmca = {
-        name: "John Doe",
-        email: "test@gmail.com",
+        submitter_name: "John Doe",
+        submitter_email: "test@gmail.com",
         address: "123 Fake Street",
         infringing_urls: "https://example.com/1.html\nhttps://example.com/2.html",
         original_urls: "https://google.com/1.html\nhttps://google.com/2.html",
@@ -55,10 +55,10 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
 
     should "not send an email to fake addresses" do
       Danbooru::EmailAddress.any_instance.stubs(:undeliverable?).returns(true)
-      post dmca_path, params: { dmca: { **@valid_dmca, email: "fake@example.com" }, **@agreements }
+      post dmca_path, params: { dmca: { **@valid_dmca, submitter_email: "fake@example.com" }, **@agreements }
 
       assert_response :success
-      assert_equal("fake@example.com", DmcaRequest.last.email)
+      assert_equal("fake@example.com", DmcaRequest.last.submitter_email)
 
       perform_enqueued_jobs
       assert_equal([["dmca@danbooru.example.com"]], ActionMailer::Base.deliveries.map(&:to))
@@ -72,11 +72,11 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      post dmca_path, params: { dmca: { **@valid_dmca, name: "Jane Doe" }, **@agreements }
+      post dmca_path, params: { dmca: { **@valid_dmca, submitter_name: "Jane Doe" }, **@agreements }
       assert_response 429
       assert_equal(3, DmcaRequest.count)
       assert_select "#notice", text: /too many DMCA notices/
-      assert_select "input[name='dmca[name]'][value='Jane Doe']"
+      assert_select "input[name='dmca[submitter_name]'][value='Jane Doe']"
       assert_select "textarea[name='dmca[infringing_urls]']", text: /2\.html/
     end
 
@@ -84,7 +84,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
 
       4.times do
-        post dmca_path, params: { dmca: { **@valid_dmca, email: "not an email" }, **@agreements }
+        post dmca_path, params: { dmca: { **@valid_dmca, submitter_email: "not an email" }, **@agreements }
         assert_response 422
       end
 
@@ -98,7 +98,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       emails = %w[test@gmail.com t.e.s.t@gmail.com test+1@gmail.com test@googlemail.com]
       emails.each_with_index do |email, i|
         reset!
-        post dmca_path, params: { dmca: { **@valid_dmca, email: email }, **@agreements }, headers: { "REMOTE_ADDR" => "1.2.#{i + 1}.1" }
+        post dmca_path, params: { dmca: { **@valid_dmca, submitter_email: email }, **@agreements }, headers: { "REMOTE_ADDR" => "1.2.#{i + 1}.1" }
         assert_response :success
       end
 
@@ -122,7 +122,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_equal(0, DmcaRequest.count)
       assert_enqueued_emails 0
       assert_select "#notice", text: /captcha wasn't completed/
-      assert_select "input[name='dmca[name]'][value='John Doe']"
+      assert_select "input[name='dmca[submitter_name]'][value='John Doe']"
       assert_select "textarea[name='dmca[infringing_urls]']", text: /2\.html/
       assert_select "textarea[name='dmca[proof]']", text: "source: me"
     end
@@ -148,7 +148,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     should "return 403 for non-scalar attributes" do
-      post dmca_path, params: { dmca: { **@valid_dmca, name: ["array"] }, **@agreements }
+      post dmca_path, params: { dmca: { **@valid_dmca, submitter_name: ["array"] }, **@agreements }
       assert_response 403
 
       assert_equal(0, DmcaRequest.count)
@@ -190,15 +190,15 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     should "show the errors and keep the submitted values when the request is invalid" do
-      post dmca_path, params: { dmca: { **@valid_dmca, email: "not an email" }, perjury_agree: "on" }
+      post dmca_path, params: { dmca: { **@valid_dmca, submitter_email: "not an email" }, perjury_agree: "on" }
 
       assert_response 422
       assert_equal(0, DmcaRequest.count)
       assert_enqueued_emails 0
 
       assert_select "#notice", text: /Email is invalid/
-      assert_select "input[name='dmca[name]'][value='John Doe']"
-      assert_select "input[name='dmca[email]'][value='not an email']"
+      assert_select "input[name='dmca[submitter_name]'][value='John Doe']"
+      assert_select "input[name='dmca[submitter_email]'][value='not an email']"
       assert_select "textarea[name='dmca[address]']", text: "123 Fake Street"
       assert_select "textarea[name='dmca[infringing_urls]']", text: /2\.html/
       assert_select "textarea[name='dmca[proof]']", text: "source: me"
@@ -238,17 +238,20 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "support searching by exact name and email" do
-        other = create(:dmca_request, name: "Jane Doe", email: "other@gmail.com")
+        other = create(:dmca_request, submitter_name: "Jane Doe", submitter_email: "other@gmail.com")
 
-        get_auth dmca_requests_path(search: { name: "Jane Doe" }), @superadmin, reauthenticate: true
+        get_auth dmca_requests_path(search: { submitter_name: "Jane Doe" }), @superadmin, reauthenticate: true
         assert_response :success
         assert_select "tr#dmca-request-#{other.id}"
         assert_select "tr#dmca-request-#{@dmca_request.id}", count: 0
 
-        get_auth dmca_requests_path(search: { email: "other@gmail.com" }), @superadmin, reauthenticate: true
+        get_auth dmca_requests_path(search: { submitter_email: "other@gmail.com" }), @superadmin, reauthenticate: true
         assert_response :success
         assert_select "tr#dmca-request-#{other.id}"
         assert_select "tr#dmca-request-#{@dmca_request.id}", count: 0
+
+        get_auth dmca_requests_path(search: { submitter_name: { x: 1 }}), @superadmin, reauthenticate: true
+        assert_response 422
       end
 
       should "support searching by infringing URL" do
@@ -457,10 +460,10 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow the superadmin to edit the contents of a request" do
-        put_auth dmca_request_path(@dmca_request), @superadmin, params: { dmca_request: { status: "handled", name: "Jane Doe" }}, reauthenticate: true
+        put_auth dmca_request_path(@dmca_request), @superadmin, params: { dmca_request: { status: "handled", submitter_name: "Jane Doe" }}, reauthenticate: true
 
         assert_response 403
-        assert_equal("John Doe", @dmca_request.reload.name)
+        assert_equal("John Doe", @dmca_request.reload.submitter_name)
         assert_equal("pending", @dmca_request.status)
       end
 

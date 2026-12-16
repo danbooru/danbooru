@@ -94,10 +94,10 @@ class UserMailer < ApplicationMailer
 
     message = mail(
       from: Danbooru.config.dmca_email,
-      to: @dmca.email,
+      to: @dmca.submitter_email,
       subject: "DMCA notice received",
     )
-    email_address = Danbooru::EmailAddress.parse(@dmca.email)
+    email_address = Danbooru::EmailAddress.parse(@dmca.submitter_email)
     message.perform_deliveries = email_address.present? && !email_address.undeliverable?
     message
   end

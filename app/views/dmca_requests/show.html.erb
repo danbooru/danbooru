@@ -27,15 +27,15 @@
           <tr>
             <th>Name</th>
             <td>
-              <%= @dmca_request.name %>
-              <%= link_to "»", dmca_requests_path(search: { name: @dmca_request.name }) %>
+              <%= @dmca_request.submitter_name %>
+              <%= link_to "»", dmca_requests_path(search: { submitter_name: @dmca_request.submitter_name }) %>
             </td>
           </tr>
           <tr>
             <th>Email</th>
             <td>
-              <%= @dmca_request.email %>
-              <%= link_to "»", dmca_requests_path(search: { email: @dmca_request.email }) %>
+              <%= @dmca_request.submitter_email %>
+              <%= link_to "»", dmca_requests_path(search: { submitter_email: @dmca_request.submitter_email }) %>
             </td>
           </tr>
           <tr>

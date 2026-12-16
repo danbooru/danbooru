@@ -156,7 +156,7 @@ class UserMailerTest < ActionMailer::TestCase
     context "dmca_confirmation method" do
       should "send a confirmation without the request's contents to the submitter" do
         Danbooru::EmailAddress.any_instance.stubs(:undeliverable?).returns(false)
-        dmca = create(:dmca_request, name: "John Doe", email: "test@gmail.com", address: "123 Fake Street", proof: "source: me", signature: "John Sig")
+        dmca = create(:dmca_request, submitter_name: "John Doe", submitter_email: "test@gmail.com", address: "123 Fake Street", proof: "source: me", signature: "John Sig")
 
         mail = UserMailer.with(dmca: dmca, request_id: "req-123").dmca_confirmation
         assert_equal(["test@gmail.com"], mail.to)
@@ -174,7 +174,7 @@ class UserMailerTest < ActionMailer::TestCase
       end
 
       should "not allow line breaks in the address to add headers" do
-        dmca = DmcaRequest.new(email: "test@example.com\r\nBcc: victim@example.com")
+        dmca = DmcaRequest.new(submitter_email: "test@example.com\r\nBcc: victim@example.com")
         mail = UserMailer.with(dmca: dmca).dmca_confirmation
 
         headers = mail.encoded.split("\r\n\r\n", 2).first
