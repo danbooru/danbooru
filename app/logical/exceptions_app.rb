@@ -25,6 +25,7 @@ class ExceptionsApp
     when "ActionController::BadRequest", "ActionDispatch::Http::MimeNegotiation::InvalidType"
       # The message may contain raw bytes from the request, in a string marked as binary.
       message = exception.message.dup.force_encoding("UTF-8").scrub.truncate(500)
+      message = "Invalid request parameters: the multipart form data is empty or incomplete" if exception.cause.is_a?(Rack::Multipart::EmptyContentError)
     when "ActionController::UnknownHttpMethod"
       message = "The HTTP method isn't supported"
     when "ActionDispatch::RemoteIp::IpSpoofAttackError"

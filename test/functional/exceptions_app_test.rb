@@ -113,6 +113,13 @@ class ExceptionsAppTest < ActionDispatch::IntegrationTest
       assert_equal("Invalid request parameters: multipart boundary size too large (100 characters)", response.parsed_body["message"])
     end
 
+    should "return 400 for a truncated multipart form" do
+      post "/posts.json", params: "--abc\r\nContent-Disposition: form-data; name=\"tags\"\r\n\r\ntouhou", headers: { "Content-Type" => "multipart/form-data; boundary=abc" }
+
+      assert_response 400
+      assert_equal("Invalid request parameters: the multipart form data is empty or incomplete", response.parsed_body["message"])
+    end
+
     should "return 405 for an unsupported HTTP method" do
       post posts_path(format: :json), headers: { "X-Http-Method-Override" => "LINK" }
 
