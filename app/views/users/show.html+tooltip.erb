@@ -14,12 +14,12 @@
       <% if @user.positive_feedback_count > 0 %>
         <%= link_to user_feedbacks_path(search: { user_id: @user.id }), class: "link-plain user-tooltip-badge user-tooltip-badge-positive-feedback" do %>
           <%= medal_icon %>
-          <span><%= @user.positive_feedback_count %>
+          <span><%= @user.positive_feedback_count %></span>
         <% end %>
       <% elsif @user.negative_feedback_count > 0 %>
         <%= link_to user_feedbacks_path(search: { user_id: @user.id }), class: "link-plain user-tooltip-badge user-tooltip-badge-negative-feedback" do %>
           <%= negative_icon %>
-          <span><%= @user.negative_feedback_count %>
+          <span><%= @user.negative_feedback_count %></span>
         <% end %>
       <% end %>
     </div>
