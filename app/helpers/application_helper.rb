@@ -328,7 +328,7 @@ module ApplicationHelper
   end
 
   def halloween?
-    date = Date.current
+    date = Time.zone.today
     Danbooru.config.enable_easter_eggs?.to_s.truthy? && date.month == 10 && date.day == 31
   end
 

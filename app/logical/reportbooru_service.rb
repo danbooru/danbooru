@@ -12,6 +12,13 @@ class ReportbooruService
     @http = http.timeout(1)
   end
 
+  # Reportbooru counts each day in the site's time zone, not the user's.
+  #
+  # @return [Date] the current date in the site's time zone
+  def self.current_date
+    Time.zone_default.today
+  end
+
   # @return [Boolean] true if Reportbooru is configured
   def enabled?
     reportbooru_server.present?

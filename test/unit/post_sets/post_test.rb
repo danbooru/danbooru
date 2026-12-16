@@ -16,6 +16,17 @@ module PostSets
         CurrentUser.user = nil
       end
 
+      context "the popular tags" do
+        should "use the date in the site's time zone, not the server's or the user's" do
+          travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
+            mock_post_search_rankings("2026-11-07", [["a", 100]])
+
+            assert_equal(["a"], PostSets::Post.new("").popular_tags.map(&:name))
+            assert_equal(["a"], Time.use_zone("Tokyo") { PostSets::Post.new("").popular_tags.map(&:name) })
+          end
+        end
+      end
+
       context "a set for page 2" do
         should "return the second element" do
           @set = PostSets::Post.new("", 2, 1)
