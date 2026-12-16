@@ -145,29 +145,34 @@ Rack::Utils.multipart_file_limit = ENV.fetch("RACK_MULTIPART_FILE_LIMIT", 100).t
 # https://rack.github.io/rack/main/index.html#multiparttotalpartlimit
 Rack::Utils.multipart_total_part_limit = ENV.fetch("RACK_MULTIPART_TOTAL_PART_LIMIT", 512).to_i + 1
 
-# The last resort error handler, for errors raised by Puma, a middleware, or `rescue_exception` in ApplicationController
-# itself.
-#
-# When RAILS_ENV is development, errors will be swallowed by the BetterErrors gem before they get to this point.
+# The last resort error handler for exceptions unhandled by the app. Errors in the app are handled by
+# `ApplicationController#rescue_exception` or by ExceptionsApp, so this normally only handles malformed HTTP requests
+# rejected by Puma itself.
 #
 # `status` is the status Puma would return without this handler, e.g. 400 for malformed requests or 500 for app errors.
 lowlevel_error_handler do |exception, _env, status|
   ApplicationMetrics[:puma_exceptions_total][exception: exception.class.name].increment
 
-  status = 406 if exception.is_a?(ActionDispatch::Http::MimeNegotiation::InvalidType)
+  case exception
+  when Puma::HttpParserError
+    if status == 505
+      message = "The HTTP version isn't supported.\n"
+    else
+      message = "Bad request: the HTTP request is malformed, or the URL or headers are too large.\n"
+    end
+  when Puma::HttpParserError501
+    message = "Not implemented: the HTTP method or Transfer-Encoding isn't supported.\n"
+  else
+    message = <<~EOS
+      An unexpected error has occurred.
 
-  next [status, {}, ["#{(Rack::Utils::HTTP_STATUS_CODES[status] || "Bad request").capitalize}.\n"]] if (400..499).cover?(status)
+      Details: #{exception.class} exception raised.
 
-  backtrace = Rails.backtrace_cleaner.clean(exception.backtrace).join("\n")
-  message = <<~EOS
-    An unexpected error has occurred.
+      #{Rails.backtrace_cleaner.clean(exception.backtrace).join("\n")}
+    EOS
+  end
 
-    Details: #{exception.class} exception raised.
-
-    #{backtrace}
-  EOS
-
-  [status, {}, [message]]
+  [status, { "content-type" => "text/plain" }, [message]]
 rescue Exception => second_exception # This should never happen
   message = <<~EOS
     An unexpected error has occurred on the error page. Oh baby, a triple fault!
@@ -179,7 +184,7 @@ rescue Exception => second_exception # This should never happen
     #{second_exception.backtrace.join("\n")}
   EOS
 
-  [500, {}, [message]]
+  [500, { "content-type" => "text/plain" }, [message]]
 end
 
 # https://github.com/schneems/puma_worker_killer
