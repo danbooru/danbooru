@@ -8,8 +8,8 @@
 # @see https://guides.rubyonrails.org/configuring.html#config-action-mailer-delivery-job
 # @see config/application.rb (config.action_mailer.delivery_job = "MailDeliveryJob")
 class MailDeliveryJob < ApplicationJob
-  # Retry for about 2.5 hours.
-  retry_on Net::ReadTimeout, Net::OpenTimeout, wait: :polynomially_longer, attempts: 8
+  # Retry for a little over an hour. Don't retry dropped connections, because the email may have already been sent.
+  retry_on Net::ReadTimeout, Net::OpenTimeout, Net::SMTPServerBusy, Errno::ECONNREFUSED, SocketError, wait: :polynomially_longer, attempts: 8
 
   def perform(mailer, mail_method, delivery_method, args:, kwargs: nil, params: nil)
     mailer_class = mailer.constantize.with(params.to_h)                # mailer_class = UserMailer.with(params)
