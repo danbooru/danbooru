@@ -252,10 +252,6 @@ class ServerStatus
       Jemalloc.version
     end
 
-    def jemalloc_installed?
-      jemalloc_version.present?
-    end
-
     def instance_error
       if !exiftool_installed?
         "ExifTool not installed"

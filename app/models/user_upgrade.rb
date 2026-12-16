@@ -175,9 +175,5 @@ class UserUpgrade < ApplicationRecord
     def has_receipt?
       !pending?
     end
-
-    def has_payment?
-      !pending?
-    end
   end
 end

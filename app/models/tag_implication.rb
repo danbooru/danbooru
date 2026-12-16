@@ -38,10 +38,6 @@ class TagImplication < TagRelationship
       def tags_implied_by(names)
         Tag.where(name: active.ancestors_of(names).select(:consequent_name)).where.not(name: names)
       end
-
-      def tags_implied_to(names)
-        Tag.where(name: active.descendants_of(names).select(:antecedent_name))
-      end
     end
   end
 

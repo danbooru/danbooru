@@ -35,10 +35,6 @@ class BulkUpdateRequest::Command::CreateImplication < BulkUpdateRequest::Command
     @child_tag ||= Tag.find_by_name(@antecedent)
   end
 
-  def parent_tag
-    @parent_tag ||= Tag.find_by_name(@consequent)
-  end
-
   def approval_level(tags: nil)
     child_tag = tags.present? ? tags.find { |tag| tag.name == @antecedent } : self.child_tag
 

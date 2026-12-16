@@ -80,10 +80,6 @@ class Dmail < ApplicationRecord
   end
 
   module SearchMethods
-    def sent_by(user)
-      where("dmails.from_id = ? AND dmails.owner_id != ?", user.id, user.id)
-    end
-
     def folder_matches(folder)
       case folder
       when "received"
@@ -156,10 +152,6 @@ class Dmail < ApplicationRecord
 
   def is_automated?
     from == User.system
-  end
-
-  def is_sender?
-    owner == from
   end
 
   def is_recipient?

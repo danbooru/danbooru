@@ -14,7 +14,6 @@ gem "aws-sdk-sqs", "~> 1", require: false
 gem "responders", "~> 3"
 gem "dtext_rb", path: "lib/dtext_rb", require: "dtext"
 gem "memoist", "~> 0.16"
-gem "daemons", "~> 1"
 gem "bootsnap", "~> 1", require: false
 gem "addressable", "~> 2"
 gem "activemodel-serializers-xml", "~> 1"
@@ -57,7 +56,6 @@ gem "bcrypt_pbkdf", "~> 1", require: false
 gem "connection_pool", "~> 3"
 gem "rotp", "~> 6"
 gem "rqrcode", "~> 3"
-gem "kramdown", "~> 2"
 gem "abbrev", "~> 0.1"
 gem "rubyzip", "~> 3", require: false # Used by bin/archive.
 gem "webrick", "~> 1"

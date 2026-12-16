@@ -234,10 +234,6 @@ class PostVersion < ApplicationRecord
     changes[:unchanged_tags].join(" ")
   end
 
-  def truncated_source
-    source.gsub(%r{^http://}, "").sub(%r{/.+}, "")
-  end
-
   def undo!
     added = changes[:added_tags] - changes[:obsolete_added_tags]
     removed = changes[:removed_tags] - changes[:obsolete_removed_tags]

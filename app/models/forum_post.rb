@@ -99,10 +99,6 @@ class ForumPost < ApplicationRecord
 
   extend SearchMethods
 
-  def voted?(user, score)
-    votes.exists?(creator_id: user.id, score: score)
-  end
-
   def validate_body
     return if updater&.name == Danbooru.config.system_user
 
