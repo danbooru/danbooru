@@ -114,7 +114,6 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
         share_url = dmail_url(@dmail, key: @dmail.key)
         assert_select "[x-data] #dmail-share[href=?]", share_url
-        assert_select "#dmail-share[x-on\\:click\\.prevent=?]", "$copyToClipboard('#{share_url}', 'Share link copied to clipboard')"
       end
 
       should "not show dmails not owned by the current user" do

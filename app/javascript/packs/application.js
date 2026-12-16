@@ -124,9 +124,10 @@ window.Danbooru = Danbooru;
 Alpine.plugin(morph);
 Alpine.plugin(persist)
 
-// Let Alpine expressions call these as `$copyToClipboard(text)`, `$printPage(url)`, and `$notice(text)`. `$notice`
-// takes plain text, not HTML.
+// Let Alpine expressions call these as `$copyToClipboard(text)`, `$copyLink($event)`, `$printPage(url)`, and
+// `$notice(text)`. `$notice` takes plain text, not HTML.
 Alpine.magic("copyToClipboard", () => Utility.copyToClipboard);
+Alpine.magic("copyLink", () => Utility.copyLink);
 Alpine.magic("printPage", () => Utility.printPage);
 Alpine.magic("notice", () => (text) => Notice.info(escape(text)));
 

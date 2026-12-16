@@ -20,6 +20,65 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_equal "225", page.driver.with_playwright_page { |playwright_page| playwright_page.context.cookies.find { |cookie| cookie["name"] == "post_preview_size" }&.dig("value") }
     end
 
+    should "open the size in a new tab without changing the thumbnail size when a Size menu item is ctrl+clicked" do
+      visit posts_path
+
+      find(".preview-size-menu .popup-menu-button").click
+      window = window_opened_by { find(".preview-size-menu .popup-menu-content a", text: "Large").click(:control) }
+
+      within_window(window) { assert_current_path(/size=225/) }
+      assert_selector ".post-preview.post-preview-180"
+      assert_nil page.driver.with_playwright_page { |playwright_page| playwright_page.context.cookies.find { |cookie| cookie["name"] == "post_preview_size" } }
+    end
+
+    should "open a new tab without changing the setting when Show scores or Hide scores is ctrl+clicked" do
+      visit posts_path
+      find(".post-preview-options-menu .popup-menu-button").click
+      window = window_opened_by { find("a.post-preview-show-votes").click(:control) }
+      within_window(window) { assert_current_path(/show_votes=true/) }
+
+      visit posts_path
+      assert_no_selector ".post-preview-show-votes .post-preview-score"
+      find(".post-preview-options-menu .popup-menu-button").click
+      find("a.post-preview-show-votes").click
+      assert_selector ".post-preview-show-votes .post-preview-score"
+
+      find(".post-preview-options-menu .popup-menu-button").click
+      window = window_opened_by { find("a.post-preview-hide-votes").click(:control) }
+      visit posts_path
+      assert_selector ".post-preview-show-votes .post-preview-score"
+
+      within_window(window) do
+        assert_current_path(/show_votes=false/)
+        assert_selector ".post-preview"
+        assert_no_selector ".post-preview-show-votes .post-preview-score"
+      end
+    end
+
+    should "change the setting when Show scores or Hide scores is clicked on a page with the show_votes URL param" do
+      visit posts_path(show_votes: true)
+      find(".post-preview-options-menu .popup-menu-button").click
+      find("a.post-preview-hide-votes").click
+      assert_no_selector ".post-preview-show-votes .post-preview-score"
+      assert_no_current_path(/show_votes=/)
+
+      visit posts_path(show_votes: false)
+      find(".post-preview-options-menu .popup-menu-button").click
+      find("a.post-preview-show-votes").click
+      assert_selector ".post-preview-show-votes .post-preview-score"
+      assert_no_current_path(/show_votes=/)
+    end
+
+    should "open the artist page in a new tab without showing the excerpt when the Artist tab is ctrl+clicked" do
+      artist = create(:artist, name: "bkub")
+      create(:post, tag_string: "artist:bkub")
+      visit posts_path(tags: "bkub")
+
+      window = window_opened_by { find("#show-excerpt-link").click(:control) }
+      within_window(window) { assert_current_path artist_path(artist) }
+      assert_hidden "#excerpt"
+    end
+
     should "stop loading and show an error when fetching the source data fails" do
       Source::Extractor::Null.any_instance.stubs(:to_h).raises(TypeError, "no implicit conversion of nil into String")
 
@@ -53,6 +112,22 @@ class PostSystemTest < ApplicationSystemTestCase
 
       send_global_key("v")
       assert_selector "body[data-post-current-image-size='#{initial_size}']"
+    end
+
+    should "open the image in a new tab when View original or View smaller is ctrl+clicked" do
+      @post.update!(image_width: 5000, image_height: 5000)
+      visit post_path(@post)
+
+      window = window_opened_by { find("#post-option-view-original a").click(:control) }
+      within_window(window) { assert_current_path(%r{/original/}) }
+      assert_selector "body[data-post-current-image-size='large']"
+
+      find("#post-option-view-original a").click
+      assert_selector "body[data-post-current-image-size='original']"
+
+      window = window_opened_by { find("#post-option-view-large a").click(:control) }
+      within_window(window) { assert_current_path(%r{/sample/}) }
+      assert_selector "body[data-post-current-image-size='original']"
     end
 
     should "show the appeal modal" do
@@ -297,6 +372,24 @@ class PostSystemTest < ApplicationSystemTestCase
       click_link "Add to fav group"
       click_link @favgroup.pretty_name
       assert_notice "Couldn't add the post to the favorite group. Try again."
+    end
+
+    should "let the browser handle alt, shift, and cmd+clicks on a favgroup in the favgroup dialog" do
+      @favgroup = create(:favorite_group, creator: @user)
+      fast_signin @user
+      visit post_path(@post)
+
+      click_link "Add to fav group"
+      # Record whether our click handler canceled the click, then cancel it, since browsers do different things with it.
+      page.execute_script("window.addEventListener('click', e => { window.clickCanceled = e.defaultPrevented; e.preventDefault(); })")
+      find("a.add-to-favgroup").click(:alt)
+      assert_equal false, page.evaluate_script("window.clickCanceled")
+
+      find("a.add-to-favgroup").click(:shift)
+      assert_equal false, page.evaluate_script("window.clickCanceled")
+
+      find("a.add-to-favgroup").click(:meta)
+      assert_equal false, page.evaluate_script("window.clickCanceled")
     end
 
     should "add the post to a favgroup with the number keys while the favgroup dialog is open" do

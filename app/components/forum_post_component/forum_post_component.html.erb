@@ -136,7 +136,7 @@
         <% end %>
 
         <% menu.with_item do %>
-          <%= link_to "#", class: "forum-post-copy-link", "x-on:click.prevent": "$copyToClipboard('#{j forum_post_url(forum_post)}')" do %>
+          <%= link_to forum_post_url(forum_post), class: "forum-post-copy-link", "x-on:click": "$copyLink($event)" do %>
             <%= link_icon %> Copy Link
           <% end %>
         <% end %>

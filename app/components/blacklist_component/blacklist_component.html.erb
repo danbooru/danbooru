@@ -61,7 +61,7 @@
            x-bind:data-enabled="rule.enabled.toString()"
            x-show="rule.visible">
         <input type="checkbox" class="toggle-switch" x-model="rule.enabled">
-        <%= link_to rule, posts_path(tags: rule), title: rule, class: "truncate", tabindex: "-1", "x-bind:class": "{ 'inactive-link': !rule.enabled }", "x-on:click.prevent": "rule.toggle()" %>
+        <%= link_to rule, posts_path(tags: rule), title: rule, class: "truncate", tabindex: "-1", "x-bind:class": "{ 'inactive-link': !rule.enabled }", "x-on:click": "rule.onClick($event)" %>
         <span class="whitespace-nowrap post-count" x-text="rule.postCount"></span>
       </div>
     <% end %>

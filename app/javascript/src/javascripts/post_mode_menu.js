@@ -1,5 +1,5 @@
 import Post from './posts.js'
-import Utility from './utility'
+import Utility, { isModifiedClick } from './utility'
 import Notice from './notice'
 import TagEditor from './tag_editor'
 
@@ -144,7 +144,7 @@ PostModeMenu.open_edit = function(post_id) {
 }
 
 PostModeMenu.click = function(e) {
-  if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) {
+  if (isModifiedClick(e)) {
     return;
   }
 

@@ -137,6 +137,16 @@ class CommentsSystemTest < ApplicationSystemTestCase
         assert_notice "Copied!"
         assert_clipboard(/#{Regexp.escape(comment_path(@comment))}\z/)
       end
+
+      should "open the comment in a new tab without copying the link when Copy Link is ctrl+clicked" do
+        within "#comment_#{@comment.id}" do
+          find(".popup-menu-button").click
+          new_window = window_opened_by { find_link("Copy Link").click(:control) }
+          within_window(new_window) { assert_selector "#comment_#{@comment.id}:target" }
+        end
+
+        assert_no_text "Copied!"
+      end
     end
 
     context "the comment's dropdown menu, as a moderator" do
@@ -186,6 +196,17 @@ class CommentsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "open the new comment page in a new tab when Leave a comment is ctrl+clicked" do
+      fast_signin @user
+      visit post_path(@post)
+
+      window = window_opened_by { find(".new-comment .expand-comment-response").click(:control) }
+      within_window(window) { assert_current_path new_comment_path(comment: { post_id: @post.id }) }
+
+      assert_visible ".new-comment .expand-comment-response"
+      assert_hidden ".new-comment form"
+    end
+
     context "clicking a quoted comment" do
       setup do
         @quoted_comment = as(@user) { create(:comment, post: @post, body: "the original comment") }
@@ -201,6 +222,13 @@ class CommentsSystemTest < ApplicationSystemTestCase
 
         assert_equal "comment_#{@quoted_comment.id}", page.evaluate_script("document.querySelector(':target')?.id")
         assert page.current_url.end_with?("#comment_#{@quoted_comment.id}")
+      end
+
+      should "open the quoted comment in a new tab when it's ctrl+clicked" do
+        window = window_opened_by { find("#comment_#{@reply_comment.id} .dtext-comment-id-link").click(:control) }
+
+        within_window(window) { assert_selector "#comment_#{@quoted_comment.id}:target" }
+        assert_no_selector ":target"
       end
     end
   end

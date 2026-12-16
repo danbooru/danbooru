@@ -2,7 +2,7 @@ import { hideAll } from "tippy.js";
 import Rails from "@rails/ujs";
 import Draggable from "./draggable";
 import Notice from "./notice";
-import { clamp } from "./utility";
+import { clamp, isModifiedClick } from "./utility";
 
 // A dialog box that can be moved by dragging its title bar, and resized by dragging its bottom right corner. It doesn't
 // block the rest of the page.
@@ -32,7 +32,7 @@ export default class Dialog {
     // Open links marked with `data-dialog` via `Dialog.load`, so clicking them while loading or open doesn't send
     // duplicate requests or navigate away (even on links with `data-method`, like Delete post).
     document.addEventListener("click", event => {
-      if ((event.button && event.button !== 0) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      if (event.button || isModifiedClick(event)) {
         return;
       }
 

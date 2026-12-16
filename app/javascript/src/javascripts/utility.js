@@ -18,6 +18,14 @@ export function round(value, precision) {
   return Math.round(value / precision) * precision;
 }
 
+// Use this in click handlers on links, to let the browser handle clicks that open the link in a new tab or window.
+//
+// @param {MouseEvent|jQuery.Event|null} event - The click event, or null if the handler wasn't called by a click.
+// @returns {Boolean} True if ctrl, cmd, alt, or shift was held during the click.
+export function isModifiedClick(event) {
+  return Boolean(event?.ctrlKey || event?.metaKey || event?.altKey || event?.shiftKey);
+}
+
 Utility.meta = function(key) {
   return $("meta[name=" + key + "]").attr("content");
 }
@@ -70,6 +78,19 @@ export async function copyToClipboard(text, message = "Copied!") {
   } catch (error) {
     Notice.error("Couldn't copy to clipboard");
   }
+}
+
+// Copy a link's URL when it's clicked. Let the browser handle ctrl+clicks and other modified clicks.
+//
+// @param {MouseEvent} event - The click event on the link.
+// @param {String} [message] - The notice to show after the link is copied.
+export function copyLink(event, message) {
+  if (isModifiedClick(event)) {
+    return;
+  }
+
+  event.preventDefault();
+  copyToClipboard(event.currentTarget.href, message);
 }
 
 export function printPage(url) {
@@ -276,6 +297,7 @@ $.fn.selectEnd = function() {
 }
 
 Utility.copyToClipboard = copyToClipboard;
+Utility.copyLink = copyLink;
 Utility.printPage = printPage;
 Utility.alpineReady = alpineReady;
 

@@ -27,6 +27,40 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "ctrl+clicking a link that shows a form" do
+      setup do
+        fast_signin @user
+        visit forum_topic_path(@topic)
+      end
+
+      should "open the post's edit page in a new tab" do
+        within "#forum_post_#{@forum_post.id}" do
+          find(".popup-menu-button").click
+          window = window_opened_by { find("a.edit_forum_post_link").click(:control) }
+          within_window(window) { assert_current_path edit_forum_post_path(@forum_post) }
+        end
+
+        assert_hidden "#forum_post_#{@forum_post.id} .edit_forum_post"
+      end
+
+      should "open the topic's edit page in a new tab" do
+        within "#forum_post_#{@topic.original_post.id}" do
+          find(".popup-menu-button").click
+          window = window_opened_by { find("a.edit_forum_topic_link").click(:control) }
+          within_window(window) { assert_current_path edit_forum_topic_path(@topic) }
+        end
+
+        assert_hidden "#forum_post_#{@topic.original_post.id} .edit_forum_topic"
+      end
+
+      should "open the new reply page in a new tab" do
+        window = window_opened_by { find("#new-response-link").click(:control) }
+        within_window(window) { assert_current_path new_forum_post_path(topic_id: @topic.id) }
+
+        assert_hidden "#topic-response"
+      end
+    end
+
     context "the post's dropdown menu" do
       setup do
         visit forum_topic_path(@topic)
@@ -54,6 +88,16 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
 
         assert_notice "Copied!"
         assert_clipboard(/#{Regexp.escape(forum_post_path(@forum_post))}\z/)
+      end
+
+      should "open the post in a new tab without copying the link when Copy Link is ctrl+clicked" do
+        within "#forum_post_#{@forum_post.id}" do
+          find(".popup-menu-button").click
+          new_window = window_opened_by { find_link("Copy Link").click(:control) }
+          within_window(new_window) { assert_selector "#forum_post_#{@forum_post.id}:target" }
+        end
+
+        assert_no_text "Copied!"
       end
     end
 

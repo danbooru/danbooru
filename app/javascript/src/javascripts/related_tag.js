@@ -1,6 +1,6 @@
 import SourceDataComponent from "./source_data_component.js";
 import TagEditor from "./tag_editor.js";
-import Utility from './utility';
+import Utility, { isModifiedClick } from './utility';
 import Notice from './notice';
 import Alpine from '@alpinejs/csp';
 
@@ -41,7 +41,7 @@ RelatedTag.initialize_recent_and_favorite_tags = function(event) {
 }
 
 RelatedTag.update_related_tags = async function(event) {
-  if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.metaKey && !event.altKey) {
+  if (event.button === 0 && !isModifiedClick(event)) {
     event.preventDefault();
     Alpine.store("relatedTags").loading = true;
     let query = TagEditor.find().currentTag;
@@ -89,7 +89,7 @@ RelatedTag.update_selected = function(e) {
 }
 
 RelatedTag.toggle_tag = function(e) {
-  if (e.type === "click" && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+  if (isModifiedClick(e)) {
     return;
   }
 

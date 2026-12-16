@@ -93,6 +93,14 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         assert_selector ".tag-count", exact_text: "3 / 20 tags"
       end
 
+      should "not add a related tag to the tag box when it's alt+clicked" do
+        # Cancel the click after our click handler runs, since browsers do different things with alt+clicks.
+        page.execute_script("window.addEventListener('click', e => e.preventDefault())")
+        find("#related-tags-container .frequent-related-tags-column a[data-tag-name='solo']").click(:alt)
+
+        assert_equal %w[1girl touhou], find_field("post_tag_string").value.split.sort
+      end
+
       should "leave the caret at the end of the tag box when a related tag is clicked" do
         page.execute_script("document.querySelector('#post_tag_string').setSelectionRange(0, 0)")
         find("#related-tags-container .frequent-related-tags-column a[data-tag-name='solo']").click

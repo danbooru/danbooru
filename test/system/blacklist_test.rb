@@ -94,6 +94,15 @@ class BlacklistSystemTest < ApplicationSystemTestCase
           assert_equal "2", find("#blacklist-box a", text: "1girl").sibling(".post-count").text
         end
 
+        should "open the rule's posts in a new tab without toggling the rule when it's ctrl+clicked" do
+          toggle_blacklist_enabled
+          assert_post_not_blacklisted @blacklisted_post
+
+          window = window_opened_by { find("#blacklist-box a", text: "1girl").click(:control) }
+          within_window(window) { assert_current_path posts_path(tags: "1girl") }
+          assert_post_not_blacklisted @blacklisted_post
+        end
+
         should "show the Blacklisted toggle as partially checked when some rules are disabled" do
           create(:post, tag_string: "2girls")
           visit posts_path

@@ -1,6 +1,6 @@
 import Dialog from './dialog'
 import Utility from './utility'
-import { isMobile } from './utility'
+import { isMobile, isModifiedClick } from './utility'
 import Notice from './notice'
 import escape from 'lodash/escape'
 import Cookie from './cookie'
@@ -211,20 +211,39 @@ Post.scroll_relationship_preview = function($post) {
 
 Post.initialize_post_preview_options_menu = function() {
   $(document).on("click.danbooru", "a.post-preview-show-votes", (e) => {
-    Cookie.put("post_preview_show_votes", "true");
-    location.reload();
+    if (isModifiedClick(e)) {
+      return;
+    }
+
+    Post.set_show_votes(true);
     e.preventDefault();
   });
 
   $(document).on("click.danbooru", "a.post-preview-hide-votes", (e) => {
-    Cookie.put("post_preview_show_votes", "false");
-    location.reload();
+    if (isModifiedClick(e)) {
+      return;
+    }
+
+    Post.set_show_votes(false);
     e.preventDefault();
   });
 }
 
+// Save whether to show scores under thumbnails, then reload the page.
+//
+// @param {Boolean} show_votes - True to show scores.
+Post.set_show_votes = function(show_votes) {
+  Cookie.put("post_preview_show_votes", show_votes);
+
+  // Remove the URL param, because it overrides the cookie.
+  let url = new URL(location.href);
+  url.searchParams.delete("show_votes");
+  history.replaceState(null, "", url);
+  location.reload();
+}
+
 Post.view_original = function(e = null) {
-  if (isMobile()) {
+  if (isMobile() || isModifiedClick(e)) {
     // Do the default behavior (navigate to image)
     return;
   }
@@ -244,7 +263,7 @@ Post.view_original = function(e = null) {
 }
 
 Post.view_large = function(e = null) {
-  if (isMobile()) {
+  if (isMobile() || isModifiedClick(e)) {
     // Do the default behavior (navigate to image)
     return;
   }
@@ -297,7 +316,7 @@ Post.initialize_excerpt = function() {
   });
 
   $("#show-excerpt-link").on("click.danbooru", function(e) {
-    if ($(this).hasClass("active")) {
+    if ($(this).hasClass("active") || isModifiedClick(e)) {
       return;
     }
     $("#show-posts-link").removeClass("active");
