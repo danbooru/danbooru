@@ -5,7 +5,22 @@
 # @see {BulkUpdateRequest::Processor}
 # @see {BulkUpdateRequest}
 class ProcessBulkUpdateRequestJob < ApplicationJob
+  # @param bulk_update_request [BulkUpdateRequest] the BUR to process. The BUR is skipped if it was approved again after
+  #   this job was queued, since the later approval's job will process it.
   def perform(bulk_update_request)
-    bulk_update_request.processor.process!
+    approved_at = bulk_update_request.with_lock do
+      next if bulk_update_request.updated_at > enqueued_at
+
+      case bulk_update_request.status
+      when "processing"
+        bulk_update_request.updated_at
+      when "queued"
+        updated_at = bulk_update_request.updated_at
+        bulk_update_request.update!(status: "processing")
+        updated_at
+      end
+    end
+
+    bulk_update_request.processor.process!(approved_at:) if approved_at.present?
   end
 end
