@@ -27,6 +27,7 @@ class IpBanTest < ActiveSupport::TestCase
     setup { create(:ip_ban, ip_addr: "5.6.7.8") }
     subject { build(:ip_ban) }
 
+    should define_enum_for(:category).with_suffix(:ban).with_default(:full)
     should allow_value("1.2.3.4").for(:ip_addr)
     should allow_value("1.2.3.4/24").for(:ip_addr)
     should allow_value("ABCD::1234").for(:ip_addr)

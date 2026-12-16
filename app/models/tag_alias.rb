@@ -40,7 +40,7 @@ class TagAlias < TagRelationship
   # first. If the a -> b alias was created first, the new one will be allowed
   # and the old one will be moved automatically instead.
   def absence_of_transitive_relation
-    return if is_rejected?
+    return if rejected?
 
     tag_alias = TagAlias.active.find_by(antecedent_name: consequent_name)
     if tag_alias.present? && tag_alias.consequent_name != antecedent_name

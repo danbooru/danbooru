@@ -2,6 +2,11 @@ require "test_helper"
 
 class EmailAddressTest < ActiveSupport::TestCase
   context "EmailAddress" do
+    should "be unverified and deliverable by default" do
+      assert_equal(false, EmailAddress.new.is_verified)
+      assert_equal(true, EmailAddress.new.is_deliverable)
+    end
+
     context "validation" do
       subject { build(:email_address) }
 

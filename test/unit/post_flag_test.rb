@@ -114,6 +114,7 @@ class PostFlagTest < ActiveSupport::TestCase
     context "during validation" do
       subject { build(:post_flag) }
 
+      should define_enum_for(:status).with_default(:pending)
       should_not allow_value("").for(:reason)
       should_not allow_value(" ").for(:reason)
       should_not allow_value("\u200B").for(:reason)

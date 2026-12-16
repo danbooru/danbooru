@@ -254,14 +254,12 @@ class DText
 
     body = case request
     when TagAlias, TagImplication
-      if request.is_active?
+      if request.active?
         "#{request.relationship} ##{id} [[#{request.antecedent_name}]] -> [[#{request.consequent_name}]] has been approved."
-      elsif request.is_retired?
+      elsif request.retired?
         "#{request.relationship} ##{id} [[#{request.antecedent_name}]] -> [[#{request.consequent_name}]] has been retired."
-      elsif request.is_deleted?
+      elsif request.deleted?
         "#{request.relationship} ##{id} [[#{request.antecedent_name}]] -> [[#{request.consequent_name}]] has been rejected."
-      elsif request.is_pending?
-        "#{request.relationship} ##{id} [[#{request.antecedent_name}]] -> [[#{request.consequent_name}]] is pending approval."
       else # should never happen
         "#{request.relationship} ##{id} [[#{request.antecedent_name}]] -> [[#{request.consequent_name}]] has an unknown status."
       end

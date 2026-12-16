@@ -11,6 +11,8 @@ class Tag < ApplicationRecord
 
   attr_accessor :updater, :skip_name_validation, :is_bulk_update_request
 
+  attribute :category, default: -> { Tag.categories.general }
+
   has_one :wiki_page, foreign_key: "title", primary_key: "name"
   has_one :artist, foreign_key: "name", primary_key: "name"
   has_one :antecedent_alias, -> { active }, class_name: "TagAlias", foreign_key: "antecedent_name", primary_key: "name"
@@ -26,10 +28,10 @@ class Tag < ApplicationRecord
   validates :name, uniqueness: true, on: :create
   validates :name, tag_name: true, on: :name
   validates :category, inclusion: { in: TagCategory.category_ids }
-  validate :validate_category, if: :category_changed?
+  validate :validate_category, if: -> { new_record? ? category != Tag.categories.general : category_changed? }
 
   before_create :create_character_tag_for_cosplay_tag, if: :is_cosplay_tag?
-  after_save :update_tag_alias_categories, if: :saved_change_to_category?
+  after_save :update_tag_alias_categories, if: -> { previously_new_record? ? category != Tag.categories.general : saved_change_to_category? }
   after_save_commit :update_category_cache, if: :saved_change_to_category?
   after_save_commit :update_tag_category_post_counts_later, if: :saved_change_to_category?
 

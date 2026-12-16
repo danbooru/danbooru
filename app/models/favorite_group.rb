@@ -3,6 +3,8 @@
 class FavoriteGroup < ApplicationRecord
   MAX_POST_COUNT = 10_000
 
+  attribute :is_public, default: true
+
   belongs_to :creator, class_name: "User"
 
   normalizes :name, with: ->(name) { name.unicode_normalize(:nfc).normalize_whitespace.gsub(/[[:space:]]+/, "_").squeeze("_").gsub(/\A_|_\z/, "") }

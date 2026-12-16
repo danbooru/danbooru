@@ -6,6 +6,7 @@ class Pool < ApplicationRecord
   MAX_DESCRIPTION_LENGTH = 20_000
   MAX_POST_COUNT = 25_000
 
+  attribute :category, default: "series"
   array_attribute :post_ids, parse: /\d+/, cast: :to_i
   dtext_attribute :description # defines :dtext_description
 

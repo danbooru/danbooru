@@ -11,7 +11,7 @@ class UploadMediaAsset < ApplicationRecord
   has_one :post, through: :media_asset
 
   after_create :async_process_upload!
-  after_save :update_upload_status, if: :saved_change_to_status?
+  after_save :update_upload_status, if: -> { saved_change_to_status? && finished? }
 
   # XXX there are ~150 old assets with blank source urls because the source went bad id before the image url could be saved.
   validates :source_url, format: { with: %r{\A(https?|file)://}i, message: "is not a valid URL" }
@@ -22,7 +22,7 @@ class UploadMediaAsset < ApplicationRecord
     processing: 100,
     active: 200,
     failed: 300,
-  }
+  }, default: :pending
 
   scope :unfinished, -> { where(status: %w[pending processing]) }
   scope :finished, -> { where(status: %w[active failed]) }

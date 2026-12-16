@@ -11,6 +11,17 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       CurrentUser.user = nil
     end
 
+    context "during validation" do
+      subject { build(:bulk_update_request) }
+
+      should define_enum_for(:status).backed_by_column_of_type(:string).with_default(:pending)
+      should_not allow_value("a" * 20_001).for(:script)
+    end
+
+    should "not allow unknown statuses" do
+      assert_raises(ArgumentError) { build(:bulk_update_request).status = "bogus" }
+    end
+
     should_eventually "parse tags with tag type prefixes inside the script" do
       @bur = create(:bulk_update_request, script: "mass update aaa -> artist:bbb")
       assert_equal(%w[aaa bbb], @bur.tags)
@@ -112,7 +123,7 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
 
           @ti = TagImplication.find_by(antecedent_name: "foo", consequent_name: "bar")
           assert_equal(true, @ti.present?)
-          assert_equal(true, @ti.is_deleted?)
+          assert_equal(true, @ti.deleted?)
         end
 
         should "allow the flattening of an implication tree, ie (a -> b -> c) to (a -> c)" do
@@ -132,10 +143,10 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
           perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob)
           assert_equal("approved", @bur.reload.status)
 
-          assert_equal(true, @ti1.reload.is_deleted?)
+          assert_equal(true, @ti1.reload.deleted?)
 
           @ti = TagImplication.find_by(antecedent_name: "character_(costume)_(swimsuit)_(fate)", consequent_name: "character_(fate)")
-          assert_equal(true, @ti.is_active?)
+          assert_equal(true, @ti.active?)
         end
       end
 
@@ -504,9 +515,6 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       should_not allow_value(" ").for(:reason)
       should_not allow_value("x" * 20_001).for(:reason)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:reason)
-
-      should_not allow_value(0).for(:status)
-      should_not allow_value("unknown").for(:status)
 
       should allow_value("nuke fumimi").for(:reason)
       should_not allow_value("").for(:script)

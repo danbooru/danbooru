@@ -8,6 +8,10 @@ class ForumTopicTest < ActiveSupport::TestCase
       @topic = create(:forum_topic, title: "xxx", creator: @user)
     end
 
+    should "be in the General category by default" do
+      assert_equal("General", ForumTopic.new.category)
+    end
+
     context "preloading the original post" do
       should "only load the first post of each topic" do
         topic2 = create(:forum_topic)
@@ -152,6 +156,7 @@ class ForumTopicTest < ActiveSupport::TestCase
     context "during validation" do
       subject { build(:forum_topic) }
 
+      should define_enum_for(:min_level).with_default("None")
       should allow_value("General").for(:category)
       should allow_value("Tags").for(:category)
       should allow_value("Bugs & Features").for(:category)

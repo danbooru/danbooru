@@ -2,6 +2,15 @@ require "test_helper"
 
 class UserUpgradeTest < ActiveSupport::TestCase
   context "UserUpgrade:" do
+    context "during validation" do
+      subject { build(:user_upgrade) }
+
+      should define_enum_for(:upgrade_type).with_suffix(:upgrade)
+      should define_enum_for(:payment_processor).with_default(:stripe)
+      should_not allow_value("bogus").for(:payment_processor)
+      should_not allow_value("upgrade_code").for(:payment_processor).with_message("can't be used to purchase an upgrade")
+    end
+
     context "the #process_upgrade! method" do
       context "for a self upgrade" do
         context "to Gold" do

@@ -375,12 +375,12 @@ class DTextTest < ActiveSupport::TestCase
         @ti = create(:tag_implication)
         @ta = create(:tag_alias)
 
-        BulkUpdateRequest::STATUSES.each do |status|
+        BulkUpdateRequest.statuses.each_key do |status|
           @bur.update!(status: status)
           assert_match(/BUR ##{@bur.id}/, format_text("[bur:#{@bur.id}]"))
         end
 
-        TagRelationship::STATUSES.each do |status|
+        TagAlias.statuses.each_key do |status|
           @ta.update!(status: status)
           @ti.update!(status: status)
 

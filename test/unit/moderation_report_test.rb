@@ -58,6 +58,7 @@ class ModerationReportTest < ActiveSupport::TestCase
     context "validation" do
       subject { @report }
 
+      should define_enum_for(:status).with_default(:pending)
       should validate_length_of(:reason).is_at_most(140)
       should allow_value("あ" * 140).for(:reason)
 

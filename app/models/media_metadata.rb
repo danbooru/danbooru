@@ -13,7 +13,7 @@ class MediaMetadata < ApplicationRecord
   attribute :created_at
   attribute :updated_at
   attribute :media_asset_id
-  attribute :metadata
+  attribute :metadata, default: -> { {} }
   attribute :commit_hash
   attribute :committed_at
   belongs_to :media_asset

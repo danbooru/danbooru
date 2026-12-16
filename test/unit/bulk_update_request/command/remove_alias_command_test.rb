@@ -36,7 +36,7 @@ class RemoveAliasCommandTest < ActiveSupport::TestCase
 
         @alias = TagAlias.find_by(antecedent_name: "foo", consequent_name: "bar")
         assert_equal(true, @alias.present?)
-        assert_equal(true, @alias.is_deleted?)
+        assert_equal(true, @alias.deleted?)
       end
 
       should "allow reapproving a failed BUR when the alias has already been removed" do
@@ -47,7 +47,7 @@ class RemoveAliasCommandTest < ActiveSupport::TestCase
         @bur.approve!(@admin)
         perform_enqueued_jobs
 
-        assert_equal(true, @alias.reload.is_deleted?)
+        assert_equal(true, @alias.reload.deleted?)
         assert_equal("approved", @bur.reload.status)
       end
 
@@ -56,7 +56,7 @@ class RemoveAliasCommandTest < ActiveSupport::TestCase
 
         @alias = TagAlias.find_by(antecedent_name: "foo", consequent_name: "bar")
         assert_equal(true, @alias.present?)
-        assert_equal(true, @alias.is_deleted?)
+        assert_equal(true, @alias.deleted?)
       end
     end
   end

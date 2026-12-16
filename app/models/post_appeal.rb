@@ -18,7 +18,7 @@ class PostAppeal < ApplicationRecord
     pending: 0,
     succeeded: 1,
     rejected: 2,
-  }
+  }, default: :pending
 
   scope :expired, -> { pending.where(post_appeals: { created_at: ...Danbooru.config.moderation_period.ago }) }
 

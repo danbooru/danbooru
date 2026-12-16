@@ -6,6 +6,18 @@ class MediaAssetTest < ActiveSupport::TestCase
   end
 
   context "MediaAsset" do
+    context "during validation" do
+      subject { build(:media_asset) }
+
+      should define_enum_for(:status).with_default(:active)
+      should allow_value("jpg").for(:file_ext)
+      should_not allow_value("exe").for(:file_ext).with_message("File is not an image or video")
+    end
+
+    should "be public by default" do
+      assert_equal(true, MediaAsset.new.is_public)
+    end
+
     context "searching" do
       setup do
         @asset1 = create(:media_asset, image_width: 720, image_height: 1280, file_size: 1.megabyte, file_ext: "jpg", created_at: Time.zone.now, media_metadata: build(:media_metadata, metadata: { "File:FileType" => "JPEG" }))

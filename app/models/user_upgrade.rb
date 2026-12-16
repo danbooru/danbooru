@@ -24,7 +24,7 @@ class UserUpgrade < ApplicationRecord
     authorize_net: 100,
     shopify: 200,
     upgrade_code: 300,
-  }, validate: true
+  }, validate: true, default: :stripe
 
   # Upgrade codes are redeemed directly, so they can't be used to create pending upgrades that go through checkout.
   validates :payment_processor, exclusion: { in: ["upgrade_code"], message: "can't be used to purchase an upgrade" }, if: :pending?

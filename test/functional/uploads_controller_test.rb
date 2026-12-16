@@ -104,6 +104,8 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should uploads.with { [@upload] }
         should uploads.search_params(source: "http://example.com/foobar").with { @upload }
         should uploads.search_params(status: "completed").with { @upload }
+        should uploads.search_params(status_like: "comp*").with { @upload }
+        should uploads.search_params(status_not_eq: "completed").with { [] }
         should uploads.search_params(media_assets: { file_size: 1_000_000 }).with { @upload }
         should uploads.search_params(media_assets: { md5: "blah" }).with { [] }
 

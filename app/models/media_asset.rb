@@ -35,7 +35,7 @@ class MediaAsset < ApplicationRecord
   attribute :image_height
   attribute :duration
   attribute :status
-  attribute :is_public
+  attribute :is_public, default: true
   attribute :pixel_hash, :md5
 
   has_one :post, foreign_key: :md5, primary_key: :md5, inverse_of: :media_asset
@@ -70,7 +70,7 @@ class MediaAsset < ApplicationRecord
     deleted: 300,
     expunged: 400,
     failed: 500,
-  }
+  }, default: :active
 
   validates :md5, uniqueness: { conditions: -> { where(status: [:processing, :active]) }}, if: :md5_changed?
   validates :file_ext, inclusion: { in: FILE_TYPES, message: "File is not an image or video" }

@@ -482,7 +482,7 @@ module Searchable
       if column.try(:array?)
         type = :array
         subtype = column.type
-      elsif relation.defined_enums.key?(name.to_s)
+      elsif relation.defined_enums.key?(name.to_s) && column.type != :string
         type = :enum
       else
         type = column.type

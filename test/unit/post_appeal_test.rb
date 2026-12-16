@@ -79,6 +79,7 @@ class PostAppealTest < ActiveSupport::TestCase
       context "validation" do
         subject { build(:post_appeal) }
 
+        should define_enum_for(:status).with_default(:pending)
         should allow_value("").for(:reason)
         should validate_length_of(:reason).is_at_most(140)
       end

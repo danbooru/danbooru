@@ -63,7 +63,7 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
 
         @alias = TagAlias.find_by(antecedent_name: "foo", consequent_name: "bar")
         assert_equal(true, @alias.present?)
-        assert_equal(true, @alias.is_active?)
+        assert_equal(true, @alias.active?)
       end
 
       should "rename the aliased tag's artist entry and wiki page" do
@@ -137,7 +137,7 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         @alias = create(:tag_alias, antecedent_name: "aaa", consequent_name: "bbb")
         create_bur!("create alias bbb -> aaa", @admin)
 
-        assert_equal(true, @alias.reload.is_deleted?)
+        assert_equal(true, @alias.reload.deleted?)
         assert_equal(true, TagAlias.active.exists?(antecedent_name: "bbb", consequent_name: "aaa"))
       end
 
@@ -160,7 +160,7 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
 
         @alias = TagAlias.find_by(antecedent_name: "aaa", consequent_name: "bbb")
         assert_equal(true, @alias.present?)
-        assert_equal(true, @alias.is_active?)
+        assert_equal(true, @alias.active?)
       end
 
       context "when aliasing a character tag with a *_(cosplay) tag" do

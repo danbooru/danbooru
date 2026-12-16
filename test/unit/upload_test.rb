@@ -6,6 +6,10 @@ class UploadTest < ActiveSupport::TestCase
   end
 
   context "Upload" do
+    should "not allow unknown statuses" do
+      assert_raises(ArgumentError) { build(:upload).status = "bogus" }
+    end
+
     context "searching" do
       setup do
         @asset1 = create(:media_asset, image_width: 720, image_height: 1280, file_size: 1.megabyte, file_ext: "jpg", media_metadata: build(:media_metadata, metadata: { "File:FileType" => "JPEG" }))
@@ -93,6 +97,7 @@ class UploadTest < ActiveSupport::TestCase
     context "during validation" do
       subject { build(:upload) }
 
+      should define_enum_for(:status).backed_by_column_of_type(:string).with_default(:pending)
       should normalize_attribute(:source).from("https://example.com/foo bar.jpg").to("https://example.com/foo%20bar.jpg")
       should normalize_attribute(:source).from("https://bond-live.com/en/wp-content/uploads/2024/12/Vライバー-アイキャッチ-23.png").to("https://bond-live.com/en/wp-content/uploads/2024/12/Vライバー-アイキャッチ-23.png")
 

@@ -26,7 +26,7 @@ class PostFlag < ApplicationRecord
     pending: 0,
     succeeded: 1,
     rejected: 2,
-  }
+  }, default: :pending
 
   delegate :uploader_id, to: :post
 

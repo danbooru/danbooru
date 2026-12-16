@@ -36,7 +36,7 @@ class RemoveImplicationCommandTest < ActiveSupport::TestCase
 
         @implication = TagImplication.find_by(antecedent_name: "foo", consequent_name: "bar")
         assert_equal(true, @implication.present?)
-        assert_equal(true, @implication.is_deleted?)
+        assert_equal(true, @implication.deleted?)
       end
 
       should "allow reapproving a failed BUR when the implication has already been removed" do
@@ -47,7 +47,7 @@ class RemoveImplicationCommandTest < ActiveSupport::TestCase
         @bur.approve!(@admin)
         perform_enqueued_jobs
 
-        assert_equal(true, @implication.reload.is_deleted?)
+        assert_equal(true, @implication.reload.deleted?)
         assert_equal("approved", @bur.reload.status)
       end
     end

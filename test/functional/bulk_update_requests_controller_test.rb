@@ -775,7 +775,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           create(:tag_alias, antecedent_name: "artist1", consequent_name: "artist2")
 
           assert_approve_succeeds("remove alias artist1 -> artist2", @mod)
-          assert_equal(true, TagAlias.find_by(antecedent_name: "artist1", consequent_name: "artist2").is_deleted?)
+          assert_equal(true, TagAlias.find_by(antecedent_name: "artist1", consequent_name: "artist2").deleted?)
         end
 
         should "fail when removing a large artist alias" do
@@ -784,7 +784,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           create(:tag_alias, antecedent_name: "artist1", consequent_name: "artist2")
 
           assert_approve_fails("remove alias artist1 -> artist2", @mod)
-          assert_equal(false, TagAlias.find_by(antecedent_name: "artist1", consequent_name: "artist2").is_deleted?)
+          assert_equal(false, TagAlias.find_by(antecedent_name: "artist1", consequent_name: "artist2").deleted?)
         end
 
         should "fail when removing a non-artist alias" do
@@ -793,7 +793,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           create(:tag_alias, antecedent_name: "char1a", consequent_name: "char1b")
 
           assert_approve_fails("remove alias char1a -> char1b", @mod)
-          assert_equal(false, TagAlias.find_by(antecedent_name: "char1a", consequent_name: "char1b").is_deleted?)
+          assert_equal(false, TagAlias.find_by(antecedent_name: "char1a", consequent_name: "char1b").deleted?)
         end
       end
 

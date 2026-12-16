@@ -5,6 +5,8 @@ class EmailAddress < ApplicationRecord
 
   attribute :address
   attribute :normalized_address
+  attribute :is_verified, default: false
+  attribute :is_deliverable, default: true
 
   belongs_to :user, inverse_of: :email_address
 

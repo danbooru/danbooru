@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class TagRelationship < ApplicationRecord
-  STATUSES = %w[active deleted retired]
-
   self.abstract_class = true
 
   dtext_attribute :reason, inline: true # defines :dtext_reason
@@ -17,9 +15,11 @@ class TagRelationship < ApplicationRecord
   belongs_to :consequent_wiki, class_name: "WikiPage", foreign_key: "consequent_name", primary_key: "title", optional: true
   has_many :mod_actions, as: :subject, dependent: :destroy
 
-  scope :active, -> { where(status: "active") }
-  scope :deleted, -> { where(status: "deleted") }
-  scope :retired, -> { where(status: "retired") }
+  enum :status, {
+    active: "active",
+    deleted: "deleted",
+    retired: "retired",
+  }, default: :active
 
   # TagAlias.artist, TagAlias.general, TagAlias.character, TagAlias.copyright, TagAlias.meta
   # TagImplication.artist, TagImplication.general, TagImplication.character, TagImplication.copyright, TagImplication.meta
@@ -29,27 +29,14 @@ class TagRelationship < ApplicationRecord
 
   normalizes :antecedent_name, :consequent_name, with: ->(name) { Tag.normalize_name(name) }
 
-  validates :status, inclusion: { in: STATUSES }
   validates :antecedent_name, presence: true, tag_name: true, if: :antecedent_name_changed?
   validates :consequent_name, presence: true, tag_name: true, if: :consequent_name_changed?
   validates :approver, presence: { message: "must exist" }, if: -> { approver_id.present? }
   validates :forum_topic, presence: { message: "must exist" }, if: -> { forum_topic_id.present? }
   validate :antecedent_and_consequent_are_different
 
-  def is_rejected?
-    status.in?(%w[retired deleted])
-  end
-
-  def is_retired?
-    status == "retired"
-  end
-
-  def is_deleted?
-    status == "deleted"
-  end
-
-  def is_active?
-    status == "active"
+  def rejected?
+    retired? || deleted?
   end
 
   # Mark an alias or implication as deleted, and log a mod action if the
