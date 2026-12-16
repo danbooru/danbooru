@@ -43,7 +43,7 @@ class DmcaRequestsController < ApplicationController
     end
 
     authorize @dmca
-    return render_form(status: 422) unless @dmca.save
+    @dmca.save!
 
     UserMailer.with_request(request, dmca: @dmca).dmca_complaint.deliver_later
 
