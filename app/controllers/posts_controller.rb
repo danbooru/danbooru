@@ -2,8 +2,7 @@
 
 class PostsController < ApplicationController
   respond_to :html, :json, :js
-  respond_to :xml, :sitemap, only: :index
-  skip_before_action :check_xml_format, only: :index # /posts.xml is still used by a few legacy clients
+  respond_to :sitemap, only: :index
   layout "sidebar"
 
   before_action :log_search_query, only: :index

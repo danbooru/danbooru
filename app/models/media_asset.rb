@@ -88,7 +88,6 @@ class MediaAsset < ApplicationRecord
   class Variant
     extend Memoist
     include ActiveModel::Serializers::JSON
-    include ActiveModel::Serializers::Xml
 
     attr_reader :media_asset, :type
 
