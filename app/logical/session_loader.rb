@@ -32,11 +32,9 @@ class SessionLoader
   def login(name_or_email, password)
     user = User.find_by_name_or_email(name_or_email)
 
-    # Limit attempts per submitted name or email, to stop password guessing spread across many IPs without revealing
-    # whether an email address belongs to an account.
-    #
-    # Non-proxy IPs the user has logged in from before skip this limit, so attackers can't lock users out by using up
-    # the limit. These are still limited per IP by SessionLoaderPolicy.
+    # Limit attempts per name or email, to stop password guessing from many IPs without revealing whether an
+    # account exists. Skip it for non-proxy IPs the user has used before, so attackers can't lock them out.
+    # Those are still limited by SessionLoaderPolicy.
     RateLimiter.new("sessions:login", [login_rate_limit_key(name_or_email)], rate: 1.0 / 5.minutes, burst: 10).limit! unless trusted_ip?(user)
 
     password_valid = user.present? ? user.authenticate_password(password) : User.verify_dummy_password?(password)

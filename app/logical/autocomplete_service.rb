@@ -170,9 +170,8 @@ class AutocompleteService
       exact = (name == string) ? 1 : 0
       substr = name.include?(string) ? 1 : 0
 
-      # If the search contains punctuation, rank exact matches first then substring matches. Otherwise, if it
-      # doesn't contain any punctuation, rank exact matches among large tags before small tags. This is so we
-      # rank exact matches first, but not if they're random small character or artist tags with simple names.
+      # Rank exact matches first if the search has punctuation. Otherwise rank large tags first, so that obscure
+      # character or artist tags with simple names don't come first.
       if string.match?(/[^a-zA-Z0-9]/)
         [-exact, -substr, -post_count, result[:value]]
       else

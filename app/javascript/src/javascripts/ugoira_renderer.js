@@ -90,10 +90,8 @@ export class UgoiraLoader {
     let { cdOffset, cdLength, cdEntries } = await this.endOfCentralDirectory();
     let cdBuffer = await this.read(cdOffset, cdLength);
 
-    // Parse the entries from the central directory. Each entry is 46 bytes long, plus a variable-length file name,
-    // extra field, and file comment. The file name is always 10 bytes long, and the extra field and file comment are
-    // always 0 bytes long, so each entry is always 56 bytes long. Each entry points to a 40-byte file header followed
-    // by the file data.
+    // Parse the entries from the central directory. Each entry is 46 bytes plus a 10-byte file name, so always 56 bytes
+    // long. It points to a 40-byte file header followed by the file data.
     for (let i = 0, offset = 0; i < cdEntries; i++) {
       let entry = this._frames[i];
 
@@ -222,7 +220,7 @@ export default class UgoiraRenderer {
 
     this._canvas = canvas;      // The <canvas> element the ugoira is drawn on.
     this._previousTime = null;  // The time in seconds of the last requestAnimationFrame call. Used for measuring elapsed time.
-    this._currentTime = 0;      // The current playback time in seceonds (e.g 3.2 means we're 3.2 seconds into the ugoira).
+    this._currentTime = 0;      // The current playback time in seconds (e.g 3.2 means we're 3.2 seconds into the ugoira).
     this._playbackRate = 1.0;   // The speed multiplier for playback (e.g. 2 means play at double speed).
     this._animationId = null;   // The handle for the requestAnimationFrame callback that updates the canvas.
     this._loadedFrame = null;   // The frame number of the latest frame that is ready to be drawn.

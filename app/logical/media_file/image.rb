@@ -20,7 +20,7 @@ class MediaFile::Image < MediaFile
     @info_lock = Mutex.new
   end
 
-  # Run a bin/image command in the sandbox, with the default 4 GB memory limit (see `MediaAsset::MAX_IN_MEMORY_SIZE`).
+  # Run a bin/image command in the sandbox, with the default memory limit (`ExternalCommand::MEMORY_LIMIT`).
   #
   # @return [Hash, nil] The JSON output of the command, with symbol keys, or nil if it crashed or printed too much.
   # @raise [TimeoutError] If the command timed out.

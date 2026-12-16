@@ -245,7 +245,7 @@ class Source::URL::Twitter < Source::URL
   end
 
   def self.parse_time_from_snowflake_id(snowflake_id)
-    # The status IDs and media IDs are "snowflakes" that contains the creation timestamp.
+    # The status IDs and media IDs are "snowflakes" that contain the creation timestamp.
     # https://en.wikipedia.org/wiki/Snowflake_ID
     # https://github.com/twitter-archive/snowflake/blob/snowflake-2010/src/main/scala/com/twitter/service/snowflake/IdWorker.scala
     # For status IDs this timestamp is when the tweet was published.

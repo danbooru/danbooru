@@ -22,8 +22,8 @@
 require "json"
 require "rbconfig"
 
-# rubyzip requires RubyGems, but only uses it on JRuby. Loading RubyGems takes about 50ms, most of this script's startup
-# time, so it's marked as already loaded instead. Rails runs this with --disable-gems, so nothing else loads it.
+# rubyzip requires RubyGems, but only uses it on JRuby. Loading it is slow, so mark it as already loaded. Nothing else
+# loads it, because Rails runs this script with --disable-gems.
 $LOADED_FEATURES << File.join(RbConfig::CONFIG["rubylibdir"], "rubygems.rb")
 
 class ArchiveCommand

@@ -25,9 +25,8 @@ class RackServerTiming
       queue_time
     end
 
-    # The last start time is the one added by our nginx. The earlier ones are from the CDN or the client. The queue
-    # time can be slightly negative if nginx and Puma are on different servers with slightly different clocks. This is
-    # recorded before the request is processed so that requests that raise exceptions are still counted.
+    # The last start time is from our nginx; the earlier ones are from the CDN or the client. The queue time can be
+    # slightly negative if nginx's clock is ahead. Record it now, so that requests that raise exceptions are counted.
     if start_times.last&.positive?
       ApplicationMetrics[:rails_http_request_queue_duration_seconds].observe(queue_times.first.clamp(0..))
     end

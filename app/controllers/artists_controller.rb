@@ -4,7 +4,7 @@ class ArtistsController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    # XXX
+    # XXX Support the old /artists?name=... URLs.
     params[:search][:name] = params.delete(:name) if params[:name]
     @artists = authorize Artist.visible(CurrentUser.user).paginated_search(params)
     @artists = @artists.includes(:urls, :tag) if request.format.html?

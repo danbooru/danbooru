@@ -339,12 +339,7 @@ module Searchable
       relation = where_operator(field, operator, arg)
     end
 
-    # XXX Hack to make negating the equality operator work correctly on nullable columns.
-    #
-    # This makes `Post.attribute_matches(1, :approver_id)` produce `WHERE approver_id = 1 AND approver_id IS NOT NULL`.
-    # This way if the relation is negated with `Post.attribute_matches(1, :approver_id).negate_relation`, it will
-    # produce `WHERE approver_id != 1 OR approver_id IS NULL`. This is so the search includes NULL values; if it
-    # was just `approver_id != 1`, then it would not include when approver_id is NULL.
+    # XXX Add `IS NOT NULL` on nullable columns, so that negating the search also returns rows where the column is NULL.
     if (operator in :eq | :not_eq) && !arg.nil? && has_attribute?(field) && column_for_attribute(field).null
       relation = relation.where.not(field => nil)
     end
@@ -591,7 +586,7 @@ module Searchable
       if params[key].present?
         if type == :datetime
           # Try to parse dates as relative (like <1w) first,
-          # and it that fails then try again as date strings.
+          # and if that fails then try again as date strings.
           relation = visible(relation, attr).where_numeric_matches(attr, params[key], :age)
           if relation.none?
             relation = visible(self.relation, attr).where_numeric_matches(attr, params[key], type)
@@ -807,9 +802,8 @@ module Searchable
     def search_enum_attribute(name)
       relation = self.relation
 
-      # Split on commas, then on spaces unless the value is an enum name containing spaces (e.g. "Bugs & Features").
-      # Look up enum names case-insensitively (e.g. "Pending" => "pending"). Drop unknown names, which Rails would turn
-      # into `IS NULL`, but keep integer values (e.g. "0").
+      # Split on commas, then on spaces unless the value is an enum name with spaces (e.g. "Bugs & Features"). Drop
+      # unknown names, because Rails would turn them into `IS NULL`.
       enum_names = relation.defined_enums[name.to_s].keys.index_by(&:downcase)
       parse_values = lambda do |key|
         values = params[key].to_s.split(",").map(&:strip).flat_map { |v| enum_names.key?(v.downcase) ? [v] : v.split }

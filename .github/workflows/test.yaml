@@ -297,9 +297,8 @@ jobs:
             -strip=0 \
             -diff="cat /ci/reviewdog/diff"
 
-  # Upload the test job's coverage and test results to Codecov. This is a separate job so that the
-  # tests, which run all the app, gem, and npm code, can't get the OIDC token that authenticates the
-  # upload. Codecov doesn't process test results uploaded from master without authentication.
+  # Upload the test job's coverage and test results to Codecov. This is a separate job so that the tests, which run all
+  # the app, gem, and npm code, can't get the OIDC token used for the upload.
   #
   # Each suite uploads its coverage under its own flag. Codecov carries forward the coverage of suites
   # that were skipped from the previous commit (see codecov.yml), so skipping a suite doesn't drop coverage.

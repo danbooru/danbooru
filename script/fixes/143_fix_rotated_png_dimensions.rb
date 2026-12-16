@@ -3,8 +3,6 @@
 # Fix the width, height, pixel hash, and metadata of PNGs with a real EXIF orientation flag. These used to be
 # calculated from the unrotated image; they're now calculated from the rotated image. This also regenerates the
 # thumbnail and sample files for these assets, since those were generated from the unrotated image too.
-#
-# See MediaFile::Image#open_png.
 
 require_relative "base"
 

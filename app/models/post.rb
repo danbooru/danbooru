@@ -530,7 +530,7 @@ class Post < ApplicationRecord
         in "newpool", name
           pool = Pool.find_by_name(name)
 
-          # XXX race condition
+          # XXX Race condition: two edits using the same new name at once can both try to create the pool.
           if pool.nil?
             Pool.create!(name: name, description: "This pool was automatically generated", post_ids: [id])
           else
@@ -540,7 +540,7 @@ class Post < ApplicationRecord
         in "newfavgroup", name
           favgroup = FavoriteGroup.find_by_name_or_id(name, CurrentUser.user)
 
-          # XXX race condition
+          # XXX Race condition: two edits using the same new name at once can both try to create the favgroup.
           if favgroup.nil?
             raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, FavoriteGroup).create?
             FavoriteGroup.create!(name: name, creator: CurrentUser.user, post_ids: [id])
@@ -618,9 +618,7 @@ class Post < ApplicationRecord
         end
       end
     rescue StandardError
-      # XXX Silently ignore errors so that the edit doesn't fail. We can't let
-      # the edit fail because then it will create a new post version even if
-      # the edit didn't go through.
+      # XXX Ignore errors, because failing here would leave a new post version for an edit that didn't go through.
       nil
     end
 
@@ -823,9 +821,7 @@ class Post < ApplicationRecord
       parent.update_has_children_flag if parent.present?
       Post.find(parent_id_before_last_save).update_has_children_flag if parent_id_before_last_save.present?
     rescue StandardError
-      # XXX Silently ignore errors so that the edit doesn't fail. We can't let
-      # the edit fail because then it will create a new post version even if
-      # the edit didn't go through.
+      # XXX Ignore errors, because failing here would leave a new post version for an edit that didn't go through.
       nil
     end
 

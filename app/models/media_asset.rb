@@ -14,22 +14,13 @@ class MediaAsset < ApplicationRecord
   MAX_IMAGE_HEIGHT = Danbooru.config.max_image_height
   MIN_IMAGE_SIZE = 10
 
-  # Images are decoded by bin/image, which can use at most 4 GB of memory (`ExternalCommand::MEMORY_LIMIT`). An image
-  # that needs more fails partway through decoding, which looks the same as a corrupt file. The two limits below reject
-  # images that would need too much memory before they're decoded, so they're reported as too large instead.
-  #
-  # Most JPEGs and PNGs are decoded a few rows at a time, so their size in memory is 0 and only the limits above apply.
-  # Progressive JPEGs, interlaced PNGs, rotated JPEGs and PNGs, GIFs, WebPs, and AVIFs are decoded all at once, so the
-  # whole decoded image has to fit in memory. This is the max size of that decoded image (see
-  # `MediaFile::Image#in_memory_size`).
-  #
-  # Measured with libvips 8.18 at this limit, PNGs need about 1.8 GB and progressive JPEGs under 3 GB. The largest GIF
-  # (46 MP) and AVIF (36 MP) on Danbooru need 1 GB and 2.3 GB.
+  # The max size of images that have to be decoded all at once, like GIFs, WebPs, and progressive JPEGs (see
+  # `MediaFile::Image#in_memory_size`). Bigger images could exceed the memory limit of bin/image, and be reported as
+  # corrupt instead of too large.
   MAX_IN_MEMORY_SIZE = 1.gigabyte
 
-  # The max resolution of WebPs. libvips' WebP loader keeps about five copies of the image in memory while decoding it,
-  # so WebPs run out of memory long before they reach MAX_IN_MEMORY_SIZE. Measured with libvips 8.18, 12803x12803 is the
-  # largest WebP that fits, and 12900x12900 runs out of memory.
+  # The max resolution of WebPs. It's lower because libvips keeps about five copies of a WebP in
+  # memory while decoding it.
   MAX_WEBP_RESOLUTION = 12_800 * 12_800
 
   LARGE_IMAGE_WIDTH = Danbooru.config.large_image_width

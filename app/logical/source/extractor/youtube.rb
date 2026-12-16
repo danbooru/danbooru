@@ -174,11 +174,8 @@ class Source::Extractor::Youtube < Source::Extractor
   end
 
   def community_post_id
-    # parsed_url may be a Source::URL::Google instead of Source::URL::Youtube, which is why we use
-    # `parsed_url.try(:post_id)` instead of `parsed_url.post_id` (`try` won't fail if the method doesn't exist).
-    #
-    # This happens when uploading lh*.googleusercontent.com album cover URLs. *.googleusercontent.com URLs are
-    # handled by Source::URL::Google instead of Source::URL::Youtube because they're not used just by Youtube.
+    # Use `try` because parsed_url may be a Source::URL::Google, which handles *.googleusercontent.com album covers and
+    # doesn't have a `post_id`.
     parsed_url.try(:post_id) || parsed_referer.try(:post_id)
   end
 

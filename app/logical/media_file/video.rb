@@ -64,7 +64,7 @@ class MediaFile::Video < MediaFile
     # Only allow pixel formats supported by most browsers. Don't allow 10-bit video or 4:4:4 subsampling (neither are supported by Firefox).
     #
     # yuv420p:  8-bit YUV, 4:2:0 subsampling. The vast majority of videos use this format.
-    # yuvj420p: 8-bit YUV, 4:2:0 subsampling, color range restricted to 16-235. Uncommon, but widely supported.
+    # yuvj420p: 8-bit YUV, 4:2:0 subsampling, full color range (0-255). Uncommon, but widely supported.
     # yuv444p:  8-bit YUV, 4:4:4 subsampling (i.e. no subsampling). Uncommon, not supported by Firefox.
     # yuv420p10le: 10-bit YUV, 4:2:0 subsampling (i.e. 10-bit video). Uncommon, not supported by Firefox.
     # gbrp: 8-bit RGB (used by VP9). Uncommon, but widely supported.

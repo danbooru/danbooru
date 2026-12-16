@@ -8,8 +8,6 @@
 #
 # The production and development images (only on master) are built in parallel, in separate jobs.
 # They're separate so that a failure in the development image doesn't block the production image.
-# Our deployment process was blocked several times in the past by the ubuntu snapshot repo being
-# under a DDoS attack exactly when we needed it, and development images are less likely to be cached.
 #
 # On master, the test suite then runs in the development image. See test.yaml.
 # On testbooru, the site is then deployed. See deploy.yaml.

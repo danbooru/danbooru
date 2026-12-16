@@ -14,9 +14,8 @@ class Source::Extractor::Patreon < Source::Extractor
   end
 
   memoize def image_urls_from_api
-    # The list of media objects can contain duplicate files. This happens for old posts with inline images where the
-    # first image was made the post's cover image. These files have unique URLs despite being MD5-identical, so we
-    # filter them out by their name/size/dimensions. Ex: https://www.patreon.com/posts/sailormoonredraw-37219108.
+    # Old posts can list the same file twice under different URLs, when an inline image was also made the cover image.
+    # Filter them out by name, size, and dimensions. Ex: https://www.patreon.com/posts/sailormoonredraw-37219108.
     unique_media = media.uniq { it.values_at(*%w[file_name dimensions size_bytes mimetype]) }
     unique_media = unique_media.pluck("display").pluck("url").compact
 

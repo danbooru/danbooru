@@ -28,9 +28,8 @@ module Danbooru
     # The longest pathname listed by `#entries`, in bytes. Longer pathnames are truncated.
     MAX_PATHNAME_SIZE = 1024
 
-    # The most address space bin/archive can use. Ruby reserves about 400 MB at startup, and decompressing needs about
-    # as much memory as the archive's dictionary size, which is at most 128 MB for a 100 MB archive. Archives that
-    # declare a bigger dictionary fail to extract.
+    # The most address space bin/archive can use. Ruby reserves about 400 MB, and decompressing a 100 MB archive can
+    # take up to 128 MB more. Archives that declare a bigger dictionary fail to extract.
     MEMORY_LIMIT = 1.gigabyte
 
     # The timeout for listing files. Listing only reads the headers of the first few files, so it should be fast, and
@@ -80,9 +79,8 @@ module Danbooru
       raise Error, INVALID_ARCHIVE unless paths.is_a?(Array) && paths.all?(String)
 
       paths.each do |path|
-        # The path is compared as a string, not resolved, so the directory can be under a symlink (e.g. /tmp on macOS).
-        # bin/archive can't replace the directory itself, or create symlinks or hardlinks, so a path directly inside it
-        # that isn't a symlink can't point anywhere else.
+        # Compare the path as a string, because the directory can be under a symlink (e.g. /tmp on macOS). This is safe
+        # because bin/archive can't replace the directory, or create links in it.
         raise Error, INVALID_ARCHIVE if File.dirname(path) != directory.to_s || !File.lstat(path).file?
       end
 

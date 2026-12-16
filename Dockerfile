@@ -525,9 +525,8 @@ EOS
 # The cache records the mtime of each file, so first clamp mtimes to SOURCE_DATE_EPOCH, like `rewrite-timestamp`
 # does when the image is exported. Otherwise the cache would record build times, and would be stale in the image.
 #
-# Touching files copies them into a new layer, and this stage is rebuilt on every commit, so Ruby, the gems, and the
-# assets are already clamped in the stages that build them, and are only touched here if they're still newer. That
-# happens when a `COPY --from` reuses a layer cached from an earlier build, because its cache key ignores mtimes.
+# Touching a file copies it into this layer, which is rebuilt on every commit. Earlier stages already clamp their own
+# files, so this only touches files that a `COPY --from` reused from an older cached layer.
 FROM danbooru-app AS build-bootsnap
 ARG SOURCE_DATE_EPOCH
 USER root
@@ -544,9 +543,8 @@ RUN <<EOS
   BOOTSNAP_READONLY=false bin/rails runner -e test 'Rails.application.eager_load!'
   BOOTSNAP_READONLY=false bin/rails runner -e production 'Rails.application.eager_load!'
 
-  # The load path cache lists each directory's files in the order the filesystem returns them, which depends on
-  # whether the layer was built here or unpacked from the build cache. Sort the lists, so that the cache is the same.
-  # The order doesn't matter to Bootsnap. The cache is a hash of `{ "/path" => [mtime, ["file.rb", ...]] }`.
+  # Sort the file lists in the load path cache, so that the cache doesn't depend on the order the filesystem returns
+  # them in. The cache is a hash of `{ "/path" => [mtime, ["file.rb", ...]] }`.
   ruby -rmsgpack -e '
     path = "#{ENV.fetch("BOOTSNAP_CACHE_DIR")}/bootsnap/load-path-cache"
     cache = MessagePack.load(File.binread(path)).to_h { |dir, (mtime, files)| [dir, files ? [mtime, files.sort] : mtime] }

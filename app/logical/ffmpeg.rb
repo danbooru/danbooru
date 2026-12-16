@@ -59,14 +59,11 @@ class FFmpeg
 
     # https://ffmpeg.org/ffmpeg.html#Main-options
     # https://ffmpeg.org/ffmpeg-filters.html#thumbnail
-    # "-vf 'select=eq(n\\,0)+eq(key\\,1)+gt(scene\\,0.015),loop=loop=-1:size=2,trim=start_frame=1' -frames:v 1 -f image2"
     #
-    # The `scale=iw*sar:ih` corrects for a non-square pixel aspect ratio (PAR); it's a no-op when the PAR is 1:1
-    # (the vast majority of videos). Without it, the preview would be generated from the raw coded frame, which
-    # doesn't match the video's actual displayed dimensions when the PAR isn't square.
+    # `scale=iw*sar:ih` corrects for non-square pixels, so that the preview has the same shape as the displayed video.
     #
-    # The frames are scaled down to fit within 720x720 (the largest preview size) before `thumbnail`, because it keeps
-    # 300 frames in memory to pick the best one. At full size, this would take several GB for a 4K video.
+    # Scale frames down before `thumbnail`, because it keeps 300 of them in memory, which would take several GB
+    # for a 4K video.
     filters = "scale=iw*sar:ih,scale=#{PREVIEW_SIZE}:#{PREVIEW_SIZE}:force_original_aspect_ratio=decrease:flags=lanczos,thumbnail=300"
     FFmpeg.shell!("ffmpeg #{input_args} -vf #{filters} -frames:v 1 -y #{vp.path.shellescape}", read: [file.path], write: [vp.path])
 

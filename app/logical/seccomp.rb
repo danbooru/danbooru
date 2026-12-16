@@ -97,9 +97,8 @@ module Seccomp
       ["clone3", errno(Errno::ENOSYS::Errno), []],
       ["prctl", :allow, [[0, :masked_eq, 0xFFFFFFFF, PR_SET_NAME]]],
     ],
-    # Syscalls for changing the limits and CPU affinity of the current process, but not of other processes. Setting the
-    # affinity of other processes fails instead of being killed, because some programs set it for their own threads by
-    # thread ID, which can't be told apart from other processes.
+    # Syscalls for changing the limits and CPU affinity of the current process. Setting another process's affinity fails
+    # instead of being killed, because some programs set it for their own threads, which look the same.
     "@process-self" => [
       ["prlimit64", :allow, [[0, :eq, 0]]],
       ["sched_setaffinity", :allow, [[0, :eq, 0]]],
@@ -250,9 +249,8 @@ module Seccomp
       time
       timer_create
     ],
-    # Syscalls that setpriv(1) makes after it loads the filter, to drop capabilities, apply Landlock, and set the parent
-    # death signal. These can only take away privileges. The death signal can only be set to SIGKILL, so a program
-    # can't turn it off.
+    # Syscalls that setpriv(1) makes after it loads the filter. They can only take away privileges. The death signal can
+    # only be set to SIGKILL, so that a program can't turn it off.
     "@setpriv" => [
       "capset", "landlock_create_ruleset", "landlock_add_rule", "landlock_restrict_self",
       ["prctl", :allow, [[0, :eq, PR_SET_PDEATHSIG], [1, :eq, Signal.list["KILL"]]]],
@@ -327,7 +325,7 @@ module Seccomp
     # int seccomp_syscall_resolve_name(const char *name);
     attach_function :seccomp_syscall_resolve_name, [:string], :int
 
-    # seccomp_syscall_resolve_name - Resolve a syscall number to a name
+    # seccomp_syscall_resolve_num_arch - Resolve a syscall number to a name
     # https://man7.org/linux/man-pages/man3/seccomp_syscall_resolve_num_arch.3.html
     # char* seccomp_syscall_resolve_num_arch(uint32_t arch_token, int num)
     attach_function :seccomp_syscall_resolve_num_arch, [:arch, :int], :strptr

@@ -847,7 +847,7 @@ class DTextParserTest < Minitest::Test
 
     assert_parse(%{<p>a\u00A0<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a></p>}, "a\u00A0http://test.com") # no-break space
     assert_parse(%{<p>a\u200B<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a></p>}, "a\u200Bhttp://test.com") # zero-width space
-    assert_parse(%{<p>a\u2008<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a></p>}, "a\u2008http://test.com") # left-to-right mark
+    assert_parse(%{<p>a\u2008<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a></p>}, "a\u2008http://test.com") # punctuation space
     assert_parse('<p>a　<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a></p>', 'a　http://test.com')
     assert_parse('<p>a：<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a></p>', 'a：http://test.com')
     assert_parse('<p>a。<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a></p>', 'a。http://test.com')

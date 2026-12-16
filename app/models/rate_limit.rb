@@ -24,14 +24,8 @@ class RateLimit < ApplicationRecord
     # (created_at, updated_at, action, keyN, points)
     values = keys.map.with_index { |_key, i| "(:now, :now, :action, :key#{i}, :limited, :points)" }
 
-    # Do an upsert, creating a new rate limit object for each key that doesn't
-    # already exist, and updating the limit for each limit that already exists.
-    #
-    # If the current point count is negative, then we're limited. Penalize the
-    # caller 1 second (1 rate unit), up to a maximum penalty of 30 seconds (by default).
-    #
-    # Otherwise, if the point count is positive, then we're not limited. Update
-    # the point count and subtract the cost of the call.
+    # Create or update the limit for each key. If a key is already out of points, charge it 1 second's worth of points
+    # instead of the cost of the call, down to a minimum.
     #
     # https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT
     sql = <<~SQL.squish

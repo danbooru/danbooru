@@ -531,9 +531,7 @@ export default class DTextEditor {
 
   // @returns {Object} - The autocompletion query for a search link (e.g. `{{-1gi`), or null if the cursor isn't inside one.
   getTagQuery() {
-    // Look for "{{" before the cursor, then everything typed after it. A search link can hold more than one tag
-    // (e.g. "{{tag1 tag2"), so `lhs` keeps any earlier tags as-is, and `word` is just the last one, the one
-    // that's still being typed. Its operator and category prefix get split out from `word` below.
+    // Look for "{{" before the cursor. `word` is the tag being typed, and `lhs` is the "{{" plus any tags before it.
     // Example: "{{1girl -1gi" -> lhs is "{{1girl ", word is "-1gi"
     let match = this.selectionPrefixLine.match(/(?<lhs>\{\{[^\{\}\|]*?)(?<word>\S*)$/);
     if (!match) {

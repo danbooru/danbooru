@@ -145,9 +145,8 @@ Rack::Utils.multipart_file_limit = ENV.fetch("RACK_MULTIPART_FILE_LIMIT", 100).t
 # https://rack.github.io/rack/main/index.html#multiparttotalpartlimit
 Rack::Utils.multipart_total_part_limit = ENV.fetch("RACK_MULTIPART_TOTAL_PART_LIMIT", 512).to_i + 1
 
-# The last resort error handler for exceptions unhandled by the app. This only handles errors not handled by the
-# `rescue_exception` handler in ApplicationController. This normally only happens if `rescue_exception` itself raises an
-# error, or if a middleware raises an error before or after the request is handled by the app.
+# The last resort error handler, for errors raised by Puma, a middleware, or `rescue_exception` in ApplicationController
+# itself.
 #
 # When RAILS_ENV is development, errors will be swallowed by the BetterErrors gem before they get to this point.
 #

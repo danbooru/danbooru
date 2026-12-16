@@ -35,16 +35,15 @@ module ArtistFinder
       # "https://example.com/A/B/" => "example.com/a/b". This matches how the URL index normalizes artist URLs.
       path = url.downcase.gsub(%r{\Ahttps?://|/\z}, "")
 
-      # Prefixes longer than an artist URL can be can't match anything, so cut the path at the last "/" within the limit,
-      # e.g. "example.com/a/bbbb..." => "example.com/a". Otherwise listing the prefixes of a long URL takes quadratic time.
+      # Cut the path to the longest an artist URL can be, because listing the prefixes of a long
+      # URL takes quadratic time.
       path = path.first(ArtistURL::MAX_URL_LENGTH + 1).sub(%r{/[^/]*\z}, "") if path.length > ArtistURL::MAX_URL_LENGTH
 
-      # ["example.com/a/b", "example.com/a", "example.com"]. When there's no parent left, File.dirname returns "." (or
-      # "/" for paths starting with "/", which would otherwise loop forever), so we stop there.
+      # ["example.com/a/b", "example.com/a", "example.com"]. File.dirname ends by repeating "." or "/"
+      # forever, so stop there.
       paths = Enumerator.produce(path) { File.dirname(it) }.take_while { it != "." && it != "/" }
 
-      # Add a trailing slash, so that "example.com/a/" matches "example.com/a/b", but not "example.com/abc". It still
-      # matches "example.com/a", because the URL index also adds a trailing slash to artist URLs.
+      # Add a trailing slash, like the URL index does, so that "example.com/a" doesn't match "example.com/abc".
       paths.map { "#{it}/" }
     end
 
@@ -54,7 +53,6 @@ module ArtistFinder
 
     # Step 4: Pick the matching artists for each URL.
     artist_ids = urls.flat_map do |url|
-      # Use the exact matches if there are any. Otherwise use the longest prefix that matched anything.
       ids = exact_matches[url] || url_prefixes[url].lazy.filter_map { prefix_matches[it] }.first || []
 
       # Too many matches usually means a generic URL, like a site's homepage, so ignore them.
@@ -77,9 +75,8 @@ module ArtistFinder
 
     normalized_url = "regexp_replace(lower(artist_urls.url), '^https?://|/$', '', 'g') || '/'" # this is indexed
 
-    # A table with one row per prefix and the range it covers, e.g. ("example.com/a/", "example.com/a0").
-    # The prefixes are quoted inline instead of bound, so queries with different numbers of prefixes don't each become a
-    # new prepared statement.
+    # A table with one row per prefix and its range, e.g. ("example.com/a/", "example.com/a0"). Quote the values inline,
+    # so that each number of prefixes doesn't become a new prepared statement.
     lo = prefixes.map { Arel::Nodes.build_quoted(it) }
     hi = prefixes.map { Arel::Nodes.build_quoted("#{it.chop}0") }
     prefixes_table = Arel.sql("unnest(ARRAY[?]::text[], ARRAY[?]::text[]) AS prefixes(lo, hi)", lo, hi)

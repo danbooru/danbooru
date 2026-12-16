@@ -20,12 +20,7 @@ module Maintenance
         authorize @user, policy_class: EmailNotificationPolicy
         @user.update!(receive_email_notifications: false)
 
-        # https://www.rfc-editor.org/rfc/rfc8058#section-3.1
-        #
-        # A mail receiver can do a one-click unsubscription by performing an HTTPS POST to the HTTPS URI in the
-        # List-Unsubscribe header. It sends the key/value pair in the List-Unsubscribe-Post header as the request body.
-        # The List-Unsubscribe-Post header MUST contain the single key/value pair "List-Unsubscribe=One-Click".
-        # The mail sender MUST NOT return an HTTPS redirect
+        # One-click unsubscribes must not be redirected (https://www.rfc-editor.org/rfc/rfc8058#section-3.1).
         if params["List-Unsubscribe"] == "One-Click"
           head 200
         else

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# This script sets up everything need to run Danbooru under Docker. It installs Docker and Git (if
+# This script sets up everything needed to run Danbooru under Docker. It installs Docker and Git (if
 # they're not already installed), downloads the Danbooru code from Github (if it's not already
 # downloaded), and initializes the config files.
 #

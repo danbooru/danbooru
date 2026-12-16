@@ -1,7 +1,7 @@
 # Run CodeQL code scanning. Results are shown at https://github.com/danbooru/danbooru/security/code-scanning.
 #
-# This replaces CodeQL default setup so that we can exclude paths that produce false
-# positives. See .github/codeql/codeql-config.yml.
+# This is used instead of CodeQL's default setup, so that we can exclude paths that produce false positives. See
+# .github/codeql/codeql-config.yml.
 #
 # https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning
 

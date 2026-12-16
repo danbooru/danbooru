@@ -10,7 +10,7 @@ class WikiPage < ApplicationRecord
 
   normalizes :other_names, with: ->(other_names) { WikiPage.normalize_other_names(other_names) }
 
-  array_attribute :other_names # XXX must come after `normalize :other_names`
+  array_attribute :other_names # XXX must come after `normalizes :other_names`
   dtext_attribute :body, media_embeds: true # defines :dtext_body
 
   validates :title, tag_name: true, presence: true, uniqueness: true, if: :title_changed?

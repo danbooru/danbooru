@@ -83,7 +83,7 @@ module Source
 
       # https://i.pximg.net/imgaz/upload/20240417/163474511.jpg
       # https://i.pximg.net/imgaz/upload/20240809/962537205.jpg
-      # contest images?
+      # Probably contest images, like the URLs below.
       in _, _, "imgaz", "upload", /\A(\d{4})(\d{2})(\d{2})\z/, _ if image_url?
         @image_type = "imgaz"
         @date = [$1, $2, $3, 0, 0, 0]

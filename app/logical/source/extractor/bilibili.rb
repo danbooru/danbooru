@@ -91,7 +91,6 @@ module Source
       end
 
       def artist_commentary_title
-        # Is modules.module_dynamic.title supported in t.bilibili.com/:id works?
         article_json.dig("modules", "module_title", "text") || post_json.dig("modules", "module_dynamic", "title") || post_json.dig("modules", "module_dynamic", "major", "opus", "title") || video_json["title"]
       end
 
@@ -215,14 +214,13 @@ module Source
             case paragraph.dig("link_card", "card", "type")
             when "LINK_CARD_TYPE_ITEM_NULL"
               paragraph.dig("link_card", "card", "item_null", "text")
-            when "LINK_CARD_TYPE_UPOWER_LOTTERY" # paywalled?
+            when "LINK_CARD_TYPE_UPOWER_LOTTERY"
               ""
             else
               type = paragraph.dig("link_card", "card", "type").gsub("LINK_CARD_TYPE_", "").downcase
               link_card(paragraph.dig("link_card", "card", type), type)
             end
           when 7
-            # `lang`?
             "<pre>#{CGI.escapeHTML(paragraph.dig("code", "content"))}</pre>"
           when 8
             paragraph.dig("heading", "nodes").map do |node|

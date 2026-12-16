@@ -743,7 +743,7 @@ class MediaFileWebmTest < ActiveSupport::TestCase
   end
 
   context "a WebM file with a single 141 second frame and a fake duration in the container metadata" do
-    # A single VP9 frame lasting 141 seconds, with the Matroska Duration element set to 1 second. From the review of #6769.
+    # A single VP9 frame lasting 141 seconds, with the Matroska Duration element set to 1 second.
     should "read the real duration from the packets" do
       file = MediaFile.open("test/files/webm/test-16x16-one-frame-fake-duration.webm")
 

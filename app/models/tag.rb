@@ -3,7 +3,7 @@
 class Tag < ApplicationRecord
   include Versionable
 
-  # Tags that are permitted to have unbalanced parentheses, as a special exception to the normal rule that parentheses in tags must balanced.
+  # Tags that are permitted to have unbalanced parentheses, as a special exception to the normal rule that parentheses in tags must be balanced.
   PERMITTED_UNBALANCED_TAGS = %w[:) :( ;) ;( >:) >:(]
 
   # The maximum amount of posts for this tag to be considered a small tag. Mostly relevant to BUR approval permissions

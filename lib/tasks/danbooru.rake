@@ -39,7 +39,7 @@ namespace :danbooru do
   namespace :docker do
     # Usage: bin/rails danbooru:docker:build
     #
-    # Build a Docker image. Note that uncommited changes won't be included in the image; commit changes to Git first before building the image.
+    # Build a Docker image. Note that uncommitted changes won't be included in the image; commit changes to Git first before building the image.
     desc "Build a Docker image"
     task :build do
       system("bin/build-docker-image")

@@ -73,7 +73,7 @@ class TwitterTransactionIdGenerator
     time_delta = (((time.to_f * 1000) - (1_682_924_400 * 1000)) / 1000).floor
     time_delta_bytes = (0..3).map { |i| ((time_delta >> (i * 8)) & 0xFF) }
 
-    # An easter egg from Twitter; "obfio" is the guy who originally reversed engineered this (see https://github.com/obfio, https://antibot.blog).
+    # An easter egg from Twitter, named after the person who first reverse engineered this (https://github.com/obfio).
     keyword = "obfiowerehiring"
     hash = Digest::SHA256.digest("#{method}!#{path}!#{time_delta}#{keyword}#{animation_key}")
 

@@ -83,16 +83,13 @@ class ExternalCommand
       # Perl calls symlink("", "") to check if symlinks are supported. Landlock stops it from creating any.
       syscalls: %w[symlink],
     },
-    # Extracting archives creates directories and sets the umask, libarchive truncates a file when it fails partway
-    # through extracting it (for example, when it runs out of memory), and writing zips renames temp files into place.
-    # Landlock only lets them write in the given directories.
+    # These syscalls are for extracting archives, truncating files that fail partway through, and renaming finished zips
+    # into place. Landlock only allows writing in the given directories.
     "bin/archive" => RUBY_PROFILE.merge(
       syscalls: RUBY_PROFILE[:syscalls] + %w[umask mkdir mkdirat rename renameat renameat2 unlink unlinkat ftruncate],
     ),
-    # bin/image only writes the output files it's given, which it creates by opening them. It reads libvips, its
-    # modules, and mozjpeg from /usr/local/lib (see the Dockerfile). jemalloc keeps the address space of freed memory by
-    # default, which counts against the memory limit, so the largest WebPs would run out of address space while hashing
-    # their pixels.
+    # /usr/local/lib has libvips, its modules, and mozjpeg. `retain:false` makes jemalloc release the address space of
+    # freed memory, or else hashing the largest WebPs would hit the memory limit.
     "bin/image" => RUBY_PROFILE.merge(
       read: RUBY_PROFILE[:read] + %w[/usr/local/lib],
       environment: { "MALLOC_CONF" => [ENV.fetch("MALLOC_CONF", nil), "retain:false"].compact_blank.join(",") },
@@ -141,9 +138,8 @@ class ExternalCommand
     command = [RbConfig.ruby, "--disable-gems", "-W0", *gem_paths.map { "-I#{it}" }, path, *args].map { it.to_s.shellescape }.join(" ")
     output, _status = run(command, read: [path, *gem_paths, *read], profile_name: script, **options)
 
-    # The result is on the last line, in case a library printed a warning before it. If it crashed, the output is a
-    # backtrace. It's logged, but not shown to the user. It's escaped, because it can include text from the file, which
-    # could add fake lines to the log.
+    # The result is on the last line, in case a library printed a warning first. If it crashed, log the output instead.
+    # Escape it, because text from the file could add fake lines to the log.
     result = output.lines.last.to_s.parse_json
     return result if result.is_a?(Hash)
 
@@ -200,8 +196,8 @@ class ExternalCommand
       output_writer.close
       stdin.close
 
-      # setpriv waits for the seccomp filter on stdin, so it can include the command's pid. The command gets an empty
-      # stdin. If setpriv fails before reading the filter, the error is in the output.
+      # setpriv reads the seccomp filter from stdin, so that it can include the command's pid. If setpriv fails before
+      # reading it, the error is in the output.
       begin
         stdin_writer.write(seccomp_filter(pid)) if sandbox
       rescue Errno::EPIPE
@@ -217,9 +213,8 @@ class ExternalCommand
       Thread.handle_interrupt(Object => :never) { status = Process.wait2(pid).last }
     ensure
       Thread.handle_interrupt(Object => :never) do
-        # Kill the command if we stopped before it exited, because of a timeout, the output limit, or an error from
-        # outside. In the sandbox the command can't start other processes, so this stops everything it started. Its
-        # pid can't have been reused yet, because we haven't waited on it.
+        # Kill the command if we stopped before it exited. The sandbox stops it from starting other processes, so this
+        # kills everything. The pid can't have been reused yet, because we haven't waited on it.
         if pid && status.nil?
           Process.kill(:KILL, pid)
           Process.wait(pid)

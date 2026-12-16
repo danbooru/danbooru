@@ -188,7 +188,7 @@ class DTextExporter
   def render_html(model_name, attribute, dtext)
     record = model_name.safe_constantize.new
     # record[attribute] = dtext
-    record.define_singleton_method(attribute) { dtext } # XXX avoid normalizing the dtext on assigment, which would strip spaces and break tests
+    record.define_singleton_method(attribute) { dtext } # XXX avoid normalizing the dtext on assignment, which would strip spaces and break tests
     record.send("dtext_#{attribute}").to_html
   end
 end

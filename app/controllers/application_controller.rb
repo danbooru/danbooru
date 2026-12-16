@@ -194,9 +194,8 @@ class ApplicationController < ActionController::Base
       when ActiveRecord::QueryCanceled
         render_error_page(500, exception, template: "static/search_timeout", message: "The database timed out running your query.")
       when ActionDispatch::Http::Parameters::ParseError
-        # Discard the unparseable request body, otherwise rendering the error page raises the same error again when it
-        # reads the params. Also clear the cached format, which may have fallen back to the Accept header because the
-        # params couldn't be read.
+        # Discard the body and the format guessed without it, otherwise rendering the error page raises
+        # the same error again.
         request.request_parameters = ActiveSupport::HashWithIndifferentAccess.new
         request.delete_header("action_dispatch.request.formats")
         render_error_page(400, exception, message: exception.message)

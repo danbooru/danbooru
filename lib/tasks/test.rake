@@ -1,7 +1,5 @@
-# Run the system tests in one browser. `bin/rails test:system` runs them in every browser. Use TEST=<path> to run one
-# file, e.g. `bin/rails test:system:firefox TEST=test/system/api_keys_test.rb`. Don't add a line number: Rails then
-# runs that test in every browser. Use `bin/rails test <file>:<line>` for that. See `run_in` in
-# test/application_system_test_case.rb.
+# Run the system tests in one browser. Use TEST=<path> to run one file. Don't add a line number, because Rails then
+# runs that test in every browser. See `run_in` in test/application_system_test_case.rb.
 namespace :test do
   namespace :system do
     desc "Run the system tests in Chromium"

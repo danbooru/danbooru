@@ -9,7 +9,7 @@ class Source::Extractor
 
     delegate :profile_url, :user_id, to: :parsed_url
 
-    # Paswords to check.
+    # Passwords to check.
     # Password parameter is ignored when it's not needed, so no need for an explicit empty password
     PASSWORDS = %w[y yes]
 

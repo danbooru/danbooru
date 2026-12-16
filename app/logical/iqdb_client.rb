@@ -84,9 +84,8 @@ class IqdbClient
       matches = matches.filter_map do |match|
         post = posts[match["post_id"]]
 
-        # IQDB returns relatively high scores for bad matches, with most results in the 50%-70% range being false
-        # positives and results above 70% or so being potential matches. This uses a power curve to lower scores such
-        # that a score of 70% becomes 50%, so that >50% is considered a potential match.
+        # IQDB gives bad matches scores of 50%-70%. Lower the scores with a power curve, so that 70% becomes 50%, and
+        # anything above 50% is a potential match.
         score = 100 * ((match["score"] / 100.0)**2)
 
         next if post.nil?

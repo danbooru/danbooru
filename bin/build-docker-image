@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Build a Docker image. Note that uncommited changes won't be included in the
+# Build a Docker image. Note that uncommitted changes won't be included in the
 # image; commit changes to Git first before building the image.
 #
 # This will build two images, one called `danbooru` and the other called

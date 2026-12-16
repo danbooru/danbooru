@@ -30,7 +30,7 @@ export default class Autocomplete {
       _renderItem: Autocomplete.renderItem,
       search: function(value, event) {
         if (event && (event.type !== "input" || !event.originalEvent || event.originalEvent.inputType === "")) {
-          // Ignore keydown events such as arrows keys, shift, ctrl, etc, and fake input events not triggered by the user.
+          // Ignore keydown events such as arrow keys, shift, ctrl, etc, and fake input events not triggered by the user.
           return;
         }
 

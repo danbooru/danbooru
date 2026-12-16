@@ -773,7 +773,7 @@ class Note {
         let x1 = clamp(e.pageX, Note.TranslationMode.Drag.dragStartX, offset.left + $image.width());
         let y1 = clamp(e.pageY, Note.TranslationMode.Drag.dragStartY, offset.top + $image.height());
 
-        // Convert from page-relative coordinates to image-relatives coordinates.
+        // Convert from page-relative coordinates to image-relative coordinates.
         let x = x0 - offset.left;
         let y = y0 - offset.top;
         let w = x1 - x0;
