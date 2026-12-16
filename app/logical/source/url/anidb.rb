@@ -3,7 +3,7 @@
 class Source::URL::Anidb < Source::URL
   site "AniDB", url: "https://anidb.net"
 
-  attr_reader :user_id
+  attr_reader :user_id #: String?
 
   def self.match?(url)
     url.domain == "anidb.net"

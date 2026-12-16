@@ -113,11 +113,11 @@ module Source
         end
       end
 
-      def mobile_page_url
+      def mobile_page_url #: String?
         parsed_url.mobile_url || parsed_referer&.mobile_url
       end
 
-      def illust_id
+      def illust_id #: String?
         parsed_url.illust_id || parsed_referer&.illust_id
       end
 

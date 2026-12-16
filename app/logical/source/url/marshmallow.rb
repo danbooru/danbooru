@@ -5,7 +5,7 @@ class Source::URL::Marshmallow < Source::URL
 
   RESERVED_USERNAMES = %w[about auth attributions broadcasts help me messages users session settings terms]
 
-  attr_reader :username
+  attr_reader :username #: String?
 
   def self.match?(url)
     url.domain.in?(%w[marshmallow-qa.com])

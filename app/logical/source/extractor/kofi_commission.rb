@@ -18,7 +18,7 @@ class Source::Extractor::KofiCommission < Source::Extractor::Kofi
     DText.from_plaintext(artist_commentary_desc)
   end
 
-  def commission_id
+  def commission_id #: String?
     parsed_url.commission_id || parsed_referer&.commission_id
   end
 

@@ -1,0 +1,26 @@
+# Methods that Danbooru::URL defines with `delegate`, which inline RBS can't see.
+module Danbooru
+  class URL
+    def ip_based?: () -> bool
+    def scheme: () -> String?
+    # Never nil for HTTP and HTTPS URLs, because URLs without a valid host are rejected. Only other schemes, like the
+    # SMTP URLs in config/initializers/email.rb, can lack one.
+    def host: () -> String
+    def hostname: () -> String
+    def port: () -> Integer?
+    def site: () -> String?
+    def authority: () -> String?
+    # Never nil: Addressable returns "" for an empty path.
+    def path: () -> String
+    def query: () -> String?
+    def fragment: () -> String?
+    def user: () -> String?
+    def password: () -> String?
+
+    def sld: () -> String?
+    def tld: () -> String?
+    def etld: () -> String?
+    def subdomain: () -> String?
+    def domain: () -> String?
+  end
+end

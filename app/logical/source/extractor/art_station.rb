@@ -61,11 +61,11 @@ class Source::Extractor
       end
     end
 
-    def project_id
+    def project_id #: String?
       parsed_url.work_id || parsed_referer&.work_id
     end
 
-    def api_url
+    def api_url #: String?
       "https://www.artstation.com/projects/#{project_id}.json" if project_id.present?
     end
 
@@ -77,6 +77,7 @@ class Source::Extractor
       http.cache(1.minute).parsed_get(api_url) || {}
     end
 
+    #: (String url) -> String
     def asset_url(url)
       parsed_url = Source::URL.parse(url)
 

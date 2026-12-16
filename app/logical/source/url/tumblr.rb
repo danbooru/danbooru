@@ -14,7 +14,8 @@ class Source::URL::Tumblr < Source::URL
   RESERVED_NAMES = %w[about app blog dashboard developers explore following jobs likes login logo policy press register security settings tagged tips]
   BLOG_NAME_REGEX = /\A[a-zA-Z0-9-]+\z/ # pizza-and-ramen
 
-  attr_reader :work_id, :blog_name, :blog_id, :full_image_url, :candidate_full_image_urls, :redirect_id
+  attr_reader :work_id, :blog_name, :blog_id, :full_image_url, :redirect_id #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain.in?(%w[tumblr.com tmblr.co])

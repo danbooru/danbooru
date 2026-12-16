@@ -5,7 +5,7 @@ class Source::URL::Foriio < Source::URL
 
   RESERVED_USERNAMES = %w[about benefits business company contests discover embeded keywords legal pro works]
 
-  attr_reader :username, :work_id, :signed_ref, :file, :image_id
+  attr_reader :username, :work_id, :signed_ref, :file, :image_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[foriio.com fori.io]) ||
@@ -65,7 +65,7 @@ class Source::URL::Foriio < Source::URL
     end
   end
 
-  def full_image_url
+  def full_image_url #: String?
     if image_id.present?
       "https://img.foriio.com/images/r/#{image_id}?w=10000&fit=max"
     elsif file.present?

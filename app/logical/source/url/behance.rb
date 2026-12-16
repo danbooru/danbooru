@@ -8,7 +8,7 @@ class Source::URL::Behance < Source::URL
 
   RESERVED_USERNAMES = %w[about assets auth blog careers entries galleries gallery hc hire misc joblist pro search services updates]
 
-  attr_reader :full_image_url, :project_id, :module_id, :title, :username
+  attr_reader :full_image_url, :project_id, :module_id, :title, :username #: String?
 
   def self.match?(url)
     url.domain == "behance.net"

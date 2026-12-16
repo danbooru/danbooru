@@ -5,7 +5,8 @@ module Source
     class Mihuashi < Source::URL
       site "Mihuashi", url: "https://www.mihuashi.com"
 
-      attr_reader :username, :user_id, :work_id, :stall_id, :project_id, :character_id, :a_work_id, :a_work_activity, :a_work_type, :full_image_url, :date, :zone
+      attr_reader :username, :user_id, :work_id, :stall_id, :project_id, :character_id, :a_work_id, :a_work_activity, :a_work_type, :full_image_url, :zone #: String?
+      attr_reader :date #: Array[String]?
 
       def self.match?(url)
         url.domain == "mihuashi.com"
@@ -131,7 +132,7 @@ module Source
         profile_url? && username.blank?
       end
 
-      def parsed_date
+      def parsed_date #: Time?
         Time.new(*date, 0, 0, zone).utc if date.present? && zone.present?
       rescue ArgumentError
         nil

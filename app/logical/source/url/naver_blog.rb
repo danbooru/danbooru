@@ -8,7 +8,7 @@ class Source::URL::NaverBlog < Source::URL
 
   RESERVED_USERNAMES = %w[guestbook memo mylog prologue]
 
-  attr_reader :username, :post_id, :full_image_url
+  attr_reader :username, :post_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[naver.com blog.me naver.net pstatic.net]) && !Source::URL::NaverPost.match?(url) && !Source::URL::NaverCafe.match?(url) && !Source::URL::NaverComic.match?(url)

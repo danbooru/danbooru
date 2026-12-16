@@ -78,7 +78,7 @@ class Source::Extractor::Note < Source::Extractor
     end
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 

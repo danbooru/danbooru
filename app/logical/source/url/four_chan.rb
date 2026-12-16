@@ -5,7 +5,9 @@
 class Source::URL::FourChan < Source::URL
   site "4chan", url: "https://4chan.org", domains: %w[4cdn.org 4chan.org 4channel.org]
 
-  attr_reader :board, :thread_id, :post_id, :image_type, :image_id, :full_image_url
+  attr_reader :board, :full_image_url #: String?
+  attr_reader :thread_id, :post_id, :image_id #: Integer?
+  attr_reader :image_type #: Symbol?
 
   def self.match?(url)
     url.domain.in?(%w[4cdn.org 4chan.org 4channel.org])
@@ -63,7 +65,7 @@ class Source::URL::FourChan < Source::URL
     end
   end
 
-  def api_url
+  def api_url #: String?
     "https://a.4cdn.org/#{board}/thread/#{thread_id}.json" if board.present? && thread_id.present?
   end
 end

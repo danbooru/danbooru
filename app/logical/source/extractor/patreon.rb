@@ -122,7 +122,7 @@ class Source::Extractor::Patreon < Source::Extractor
     api_response["included"].to_a.select { it["type"] == "poll_choice" }.pluck("attributes").sort_by { it["position"] }
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 

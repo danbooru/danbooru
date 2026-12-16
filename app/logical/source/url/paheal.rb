@@ -3,7 +3,7 @@
 class Source::URL::Paheal < Source::URL
   site "Paheal", url: "https://rule34.paheal.net"
 
-  attr_reader :md5, :work_id
+  attr_reader :md5, :work_id #: String?
 
   def self.match?(url)
     url.domain == "paheal.net"

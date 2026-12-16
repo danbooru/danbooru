@@ -54,7 +54,7 @@ module Source
         DText.from_html(artist_commentary_desc, base_url: "https://www.hentai-foundry.com").gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").squeeze("\n")
       end
 
-      def illust_id
+      def illust_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
     end

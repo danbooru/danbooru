@@ -3,7 +3,7 @@
 class Source::URL::Duitang < Source::URL
   site "Duitang", url: "https://www.duitang.com"
 
-  attr_reader :blog_id, :user_id, :album_id, :full_image_url
+  attr_reader :blog_id, :user_id, :album_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[duitang.com dtstatic.com])

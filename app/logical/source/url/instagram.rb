@@ -10,7 +10,7 @@ class Source::URL::Instagram < Source::URL
 
   site "Instagram", url: "https://www.instagram.com", domains: %w[instagram.com instagr.am cdninstagram.com]
 
-  attr_reader :username, :user_id, :work_id, :story_id, :highlight_id
+  attr_reader :username, :user_id, :work_id, :story_id, :highlight_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[instagram.com instagr.am cdninstagram.com]) || (url.domain == "fbcdn.net" && url.subdomain.to_s.include?("instagram"))

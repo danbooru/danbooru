@@ -10,7 +10,7 @@ class Source::URL::Kofi < Source::URL
 
   RESERVED_USERNAMES = %w[c i s about account album cdn commissions discord explore gallery gold memberships post privacy shop terms]
 
-  attr_reader :full_image_url, :username, :user_id, :gallery_item_id, :shop_item_id, :commission_id, :post_id, :album_id, :slug
+  attr_reader :full_image_url, :username, :user_id, :gallery_item_id, :shop_item_id, :commission_id, :post_id, :album_id, :slug #: String?
 
   def self.match?(url)
     url.domain == "ko-fi.com" || url.host.in?(%w[az743702.vo.msecnd.net ko-fi-live.azurewebsites.net])

@@ -13,7 +13,7 @@ module Source
 
       extractors { [Source::Extractor::Bilibili, Source::Extractor::URLShortener] }
 
-      attr_reader :file, :t_work_id, :h_work_id, :video_id, :article_id, :artist_id, :redirect_id, :manga_id, :blackboard_id
+      attr_reader :file, :t_work_id, :h_work_id, :video_id, :article_id, :artist_id, :redirect_id, :manga_id, :blackboard_id #: String?
 
       def self.match?(url)
         url.domain.in?(%w[bilibili.com biliimg.com hdslb.com bili2233.cn b23.tv]) && url.host != "live.bilibili.com"
@@ -123,7 +123,7 @@ module Source
         url.domain.in?(%w[biliimg.com hdslb.com])
       end
 
-      def full_image_url
+      def full_image_url #: String?
         if file.present?
           with(scheme: "https", basename: file).without(:query, :fragment).to_s
         end

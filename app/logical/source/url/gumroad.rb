@@ -5,7 +5,7 @@ class Source::URL::Gumroad < Source::URL
 
   RESERVED_USERNAMES = %w[www public-files assets static-2 app discover features pricing university blog login signup terms privacy]
 
-  attr_reader :username, :product_id, :post_id, :image_id, :short_id
+  attr_reader :username, :product_id, :post_id, :image_id, :short_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[gumroad.com gum.co])
@@ -58,7 +58,7 @@ class Source::URL::Gumroad < Source::URL
     image_id.present?
   end
 
-  def full_image_url
+  def full_image_url #: String?
     "https://public-files.gumroad.com/#{image_id}" if image_id.present?
   end
 

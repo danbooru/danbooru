@@ -10,7 +10,7 @@ class Source::URL::Blogger < Source::URL
 
   RESERVED_SUBDOMAINS = %w[bp cdn www]
 
-  attr_reader :page_name, :user_id, :year, :month, :title, :full_image_url
+  attr_reader :page_name, :user_id, :year, :month, :title, :full_image_url #: String?
 
   def self.match?(url)
     url.domain == "blogger.com" || url.sld == "blogspot" || url.host == "blogger.googleusercontent.com"
@@ -82,13 +82,13 @@ class Source::URL::Blogger < Source::URL
     end
   end
 
-  def blog_name
+  def blog_name #: String?
     # http://benbotport.blogspot.com
     # http://vincentmcart.blogspot.com.es
     subdomain if sld == "blogspot" && !subdomain.in?(RESERVED_SUBDOMAINS) && subdomain&.exclude?(".")
   end
 
-  def blog_url
+  def blog_url #: String?
     if blog_name.present?
       "https://#{blog_name}.blogspot.com"
 

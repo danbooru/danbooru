@@ -41,7 +41,7 @@ module Source
         "https://#{username}.lofter.com" if username.present?
       end
 
-      def account_url
+      def account_url #: String?
         "https://www.lofter.com/mentionredirect.do?blogId=#{user_id}" if user_id.present?
       end
 
@@ -79,7 +79,7 @@ module Source
         post[:title]
       end
 
-      def title_from_answer_post
+      def title_from_answer_post #: String?
         question = post.dig(:answerPostView, :questionInfo, :question)
         "Q:#{question}" unless question.nil?
       end
@@ -100,7 +100,7 @@ module Source
         end
       end
 
-      def image_captions
+      def image_captions #: String?
         image_urls = post.dig(:photoPostView, :photoLinks).to_a.pluck(:orign).map { |url| Source::URL.parse(url).full_image_url || url }
         captions = post.dig(:photoPostView, :photoCaptions)
 

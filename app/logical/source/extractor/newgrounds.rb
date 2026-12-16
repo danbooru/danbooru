@@ -91,11 +91,11 @@ module Source
         DText.from_html(artist_commentary_desc, base_url: "https://www.newgrounds.com")
       end
 
-      def illust_title
+      def illust_title #: String?
         parsed_url.work_title || parsed_referer&.work_title
       end
 
-      def video_id
+      def video_id #: String?
         parsed_url.video_id || parsed_referer&.video_id
       end
 
@@ -103,7 +103,7 @@ module Source
         super.cookies(ng_remember: credentials[:session_cookie])
       end
 
-      def video_page_url
+      def video_page_url #: String?
         "https://www.newgrounds.com/portal/video/#{video_id}" if video_id.present?
       end
 

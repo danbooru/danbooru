@@ -14,6 +14,7 @@ class Source::Extractor::PixivFactory < Source::Extractor
     end
   end
 
+  #: () ?{ (untyped) -> boolish } -> Array[String]
   def image_urls_from_api(&block)
     images = api_images[:images].to_a
     images = images.select(&block) if block_given?
@@ -39,11 +40,11 @@ class Source::Extractor::PixivFactory < Source::Extractor
     DText.from_html(artist_commentary_desc, base_url: "https://factory.pixiv.net")
   end
 
-  def collection_name
+  def collection_name #: String?
     parsed_url.collection_name || parsed_referer&.collection_name
   end
 
-  def image_id
+  def image_id #: String?
     parsed_url.image_id || parsed_referer&.image_id
   end
 

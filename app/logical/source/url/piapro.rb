@@ -13,7 +13,7 @@ class Source::URL::Piapro < Source::URL
     license login logout mailto music my_page official_collabo privacypolicy product r search t text timg user user_agreement user_mod
   ]
 
-  attr_reader :username, :post_id, :content_id, :full_image_url, :redirect_url
+  attr_reader :username, :post_id, :content_id, :full_image_url, :redirect_url #: String?
 
   def self.match?(url)
     url.domain == "piapro.jp"

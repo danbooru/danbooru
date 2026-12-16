@@ -14,13 +14,13 @@ module Source
         end
       end
 
-      def full_image_url
+      def full_image_url #: String?
         # XXX Minitokyo returns malformed HTML that Nokogiri can't parse, so we have to extract it from the raw HTML.
         image_url = page_html[%r{https?://static\d*\.minitokyo\.net/downloads/\d+/\d+/\d+\.[a-z]+}i]
         image_url&.to_s&.encode("UTF-8", invalid: :replace, undef: :replace)
       end
 
-      def alternate_image_urls
+      def alternate_image_urls #: Array[String]
         page&.css("#alts a[style]")&.to_a&.filter_map do |link|
           thumb_url = link[:style].to_s[/url\(([^)]+)\)/i, 1]&.strip
           Source::URL.parse(thumb_url)&.full_image_url
@@ -61,13 +61,13 @@ module Source
         DText.from_html(artist_commentary_desc, base_url: page_url) if artist_commentary_desc.present?
       end
 
-      # @return [Nokogiri::HTML::Document] The parsed page HTML
-      memoize def page
+      # The parsed page HTML.
+      memoize def page #: Nokogiri::HTML5::DocumentFragment?
         page_html&.parse_html
       end
 
-      # @return [String] The raw page HTML
-      memoize def page_html
+      # The raw page HTML.
+      memoize def page_html #: String?
         http.cache(1.minute).get(page_url).to_s if page_url.present?
       end
     end

@@ -10,7 +10,7 @@ class Source::Extractor::CiEn < Source::Extractor
     if parsed_url.image_url?
       [parsed_url.to_s]
     else
-      urls = []
+      urls = [] #: Array[String]
 
       og_url = Source::URL.parse(page&.css("meta[property='og:image']")&.attr("content").to_s)
       if og_url.present? && og_url.try(:image_type) != "attachment"
@@ -32,7 +32,7 @@ class Source::Extractor::CiEn < Source::Extractor
     end
   end
 
-  def artist_id
+  def artist_id #: String?
     parsed_url.creator_id || parsed_referer&.creator_id
   end
 

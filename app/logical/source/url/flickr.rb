@@ -3,7 +3,7 @@
 class Source::URL::Flickr < Source::URL
   site "Flickr", url: "https://www.flickr.com", domains: %w[flickr.com staticflickr.com]
 
-  attr_reader :username, :photo_id
+  attr_reader :username, :photo_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[flickr.com staticflickr.com])

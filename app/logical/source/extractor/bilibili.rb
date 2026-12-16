@@ -19,7 +19,7 @@ module Source
       end
 
       memoize def article_image_urls
-        urls = []
+        urls = [] #: Array[untyped]
 
         urls += article_json.dig("modules", "module_top", "display", "album", "pics").to_a.pluck("url")
         urls += article_json.dig("modules", "module_content", "paragraphs").to_a.select do |paragraph|
@@ -30,7 +30,7 @@ module Source
       end
 
       memoize def post_image_urls
-        urls = []
+        urls = [] #: Array[untyped]
 
         urls += post_json.dig("modules", "module_dynamic", "major", "opus", "pics").to_a.pluck("url")
         urls += post_json.dig("modules", "module_dynamic", "desc", "rich_text_nodes").to_a.select do |node|
@@ -48,7 +48,7 @@ module Source
         article_json["id_str"] || post_json["id_str"]
       end
 
-      def work_page
+      def work_page #: String?
         if article_json["id_str"].present?
           "https://www.bilibili.com/opus/#{article_json["id_str"]}"
         elsif post_json["id_str"].present?
@@ -99,6 +99,7 @@ module Source
       end
 
       # https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/opus/rich_text_nodes.md
+      #: (untyped rich) -> String
       def rich_text_node(rich)
         text = CGI.escapeHTML(rich["text"])
         case rich["type"]
@@ -124,6 +125,7 @@ module Source
       end
 
       # https://github.com/SocialSisterYi/bilibili-API-collect/blob/18bd4b22c552dc468e47949e449ddc298420c9e6/docs/opus/features.md#module_type_content
+      #: (untyped node) -> String
       def article_text_node(node)
         case node["type"]
         when "TEXT_NODE_TYPE_WORD"
@@ -147,6 +149,7 @@ module Source
         end
       end
 
+      #: (untyped card, String type) -> String
       def link_card(card, type)
         case type
         when "goods"
@@ -172,7 +175,7 @@ module Source
         text
       end
 
-      def article_commentary_desc
+      def article_commentary_desc #: String
         article_json.dig("modules", "module_content", "paragraphs").to_a.map do |paragraph|
           # Unsupported in Danbooru Dtext: `align`
           case paragraph["para_type"]
@@ -232,7 +235,7 @@ module Source
         end.join("<br><br>")
       end
 
-      def post_commentary_desc
+      def post_commentary_desc #: String
         rich_text_nodes = post_json.dig("modules", "module_dynamic", "desc", "rich_text_nodes") || post_json.dig("modules", "module_dynamic", "major", "opus", "summary", "rich_text_nodes")
         rich_text_nodes.to_a.map do |text_node|
           rich_text_node(text_node)
@@ -240,7 +243,7 @@ module Source
       end
 
       # [{"raw_text": "感谢", "type": 1, "biz_id": 0}, {"raw_text": "Structure_Sound", "type": 2, "biz_id": 444407402}]
-      def video_commentary_desc
+      def video_commentary_desc #: String
         nodes = video_json["desc_v2"].presence || [{ "raw_text" => video_json["desc"].to_s, "type" => 1 }]
 
         nodes.map do |node|
@@ -256,6 +259,7 @@ module Source
 
       # Auto-link bare video and article IDs (e.g. `BV1aa4y1u7Ct`, `av33103026`, `cv7360489`, `sm33965071`),
       # leaving URLs untouched.
+      #: (String text) -> String
       def linkify_video_ids(text)
         url = %r{https?://\S+}
         id = %r{(?<![\w/])(?:BV[0-9a-zA-Z]{10}|av\d+|cv\d+|sm\d+)(?!\w)}
@@ -344,19 +348,19 @@ module Source
         "https://space.bilibili.com/#{artist_id}" if artist_id.present?
       end
 
-      def t_work_id
+      def t_work_id #: String?
         parsed_url.t_work_id || parsed_referer&.t_work_id
       end
 
-      def video_id
+      def video_id #: String?
         parsed_url.video_id || parsed_referer&.video_id
       end
 
-      def article_id
+      def article_id #: String?
         parsed_url.article_id || parsed_referer&.article_id
       end
 
-      def user_agent
+      def user_agent #: String
         # API requests fail unless we spoof the latest Firefox version. Firefox releases every 4 weeks.
         firefox_version = http.cache(5.minutes).parsed_get("https://whattrainisitnow.com/api/release/schedule/?version=release")&.dig("version")
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:#{firefox_version}) Gecko/20100101 Firefox/#{firefox_version}"

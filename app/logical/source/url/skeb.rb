@@ -5,7 +5,7 @@ class Source::URL::Skeb < Source::URL
 
   RESERVED_USERNAMES = %w[works users about terms creator client company]
 
-  attr_reader :username, :illust_id, :work_id, :image_id, :image_uuid
+  attr_reader :username, :illust_id, :work_id, :image_id, :image_uuid #: String?
 
   def self.match?(url)
     url.host.in?(%w[www.skeb.jp fcdn.skeb.jp cdn.skeb.jp skeb.jp skeb.imgix.net si.imgix.net skeb-production.s3.ap-northeast-1.amazonaws.com])
@@ -74,7 +74,7 @@ class Source::URL::Skeb < Source::URL
     end
   end
 
-  def api_url
+  def api_url #: String?
     if username.present? && illust_id.present?
       "https://skeb.jp/api/users/#{username}/works/#{illust_id}"
     elsif work_id.present?
@@ -90,11 +90,11 @@ class Source::URL::Skeb < Source::URL
     image_id.present? || image_uuid.present?
   end
 
-  def animated?
+  def animated? #: bool
     image_url? && params[:fm].in?(["gif", "mp4"])
   end
 
-  def watermarked?
+  def watermarked? #: bool
     image_url? && params[:txt].present?
   end
 end

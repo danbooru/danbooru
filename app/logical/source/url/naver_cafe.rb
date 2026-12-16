@@ -5,7 +5,7 @@
 class Source::URL::NaverCafe < Source::URL
   site "Naver Cafe", url: "https://cafe.naver.com", domains: %w[naver.com naver.net pstatic.net]
 
-  attr_reader :full_image_url, :club_name, :club_id, :article_id, :member_id
+  attr_reader :full_image_url, :club_name, :club_id, :article_id, :member_id #: String?
 
   def self.match?(url)
     (url.domain in "naver.com" | "naver.net" | "pstatic.net") && url.subdomain in /cafe/

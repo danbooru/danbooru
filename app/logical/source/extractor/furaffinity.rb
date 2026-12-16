@@ -36,7 +36,7 @@ class Source::Extractor
       parsed_url.profile_url || parsed_referer&.profile_url || profile_url_from_page
     end
 
-    def profile_url_from_page
+    def profile_url_from_page #: String?
       slug = html_response&.at(".submission-user-icon")&.parent&.[](:href)
       return unless slug.present?
       Source::URL.parse(URI.join("https://www.furaffinity.net/", slug)).profile_url

@@ -9,7 +9,7 @@ class Source::URL::Xiaohongshu < Source::URL
 
   extractors { [Source::Extractor::Xiaohongshu, Source::Extractor::URLShortener] }
 
-  attr_reader :user_id, :post_id, :full_image_url, :xsec_token, :redirect_id
+  attr_reader :user_id, :post_id, :full_image_url, :xsec_token, :redirect_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[xiaohongshu.com rednote.com xhscdn.com rednotecdn.com xhslink.com xhslink.cn])

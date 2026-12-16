@@ -31,3 +31,6 @@ lib/dtext_rb/ext/dtext/dtext.cpp
 .claude/settings.local.json
 .agents/artifacts/*
 !.agents/artifacts/.gitkeep
+
+# Gem signatures installed by `rbs collection install`
+/.gem_rbs_collection/

@@ -5,7 +5,8 @@ class Source::URL::Imgur < Source::URL
 
   RESERVED_NAMES = %w[about privacy rules]
 
-  attr_reader :image_id, :album_id, :image, :username, :slug
+  attr_reader :image_id, :album_id, :username, :slug #: String?
+  attr_reader :image #: true?
 
   def self.match?(url)
     url.domain.in?(%w[imgur.com imgur.io])
@@ -76,7 +77,7 @@ class Source::URL::Imgur < Source::URL
     end
   end
 
-  def full_image_url
+  def full_image_url #: String?
     if image_id.present? && file_ext.present?
       ext = (file_ext == "gifv") ? "gif" : file_ext
       "https://i.imgur.com/#{image_id}.#{ext}"

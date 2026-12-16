@@ -48,7 +48,7 @@ class Source::Extractor::Taittsuu < Source::Extractor
     DText.from_plaintext(artist_commentary_desc)
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 

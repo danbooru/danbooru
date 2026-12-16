@@ -13,7 +13,8 @@ class Source::URL::Newgrounds < Source::URL
     credential :session_cookie, default: Danbooru.config.newgrounds_ng_remember_cookie, help: %{Your Newgrounds `ng_remember` cookie.}
   end
 
-  attr_reader :username, :work_id, :work_title, :project_id, :image_id, :video_id, :image_hash, :full_image_url, :candidate_full_image_urls
+  attr_reader :username, :work_id, :work_title, :project_id, :image_id, :video_id, :image_hash, :full_image_url #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain.in?(["newgrounds.com", "ngfiles.com", "ungrounded.net"])
@@ -87,7 +88,7 @@ class Source::URL::Newgrounds < Source::URL
 
   # New: https://art.ngfiles.com/images/5225000/5225108_220662_nanobutts_untitled-5225108.4a602f9525d0d55d8add3dcfb1485507.webp?f1700595859
   # Old: https://art.ngfiles.com/images/3460000/3460312_nanobutts_throw-it-all-away.png?f1694804952
-  def new_image_url?
+  def new_image_url? #: bool
     image_hash.present?
   end
 

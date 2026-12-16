@@ -40,7 +40,7 @@ class Source::Extractor::Duitang < Source::Extractor
     blog[:msg]
   end
 
-  def blog_id
+  def blog_id #: String?
     parsed_url.blog_id || parsed_referer&.blog_id
   end
 

@@ -23,7 +23,7 @@ class Source::Extractor::KofiShopItem < Source::Extractor::Kofi
     user_id
   end
 
-  def shop_item_id
+  def shop_item_id #: String?
     parsed_url.shop_item_id || parsed_referer&.shop_item_id
   end
 

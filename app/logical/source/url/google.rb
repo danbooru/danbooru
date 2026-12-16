@@ -10,7 +10,7 @@ class Source::URL::Google < Source::URL
 
   extractors { [Source::Extractor::Google, Source::Extractor::URLShortener] }
 
-  attr_reader :full_image_url
+  attr_reader :full_image_url #: String?
 
   def self.match?(url)
     case [url.subdomain, url.domain]

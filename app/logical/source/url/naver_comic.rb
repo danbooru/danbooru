@@ -4,7 +4,7 @@
 class Source::URL::NaverComic < Source::URL
   site "Naver Comic", url: "https://comic.naver.com", domains: %w[naver.com]
 
-  attr_reader :user_id, :post_id, :title_id, :chapter_no
+  attr_reader :user_id, :post_id, :title_id, :chapter_no #: String?
 
   def self.match?(url)
     url.host.in?(%w[comic.naver.com m.comic.naver.com])

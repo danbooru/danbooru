@@ -5,7 +5,7 @@ class Source::URL::Minitokyo < Source::URL
 
   site "Minitokyo", url: "http://www.minitokyo.net"
 
-  attr_reader :work_id, :page, :username, :full_image_url, :image_type
+  attr_reader :work_id, :page, :username, :full_image_url, :image_type #: String?
 
   def self.match?(url)
     url.domain == "minitokyo.net"

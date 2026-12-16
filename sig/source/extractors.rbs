@@ -1,0 +1,477 @@
+# Add a block here when adding an extractor.
+#
+# An extractor's `parsed_url` is one of the URL classes that list it in `extractors`. So is its `parsed_referer`,
+# unless the extractor overrides `allow_referer?` to accept referers from other sites.
+
+class Source::Extractor::AppleMusic
+  def parsed_url: () -> Source::URL::AppleMusic
+  def parsed_referer: () -> Source::URL::AppleMusic?
+end
+
+class Source::Extractor::ArcaLive
+  def parsed_url: () -> Source::URL::ArcaLive
+  def parsed_referer: () -> Source::URL::ArcaLive?
+end
+
+class Source::Extractor::ArtStation
+  def parsed_url: () -> Source::URL::ArtStation
+  def parsed_referer: () -> Source::URL::ArtStation?
+end
+
+class Source::Extractor::ArtStreet
+  def parsed_url: () -> Source::URL::ArtStreet
+  def parsed_referer: () -> Source::URL::ArtStreet?
+end
+
+class Source::Extractor::Artistree
+  def parsed_url: () -> Source::URL::Artistree
+  def parsed_referer: () -> Source::URL::Artistree?
+end
+
+class Source::Extractor::Behance
+  def parsed_url: () -> Source::URL::Behance
+  def parsed_referer: () -> Source::URL::Behance?
+end
+
+class Source::Extractor::Bilibili
+  def parsed_url: () -> Source::URL::Bilibili
+  def parsed_referer: () -> Source::URL::Bilibili?
+end
+
+class Source::Extractor::Blogger
+  def parsed_url: () -> Source::URL::Blogger
+  def parsed_referer: () -> Source::URL::Blogger?
+end
+
+class Source::Extractor::Bluesky
+  def parsed_url: () -> Source::URL::Bluesky
+  def parsed_referer: () -> Source::URL::Bluesky?
+end
+
+class Source::Extractor::Boosty
+  def parsed_url: () -> Source::URL::Boosty
+  def parsed_referer: () -> Source::URL::Boosty?
+end
+
+class Source::Extractor::Booth
+  def parsed_url: () -> Source::URL::Booth
+  def parsed_referer: () -> Source::URL::Booth?
+end
+
+class Source::Extractor::Carrd
+  def parsed_url: () -> Source::URL::Carrd
+  def parsed_referer: () -> Source::URL::Carrd?
+end
+
+class Source::Extractor::CiEn
+  def parsed_url: () -> Source::URL::CiEn
+  def parsed_referer: () -> Source::URL::CiEn?
+end
+
+class Source::Extractor::Crepe
+  def parsed_url: () -> Source::URL::Crepe
+  def parsed_referer: () -> Source::URL::Crepe?
+end
+
+class Source::Extractor::Danbooru2
+  def parsed_url: () -> Source::URL::Danbooru2
+  def parsed_referer: () -> Source::URL::Danbooru2?
+end
+
+class Source::Extractor::DcInside
+  def parsed_url: () -> Source::URL::DcInside
+  def parsed_referer: () -> Source::URL::DcInside?
+end
+
+class Source::Extractor::DeviantArt
+  def parsed_url: () -> Source::URL::DeviantArt
+  def parsed_referer: () -> Source::URL::DeviantArt?
+end
+
+class Source::Extractor::Dotpict
+  def parsed_url: () -> Source::URL::Dotpict
+  def parsed_referer: () -> Source::URL::Dotpict?
+end
+
+class Source::Extractor::Douyin
+  def parsed_url: () -> Source::URL::Douyin
+  def parsed_referer: () -> Source::URL::Douyin?
+end
+
+class Source::Extractor::Duitang
+  def parsed_url: () -> Source::URL::Duitang
+  def parsed_referer: () -> Source::URL::Duitang?
+end
+
+class Source::Extractor::E621
+  def parsed_url: () -> Source::URL::E621
+  def parsed_referer: () -> Source::URL::E621?
+end
+
+class Source::Extractor::Fanbox
+  def parsed_url: () -> Source::URL::Fanbox
+  def parsed_referer: () -> Source::URL::Fanbox?
+end
+
+class Source::Extractor::Fandom
+  def parsed_url: () -> Source::URL::Fandom
+  def parsed_referer: () -> Source::URL::Fandom?
+end
+
+class Source::Extractor::Fantia
+  def parsed_url: () -> Source::URL::Fantia
+  def parsed_referer: () -> Source::URL::Fantia?
+end
+
+class Source::Extractor::Fc2
+  def parsed_url: () -> Source::URL::Fc2
+  def parsed_referer: () -> Source::URL::Fc2?
+end
+
+class Source::Extractor::Foriio
+  def parsed_url: () -> Source::URL::Foriio
+  def parsed_referer: () -> Source::URL::Foriio?
+end
+
+class Source::Extractor::FourChan
+  def parsed_url: () -> Source::URL::FourChan
+  def parsed_referer: () -> Source::URL::FourChan?
+end
+
+class Source::Extractor::Furaffinity
+  def parsed_url: () -> Source::URL::Furaffinity
+  def parsed_referer: () -> Source::URL::Furaffinity?
+end
+
+class Source::Extractor::Galleria
+  def parsed_url: () -> Source::URL::Galleria
+  def parsed_referer: () -> Source::URL::Galleria?
+end
+
+class Source::Extractor::Gelbooru
+  def parsed_url: () -> Source::URL::Gelbooru
+  def parsed_referer: () -> Source::URL::Gelbooru?
+end
+
+class Source::Extractor::Google
+  def parsed_url: () -> Source::URL::Google
+end
+
+class Source::Extractor::Grafolio
+  def parsed_url: () -> Source::URL::Grafolio
+  def parsed_referer: () -> Source::URL::Grafolio?
+end
+
+class Source::Extractor::Gumroad
+  def parsed_url: () -> Source::URL::Gumroad
+  def parsed_referer: () -> Source::URL::Gumroad?
+end
+
+class Source::Extractor::HentaiFoundry
+  def parsed_url: () -> Source::URL::HentaiFoundry
+  def parsed_referer: () -> Source::URL::HentaiFoundry?
+end
+
+class Source::Extractor::Huajia
+  def parsed_url: () -> Source::URL::Huajia
+  def parsed_referer: () -> Source::URL::Huajia?
+end
+
+class Source::Extractor::Huashijie
+  def parsed_url: () -> Source::URL::Huashijie
+  def parsed_referer: () -> Source::URL::Huashijie?
+end
+
+class Source::Extractor::Imgur
+  def parsed_url: () -> Source::URL::Imgur
+  def parsed_referer: () -> Source::URL::Imgur?
+end
+
+class Source::Extractor::Inkbunny
+  def parsed_url: () -> Source::URL::Inkbunny
+  def parsed_referer: () -> Source::URL::Inkbunny?
+end
+
+class Source::Extractor::Itaku
+  def parsed_url: () -> Source::URL::Itaku
+  def parsed_referer: () -> Source::URL::Itaku?
+end
+
+class Source::Extractor::Kakao
+  def parsed_url: () -> Source::URL::Kakao
+end
+
+class Source::Extractor::Kofi
+  def parsed_url: () -> Source::URL::Kofi
+  def parsed_referer: () -> Source::URL::Kofi?
+end
+
+class Source::Extractor::KofiCommission
+  def parsed_url: () -> Source::URL::Kofi
+  def parsed_referer: () -> Source::URL::Kofi?
+end
+
+class Source::Extractor::KofiGalleryItem
+  def parsed_url: () -> Source::URL::Kofi
+  def parsed_referer: () -> Source::URL::Kofi?
+end
+
+class Source::Extractor::KofiPost
+  def parsed_url: () -> Source::URL::Kofi
+  def parsed_referer: () -> Source::URL::Kofi?
+end
+
+class Source::Extractor::KofiShopItem
+  def parsed_url: () -> Source::URL::Kofi
+  def parsed_referer: () -> Source::URL::Kofi?
+end
+
+class Source::Extractor::Lofter
+  def parsed_url: () -> Source::URL::Lofter
+  def parsed_referer: () -> Source::URL::Lofter?
+end
+
+class Source::Extractor::Mastodon
+  def parsed_url: () -> Source::URL::Mastodon
+  def parsed_referer: () -> Source::URL::Mastodon?
+end
+
+class Source::Extractor::Mihuashi
+  def parsed_url: () -> Source::URL::Mihuashi
+  def parsed_referer: () -> Source::URL::Mihuashi?
+end
+
+class Source::Extractor::Minitokyo
+  def parsed_url: () -> Source::URL::Minitokyo
+  def parsed_referer: () -> Source::URL::Minitokyo?
+end
+
+class Source::Extractor::Misskey
+  def parsed_url: () -> Source::URL::Misskey
+  def parsed_referer: () -> Source::URL::Misskey?
+end
+
+class Source::Extractor::Miyoushe
+  def parsed_url: () -> Source::URL::Miyoushe
+  def parsed_referer: () -> Source::URL::Miyoushe?
+end
+
+class Source::Extractor::Moebooru
+  def parsed_url: () -> Source::URL::Moebooru
+  def parsed_referer: () -> Source::URL::Moebooru?
+end
+
+class Source::Extractor::MyPortfolio
+  def parsed_url: () -> Source::URL::MyPortfolio
+  def parsed_referer: () -> Source::URL::MyPortfolio?
+end
+
+class Source::Extractor::NaverBlog
+  def parsed_url: () -> Source::URL::NaverBlog
+  def parsed_referer: () -> Source::URL::NaverBlog?
+end
+
+class Source::Extractor::NaverCafe
+  def parsed_url: () -> Source::URL::NaverCafe
+  def parsed_referer: () -> Source::URL::NaverCafe?
+end
+
+class Source::Extractor::Newgrounds
+  def parsed_url: () -> Source::URL::Newgrounds
+  def parsed_referer: () -> Source::URL::Newgrounds?
+end
+
+class Source::Extractor::NicoSeiga
+  def parsed_url: () -> Source::URL::NicoSeiga
+  def parsed_referer: () -> Source::URL::NicoSeiga?
+end
+
+class Source::Extractor::Nijie
+  def parsed_url: () -> Source::URL::Nijie
+  def parsed_referer: () -> Source::URL::Nijie?
+end
+
+class Source::Extractor::Note
+  def parsed_url: () -> Source::URL::Note
+  def parsed_referer: () -> Source::URL::Note?
+end
+
+class Source::Extractor::Odaibako
+  def parsed_url: () -> Source::URL::Odaibako
+  def parsed_referer: () -> Source::URL::Odaibako?
+end
+
+class Source::Extractor::Opensea
+  def parsed_url: () -> Source::URL::Opensea
+  def parsed_referer: () -> Source::URL::Opensea?
+end
+
+class Source::Extractor::Patreon
+  def parsed_url: () -> Source::URL::Patreon
+  def parsed_referer: () -> Source::URL::Patreon?
+end
+
+class Source::Extractor::Piapro
+  def parsed_url: () -> Source::URL::Piapro
+  def parsed_referer: () -> Source::URL::Piapro?
+end
+
+class Source::Extractor::Pinterest
+  def parsed_url: () -> Source::URL::Pinterest
+  def parsed_referer: () -> Source::URL::Pinterest?
+end
+
+class Source::Extractor::PixelJoint
+  def parsed_url: () -> Source::URL::PixelJoint
+  def parsed_referer: () -> Source::URL::PixelJoint?
+end
+
+class Source::Extractor::Pixiv
+  def parsed_url: () -> Source::URL::Pixiv
+  def parsed_referer: () -> Source::URL::Pixiv?
+end
+
+class Source::Extractor::PixivComic
+  def parsed_url: () -> Source::URL::PixivComic
+  def parsed_referer: () -> Source::URL::PixivComic?
+end
+
+class Source::Extractor::PixivFactory
+  def parsed_url: () -> Source::URL::PixivFactory
+  def parsed_referer: () -> Source::URL::PixivFactory?
+end
+
+class Source::Extractor::PixivSketch
+  def parsed_url: () -> Source::URL::PixivSketch
+  def parsed_referer: () -> Source::URL::PixivSketch?
+end
+
+class Source::Extractor::Plurk
+  def parsed_url: () -> Source::URL::Plurk
+  def parsed_referer: () -> Source::URL::Plurk?
+end
+
+class Source::Extractor::Poipiku
+  def parsed_url: () -> Source::URL::Poipiku
+  def parsed_referer: () -> Source::URL::Poipiku?
+end
+
+class Source::Extractor::Postype
+  def parsed_url: () -> Source::URL::Postype
+  def parsed_referer: () -> Source::URL::Postype?
+end
+
+class Source::Extractor::Privatter
+  def parsed_url: () -> Source::URL::Privatter
+  def parsed_referer: () -> Source::URL::Privatter?
+end
+
+class Source::Extractor::Reddit
+  def parsed_url: () -> Source::URL::Reddit
+  def parsed_referer: () -> Source::URL::Reddit?
+end
+
+class Source::Extractor::RedditComment
+  def parsed_url: () -> Source::URL::Reddit
+  def parsed_referer: () -> Source::URL::Reddit?
+end
+
+class Source::Extractor::Redgifs
+  def parsed_url: () -> Source::URL::Redgifs
+  def parsed_referer: () -> Source::URL::Redgifs?
+end
+
+class Source::Extractor::Rule34DotUs
+  def parsed_url: () -> Source::URL::Rule34DotUs
+  def parsed_referer: () -> Source::URL::Rule34DotUs?
+end
+
+class Source::Extractor::Skeb
+  def parsed_url: () -> Source::URL::Skeb
+  def parsed_referer: () -> Source::URL::Skeb?
+end
+
+class Source::Extractor::Skima
+  def parsed_url: () -> Source::URL::Skima
+  def parsed_referer: () -> Source::URL::Skima?
+end
+
+class Source::Extractor::Skland
+  def parsed_url: () -> Source::URL::Skland
+  def parsed_referer: () -> Source::URL::Skland?
+end
+
+class Source::Extractor::Taittsuu
+  def parsed_url: () -> Source::URL::Taittsuu
+  def parsed_referer: () -> Source::URL::Taittsuu?
+end
+
+class Source::Extractor::Tiktok
+  def parsed_url: () -> Source::URL::Tiktok
+  def parsed_referer: () -> Source::URL::Tiktok?
+end
+
+class Source::Extractor::Tinami
+  def parsed_url: () -> Source::URL::Tinami
+  def parsed_referer: () -> Source::URL::Tinami?
+end
+
+class Source::Extractor::Tistory
+  def parsed_url: () -> Source::URL::Tistory
+  def parsed_referer: () -> Source::URL::Tistory?
+end
+
+class Source::Extractor::Toyhouse
+  def parsed_url: () -> Source::URL::Toyhouse
+  def parsed_referer: () -> Source::URL::Toyhouse?
+end
+
+class Source::Extractor::Tumblr
+  def parsed_url: () -> Source::URL::Tumblr
+  def parsed_referer: () -> Source::URL::Tumblr?
+end
+
+class Source::Extractor::Twitter
+  def parsed_url: () -> Source::URL::Twitter
+  def parsed_referer: () -> Source::URL::Twitter?
+end
+
+class Source::Extractor::URLShortener
+  def parsed_url: () -> (Source::URL::Bilibili | Source::URL::Crepe | Source::URL::DeviantArt | Source::URL::Douyin | Source::URL::Google | Source::URL::Miyoushe | Source::URL::NaverPost | Source::URL::Nijie | Source::URL::Piapro | Source::URL::Pinterest | Source::URL::Pixiv | Source::URL::Postype | Source::URL::Tiktok | Source::URL::Tumblr | Source::URL::Twitter | Source::URL::URLShortener | Source::URL::Vk | Source::URL::Weibo | Source::URL::Xiaohongshu)
+  def parsed_referer: () -> (Source::URL::Bilibili | Source::URL::Crepe | Source::URL::DeviantArt | Source::URL::Douyin | Source::URL::Google | Source::URL::Miyoushe | Source::URL::NaverPost | Source::URL::Nijie | Source::URL::Piapro | Source::URL::Pinterest | Source::URL::Pixiv | Source::URL::Postype | Source::URL::Tiktok | Source::URL::Tumblr | Source::URL::Twitter | Source::URL::URLShortener | Source::URL::Vk | Source::URL::Weibo | Source::URL::Xiaohongshu)?
+end
+
+class Source::Extractor::Vk
+  def parsed_url: () -> Source::URL::Vk
+  def parsed_referer: () -> Source::URL::Vk?
+end
+
+class Source::Extractor::Weibo
+  def parsed_url: () -> Source::URL::Weibo
+  def parsed_referer: () -> Source::URL::Weibo?
+end
+
+class Source::Extractor::Xfolio
+  def parsed_url: () -> Source::URL::Xfolio
+  def parsed_referer: () -> Source::URL::Xfolio?
+end
+
+class Source::Extractor::Xiaohongshu
+  def parsed_url: () -> Source::URL::Xiaohongshu
+  def parsed_referer: () -> Source::URL::Xiaohongshu?
+end
+
+class Source::Extractor::YachiyoRoom
+  def parsed_url: () -> Source::URL::YachiyoRoom
+  def parsed_referer: () -> Source::URL::YachiyoRoom?
+end
+
+class Source::Extractor::Youtube
+  def parsed_url: () -> Source::URL::Youtube
+  def parsed_referer: () -> Source::URL::Youtube?
+end
+
+class Source::Extractor::Zerochan
+  def parsed_url: () -> Source::URL::Zerochan
+  def parsed_referer: () -> Source::URL::Zerochan?
+end

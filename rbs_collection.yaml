@@ -1,0 +1,15 @@
+# Installs the RBS type signatures for the gems in Gemfile.lock, for Steep (see Steepfile).
+
+sources:
+  - type: git
+    name: ruby/gem_rbs_collection
+    remote: https://github.com/ruby/gem_rbs_collection.git
+    revision: main
+    repo_dir: gems
+
+path: .gem_rbs_collection
+
+gems:
+  # Its bundled signatures refer to a type that doesn't exist (`_Singleton`).
+  - name: shakapacker
+    ignore: true

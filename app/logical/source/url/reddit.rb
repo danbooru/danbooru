@@ -16,7 +16,7 @@ module Source
 
       RESERVED_NAMES = %w[answers best chat coins comments controversial explore gallery hot login media message new notifications password policies premium prefs r register rising search settings submit top topics u user wiki]
 
-      attr_reader :subreddit, :work_id, :comment_id, :share_id, :title, :username, :full_image_url
+      attr_reader :subreddit, :work_id, :comment_id, :share_id, :title, :username, :full_image_url #: String?
 
       def self.match?(url)
         url.domain.in?(%w[reddit.com redd.it redditmedia.com])

@@ -30,13 +30,13 @@ class Source::Extractor
       [author_url, user_url].compact_blank.uniq
     end
 
-    def user_url
+    def user_url #: String?
       # https://medibang.com/u/16672238/ or https://medibang.com/author/749476/
       url = author_page&.at("a.contentsTab[data-tgt=0]")&.attr("href")
       url if Source::URL.parse(url)&.user_id.present?
     end
 
-    def author_url
+    def author_url #: String?
       # https://medibang.com/author/8769655 (JS redirects to https://medibang.com/u/16672238/)
       "https://medibang.com/author/#{parsed_url.author_id}/" if parsed_url.author_id.present?
     end
@@ -63,11 +63,11 @@ class Source::Extractor
       DText.from_html(artist_commentary_desc, base_url: "https://medibang.com")
     end
 
-    def book_id
+    def book_id #: String?
       parsed_url.book_id
     end
 
-    def book_api_url
+    def book_api_url #: String?
       "https://medibang.com/api/book/fixedList2/#{book_id}/?quality=pc" if book_id
     end
 

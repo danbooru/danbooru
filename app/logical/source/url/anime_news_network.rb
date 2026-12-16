@@ -3,7 +3,7 @@
 class Source::URL::AnimeNewsNetwork < Source::URL
   site "Anime News Network", url: "https://www.animenewsnetwork.com", domains: %w[animenewsnetwork.com animenewsnetwork.cc]
 
-  attr_reader :user_id
+  attr_reader :user_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[animenewsnetwork.com animenewsnetwork.cc])

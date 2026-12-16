@@ -57,11 +57,11 @@ module Source
         end
       end
 
-      def image_id
+      def image_id #: String?
         parsed_url.image_id || parsed_referer&.image_id
       end
 
-      def album_id
+      def album_id #: String?
         parsed_url.album_id || parsed_referer&.album_id
       end
 

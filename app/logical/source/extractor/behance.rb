@@ -101,7 +101,7 @@ module Source
       end
 
       # Behance may return a 403 with a challenge page that sets a cookie and reloads the page. If so, retry with the cookie.
-      memoize def page
+      memoize def page #: Nokogiri::HTML5::Document?
         url = parsed_url.page_url || parsed_referer&.page_url
         return nil if url.blank?
 
@@ -123,7 +123,7 @@ module Source
         super.cookies(session_cookies)
       end
 
-      def session_cookies
+      def session_cookies #: Hash[Symbol, untyped]
         { ilo0: true, iat0: credentials[:session_cookie] }
       end
     end

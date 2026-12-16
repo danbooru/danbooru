@@ -14,7 +14,7 @@ class Source::URL::Tistory < Source::URL
 
   RESERVED_SUBDOMAINS = [nil, "www"]
 
-  attr_reader :username, :post_id, :post_title
+  attr_reader :username, :post_id, :post_title #: String?
 
   def self.match?(url)
     url.domain == "tistory.com"
@@ -65,7 +65,7 @@ class Source::URL::Tistory < Source::URL
     end
   end
 
-  def custom_domain?
+  def custom_domain? #: bool
     domain != "tistory.com"
   end
 
@@ -83,7 +83,7 @@ class Source::URL::Tistory < Source::URL
     end
   end
 
-  def mobile_page_url
+  def mobile_page_url #: String?
     if profile_url.present? && post_id.present?
       "#{profile_url}/m/#{post_id}"
     elsif username.present? && post_title.present?

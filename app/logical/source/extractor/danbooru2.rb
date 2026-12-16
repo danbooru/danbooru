@@ -69,11 +69,11 @@ module Source
           post_id_from_url || api_response[:id]
         end
 
-        def post_id_from_url
+        def post_id_from_url #: String?
           parsed_url.post_id || parsed_referer&.post_id
         end
 
-        def post_md5_from_url
+        def post_md5_from_url #: String?
           parsed_url.md5 || parsed_referer&.md5
         end
 
@@ -81,11 +81,11 @@ module Source
           media_asset_id_from_url || api_response.dig(:media_asset, :id)
         end
 
-        def media_asset_id_from_url
+        def media_asset_id_from_url #: String?
           parsed_url.media_asset_id || parsed_referer&.media_asset_id
         end
 
-        def sub_extractor
+        def sub_extractor #: Source::Extractor?
           return nil if parent_extractor.present?
 
           @sub_extractor ||= Source::Extractor.find(api_response[:source], default_extractor: nil, parent_extractor: self)

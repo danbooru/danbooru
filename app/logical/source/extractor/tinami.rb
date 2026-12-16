@@ -30,7 +30,7 @@ module Source
         end
       end
 
-      def nv_body_image_urls
+      def nv_body_image_urls #: Array[String]
         page&.css(".viewbody .nv_body img").to_a.map do |img|
           "https:#{img[:src]}" # img[:src] == "//img.tinami.com/illust2/img/619/6234b647da609.jpg"
         end
@@ -70,19 +70,20 @@ module Source
         DText.from_html(artist_commentary_desc, base_url: "http://www.tinami.com")
       end
 
-      def user_id
+      def user_id #: String?
         url = page&.at("#view .prof > p > a")&.attr("href")&.prepend("https://www.tinami.com")
         Source::URL.parse(url)&.user_id
       end
 
-      def work_id
+      def work_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def ethna_csrf
+      def ethna_csrf #: String?
         page&.at("#open_original_content input[name=ethna_csrf]")&.attr("value")
       end
 
+      #: (?String? sub_id) -> String?
       def full_image_url(sub_id = nil)
         return nil unless work_id.present? && ethna_csrf.present?
 

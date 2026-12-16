@@ -27,14 +27,14 @@ module Source
         end
       end
 
-      def sample_urls
+      def sample_urls #: Array[Source::URL?]
         api_response["previews"].to_a.pluck("url").compact.map { |url| Source::URL.parse(url) }
       end
 
       # Some posts have an unwatermarked version of the image. Usually it's lower
       # resolution and lower JPEG quality than the watermarked image. Multi-image posts
       # will have only one unwatermarked URL.
-      def unwatermarked_url
+      def unwatermarked_url #: Source::URL?
         return nil if api_response["article_image_url"].nil?
         Source::URL.parse(api_response["article_image_url"])
       end
@@ -48,7 +48,7 @@ module Source
         end
       end
 
-      def api_url
+      def api_url #: String?
         parsed_url.api_url || parsed_referer&.api_url
       end
 

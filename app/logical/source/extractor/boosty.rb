@@ -59,6 +59,7 @@ class Source::Extractor::Boosty < Source::Extractor
     DText.from_html(artist_commentary_desc, base_url: "https://boosty.to")
   end
 
+  #: (untyped item) -> String?
   def media_url(item)
     case item[:type]
     in "image"
@@ -71,14 +72,15 @@ class Source::Extractor::Boosty < Source::Extractor
     end
   end
 
-  def blog_name
+  def blog_name #: String?
     parsed_url.username || parsed_referer&.username
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 
+  #: (untyped item) -> String?
   def item_to_html(item)
     case item[:type]
     # { "type": "text", "content": "[\"Some text\",\"unstyled\",[[0,0,4]]]" }
@@ -99,6 +101,7 @@ class Source::Extractor::Boosty < Source::Extractor
   end
 
   # Ranges are [style code, offset, length] in UTF-16 code units, so an emoji takes up two cells.
+  #: (String? content) -> String
   def content_to_html(content)
     text, _style, ranges = JSON.parse(content.presence || '[""]')
     cells = text.each_char.flat_map { |char| [CGI.escapeHTML(char).gsub("\n", "<br>"), *("" if char.ord > 0xFFFF)] }

@@ -11,7 +11,7 @@ module Source
         credential :session_cookie, default: Danbooru.config.huashijie_session_cookie, help: %{Your Huashijie `token` cookie.}
       end
 
-      attr_reader :user_id, :work_id, :product_id, :full_image_url
+      attr_reader :user_id, :work_id, :product_id, :full_image_url #: String?
 
       def self.match?(url)
         url.domain.in?(%w[huashijie.art pandapaint.net])

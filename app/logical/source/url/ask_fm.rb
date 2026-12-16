@@ -3,7 +3,7 @@
 class Source::URL::AskFm < Source::URL
   site "Ask.fm", url: "https://ask.fm"
 
-  attr_reader :username
+  attr_reader :username #: String?
 
   def self.match?(url)
     url.domain == "ask.fm"

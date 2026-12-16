@@ -5,7 +5,7 @@ class Source::URL::Facebook < Source::URL
 
   RESERVED_USERNAMES = %w[business friends help gaming groups home.php login marketplace people photo photo.php policies privacy profile profile.php reel watch permalink.php story.php]
 
-  attr_reader :post_id, :photo_id, :reel_id, :user_id, :username
+  attr_reader :post_id, :photo_id, :reel_id, :user_id, :username #: String?
 
   def self.match?(url)
     url.domain.in?(%w[facebook.com fb.com fbcdn.net]) || url.host.match?(/^fbcdn.*\.akamaihd\.net$/)

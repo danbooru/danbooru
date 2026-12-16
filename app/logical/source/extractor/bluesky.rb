@@ -19,7 +19,7 @@ class Source::Extractor::Bluesky < Source::Extractor
     when "app.bsky.embed.video"
       blobs = [embed["video"]]
     else
-      blobs = []
+      blobs = [] #: Array[untyped]
     end
 
     blobs.map do |blob|
@@ -46,7 +46,7 @@ class Source::Extractor::Bluesky < Source::Extractor
     "https://bsky.app/profile/#{user_handle}" if user_handle.present?
   end
 
-  def account_url
+  def account_url #: String?
     "https://bsky.app/profile/#{user_did}" if user_did.present?
   end
 
@@ -71,7 +71,7 @@ class Source::Extractor::Bluesky < Source::Extractor
     api_response&.dig("thread", "post", "author", "handle")
   end
 
-  def user_handle_from_url
+  def user_handle_from_url #: String?
     parsed_url.user_handle || parsed_referer&.user_handle
   end
 
@@ -79,7 +79,7 @@ class Source::Extractor::Bluesky < Source::Extractor
     user_did_from_api || user_did_from_url
   end
 
-  def user_did_from_url
+  def user_did_from_url #: String?
     parsed_url.user_did || parsed_referer&.user_did
   end
 
@@ -94,7 +94,7 @@ class Source::Extractor::Bluesky < Source::Extractor
     response["did"]
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 
@@ -107,7 +107,7 @@ class Source::Extractor::Bluesky < Source::Extractor
     end
   end
 
-  def artist_commentary_desc
+  def artist_commentary_desc #: String
     api_response&.dig("thread", "post", "record", "text") || ""
   end
 
@@ -115,7 +115,7 @@ class Source::Extractor::Bluesky < Source::Extractor
     DText.from_html(html_artist_commentary_desc, base_url: "https://bsky.app")
   end
 
-  def html_artist_commentary_desc
+  def html_artist_commentary_desc #: String
     text = artist_commentary_desc.dup.force_encoding("ASCII-8BIT")
 
     api_response&.dig("thread", "post", "record", "facets").to_a.reverse_each do |facet|

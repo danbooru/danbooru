@@ -8,7 +8,7 @@ class Source::URL::NaverPost < Source::URL
 
   RESERVED_USERNAMES = %w[author contents my search viewer]
 
-  attr_reader :username, :user_id, :post_id, :full_image_url, :redirect_id
+  attr_reader :username, :user_id, :post_id, :full_image_url, :redirect_id #: String?
 
   def self.match?(url)
     url.host.in?(%w[post.naver.com m.post.naver.com post-phinf.pstatic.net post.phinf.naver.net naver.me])
@@ -66,7 +66,7 @@ class Source::URL::NaverPost < Source::URL
     redirect_id.present? ? Source::Extractor::URLShortener : nil
   end
 
-  def mobile_page_url
+  def mobile_page_url #: String?
     "https://m.post.naver.com/viewer/postView.naver?volumeNo=#{post_id}&memberNo=#{user_id}" if post_id.present? && user_id.present?
   end
 

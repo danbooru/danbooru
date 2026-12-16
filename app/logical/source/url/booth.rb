@@ -9,7 +9,7 @@ module Source
 
     RESERVED_SUBDOMAINS = ["www", "s", "s2", "asset", "accounts", "manage", nil]
 
-    attr_reader :work_id, :user_id, :user_uuid, :username, :full_image_url
+    attr_reader :work_id, :user_id, :user_uuid, :username, :full_image_url #: String?
 
     def self.match?(url)
       url.domain == "booth.pm" || url.host == "booth.pximg.net"
@@ -72,7 +72,7 @@ module Source
       host.in?(%w[booth.pximg.net s.booth.pm s2.booth.pm])
     end
 
-    def candidate_full_image_urls
+    def candidate_full_image_urls #: Array[String]
       return [] unless image_url? && full_image_url.nil? && filename.present?
 
       %w[png jpg jpeg].filter_map do |ext|
@@ -92,7 +92,7 @@ module Source
       "https://booth.pm/en/items/#{work_id}" if work_id.present?
     end
 
-    def api_url
+    def api_url #: String?
       "https://booth.pm/en/items/#{work_id}.json" if work_id.present?
     end
 

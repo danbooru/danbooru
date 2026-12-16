@@ -3,7 +3,7 @@
 class Source::URL::Galleria < Source::URL
   site "Galleria", url: "https://galleria.emotionflow.com", domains: %w[emotionflow.com]
 
-  attr_reader :user_id, :post_id, :full_image_url
+  attr_reader :user_id, :post_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain == "emotionflow.com"

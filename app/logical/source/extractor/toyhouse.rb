@@ -11,7 +11,7 @@ class Source::Extractor::Toyhouse < Source::Extractor
     end
   end
 
-  def image_url_from_page
+  def image_url_from_page #: String?
     page&.at("#content img")&.attr(:src)
   end
 
@@ -46,7 +46,7 @@ class Source::Extractor::Toyhouse < Source::Extractor
     DText.from_html(artist_commentary_desc, base_url: "https://toyhou.se")
   end
 
-  def image_id
+  def image_id #: String?
     parsed_url.image_id || parsed_referer&.image_id
   end
 

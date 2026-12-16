@@ -6,7 +6,7 @@ class Source::URL::Miyoushe < Source::URL
 
   extractors { [Source::Extractor::Miyoushe, Source::Extractor::URLShortener] }
 
-  attr_reader :user_id, :subsite, :article_id, :full_image_url, :redirect_id
+  attr_reader :user_id, :subsite, :article_id, :full_image_url, :redirect_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[mihoyo.com miyoushe.com hoyolab.com hoyo.link])
@@ -105,6 +105,7 @@ class Source::URL::Miyoushe < Source::URL
     super || subdomain == "prod-vod-sign"
   end
 
+  #: (?subsite: String?) -> String
   def base_url(subsite: self.subsite)
     if site_name == "Hoyolab"
       "https://www.hoyolab.com"

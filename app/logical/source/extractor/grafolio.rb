@@ -40,7 +40,7 @@ class Source::Extractor::Grafolio < Source::Extractor
     DText.from_html(html_artist_commentary_desc, base_url: "https://grafolio.ogq.me")
   end
 
-  def html_artist_commentary_desc
+  def html_artist_commentary_desc #: String
     project[:contentBlocks].to_a.map do |block|
       case block[:contentType]
       in "IMAGE"
@@ -53,7 +53,7 @@ class Source::Extractor::Grafolio < Source::Extractor
     end.join
   end
 
-  def project_id
+  def project_id #: String?
     parsed_url.project_id || parsed_referer&.project_id
   end
 

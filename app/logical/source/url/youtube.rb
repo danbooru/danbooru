@@ -7,7 +7,7 @@ class Source::URL::Youtube < Source::URL
 
   RESERVED_NAMES = %w[about account ads c channel creators feed gaming learn live new playables playlist podcasts post premium results shorts t user vi watch]
 
-  attr_reader :username, :handle, :channel_name, :channel_id, :bare_id, :video_id, :post_id, :playlist_id, :full_image_url
+  attr_reader :username, :handle, :channel_name, :channel_id, :bare_id, :video_id, :post_id, :playlist_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[youtube.com youtu.be ytimg.com]) || ([url.subdomain, url.domain] in /yt/, ("ggpht.com" | "googleusercontent.com"))

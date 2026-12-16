@@ -74,7 +74,7 @@ module Source
         end
       end
 
-      def domain
+      def domain #: String?
         if parsed_url.domain in "4chan.org" | "4channel.org"
           "boards.#{parsed_url.domain}"
         elsif parsed_referer&.domain in "4chan.org" | "4channel.org"
@@ -82,15 +82,15 @@ module Source
         end
       end
 
-      def board
+      def board #: String?
         parsed_url.board || parsed_referer&.board
       end
 
-      def thread_id
+      def thread_id #: Integer?
         parsed_url.thread_id || parsed_referer&.thread_id
       end
 
-      def image_id
+      def image_id #: Integer?
         parsed_url.image_id || parsed_referer&.image_id
       end
 
@@ -98,7 +98,7 @@ module Source
         post_id_from_url || post_id_from_api
       end
 
-      def post_id_from_url
+      def post_id_from_url #: Integer?
         parsed_url.post_id || parsed_referer&.post_id
       end
 
@@ -116,7 +116,7 @@ module Source
         http.cache(1.minute).parsed_get(api_url)&.dig(:posts) || []
       end
 
-      def api_url
+      def api_url #: String?
         "https://a.4cdn.org/#{board}/thread/#{thread_id}.json" if board.present? && thread_id.present?
       end
     end

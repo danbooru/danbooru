@@ -87,10 +87,10 @@ module Source
         DText.from_html(artist_commentary_desc, base_url:)
       end
 
-      # @param block [Hash] A block of a post in Fanbox's block format, e.g. `{ "type": "p", "text": "foo bar",
-      #   "styles": [{ "type": "bold", "offset": 0, "length": 3 }], "links": [{ "offset": 4, "length": 3, "url": "https://..." }] }`.
-      # @param body [Hash] The post body, with the maps of images, files, and embeds the blocks refer to.
-      # @return [String, nil] The block as HTML.
+      # @rbs block: Hash[String, untyped] -- A block of a post in Fanbox's block format, e.g. `{ "type": "p",
+      #   "text": "foo bar", "styles": [{ "type": "bold", "offset": 0, "length": 3 }], "links": [{ "offset": 4, "length": 3, "url": "https://..." }] }`.
+      # @rbs body: Hash[String, untyped] -- The post body, with the maps of images, files, and embeds the blocks refer to.
+      # @rbs return: String? -- The block as HTML.
       def block_to_html(block, body)
         case block["type"]
         when "p"
@@ -112,6 +112,7 @@ module Source
 
       # Split the text into runs of characters with the same style and link. Offsets and lengths count codepoints.
       # This is linear in the size of the text, so many styles or links can't make it quadratic.
+      #: (Hash[String, untyped] block) -> String
       def text_block_to_html(block)
         text = block["text"].to_s
         styles = block["styles"].to_a.grep(Hash)
@@ -143,17 +144,18 @@ module Source
         end.join
       end
 
-      # @param hash [Hash] A style or link, e.g. `{ "offset": 4, "length": 3 }`.
-      # @param size [Integer] The length of the text.
-      # @return [Range] The range of characters it covers, clamped to the text.
+      # @rbs hash: Hash[String, untyped] -- A style or link, e.g. `{ "offset": 4, "length": 3 }`.
+      # @rbs size: Integer -- The length of the text.
+      # @rbs return: Range[Integer] -- The range of characters it covers, clamped to the text.
       def text_range(hash, size)
         first = hash["offset"].to_s.to_i.clamp(0, size)
         last = (first + hash["length"].to_s.to_i).clamp(first, size)
         first...last
       end
 
-      # @param embed [Hash] e.g. `{ "type": "html", "html": "<iframe src=\"https://embed.nicovideo.jp/watch/sm45323747\"></iframe>" }`,
+      # @rbs embed: Hash[String, untyped]? -- e.g. `{ "type": "html", "html": "<iframe src=\"https://embed.nicovideo.jp/watch/sm45323747\"></iframe>" }`,
       #   `{ "type": "default", "url": "https://..." }`, or `{ "type": "fanbox.post", "postInfo": { "id": "123", "creatorId": "foo" } }`.
+      # @rbs return: String?
       def url_embed_url(embed)
         case embed&.dig("type")
         in "html" | "html.card"
@@ -167,7 +169,8 @@ module Source
         end
       end
 
-      # @param embed [Hash] e.g. `{ "serviceProvider": "twitter", "contentId": "1057205004723834880" }`.
+      # @rbs embed: Hash[String, untyped]? -- e.g. `{ "serviceProvider": "twitter", "contentId": "1057205004723834880" }`.
+      # @rbs return: String?
       def embed_url(embed)
         id = embed&.dig("contentId")
         return nil if id.blank?
@@ -188,15 +191,16 @@ module Source
         end
       end
 
+      #: (String? url) -> String?
       def url_link_html(url)
         %{<p><a href="#{CGI.escapeHTML(url.to_s)}">#{CGI.escapeHTML(url.to_s)}</a></p>} if url.present?
       end
 
-      def illust_id
+      def illust_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def artist_id_from_url
+      def artist_id_from_url #: String?
         parsed_url.user_id || parsed_referer&.user_id
       end
 

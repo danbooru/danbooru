@@ -4,7 +4,7 @@ class Source::URL::Moebooru < Source::URL
   site "Yande.re", url: "https://yande.re"
   site "Konachan", url: "https://konachan.com"
 
-  attr_reader :work_id, :md5, :original_file_ext
+  attr_reader :work_id, :md5, :original_file_ext #: String?
 
   def self.match?(url)
     url.domain.in?(%w[yande.re konachan.com])
@@ -67,6 +67,7 @@ class Source::URL::Moebooru < Source::URL
     end
   end
 
+  #: (String sample_type) -> String?
   def file_ext_for(sample_type)
     case sample_type
     when "image"
@@ -76,7 +77,7 @@ class Source::URL::Moebooru < Source::URL
     end
   end
 
-  def work_id_from_filename
+  def work_id_from_filename #: String?
     case Danbooru::URL.unescape(filename.to_s).split
     # yande.re 290757 sample seifuku thighhighs tsukudani_norio
     # yande.re 290757
@@ -108,6 +109,7 @@ class Source::URL::Moebooru < Source::URL
     end
   end
 
+  #: (String? site_name, String? md5, String? file_ext, ?(String | Integer)? post_id) -> String
   def self.full_image_url(site_name, md5, file_ext, post_id = nil)
     case site_name
     when "Yande.re"

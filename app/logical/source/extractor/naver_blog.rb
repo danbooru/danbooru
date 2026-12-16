@@ -94,7 +94,7 @@ class Source::Extractor::NaverBlog < Source::Extractor
     end
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.post_id || parsed_referer&.post_id
   end
 
@@ -109,6 +109,7 @@ class Source::Extractor::NaverBlog < Source::Extractor
   # The `attachimagepathandidinfo` JSON property gives image paths with Korean filenames UTF-8
   # percent-encoded, but blogfiles.naver.net expects them to be EUC-KR percent-encoded, otherwise
   # it 404s. Example: https://blog.naver.com/juderland/20057476807
+  #: (String path) -> String
   def to_euckr_path(path)
     URI::DEFAULT_PARSER.unescape(path).encode("EUC-KR").b.each_byte.map do |byte|
       (byte < 0x80) ? byte.chr : "%%%02X" % byte

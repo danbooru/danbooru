@@ -13,7 +13,7 @@ class Source::URL::Douyin < Source::URL
 
   extractors { [Source::Extractor::Douyin, Source::Extractor::URLShortener] }
 
-  attr_reader :post_id, :post_type, :sec_uid, :redirect_id
+  attr_reader :post_id, :post_type, :sec_uid, :redirect_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[douyin.com iesdouyin.com douyinpic.com])
@@ -65,7 +65,7 @@ class Source::URL::Douyin < Source::URL
     end
   end
 
-  def video_url?
+  def video_url? #: bool
     @video_url.present?
   end
 

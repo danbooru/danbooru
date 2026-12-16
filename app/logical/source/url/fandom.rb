@@ -61,7 +61,7 @@ class Source::URL::Fandom < Source::URL
     [nil,  "zoe"] =>                            "zoneoftheenders",
   }.with_indifferent_access
 
-  attr_reader :wiki_db_name, :file, :path_prefix, :image_uuid, :page
+  attr_reader :wiki_db_name, :file, :path_prefix, :image_uuid, :page #: String?
 
   def self.match?(url)
     url.domain.in?(%w[nocookie.net fandom.com wikia.com])
@@ -119,7 +119,7 @@ class Source::URL::Fandom < Source::URL
     end
   end
 
-  def parse_path
+  def parse_path #: void
     segments = path_segments.dup
     segments.shift if path_segments.first in /^__cb\d+$/
 
@@ -169,7 +169,7 @@ class Source::URL::Fandom < Source::URL
     !image_url? && file.blank?
   end
 
-  def full_image_url
+  def full_image_url #: String?
     if wiki_db_name.present? && file.present?
       subdir = Digest::MD5.hexdigest(file)
       full_image_path = [wiki_db_name, path_prefix, "images", subdir[0], subdir[0..1], Danbooru::URL.escape(file)].compact.join("/")
@@ -197,11 +197,11 @@ class Source::URL::Fandom < Source::URL
     end
   end
 
-  def lang
+  def lang #: String?
     path_prefix unless path_prefix == "en" || !path_prefix&.match?(LANG_CODE_REGEX)
   end
 
-  def wiki
+  def wiki #: String?
     @wiki || WIKI_NAMES[[lang, wiki_db_name]] || (wiki_db_name if wiki_db_name&.match?(/\A[a-zA-Z0-9-]+\z/))
   end
 end

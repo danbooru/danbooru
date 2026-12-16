@@ -3,7 +3,7 @@
 class Source::URL::Taittsuu < Source::URL
   site "Taittsuu", url: "https://taittsuu.com"
 
-  attr_reader :username, :post_id
+  attr_reader :username, :post_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[taittsuu.com taittsuu-media.com])

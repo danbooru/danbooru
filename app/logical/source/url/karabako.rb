@@ -3,7 +3,7 @@
 class Source::URL::Karabako < Source::URL
   site "Karabako", url: "http://www.karabako.net"
 
-  attr_reader :work_id
+  attr_reader :work_id #: String?
 
   def self.match?(url)
     url.domain == "karabako.net"

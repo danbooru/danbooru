@@ -55,7 +55,7 @@ module Source
         end
       end
 
-      def pixiv_profile_url
+      def pixiv_profile_url #: String?
         "https://www.pixiv.net/users/#{pixiv_user_id}" if pixiv_user_id.present?
       end
 
@@ -68,7 +68,7 @@ module Source
         http.cache(1.minute).parsed_get(api_url) || {}
       end
 
-      def api_url
+      def api_url #: String?
         parsed_url.api_url || parsed_referer&.api_url
       end
     end

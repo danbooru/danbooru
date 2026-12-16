@@ -3,7 +3,9 @@
 class Source::URL::EHentai < Source::URL
   site "E-Hentai", url: "https://e-hentai.org", domains: %w[e-hentai.org exhentai.org hath.network ehtracker.org exhentai55ld2wyap5juskbm67czulomrouspdacjamjeloj7ugjbsad.onion]
 
-  attr_reader :image_params, :image_sample, :gallery_id, :gallery_token, :gallery_page, :page_number, :page_token
+  attr_reader :gallery_id, :gallery_token, :gallery_page, :page_number, :page_token #: String?
+  attr_reader :image_params #: ActiveSupport::HashWithIndifferentAccess[String, String]?
+  attr_reader :image_sample #: bool?
 
   def self.match?(url)
     url.domain.in?(%w[e-hentai.org exhentai.org hath.network ehtracker.org exhentai55ld2wyap5juskbm67czulomrouspdacjamjeloj7ugjbsad.onion])
@@ -93,7 +95,7 @@ class Source::URL::EHentai < Source::URL
     image_sample
   end
 
-  def normalized_domain
+  def normalized_domain #: String
     domain.in?(%w[exhentai.org exhentai55ld2wyap5juskbm67czulomrouspdacjamjeloj7ugjbsad.onion]) ? "exhentai.org" : "e-hentai.org"
   end
 end

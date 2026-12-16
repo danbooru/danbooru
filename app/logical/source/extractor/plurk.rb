@@ -14,11 +14,11 @@ module Source
         end
       end
 
-      def illust_id
+      def illust_id #: String?
         parsed_url.work_id || parsed_referer&.work_id
       end
 
-      def response_id
+      def response_id #: String?
         parsed_url.response_id || parsed_referer&.response_id
       end
 

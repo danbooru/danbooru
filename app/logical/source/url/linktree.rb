@@ -3,7 +3,7 @@
 class Source::URL::Linktree < Source::URL
   site "Linktree", url: "https://linktr.ee"
 
-  attr_reader :username
+  attr_reader :username #: String?
 
   def self.match?(url)
     url.domain == "linktr.ee"

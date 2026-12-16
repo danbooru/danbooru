@@ -29,7 +29,7 @@ class Source::Extractor::Odaibako < Source::Extractor
     end
   end
 
-  def page_url_from_parsed_url
+  def page_url_from_parsed_url #: String?
     parsed_url.page_url || parsed_referer&.page_url
   end
 
@@ -42,7 +42,7 @@ class Source::Extractor::Odaibako < Source::Extractor
     Source::URL.parse(URI.join("https://odaibako.net/", href)).username if href.present?
   end
 
-  def odai_id
+  def odai_id #: String?
     href = page&.at_css("main > section:nth-child(1) > div > div a[href^='/odais/']")&.[](:href)
     Source::URL.parse(URI.join("https://odaibako.net/", href)).odai_id if href.present?
   end

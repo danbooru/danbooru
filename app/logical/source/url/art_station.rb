@@ -5,7 +5,7 @@ class Source::URL::ArtStation < Source::URL
 
   RESERVED_USERNAMES = %w[about blogs challenges channels community contests guides jobs learning marketplace prints schools search studios subscribe]
 
-  attr_reader :username, :work_id
+  attr_reader :username, :work_id #: String?
 
   def self.match?(url)
     url.domain == "artstation.com"
@@ -67,6 +67,7 @@ class Source::URL::ArtStation < Source::URL
     subdomain.to_s.match?(/\Acdn(?:[ab]\d*|-animation)?\z/)
   end
 
+  #: (?String size) -> String?
   def full_image_url(size = "original")
     return nil unless image_url?
 

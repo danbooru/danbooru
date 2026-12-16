@@ -5,7 +5,7 @@ class Source::URL::Enty < Source::URL
 
   RESERVED_NAMES = %w[blogs en messages posts products ranking search series service_navigations signout titles users]
 
-  attr_reader :work_id, :image_id, :username, :user_id, :file
+  attr_reader :work_id, :image_id, :username, :user_id, :file #: String?
 
   def self.match?(url)
     url.domain == "enty.jp" || url.host == "entyjp.s3-ap-northeast-1.amazonaws.com"

@@ -47,7 +47,7 @@ class Source::Extractor::Miyoushe < Source::Extractor
     end
   end
 
-  def html_artist_commentary_desc
+  def html_artist_commentary_desc #: String
     artist_commentary_desc&.parse_json.to_a.map do |content|
       content = content.deep_symbolize_keys
       case content[:insert]
@@ -80,11 +80,11 @@ class Source::Extractor::Miyoushe < Source::Extractor
     parsed_url.user_id || parsed_referer&.user_id || article.dig(:user, :uid)
   end
 
-  def article_id
+  def article_id #: String?
     parsed_url.article_id || parsed_referer&.article_id
   end
 
-  def base_url
+  def base_url #: String
     if site_name == "Hoyolab"
       "https://www.hoyolab.com"
     else

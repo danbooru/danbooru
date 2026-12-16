@@ -59,7 +59,7 @@ class Source::Extractor::Skland < Source::Extractor
     DText.from_html(html_artist_commentary_desc, base_url: "https://www.skland.com")
   end
 
-  def html_artist_commentary_desc
+  def html_artist_commentary_desc #: String
     format = article.dig(:item, :format)&.parse_json || {}
 
     format[:data].to_a.map do |item|
@@ -79,6 +79,7 @@ class Source::Extractor::Skland < Source::Extractor
     end.join
   end
 
+  #: (untyped content) -> String
   def content_to_html(content)
     case content[:type]
     # { "foregroundColor": "#222222", "type": "text", "contentId": "1", "bold": false, "underline": 0, "italic": false }
@@ -106,7 +107,7 @@ class Source::Extractor::Skland < Source::Extractor
     article.dig(:item, :textSlice).to_h { |slice| [slice[:id], slice[:c]] }
   end
 
-  def article_id
+  def article_id #: String?
     parsed_url.article_id || parsed_referer&.article_id
   end
 
@@ -152,14 +153,16 @@ class Source::Extractor::Skland < Source::Extractor
     ORGANIZATION = "UWXspnCCJN4sfYlNfqps"
     PUBLIC_KEY = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCmxMNr7n8ZeT0tE1R9j/mPixoinPkeM+k4VGIn/s0k7N5rJAfnZ0eMER+QhwFvshzo0LNmeUkpR8uIlU/GEVr8mN28sKmwd2gpygqj0ePnBmOW4v0ZVwbSYK+izkhVFk2V/doLoMbWy6b+UnA8mkjvg0iYWRByfRsK2gdl7llqCwIDAQAB"
 
-    attr_reader :http, :uid
+    attr_reader :http #: untyped
+    attr_reader :uid #: String
 
+    #: (untyped http) -> void
     def initialize(http)
       @http = http
       @uid = SecureRandom.uuid
     end
 
-    memoize def device_id
+    memoize def device_id #: String?
       response = http.cache(1.minute).parsed_post("https://fp-it.portal101.cn/deviceprofile/v4", format: :json, json: {
         appId: "default",
         organization: ORGANIZATION,
@@ -176,13 +179,13 @@ class Source::Extractor::Skland < Source::Extractor
 
     private
 
-    memoize def ep
+    memoize def ep #: String
       public_key = OpenSSL::PKey::RSA.new(Base64.decode64(PUBLIC_KEY))
       encrypted = public_key.public_encrypt(uid, OpenSSL::PKey::RSA::PKCS1_PADDING)
       Base64.strict_encode64(encrypted)
     end
 
-    memoize def data
+    memoize def data #: String
       # current_time = (Time.zone.now.to_f * 1000).to_i
 
       fingerprint = [
@@ -225,6 +228,7 @@ class Source::Extractor::Skland < Source::Extractor
       aes_encrypt(gzip_base64).unpack1("H*")
     end
 
+    #: (String data) -> String
     def gzip(data)
       io = StringIO.new
       gzip = Zlib::GzipWriter.new(io)
@@ -233,15 +237,18 @@ class Source::Extractor::Skland < Source::Extractor
       io.string
     end
 
+    #: (String data, String key) -> String
     def des_encrypt(data, key)
       encrypt(data, algorithm: "des-ede3", key: key * 3, block_size: 8)
     end
 
+    #: (String data) -> String
     def aes_encrypt(data)
       key = Digest::MD5.hexdigest(uid)[0, 16]
       encrypt(data, algorithm: "aes-128-cbc", key: key, iv: "0102030405060708", block_size: 16)
     end
 
+    #: (String string, algorithm: String, key: String, block_size: Integer, ?iv: String?) -> String
     def encrypt(string, algorithm:, key:, block_size:, iv: nil)
       pad_len = (block_size - (string.bytesize % block_size)) % block_size
       string += "\0" * pad_len
@@ -255,7 +262,7 @@ class Source::Extractor::Skland < Source::Extractor
       cipher.update(string) + cipher.final
     end
 
-    memoize def smid
+    memoize def smid #: String
       time_str = Time.zone.now.strftime("%Y%m%d%H%M%S")
       uid_md5 = Digest::MD5.hexdigest(uid)
       prefix = "#{time_str}#{uid_md5}00"

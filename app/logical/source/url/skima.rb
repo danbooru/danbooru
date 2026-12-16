@@ -6,7 +6,8 @@
 class Source::URL::Skima < Source::URL
   site "Skima", url: "https://skima.jp", domains: %w[skima.jp wskima.com]
 
-  attr_reader :gallery_id, :item_id, :dl_product_id, :user_id, :image_id, :full_image_url, :candidate_full_image_urls
+  attr_reader :gallery_id, :item_id, :dl_product_id, :user_id, :image_id, :full_image_url #: String?
+  attr_reader :candidate_full_image_urls #: Array[String]?
 
   def self.match?(url)
     url.domain.in?(%w[skima.jp wskima.com])
@@ -103,8 +104,8 @@ class Source::URL::Skima < Source::URL
     end
   end
 
-  # @return [Boolean] True if this is a URL for the international site (commission.skima.jp or wskima.com).
-  def international?
+  # True if this is a URL for the international site (commission.skima.jp or wskima.com).
+  def international? #: bool
     subdomain == "commission" || domain == "wskima.com"
   end
 

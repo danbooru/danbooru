@@ -5,7 +5,8 @@ class Source::URL::Fanbox < Source::URL
 
   RESERVED_SUBDOMAINS = %w[www downloads]
 
-  attr_reader :username, :user_id, :work_id, :plans
+  attr_reader :username, :user_id, :work_id #: String?
+  attr_reader :plans #: true?
 
   def self.match?(url)
     url.domain == "fanbox.cc" || url.host == "fanbox.pixiv.net" || (url.domain.in?(%w[pixiv.net pximg.net]) && url.path.include?("/fanbox/"))
@@ -86,12 +87,12 @@ class Source::URL::Fanbox < Source::URL
     host.in?(%w[pixiv.pximg.net fanbox.pixiv.net downloads.fanbox.cc])
   end
 
-  def full_image_url
+  def full_image_url #: String?
     # https://downloads.fanbox.cc/images/post/39714/JvjJal8v1yLgc5DPyEI05YpT.png
     to_s if image_url? && !to_s.match?(%r{/[cw]/\w+/})
   end
 
-  def candidate_full_image_urls
+  def candidate_full_image_urls #: Array[String]
     # https://downloads.fanbox.cc/images/post/39714/w/1200/JvjJal8v1yLgc5DPyEI05YpT.jpeg
     # https://downloads.fanbox.cc/images/post/39714/c/1200x630/JvjJal8v1yLgc5DPyEI05YpT.jpeg
     # https://pixiv.pximg.net/c/936x600_90_a2_g5/fanbox/public/images/plan/4635/cover/L6AZNneFuHW6r25CHHlkpHg4.jpeg

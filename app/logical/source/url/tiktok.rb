@@ -4,7 +4,7 @@ class Source::URL::Tiktok < Source::URL
   site "TikTok", url: "https://www.tiktok.com", domains: %w[tiktok.com tiktokcdn-us.com tiktokcdn-eu.com]
   extractors { [Source::Extractor::Tiktok, Source::Extractor::URLShortener] }
 
-  attr_reader :username, :work_type, :work_id, :redirect_id
+  attr_reader :username, :work_type, :work_id, :redirect_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[tiktok.com tiktokcdn-us.com tiktokcdn-eu.com])
@@ -47,7 +47,7 @@ class Source::URL::Tiktok < Source::URL
     end
   end
 
-  def video_url?
+  def video_url? #: bool
     @video_url.present?
   end
 

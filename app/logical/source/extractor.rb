@@ -27,7 +27,13 @@ module Source
     # The http timeout to download a file.
     DOWNLOAD_TIMEOUT = 60
 
-    attr_reader :url, :referer_url, :parsed_url, :parsed_referer, :parent_extractor, :default_credentials, :options
+    attr_reader :url #: String
+    attr_reader :referer_url #: String?
+    attr_reader :parsed_url #: Source::URL?
+    attr_reader :parsed_referer #: Source::URL?
+    attr_reader :parent_extractor #: Source::Extractor?
+    attr_reader :default_credentials #: Hash[Symbol | String, String]
+    attr_reader :options #: Hash[Symbol, untyped]
 
     delegate :site_name, to: :parsed_url
 
@@ -45,10 +51,13 @@ module Source
     # lets us extract information from sites like Twitter, where the image URL by
     # itself doesn't have enough information to find the page containing the image.
     #
-    # @param url [String] The URL to extract information from.
-    # @param referer_url [String, nil] The page URL if `url` is an image URL.
-    # @param default_extractor [Source::Extractor, nil] The extractor to use if no other extractor is found for this URL.
-    # @return [Source::Extractor, nil] The extractor, or nil if the URL couldn't be parsed and the default extractor is nil.
+    # @rbs url: String? | Danbooru::URL -- The URL to extract information from.
+    # @rbs referer_url: String? -- The page URL if `url` is an image URL.
+    # @rbs default_extractor: singleton(Source::Extractor)? -- The extractor to use if no other extractor is found for
+    #   this URL.
+    # @rbs **options: untyped -- Extra options to pass to the extractor.
+    # @rbs return: Source::Extractor? -- The extractor, or nil if the URL couldn't be parsed and the default extractor
+    #   is nil.
     def self.find(url, referer_url = nil, default_extractor: Extractor::Null, **options)
       parsed_url = Source::URL.parse(url)
       parsed_referer = Source::URL.parse(referer_url)
@@ -58,11 +67,13 @@ module Source
     # Initialize an extractor. Normally one should call `Source::Extractor.find`
     # instead of instantiating an extractor directly.
     #
-    # @param url [Source::URL, String] The URL to extract information form.
-    # @param referer_url [Source::URL, String, nil] The page URL if `url` is an image URL.
-    # @param parent_extractor [Source::Extractor, nil] The parent of this extractor, if this is a sub extractor.
-    # @param credentials [Hash<String, String>] The credentials to use for this site (optional). If present, overrides any credentials from the database or config.
-    # @param options [Hash] Additional extractor-specific options to pass to the extractor.
+    # @rbs url: Danbooru::URL | String | nil -- The URL to extract information form.
+    # @rbs referer_url: Danbooru::URL | String | nil -- The page URL if `url` is an image URL.
+    # @rbs parent_extractor: Source::Extractor? -- The parent of this extractor, if this is a sub extractor.
+    # @rbs credentials: Hash[Symbol | String, String] -- The credentials to use for this site (optional). If present,
+    #   overrides any credentials from the database or config.
+    # @rbs **options: untyped -- Additional extractor-specific options to pass to the extractor.
+    # @rbs return: void
     def initialize(url, referer_url: nil, parent_extractor: nil, credentials: {}, **options)
       @url = url.to_s
       @referer_url = referer_url&.to_s
@@ -92,9 +103,7 @@ module Source
     #
     # If the target URL is a page, this should be every image on the page. If
     # the target URL is a single image, this should be the image itself.
-    #
-    # @return [Array<String>]
-    def image_urls
+    def image_urls #: Array[String]
       []
     end
 
@@ -109,10 +118,8 @@ module Source
     # possible to convert image URLs to page URLs, so the image URL will be
     # used as the source for these sites. This is determined by whether
     # `Source::URL#page_url` returns a URL or nil.
-    #
-    # @return [String, nil]
-    def page_url
-      parsed_url.page_url || parsed_referer&.page_url
+    def page_url #: String?
+      parsed_url&.page_url || parsed_referer&.page_url
     end
 
     # A name to suggest as the artist's tag name when creating a new artist. It should follow the rules for tag names
@@ -122,17 +129,13 @@ module Source
     # otherwise on their display name.
     #
     # This is only used for suggesting tag names for new artists, and nothing else.
-    #
-    # @return [String, nil]
-    def tag_name
+    def tag_name #: String?
       self.class.normalize_tag_name(username) || self.class.normalize_tag_name(display_name)
     end
 
     # The artists's primary name on the site. If the site has both display names and usernames, this should be their
     # display name. If the site only has usernames, this should be their username.
-    #
-    # @return [String, nil]
-    def artist_name
+    def artist_name #: String?
       display_name.presence || username
     end
 
@@ -144,9 +147,7 @@ module Source
     #
     # This will be listed as an other name in the artist's artist entry, and will be the second choice to suggest as
     # their tag name, after their username.
-    #
-    # @return [String, nil]
-    def display_name
+    def display_name #: String?
       nil
     end
 
@@ -159,73 +160,64 @@ module Source
     #
     # This will be listed as an other name in the artist's artist entry, and will be the first choice to suggest as
     # their tag name.
-    #
-    # @return [String, nil]
-    def username
+    def username #: String?
       nil
     end
 
     # A list of all names associated with the artist. These names will be suggested
     # as other names when creating a new artist.
-    #
-    # @return [Array<String>]
-    def other_names
-      [artist_name, display_name, username].compact_blank.uniq(&:downcase)
+    def other_names #: Array[String]
+      [artist_name, display_name, username].filter_map(&:presence).uniq(&:downcase)
     end
 
     # Convert a string to a tag name, or return nil if it can't be converted to a valid tag name.
     #
-    # @param name [String, nil] An artist name to convert to a tag name.
-    # @return [String, nil] The tag name, or nil if it can't be converted to a valid tag name.
+    # @rbs name: String? -- An artist name to convert to a tag name.
+    # @rbs return: String? -- The tag name, or nil if it can't be converted to a valid tag name.
     def self.normalize_tag_name(name)
       name.to_s.downcase.gsub(/[^a-z0-9._-]/, "_").squeeze("_").gsub(/\A[^a-z0-9]+|[^a-z0-9]+\z/, "").presence
     end
 
     # A link to the artist's profile page on the site. This will be used for
     # artist finding purposes, so it needs to match the URL in the artist entry.
-    #
-    # @return [String, nil]
-    def profile_url
+    def profile_url #: String?
       nil
     end
 
     # A list of all profile urls associated with the artist. These urls will
     # be suggested when creating a new artist.
-    #
-    # @return [Array<String>]
-    def profile_urls
+    def profile_urls #: Array[String]
       [profile_url].compact
     end
 
     # The artist's title of the work. Used for the artist commentary.
-    #
-    # @return [String, nil]
-    def artist_commentary_title
+    def artist_commentary_title #: String?
       nil
     end
 
     # The artist's description of the work. Used for the artist commentary.
-    #
-    # @return [String, nil]
-    def artist_commentary_desc
+    def artist_commentary_desc #: String?
       nil
     end
 
     # Download the file at the given url. Raises Danbooru::Http::DownloadError if the download fails, or
     # Danbooru::Http::FileTooLargeError if the file is too large.
     #
-    # @return [MediaFile] the downloaded file
+    # @rbs download_url: String
+    # @rbs return: untyped -- The downloaded MediaFile.
     def download_file!(download_url)
       _response, file = http_downloader.download_media(download_url)
       file
     end
 
-    # @return [Danbooru::Http] The HTTP client to use for API or HTML requests. Extractors can override this to add custom headers or cookies.
+    # @rbs return: untyped -- The HTTP client to use for API or HTML requests. Extractors can override this to add
+    #   custom headers or cookies.
     memoize def http
       Danbooru::Http.external
     end
 
-    # @return [Danbooru::Http] The HTTP client to use for downloading files. Extractors can override this to add custom headers or cookies.
+    # @rbs return: untyped -- The HTTP client to use for downloading files. Extractors can override this to add custom
+    #   headers or cookies.
     memoize def http_downloader
       http.timeout(DOWNLOAD_TIMEOUT).max_size(MediaAsset::MAX_FILE_SIZE).use(:spoof_referrer).use(:unpolish_cloudflare)
     end
@@ -233,14 +225,14 @@ module Source
     # Fetch the given URL and return the parsed response, or nil on a non-2xx response. Also tracks whether the
     # credentials succeeded or failed if the site uses credentials.
     #
-    # @param url [String] The URL to fetch.
-    # @param cache [ActiveSupport::Duration] The duration to cache the response for. Defaults to 1 minute.
-    # @param params [Hash] The query params for the URL.
-    # @param headers [Hash] Extra headers to send with this request only.
-    # @param format [Symbol, nil] The format to parse the response as. Defaults to the response's content type. Must be
+    # @rbs url: String? -- The URL to fetch.
+    # @rbs cache: ActiveSupport::Duration -- The duration to cache the response for. Defaults to 1 minute.
+    # @rbs params: Hash[untyped, untyped] -- The query params for the URL.
+    # @rbs headers: Hash[untyped, untyped] -- Extra headers to send with this request only.
+    # @rbs format: Symbol? -- The format to parse the response as. Defaults to the response's content type. Must be
     #   :xml for XML responses. Only use :xml for trusted sites.
-    # @return [Object, nil] The parsed response. For HTML requests this will be a Nokogiri document; for JSON or XML
-    #   requests it will be a hash or array. If the request fails or the response can't be parsed, returns nil.
+    # @rbs return: untyped -- The parsed response. For HTML requests this will be a Nokogiri document; for JSON or
+    #   XML requests it will be a hash or array. If the request fails or the response can't be parsed, returns nil.
     def parsed_get(url, cache: 1.minute, params: {}, headers: {}, format: nil)
       return nil if url.blank?
 
@@ -255,8 +247,9 @@ module Source
     # Called after each HTTP request to track whether the credentials succeeded or failed. Extractors can override this
     # to customize how errors are handled.
     #
-    # @param response [HTTP::Response] The response from the HTTP request.
-    # @param metadata [Hash] Extra metadata to record on the credential.
+    # @rbs response: untyped -- The response from the HTTP request.
+    # @rbs **metadata: untyped -- Extra metadata to record on the credential.
+    # @rbs return: void
     def update_credentials!(response, **metadata)
       return if site_credential.nil?
 
@@ -270,8 +263,8 @@ module Source
       end
     end
 
-    # @return [Array<SiteCredential>] All credentials available for this site. May be empty if none are configured or working.
-    #   May be overriden by extractors to filter out rate-limited credentials. Credentials are taken from the constructor,
+    # @rbs return: Array[untyped] -- All credentials available for this site. May be empty if none are configured or
+    #   working. May be overriden by extractors to filter out rate-limited credentials. Credentials are taken from the constructor,
     #   the environment, the config file, or the database, in that order.
     memoize def site_credentials
       if default_credentials.present?
@@ -281,15 +274,15 @@ module Source
       end
     end
 
-    # @return [SiteCredential, nil] Which credential to use for this site. May be nil if none are configured or working.
+    # @rbs return: untyped -- Which credential to use for this site. May be nil if none are configured or working.
     #   Extractors can override this to pick the best credential if multiple are available. The default is to choose the
     #   least recently used credential.
     memoize def site_credential
       site_credentials.min_by { |c| c.last_used_at.to_i }
     end
 
-    # @return [Hash<String, String>] A hash containing the credentials to use for this site. The format of this hash is
-    #   different for each site; see models/site_credential.rb to see what it contains.
+    # @rbs return: Hash[String | Symbol, String] -- A hash containing the credentials to use for this site. The format
+    #   of this hash is different for each site; see models/site_credential.rb to see what it contains.
     memoize def credentials
       site_credential&.credential&.with_indifferent_access || {}
     end
@@ -298,11 +291,9 @@ module Source
     # we extract the profile URL(s) and look for artist entries with a matching profile URL. For URLs from unknown sites
     # (e.g., personal artist websites), we look for a prefix match of the URL (that is, we look for artist URLs that are
     # from the same site and that have the same subfolders).
-    #
-    # @return [ActiveRecord::Relation<Artist>]
-    def artists
+    def artists #: untyped
       if parsed_url&.profile_url?
-        Artist.active.has_normalized_url([parsed_url.profile_url])
+        Artist.active.has_normalized_url([parsed_url&.profile_url])
       elsif parsed_url&.recognized?
         Artist.active.has_normalized_url(profile_urls)
       else
@@ -320,19 +311,20 @@ module Source
       )
     end
 
-    def published_at
+    def published_at #: (Time | ActiveSupport::TimeWithZone)?
       nil
     end
 
-    def updated_at
+    def updated_at #: (Time | ActiveSupport::TimeWithZone)?
       nil
     end
 
-    def tags
+    # The artist's tags for the work, as [tag name, tag URL] pairs. The URL may be nil.
+    def tags #: Array[[String, String?]]
       (@tags || []).uniq
     end
 
-    def normalized_tags
+    def normalized_tags #: Array[String]
       tags.flat_map { |tag, _url| TagNormalizer.normalize(tag) }.sort.uniq
     end
 
@@ -350,11 +342,11 @@ module Source
       Tag.translate(untranslated_tags)
     end
 
-    def dtext_artist_commentary_title
+    def dtext_artist_commentary_title #: String?
       self.class.to_dtext(artist_commentary_title)
     end
 
-    def dtext_artist_commentary_desc
+    def dtext_artist_commentary_desc #: String?
       self.class.to_dtext(artist_commentary_desc)
     end
 
@@ -391,20 +383,23 @@ module Source
 
     # Check whether a URL exists with a HEAD request. Used to guess full image URLs, so the timeout is short.
     #
-    # @param url [String] The URL to check.
-    # @param timeout [ActiveSupport::Duration] How long to wait for the response.
-    # @return [Boolean] True if the URL returned a 2xx response, false if it didn't or the request failed.
+    # @rbs url: String? -- The URL to check.
+    # @rbs timeout: ActiveSupport::Duration -- How long to wait for the response.
+    # @rbs return: bool -- True if the URL returned a 2xx response, false if it didn't or the request failed.
     def http_exists?(url, timeout: 5.seconds)
       return false if url.blank?
       http_downloader.timeout(timeout.to_f).head(url).status.success?
     end
 
-    # @return [Array<Source::Extractor>] Return the list of image URL extractors.
-    def image_sources
+    # Return the list of image URL extractors.
+    def image_sources #: Array[Source::Extractor?]
       image_urls.map { |image_url| Source::Extractor.find(image_url, parent_extractor: self) }
     end
 
-    # @return [Enumerator] An enumerator that lets you iterate across the chain of parent extractors.
+    # Iterate across the chain of parent extractors, or return an enumerator that does if no block is given.
+    #
+    #: () { (Source::Extractor) -> void } -> void
+    #: () -> Enumerator[Source::Extractor, void]
     def each_parent
       return enum_for(:each_parent) unless block_given?
 
@@ -415,8 +410,8 @@ module Source
       end
     end
 
-    # @return [Array<Source::Extractor>] Return the list of parent extractors.
-    def parent_extractors
+    # Return the list of parent extractors.
+    def parent_extractors #: Array[Source::Extractor]
       each_parent.to_a
     end
 

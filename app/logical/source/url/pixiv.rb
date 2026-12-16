@@ -11,7 +11,10 @@ module Source
 
     extractors { [Source::Extractor::Pixiv, Source::Extractor::URLShortener] }
 
-    attr_reader :work_id, :image_hash, :image_type, :page, :date, :username, :user_id, :novel_id, :novel_series_id, :novel_embedded_image_id, :ugoira_frame, :redirect_url
+    attr_reader :work_id, :image_hash, :image_type, :username, :user_id, :novel_id, :novel_series_id #: String?
+    attr_reader :novel_embedded_image_id, :redirect_url #: String?
+    attr_reader :page, :ugoira_frame #: Integer?
+    attr_reader :date #: Array[String | Integer]?
 
     def self.match?(url)
       url.domain.in?(%w[pximg.net pixiv.net pixiv.me pixiv.cc p.tl phixiv.net]) &&
@@ -175,7 +178,7 @@ module Source
       end
     end
 
-    def parse_filename
+    def parse_filename #: void
       case filename&.split("_").to_a
 
       # https://i.pximg.net/c/250x250_80_a2/img-master/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p0_square1200.jpg
@@ -254,13 +257,13 @@ module Source
       host.in?(%w[i.pximg.net i-f.pximg.net]) || host.match?(/\A(i\d+|img\d+)\.pixiv\.net\z/)
     end
 
-    def ugoira_zip_url?
+    def ugoira_zip_url? #: bool
       # https://i.pximg.net/img-zip-ugoira/img/2024/07/24/08/46/41/120834265_ugoira600x600.zip
       # https://i.pximg.net/img-zip-ugoira/img/2024/07/24/08/46/41/120834265_ugoira1920x1080.zip
       image_type == "img-zip-ugoira"
     end
 
-    def ugoira_frame_url?
+    def ugoira_frame_url? #: bool
       # https://i.pximg.net/c/48x48/img-master/img/2024/07/24/08/46/41/120834265_square1200.jpg
       # https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/07/24/08/46/41/120834265_square1200.jpg
       # https://i.pximg.net/c/540x540_70/img-master/img/2024/07/24/08/46/41/120834265_master1200.jpg
@@ -269,7 +272,7 @@ module Source
       image_type.in?(%w[img-original img-master]) && page.nil?
     end
 
-    def full_image_url
+    def full_image_url #: String?
       # https://i.pximg.net/img-original/img/2024/07/24/08/46/41/120834265_ugoira0.png
       if ugoira_frame_url? && ugoira_frame.present?
         ugoira_frame_url(ugoira_frame)
@@ -292,7 +295,7 @@ module Source
       end
     end
 
-    def candidate_full_image_urls
+    def candidate_full_image_urls #: Array[String]
       return [] unless image_url? && date.present?
 
       # https://i.pximg.net/c/250x250_80_a2/img-master/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p0_square1200.jpg
@@ -321,11 +324,11 @@ module Source
       end
     end
 
-    def is_ugoira?
+    def is_ugoira? #: bool
       ugoira_zip_url? || ugoira_frame_url?
     end
 
-    def ugoira_zip_url
+    def ugoira_zip_url #: String?
       if is_ugoira? && work_id.present? && image_hash.present?
         "https://i.pximg.net/img-zip-ugoira/img/#{date.join("/")}/#{work_id}-#{image_hash}_ugoira1920x1080.zip?original"
       elsif is_ugoira? && work_id.present?
@@ -333,6 +336,7 @@ module Source
       end
     end
 
+    #: (?Integer n, ?String? ext) -> String?
     def ugoira_frame_url(n = 0, ext = file_ext)
       "https://i.pximg.net/img-original/img/#{date.join("/")}/#{work_id}_ugoira#{n}.#{ext}" if ugoira_frame_url?
     end
@@ -341,7 +345,7 @@ module Source
       image_url? && !full_image_url?
     end
 
-    def full_image_url?
+    def full_image_url? #: bool
       image_type.in?(%w[img-original novel-cover-original imgaz]) ||
         (ugoira_zip_url? && to_s == ugoira_zip_url) ||
         (image_type == "background" && to_s == full_image_url)
@@ -377,7 +381,7 @@ module Source
       profile_url? && user_id.blank?
     end
 
-    def parsed_date
+    def parsed_date #: Time?
       # Dates in image URLs are in JST (UTC+9)
       Time.new(*date, "+09:00").utc if date.present?
     rescue ArgumentError, RangeError

@@ -6,7 +6,7 @@ class Source::URL::Picdig < Source::URL
 
   RESERVED_NAMES = %w[api articles images my privacy-policy projects terms]
 
-  attr_reader :username, :account_id, :user_id, :project_id, :image_id
+  attr_reader :username, :account_id, :user_id, :project_id, :image_id #: String?
 
   def self.match?(url)
     url.domain == "picdig.net"
@@ -56,7 +56,7 @@ class Source::URL::Picdig < Source::URL
     "https://picdig.net/#{username}/portfolio" if username.present?
   end
 
-  def api_page_url
+  def api_page_url #: String?
     "https://picdig.net/api/users/#{username}/projects/#{project_id}" if username.present? && project_id.present?
   end
 end

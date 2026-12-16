@@ -23,7 +23,7 @@ class Source::Extractor::AppleMusic < Source::Extractor
     page&.at("h1[data-testid='non-editable-product-title']")&.text&.strip
   end
 
-  memoize def page
+  memoize def page #: Nokogiri::HTML5::Document?
     http.cache(1.minute).get(page_url).parse if page_url.present?
   end
 end

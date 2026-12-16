@@ -3,7 +3,7 @@
 class Source::URL::Doujinantena < Source::URL
   site "Doujinantena", url: "http://doujinantena.com", domains: %w[doujinantena.com]
 
-  attr_reader :md5
+  attr_reader :md5 #: String?
 
   def self.match?(url)
     url.domain == "doujinantena.com"

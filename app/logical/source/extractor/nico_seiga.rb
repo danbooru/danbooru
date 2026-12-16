@@ -22,6 +22,7 @@ module Source
         end
       end
 
+      #: (String url) -> String?
       def image_url_for(url)
         if http.redirect_url(url).to_s =~ %r{https?://.+/(\w+/\d+/\d+)\z}i
           "https://lohas.nicoseiga.jp/priv/#{$1}"
@@ -44,6 +45,7 @@ module Source
       #   https://deliver.cdn.nicomanga.jp/thumb/10315315p?1586768900
       #   => https://seiga.nicovideo.jp/image/source/10315315
       #   => https://lohas.nicoseiga.jp/priv/a9969a0177a30d21aa57720b9afa6b3f0a59dd7e/1704167121/10315315
+      #: (String manga_sample_url) -> String
       def manga_image_url_for(manga_sample_url)
         image_id = Source::URL.parse(manga_sample_url).image_id
         return manga_sample_url if image_id.nil?
@@ -100,15 +102,15 @@ module Source
         end
       end
 
-      def image_id
+      def image_id #: String?
         parsed_url.image_id || parsed_referer&.image_id
       end
 
-      def illust_id
+      def illust_id #: String?
         parsed_url.illust_id || parsed_referer&.illust_id
       end
 
-      def manga_id
+      def manga_id #: String?
         parsed_url.manga_id || parsed_referer&.manga_id
       end
 

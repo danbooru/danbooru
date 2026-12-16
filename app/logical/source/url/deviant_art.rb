@@ -32,7 +32,9 @@ module Source
     RESERVED_SUBDOMAINS = %w[www]
     RESERVED_USERNAMES = %w[about art core-membership daily-deviations deviation download groups join notifications popular search settings shop stash tag topic users view view.php view-full.php watch]
 
-    attr_reader :username, :work_id, :stash_id, :title, :file, :jwt, :redirect_url
+    attr_reader :username, :stash_id, :title, :file, :redirect_url #: String?
+    attr_reader :work_id #: Integer?
+    attr_reader :jwt #: Hash[untyped, untyped]?
 
     def self.match?(url)
       case [url.subdomain, url.domain]
@@ -148,6 +150,7 @@ module Source
       end
     end
 
+    #: (String? filename) -> void
     def parse_filename(filename)
       case filename
 
@@ -198,6 +201,7 @@ module Source
       redirect_url.present? ? Source::Extractor::URLShortener : Source::Extractor::DeviantArt
     end
 
+    #: (String? token) -> Hash[untyped, untyped]
     def parse_jwt(token)
       return {} if token.blank?
 
@@ -211,7 +215,7 @@ module Source
     #
     # { "path": "/f/8b472d70-a0d6-41b5-9a66-c35687090acc/d23jbr4-8a06af02-70cb-46da-8a96-42a6ba73cdb4.jpg", "width": "<=786", "height": "<=1017" }
     # { "path": "/f/e46a48eb-3d0b-449e-90dc-0a1b31cb1361/dd3p1x9-fb47bc8f-653e-42a2-bb4d-afaf9fc2b781.jpg" }
-    def jwt_permissions
+    def jwt_permissions #: Hash[untyped, untyped]
       # https://api-da.wixmp.com/_api/download/file?downloadToken=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsImV4cCI6MTU5MDkwMTUzMywiaWF0IjoxNTkwOTAwOTIzLCJqdGkiOiI1ZWQzMzhjNWQ5YjI0Iiwib2JqIjpudWxsLCJhdWQiOlsidXJuOnNlcnZpY2U6ZmlsZS5kb3dubG9hZCJdLCJwYXlsb2FkIjp7InBhdGgiOiJcL2ZcL2U0NmE0OGViLTNkMGItNDQ5ZS05MGRjLTBhMWIzMWNiMTM2MVwvZGQzcDF4OS1mYjQ3YmM4Zi02NTNlLTQyYTItYmI0ZC1hZmFmOWZjMmI3ODEuanBnIn19.-zo8E2eDmkmDNCK-sMabBajkaGtVYJ2Q20iVrUtt05Q
       # => https://jwt.io/#debugger-io?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsImV4cCI6MTU5MDkwMTUzMywiaWF0IjoxNTkwOTAwOTIzLCJqdGkiOiI1ZWQzMzhjNWQ5YjI0Iiwib2JqIjpudWxsLCJhdWQiOlsidXJuOnNlcnZpY2U6ZmlsZS5kb3dubG9hZCJdLCJwYXlsb2FkIjp7InBhdGgiOiJcL2ZcL2U0NmE0OGViLTNkMGItNDQ5ZS05MGRjLTBhMWIzMWNiMTM2MVwvZGQzcDF4OS1mYjQ3YmM4Zi02NTNlLTQyYTItYmI0ZC1hZmFmOWZjMmI3ODEuanBnIn19.-zo8E2eDmkmDNCK-sMabBajkaGtVYJ2Q20iVrUtt05Q
       # => { ..., "payload": { "path": "/f/e46a48eb-3d0b-449e-90dc-0a1b31cb1361/dd3p1x9-fb47bc8f-653e-42a2-bb4d-afaf9fc2b781.jpg" }}
@@ -227,21 +231,21 @@ module Source
       permissions.is_a?(Hash) ? permissions : {}
     end
 
-    def jwt_path
+    def jwt_path #: String?
       path = jwt_permissions[:path]
       path if path.is_a?(String) && path.start_with?("/")
     end
 
-    def max_width
+    def max_width #: Integer?
       jwt_permissions[:width].to_s[/\A(?:<=)?(\d+)\z/, 1]&.to_i
     end
 
-    def max_height
+    def max_height #: Integer?
       jwt_permissions[:height].to_s[/\A(?:<=)?(\d+)\z/, 1]&.to_i
     end
 
     # Parse the deviation ID from the path in the JWT token.
-    def work_id_from_token
+    def work_id_from_token #: Integer?
       Source::URL.parse("https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com#{jwt_path}")&.work_id if jwt_path
     end
 
@@ -249,7 +253,7 @@ module Source
     #
     # wixmp.com URLs that contain /v1/ are sample URLs. Some older images can be converted to larger /intermediary/
     # sample URLs. Otherwise the maximum image size is determined by the width/height restrictions in the JWT token.
-    def full_image_url
+    def full_image_url #: String?
       return nil unless image_url? && domain == "wixmp.com"
 
       if path.include?("/v1/") && work_id && work_id <= 790_677_560 && file_ext != "gif"
@@ -272,7 +276,7 @@ module Source
       end
     end
 
-    def stash_url
+    def stash_url #: String?
       "https://sta.sh/#{stash_id}" if stash_id.present?
     end
 
@@ -290,6 +294,7 @@ module Source
 
     # Most old image URLs redirect to new wixmp.com URLs. We can follow this redirect to find the page URL for old image
     # URLs that don't contain an ID.
+    #: (untyped http) -> String?
     def page_url_from_redirect(http)
       if page_url.present?
         page_url
@@ -310,7 +315,7 @@ module Source
       "https://www.deviantart.com/#{username}" if username.present?
     end
 
-    def pretty_title
+    def pretty_title #: String?
       title.titleize.strip.squeeze(" ").tr(" ", "-") if title.present?
     end
   end

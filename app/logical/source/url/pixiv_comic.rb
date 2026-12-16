@@ -5,7 +5,7 @@ module Source
     class PixivComic < Source::URL
       site "Pixiv Comic", url: "https://comic.pixiv.net", domains: %w[pixiv.net pximg.net]
 
-      attr_reader :full_image_url, :magazine_id, :work_id, :story_id, :novel_work_id, :novel_story_id
+      attr_reader :full_image_url, :magazine_id, :work_id, :story_id, :novel_work_id, :novel_story_id #: String?
 
       def self.match?(url)
         url.host.in?(%w[comic.pixiv.net img-comic.pximg.net public-img-comic.pximg.net img-novel.pximg.net public-img-novel.pximg.net])

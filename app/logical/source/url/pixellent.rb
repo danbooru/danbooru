@@ -4,7 +4,7 @@
 class Source::URL::Pixellent < Source::URL
   site "Pixellent", url: "https://pixellent.me", domains: %w[pixellent.me googleapis.com]
 
-  attr_reader :full_image_url, :username, :user_id, :post_id
+  attr_reader :full_image_url, :username, :user_id, :post_id #: String?
 
   def self.match?(url)
     url.domain == "pixellent.me" || ([url.host, *url.path_segments] in "firebasestorage.googleapis.com", "v0", "b", "pixellent.appspot.com", *)

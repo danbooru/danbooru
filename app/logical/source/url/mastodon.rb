@@ -12,7 +12,7 @@ class Source::URL::Mastodon < Source::URL
 
   site "Baraag", url: "https://baraag.net"
 
-  attr_reader :username, :user_id, :work_id, :full_image_url, :media_hash
+  attr_reader :username, :user_id, :work_id, :full_image_url, :media_hash #: String?
 
   def self.match?(url)
     url.domain.in?(%w[pawoo.net baraag.net])

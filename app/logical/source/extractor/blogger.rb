@@ -71,19 +71,19 @@ class Source::Extractor::Blogger < Source::Extractor
     parsed_url.user_id || parsed_referer&.user_id || post.dig("author", "id") || page.dig("author", "id")
   end
 
-  def blog_name
+  def blog_name #: String?
     parsed_url.blog_name || parsed_referer&.blog_name
   end
 
-  def page_name
+  def page_name #: String?
     parsed_url.page_name || parsed_referer&.page_name
   end
 
-  def blog_url
+  def blog_url #: String?
     parsed_url.blog_url || parsed_referer&.blog_url
   end
 
-  def blog_author_url
+  def blog_author_url #: String?
     "https://www.blogger.com/profile/#{user_id}" if user_id.present?
   end
 
@@ -113,12 +113,12 @@ class Source::Extractor::Blogger < Source::Extractor
     pages.find { |page| Source::URL.parse(page["url"]).try(:page_name) == page_name } || {}
   end
 
-  def api_key
+  def api_key #: String?
     credentials[:api_key]
   end
 
   # https://docs.cloud.google.com/docs/authentication/api-keys-use#using-with-rest
-  def api_headers
+  def api_headers #: Hash[Symbol, String?]
     { "X-Goog-Api-Key": api_key }
   end
 end

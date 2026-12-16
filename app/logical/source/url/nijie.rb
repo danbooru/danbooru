@@ -20,7 +20,7 @@ class Source::URL::Nijie < Source::URL
 
   extractors { [Source::Extractor::Nijie, Source::Extractor::URLShortener] }
 
-  attr_reader :work_id, :user_id, :redirect_url
+  attr_reader :work_id, :user_id, :redirect_url #: String?
 
   def self.match?(url)
     url.domain.in?(%w[nijie.net nijie.info])
@@ -76,7 +76,7 @@ class Source::URL::Nijie < Source::URL
     end
   end
 
-  def parse_filename
+  def parse_filename #: void
     case filename&.split("_").to_a
 
     # 28310_20131101215959.jpg
@@ -115,7 +115,7 @@ class Source::URL::Nijie < Source::URL
     subdomain.to_s.starts_with?("pic")
   end
 
-  def full_image_url
+  def full_image_url #: String?
     to_s.remove(%r{__rs_\w+/}i).gsub("http:", "https:") if image_url?
   end
 

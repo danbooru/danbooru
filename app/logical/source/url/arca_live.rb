@@ -3,7 +3,7 @@
 class Source::URL::ArcaLive < Source::URL
   site "Arca.live", url: "https://arca.live", domains: %w[arca.live namu.la]
 
-  attr_reader :full_image_url, :channel, :post_id, :username, :user_id
+  attr_reader :full_image_url, :channel, :post_id, :username, :user_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[arca.live namu.la])

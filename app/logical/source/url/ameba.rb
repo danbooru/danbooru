@@ -3,7 +3,7 @@
 class Source::URL::Ameba < Source::URL
   site "Ameba", url: "https://ameba.jp", domains: %w[ameblo.jp ameba.jp]
 
-  attr_reader :username, :work_id
+  attr_reader :username, :work_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[ameblo.jp ameba.jp])

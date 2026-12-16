@@ -37,13 +37,13 @@ module Source
         gallery_media.filter_map { |media| media.dig("s", "u") }
       end
 
-      def external_image
+      def external_image #: String?
         if post_data["post_hint"] == "image" && !post_data["is_reddit_media_domain"]
           Source::URL.parse(post_data["url"]).try(:full_image_url)
         end
       end
 
-      def is_external_image?
+      def is_external_image? #: bool
         post_data["post_hint"] == "image" && !post_data["is_reddit_media_domain"]
       end
 
@@ -116,15 +116,15 @@ module Source
         end
       end
 
-      def html_artist_commentary_desc
+      def html_artist_commentary_desc #: String
         CGI.unescapeHTML(post_data["selftext_html"].to_s)
       end
 
-      def crosspost?
+      def crosspost? #: bool
         post_data["crosspost_parent"].present?
       end
 
-      def work_id
+      def work_id #: String?
         if share_url.present?
           redirect_url = http.redirect_url(share_url)
           Source::URL.parse(redirect_url)&.work_id
@@ -133,7 +133,7 @@ module Source
         end
       end
 
-      def share_url
+      def share_url #: Source::URL?
         parsed_urls.find(&:share_id)
       end
 
@@ -150,7 +150,7 @@ module Source
         nil
       end
 
-      def user_post?
+      def user_post? #: bool
         post_data["subreddit_name_prefixed"].to_s.starts_with?("u/")
       end
 
@@ -158,7 +158,7 @@ module Source
         post_data["subreddit_name_prefixed"]
       end
 
-      def api_url
+      def api_url #: String?
         "https://www.reddit.com/comments/#{work_id}.json" if work_id.present?
       end
 
@@ -166,7 +166,7 @@ module Source
         parsed_get(api_url)
       end
 
-      def banned?
+      def banned? #: bool
         api_response.blank? || (api_response.try("error") == 404 && api_response["reason"] == "banned")
       end
 

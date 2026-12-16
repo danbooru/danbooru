@@ -58,12 +58,12 @@ class Source::Extractor::Tiktok < Source::Extractor
     DText.from_plaintext(artist_commentary_desc)
   end
 
-  def post_id
+  def post_id #: String?
     parsed_url.work_id || parsed_referer&.work_id
   end
 
   # Photo pages (/@user/photo/:id) don't include the post data, but video pages do, even for photo posts.
-  def page_data_url
+  def page_data_url #: String?
     "https://www.tiktok.com/@#{parsed_url.username || parsed_referer&.username}/video/#{post_id}" if post_id.present?
   end
 

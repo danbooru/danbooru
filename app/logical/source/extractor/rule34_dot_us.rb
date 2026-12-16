@@ -28,16 +28,16 @@ module Source
         end
       end
 
-      def post_id
+      def post_id #: (Integer | String)?
         parsed_url.post_id || parsed_referer&.post_id || post_id_from_page
       end
 
-      def post_id_from_page
+      def post_id_from_page #: String?
         # title = "Rule34 - If it exists, there is porn of it  / sora / 6204967"
         page&.title.to_s[/([0-9]+)\z/, 1]
       end
 
-      def api_url
+      def api_url #: String?
         parsed_url.page_url || parsed_referer&.page_url
       end
 

@@ -7,7 +7,7 @@ class Source::Extractor
       SiteCredential.for_site("Poipiku").present?
     end
 
-    delegate :profile_url, :user_id, to: :parsed_url
+    delegate :profile_url, to: :parsed_url
 
     # Passwords to check.
     # Password parameter is ignored when it's not needed, so no need for an explicit empty password
@@ -72,7 +72,7 @@ class Source::Extractor
       page&.at_css('link[rel="canonical"]')&.attr(:href) || parsed_url.page_url
     end
 
-    def post_id
+    def post_id #: Integer?
       Source::URL.parse(page_url).try(:post_id)
     end
 
@@ -81,14 +81,14 @@ class Source::Extractor
     end
 
     memoize def api_html
-      return nil if user_id.blank? || post_id.blank?
+      return nil if parsed_url.user_id.blank? || post_id.blank?
 
       PASSWORDS.each do |pw|
         res = http.cookies(POIPIKU_LK: credentials[:session_cookie], POIPIKU_CONTENTS_VIEW_MODE: 1)
                   .headers(Referer: "https://poipiku.com")
                   .parsed_post(
                     "https://poipiku.com/f/ShowIllustDetailF.jsp",
-                    form: { ID: user_id, TD: post_id, PAS: pw },
+                    form: { ID: parsed_url.user_id, TD: post_id, PAS: pw },
                   )&.text&.parse_json
 
         return res[:html].parse_html if res[:result] == 1

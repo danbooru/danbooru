@@ -5,7 +5,7 @@ module Source
     class Huajia < Source::URL
       site "Huajia", url: "https://huajia.163.com", domains: %w[163.com netease.com]
 
-      attr_reader :user_id, :work_id, :goods_id, :commission_id, :cs_id, :full_image_url
+      attr_reader :user_id, :work_id, :goods_id, :commission_id, :cs_id, :full_image_url #: String?
 
       def self.match?(url)
         url.host.in?(%w[huajia.163.com huajia.fp.ps.netease.com])

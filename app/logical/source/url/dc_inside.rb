@@ -3,7 +3,7 @@
 class Source::URL::DcInside < Source::URL
   site "DC Inside", url: "https://www.dcinside.com", domains: %w[dcinside.co.kr dcinside.com]
 
-  attr_reader :full_image_url, :board_type, :board_name, :post_id, :user_name
+  attr_reader :full_image_url, :board_type, :board_name, :post_id, :user_name #: String?
 
   def self.match?(url)
     url.domain.in?(%w[dcinside.co.kr dcinside.com])

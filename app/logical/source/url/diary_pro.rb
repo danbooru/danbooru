@@ -5,7 +5,8 @@
 class Source::URL::DiaryPro < Source::URL
   site "Diary Pro", url: "https://www.web-liberty.net/download/diarypro/index.html"
 
-  attr_reader :work_id, :subdirs
+  attr_reader :work_id #: String?
+  attr_reader :subdirs #: Array[String]?
 
   def self.match?(url)
     # http://webknight0.sakura.ne.jp/cgi-bin/diarypro/data/upfile/9-1.jpg

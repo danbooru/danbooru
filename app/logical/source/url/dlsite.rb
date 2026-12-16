@@ -4,7 +4,7 @@
 class Source::URL::Dlsite < Source::URL
   site "DLsite", url: "https://www.dlsite.com", domains: %w[dlsite.com dlsite.net dlsite.jp]
 
-  attr_reader :category, :work_type, :product_id, :maker_id, :author_id
+  attr_reader :category, :work_type, :product_id, :maker_id, :author_id #: String?
 
   def self.match?(url)
     url.domain.in?(%w[dlsite.com dlsite.net dlsite.jp]) && url.host != "ci-en.dlsite.com"

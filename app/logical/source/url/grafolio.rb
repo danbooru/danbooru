@@ -3,7 +3,7 @@
 class Source::URL::Grafolio < Source::URL
   site "Grafolio", url: "https://grafolio.ogq.me"
 
-  attr_reader :username, :user_id, :project_id, :full_image_url
+  attr_reader :username, :user_id, :project_id, :full_image_url #: String?
 
   def self.match?(url)
     url.domain == "ogq.me"

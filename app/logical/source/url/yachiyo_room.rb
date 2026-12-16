@@ -3,7 +3,8 @@
 class Source::URL::YachiyoRoom < Source::URL
   site "Yachiyo's Room", url: "https://yachiyo-room.com/", domains: %w[yachiyo-room.com cloudfront.net]
 
-  attr_reader :image_id, :timestamp, :image_hash, :artist_name
+  attr_reader :image_id, :image_hash, :artist_name #: String?
+  attr_reader :timestamp #: Integer?
 
   def self.match?(url)
     url.domain == "yachiyo-room.com" || url.host == "d3icawwrjcmhat.cloudfront.net"
@@ -34,7 +35,7 @@ class Source::URL::YachiyoRoom < Source::URL
     end
   end
 
-  def full_image_url
+  def full_image_url #: String?
     "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/#{@filename}" if image_url?
   end
 
@@ -61,6 +62,7 @@ class Source::URL::YachiyoRoom < Source::URL
   private
 
   # "1774796101015-w8euiu.png" => timestamp 1774796101015, image_hash "w8euiu"
+  #: (String filename) -> Integer
   def parse_filename(filename)
     @filename = filename
     timestamp, @image_hash = filename.delete_suffix(".png").split("-", 2)

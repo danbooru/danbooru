@@ -1,0 +1,52 @@
+# Stand-ins for code the type-checked files use but that isn't type checked yet. Declaring a constant as `untyped`
+# makes Steep accept any method call on it, so these only stop "unknown constant" warnings.
+
+Artist: untyped
+ArtistFinder: untyped
+Cache: untyped
+DanbooruLogger: untyped
+DeviantArtApiClient: untyped
+DText: untyped
+MediaAsset: untyped
+MediaFile: untyped
+Routes: untyped
+SiteCredential: untyped
+Tag: untyped
+TagCategory: untyped
+TagNormalizer: untyped
+TwitterTransactionIdGenerator: untyped
+
+module Danbooru
+  Domain: untyped
+  Http: untyped
+  IpAddress: untyped
+  JSON: untyped
+
+  def self.config: () -> untyped
+
+  module Helpers
+    def self.time_from_ms_since_epoch: (untyped milliseconds) -> Time?
+  end
+end
+
+module Source
+  # Methods defined by `class_attribute` and `delegate`, which inline RBS can't see.
+  class URL
+    # Declared as non-nil, though it is nil until `site` is called.
+    def self.sites: () -> Array[Source::Site]
+    def self.sites=: (Array[Source::Site]) -> Array[Source::Site]
+    def self.autoloader: () -> untyped
+  end
+
+  class Extractor
+    # Memoist includes this into classes that call `memoize`.
+    include Memoist::InstanceMethods
+
+    def site_name: () -> String?
+  end
+end
+
+# Missing from the gem signature.
+class Addressable::URI
+  def self.normalize_path: (String path) -> String
+end
