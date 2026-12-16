@@ -6,7 +6,7 @@ class ForumPostVote < ApplicationRecord
   belongs_to :bulk_update_request, primary_key: :forum_post_id, foreign_key: :forum_post_id, optional: true
 
   validates :creator_id, uniqueness: { scope: :forum_post_id }
-  validates :score, inclusion: { in: [-1, 0, 1] }
+  validates :score, numericality: { only_integer: true, in: -1..1, message: "must be 1, 0, or -1" }
 
   scope :up, -> { where(score: 1) }
   scope :down, -> { where(score: -1) }

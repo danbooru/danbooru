@@ -7,7 +7,7 @@ class PostVote < ApplicationRecord
   belongs_to :user
   has_many :mod_actions, as: :subject, dependent: :destroy
 
-  validates :score, inclusion: { in: [1, -1], message: "must be 1 or -1" }
+  validates :score, numericality: { only_integer: true, in: -1..1, other_than: 0, message: "must be 1 or -1" }
 
   before_save { post.lock! }
   before_save :update_score_on_delete, if: -> { !new_record? && is_deleted_changed?(from: false, to: true) }

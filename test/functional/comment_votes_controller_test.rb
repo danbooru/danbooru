@@ -162,6 +162,64 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @comment.reload.score)
         assert_equal(1, @comment.votes.active.count)
         assert_equal(1, @comment.votes.deleted.count)
+        assert_equal(0, ModAction.comment_vote_delete.count)
+      end
+
+      should "keep the existing vote when the new vote is invalid" do
+        vote = create(:comment_vote, comment: @comment, user: @user, score: 1)
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: 5 }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: "abc" }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, as: :json
+        assert_response 400
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: [-1] }, as: :json
+        assert_response 400
+
+        assert_equal(false, vote.reload.is_deleted?)
+        assert_equal(1, @comment.reload.score)
+        assert_equal(1, @comment.votes.count)
+      end
+
+      should "not allow scores that only start with a valid score" do
+        vote = create(:comment_vote, comment: @comment, user: @user, score: -1)
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: "1abc" }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: "1.9" }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: true }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
+        assert_equal(false, vote.reload.is_deleted?)
+        assert_equal(-1, @comment.reload.score)
+      end
+
+      should "not allow members to vote on comments on banned posts" do
+        @comment.post.update!(is_banned: true)
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: -1), @user, as: :json
+
+        assert_response 403
+        assert_equal(0, @comment.reload.score)
+      end
+
+      should "allow approvers to vote on comments on banned posts" do
+        @comment.post.update!(is_banned: true)
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: 1), create(:approver), as: :json
+
+        assert_response 201
+        assert_equal(1, @comment.reload.score)
       end
 
       should "not allow voting on deleted comments" do

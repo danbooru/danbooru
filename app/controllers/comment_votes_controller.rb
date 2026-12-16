@@ -26,11 +26,7 @@ class CommentVotesController < ApplicationController
     @comment = Comment.find(params[:comment_id])
 
     @comment.with_lock do
-      @comment_vote = authorize CommentVote.new(comment: @comment, score: params[:score], user: CurrentUser.user)
-
-      CommentVote.active.where(comment: @comment, user: CurrentUser.user).find_each do |vote|
-        vote.soft_delete!(updater: CurrentUser.user)
-      end
+      @comment_vote = authorize CommentVote.new(comment: @comment, score: params.expect(:score), user: CurrentUser.user)
 
       @comment_vote.save
     end
@@ -40,7 +36,11 @@ class CommentVotesController < ApplicationController
 
   def destroy
     @comment_vote = authorize CommentVote.find(params[:id])
-    @comment_vote.locked_update(is_deleted: true, updater: CurrentUser.user)
+
+    # Lock the comment before the vote, like `create` does, so they can't deadlock.
+    @comment_vote.comment.with_lock do
+      @comment_vote.locked_update(is_deleted: true, updater: CurrentUser.user)
+    end
 
     respond_with(@comment_vote)
   end
