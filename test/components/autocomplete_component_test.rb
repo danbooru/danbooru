@@ -20,6 +20,7 @@ class AutocompleteComponentTest < ViewComponent::TestCase
       render_inline(AutocompleteComponent.new(autocomplete_service: service))
 
       assert_css(".ui-menu-item[data-autocomplete-value=':smile:']")
+      assert_css(".ui-menu-item emoji[data-name='smile']", text: "😄")
       assert_css(".ui-menu-item b", text: "smi")
     end
 
