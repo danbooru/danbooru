@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MetricsController < ApplicationController
-  respond_to :text, :html, :json, :xml
+  respond_to :text, :html, :json
 
   def index
     @metrics = authorize ApplicationMetrics.cached_application_metrics, policy_class: MetricsPolicy

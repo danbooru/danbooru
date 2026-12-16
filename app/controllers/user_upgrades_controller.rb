@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class UserUpgradesController < ApplicationController
-  respond_to :js, :html, :json, :xml
+  respond_to :js, :html, :json
 
   def index
     @user_upgrades = authorize UserUpgrade.visible(CurrentUser.user).paginated_search(params, count_pages: true)

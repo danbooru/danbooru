@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class BackupCodesController < ApplicationController
-  respond_to :text, :html, :xml, :json
+  respond_to :text, :html, :json
 
   requires_reauthentication only: [:index, :create, :recover, :confirm_recover]
   after_action :no_store

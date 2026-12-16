@@ -88,13 +88,6 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
       assert_equal("Page not found", response.parsed_body["message"])
     end
 
-    should "return an XML response for a 404'd XML request" do
-      get "/qwoiqogieqg", as: :xml
-
-      assert_response 404
-      assert_equal("Page not found", response.parsed_body.xpath("result/message").text)
-    end
-
     should "return a JS response for a 404'd .js request" do
       get "/qwoiqogieqg.js"
 

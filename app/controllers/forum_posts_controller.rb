@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ForumPostsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @forum_posts = authorize ForumPost.visible(CurrentUser.user).paginated_search(params)

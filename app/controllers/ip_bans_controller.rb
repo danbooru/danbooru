@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class IpBansController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @ip_bans = authorize IpBan.paginated_search(params, count_pages: true)

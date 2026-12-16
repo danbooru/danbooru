@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class AITagsController < ApplicationController
-  respond_to :js, :html, :json, :xml
+  respond_to :js, :html, :json
 
   def index
     @mode = params.fetch(:mode, "gallery")

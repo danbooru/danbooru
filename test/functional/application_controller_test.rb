@@ -26,6 +26,14 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_response 406
     end
 
+    should "return 406 Not Acceptable for .xml requests" do
+      get tags_path(format: :xml)
+      assert_response 406
+
+      get post_path(create(:post), format: :xml)
+      assert_response 406
+    end
+
     should "return 400 Bad Request for a GET request with a body" do
       get root_path, headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" }, env: { RAW_POST_DATA: "tags=touhou" }
 
@@ -299,14 +307,6 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
       should "not return the error message in the JSON response" do
         get user_path(@user, format: :json)
-
-        assert_response 500
-        assert_match(/NoMethodError/, response.body.to_s)
-        assert_no_match(/pwned/, response.body.to_s)
-      end
-
-      should "not return the error message in the XML response" do
-        get user_path(@user, format: :xml)
 
         assert_response 500
         assert_match(/NoMethodError/, response.body.to_s)
@@ -1037,14 +1037,6 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       assert_equal(%w[id rating score].sort, response.parsed_body.first.keys.sort)
-    end
-
-    should "return the correct root element name for empty xml responses" do
-      get tags_path, as: :xml
-
-      assert_response :success
-      assert_equal("tags", response.parsed_body.root.name)
-      assert_equal(0, response.parsed_body.root.children.size)
     end
 
     context "for the only= param" do

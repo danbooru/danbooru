@@ -199,9 +199,6 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         get wiki_page_path("....json")
         assert_response :success
-
-        get wiki_page_path("....xml")
-        assert_response :success
       end
 
       should "work for a title containing a file extension" do
@@ -216,10 +213,6 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("application/json", response.media_type)
 
-        get wiki_page_path("rnd.jpg.xml")
-        assert_response :success
-        assert_equal("application/xml", response.media_type)
-
         get wiki_page_path("rnd.jpg.html")
         assert_response :success
         assert_equal("text/html", response.media_type)
@@ -233,9 +226,8 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("application/json", response.media_type)
       end
 
-      should "work for a title containing .json, .xml, or .html before the end" do
+      should "work for a title containing .json or .html before the end" do
         as(@user) { create(:wiki_page, title: "foo.html5") }
-        as(@user) { create(:wiki_page, title: "foo.xml_bar") }
 
         get wiki_page_path("foo.html5")
         assert_response :success
@@ -245,10 +237,6 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("application/json", response.media_type)
         assert_equal("foo.html5", response.parsed_body["title"])
-
-        get wiki_page_path("foo.xml_bar")
-        assert_response :success
-        assert_equal("text/html", response.media_type)
       end
 
       should "mark banned artists as noindex" do

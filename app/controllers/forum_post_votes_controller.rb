@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ForumPostVotesController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @forum_post_votes = authorize ForumPostVote.visible(CurrentUser.user).paginated_search(params, count_pages: true)

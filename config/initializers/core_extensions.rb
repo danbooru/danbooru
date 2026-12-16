@@ -170,13 +170,13 @@ module Enumerable
 end
 
 module MimeNegotationExtension
-  # Ignore all file extensions except for .html, .js, .json, and .xml when
+  # Ignore all file extensions except for .html, .js, and .json when
   # parsing the file extension from the URL. Needed for wiki pages (e.g.
   # /wiki_pages/rnd.jpg).
   private def format_from_path_extension
     mime = super
 
-    if mime&.symbol.in?(%i[html js json xml])
+    if mime&.symbol.in?(%i[html js json])
       mime
     else
       nil

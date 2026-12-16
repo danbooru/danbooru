@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PoolVersionsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
   before_action :check_availabililty
 
   def index

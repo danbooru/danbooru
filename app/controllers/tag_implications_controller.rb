@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class TagImplicationsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @tag_implications = authorize TagImplication.paginated_search(params, count_pages: true)

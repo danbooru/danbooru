@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class HealthController < ApplicationController
-  respond_to :html, :json, :xml
+  respond_to :html, :json
 
   # Don't load current user in order to avoid making any database calls during health checks.
   anonymous_only

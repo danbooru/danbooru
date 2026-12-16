@@ -301,7 +301,6 @@ class TagTest < ActiveSupport::TestCase
 
     should "not allow tag names ending in a file extension used by routes" do
       assert_equal(["'foo.json' cannot end with '.json'"], Tag.new(name: "foo.json").tap(&:validate).errors[:name])
-      assert_equal(["'foo.xml' cannot end with '.xml'"], Tag.new(name: "foo.xml").tap(&:validate).errors[:name])
       assert_equal(["'foo.html' cannot end with '.html'"], Tag.new(name: "foo.html").tap(&:validate).errors[:name])
       assert_equal(["'foo.html' cannot end with '.html'"], Tag.new(name: "FOO.HTML").tap(&:validate).errors[:name])
       assert_equal([], Tag.new(name: "foo.html5").tap(&:validate).errors[:name])

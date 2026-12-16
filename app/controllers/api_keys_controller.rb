@@ -3,7 +3,7 @@
 class ApiKeysController < ApplicationController
   requires_reauthentication
   after_action :no_store
-  respond_to :html, :json, :xml
+  respond_to :html, :json
 
   def index
     params[:search][:user_id] = params[:user_id] if params[:user_id].present?

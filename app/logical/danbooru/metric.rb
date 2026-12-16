@@ -44,7 +44,6 @@
 module Danbooru
   class Metric
     include ActiveModel::Serializers::JSON
-    include ActiveModel::Serializers::Xml
 
     attr_reader :name, :type, :help, :labels, :buckets, :default_value, :value_hash
     protected attr_writer :labels, :value_hash
@@ -166,7 +165,7 @@ module Danbooru
       @default_value ||= (value_hash[{}] ||= Value.new(self, labels: labels))
     end
 
-    # @return [Hash] The metric's data (used by #to_json and #to_xml).
+    # @return [Hash] The metric's data (used by #to_json).
     def serializable_hash(*options)
       {
         name: name,
@@ -254,7 +253,6 @@ module Danbooru
   class Metric
     class Value
       include ActiveModel::Serializers::JSON
-      include ActiveModel::Serializers::Xml
       include Comparable
 
       attr_reader :name, :labels, :value
@@ -324,7 +322,7 @@ module Danbooru
         "#{name}#{label_string} #{value}"
       end
 
-      # @return [Hash] The metric value's data (used by #to_json and #to_xml).
+      # @return [Hash] The metric value's data (used by #to_json).
       def serializable_hash(*options)
         { labels: labels, value: value }
       end

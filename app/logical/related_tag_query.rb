@@ -5,7 +5,6 @@
 class RelatedTagQuery
   extend Memoist
   include ActiveModel::Serializers::JSON
-  include ActiveModel::Serializers::Xml
 
   attr_reader :query, :post_query, :media_asset, :categories, :search_sample_size, :tag_sample_size, :user, :order, :limit
 

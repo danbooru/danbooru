@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class TagsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
+  respond_to :sitemap, only: :index
 
   def index
     if request.format.html?

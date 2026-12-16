@@ -140,7 +140,7 @@ range at the start of the next day instead, so the whole end date is included.
 - Test every new action with each relevant user level. It should work for the levels that can use it, and be denied for the levels that can't.
 - Use RESTful routes and the standard actions (`index`, `show`, `create`, `update`, `destroy`) instead of custom actions.
 - Make helper methods in controllers private. Rails treats public methods as actions, and `protected` doesn't apply inside `concerning` blocks ([63eb593ae]).
-- Use `respond_with`, so the action works as HTML, JSON, and XML like every other page.
+- Use `respond_with`, so the action works as HTML and JSON like every other page.
 - Add search params through the model's `search` method and the `Searchable` helpers, so they work like every other search.
 - Handle bad search params the same way everywhere:
   - Return a 422 error for malformed values that can't be parsed, like `search[is_deleted]=abc`, `search[name][x]=1`, or an invalid date. Say what's wrong in the error message. Never ignore a filter you can't parse. That returns more results than the user asked for, which can make an API script act on the wrong records ([2edaaf716], [f15c285dc]).
@@ -150,9 +150,9 @@ range at the start of the next day instead, so the whole end date is included.
   - Check types with an allowlist, like `value.nil? || value.is_a?(String) || value.is_a?(Integer)`, not by rejecting arrays and hashes. JSON request bodies can also contain booleans and floats.
 - Use `params.expect(:post_id)` for required scalar params, and pass the record to constructors (`post: Post.find(...)`), not the ID (`post_id: params[:post_id]`). `Model.find` returns an array when it's given an array, and an ID that doesn't exist leaves a nil association that crashes later.
 - Handle bad or missing params in every action, and return the right 4xx error, not a 500: 400 for malformed params, 404 for records that don't exist, and 422 for records that fail validation. Raise `ActionController::BadRequest` for malformed params in controllers; only `Searchable` raises `Searchable::SearchError`. Slice the keys you expect instead of passing `search_params` straight into a constructor ([990bc2345], [cecb0990e]).
-- Test HEAD requests, `.json`, `.xml`, and unknown extensions, not only HTML GETs. Keep the format when redirecting, and only set flash notices for HTML responses ([1292e7393], [35dfc704b], [99a1a408c], [43e84a043]).
+- Test HEAD requests, `.json`, and unknown extensions, not only HTML GETs. Keep the format when redirecting, and only set flash notices for HTML responses ([1292e7393], [35dfc704b], [99a1a408c], [43e84a043]).
 - Don't change state on GET requests. Use POST, PUT, or DELETE, so links and `<img>` tags can't trigger the action ([08a784f78]).
-- Check that the JSON and XML API return the same records as the HTML page ([788c372cd]).
+- Check that the JSON API returns the same records as the HTML page ([788c372cd]).
 - Test new API attributes and associations with `only=`, including nested associations that are empty or nil ([b7a1747cd], [65dbfcf55], [3312030ce]).
 - Truncate flash notices and other session data that contain user content. Session cookies are limited to 4KB ([814947b33], [4e1a8cda9], [82c08c9fa]).
 - Write error messages that tell users what went wrong and what to do about it, not just "invalid".

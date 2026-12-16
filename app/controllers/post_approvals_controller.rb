@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PostApprovalsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @post_approvals = authorize PostApproval.paginated_search(params)

@@ -98,9 +98,9 @@ the model attributes they're trying to update. This also comes from the Pundit f
 Controllers use `respond_with(@post)` to generate a response. This comes from the [Responders](https://github.com/heartcombo/responders)
 gem. `respond_with` does the following:
 
-* Detects whether the user wants an HTML, JSON, or XML response.
+* Detects whether the user wants an HTML or JSON response.
 * Renders an HTML template from [app/views](../views) for HTML requests.
-* Renders JSON or XML for API requests.
+* Renders JSON for API requests.
 * Handles universal URL parameters, like `only` or `includes`.
 * Handles universal behavior, like returning 200 OK for successful responses, or returning an error if trying
   to save a model with validation errors.
@@ -116,23 +116,20 @@ then the `@post` variable will be available in the view.
 
 # API Responses
 
-All URLs support JSON or XML responses. This is handled by `respond_with`.
+All URLs support JSON responses. This is handled by `respond_with`.
 
-The response format can be chosen in several ways. First, by adding a .json or .xml file extension:
+The response format can be chosen in several ways. First, by adding a .json file extension:
 
 * https://danbooru.donmai.us/posts.json
-* https://danbooru.donmai.us/posts.xml
 
 Second, by setting the `format` URL parameter:
 
 * https://danbooru.donmai.us/posts?format=json
-* https://danbooru.donmai.us/posts?format=xml
 
 Third, by setting the `Accept` HTTP header:
 
 ```sh
 curl -H "Accept: application/json" https://danbooru.donmai.us/posts
-curl -H "Accept: application/xml" https://danbooru.donmai.us/posts
 ```
 
 When generating API responses, `respond_with` uses the `api_attributes` method inside [app/policies](../policies) to

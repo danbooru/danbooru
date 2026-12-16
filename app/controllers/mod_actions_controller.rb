@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ModActionsController < ApplicationController
-  respond_to :html, :xml, :json
+  respond_to :html, :json
 
   def index
     @mod_actions = authorize ModAction.visible(CurrentUser.user).paginated_search(params)

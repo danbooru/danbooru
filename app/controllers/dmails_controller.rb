@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class DmailsController < ApplicationController
-  respond_to :html, :xml, :js, :json
+  respond_to :html, :js, :json
   after_action :no_store
 
   def index

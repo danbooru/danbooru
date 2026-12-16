@@ -5,7 +5,7 @@ module Maintenance
     class EmailNotificationsController < ApplicationController
       class VerificationError < StandardError; end
 
-      respond_to :html, :json, :xml
+      respond_to :html, :json
 
       before_action :validate_sig, only: [:create, :destroy]
       skip_forgery_protection only: [:create, :destroy]

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class UserNameChangeRequestsController < ApplicationController
-  respond_to :html, :json, :xml
+  respond_to :html, :json
 
   skip_before_action :redirect_if_name_invalid?
   requires_reauthentication only: [:new, :create]

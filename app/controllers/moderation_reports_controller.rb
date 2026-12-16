@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ModerationReportsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :json, :js
 
   def index
     @moderation_reports = authorize ModerationReport.visible(CurrentUser.user).paginated_search(params, max_limit: request.format.html? ? 200 : 1_000, count_pages: true)
