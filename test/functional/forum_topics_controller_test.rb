@@ -48,6 +48,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "not show the Mark all as read link" do
+        get_auth forum_topic_path(@forum_topic), @user
+
+        assert_response :success
+        assert_select "#subnav-mark-all-as-read", count: 0
+      end
+
       should "show backlinks to forum posts that link to a post in the topic" do
         target_post = @forum_topic.original_post
         same_topic_reply = as(@other_user) { create(:forum_post, topic: @forum_topic, body: "Replying to forum ##{target_post.id}") }
