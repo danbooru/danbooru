@@ -10,8 +10,8 @@ class RelatedTagsController < ApplicationController
     query = search_params[:query]
     categories = search_params[:category] || search_params[:categories]
     order = search_params[:order]
-    search_sample_size = search_params[:search_sample_size]
-    tag_sample_size = search_params[:tag_sample_size]
+    search_sample_size = search_params[:search_sample_size].to_s
+    tag_sample_size = search_params[:tag_sample_size].to_s
     limit = params[:limit]
     media_asset = MediaAsset.find(params.expect(:media_asset_id)) if params[:media_asset_id].present?
 
