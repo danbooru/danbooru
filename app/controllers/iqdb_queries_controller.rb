@@ -19,7 +19,7 @@ class IqdbQueriesController < ApplicationController
       raise ActionController::BadRequest, "#{name} has an invalid value" unless value.nil? || value.is_a?(String) || value.is_a?(Integer)
     end
     raise ActionController::BadRequest, "file must be an uploaded file" unless iqdb_params[:file].blank? || iqdb_params[:file].is_a?(ActionDispatch::Http::UploadedFile)
-    raise ActionController::BadRequest, "limit must be a number" if iqdb_params[:limit].present? && Integer(iqdb_params[:limit], exception: false).nil?
+    raise ActionController::BadRequest, "limit must be a number" if iqdb_params[:limit].present? && Integer(iqdb_params[:limit].to_s, 10, exception: false).nil?
 
     @matches = authorize(IqdbClient.new).search(**iqdb_params)
     @matches = @matches.select { |match| match["score"] >= @similarity } if @similarity

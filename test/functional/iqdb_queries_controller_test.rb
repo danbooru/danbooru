@@ -138,6 +138,19 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         get_auth iqdb_queries_path, @user, params: { search: { post_id: @post.id, limit: "abc" }}, as: :json
         assert_response 400
         assert_equal("limit must be a number", response.parsed_body["message"])
+
+        get_auth iqdb_queries_path, @user, params: { search: { post_id: @post.id, limit: "0x1f" }}, as: :json
+        assert_response 400
+      end
+
+      should "accept limit params that are integers or have leading zeros" do
+        stub_request(:post, %r{localhost:5588/query}).to_return_json(body: [{ post_id: @post.id, score: 95.0 }])
+
+        get_auth iqdb_queries_path, @user, params: { search: { hash: "abc", limit: "08" }}, as: :json
+        assert_response :success
+
+        post_auth iqdb_queries_path, @user, params: { search: { hash: "abc", limit: 8 }}, headers: { "X-Http-Method-Override": "GET" }, as: :json
+        assert_response :success
       end
 
       should "return 400 for a similarity param that isn't a number" do
