@@ -241,4 +241,21 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_raises(RangeParser::ParseError) { RangeParser.parse("9" * 400, :age) }
     end
   end
+
+  context "RangeParser.parse with type :integer" do
+    should "parse numbers with leading zeros as decimal" do
+      assert_equal([:eq, 10], RangeParser.parse("010"))
+      assert_equal([:eq, 8], RangeParser.parse("08"))
+      assert_equal([:eq, -10], RangeParser.parse("-010"))
+      assert_equal([:gt, 10], RangeParser.parse(">010"))
+      assert_equal([:between, (8..10)], RangeParser.parse("08..010"))
+      assert_equal([:in, [8, 10]], RangeParser.parse("08,010"))
+    end
+
+    should "raise ParseError for numbers that aren't decimal" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("0x1f") }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("0b11") }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("0o17") }
+    end
+  end
 end
