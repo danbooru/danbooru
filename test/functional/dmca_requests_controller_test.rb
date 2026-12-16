@@ -405,6 +405,19 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_select "button", text: "Mark as Handled (Ban 1 post)"
       end
 
+      should "keep the handle button enabled on a handled request until all of its posts are banned" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+        dmca_request.update!(status: :handled, updater: @superadmin)
+
+        get_auth dmca_request_path(dmca_request), @superadmin, reauthenticate: true
+        assert_select "button:not([disabled])", text: "Mark as Handled (Ban 1 post)"
+
+        post.ban!(@superadmin)
+        get_auth dmca_request_path(dmca_request), @superadmin, reauthenticate: true
+        assert_select "button[disabled]", text: "Mark as Handled (Ban 0 posts)"
+      end
+
       should "render json and reject xml for the superadmin" do
         get_auth dmca_request_path(@dmca_request, format: :json), @superadmin, reauthenticate: true
         assert_response :success
@@ -446,6 +459,19 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         perform_enqueued_jobs
         assert_equal(true, post.reload.is_banned?)
         assert_equal(@superadmin, ModAction.post_ban.last.creator)
+      end
+
+      should "ban the remaining posts when a handled request is marked as handled again" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+        dmca_request.update!(status: :handled, updater: @superadmin)
+
+        assert_no_difference("ModAction.dmca_request_handled.count") do
+          put_auth dmca_request_path(dmca_request), @superadmin, params: { dmca_request: { status: "handled" }}, reauthenticate: true
+        end
+        perform_enqueued_jobs
+
+        assert_equal(true, post.reload.is_banned?)
       end
 
       should "not ban the request's posts when it's rejected" do

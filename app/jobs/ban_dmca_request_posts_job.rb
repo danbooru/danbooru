@@ -2,6 +2,8 @@
 
 # A job that bans the posts listed in a DMCA request after the request is marked as handled.
 class BanDmcaRequestPostsJob < ApplicationJob
+  retry_on StandardError, wait: :polynomially_longer, attempts: 3
+
   def job_timeout
     1.hour
   end

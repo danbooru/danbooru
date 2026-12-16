@@ -93,7 +93,8 @@
     </div>
 
     <div class="flex flex-wrap gap-2 items-center">
-      <%= button_to "Mark as Handled (Ban #{pluralize(@dmca_request.unbanned_posts.count, "post")})", dmca_request_path(@dmca_request), method: :put, params: { "dmca_request[status]": "handled" }, class: "button-primary", disabled: @dmca_request.handled? %>
+      <% unbanned_post_count = @dmca_request.unbanned_posts.count %>
+      <%= button_to "Mark as Handled (Ban #{pluralize(unbanned_post_count, "post")})", dmca_request_path(@dmca_request), method: :put, params: { "dmca_request[status]": "handled" }, class: "button-primary", disabled: @dmca_request.handled? && unbanned_post_count == 0 %>
       <%= button_to "Reject", dmca_request_path(@dmca_request), method: :put, params: { "dmca_request[status]": "rejected" }, class: "button-outline-danger", disabled: @dmca_request.rejected? %>
     </div>
   </div>

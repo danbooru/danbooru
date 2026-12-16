@@ -66,9 +66,10 @@ class DmcaRequestsController < ApplicationController
     if @dmca_request.errors.any?
       notice = @dmca_request.errors.full_messages.to_sentence
     elsif @dmca_request.saved_change_to_status?
-      BanDmcaRequestPostsJob.perform_later(@dmca_request, CurrentUser.user) if @dmca_request.handled?
       notice = "DMCA request ##{@dmca_request.id} marked as #{@dmca_request.status}"
     end
+
+    BanDmcaRequestPostsJob.perform_later(@dmca_request, CurrentUser.user) if @dmca_request.errors.none? && @dmca_request.handled?
 
     respond_with(@dmca_request) do |format|
       format.html { redirect_back_or_to dmca_requests_path, notice: notice }
