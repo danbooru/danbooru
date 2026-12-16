@@ -260,6 +260,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-preview-score", count: 0
         end
 
+        should "return 400 for tags params that aren't strings" do
+          get posts_path, params: { tags: ["search:all"] }
+          assert_response 400
+
+          get posts_path(format: :json), params: { tags: { a: "search:all" }}
+          assert_response 400
+
+          post posts_path(format: :json), params: { tags: 2023 }, as: :json, headers: { "X-HTTP-Method-Override" => "GET" }
+          assert_response 400
+
+          post posts_path(format: :json), params: { tags: false }, as: :json, headers: { "X-HTTP-Method-Override" => "GET" }
+          assert_response 400
+        end
+
         should "return 400 for post params that aren't a hash" do
           get posts_path, params: { post: ["touhou"] }
           assert_response 400
