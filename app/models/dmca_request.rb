@@ -68,16 +68,12 @@ class DmcaRequest < ApplicationRecord
     self.danbooru_urls = urls.map(&:original_url)
 
     post_ids = urls.filter_map(&:post_id).uniq
-    md5s = urls.filter_map { |url| url.md5&.downcase }.uniq
     media_asset_ids = urls.filter_map(&:media_asset_id).uniq
 
-    queries = [
-      (Post.where(id: post_ids) if post_ids.present?),
-      (Post.where(md5: md5s) if md5s.present?),
-      (Post.where(md5: MediaAsset.where(id: media_asset_ids).select(:md5)) if media_asset_ids.present?),
-    ].compact
+    # Look up the media assets first, because a subquery inside an OR makes Postgres scan the whole posts table.
+    md5s = urls.filter_map { |url| url.md5&.downcase } + MediaAsset.where(id: media_asset_ids).pluck(:md5)
 
-    self.post_ids = queries.any? ? queries.reduce(:or).order(:id).pluck(:id) : []
+    self.post_ids = Post.where(id: post_ids).or(Post.where(md5: md5s.uniq)).order(:id).pluck(:id)
   end
 
   def posts
