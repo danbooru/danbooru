@@ -56,6 +56,12 @@ class ApplicationJob < ActiveJob::Base
     raise
   end
 
+  # Count jobs that run out of retries, because `retry_on` handles their errors instead of the `rescue_from` above.
+  # Jobs discarded because their record was deleted aren't failures.
+  after_discard do |_job, exception|
+    ApplicationMetrics[:rails_jobs_exceptions_total][**job_labels, exception: exception.class.name].increment unless exception.is_a?(ActiveJob::DeserializationError)
+  end
+
   discard_on ActiveJob::DeserializationError do |_job, error|
     DanbooruLogger.log(error)
   end
