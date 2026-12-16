@@ -373,7 +373,7 @@ CREATE TABLE public.bulk_update_requests (
     user_id integer NOT NULL,
     forum_topic_id integer,
     script text NOT NULL,
-    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    status character varying NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     approver_id integer,
@@ -601,8 +601,8 @@ CREATE TABLE public.email_addresses (
     user_id bigint NOT NULL,
     address character varying NOT NULL,
     normalized_address character varying NOT NULL,
-    is_verified boolean DEFAULT false NOT NULL,
-    is_deliverable boolean DEFAULT true NOT NULL
+    is_verified boolean NOT NULL,
+    is_deliverable boolean NOT NULL
 );
 
 
@@ -636,7 +636,7 @@ CREATE TABLE public.favorite_groups (
     post_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    is_public boolean DEFAULT true NOT NULL
+    is_public boolean NOT NULL
 );
 
 
@@ -770,7 +770,7 @@ CREATE TABLE public.forum_topic_visits (
     last_read_at timestamp without time zone NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    status integer DEFAULT 0 NOT NULL
+    status integer NOT NULL
 );
 
 
@@ -809,8 +809,8 @@ CREATE TABLE public.forum_topics (
     is_deleted boolean DEFAULT false NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    category_id integer DEFAULT 0 NOT NULL,
-    min_level integer DEFAULT 0 NOT NULL
+    category_id integer NOT NULL,
+    min_level integer NOT NULL
 );
 
 
@@ -965,7 +965,7 @@ CREATE TABLE public.ip_bans (
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     is_deleted boolean DEFAULT false NOT NULL,
-    category integer DEFAULT 0 NOT NULL,
+    category integer NOT NULL,
     hit_count integer DEFAULT 0 NOT NULL,
     last_hit_at timestamp without time zone
 );
@@ -1088,9 +1088,9 @@ CREATE TABLE public.media_assets (
     image_width integer NOT NULL,
     image_height integer NOT NULL,
     duration double precision,
-    status integer DEFAULT 200 NOT NULL,
+    status integer NOT NULL,
     file_key character varying NOT NULL,
-    is_public boolean DEFAULT true NOT NULL,
+    is_public boolean NOT NULL,
     pixel_hash uuid NOT NULL
 );
 
@@ -1123,7 +1123,7 @@ CREATE TABLE public.media_metadata (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     media_asset_id bigint NOT NULL,
-    metadata jsonb DEFAULT '"{}"'::jsonb NOT NULL,
+    metadata jsonb NOT NULL,
     commit_hash character varying,
     committed_at timestamp(6) without time zone
 );
@@ -1196,7 +1196,7 @@ CREATE TABLE public.moderation_reports (
     model_id integer NOT NULL,
     creator_id integer NOT NULL,
     reason text NOT NULL,
-    status integer DEFAULT 0 NOT NULL
+    status integer NOT NULL
 );
 
 
@@ -1231,7 +1231,7 @@ CREATE TABLE public.news_updates (
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     is_deleted boolean DEFAULT false NOT NULL,
-    duration interval DEFAULT '14 days'::interval NOT NULL
+    duration interval NOT NULL
 );
 
 
@@ -1392,7 +1392,7 @@ CREATE TABLE public.pools (
     is_deleted boolean DEFAULT false NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    category character varying DEFAULT 'series'::character varying NOT NULL
+    category character varying NOT NULL
 );
 
 
@@ -1427,7 +1427,7 @@ CREATE TABLE public.post_appeals (
     reason text NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    status integer DEFAULT 0 NOT NULL
+    status integer NOT NULL
 );
 
 
@@ -1531,7 +1531,7 @@ CREATE TABLE public.post_flags (
     is_resolved boolean DEFAULT false NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
-    status integer DEFAULT 0 NOT NULL
+    status integer NOT NULL
 );
 
 
@@ -1575,7 +1575,7 @@ CREATE TABLE public.posts (
     score integer DEFAULT 0 NOT NULL,
     source character varying DEFAULT ''::character varying NOT NULL,
     md5 character varying NOT NULL,
-    rating character(1) DEFAULT 'q'::bpchar NOT NULL,
+    rating character(1) NOT NULL,
     is_pending boolean DEFAULT false NOT NULL,
     is_flagged boolean DEFAULT false NOT NULL,
     is_deleted boolean DEFAULT false NOT NULL,
@@ -1922,9 +1922,9 @@ CREATE TABLE public.site_credentials (
     updated_at timestamp(6) without time zone NOT NULL,
     site bigint NOT NULL,
     creator_id bigint NOT NULL,
-    is_enabled boolean DEFAULT true NOT NULL,
-    is_public boolean DEFAULT true NOT NULL,
-    status integer DEFAULT 0 NOT NULL,
+    is_enabled boolean NOT NULL,
+    is_public boolean NOT NULL,
+    status integer NOT NULL,
     usage_count integer DEFAULT 0 NOT NULL,
     error_count integer DEFAULT 0 NOT NULL,
     last_used_at timestamp(6) without time zone,
@@ -1963,7 +1963,7 @@ CREATE TABLE public.tag_aliases (
     consequent_name character varying NOT NULL,
     creator_id integer NOT NULL,
     forum_topic_id integer,
-    status character varying DEFAULT 'active'::text NOT NULL,
+    status character varying NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     approver_id integer,
@@ -2002,7 +2002,7 @@ CREATE TABLE public.tag_implications (
     consequent_name character varying NOT NULL,
     creator_id integer NOT NULL,
     forum_topic_id integer,
-    status character varying DEFAULT 'active'::text NOT NULL,
+    status character varying NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     approver_id integer,
@@ -2076,7 +2076,7 @@ CREATE TABLE public.tags (
     id integer NOT NULL,
     name character varying NOT NULL,
     post_count integer DEFAULT 0 NOT NULL,
-    category integer DEFAULT 0 NOT NULL,
+    category integer NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     is_deprecated boolean DEFAULT false NOT NULL,
@@ -2149,7 +2149,7 @@ CREATE TABLE public.upload_media_assets (
     updated_at timestamp(6) without time zone NOT NULL,
     upload_id bigint NOT NULL,
     media_asset_id bigint,
-    status integer DEFAULT 0 NOT NULL,
+    status integer NOT NULL,
     source_url character varying DEFAULT ''::character varying NOT NULL,
     error character varying,
     page_url character varying,
@@ -2184,7 +2184,7 @@ CREATE TABLE public.uploads (
     id integer NOT NULL,
     source character varying,
     uploader_id integer NOT NULL,
-    status character varying DEFAULT 'pending'::text NOT NULL,
+    status character varying NOT NULL,
     created_at timestamp without time zone NOT NULL,
     updated_at timestamp without time zone NOT NULL,
     referer_url character varying,
@@ -2274,7 +2274,7 @@ CREATE TABLE public.user_upgrades (
     upgrade_type integer NOT NULL,
     status integer NOT NULL,
     transaction_id character varying,
-    payment_processor integer DEFAULT 0 NOT NULL
+    payment_processor integer NOT NULL
 );
 
 
@@ -7051,6 +7051,10 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261213000003'),
+('20261213000002'),
+('20261213000001'),
+('20261213000000'),
 ('20261212180000'),
 ('20261212120000'),
 ('20261212000004'),
