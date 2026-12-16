@@ -18,17 +18,17 @@ class WikiPageVersionsController < ApplicationController
 
   def diff
     if params[:thispage].blank? || params[:otherpage].blank?
-      page_id = params[:thispage] || params[:otherpage]
-      if page_id.blank?
+      page_param = params[:thispage] ? :thispage : :otherpage
+      if params[page_param].blank?
         redirect_back fallback_location: wiki_pages_path, notice: "You must select at least one version to diff"
         skip_authorization
         return
       end
-      @thispage = authorize WikiPageVersion.find(page_id)
+      @thispage = authorize WikiPageVersion.find(params.expect(page_param))
       @otherpage = @thispage.previous
     else
-      @thispage = authorize WikiPageVersion.find(params[:thispage])
-      @otherpage = WikiPageVersion.find(params[:otherpage])
+      @thispage = authorize WikiPageVersion.find(params.expect(:thispage))
+      @otherpage = WikiPageVersion.find(params.expect(:otherpage))
       if @thispage.id < @otherpage.id
         @thispage, @otherpage = @otherpage, @thispage
       end

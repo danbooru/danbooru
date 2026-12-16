@@ -78,6 +78,19 @@ class WikiPageVersionsControllerTest < ActionDispatch::IntegrationTest
         get diff_wiki_page_versions_path
         assert_redirected_to wiki_pages_path
       end
+
+      should "return 400 for version IDs that are arrays or hashes" do
+        id = @wiki_page.versions.first.id
+
+        get diff_wiki_page_versions_path(thispage: id, otherpage: [id])
+        assert_response 400
+
+        get diff_wiki_page_versions_path(thispage: { a: id }, otherpage: id)
+        assert_response 400
+
+        get diff_wiki_page_versions_path(thispage: [id])
+        assert_response 400
+      end
     end
   end
 end

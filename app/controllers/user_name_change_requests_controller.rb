@@ -18,7 +18,7 @@ class UserNameChangeRequestsController < ApplicationController
   end
 
   def new
-    @user = params[:id].present? ? User.find(params[:id]) : CurrentUser.user
+    @user = params[:id].present? ? User.find(params.expect(:id)) : CurrentUser.user
     @change_request = authorize UserNameChangeRequest.new(user: @user, **permitted_attributes(UserNameChangeRequest))
     respond_with(@change_request)
   end

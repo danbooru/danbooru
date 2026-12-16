@@ -31,7 +31,7 @@ class PostVotesController < ApplicationController
   end
 
   def destroy
-    @post_vote = authorize PostVote.find(params[:id])
+    @post_vote = authorize PostVote.find(params.expect(:id))
 
     @post_vote.post.with_lock do
       @post_vote.locked_update(is_deleted: true, updater: CurrentUser.user)

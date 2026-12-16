@@ -116,6 +116,14 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 429
       end
+
+      should "return 400 for a media_asset_id param that is an array or hash" do
+        get related_tag_path(format: :json), params: { media_asset_id: [create(:media_asset).id] }
+        assert_response 400
+
+        get related_tag_path(format: :json), params: { media_asset_id: { a: create(:media_asset).id }}
+        assert_response 400
+      end
     end
   end
 end

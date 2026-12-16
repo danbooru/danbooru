@@ -452,6 +452,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("new_name", @artist.reload.name)
         assert_equal(["https://www.example.com"], @artist.url_array)
       end
+
+      should "return 400 for a version_id param that is an array or hash" do
+        put_auth revert_artist_path(@artist), @user, params: { version_id: [@artist.versions.first.id] }
+        assert_response 400
+
+        put_auth revert_artist_path(@artist), @user, params: { version_id: { a: @artist.versions.first.id }}
+        assert_response 400
+      end
     end
 
     context "when finding an artist" do

@@ -271,6 +271,14 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_not_equal(@pool.reload.name, @pool2.name)
         assert_nil(flash[:notice])
       end
+
+      should "return 400 for a version_id param that is an array or hash" do
+        put_auth revert_pool_path(@pool), @user, params: { version_id: [@pool.versions.first.id] }
+        assert_response 400
+
+        put_auth revert_pool_path(@pool), @user, params: { version_id: { a: @pool.versions.first.id }}
+        assert_response 400
+      end
     end
   end
 end

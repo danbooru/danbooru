@@ -60,7 +60,7 @@ class PostsController < ApplicationController
   end
 
   def create
-    @upload_media_asset = UploadMediaAsset.find(params[:upload_media_asset_id])
+    @upload_media_asset = UploadMediaAsset.find(params.expect(:upload_media_asset_id))
     @post = authorize Post.new_from_upload(@upload_media_asset, **permitted_attributes(Post).to_h.symbolize_keys)
     @post.save_if_unique(:md5)
 
@@ -110,7 +110,7 @@ class PostsController < ApplicationController
 
   def revert
     @post = authorize Post.find(params[:id])
-    @version = @post.versions.find(params[:version_id])
+    @version = @post.versions.find(params.expect(:version_id))
     @post.with_lock do
       authorize @post
       @post.revert_to(@version, attributes: policy(@post).permitted_attributes_for_update) || raise(ActiveRecord::Rollback)

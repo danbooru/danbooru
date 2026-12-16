@@ -97,7 +97,7 @@ class UsersController < ApplicationController
 
   def deactivate
     if params[:id].present?
-      @user = authorize User.find(params[:id])
+      @user = authorize User.find(params.expect(:id))
     else
       @user = authorize CurrentUser.user
     end

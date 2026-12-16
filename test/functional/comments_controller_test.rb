@@ -456,6 +456,14 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         get_auth new_comment_path(id: @comment.id), @user
         assert_response 403
       end
+
+      should "return 400 for an id param that is an array or hash" do
+        get_auth new_comment_path(id: [create(:comment).id]), @user
+        assert_response 400
+
+        get_auth new_comment_path(id: { a: create(:comment).id }), @user
+        assert_response 400
+      end
     end
 
     context "create action" do

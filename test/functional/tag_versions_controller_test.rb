@@ -30,6 +30,22 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
         get tag_versions_path, as: :json
         assert_response :success
       end
+
+      should "return 400 for a tag_id param that is an array or hash" do
+        get tag_versions_path(tag_id: [@tag.id])
+        assert_response 400
+
+        get tag_versions_path(tag_id: { a: @tag.id })
+        assert_response 400
+      end
+
+      should "return 400 for an updater_id param that is an array or hash" do
+        get tag_versions_path(updater_id: [@user.id])
+        assert_response 400
+
+        get tag_versions_path(updater_id: { a: @user.id })
+        assert_response 400
+      end
     end
 
     context "show action" do

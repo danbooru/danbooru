@@ -152,6 +152,14 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
       end
+
+      should "return 400 for a user_id param that is an array or hash" do
+        get_auth user_actions_path(user_id: [@user.id]), create(:moderator_user)
+        assert_response 400
+
+        get_auth user_actions_path(user_id: { a: @user.id }), create(:moderator_user)
+        assert_response 400
+      end
     end
   end
 end

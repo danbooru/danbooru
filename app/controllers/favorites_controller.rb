@@ -4,8 +4,8 @@ class FavoritesController < ApplicationController
   respond_to :js, :json, :html, :xml
 
   def index
-    post_id = params[:post_id] || params[:search][:post_id]
-    user_id = params[:user_id] || params[:search][:user_id]
+    post_id = params[:post_id] ? params.expect(:post_id) : params[:search][:post_id]
+    user_id = params[:user_id] ? params.expect(:user_id) : params[:search][:user_id]
     user_name = params[:search][:user_name]
     @post = Post.find(post_id) if post_id
     @user = User.find(user_id) if user_id

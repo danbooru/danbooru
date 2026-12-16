@@ -413,6 +413,14 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, @post.votes.active.count)
         assert_equal(true, @vote.reload.is_deleted?)
       end
+
+      should "return 400 for an id param that is an array or hash" do
+        delete_auth post_post_votes_path(@post, id: [@vote.id]), @user
+        assert_response 400
+
+        delete_auth post_post_votes_path(@post, id: { a: @vote.id }), @user
+        assert_response 400
+      end
     end
   end
 end

@@ -52,7 +52,7 @@ class UserUpgradesController < ApplicationController
 
   def recipient
     if params[:user_id]
-      User.find(params[:user_id])
+      User.find(params.expect(:user_id))
     else
       CurrentUser.user
     end

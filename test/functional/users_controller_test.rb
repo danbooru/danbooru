@@ -293,6 +293,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to confirm_password_session_path(url: deactivate_user_path(@user))
       end
+
+      should "return 400 for an id param that is an array or hash" do
+        get_auth deactivate_users_path(id: [@user.id]), @user, reauthenticate: true
+        assert_response 400
+
+        get_auth deactivate_users_path(id: { a: @user.id }), @user, reauthenticate: true
+        assert_response 400
+      end
     end
 
     context "#destroy action" do

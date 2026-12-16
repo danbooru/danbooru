@@ -4,9 +4,9 @@ class TagVersionsController < ApplicationController
   respond_to :html, :xml, :json
 
   def index
-    tag_id = params[:tag_id] || params[:search][:tag_id]
+    tag_id = params[:tag_id] ? params.expect(:tag_id) : params[:search][:tag_id]
     tag_name = params[:search][:name_matches]
-    updater_id = params[:updater_id] || params[:search][:updater_id]
+    updater_id = params[:updater_id] ? params.expect(:updater_id) : params[:search][:updater_id]
     updater_name = params[:search][:updater_name]
 
     @tag = Tag.find(tag_id) if tag_id

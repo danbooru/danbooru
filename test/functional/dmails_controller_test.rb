@@ -38,6 +38,14 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
           end
         end
       end
+
+      should "return 400 for a respond_to_id param that is an array or hash" do
+        get_auth new_dmail_path(respond_to_id: [@dmail.id]), @user
+        assert_response 400
+
+        get_auth new_dmail_path(respond_to_id: { a: @dmail.id }), @user
+        assert_response 400
+      end
     end
 
     context "index action" do

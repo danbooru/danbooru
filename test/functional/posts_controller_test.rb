@@ -1710,6 +1710,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           end
         end
       end
+
+      should "return 400 for an upload_media_asset_id param that is an array or hash" do
+        asset = create(:upload_media_asset)
+
+        post_auth posts_path, @user, params: { upload_media_asset_id: [asset.id] }
+        assert_response 400
+
+        post_auth posts_path, @user, params: { upload_media_asset_id: { a: asset.id }}
+        assert_response 400
+      end
     end
 
     context "update action" do
@@ -2008,6 +2018,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         put_auth revert_post_path(@post), create(:user), params: { version_id: @post2.versions.first.id }
 
         assert_response 403
+      end
+
+      should "return 400 for a version_id param that is an array or hash" do
+        put_auth revert_post_path(@post), @user, params: { version_id: [@post.versions.first.id] }
+        assert_response 400
+
+        put_auth revert_post_path(@post), @user, params: { version_id: { a: @post.versions.first.id }}
+        assert_response 400
       end
     end
 
