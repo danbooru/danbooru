@@ -428,12 +428,10 @@ class AutocompleteService
   # Whether the results can be safely cached with `Cache-Control: public`.
   # Queries that don't depend on the current user are safe to cache publicly.
   def cache_publicly?
-    if type == :tag_query && parsed_query.tag_names.one? && !metatag&.name&.to_sym&.in?(USER_METATAGS + PRIVATE_METATAGS)
-      true
-    elsif type.in?(%i[tag artist wiki_page pool emoji opensearch])
-      true
+    if type == :tag_query
+      !metatag&.name&.to_sym.in?(USER_METATAGS + PRIVATE_METATAGS)
     else
-      false
+      type.in?(%i[tag artist wiki_page pool emoji opensearch])
     end
   end
 
