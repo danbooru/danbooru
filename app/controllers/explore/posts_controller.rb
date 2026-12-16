@@ -48,7 +48,7 @@ module Explore
     end
 
     def popular_posts(min_date, max_date)
-      Post.where(created_at: min_date..max_date).includes(:media_asset).user_tag_match("order:score")
+      Post.where(created_at: min_date.beginning_of_day...max_date.beginning_of_day).includes(:media_asset).user_tag_match("order:score")
     end
   end
 end

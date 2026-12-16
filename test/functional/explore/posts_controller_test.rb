@@ -71,6 +71,57 @@ module Explore
           end
         end
 
+        context "for a user in another time zone" do
+          setup do
+            @user = create(:user, time_zone: "Tokyo")
+            @zone = Time.find_zone!("Tokyo")
+          end
+
+          # Requests set Time.zone to the user's time zone.
+          teardown { Time.zone = nil } # rubocop:disable Rails/TimeZoneAssignment
+
+          should "start and end the day, week, and month at midnight in the user's time zone" do
+            # June 1, 2020 is a Monday.
+            before = create(:post, created_at: @zone.local(2020, 5, 31, 23, 30), score: 1)
+            after = create(:post, created_at: @zone.local(2020, 6, 1, 0, 30), score: 2)
+
+            get_auth popular_explore_posts_path(date: "2020-05-31", scale: "day"), @user, as: :json
+            assert_equal([before.id], response.parsed_body.pluck("id"))
+            get_auth popular_explore_posts_path(date: "2020-06-01", scale: "day"), @user, as: :json
+            assert_equal([after.id], response.parsed_body.pluck("id"))
+
+            get_auth popular_explore_posts_path(date: "2020-05-31", scale: "week"), @user, as: :json
+            assert_equal([before.id], response.parsed_body.pluck("id"))
+            get_auth popular_explore_posts_path(date: "2020-06-01", scale: "week"), @user, as: :json
+            assert_equal([after.id], response.parsed_body.pluck("id"))
+
+            get_auth popular_explore_posts_path(date: "2020-05-31", scale: "month"), @user, as: :json
+            assert_equal([before.id], response.parsed_body.pluck("id"))
+            get_auth popular_explore_posts_path(date: "2020-06-01", scale: "month"), @user, as: :json
+            assert_equal([after.id], response.parsed_body.pluck("id"))
+          end
+
+          should "not show a post created at midnight on two pages" do
+            post = create(:post, created_at: @zone.local(2020, 6, 1))
+
+            get_auth popular_explore_posts_path(date: "2020-05-31"), @user, as: :json
+            assert_equal([], response.parsed_body)
+
+            get_auth popular_explore_posts_path(date: "2020-06-01"), @user, as: :json
+            assert_equal([post.id], response.parsed_body.pluck("id"))
+          end
+
+          should "show the current week by default" do
+            travel_to(@zone.local(2020, 6, 1, 0, 30)) do
+              post = create(:post)
+              get_auth popular_explore_posts_path(scale: "week"), @user, as: :json
+
+              assert_response :success
+              assert_equal([post.id], response.parsed_body.pluck("id"))
+            end
+          end
+        end
+
         context "the limit param" do
           setup do
             create(:post)
