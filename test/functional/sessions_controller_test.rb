@@ -83,6 +83,13 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "new action with malformed params" do
+      should "return 400 for a session param that isn't a hash" do
+        get new_session_path, params: { session: ["x"] }
+        assert_response 400
+      end
+    end
+
     context "create action" do
       should "fail if the user is already logged in" do
         post_auth session_path, @user, params: { session: { name: @user.name, password: "password" }}

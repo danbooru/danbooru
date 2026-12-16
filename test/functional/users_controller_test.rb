@@ -723,6 +723,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "return 400 for a user param that isn't a hash" do
+        get new_user_path, params: { user: ["x"] }
+        assert_response 400
+      end
+
       should "not pass javascript: URLs to the signup form" do
         get new_user_path(url: "javascript://www.example.com/%0Aalert(1)")
 

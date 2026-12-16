@@ -461,8 +461,6 @@ class ApplicationController < ActionController::Base
   # Reject requests where the model's params aren't a hash (e.g. `POST /comments?comment=foo`). Most controllers expect
   # `params[:comment]` to be a hash and raise an error otherwise.
   def check_model_params
-    return if request.get? || request.head?
-
     key = controller_name.singularize
     raise ActionController::BadRequest, "#{key} parameter must be a hash" if params.key?(key) && !params[key].is_a?(ActionController::Parameters)
   end

@@ -259,6 +259,11 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-preview-150"
           assert_select ".post-preview-score", count: 0
         end
+
+        should "return 400 for post params that aren't a hash" do
+          get posts_path, params: { post: ["touhou"] }
+          assert_response 400
+        end
       end
 
       context "when using sequential pagination" do
