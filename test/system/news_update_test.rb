@@ -16,5 +16,16 @@ class NewsUpdateSystemTest < ApplicationSystemTestCase
       visit posts_path
       assert_no_selector "#news-updates"
     end
+
+    should "refresh the page when undeleted" do
+      news_update = create(:news_update, is_deleted: true)
+      signin create(:admin_user)
+      visit news_updates_path
+
+      click_and_accept_confirm(find_link("Undelete"), "Are you sure you want to undelete this news update?")
+
+      assert_link "Delete", exact: true
+      assert_equal(false, news_update.reload.is_deleted?)
+    end
   end
 end
