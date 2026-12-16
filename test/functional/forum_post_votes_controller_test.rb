@@ -82,6 +82,30 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @forum_post.votes.count)
       end
 
+      should "not allow scores that aren't 1, 0, or -1" do
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 2 }}, as: :json
+        assert_response 422
+        assert_equal(["must be 1, 0, or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: "abc" }}, as: :json
+        assert_response 422
+        assert_equal(["must be 1, 0, or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: "1abc" }}, as: :json
+        assert_response 422
+        assert_equal(["must be 1, 0, or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: "1.9" }}, as: :json
+        assert_response 422
+        assert_equal(["must be 1, 0, or -1"], response.parsed_body.dig("errors", "score"))
+
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: true }}, as: :json
+        assert_response 422
+        assert_equal(["must be 1, 0, or -1"], response.parsed_body.dig("errors", "score"))
+
+        assert_equal(0, @forum_post.votes.count)
+      end
+
       should "allow members to vote" do
         assert_difference("ForumPostVote.count", 1) do
           post_auth forum_post_votes_path(format: :js), @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}
