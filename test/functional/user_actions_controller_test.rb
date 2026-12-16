@@ -160,6 +160,22 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         get_auth user_actions_path(user_id: { a: @user.id }), create(:moderator_user)
         assert_response 400
       end
+
+      should "return 422 for a search[user_id] param that is an array or hash" do
+        get_auth user_actions_path(search: { user_id: [@user.id] }), create(:moderator_user)
+        assert_response 422
+
+        get_auth user_actions_path(search: { user_id: { a: @user.id }}), create(:moderator_user)
+        assert_response 422
+      end
+
+      should "return 422 for a search[user_name] param that is an array or hash" do
+        get_auth user_actions_path(search: { user_name: [@user.name] }), create(:moderator_user)
+        assert_response 422
+
+        get_auth user_actions_path(search: { user_name: { a: @user.name }}), create(:moderator_user)
+        assert_response 422
+      end
     end
   end
 end

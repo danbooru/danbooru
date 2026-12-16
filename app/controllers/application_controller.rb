@@ -506,6 +506,15 @@ class ApplicationController < ActionController::Base
     params.fetch(:search, {}).permit!
   end
 
+  # Get a single search param, for actions that use one to look up a record (e.g. `search[post_id]=1`).
+  #
+  # @param name [Symbol] The name of the search param.
+  # @return [String, nil] The value of the param, or nil if it's missing or blank.
+  # @raise [Searchable::SearchError] If the param is an array or a hash, which returns a 422 error.
+  def search_param(name)
+    ApplicationRecord.parse_search_params!(search_params, name => :string)[name]
+  end
+
   # Whether to show the score and vote buttons under post thumbnails. Taken from the `show_votes` URL param if
   # present, otherwise from the `post_preview_show_votes` cookie set by the "Show scores" option.
   #
