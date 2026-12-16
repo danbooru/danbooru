@@ -226,6 +226,18 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(Tag.categories.general, @tag.reload.category)
       end
 
+      should "not change the category to a malformed value" do
+        @tag = create(:tag, category: Tag.categories.copyright, post_count: 0)
+
+        put_auth tag_path(@tag), @user, params: { tag: { category: "abc" }, format: :json }
+        assert_response 422
+        assert_equal(Tag.categories.copyright, @tag.reload.category)
+
+        put_auth tag_path(@tag), @user, params: { tag: { category: "1abc" }, format: :json }
+        assert_response 422
+        assert_equal(Tag.categories.copyright, @tag.reload.category)
+      end
+
       should "update the category for an empty tag" do
         @tag = create(:tag, category: Tag.categories.copyright, post_count: 0)
         put_auth tag_path(@tag), @user, params: { tag: { category: Tag.categories.general }}

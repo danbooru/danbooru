@@ -115,6 +115,9 @@ class TagTest < ActiveSupport::TestCase
 
     context "not be settable to an invalid category" do
       should validate_inclusion_of(:category).in_array(TagCategory.category_ids)
+      should_not allow_value("abc").for(:category).with_message("is not a number")
+      should_not allow_value("1abc").for(:category).with_message("is not a number")
+      should_not allow_value("1.9").for(:category).with_message("must be an integer")
     end
   end
 

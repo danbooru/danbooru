@@ -28,6 +28,7 @@ class Tag < ApplicationRecord
   validates :name, uniqueness: true, on: :create
   validates :name, tag_name: true, on: :name
   validates :category, inclusion: { in: TagCategory.category_ids }
+  validates :category, numericality: { only_integer: true, allow_nil: true }, if: :category_changed? # "abc" is cast to 0, and "1abc" to 1
   validate :validate_category, if: -> { new_record? ? category != Tag.categories.general : category_changed? }
 
   before_create :create_character_tag_for_cosplay_tag, if: :is_cosplay_tag?
