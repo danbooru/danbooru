@@ -74,6 +74,11 @@ class WikiPageVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "work if the first version to diff is blank" do
+        get diff_wiki_page_versions_path, params: { thispage: "", otherpage: @wiki_page.versions.last.id }
+        assert_response :success
+      end
+
       should "fail if no version is selected" do
         get diff_wiki_page_versions_path
         assert_redirected_to wiki_pages_path
