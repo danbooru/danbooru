@@ -148,6 +148,14 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(DText.format_inline("Post ##{@post.id}: Reverted to [[rating:e]]."), flash[:notice])
       end
 
+      should "show an error message for an invalid parent: metatag" do
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { tag: "parent:abc" }, xhr: true
+
+        assert_response :success
+        assert_nil(@post.reload.parent_id)
+        assert_match(/Couldn't update.*parent:abc is not a valid post ID/, flash[:notice])
+      end
+
       should "not allow unauthorized users to edit tags" do
         put tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), params: { mode: "add" }, xhr: true
 

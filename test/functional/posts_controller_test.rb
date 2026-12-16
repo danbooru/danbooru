@@ -1742,6 +1742,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_match(/post-preview-score/, response.body)
       end
 
+      should "show an error when a tag script has an invalid parent: metatag" do
+        put_auth post_path(@post, format: :js), @user, xhr: true, params: { mode: "tag-script", post: { old_tag_string: "", tag_string: "bbb parent:abc" }}
+
+        assert_response :success
+        assert_match(/Could not update parent \(parent:abc is not a valid post ID\)/, response.body)
+        assert_no_match(/Alpine\.morph/, response.body)
+        assert_equal("aaaa", @post.reload.tag_string)
+      end
+
       should "ignore restricted params" do
         put_auth post_path(@post), @user, params: { post: { last_noted_at: 1.minute.ago }}
         assert_nil(@post.reload.last_noted_at)

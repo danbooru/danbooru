@@ -36,7 +36,7 @@ class AITagsController < ApplicationController
       @post.save || raise(ActiveRecord::Rollback)
     end
 
-    @ai_tag.errors.add(:base, "Couldn't update post ##{@post.id}: #{@post.errors.full_messages.join("; ")}") if @post.invalid?
+    @ai_tag.errors.add(:base, "Couldn't update post ##{@post.id}: #{@post.errors.full_messages.join("; ")}") if @post.errors.any?
 
     respond_with(@ai_tag, notice: notice)
   end
