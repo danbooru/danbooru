@@ -16,36 +16,13 @@
 
     <hr class="border">
 
-    <%= form_tag(dmca_path, data: { validate_form: true }) do %>
-      <p>
-        <label for="dmca_name">Your name (required)</label><br>
-        <input id="dmca_name" name="dmca[name]" class="w-1/2" maxlength="200" value="<%= @dmca.name %>" required>
-      </p>
-
-      <p>
-        <label for="dmca_email">Your email address (required)</label><br>
-        <input id="dmca_email" name="dmca[email]" class="w-1/2" type="email" maxlength="200" value="<%= @dmca.email %>" required>
-      </p>
-
-      <p>
-        <label for="dmca_address">Your contact information (physical address and phone number)</label><br>
-        <textarea id="dmca_address" name="dmca[address]" class="w-1/2" maxlength="1000"><%= @dmca.address %></textarea>
-      </p>
-
-      <p>
-        <label for="dmca_infringing_urls">A list of links to each <%= @danbooru %> post you would like to have removed (one per line). Please list each individual post, not a tag search or profile page.</label><br>
-        <textarea id="dmca_infringing_urls" name="dmca[infringing_urls]" class="w-full h-150px" maxlength="50000" required><%= @dmca.infringing_urls %></textarea>
-      </p>
-
-      <p>
-        <label for="dmca_original_urls">A list of links to the original location of each of these works on your Twitter, Pixiv, or other accounts or personal websites (one per line).</label><br>
-        <textarea id="dmca_original_urls" name="dmca[original_urls]" class="w-full h-150px" maxlength="50000" required><%= @dmca.original_urls %></textarea>
-      </p>
-
-      <p>
-        <label for="dmca_proof">Proof that you are the artist or copyright holder. Proof can include either an email address or message listed on one of your social media profiles (provide a link or describe it below), or a screenshot or .psd file of one of your original works (provide a link below)</label><br>
-        <textarea id="dmca_proof" name="dmca[proof]" class="w-full h-16" maxlength="10000"><%= @dmca.proof %></textarea>
-      </p>
+    <%= edit_form_for(@dmca, as: :dmca, url: dmca_path, method: :post, validate: true, error_notice: false, html: { autocomplete: "on", "data-validate-form": "true" }) do |f| %>
+      <%= f.input :name, label: "Your name (required)", required: true, input_html: { maxlength: 200 } %>
+      <%= f.input :email, label: "Your email address (required)", as: :email, required: true, input_html: { maxlength: 200 } %>
+      <%= f.input :address, label: "Your contact information (physical address and phone number)", as: :text, required: false, input_html: { maxlength: 1000 } %>
+      <%= f.input :infringing_urls, label: "A list of links to each #{@danbooru} post you would like to have removed (one per line). Please list each individual post, not a tag search or profile page.", as: :text, required: true, input_html: { maxlength: 50_000 } %>
+      <%= f.input :original_urls, label: "A list of links to the original location of each of these works on your Twitter, Pixiv, or other accounts or personal websites (one per line).", as: :text, required: true, input_html: { maxlength: 50_000 } %>
+      <%= f.input :proof, label: "Proof that you are the artist or copyright holder. Proof can include either an email address or message listed on one of your social media profiles (provide a link or describe it below), or a screenshot or .psd file of one of your original works (provide a link below)", as: :text, required: false, input_html: { maxlength: 10_000 } %>
 
       <p>
         <input id="dmca_perjury_agree" type="checkbox" name="perjury_agree" <%= "checked" if params[:perjury_agree].to_s.truthy? %> required>
@@ -61,16 +38,11 @@
         </label>
       </p>
 
-      <p>
-        <label for="dmca_signature">Your signature (Type your full legal name. This must be your legal name, not a pseudonym or artist handle)</label><br>
-        <input id="dmca_signature" name="dmca[signature]" class="w-1/2" maxlength="200" value="<%= @dmca.signature %>" required>
-      </p>
+      <%= f.input :signature, label: "Your signature (Type your full legal name. This must be your legal name, not a pseudonym or artist handle)", required: true, input_html: { maxlength: 200 } %>
 
       <%= captcha_tag class: "mb-4", action: :dmca %>
 
-      <p>
-        <input type="submit" value="Submit">
-      </p>
+      <%= f.submit "Submit" %>
     <% end %>
 
     <hr class="border">

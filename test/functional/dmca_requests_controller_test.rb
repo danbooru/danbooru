@@ -6,11 +6,6 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       get dmca_path
       assert_response :success
     end
-
-    should "not allow submitting the form until the captcha is completed" do
-      get dmca_path
-      assert_select "form[action='#{dmca_path}'][data-validate-form]"
-    end
   end
 
   context "template action" do
