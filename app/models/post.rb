@@ -1867,7 +1867,7 @@ class Post < ApplicationRecord
 
     # Setting a child post as the parent swaps them, which also changes the child, so the user must be able to edit it.
     def validate_parent_swap_permission
-      return unless parent_id_changed? && parent&.parent_id_changed? && CurrentUser.user.present?
+      return unless parent&.parent_id_changed? && CurrentUser.user.present?
       return if Pundit.policy!(CurrentUser.user, parent).update?
 
       errors.add(:base, "Could not set post ##{parent.id} as parent (you don't have permission to edit post ##{parent.id})")

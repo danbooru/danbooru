@@ -313,6 +313,20 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(parent.id, child.reload.parent_id)
       end
 
+      should "not allow breaking an existing parent loop with a post the user can't edit" do
+        p1 = create(:post)
+        p2 = create(:post, parent: p1, is_banned: true)
+
+        # Simulate a race condition where two posts end up with each other as parent (see issue #6324).
+        p1.update_column(:parent_id, p2.id) # rubocop:disable Rails/SkipsModelValidations
+
+        as(create(:member_user)) do
+          assert_equal(false, Post.find(p1.id).update(parent_id: p2.id))
+        end
+
+        assert_equal(p1.id, p2.reload.parent_id)
+      end
+
       should "not count the new parent as a child when swapping posts in a 4 level deep chain" do
         p1 = create(:post)
         p2 = create(:post, parent: p1)
