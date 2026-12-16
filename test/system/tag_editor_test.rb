@@ -154,6 +154,33 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         assert_visible ".general-related-tags-column .related-tags-body"
       end
 
+      should "not reload the related tags when they're expanded again for the same tag" do
+        create_list(:post, 2, tag_string: "1girl solo", source: "")
+        fill_in "post_tag_string", with: "1girl"
+        find(".related-tags-current-tag").click
+        within(".general-related-tags-column") { click_link "General" }
+
+        find(".general-related-tags-column .related-tags-header").click
+        find(".general-related-tags-column .related-tags-header").click
+
+        assert_selector ".general-related-tags-column .spinner-icon.invisible", visible: :all
+        assert_selector ".general-related-tags-column a.tab.active-tab", exact_text: "General"
+      end
+
+      should "reload the related tags when they're expanded again for a different tag" do
+        create_list(:post, 2, tag_string: "1girl solo", source: "")
+        create_list(:post, 2, tag_string: "touhou chen", source: "")
+        fill_in "post_tag_string", with: "1girl"
+        find(".related-tags-current-tag").click
+        assert_selector ".general-related-tags-column a[data-tag-name='solo']"
+
+        find(".general-related-tags-column .related-tags-header").click
+        fill_in "post_tag_string", with: "touhou"
+        find(".general-related-tags-column .related-tags-header").click
+
+        assert_selector ".general-related-tags-column a[data-tag-name='chen']"
+      end
+
       should "not follow the related tags header link when clicked" do
         fill_in "post_tag_string", with: "1girl"
         assert_selector ".related-tags-current-tag[href='/posts?tags=1girl']"

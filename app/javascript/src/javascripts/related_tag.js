@@ -10,6 +10,7 @@ Alpine.store("relatedTags", {
 let RelatedTag = {};
 
 RelatedTag.MAX_RELATED_TAGS = 25;
+RelatedTag.loaded_tag = null; // The tag the related tags were last loaded for.
 
 RelatedTag.initialize_all = function() {
   $(document).on("change.danbooru", ".related-tags input", RelatedTag.toggle_tag);
@@ -42,8 +43,10 @@ RelatedTag.update_related_tags = async function(event) {
   if (event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     Alpine.store("relatedTags").loading = true;
-    let script = await $.get("/related_tag.js", { query: TagEditor.find().currentTag, limit: RelatedTag.MAX_RELATED_TAGS });
+    let query = TagEditor.find().currentTag;
+    let script = await $.get("/related_tag.js", { query, limit: RelatedTag.MAX_RELATED_TAGS });
     $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+    RelatedTag.loaded_tag = query;
     $(document).trigger("danbooru:related-tags-updated"); // Let ColoredTagInput harvest the newly loaded tags.
     RelatedTag.show();
     Alpine.store("relatedTags").loading = false;
@@ -95,14 +98,14 @@ RelatedTag.show = function(e) {
 }
 
 // The general related tags column. Clicking the header expands or collapses it, and loads the related tags for the
-// current tag when it's expanded.
+// current tag when it's expanded, unless they're already loaded.
 Alpine.data("relatedTagsColumn", (collapsed) => ({
   collapsed,
 
   toggle(event) {
     this.collapsed = !this.collapsed;
 
-    if (!this.collapsed) {
+    if (!this.collapsed && TagEditor.find().currentTag !== RelatedTag.loaded_tag) {
       RelatedTag.update_related_tags(event);
     }
   },
