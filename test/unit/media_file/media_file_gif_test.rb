@@ -28,8 +28,7 @@ class MediaFileGifTest < ActiveSupport::TestCase
       should_generate_previews(
         "gif",
         "test/files/gif/corrupt-static.gif" => [108, 150, "b682795b5f58612cd858e088d2c47dd3"],
-        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
-        "test/files/gif/test-1x16500.gif" => :known_bug,
+        "test/files/gif/test-1x16500.gif" => [1, 150, "956fc7ded3f455bbad41bb1e28edb870"],
         "test/files/gif/test-6000x4000.gif" => [150, 100, "3f2de228a99bd5652dcedfa32a1bb09c"],
         "test/files/gif/test-animated-1.2s.gif" => [126, 150, "a3a118c6d37c86a442fde0183fd5d8f4"],
         "test/files/gif/test-animated-3.35s.gif" => [150, 111, "107f827758d037184e4b73ace7045c8a"],
@@ -50,8 +49,7 @@ class MediaFileGifTest < ActiveSupport::TestCase
         "gif",
         format: :webp,
         "test/files/gif/corrupt-static.gif" => [518, 720, "671e7e16de6474fbc5a6e6e0f10900ac"],
-        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
-        "test/files/gif/test-1x16500.gif" => :known_bug,
+        "test/files/gif/test-1x16500.gif" => [1, 720, "3f984e897dc03e4026eca7b607d0770d"],
         "test/files/gif/test-6000x4000.gif" => [720, 480, "60f8a85a778f16a05c5f5516cccf7a84"],
         "test/files/gif/test-animated-1.2s.gif" => [241, 286, "c5547fceef5cb20057a5c72d0d1855fa"],
         "test/files/gif/test-animated-3.35s.gif" => [241, 178, "afca0c3a92295845b10052a85303eab9"],
@@ -397,12 +395,6 @@ class MediaFileGifTest < ActiveSupport::TestCase
   end
 
   context "a very tall GIF" do
-    should_when_fixed "generate thumbnails at least 1 pixel wide for very tall GIFs (#7118)" do
-      file_name = "test/files/gif/test-1x16500.gif"
-
-      assert_not_equal([nil, nil], [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)])
-    end
-
     should "be parsed correctly" do
       file = MediaFile.open("test/files/gif/test-1x16500.gif")
 

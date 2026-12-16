@@ -45,8 +45,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit-alpha.png" => [64, 48, "b5a78ecc7a61dd6e798d69edb87d6f39"],
         "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7a090b0fc35ab3951fe749955319bd4d"],
         "test/files/png/test-16bit.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
-        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
-        "test/files/png/test-1x30000.png" => :known_bug,
+        "test/files/png/test-1x30000.png" => [1, 150, "956fc7ded3f455bbad41bb1e28edb870"],
         "test/files/png/test-6000x4000.png" => [150, 100, "3f2de228a99bd5652dcedfa32a1bb09c"],
         "test/files/png/test-corrupt.png" => nil,
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
@@ -80,8 +79,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-16bit-alpha.png" => [64, 48, "de72049570818a049d6977dd22a662ac"],
         "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7170ae4b3bdb42ad3ab8f44757a66c67"],
         "test/files/png/test-16bit.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
-        # XXX: no preview because the width rounds down to 0. See the #7118 test below.
-        "test/files/png/test-1x30000.png" => :known_bug,
+        "test/files/png/test-1x30000.png" => [1, 720, "41ceb34227555b259f50c180c0e1ff01"],
         "test/files/png/test-6000x4000.png" => [720, 480, "60f8a85a778f16a05c5f5516cccf7a84"],
         "test/files/png/test-corrupt.png" => nil,
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
@@ -445,12 +443,6 @@ class MediaFilePngTest < ActiveSupport::TestCase
   end
 
   context "a very tall PNG" do
-    should_when_fixed "generate thumbnails at least 1 pixel wide for very tall PNGs (#7118)" do
-      file_name = "test/files/png/test-1x30000.png"
-
-      assert_not_equal([nil, nil], [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)])
-    end
-
     should "be parsed correctly" do
       file = MediaFile.open("test/files/png/test-1x30000.png")
 

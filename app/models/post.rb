@@ -243,7 +243,7 @@ class Post < ApplicationRecord
     def large_image_height
       ratio = Danbooru.config.large_image_width.to_f / image_width.to_f
       if has_large? && ratio < 1
-        (image_height * ratio).to_i
+        (image_height * ratio).to_i.clamp(1..)
       else
         image_height
       end
