@@ -9,8 +9,9 @@ class CountsController < ApplicationController
     post_query.validate_tag_limit!
 
     can_use_exact_counts = policy(post_query).can_use_exact_counts?
-    estimate_count = !can_use_exact_counts || params.fetch(:estimate_count, "true").truthy?
-    skip_cache = can_use_exact_counts && params.fetch(:skip_cache, "false").truthy?
+    estimate_count = params[:estimate_count] if params[:estimate_count].is_a?(String)
+    estimate_count = !can_use_exact_counts || (estimate_count || "true").truthy?
+    skip_cache = can_use_exact_counts && params[:skip_cache].to_s.truthy?
     @count = post_query.fast_count(timeout: CurrentUser.statement_timeout, estimate_count: estimate_count, skip_cache: skip_cache)
 
     if request.format.xml?
