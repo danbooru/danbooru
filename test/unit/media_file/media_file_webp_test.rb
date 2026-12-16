@@ -318,7 +318,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
     end
 
     should "should have its rotation ignored like browsers do" do
-      assert_equal(false, MediaFile.open("test/files/webp/Exif2.webp").metadata.is_rotated?)
+      assert_equal(false, MediaFile.open("test/files/webp/Exif6.webp").metadata.is_rotated?)
     end
   end
 

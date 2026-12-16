@@ -57,19 +57,19 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       # The number keys seek to a percentage of the video's duration.
       send_global_key("5")
       duration = main_video.find(".video-slider")["max"].to_f
-      page.document.synchronize { (main_video.find(".video-slider").value.to_f - (duration * 0.5)).abs < 0.1 }
+      page.document.synchronize { (main_video.find(".video-slider").value.to_f - (duration * 0.5)).abs < 0.1 or raise Capybara::ExpectationNotMet, "The 5 key didn't seek to 50%" }
 
       send_global_key("0")
-      page.document.synchronize { main_video.find(".video-slider").value.to_f < 0.1 }
+      page.document.synchronize { main_video.find(".video-slider").value.to_f < 0.1 or raise Capybara::ExpectationNotMet, "The 0 key didn't seek to the start" }
 
       # The arrow keys seek forward/backward by 1% of the duration.
       time_before = main_video.find(".video-slider").value.to_f
       send_global_key("ArrowRight")
-      page.document.synchronize { main_video.find(".video-slider").value.to_f > time_before }
+      page.document.synchronize { main_video.find(".video-slider").value.to_f > time_before or raise Capybara::ExpectationNotMet, "The right arrow didn't seek forward" }
 
       time_before = main_video.find(".video-slider").value.to_f
       send_global_key("ArrowLeft")
-      page.document.synchronize { main_video.find(".video-slider").value.to_f < time_before }
+      page.document.synchronize { main_video.find(".video-slider").value.to_f < time_before or raise Capybara::ExpectationNotMet, "The left arrow didn't seek backward" }
 
       # < and > change the playback rate.
       assert_selector "#image[data-playback-rate='1']"
@@ -82,10 +82,10 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       # Up/down arrows change the volume, and m toggles mute.
       assert_selector "#image[data-muted='false']"
       send_global_key("ArrowDown")
-      page.document.synchronize { (find("#image")["data-volume"].to_f - 0.9).abs < 0.02 }
+      page.document.synchronize { (find("#image")["data-volume"].to_f - 0.9).abs < 0.02 or raise Capybara::ExpectationNotMet, "The down arrow didn't lower the volume" }
 
       send_global_key("ArrowUp")
-      page.document.synchronize { (find("#image")["data-volume"].to_f - 1.0).abs < 0.02 }
+      page.document.synchronize { (find("#image")["data-volume"].to_f - 1.0).abs < 0.02 or raise Capybara::ExpectationNotMet, "The up arrow didn't raise the volume" }
 
       # check that muting works
       send_global_key("m")
