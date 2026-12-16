@@ -982,6 +982,7 @@ module Searchable
       end
 
       association, records = resolve_through_association(relation.reflect_on_association(name), model.visible(current_user).model_restriction)
+      records = records.where(association.type => relation.polymorphic_name) if association.type # for `has_many as: :model` associations
 
       model_exists = records.where(records.arel_table[association.join_primary_key].eq(relation.arel_table[association.join_foreign_key])).arel.exists
       if exists
