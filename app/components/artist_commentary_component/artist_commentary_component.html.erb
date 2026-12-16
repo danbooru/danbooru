@@ -1,0 +1,37 @@
+<div id="artist-commentary" class="artist-commentary-component" x-data="{ tab: 'translated' }">
+  <h2>Artist's commentary</h2>
+
+  <menu class="commentary-sections">
+    <% if original_present? && translated_present? %>
+      <li x-bind:class="{ active: tab === 'original' }"><a href="#" x-on:click.prevent="tab = 'original'">Original</a></li> |
+      <li class="active" x-bind:class="{ active: tab === 'translated' }"><a href="#" x-on:click.prevent="tab = 'translated'">Translated</a></li>
+    <% elsif original_present? %>
+      <li><b>Original</b></li>
+    <% elsif translated_present? %>
+      <li><b>Translated</b></li>
+    <% end %>
+  </menu>
+
+  <% if original_present? %>
+    <%= tag.section class: "original-artist-commentary", "x-show": ("tab === 'original'" if translated_present?), "x-cloak": (true if translated_present?) do %>
+      <h3><span class="prose"><%= artist_commentary.dtext_original_title.format_text %></span></h3>
+      <div class="prose"><%= artist_commentary.dtext_original_description.format_text %></div>
+    <% end %>
+  <% end %>
+
+  <% if translated_present? %>
+    <section class="translated-artist-commentary" x-show="tab === 'translated'">
+      <% if artist_commentary.translated_title.present? %>
+        <h3><span class="prose"><%= artist_commentary.dtext_translated_title.format_text %></span></h3>
+      <% else %>
+        <h3><span class="prose inactive"><%= artist_commentary.dtext_original_title.format_text %></span></h3>
+      <% end %>
+
+      <% if artist_commentary.translated_description.present? %>
+        <div class="prose"><%= artist_commentary.dtext_translated_description.format_text %></div>
+      <% else %>
+        <div class="prose inactive"><%= artist_commentary.dtext_original_description.format_text %></div>
+      <% end %>
+    </section>
+  <% end %>
+</div>
