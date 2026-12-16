@@ -74,7 +74,7 @@ module Danbooru
 
         # Resolve `.` and `..` segments, like browsers do. "/a/../b/./c" => "/b/c"
         @url.path = Addressable::URI.normalize_path(@url.path)
-        @url.path = @url.path.gsub(/[^[:graph:]]/) { |c| "%%%02X" % c.ord }
+        @url.path = @url.path.gsub(/[^[:graph:]]/) { |c| c.bytes.map { "%%%02X" % it }.join }
         @url.path = nil if @url.path == "/"
       end
 

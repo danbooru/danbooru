@@ -8,6 +8,8 @@
 class Source::URL::Instagram < Source::URL
   RESERVED_USERNAMES = %w[about accounts direct explore legal p reel reels s share stories tv uid]
 
+  USERNAME_REGEX = /\A@?\w[\w.]*\z/ # itomugi, @the.name
+
   site "Instagram", url: "https://www.instagram.com", domains: %w[instagram.com instagr.am cdninstagram.com]
 
   attr_reader :username, :user_id, :work_id, :story_id, :highlight_id #: String?
@@ -17,53 +19,53 @@ class Source::URL::Instagram < Source::URL
   end
 
   def parse
-    case [domain, *path_segments]
+    case [subdomain, domain, *path_segments]
 
     # https://www.instagram.com/p/CbDW9mVuEnn/
     # https://www.instagram.com/reel/CV7mHEwgbeF/?utm_medium=copy_link
     # https://www.instagram.com/tv/CMjUD1epVWW/
     # https://www.instagram.com/reels/DdbSvdbNXaX/
-    in "instagram.com", ("p" | "reel" | "reels" | "tv"), /\A[\w-]+\z/ => work_id
+    in _, "instagram.com", ("p" | "reel" | "reels" | "tv"), /\A[\w-]+\z/ => work_id
       @work_id = work_id
 
     # https://www.instagram.com/peachmomoko60/p/CyyRYaBxp25/
-    in "instagram.com", username, ("p" | "reel" | "tv"), /\A[\w-]+\z/ => work_id unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
+    in _, "instagram.com", username, ("p" | "reel" | "tv"), /\A[\w-]+\z/ => work_id unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
       @work_id = work_id
-      @username = username
+      @username = username.delete_prefix("@") if username.match?(USERNAME_REGEX)
 
     # https://www.instagram.com/uid/25025320
-    in "instagram.com", "uid", /\A\d+\z/ => user_id
+    in _, "instagram.com", "uid", /\A\d+\z/ => user_id
       @user_id = user_id
 
     # https://www.instagram.com/stories/highlights/17895485201104054/
-    in "instagram.com", "stories", "highlights", /\A\d+\z/ => highlight_id
+    in _, "instagram.com", "stories", "highlights", /\A\d+\z/ => highlight_id
       @highlight_id = highlight_id
 
     # https://www.instagram.com/stories/highlights/
-    in "instagram.com", "stories", "highlights", *rest
+    in _, "instagram.com", "stories", "highlights", *rest
       nil
 
     # https://www.instagram.com/stories/artgerm/4020743644683831577/
-    in "instagram.com", "stories", username, /\A\d+\z/ => story_id
-      @username = username
+    in _, "instagram.com", "stories", USERNAME_REGEX => username, /\A\d+\z/ => story_id
+      @username = username.delete_prefix("@")
       @story_id = story_id
 
     # https://www.instagram.com/stories/itomugi/
-    in "instagram.com", "stories", username, *rest
-      @username = username
+    in _, "instagram.com", "stories", USERNAME_REGEX => username, *rest
+      @username = username.delete_prefix("@")
 
     # https://www.instagram.com/itomugi/
     # https://www.instagram.com/itomugi/tagged/
-    in "instagram.com", username, *rest unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
+    in (nil | "www" | "m"), "instagram.com", USERNAME_REGEX => username, *rest unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
       @username = username.delete_prefix("@")
 
     # https://instagr.am/p/CJVuiRZjrB9/
-    in "instagr.am", "p", /\A[\w-]+\z/ => work_id
+    in _, "instagr.am", "p", /\A[\w-]+\z/ => work_id
       @work_id = work_id
 
     # https://instagr.am/Zurasuta
-    in "instagr.am", username unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
-      @username = username
+    in _, "instagr.am", USERNAME_REGEX => username unless username.delete_prefix("@").downcase.in?(RESERVED_USERNAMES)
+      @username = username.delete_prefix("@")
 
     else
       nil

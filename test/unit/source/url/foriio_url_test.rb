@@ -59,5 +59,11 @@ module Source::Tests::URL
     should parse_url("https://www.foriio.com/embeded").into(username: nil, profile_url: nil)
 
     should parse_url("https://www.foriio.com/works/abc").into(page_url: nil)
+
+    should parse_url("https://www.foriio.com/piyu-ruru").into(username: "piyu-ruru", profile_url: "https://www.foriio.com/piyu-ruru")
+    should parse_url("https://www.foriio.com/comori22/wk_").into(page_url: nil, profile_url: "https://www.foriio.com/comori22", bad_source?: true)
+    should parse_url("https://www.foriio.com/comori22/wk_foo%3F").into(page_url: nil)
+    should parse_url("https://www.foriio.com/%3Ffoo").into(username: nil, profile_url: nil)
+    should parse_url("https://www.foriio.com/..%2Ffoo/wk_foo").into(username: nil, page_url: nil, profile_url: nil)
   end
 end

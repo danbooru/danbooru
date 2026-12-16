@@ -24,5 +24,11 @@ module Source::Tests::URL
     should parse_url("https://picdig.net/articles").into(username: nil, profile_url: nil)
     should parse_url("https://picdig.net/Articles").into(username: nil, profile_url: nil)
     should parse_url("https://picdig.net/privacy-policy").into(username: nil, profile_url: nil)
+
+    should parse_url("https://picdig.net/api/projects/71c55605-3eca-4660-991c-ee24b9a7b684").into(username: nil, page_url: nil, profile_url: nil)
+    should parse_url("https://picdig.net/My/projects/71c55605-3eca-4660-991c-ee24b9a7b684").into(username: nil, page_url: nil, profile_url: nil)
+
+    should parse_url("https://picdig.net/..%2Ffoo").into(username: nil, profile_url: nil)
+    should parse_url("https://picdig.net/foo%FF/projects/71c55605-3eca-4660-991c-ee24b9a7b684").into(username: nil, page_url: nil, profile_url: nil)
   end
 end
