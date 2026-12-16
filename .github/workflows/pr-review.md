@@ -65,7 +65,7 @@ pre-agent-steps:
       TOKEN_PATTERN: '\b(?:eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b'
     run: |
       cd "$GITHUB_WORKSPACE"
-      git grep -lzP "$TOKEN_PATTERN" | xargs -0r perl -pi -e 's/$ENV{TOKEN_PATTERN}/[TOKEN]/g'
+      git grep -lzP "$TOKEN_PATTERN" | xargs -0r perl -pi -e 's/$ENV{TOKEN_PATTERN}/[TOKEN]/g' --
       perl -pi -e 's/$ENV{TOKEN_PATTERN}/[TOKEN]/g' /tmp/gh-aw/pr-review/*
 
 safe-outputs:
