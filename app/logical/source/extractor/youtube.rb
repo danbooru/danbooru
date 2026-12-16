@@ -170,7 +170,10 @@ class Source::Extractor::Youtube < Source::Extractor
         url = Danbooru::URL.unescape(url)
         %{<a href="https://www.youtube.com#{CGI.escapeHTML(url)}">#{text}</a>}
       elsif url&.starts_with?("https://www.youtube.com/redirect")
-        %{<a href="#{text}">#{text}</a>}
+        # The link text is truncated ("https://serendipity.hololivepro.com/t..."), but the `q` param isn't.
+        # https://www.youtube.com/redirect?event=backstage_event&redir_token=...&q=https%3A%2F%2Fserendipity.hololivepro.com%2Fticket%2F
+        target = CGI.escapeHTML(Danbooru::URL.parse(url)&.params&.dig(:q).to_s)
+        target.match?(%r{\Ahttps?://}) ? %{<a href="#{target}">#{target}</a>} : "<span>#{text}</span>"
       else
         "<span>#{text}</span>"
       end
