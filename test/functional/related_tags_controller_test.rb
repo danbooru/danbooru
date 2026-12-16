@@ -49,6 +49,18 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(4.hours.to_i, response.cache_control[:max_age].to_i)
       end
 
+      should "not use the current user's time zone in publicly cached responses" do
+        get related_tag_path(format: :json), params: { query: "touhou" }
+        anonymous_results = response.parsed_body
+
+        get_auth related_tag_path(format: :json), create(:user, time_zone: "Asia/Tokyo"), params: { query: "touhou" }
+
+        assert_response :success
+        assert_equal(true, response.cache_control[:public])
+        assert_equal("touhou", response.parsed_body.dig("tag", "name"))
+        assert_equal(anonymous_results, response.parsed_body)
+      end
+
       should "not include the user's rate limit keys in publicly cached responses" do
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
 

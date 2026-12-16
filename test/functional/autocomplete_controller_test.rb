@@ -220,6 +220,21 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["rating:general"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
         assert_equal(true, response.cache_control[:public])
       end
+
+      should "not use the current user's time zone in publicly cached API results" do
+        @user = create(:user, time_zone: "Asia/Tokyo")
+        create(:tag, name: "long_hair", post_count: 10)
+
+        get autocomplete_index_path(format: :json, search: { query: "long", type: "tag_query" })
+        anonymous_results = response.parsed_body
+
+        get_auth autocomplete_index_path(format: :json, search: { query: "long", type: "tag_query" }), @user
+
+        assert_response :success
+        assert_equal(true, response.cache_control[:public])
+        assert_equal(["long_hair"], response.parsed_body.pluck("value"))
+        assert_equal(anonymous_results, response.parsed_body)
+      end
     end
   end
 end
