@@ -2712,6 +2712,15 @@ class PostTest < ActiveSupport::TestCase
     end
   end
 
+  context "Image sizes:" do
+    should "make the sample of a very wide image at least 1 pixel tall" do
+      post = build(:post, image_width: 16_000, image_height: 10)
+
+      assert_equal(850, post.large_image_width)
+      assert_equal(1, post.large_image_height)
+    end
+  end
+
   context "Searching:" do
     context "the user_tag_match method" do
       should "should not negate conditions before the search" do
