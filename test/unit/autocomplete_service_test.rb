@@ -36,6 +36,22 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
       assert_autocomplete_equals(%w[alalpha alzeta], "al", :user, limit: 2)
     end
 
+    should "sort tags with the same post count by name" do
+      create(:tag, name: "blue_eyes", post_count: 10)
+      create(:tag, name: "blue_dress", post_count: 10)
+      create(:tag, name: "blue_car", post_count: 10)
+      create(:wiki_page, title: "blue_eyes", other_names: ["青"])
+      create(:wiki_page, title: "blue_dress", other_names: ["青"])
+      create(:wiki_page, title: "blue_car", other_names: ["青"])
+
+      assert_autocomplete_equals(%w[blue_car blue_dress blue_eyes], "blue*", :tag)
+      assert_autocomplete_equals(%w[blue_car blue_dress], "blue*", :tag, limit: 2)
+      assert_autocomplete_equals(%w[blue_car blue_dress blue_eyes], "/b", :tag)
+      assert_autocomplete_equals(%w[blue_car blue_dress], "/b", :tag, limit: 2)
+      assert_autocomplete_equals(%w[blue_car blue_dress blue_eyes], "青", :tag)
+      assert_autocomplete_equals(%w[blue_car blue_dress], "青", :tag, limit: 2)
+    end
+
     should "autocomplete artists" do
       create(:artist, name: "bkub")
       assert_autocomplete_includes("bkub", "bk", :artist)

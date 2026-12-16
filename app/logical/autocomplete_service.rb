@@ -186,10 +186,10 @@ class AutocompleteService
   #
   #: (String string) -> Array[Hash[untyped, untyped]]
   def tag_wildcard_matches(string)
-    name_matches = Tag.nonempty.name_matches(string).order(post_count: :desc).limit(limit)
-    alias_matches = Tag.nonempty.alias_matches(string).order(post_count: :desc).limit(limit)
+    name_matches = Tag.nonempty.name_matches(string).order(post_count: :desc, name: :asc).limit(limit)
+    alias_matches = Tag.nonempty.alias_matches(string).order(post_count: :desc, name: :asc).limit(limit)
     union = Arel::Nodes::TableAlias.new(Arel::Nodes::Union.new(name_matches.arel, alias_matches.arel), "tags")
-    tags = Tag.from(union).order(post_count: :desc).limit(limit).includes(:consequent_aliases)
+    tags = Tag.from(union).order(post_count: :desc, name: :asc).limit(limit).includes(:consequent_aliases)
 
     tags.map do |tag|
       antecedent = tag.tag_alias_for_pattern(string)&.antecedent_name
@@ -206,12 +206,12 @@ class AutocompleteService
     return [] if string.size > max_length
 
     string += "*" unless string.include?("*")
-    tags = Tag.nonempty.abbreviation_matches(string).order(post_count: :desc).limit(limit)
+    tags = Tag.nonempty.abbreviation_matches(string).order(post_count: :desc, name: :asc).limit(limit)
 
     results = tags.map do |tag|
       { type: "tag-abbreviation", label: tag.pretty_name, value: tag.name, category: tag.category, post_count: tag.post_count, antecedent: "/" + tag.abbreviation, tag: tag }
     end.sort_by do |r|
-      [r[:antecedent].to_s.size, -r[:post_count]]
+      [r[:antecedent].to_s.size, -r[:post_count], r[:value]]
     end
 
     results.uniq { |r| r[:value] }.take(limit)
@@ -243,7 +243,7 @@ class AutocompleteService
     # A UNION is much faster than an OR here when few tags match.
     names = Arel::Nodes::UnionAll.new(wikis.select(:title).arel, artists.select(:name).arel)
     tags = Tag.where(Tag.arel_table[:name].in(names))
-    tags = tags.nonempty.order(post_count: :desc).limit(limit).includes(:wiki_page, :artist)
+    tags = tags.nonempty.order(post_count: :desc, name: :asc).limit(limit).includes(:wiki_page, :artist)
 
     tags.map do |tag|
       other_names = tag.artist&.other_names.to_a + tag.wiki_page&.other_names.to_a
