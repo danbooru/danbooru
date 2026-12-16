@@ -181,6 +181,20 @@ class TagEditorSystemTest < ApplicationSystemTestCase
         assert_selector ".general-related-tags-column a[data-tag-name='chen']"
       end
 
+      should "show an error notice and stop the spinner when loading the related tags fails" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/related_tag.js?query=*", lambda do |route, _request|
+            route.fulfill(status: 500, contentType: "text/html", body: "Server error")
+          end)
+        end
+
+        fill_in "post_tag_string", with: "1girl"
+        find(".related-tags-current-tag").click
+
+        assert_notice "Error loading the related tags."
+        assert_selector ".general-related-tags-column .spinner-icon.invisible", visible: :all
+      end
+
       should "not follow the related tags header link when clicked" do
         fill_in "post_tag_string", with: "1girl"
         assert_selector ".related-tags-current-tag[href='/posts?tags=1girl']"

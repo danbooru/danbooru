@@ -1,6 +1,7 @@
 import SourceDataComponent from "./source_data_component.js";
 import TagEditor from "./tag_editor.js";
 import Utility from './utility';
+import Notice from './notice';
 import Alpine from '@alpinejs/csp';
 
 Alpine.store("relatedTags", {
@@ -44,12 +45,18 @@ RelatedTag.update_related_tags = async function(event) {
     event.preventDefault();
     Alpine.store("relatedTags").loading = true;
     let query = TagEditor.find().currentTag;
-    let script = await $.get("/related_tag.js", { query, limit: RelatedTag.MAX_RELATED_TAGS });
-    $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
-    RelatedTag.loaded_tag = query;
-    $(document).trigger("danbooru:related-tags-updated"); // Let ColoredTagInput harvest the newly loaded tags.
-    RelatedTag.show();
-    Alpine.store("relatedTags").loading = false;
+
+    try {
+      let script = await $.get("/related_tag.js", { query, limit: RelatedTag.MAX_RELATED_TAGS });
+      $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
+      RelatedTag.loaded_tag = query;
+      $(document).trigger("danbooru:related-tags-updated"); // Let ColoredTagInput harvest the newly loaded tags.
+      RelatedTag.show();
+    } catch (_error) {
+      Notice.error("Error loading the related tags.");
+    } finally {
+      Alpine.store("relatedTags").loading = false;
+    }
   }
 }
 
