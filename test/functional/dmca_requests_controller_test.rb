@@ -394,6 +394,17 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "show how many posts will be banned on the handle button" do
+        post = create(:post)
+        banned_post = create(:post, is_banned: true)
+        dmca_request = create(:dmca_request, infringing_urls: "#{Routes.post_url(post)}\n#{Routes.post_url(banned_post)}")
+
+        get_auth dmca_request_path(dmca_request), @superadmin, reauthenticate: true
+
+        assert_response :success
+        assert_select "button", text: "Mark as Handled (Ban 1 post)"
+      end
+
       should "render json and reject xml for the superadmin" do
         get_auth dmca_request_path(@dmca_request, format: :json), @superadmin, reauthenticate: true
         assert_response :success
@@ -423,6 +434,28 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("dmca_request_handled", ModAction.last.category)
         assert_equal(@superadmin, ModAction.last.creator)
         assert_equal(@dmca_request, ModAction.last.subject)
+      end
+
+      should "ban the request's posts in the background when it's marked as handled" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+
+        put_auth dmca_request_path(dmca_request), @superadmin, params: { dmca_request: { status: "handled" }}, reauthenticate: true
+
+        assert_equal(false, post.reload.is_banned?)
+        perform_enqueued_jobs
+        assert_equal(true, post.reload.is_banned?)
+        assert_equal(@superadmin, ModAction.post_ban.last.creator)
+      end
+
+      should "not ban the request's posts when it's rejected" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+
+        put_auth dmca_request_path(dmca_request), @superadmin, params: { dmca_request: { status: "rejected" }}, reauthenticate: true
+        perform_enqueued_jobs
+
+        assert_equal(false, post.reload.is_banned?)
       end
 
       should "redirect back to the previous page with search params preserved" do

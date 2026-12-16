@@ -66,6 +66,7 @@ class DmcaRequestsController < ApplicationController
     if @dmca_request.errors.any?
       notice = @dmca_request.errors.full_messages.to_sentence
     elsif @dmca_request.saved_change_to_status?
+      BanDmcaRequestPostsJob.perform_later(@dmca_request, CurrentUser.user) if @dmca_request.handled?
       notice = "DMCA request ##{@dmca_request.id} marked as #{@dmca_request.status}"
     end
 
