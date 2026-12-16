@@ -77,6 +77,14 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return 422 for a folder param that isn't a string" do
+        get_auth dmails_path(search: { folder: ["sent"] }), @user
+        assert_response 422
+
+        get_auth dmails_path(search: { folder: { a: "b" }}), @user
+        assert_response 422
+      end
+
       should "not list reported dmails owned by other users to moderators" do
         create(:moderation_report, model: @received_dmail, creator: @user)
 
