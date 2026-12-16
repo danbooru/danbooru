@@ -271,11 +271,6 @@ class StorageManagerTest < ActiveSupport::TestCase
       ])
     end
 
-    teardown do
-      FileUtils.rm_rf(@temp_dir1)
-      FileUtils.rm_rf(@temp_dir2)
-    end
-
     context "#store method" do
       should "store the file on both backends" do
         @storage_manager.store(tempfile("data"), "test.txt")

@@ -123,8 +123,6 @@ class ActiveSupport::TestCase
     parallelize_setup do |worker|
       Rails.application.load_seed
 
-      # Give each worker its own temp dir, so tests running at the same time can't see each other's temp files.
-      ENV["TMPDIR"] = Dir.mktmpdir("danbooru-test-worker-#{worker}-")
       ENV["DANBOORU_TEST_WORKER"] = worker.to_s
 
       if defined?(SimpleCov)
@@ -134,8 +132,6 @@ class ActiveSupport::TestCase
   end
 
   parallelize_teardown do
-    FileUtils.rm_rf(ENV.fetch("TMPDIR")) if ENV["TMPDIR"]&.include?("danbooru-test-worker-")
-
     if defined?(SimpleCov)
       SimpleCov.result
     end
@@ -143,6 +139,11 @@ class ActiveSupport::TestCase
 
   setup do
     Socket.stubs(:gethostname).returns("www.example.com")
+
+    # Give each test its own temp dir, so tests can't see temp files left by other tests.
+    @old_tmpdir = ENV.fetch("TMPDIR", nil)
+    @test_tmpdir = Dir.mktmpdir("danbooru-test-")
+    ENV["TMPDIR"] = @test_tmpdir
 
     @temp_dir = Dir.mktmpdir("danbooru-uploads-")
     storage_manager = StorageManager::Local.new(base_url: "https://www.example.com/data", base_dir: @temp_dir)
@@ -153,11 +154,12 @@ class ActiveSupport::TestCase
     Danbooru.config.stubs(:iqdb_url).returns(nil)
     Danbooru.config.stubs(:captcha_site_key).returns(nil)
 
-    at_exit { FileUtils.rm_rf(@temp_dir) }
+    at_exit { FileUtils.rm_rf(@test_tmpdir) }
   end
 
   teardown do
-    FileUtils.rm_rf(@temp_dir)
+    ENV["TMPDIR"] = @old_tmpdir
+    FileUtils.rm_rf(@test_tmpdir)
     Cache.clear
   end
 
