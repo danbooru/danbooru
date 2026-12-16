@@ -663,10 +663,13 @@ class UserTest < ActiveSupport::TestCase
 
         should_not allow_value(0).for(:per_page)
         should_not allow_value(201).for(:per_page)
+        should_not allow_value("abc").for(:per_page).with_message("must be a whole number between 1 and 200")
+        should_not allow_value("1abc").for(:per_page).with_message("must be a whole number between 1 and 200")
+        should_not allow_value("1.9").for(:per_page).with_message("must be a whole number between 1 and 200")
 
         should "have a readable error message" do
           user = build(:user, per_page: 1000).tap(&:validate)
-          assert_includes(user.errors.full_messages, "Posts per page must be between 1 and 200")
+          assert_includes(user.errors.full_messages, "Posts per page must be a whole number between 1 and 200")
         end
 
         should "allow unrelated updates when the saved value is invalid" do
@@ -696,10 +699,13 @@ class UserTest < ActiveSupport::TestCase
 
         should_not allow_value(-101).for(:comment_threshold)
         should_not allow_value(6).for(:comment_threshold)
+        should_not allow_value("abc").for(:comment_threshold).with_message("must be a whole number between -100 and 5")
+        should_not allow_value("1abc").for(:comment_threshold).with_message("must be a whole number between -100 and 5")
+        should_not allow_value("1.9").for(:comment_threshold).with_message("must be a whole number between -100 and 5")
 
         should "have a readable error message" do
           user = build(:user, comment_threshold: 6).tap(&:validate)
-          assert_includes(user.errors.full_messages, "Comment threshold must be between -100 and 5")
+          assert_includes(user.errors.full_messages, "Comment threshold must be a whole number between -100 and 5")
         end
 
         should "allow unrelated updates when the saved value is invalid" do
