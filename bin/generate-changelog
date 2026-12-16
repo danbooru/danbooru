@@ -10,11 +10,28 @@ require "open3"
 class ChangelogGenerator
   def initialize
     @options = {
-      repo: `git config --get remote.origin.url`.strip.split(":").last.delete_suffix(".git"), # Name of the Github repo, e.g. danbooru/danbooru
-      commits: "origin/production..master", # The range of commits to include in the changelog
+      repo: default_repo, # Name of the Github repo, e.g. danbooru/danbooru
+      commits: "#{default_remote}/production..master", # The range of commits to include in the changelog
       format: "dtext",  # Output format ("dtext", "html", or "markdown")
       verbose: false,   # Whether to print the commands being run
     }
+  end
+
+  # @return [String] The remote that master is pushed to, e.g. "origin".
+  def default_remote
+    remote = `git config --get branch.master.remote`.strip
+    return "origin" if remote.empty?
+
+    remote
+  end
+
+  # @return [String] The name of the Github repo that the default remote points to.
+  def default_repo
+    # "git@github.com:danbooru/danbooru.git" or "https://github.com/danbooru/danbooru.git"
+    url = `git config --get remote.#{default_remote}.url`.strip
+    return "danbooru/danbooru" if url.empty?
+
+    url.delete_prefix("git@github.com:").delete_prefix("https://github.com/").delete_suffix(".git")
   end
 
   # @param argv [Array<String>] The command-line arguments.
@@ -51,13 +68,11 @@ class ChangelogGenerator
   # @return [String] The changelog in DText format.
   def render_changelog
     commit_url = "https://github.com/#{@options[:repo]}/commit"
-    # "origin/production..master" => "<production sha>..<master sha>", since GitHub doesn't know local refs. An empty
+    # "origin/production..master" => "<production sha>...<master sha>", since GitHub doesn't know local refs. An empty
     # side means HEAD, as in git ("..master").
-    range = @options[:commits].split(/(\.{2,3})/).map do |part|
-      next part if part.match?(/\A\.+\z/)
-
+    range = @options[:commits].split(/\.{2,3}/, 2).map do |part|
       shell(%W[git rev-parse --verify #{part.empty? ? "HEAD" : part}^{commit}]).strip
-    end.join
+    end.join("...")
     compare_url = "https://github.com/#{@options[:repo]}/compare/#{range}"
 
     changes, fixes = ["Added a feature."], ["Fixed a bug."]
