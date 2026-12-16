@@ -55,6 +55,7 @@ class Post < ApplicationRecord
   validate :uploader_is_not_limited, on: :create
   validate :post_is_not_allowed, on: :create
   validate :validate_parent_metatags
+  validate :validate_parent_id
   validate :validate_parent_swap_permission
   validate :validate_no_parent_cycles
   validate :validate_parent_depth
@@ -1854,6 +1855,14 @@ class Post < ApplicationRecord
     def validate_parent_metatags
       post_edit.invalid_parent_metatags.each do |metatag|
         errors.add(:base, "Could not update parent (#{metatag} is not a valid post ID)")
+      end
+    end
+
+    def validate_parent_id
+      return unless parent_id_changed?
+
+      if !parent_id_before_type_cast.to_s.strip.match?(/\A\d*\z/)
+        errors.add(:parent_id, "is not a valid post ID")
       end
     end
 
