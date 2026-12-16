@@ -324,12 +324,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # The suite's results go in tmp/test-results/test-results-<suite>/.
       - name: Download test results
         uses: actions/download-artifact@v8.0.2
         with:
           pattern: test-results-${{ matrix.suite }}
-          path: tmp/test-results
+          path: tmp/test-results/test-results-${{ matrix.suite }}
 
       # https://github.com/marketplace/actions/codecov
       - name: Upload coverage reports to Codecov
