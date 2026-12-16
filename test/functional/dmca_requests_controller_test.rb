@@ -49,7 +49,8 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_equal(2, ActionMailer::Base.deliveries.size)
       assert_includes(complaint.body.decoded, Routes.dmca_request_url(dmca_request))
       assert_includes(complaint.body.decoded, "123 Fake Street")
-      assert_no_match(%r{John Doe|123 Fake Street|example\.com/1\.html|google\.com/1\.html|#{dmca_request.id}}, confirmation.body.decoded)
+      assert_no_match(%r{John Doe|123 Fake Street|example\.com/1\.html|google\.com/1\.html}, confirmation.body.decoded)
+      assert_not_includes(confirmation.body.decoded, Routes.dmca_request_url(dmca_request))
     end
 
     should "not send an email to fake addresses" do

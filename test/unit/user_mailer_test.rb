@@ -9,7 +9,7 @@ class UserMailerTest < ActionMailer::TestCase
     context "every email" do
       should "say what kind of email it is" do
         assert_equal("welcome_user", UserMailer.welcome_user(@user)["X-Danbooru-Mailer"].to_s)
-        assert_equal("dmca_complaint", UserMailer.with(dmca: { email: "test@example.com" }).dmca_complaint(to: "test@example.com")["X-Danbooru-Mailer"].to_s)
+        assert_equal("dmca_complaint", UserMailer.with(dmca: create(:dmca_request)).dmca_complaint["X-Danbooru-Mailer"].to_s)
       end
 
       should "include the headers from the mail_headers config" do
@@ -161,7 +161,8 @@ class UserMailerTest < ActionMailer::TestCase
         mail = UserMailer.with(dmca: dmca, request_id: "req-123").dmca_confirmation
         assert_equal(["test@gmail.com"], mail.to)
         assert_equal("req-123", mail.header["X-Request-Id"].to_s)
-        assert_no_match(%r{John Doe|John Sig|123 Fake Street|source: me|example\.com/1\.html|google\.com/1\.html|#{dmca.id}}, mail.body.decoded)
+        assert_no_match(%r{John Doe|John Sig|123 Fake Street|source: me|example\.com/1\.html|google\.com/1\.html}, mail.body.decoded)
+        assert_not_includes(mail.body.decoded, Routes.dmca_request_url(dmca))
         assert_emails(1) { mail.deliver_now }
       end
 
