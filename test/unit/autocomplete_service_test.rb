@@ -15,6 +15,17 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
   end
 
   context "#autocomplete method" do
+    should "show the shortest matching alias for tags that only match by alias" do
+      create(:tag, name: "black_hair")
+      create(:tag_alias, antecedent_name: "very_dark_hair", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_hair", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "raven", consequent_name: "black_hair")
+
+      assert_equal(["dark_hair"], AutocompleteService.new("dark", :tag).autocomplete_results.pluck(:antecedent))
+      assert_equal(["very_dark_hair"], AutocompleteService.new("hair_very", :tag).autocomplete_results.pluck(:antecedent))
+      assert_equal([nil], AutocompleteService.new("hair", :tag).autocomplete_results.pluck(:antecedent))
+    end
+
     should "show the shortest matching alias for wildcard matches" do
       create(:tag, name: "black_hair")
       create(:tag_alias, antecedent_name: "dark_locks", consequent_name: "black_hair")

@@ -145,13 +145,16 @@ class AutocompleteService
   def tag_word_matches(string)
     query = Tag.parse_query(string)
 
-    name_matches = Tag.nonempty.where_all_in_array_like(:words, query)
-    alias_matches = Tag.nonempty.where(name: TagAlias.active.joins(:antecedent_tag).where_all_in_array_like(Tag.arel_table[:words], query).select(:consequent_name))
+    # Searching the words index is slow, so do it once in a CTE and use it for both the name and alias matches.
+    word_matches = Tag.from("word_matches AS tags")
+    name_matches = word_matches.nonempty.order(post_count: :desc, name: :asc).limit(100)
+    alias_matches = Tag.nonempty.where(name: TagAlias.active.where(antecedent_name: word_matches.select(:name)).select(:consequent_name))
     union = Arel::Nodes::TableAlias.new(Arel::Nodes::Union.new(name_matches.arel, alias_matches.arel), "tags")
-    tags = Tag.from(union).includes(:consequent_aliases).order(post_count: :desc, name: :asc).limit(100)
+    tags = Tag.with(word_matches: Tag.where_all_in_array_like(:words, query)).from(union)
+    tags = tags.includes(:consequent_aliases).order(post_count: :desc, name: :asc).limit(100)
 
     results = tags.map do |tag|
-      antecedent = tag.tag_alias_for_word_pattern(string)&.antecedent_name
+      antecedent = tag.tag_alias_for_words(query)&.antecedent_name
       { type: "tag-word", label: tag.pretty_name, value: tag.name, category: tag.category, post_count: tag.post_count, antecedent: antecedent, tag: tag }
     end
 
