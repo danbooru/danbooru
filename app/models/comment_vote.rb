@@ -8,8 +8,7 @@ class CommentVote < ApplicationRecord
   has_many :mod_actions, as: :subject, dependent: :destroy
 
   validate :validate_vote_is_unique, if: :is_deleted_changed?
-  validates :score, inclusion: { in: [-1, 1], message: "must be 1 or -1" }
-  validates :score, numericality: { only_integer: true, allow_nil: true, message: "must be 1 or -1" } # "1abc", "1.9", and `true` are cast to 1
+  validates :score, numericality: { only_integer: true, in: -1..1, other_than: 0, message: "must be 1 or -1" }
 
   before_save :update_score_on_delete_or_undelete, if: -> { !new_record? && is_deleted_changed? }
   before_create :remove_conflicting_votes, unless: :is_deleted?

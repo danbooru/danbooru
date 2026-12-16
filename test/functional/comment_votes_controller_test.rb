@@ -172,6 +172,10 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
         assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
 
+        post_auth comment_comment_votes_path(comment_id: @comment.id), @user, params: { score: "abc" }, as: :json
+        assert_response 422
+        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
+
         post_auth comment_comment_votes_path(comment_id: @comment.id), @user, as: :json
         assert_response 400
 
