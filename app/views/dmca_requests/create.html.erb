@@ -8,23 +8,19 @@
 
     <p>Your name: <%= @dmca[:name] %></p>
     <p>Your email: <%= @dmca[:email] %></p>
-    <p>Your address: <%= @dmca[:address] %></p>
+
+    <p>Your address:</p>
+    <p class="whitespace-pre-wrap"><%= @dmca[:address] %></p>
 
     <p>Infringing URLs:</p>
-    <ul>
-      <% @dmca[:infringing_urls].to_s.split.each do |url| %>
-        <li><%= url %></li>
-      <% end %>
-    </ul>
+    <p class="whitespace-pre-wrap"><%= @dmca[:infringing_urls] %></p>
 
     <p>Original URLs:</p>
-    <ul>
-      <% @dmca[:original_urls].to_s.split.each do |url| %>
-        <li><%= url %></li>
-      <% end %>
-    </ul>
+    <p class="whitespace-pre-wrap"><%= @dmca[:original_urls] %></p>
 
-    <p>Proof that you are the artist: <%= @dmca[:proof] %></p>
+    <p>Proof that you are the artist:</p>
+    <p class="whitespace-pre-wrap"><%= @dmca[:proof] %></p>
+
     <p>Your signature: <%= @dmca[:signature] %></p>
   </div>
 </div>

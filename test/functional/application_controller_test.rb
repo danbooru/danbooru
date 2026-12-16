@@ -111,7 +111,7 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       post_auth post_disapprovals_path, create(:approver), params: { post_disapproval: ["x"] }, as: :json
       assert_response 400
 
-      post dmca_path, params: { dmca: "x" }, as: :json
+      post dmca_path, params: { dmca: "x" }
       assert_response 400
 
       post_auth upgrade_upgrade_codes_path, user, params: { upgrade_code: "x" }, as: :json

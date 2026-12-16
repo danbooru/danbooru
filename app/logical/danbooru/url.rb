@@ -36,6 +36,11 @@ module Danbooru
     # Longer URLs are rejected before parsing to avoid DoS attacks on the URL parser.
     MAX_LENGTH = 2000
 
+    # Matches HTTP(S) URLs in plain text, leaving out punctuation at the end that's probably part of the sentence.
+    #
+    # "See (https://example.com/a), or <https://example.com/b>." => "https://example.com/a", "https://example.com/b"
+    TEXT_URL_REGEX = %r{[hH][tT][tT][pP][sS]?://[^[:space:]]*[^[:space:]>)\],.;:]}
+
     # @return [String] The original URL as a string.
     attr_reader :original_url, :url
 

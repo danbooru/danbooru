@@ -43,6 +43,9 @@ en:
         body: "Comment"
       dmail:
         body: "Message"
+      dmca_request:
+        infringing_urls: "Infringing URLs"
+        original_urls: "Original URLs"
       email_address:
         normalized_address: "Email address"
       favorite:

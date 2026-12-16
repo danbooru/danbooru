@@ -28,7 +28,18 @@ class UserMailerPreview < ActionMailer::Preview
   end
 
   def dmca_complaint
-    dmca = {
+    UserMailer.with(dmca: dmca_request).dmca_complaint
+  end
+
+  def dmca_confirmation
+    UserMailer.with(dmca: dmca_request).dmca_confirmation
+  end
+
+  private
+
+  def dmca_request
+    DmcaRequest.new(
+      id: 100_000,
       name: "John Doe",
       email: "test@example.com",
       address: "123 Fake Street",
@@ -36,12 +47,8 @@ class UserMailerPreview < ActionMailer::Preview
       original_urls: "https://google.com/1.html\nhttps://google.com/2.html",
       proof: "source: me",
       signature: "John Doe",
-    }
-
-    UserMailer.with(dmca: dmca).dmca_complaint(to: dmca[:email])
+    )
   end
-
-  private
 
   def user
     params[:id].present? ? User.find(params[:id]) : User.owner

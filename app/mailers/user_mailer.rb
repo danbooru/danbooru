@@ -74,12 +74,31 @@ class UserMailer < ApplicationMailer
     )
   end
 
-  def dmca_complaint(to:)
+  # Sends a new DMCA request to the site's DMCA address.
+  def dmca_complaint
     @dmca = params[:dmca]
+    headers["X-Request-Id"] = params[:request_id] if params.to_h[:request_id]
+
     mail(
       from: Danbooru.config.dmca_email,
-      to: to,
-      subject: "DMCA complaint",
+      to: Danbooru.config.dmca_email,
+      subject: "DMCA request ##{@dmca.id}",
     )
+  end
+
+  # Tells the submitter that their DMCA request was received. Leaves out the request's contents, because anyone can
+  # submit a request with someone else's email address.
+  def dmca_confirmation
+    @dmca = params[:dmca]
+    headers["X-Request-Id"] = params[:request_id] if params.to_h[:request_id]
+
+    message = mail(
+      from: Danbooru.config.dmca_email,
+      to: @dmca.email,
+      subject: "DMCA notice received",
+    )
+    email_address = Danbooru::EmailAddress.parse(@dmca.email)
+    message.perform_deliveries = email_address.present? && !email_address.undeliverable?
+    message
   end
 end

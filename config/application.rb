@@ -97,6 +97,11 @@ module Danbooru
         :credential,             # Site credentials (cookies, tokens, and passwords for source sites).
         :ip_addr,                # IP addresses in params and columns (users.last_ip_addr, user_events.ip_addr, etc).
         :address,                # Email addresses in params and columns (email_addresses.address, etc).
+        "dmca.name",             # Personal info in DMCA submission params.
+        "dmca.email",            # Personal info in DMCA submission params.
+        "dmca.proof",            # Personal info in DMCA submission params.
+        "dmca.signature",        # Personal info in DMCA submission params.
+        "search.email",          # Email addresses in DMCA search params.
         :email_verification_key, # The token in email verification links.
         :signed_id,              # The token in password reset links.
         :signed_login_event,     # The token in login verification links.
