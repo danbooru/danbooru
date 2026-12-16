@@ -235,6 +235,15 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, response.cache_control[:public])
       end
 
+      should "publicly cache metatag completions that don't depend on the user in a query without any tags" do
+        get autocomplete_index_path(format: :html, search: { query: "rating:g", type: "tag_query" })
+
+        assert_response :success
+        assert_equal(["rating:general"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
+        assert_equal(true, response.cache_control[:public])
+        assert_equal({}, response.cookies)
+      end
+
       should "not use the current user's time zone in publicly cached API results" do
         @user = create(:user, time_zone: "Asia/Tokyo")
         create(:tag, name: "long_hair", post_count: 10)
@@ -248,6 +257,16 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, response.cache_control[:public])
         assert_equal(["long_hair"], response.parsed_body.pluck("value"))
         assert_equal(anonymous_results, response.parsed_body)
+      end
+
+      should "not publicly cache user completions in a query without any tags" do
+        @user = create(:user, name: "alfred")
+
+        get_auth autocomplete_index_path(format: :html, search: { query: "user:al", type: "tag_query" }), @user
+
+        assert_response :success
+        assert_equal(["user:alfred"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
+        assert_not_equal(true, response.cache_control[:public])
       end
     end
   end

@@ -294,4 +294,44 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
       end
     end
   end
+
+  context "#cache_publicly? method" do
+    should "allow public caching when the results don't depend on the user" do
+      assert_equal(true, AutocompleteService.new("touhou", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("*hair", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("or", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("order:", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("-rating:g", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("pool:x", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("ai:hair", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("unaliased:hair", :tag_query).cache_publicly?)
+    end
+
+    should "not complete private metatags when there's more than one metatag, since the results are publicly cached" do
+      user = create(:gold_user, name: "alfred")
+      create(:favorite_group, creator: user, name: "private_group", is_public: false)
+
+      service = AutocompleteService.new("favgroup:private user:alf", :tag_query, current_user: user)
+      assert_equal([], service.autocomplete_results)
+      assert_equal(true, service.cache_publicly?)
+
+      service = AutocompleteService.new("user:alf favgroup:private", :tag_query, current_user: user)
+      assert_equal([], service.autocomplete_results)
+      assert_equal(true, service.cache_publicly?)
+    end
+
+    should "not allow public caching when the results depend on the user" do
+      assert_equal(false, AutocompleteService.new("user:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("USER:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("-fav:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("favgroup:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("search:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("*hair favgroup:a", :tag_query).cache_publicly?)
+
+      assert_equal(false, AutocompleteService.new("a", :user).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("a", :mention).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("a", :favorite_group).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("a", :saved_search_label).cache_publicly?)
+    end
+  end
 end
