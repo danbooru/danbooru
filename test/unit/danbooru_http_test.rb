@@ -305,6 +305,19 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "only follow redirects that are allowed" do
+        with_redirect_server do |port|
+          http = Danbooru::Http.new.follow(allow: ->(from, to) { from.host == to.host })
+          allowed = Danbooru::URL.escape("http://127.0.0.1:#{port}/headers")
+          prohibited = Danbooru::URL.escape("http://localhost:#{port}/headers")
+          bounce = Danbooru::URL.escape("http://127.0.0.1:#{port}/redirect?to=#{prohibited}")
+
+          assert_equal(200, http.get("http://127.0.0.1:#{port}/redirect?to=#{allowed}").status)
+          assert_equal(596, http.get("http://127.0.0.1:#{port}/redirect?to=#{prohibited}").status)
+          assert_equal(596, http.get("http://127.0.0.1:#{port}/redirect?to=#{bounce}").status)
+        end
+      end
+
       should "resolve relative redirects against the previous redirect's host" do
         with_redirect_server do |port|
           bounce = Danbooru::URL.escape("http://localhost:#{port}/redirect?to=/headers")
