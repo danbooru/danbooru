@@ -16,7 +16,7 @@ class SessionsController < ApplicationController
     @session = authorize SessionLoader.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
-    if params[:signed_login_event].present? && @session.authorize_login_event!(params[:signed_login_event])
+    if params[:signed_login_event].present? && @session.authorize_login_event!(params.expect(:signed_login_event).to_s)
       notice = "New location verified. Login again to continue"
     end
 

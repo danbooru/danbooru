@@ -69,6 +69,13 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Expired link. Please login again", flash[:notice])
       end
 
+      should "ignore a blank login event" do
+        get new_session_path, params: { signed_login_event: "" }
+
+        assert_response :success
+        assert_nil(flash[:notice])
+      end
+
       should "not authorize an invalid login event" do
         login_event = create(:user_event, user: @user, category: :login_pending_verification)
         signed_login_event = login_event.signed_id(purpose: :login_verification, expires_at: 1.minute.ago)
@@ -84,6 +91,14 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "new action with malformed params" do
+      should "return 400 for a signed_login_event param that is an array or hash" do
+        get new_session_path, params: { signed_login_event: ["x"] }
+        assert_response 400
+
+        get new_session_path, params: { signed_login_event: { a: "x" }}
+        assert_response 400
+      end
+
       should "return 400 for a session param that isn't a hash" do
         get new_session_path, params: { session: ["x"] }
         assert_response 400
