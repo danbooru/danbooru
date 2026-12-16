@@ -32,6 +32,8 @@ class Note {
     note = null;
     $note_box = null;
     $inner_border = null;
+    $save_button = null;
+    saving = false;
 
     constructor(note) {
       this.note = note;
@@ -48,13 +50,15 @@ class Note {
         this.note.$note_container.append(this.$note_box);
       }
 
-      if (this.note.is_new()) {
-        this.$note_box.addClass("unsaved");
-      }
-
       for (const handle of Note.RESIZE_HANDLES) {
         this.$note_box.append(`<div class="note-resize-handle note-resize-handle-${handle}" data-handle="${handle}"></div>`);
       }
+
+      this.$save_button = $(document.querySelector(".note-box-save-button-template").content.firstElementChild.cloneNode(true));
+      this.$save_button.on("click.danbooru", this.on_save_click.bind(this));
+      this.note.$note_container.append(this.$save_button);
+
+      this.set_unsaved(this.note.is_new());
 
       // On touchscreens, only drag notes in translation mode, so that touching a note doesn't stop the page from scrolling.
       new Draggable(this.$note_box, { canDrag: e => e.pointerType === "mouse" || Note.TranslationMode.is_active() });
@@ -80,6 +84,28 @@ class Note {
       }
     }
 
+    async on_save_click() {
+      if (CurrentUser.data("is-anonymous")) {
+        Notice.error("You must be logged in to edit notes");
+      } else if (this.note.is_new()) {
+        Note.Edit.show(this.note);
+      } else if (!this.saving) {
+        this.set_saving(true);
+        await Note.Edit.save_note(this.note, this.note.original_body);
+        this.set_saving(false);
+      }
+    }
+
+    set_saving(saving) {
+      this.saving = saving;
+      this.$save_button.find(".note-box-save-button-label").toggleClass("invisible", saving);
+      this.$save_button.find(".spinner-icon").toggleClass("hidden", !saving);
+    }
+
+    set_unsaved(unsaved) {
+      this.$note_box.add(this.$save_button).toggleClass("unsaved", unsaved);
+    }
+
     on_mouseenter() {
       // Don't show note bodies if we mouseover another note while dragging or resizing.
       if (!Note.dragging) {
@@ -102,7 +128,7 @@ class Note {
         max_height: this.note.$note_container.height() - (this.$note_box.outerHeight() - this.$note_box.height()),
       };
 
-      this.$note_box.addClass("unsaved");
+      this.set_unsaved(true);
       Note.Body.hide_all();
       Note.dragging = true;
     }
@@ -112,20 +138,22 @@ class Note {
 
       // Keep the note inside the image. When resizing, keep the opposite corner in place.
       if (handle === "se") {
-        this.$note_box.css({
-          width: clamp(width + dx, Note.MIN_NOTE_SIZE, max_width - left),
-          height: clamp(height + dy, Note.MIN_NOTE_SIZE, max_height - top),
-        });
+        width = clamp(width + dx, Note.MIN_NOTE_SIZE, max_width - left);
+        height = clamp(height + dy, Note.MIN_NOTE_SIZE, max_height - top);
       } else if (handle === "nw") {
         const new_left = clamp(left + dx, 0, left + width - Note.MIN_NOTE_SIZE);
         const new_top = clamp(top + dy, 0, top + height - Note.MIN_NOTE_SIZE);
-        this.$note_box.css({ left: new_left, top: new_top, width: left + width - new_left, height: top + height - new_top });
+        width += left - new_left;
+        height += top - new_top;
+        left = new_left;
+        top = new_top;
       } else {
-        this.$note_box.css({
-          left: clamp(left + dx, 0, max_width - width),
-          top: clamp(top + dy, 0, max_height - height),
-        });
+        left = clamp(left + dx, 0, max_width - width);
+        top = clamp(top + dy, 0, max_height - height);
       }
+
+      this.$note_box.css({ left, top, width, height });
+      this.$save_button.css({ left: left + width, top });
     }
 
     // Reset the note box placement after the box is dragged or resized. Dragging the note
@@ -160,6 +188,11 @@ class Note {
         left: (100 * this.note.x / this.note.post_width) + '%',
         width: (100 * this.note.w / this.note.post_width) + '%',
         height: (100 * this.note.h / this.note.post_height) + '%',
+      });
+
+      this.$save_button.css({
+        top: (100 * this.note.y / this.note.post_height) + '%',
+        left: (100 * (this.note.x + this.note.w) / this.note.post_width) + '%',
       });
     }
 
@@ -251,7 +284,7 @@ class Note {
 
       this.place_note(this.note.x, this.note.y, this.note.w, this.note.h, true);
       Note.Body.hide_all();
-      this.$note_box.addClass("unsaved");
+      this.set_unsaved(true);
       event.preventDefault();
     }
 
@@ -275,7 +308,7 @@ class Note {
 
       this.place_note(this.note.x, this.note.y, this.note.w, this.note.h);
       Note.Body.hide_all();
-      this.$note_box.addClass("unsaved");
+      this.set_unsaved(true);
       event.preventDefault();
     }
 
@@ -625,10 +658,10 @@ class Note {
           // Click the Save button instead of saving directly, so the shortcut does nothing while the button is disabled.
           Utility.keydown("ctrl+return meta+return", "save_note", () => $dialog.dialog("widget").find(".note-save-button").get(0).click(), $textarea);
           $(".note-edit-dialog textarea").on("input.danbooru", (e) => this.on_input(note));
-          $(".note-box").addClass("editing");
+          $(".note-box, .note-box-save-button").addClass("editing");
         },
         close: () => {
-          $(".note-box").removeClass("editing");
+          $(".note-box, .note-box-save-button").removeClass("editing");
         },
         buttons: {
           "Save": { text: "Save", class: "note-save-button", click: () => Note.Edit.save($dialog, note) },
@@ -643,27 +676,28 @@ class Note {
     }
 
     static on_input(note) {
-      note.box.$note_box.addClass("unsaved");
+      note.box.set_unsaved(true);
     }
 
     static async save($dialog, note) {
-      let $note_box = note.box.$note_box;
       let $save_button = $dialog.dialog("widget").find(".note-save-button");
       let text = $dialog.find("textarea").val();
-
-      let params = {
-        x: note.x,
-        y: note.y,
-        width: note.w,
-        height: note.h,
-        body: text
-      };
 
       note.original_body = text;
       note.body.preview_text(text);
 
       // Disable the Save button until the note is saved, so that clicking it twice doesn't create the note twice.
       $save_button.prop("disabled", true);
+
+      if (await Note.Edit.save_note(note, text)) {
+        $dialog.dialog("close");
+      }
+
+      $save_button.prop("disabled", false);
+    }
+
+    static async save_note(note, text) {
+      let params = { x: note.x, y: note.y, width: note.w, height: note.h, body: text };
 
       try {
         if (note.is_new()) {
@@ -674,14 +708,13 @@ class Note {
           await $.ajax(`/notes/${note.id}.json`, { type: "PUT", data: { note: params } });
         }
 
-        $dialog.dialog("close");
-        $note_box.removeClass("unsaved");
+        note.box.set_unsaved(false);
+        return true;
       } catch (xhr) {
         // Network errors and server errors don't have a JSON error message.
         let reason = xhr.responseJSON?.reason || xhr.responseJSON?.reasons?.join("; ") || "Couldn't save the note. Try again.";
         Notice.error("Error: " + escape(reason));
-      } finally {
-        $save_button.prop("disabled", false);
+        return false;
       }
     }
 
@@ -704,6 +737,7 @@ class Note {
       }
 
       note.box.$note_box.remove();
+      note.box.$save_button.remove();
       note.body.$note_body.remove();
       Note.notes.delete(note);
 
