@@ -1,3 +1,5 @@
+<% size = params[:size] if params[:size].is_a?(String) %>
+<% show_votes = params[:show_votes] if params[:show_votes].is_a?(String) %>
 <% saved_search = CurrentUser.user.saved_searches.find_by(query: params[:tags]) if params[:tags].is_a?(String) && policy(SavedSearch).create? %>
 
 <% content_for(:sidebar) do %>
@@ -24,7 +26,7 @@
 
     <section id="tag-box">
       <h2>Tags</h2>
-      <%= render SearchTagListComponent.new(tags: @post_set.sidebar_tags, current_query: params[:tags], search_params: { show_votes: params[:show_votes], size: params[:size] }) %>
+      <%= render SearchTagListComponent.new(tags: @post_set.sidebar_tags, current_query: params[:tags], search_params: { show_votes: show_votes, size: size }) %>
     </section>
 
     <section id="options-box">
@@ -98,9 +100,9 @@
       <%= render PopupMenuComponent.new(classes: "post-preview-options-menu") do |menu| %>
         <% menu.with_item do %>
           <% if show_votes? %>
-            <%= link_to "Hide scores", posts_path(tags: params[:tags], page: params[:page], limit: params[:limit], show_votes: false, size: params[:size]), class: "post-preview-hide-votes", rel: "nofollow" %>
+            <%= link_to "Hide scores", posts_path(tags: params[:tags], page: params[:page], limit: params[:limit], show_votes: false, size: size), class: "post-preview-hide-votes", rel: "nofollow" %>
           <% else %>
-            <%= link_to "Show scores", posts_path(tags: params[:tags], page: params[:page], limit: params[:limit], show_votes: true, size: params[:size]), class: "post-preview-show-votes", rel: "nofollow" %>
+            <%= link_to "Show scores", posts_path(tags: params[:tags], page: params[:page], limit: params[:limit], show_votes: true, size: size), class: "post-preview-show-votes", rel: "nofollow" %>
           <% end %>
         <% end %>
       <% end %>

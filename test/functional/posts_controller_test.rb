@@ -264,6 +264,23 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get posts_path, params: { post: ["touhou"] }
           assert_response 400
         end
+
+        should "ignore array and hash size, show_votes, and save_data params" do
+          cookies[:post_preview_size] = "225"
+          cookies[:post_preview_show_votes] = "true"
+
+          get posts_path, params: { size: ["150"], show_votes: ["false"], save_data: ["false"] }, headers: { "Save-Data" => "on" }
+          assert_response :success
+          assert_select ".post-preview-225"
+          assert_select ".post-preview-score"
+          assert_select "body[data-current-user-save-data=?]", "true"
+
+          get posts_path, params: { size: { a: "150" }, show_votes: { a: "false" }, save_data: { a: "false" }}, headers: { "Save-Data" => "on" }
+          assert_response :success
+          assert_select ".post-preview-225"
+          assert_select ".post-preview-score"
+          assert_select "body[data-current-user-save-data=?]", "true"
+        end
       end
 
       context "when using sequential pagination" do

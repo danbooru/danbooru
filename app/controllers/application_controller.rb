@@ -518,7 +518,8 @@ class ApplicationController < ActionController::Base
   #
   # @return [Boolean] True if votes should be shown, false by default.
   def show_votes?
-    (params[:show_votes].presence || cookies[:post_preview_show_votes].presence || "false").truthy?
+    show_votes = params[:show_votes] if params[:show_votes].is_a?(String)
+    (show_votes.presence || cookies[:post_preview_show_votes].presence || "false").truthy?
   end
 
   # The size of post and media asset thumbnails. Taken from the `size` URL param if present, otherwise from the
@@ -526,7 +527,8 @@ class ApplicationController < ActionController::Base
   #
   # @return [String] The thumbnail size. Defaults to `PostGalleryComponent::DEFAULT_SIZE`.
   def preview_size
-    params[:size].presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
+    size = params[:size] if params[:size].is_a?(String)
+    size.presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
   end
 
   # The number of items per page. Taken from the `limit` URL param if present, otherwise from the user's "Posts per

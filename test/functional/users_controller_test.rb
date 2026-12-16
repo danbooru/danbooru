@@ -445,6 +445,20 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "ignore array and hash show_votes and save_data params" do
+        cookies[:post_preview_show_votes] = "true"
+
+        get user_path(@user), params: { show_votes: ["false"], save_data: ["true"] }
+        assert_response :success
+        assert_select ".post-preview-score"
+        assert_select "body[data-current-user-save-data=?]", "false"
+
+        get user_path(@user), params: { show_votes: { a: "false" }, save_data: { a: "true" }}
+        assert_response :success
+        assert_select ".post-preview-score"
+        assert_select "body[data-current-user-save-data=?]", "false"
+      end
+
       should "only show the favorite count of users with private favorites to the user themselves and admins" do
         private_user = create(:gold_user, enable_private_favorites: true, favorite_count: 777)
 
