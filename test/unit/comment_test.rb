@@ -334,6 +334,7 @@ class CommentTest < ActiveSupport::TestCase
       subject { build(:comment) }
 
       should_not allow_value("").for(:body)
+      should validate_length_of(:body).is_at_most(15_000)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
       should allow_value("a\n" * 500).for(:body)
       should_not allow_value("[expand]#{"a\n" * 1001}[/expand]").for(:body)

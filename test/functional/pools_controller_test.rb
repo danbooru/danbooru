@@ -153,6 +153,13 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], @pool.versions.last.removed_post_ids)
       end
 
+      should "not allow members to delete a pool" do
+        delete_auth pool_path(@pool), @user
+
+        assert_response 403
+        assert_equal(false, @pool.reload.is_deleted?)
+      end
+
       should "not allow banned builders to delete a pool" do
         @banned_builder = create(:banned_user, level: User::Levels::BUILDER)
         delete_auth pool_path(@pool), @banned_builder
@@ -183,6 +190,14 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @pool.reload.is_deleted?)
         assert_equal([@post.id], @pool.versions.last.post_ids)
         assert_equal([], @pool.versions.last.removed_post_ids)
+      end
+
+      should "not allow members to undelete a pool" do
+        @pool = as(@mod) { create(:pool, is_deleted: true) }
+        post_auth undelete_pool_path(@pool), @user
+
+        assert_response 403
+        assert_equal(true, @pool.reload.is_deleted?)
       end
 
       should "not allow banned builders to undelete a pool" do
@@ -221,6 +236,14 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @pool
         assert_equal([@post.id], @pool.reload.post_ids)
         assert_equal("collection", @pool.versions.last.category)
+      end
+
+      should "not allow members to revert a deleted pool" do
+        as(@mod) { @pool.update!(is_deleted: true) }
+        put_auth revert_pool_path(@pool), @user, params: { version_id: @pool.versions.first.id }
+
+        assert_response 403
+        assert_equal([@post.id, @post2.id], @pool.reload.post_ids)
       end
 
       should "show an error if the old name is taken" do

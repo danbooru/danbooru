@@ -147,6 +147,28 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tr#post-disapproval-#{@post_disapproval.id} .created-column a.user-approver", false
       end
 
+      should "hide the disapprover's ID in the API from regular users" do
+        get_auth post_disapprovals_path(search: { id: @user_disapproval.id }), create(:user), as: :json
+
+        assert_response :success
+        assert_equal(@user_disapproval.id, response.parsed_body.sole["id"])
+        assert_equal(false, response.parsed_body.sole.key?("user_id"))
+      end
+
+      should "show the disapprover's ID in the API to the disapprover themselves" do
+        get_auth post_disapprovals_path(search: { id: @user_disapproval.id }), @approver, as: :json
+
+        assert_response :success
+        assert_equal(@approver.id, response.parsed_body.sole["user_id"])
+      end
+
+      should "show the disapprover's ID in the API to moderators" do
+        get_auth post_disapprovals_path(search: { id: @user_disapproval.id }), create(:mod_user), as: :json
+
+        assert_response :success
+        assert_equal(@approver.id, response.parsed_body.sole["user_id"])
+      end
+
       context "when a non-mod searches by disapprover name" do
         should respond_to_search(user_name: -> { @approver.name }).with { [] }
       end
@@ -195,6 +217,14 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
 
       should "not allow editing by another user" do
         put_auth post_disapproval_path(@post_disapproval), @another_approver, params: { post_disapproval: { reason: "disinterest" }}
+
+        assert_response 403
+        assert_equal("poor_quality", @post_disapproval.reload.reason)
+      end
+
+      should "not allow editing after the post has left the modqueue" do
+        @post.delete!("bad", user: User.system)
+        put_auth post_disapproval_path(@post_disapproval), @approver, params: { post_disapproval: { reason: "breaks_rules" }}
 
         assert_response 403
         assert_equal("poor_quality", @post_disapproval.reload.reason)

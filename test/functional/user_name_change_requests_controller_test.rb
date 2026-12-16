@@ -228,6 +228,22 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      context "for a deleted user's name change" do
+        setup do
+          @deleted_user = create(:user)
+          @change_request = create(:user_name_change_request, user: @deleted_user)
+          @deleted_user.update!(is_deleted: true)
+        end
+
+        context "as a member" do
+          should respond_to_search.as_user { @user }.with { [] }
+        end
+
+        context "as a moderator" do
+          should respond_to_search.as_user { create(:moderator_user) }.with { @change_request }
+        end
+      end
+
       context "searching" do
         setup do
           travel_to(8.days.ago) do

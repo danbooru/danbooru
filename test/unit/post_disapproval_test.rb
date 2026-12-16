@@ -17,6 +17,13 @@ class PostDisapprovalTest < ActiveSupport::TestCase
         assert_nil(@post_disapproval.message)
       end
 
+      should "not be allowed on an active post" do
+        @post_disapproval = build(:post_disapproval, post: create(:post), user: @alice)
+
+        assert_equal(false, @post_disapproval.valid?)
+        assert_equal(["is already active and cannot be disapproved"], @post_disapproval.errors[:post])
+      end
+
       context "made by alice" do
         setup do
           @disapproval = create(:post_disapproval, user: @alice, post: @post1)
@@ -110,6 +117,13 @@ class PostDisapprovalTest < ActiveSupport::TestCase
 
         assert_equal(0, PostDisapproval.where(post: @post).size)
       end
+    end
+
+    context "during validation" do
+      subject { build(:post_disapproval) }
+
+      should validate_inclusion_of(:reason).in_array(%w[disinterest poor_quality breaks_rules])
+      should validate_length_of(:message).is_at_most(140)
     end
 
     context "when normalizing the message" do

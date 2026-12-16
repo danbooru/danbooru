@@ -158,6 +158,14 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
           end
         end
       end
+
+      should "not allow banned users to appeal posts" do
+        assert_no_difference("PostAppeal.count") do
+          post_auth post_appeals_path, create(:banned_user), params: { post_appeal: { post_id: @post.id, reason: "xxx" }}, as: :json
+        end
+
+        assert_response 403
+      end
     end
 
     context "edit action" do

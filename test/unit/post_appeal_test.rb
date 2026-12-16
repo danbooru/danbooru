@@ -80,6 +80,7 @@ class PostAppealTest < ActiveSupport::TestCase
         subject { build(:post_appeal) }
 
         should allow_value("").for(:reason)
+        should validate_length_of(:reason).is_at_most(140)
       end
 
       context "normalization" do

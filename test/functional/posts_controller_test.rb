@@ -1406,6 +1406,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "not allow posting another user's upload" do
+        asset = create(:upload_media_asset)
+
+        assert_no_difference("Post.count") do
+          post_auth posts_path, @user, params: { upload_media_asset_id: asset.id, post: { rating: "q", tag_string: "tagme" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow banned users to post their own uploads" do
+        assert_no_difference("Post.count") do
+          create_post!(user: create(:banned_user))
+          assert_response 403
+        end
+      end
+
       should "re-render the upload page if the upload fails" do
         @post = create_post!(rating: "z", tag_string: "tagme")
         assert_response :success

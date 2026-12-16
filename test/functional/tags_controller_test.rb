@@ -293,6 +293,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, @tag.versions.count)
       end
 
+      should "not allow banned users to change the category" do
+        put_auth tag_path(@tag), create(:banned_user), params: { tag: { category: Tag.categories.general }}
+
+        assert_response 403
+        assert_equal(Tag.categories.copyright, @tag.reload.category)
+        assert_equal(0, @tag.versions.count)
+      end
+
       context "for deprecation" do
         setup do
           @deprecated_tag = create(:tag, name: "bad_tag", category: Tag.categories.general, post_count: 0, is_deprecated: true)

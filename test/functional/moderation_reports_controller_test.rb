@@ -39,6 +39,11 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         @dmail_report = create(:moderation_report, reason: "spam", model: @dmail, creator: build(:builder_user, created_at: 2.weeks.ago))
       end
 
+      should "render the access denied page for anonymous users" do
+        get moderation_reports_path
+        assert_response 403
+      end
+
       context "as a user" do
         should "show reports submitted by the current user" do
           get_auth moderation_reports_path, @user
@@ -139,6 +144,70 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         assert_difference("ModerationReport.count", 1) do
           post_auth moderation_reports_path, @user, params: { format: "js", moderation_report: { model_id: @dmail.id, model_type: "Dmail", reason: "xxx" }}
           assert_response :success
+        end
+      end
+
+      should "not allow reporting the same message twice" do
+        create(:moderation_report, model: @comment, creator: @user)
+
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, @user, params: { moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["have already reported this message."], response.parsed_body.dig("errors", "creator"))
+      end
+
+      should "not allow users to report their own comments" do
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, @spammer, params: { moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow users to report their own forum posts" do
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, @spammer, params: { moderation_report: { model_id: @forum_post.id, model_type: "ForumPost", reason: "xxx" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow reporting a moderator's comment" do
+        @comment = create(:comment, creator: @mod)
+
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, @user, params: { moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow reporting a deleted comment" do
+        @comment = create(:comment, creator: @spammer, is_deleted: true)
+
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, @user, params: { moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow reporting a dmail sent to someone else" do
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, create(:user), params: { moderation_report: { model_id: @dmail.id, model_type: "Dmail", reason: "xxx" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow banned users to create reports" do
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, create(:banned_user), params: { moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow anonymous users to create reports" do
+        assert_no_difference("ModerationReport.count") do
+          post moderation_reports_path, params: { moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}
+          assert_response 403
         end
       end
     end

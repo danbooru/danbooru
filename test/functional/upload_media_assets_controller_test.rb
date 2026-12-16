@@ -9,6 +9,29 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
       end
+
+      context "with uploads by different users" do
+        setup do
+          @upload_media_asset = create(:upload_media_asset)
+          @other_upload_media_asset = create(:upload_media_asset)
+        end
+
+        context "as an uploader" do
+          should respond_to_search.as_user { @upload_media_asset.upload.uploader }.with { @upload_media_asset }
+        end
+
+        context "as a member who didn't upload anything" do
+          should respond_to_search.as_user { create(:user) }.with { [] }
+        end
+
+        context "as a moderator" do
+          should respond_to_search.as_user { create(:moderator_user) }.with { [@other_upload_media_asset, @upload_media_asset] }
+        end
+
+        context "as an anonymous user" do
+          should respond_to_search.with { [] }
+        end
+      end
     end
 
     context "show action" do

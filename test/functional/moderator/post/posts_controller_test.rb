@@ -62,6 +62,20 @@ module Moderator
             assert_response 403
             assert_equal([], @parent.reload.favorites.to_a)
           end
+
+          should "not allow members to move favorites" do
+            as(@user) do
+              @parent = create(:post)
+              @child = create(:post, parent: @parent)
+            end
+            create(:favorite, post: @child)
+
+            post_auth move_favorites_moderator_post_post_path(@child.id), create(:user), params: { commit: "Submit" }
+
+            assert_response 403
+            assert_equal(0, @parent.reload.favorites.count)
+            assert_equal(1, @child.reload.favorites.count)
+          end
         end
 
         context "expunge action" do
@@ -110,6 +124,13 @@ module Moderator
             assert_response 403
             assert_equal(false, @post.reload.is_banned?)
           end
+
+          should "not allow members to ban posts" do
+            post_auth ban_moderator_post_post_path(@post), create(:user)
+
+            assert_response 403
+            assert_equal(false, @post.reload.is_banned?)
+          end
         end
 
         context "unban action" do
@@ -125,6 +146,14 @@ module Moderator
             @post.update!(is_banned: true)
             @banned_approver = create(:banned_user, level: User::Levels::APPROVER)
             post_auth unban_moderator_post_post_path(@post), @banned_approver
+
+            assert_response 403
+            assert_equal(true, @post.reload.is_banned?)
+          end
+
+          should "not allow members to unban posts" do
+            @post.update!(is_banned: true)
+            post_auth unban_moderator_post_post_path(@post), create(:user)
 
             assert_response 403
             assert_equal(true, @post.reload.is_banned?)

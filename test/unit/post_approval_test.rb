@@ -70,6 +70,15 @@ class PostApprovalTest < ActiveSupport::TestCase
       end
     end
 
+    context "an active post" do
+      should "not be approvable" do
+        @approval = build(:post_approval, post: create(:post), user: @approver)
+
+        assert_equal(false, @approval.valid?)
+        assert_equal(["is already active and cannot be approved"], @approval.errors[:post])
+      end
+    end
+
     context "a deleted post" do
       setup do
         create(:post_approval, post: @post, user: @approver)

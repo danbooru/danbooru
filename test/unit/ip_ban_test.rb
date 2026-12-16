@@ -33,14 +33,14 @@ class IpBanTest < ActiveSupport::TestCase
     should allow_value("ABCD::1234/64").for(:ip_addr)
     should allow_value("ABCD::1234/48").for(:ip_addr)
 
-    should_not allow_value("").for(:ip_addr)
-    should_not allow_value("foo").for(:ip_addr)
-    should_not allow_value("5.6.7.8").for(:ip_addr)
-    should_not allow_value("10.0.0.1").for(:ip_addr)
-    should_not allow_value("127.0.0.1").for(:ip_addr)
-    should_not allow_value("1.2.3.4/16").for(:ip_addr)
-    should_not allow_value("ABCD::1234/32").for(:ip_addr)
-    should_not allow_value("ABCD::1234/47").for(:ip_addr)
+    should_not allow_value("").for(:ip_addr).with_message("is invalid")
+    should_not allow_value("foo").for(:ip_addr).with_message("is invalid")
+    should_not allow_value("5.6.7.8").for(:ip_addr).with_message("is already banned")
+    should_not allow_value("10.0.0.1").for(:ip_addr).with_message("must be a public address")
+    should_not allow_value("127.0.0.1").for(:ip_addr).with_message("must be a public address")
+    should_not allow_value("1.2.3.4/16").for(:ip_addr).with_message("may not have a subnet bigger than /24 for IPv4 or /48 for IPv6")
+    should_not allow_value("ABCD::1234/32").for(:ip_addr).with_message("may not have a subnet bigger than /24 for IPv4 or /48 for IPv6")
+    should_not allow_value("ABCD::1234/47").for(:ip_addr).with_message("may not have a subnet bigger than /24 for IPv4 or /48 for IPv6")
 
     should allow_value("partial").for(:category)
     should_not allow_value("bogus").for(:category).with_message("is not included in the list")
@@ -50,5 +50,15 @@ class IpBanTest < ActiveSupport::TestCase
     should allow_value("x" * 140).for(:reason)
     should_not allow_value("x" * 141).for(:reason)
     should_not allow_value(" ").for(:reason)
+
+    context "for a partial ban" do
+      subject { build(:ip_ban, category: :partial) }
+
+      should allow_value("8.0.0.0/8").for(:ip_addr)
+      should allow_value("2400::/20").for(:ip_addr)
+
+      should_not allow_value("8.0.0.0/7").for(:ip_addr).with_message("may not have a subnet bigger than /8")
+      should_not allow_value("2400::/19").for(:ip_addr).with_message("may not have a subnet bigger than /20")
+    end
   end
 end

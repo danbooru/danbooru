@@ -133,6 +133,31 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_response 429
         end
       end
+
+      should "not allow members to create requests in private topics" do
+        @private_topic = create(:mod_up_forum_topic)
+
+        assert_no_difference(["BulkUpdateRequest.count", "ForumPost.count"]) do
+          post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(forum_topic_id: @private_topic.id) }
+          assert_response 403
+        end
+      end
+
+      should "not allow members to create requests in locked topics" do
+        @locked_topic = create(:forum_topic, is_locked: true)
+
+        assert_no_difference(["BulkUpdateRequest.count", "ForumPost.count"]) do
+          post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(forum_topic_id: @locked_topic.id) }
+          assert_response 403
+        end
+      end
+
+      should "not allow banned users to create requests" do
+        assert_no_difference(["BulkUpdateRequest.count", "ForumTopic.count", "ForumPost.count"]) do
+          post_auth bulk_update_requests_path, create(:banned_user), params: { bulk_update_request: attributes_for(:bulk_update_request) }
+          assert_response 403
+        end
+      end
     end
 
     context "#update" do
@@ -189,6 +214,12 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         put_auth bulk_update_request_path(@bulk_update_request.id), @user, params: { bulk_update_request: { script: "create alis gray -> grey" }}
         assert_response :success
         assert_equal("create alias aaa -> bbb", @bulk_update_request.reload.script)
+      end
+
+      should "not allow members to move their own request to another topic" do
+        put_auth bulk_update_request_path(@bulk_update_request.id), @user, params: { bulk_update_request: { forum_topic_id: create(:forum_topic).id }}
+        assert_response 403
+        assert_equal(@forum_topic, @bulk_update_request.reload.forum_topic)
       end
     end
 

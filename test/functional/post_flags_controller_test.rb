@@ -79,6 +79,36 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tr#post-flag-#{@post_flag.id} .flagged-column a.user-moderator", true
       end
 
+      should "hide the flagger's ID in the API from regular users" do
+        get_auth post_flags_path(search: { id: @post_flag.id }), @user, as: :json
+
+        assert_response :success
+        assert_equal(@post_flag.id, response.parsed_body.sole["id"])
+        assert_equal(false, response.parsed_body.sole.key?("creator_id"))
+      end
+
+      should "hide the flagger's ID in the API from moderators who uploaded the post" do
+        get_auth post_flags_path(search: { id: @post_flag.id }), @uploader, as: :json
+
+        assert_response :success
+        assert_equal(@post_flag.id, response.parsed_body.sole["id"])
+        assert_equal(false, response.parsed_body.sole.key?("creator_id"))
+      end
+
+      should "show the flagger's ID in the API to the flagger themselves" do
+        get_auth post_flags_path(search: { id: @post_flag.id }), @flagger, as: :json
+
+        assert_response :success
+        assert_equal(@flagger.id, response.parsed_body.sole["creator_id"])
+      end
+
+      should "show the flagger's ID in the API to other moderators" do
+        get_auth post_flags_path(search: { id: @post_flag.id }), @mod, as: :json
+
+        assert_response :success
+        assert_equal(@flagger.id, response.parsed_body.sole["creator_id"])
+      end
+
       context "as a normal user" do
         post_flags = respond_to_search.as_user { @user }
 
@@ -157,6 +187,15 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
 
         assert_response :success
+        assert_equal(false, @post.reload.is_flagged?)
+        assert_equal(0, @post.flags.count)
+      end
+
+      should "not allow banned users to flag posts" do
+        @post = create(:post)
+        post_auth post_flags_path, create(:banned_user), params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
+
+        assert_response 403
         assert_equal(false, @post.reload.is_flagged?)
         assert_equal(0, @post.flags.count)
       end

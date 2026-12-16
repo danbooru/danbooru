@@ -41,6 +41,60 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         get favorites_path(search: { user_name: @user.name })
         assert_response :success
       end
+
+      context "for a user with private favorites" do
+        setup do
+          @private_favorite = create(:private_favorite)
+        end
+
+        should "hide the favorites from anonymous users" do
+          get favorites_path
+
+          assert_response :success
+          assert_select "tbody tr", count: 1
+          assert_select "tr#favorite-#{@private_favorite.id}", count: 0
+        end
+
+        should "hide the favorites from other members" do
+          get_auth favorites_path, @user
+
+          assert_response :success
+          assert_select "tbody tr", count: 1
+          assert_select "tr#favorite-#{@private_favorite.id}", count: 0
+        end
+
+        should "hide the favorites from moderators" do
+          get_auth favorites_path, create(:moderator_user)
+
+          assert_response :success
+          assert_select "tbody tr", count: 1
+          assert_select "tr#favorite-#{@private_favorite.id}", count: 0
+        end
+
+        should "show the favorites to their owner" do
+          get_auth favorites_path, @private_favorite.user
+
+          assert_response :success
+          assert_select "tr#favorite-#{@private_favorite.id}", count: 1
+        end
+
+        should "show the favorites to admins" do
+          get_auth favorites_path, create(:admin_user)
+
+          assert_response :success
+          assert_select "tr#favorite-#{@private_favorite.id}", count: 1
+        end
+
+        context "in the API" do
+          favorites = respond_to_search(user_id: -> { @private_favorite.user_id })
+
+          should favorites.with { [] }
+          should favorites.as_user { @user }.with { [] }
+          should favorites.as_user { create(:moderator_user) }.with { [] }
+          should favorites.as_user { @private_favorite.user }.with { @private_favorite }
+          should favorites.as_user { create(:admin_user) }.with { @private_favorite }
+        end
+      end
     end
 
     context "create action" do

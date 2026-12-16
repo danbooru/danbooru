@@ -152,6 +152,13 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "not show personal credentials belonging to other admins" do
+        @site_credential = create(:site_credential, creator: create(:admin_user), is_public: false)
+        get_auth site_credential_path(@site_credential), @admin, as: :json, reauthenticate: true
+
+        assert_response 403
+      end
     end
 
     context "update action" do
@@ -206,6 +213,14 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_equal(true, @site_credential.reload.is_enabled?)
       end
+
+      should "not allow admins to update personal credentials belonging to other admins" do
+        @site_credential = create(:site_credential, creator: create(:admin_user), is_public: false)
+        put_auth site_credential_path(@site_credential), @admin, params: { site_credential: { is_enabled: false }}, reauthenticate: true
+
+        assert_response 403
+        assert_equal(true, @site_credential.reload.is_enabled?)
+      end
     end
 
     context "destroy action" do
@@ -239,6 +254,14 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
       should "not allow non-owners to delete credentials" do
         @site_credential = create(:site_credential)
         delete_auth site_credential_path(@site_credential), @admin, reauthenticate: true
+
+        assert_response 403
+        assert_equal(1, SiteCredential.count)
+      end
+
+      should "not allow a superadmin to delete personal credentials belonging to other admins" do
+        @site_credential = create(:site_credential, creator: create(:admin_user), is_public: false)
+        delete_auth site_credential_path(@site_credential), create(:superadmin_user), reauthenticate: true
 
         assert_response 403
         assert_equal(1, SiteCredential.count)

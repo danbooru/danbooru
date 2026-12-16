@@ -144,7 +144,7 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow non-admins to ban artists" do
-        put_auth ban_artist_path(@artist.id), @user
+        put_auth ban_artist_path(@artist.id), create(:moderator_user)
         assert_response 403
         assert_equal(false, @artist.reload.is_banned?)
       end
@@ -157,6 +157,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to(@artist)
         assert_equal(false, @artist.reload.is_banned?)
+      end
+
+      should "not allow non-admins to unban artists" do
+        @artist.ban!(@admin)
+        put_auth unban_artist_path(@artist.id), create(:moderator_user)
+
+        assert_response 403
+        assert_equal(true, @artist.reload.is_banned?)
       end
     end
 
@@ -295,6 +303,13 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("artist2", Artist.last.name)
         assert_equal("Potential duplicate of [[artist1]]", flash[:notice])
       end
+
+      should "not allow banned users to create artists" do
+        assert_no_difference("Artist.count") do
+          post_auth artists_path, create(:banned_user), params: { artist: { name: "test" }}
+          assert_response 403
+        end
+      end
     end
 
     context "destroy action" do
@@ -336,6 +351,13 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @artist2
         assert_equal("Potential duplicate of [[artist1]]", flash[:notice])
+      end
+
+      should "not allow banned users to update artists" do
+        put_auth artist_path(@artist), create(:banned_user), params: { artist: { group_name: "xyz" }}
+
+        assert_response 403
+        assert_equal("", @artist.reload.group_name)
       end
     end
 

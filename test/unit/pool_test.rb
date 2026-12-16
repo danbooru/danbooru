@@ -296,6 +296,14 @@ class PoolTest < ActiveSupport::TestCase
       should_not allow_value(Pool::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
     end
 
+    context "when validating the category" do
+      should validate_inclusion_of(:category).in_array(%w[series collection])
+    end
+
+    context "when validating the description" do
+      should validate_length_of(:description).is_at_most(20_000)
+    end
+
     context "when normalizing the description" do
       should normalize_attribute(:description).from(" ").to("")
       should normalize_attribute(:description).from("  \u200B  ").to("")

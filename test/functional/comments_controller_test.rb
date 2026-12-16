@@ -494,6 +494,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "not allow banned users to comment" do
+        assert_no_difference("Comment.count") do
+          post_auth comments_path, create(:banned_user), params: { comment: { post_id: @post.id, body: "blah" }}
+        end
+        assert_response 403
+      end
+
       should "keep the comment text when the comment is invalid" do
         body = "too many images\n!post ##{@post.id}\n!post ##{@post.id}"
 
@@ -529,6 +536,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_nil(RateLimit.find_by(action: "mentions", key: @user.cache_key))
         end
+      end
+
+      should "not allow members to create sticky comments" do
+        assert_no_difference("Comment.count") do
+          post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah", is_sticky: true }}
+        end
+        assert_response 403
       end
     end
 

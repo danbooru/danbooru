@@ -217,7 +217,7 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow deleting already deleted votes" do
-        @vote = create(:comment_vote, is_deleted: true)
+        @vote = create(:comment_vote, user: @user, is_deleted: true)
         delete_auth comment_vote_path(@vote), @user, xhr: true
         assert_response 403
       end

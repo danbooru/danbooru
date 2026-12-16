@@ -161,6 +161,13 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("ot1", @commentary.reload.original_title)
       end
 
+      should "not allow banned users to update commentary" do
+        put_auth create_or_update_artist_commentaries_path(artist_commentary: { post_id: @commentary.post_id, original_title: "foo" }, format: "json"), create(:banned_user)
+
+        assert_response 403
+        assert_equal("ot1", @commentary.reload.original_title)
+      end
+
       should "work for /posts/:post_id/artist_commentary/create_or_update" do
         assert_difference("ArtistCommentary.count", 1) do
           put_auth create_or_update_post_artist_commentary_path(post_id: create(:post).id, artist_commentary: { original_title: "foo" }), @user, xhr: true

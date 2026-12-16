@@ -195,6 +195,7 @@ class ForumTopicTest < ActiveSupport::TestCase
       should_not allow_value("").for(:title)
       should_not allow_value(" ").for(:title)
       should_not allow_value("\u200B").for(:title)
+      should validate_length_of(:title).is_at_most(200)
     end
   end
 end

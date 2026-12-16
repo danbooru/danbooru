@@ -87,6 +87,14 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "not show other users' uploads to members in the API" do
+        create(:completed_source_upload, uploader: @user)
+        get_auth uploads_path, create(:user), as: :json
+
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       context "for a search" do
         setup do
           @upload = create(:completed_source_upload, uploader: @user, source: "http://example.com/foobar")
@@ -223,6 +231,27 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response 422
           assert_equal(["No file or source given"], response.parsed_body.dig("errors", "base"))
+        end
+      end
+
+      should "not allow anonymous users to upload" do
+        assert_no_difference("Upload.count") do
+          post uploads_path(format: :json), params: { upload: { source: "https://example.com/image.jpg" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow banned users to upload" do
+        assert_no_difference("Upload.count") do
+          post_auth uploads_path(format: :json), create(:banned_user), params: { upload: { source: "https://example.com/image.jpg" }}
+          assert_response 403
+        end
+      end
+
+      should "not allow restricted users to upload" do
+        assert_no_difference("Upload.count") do
+          post_auth uploads_path(format: :json), create(:restricted_user), params: { upload: { source: "https://example.com/image.jpg" }}
+          assert_response 403
         end
       end
 

@@ -227,6 +227,16 @@ class UserDeletionTest < ActiveSupport::TestCase
       assert_equal(false, @user.is_deleted)
       assert_equal(0, ModAction.count)
     end
+
+    should "not work for a Gold account" do
+      @user = create(:gold_user)
+      @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user))
+
+      @deletion.delete!
+      assert_equal(["You cannot delete a privileged account"], @deletion.errors[:base])
+      assert_equal(false, @user.reload.is_deleted)
+      assert_equal(0, ModAction.count)
+    end
   end
 
   context "undeleting a user's account" do

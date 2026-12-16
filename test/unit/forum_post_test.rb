@@ -270,6 +270,7 @@ class ForumPostTest < ActiveSupport::TestCase
       should_not allow_value("").for(:body)
       should_not allow_value(" ").for(:body)
       should_not allow_value("\u200B").for(:body)
+      should validate_length_of(:body).is_at_most(200_000)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
       should_not allow_value("a\r\n\r\n" * 501).for(:body)
       should allow_value("a\r\n\r\n" * 500).for(:body)
