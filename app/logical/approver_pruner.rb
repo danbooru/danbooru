@@ -68,6 +68,9 @@ module ApproverPruner
     days_until_next_month = (Time.zone.today.next_month.beginning_of_month - Time.zone.today).to_i
 
     inactive_approvers.each do |user|
+      # Don't send the warning again if the job runs twice, like when cron restarts.
+      next if user.dmails.received.exists?(from: User.system, title: WARNING_TITLE, created_at: 1.day.ago..)
+
       Dmail.create_automated(
         to: user,
         title: WARNING_TITLE,
