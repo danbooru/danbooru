@@ -105,7 +105,7 @@ class ApiKey < ApplicationRecord
 
       If this was you, you can safely ignore this message.
 
-      If this wasn't you, someone else may have access to your account. Delete the key from "your API keys":#{Routes.user_api_keys_path(user)}, "change your password":#{Routes.edit_user_password_path(user_id: user.id)}, and check "your account history":#{Routes.user_user_events_path(user)} for other activity.
+      If this wasn't you, someone else may have access to your account. Delete the key from "your API keys":#{Routes.api_keys_path}, "change your password":#{Routes.edit_user_password_path(user_id: user.id)}, and check "your account history":#{Routes.user_user_events_path(user)} for other activity.
     EOS
   end
 
