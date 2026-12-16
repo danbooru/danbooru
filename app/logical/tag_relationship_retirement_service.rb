@@ -36,7 +36,13 @@ module TagRelationshipRetirementService
     end
 
     updater = ForumUpdater.new(forum_topic)
-    updater.update(messages.sort.join("\n"))
+    return if messages.empty?
+
+    # Split the list into posts that fit in the max length. Each line break is saved as "\r\n", so count it as 2 characters.
+    lines_per_post = ForumPost::MAX_BODY_LENGTH / (messages.map(&:length).max + 2)
+    messages.sort.each_slice(lines_per_post) do |lines|
+      updater.update(lines.join("\n"))
+    end
   end
 
   def inactive_relationships
