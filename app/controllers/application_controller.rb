@@ -15,8 +15,6 @@ class ApplicationController < ActionController::Base
 
   helper_method :search_params, :permitted_attributes, :show_votes?, :preview_size
 
-  self.responder = ApplicationResponder
-
   # The actions that use `requires_reauthentication`, or :all for every action.
   class_attribute :reauthenticated_actions, instance_accessor: false, default: Set.new.freeze
 
@@ -118,7 +116,7 @@ class ApplicationController < ActionController::Base
     end
 
     # Preload the associations included with `only=` and hide the included records the user can't see.
-    if params[:only].present? && (request.format.json? || request.format.xml?)
+    if params[:only].present? && request.format.json?
       records = subject.is_a?(ActiveRecord::Relation) ? subject.load.to_a : Array.wrap(subject)
 
       if records.present? && records.all?(ApplicationRecord)
@@ -154,6 +152,7 @@ class ApplicationController < ActionController::Base
     end
 
     @current_item = subject
+    options[:only] ||= params[:only] if params[:only] && request.format.json?
 
     super
 
@@ -255,7 +254,7 @@ class ApplicationController < ActionController::Base
       @expected = status < 500
       @message = message.to_s.encode("utf-8", invalid: :replace, undef: :replace)
       @backtrace = Rails.backtrace_cleaner.clean(@exception.backtrace) if @exception
-      format = :html unless format.in?(%i[html json xml js atom])
+      format = :html unless format.in?(%i[html json js atom])
 
       @api_response = { success: false, error: @exception.class.to_s, message: @message, backtrace: @backtrace }
 
@@ -389,7 +388,7 @@ class ApplicationController < ActionController::Base
   end
 
   # Return 406 Not Acceptable for .xml requests. `respond_to :sitemap` matches them too, because :sitemap is an alias
-  # for application/xml, so without this /artists.xml returns the sitemap.
+  # for application/xml, so without this /posts.xml returns the sitemap.
   def check_xml_format
     raise ActionController::UnknownFormat if request.format.symbol == :xml
   end
