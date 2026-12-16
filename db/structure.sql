@@ -4869,13 +4869,6 @@ CREATE INDEX index_media_assets_on_file_ext ON public.media_assets USING btree (
 
 
 --
--- Name: index_media_assets_on_file_key; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_media_assets_on_file_key ON public.media_assets USING btree (file_key);
-
-
---
 -- Name: index_media_assets_on_file_size; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7052,6 +7045,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261216120000'),
+('20261216000001'),
 ('20261212180000'),
 ('20261212120000'),
 ('20261212000004'),
