@@ -70,6 +70,7 @@ module ControllerHelper
         get_auth index_url, current_user, as: :json
 
         assert_response :success
+        assert_not_includes(expected_items.map(&:id), nil, "respond_to_search can't compare items without an ID")
         assert_equal(expected_items.map(&:id), response.parsed_body.pluck("id"))
       end
     end

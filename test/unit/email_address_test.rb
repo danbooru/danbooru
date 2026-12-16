@@ -77,7 +77,7 @@ class EmailAddressTest < ActiveSupport::TestCase
 
       should "not record an account_verification event for an unrestricted user" do
         user = create(:builder_user)
-        email_address = create(:email_address, is_verified: false, request: @request)
+        email_address = create(:email_address, user: user, address: "test@gmail.com", is_verified: false, request: @request)
 
         email_address.verify!
 

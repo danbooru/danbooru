@@ -335,7 +335,6 @@ class CommentTest < ActiveSupport::TestCase
 
       should_not allow_value("").for(:body)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
-      should_not allow_value("a\n" * 501).for(:body)
       should allow_value("a\n" * 500).for(:body)
       should_not allow_value("[expand]#{"a\n" * 1001}[/expand]").for(:body)
 

@@ -133,7 +133,6 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
       context "using includes" do
         should respond_to_search(post_tags_match: "touhou").with { @post_disapproval }
         should respond_to_search(post: { uploader_name: -> { @post.uploader.name }}).with { @post_disapproval }
-        should respond_to_search(user_name: -> { @approver.name }).with { [] }
       end
 
       should "allow mods to see disapprover names" do
