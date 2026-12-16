@@ -14,6 +14,30 @@ class MediaAssetTest < ActiveSupport::TestCase
       should_not allow_value("exe").for(:file_ext).with_message("File is not an image or video")
     end
 
+    context "the file key" do
+      should "be a random 12-character alphanumeric string" do
+        asset = MediaAsset.create!(attributes_for(:media_asset).except(:file_key))
+
+        assert_match(/\A[0-9A-Za-z]{12}\z/, asset.file_key)
+        assert_not_equal(MediaAsset.generate_file_key, MediaAsset.generate_file_key)
+      end
+
+      should "not be allowed to be the wrong length" do
+        asset = build(:media_asset, file_key: "iuQRl7d7n")
+
+        assert_not(asset.valid?)
+        assert_equal(["File key is the wrong length (should be 12 characters)"], asset.errors.full_messages)
+      end
+
+      should "not stop assets with old 9-character keys from being updated" do
+        asset = create(:media_asset)
+        asset.update_columns(file_key: "iuQRl7d7n") # rubocop:disable Rails/SkipsModelValidations
+        asset.reload.update!(status: :deleted)
+
+        assert_equal("iuQRl7d7n", asset.reload.file_key)
+      end
+    end
+
     should "be public by default" do
       assert_equal(true, MediaAsset.new.is_public)
     end
