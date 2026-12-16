@@ -5,7 +5,7 @@ class MediaAsset < ApplicationRecord
 
   FILE_TYPES = %w[jpg png gif webp avif mp4 webm swf zip]
   FILE_MIME_TYPES = %w[image/jpeg image/png image/gif image/webp image/avif video/mp4 video/webm application/x-shockwave-flash video/x-ugoira]
-  FILE_KEY_LENGTH = 9
+  FILE_KEY_LENGTH = 12
   VARIANTS = %i[180x180 360x360 720x720 sample full original]
   MAX_FILE_SIZE = Danbooru.config.max_file_size.to_i
   MAX_VIDEO_DURATION = Danbooru.config.max_video_duration.to_i
@@ -691,11 +691,11 @@ class MediaAsset < ApplicationRecord
     end.uniq
   end
 
+  # Doesn't check whether the key is already taken, because keys are long enough that they'll never collide in practice.
+  #
+  # @return [String] A random base62 key, like "iuQRl7d7nX2b".
   def self.generate_file_key
-    loop do
-      key = SecureRandom.send(:choose, [*"0".."9", *"A".."Z", *"a".."z"], FILE_KEY_LENGTH) # base62
-      return key unless MediaAsset.exists?(file_key: key)
-    end
+    SecureRandom.alphanumeric(FILE_KEY_LENGTH)
   end
 
   def initialize_file_key

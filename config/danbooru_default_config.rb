@@ -388,7 +388,7 @@ module Danbooru
       # To store files in this format: `/original/944364e77f56183e2ebd75de757488e2.jpg`
       # "/#{variant.type}/#{variant.md5}.#{variant.file_ext}"
       #
-      # To store files in this format: `/original/iuQRl7d7n.jpg`
+      # To store files in this format: `/original/iuQRl7d7nX2b.jpg`
       # "/#{variant.type}/#{variant.file_key}.#{variant.file_ext}"
       #
       # To store files in this format: `/original/12345.jpg`
