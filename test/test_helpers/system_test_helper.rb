@@ -29,6 +29,16 @@ module SystemTestHelper
     page.document.synchronize { token.value.present? or raise Capybara::ExpectationNotMet, "The captcha wasn't solved" }
   end
 
+  # Intercept the browser's requests to a URL, and return a fake response instead of sending them to the server.
+  # @param url [String] a glob matching the full URL, e.g. "**/uploads.json".
+  # @param times [Integer, nil] how many requests to intercept before letting the rest through, or nil for all of them.
+  # @param response [Hash] the response to return, e.g. `status: 500, body: ""`.
+  # @yieldparam route [Playwright::Route] the request, to `abort`, `continue`, or `fulfill` yourself instead.
+  def stub_browser_request(url, times: nil, **response)
+    handler = ->(route, _request) { block_given? ? yield(route) : route.fulfill(**response) }
+    page.driver.with_playwright_page { |playwright_page| playwright_page.route(url, handler, times: times) }
+  end
+
   # Record Content-Security-Policy violations on every page visited after this. Call this before `visit`.
   def record_csp_violations
     page.driver.with_playwright_page do |playwright_page|

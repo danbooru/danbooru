@@ -127,12 +127,9 @@ class NotesSystemTest < ApplicationSystemTestCase
       should "show an error and let the note be saved again if the request fails" do
         find(".note-edit-dialog textarea").set("This is a note")
 
-        page.driver.with_playwright_page do |playwright_page|
-          playwright_page.route("**/notes.json", ->(route, _request) { route.abort })
-          within(".note-edit-dialog") { click_button "Save" }
-          assert_notice(/Couldn't save the note/)
-          playwright_page.unroute("**/notes.json")
-        end
+        stub_browser_request("**/notes.json", times: 1, &:abort)
+        within(".note-edit-dialog") { click_button "Save" }
+        assert_notice(/Couldn't save the note/)
 
         within(".note-edit-dialog") { click_button "Save" }
 
@@ -315,6 +312,77 @@ class NotesSystemTest < ApplicationSystemTestCase
 
         assert_no_selector ".note-edit-dialog"
         assert_equal "Updated note", @note.reload.body
+      end
+
+      should "show the server's error message when saving the note fails" do
+        RateLimiter.any_instance.stubs(:limit!).raises(RateLimiter::RateLimitError)
+        within(".note-edit-dialog") { click_button "Save" }
+
+        assert_notice "Error: You're doing that too fast. Wait a minute and try again."
+        assert_selector ".note-edit-dialog"
+      end
+
+      should "show the save error right away and not replace it with the preview's error" do
+        pending_preview = nil
+        stub_browser_request("**/notes/preview.json") { |route| pending_preview = route }
+        stub_browser_request("**/notes/#{@note.id}.json", &:abort)
+        within(".note-edit-dialog") { click_button "Save" }
+
+        assert_notice "Error: Couldn't save the note. Try again."
+        assert_selector ".note-edit-dialog button:not([disabled])", text: "Save"
+        pending_preview.abort
+
+        assert_selector ".note-body", text: "Preview failed", visible: :all
+        assert_notice "Error: Couldn't save the note. Try again."
+      end
+
+      should "escape the server's error message" do
+        stub_browser_request("**/notes/#{@note.id}.json", status: 422, json: { message: "<b>x</b>" })
+        within(".note-edit-dialog") { click_button "Save" }
+
+        assert_notice "Error: <b>x</b>"
+      end
+
+      should "show the server's error message when previewing the note fails" do
+        find(".note-edit-dialog textarea").hover
+        assert_no_selector ".note-body", visible: true
+
+        RateLimiter.any_instance.stubs(:limit!).raises(RateLimiter::RateLimitError)
+        within(".note-edit-dialog") { click_button "Preview" }
+
+        assert_notice "Unable to preview note: You're doing that too fast. Wait a minute and try again."
+        assert_selector ".note-body", text: "Preview failed"
+      end
+
+      should "show an error when the preview request fails without a response" do
+        find(".note-edit-dialog textarea").hover
+        assert_no_selector ".note-body", visible: true
+
+        stub_browser_request("**/notes/preview.json", &:abort)
+        within(".note-edit-dialog") { click_button "Preview" }
+
+        assert_notice "Unable to preview note: Try again."
+        assert_selector ".note-body", text: "Preview failed"
+      end
+
+      should "show an error and keep the note when deleting it fails" do
+        RateLimiter.any_instance.stubs(:limit!).raises(RateLimiter::RateLimitError)
+        within(".note-edit-dialog") { accept_confirm { click_button "Delete" } }
+
+        assert_notice "Error: You're doing that too fast. Wait a minute and try again."
+        assert_selector ".note-edit-dialog"
+        assert_selector ".note-box"
+        assert_equal true, @note.reload.is_active?
+      end
+
+      should "show the validation errors when the note can't be deleted" do
+        @note.x = @post.image_width + 1
+        as(@user) { @note.save!(validate: false) }
+        within(".note-edit-dialog") { accept_confirm { click_button "Delete" } }
+
+        assert_notice "Error: Note must be inside the image"
+        assert_selector ".note-box"
+        assert_equal true, @note.reload.is_active?
       end
 
       should "delete the note" do

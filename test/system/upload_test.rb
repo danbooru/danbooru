@@ -11,6 +11,13 @@ class UploadsSystemTest < ApplicationSystemTestCase
     assert_selector "#p-single-asset-upload"
   end
 
+  def submit_url
+    visit new_upload_path
+    page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+    fill_in "upload_source", with: "https://example.com"
+    find("#upload_source").send_keys(:enter)
+  end
+
   context "Uploads:" do
     setup do
       create(:tag, name: "1girl")
@@ -31,11 +38,131 @@ class UploadsSystemTest < ApplicationSystemTestCase
 
     should "show a clickable link to open an issue when uploading a webpage from an unsupported site" do
       perform_enqueued_jobs do
-        visit new_upload_path
-        fill_in "upload_source", with: "https://example.com"
-        find("#upload_source").send_keys(:enter)
+        submit_url
 
         assert_selector "#notice a[href='#{Danbooru.config.source_code_url}/issues/new'][target='_blank']", text: "GitHub"
+      end
+    end
+
+    context "when creating the upload fails without an error message" do
+      should "show an error if the server can't be reached" do
+        stub_browser_request("**/uploads.json", &:abort)
+        submit_url
+
+        assert_notice "Upload failed. Try again."
+        assert_selector "#upload_source:not([disabled])"
+      end
+
+      should "show an error if the server returns an HTML error page" do
+        stub_browser_request("**/uploads.json", status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>")
+        submit_url
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "show an error if uploading a file returns an unexpected error" do
+        stub_browser_request("**/uploads.json", status: 500, json: { success: false, message: "" })
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
+
+        assert_notice "Upload failed. Try again."
+      end
+    end
+
+    context "dropping a file" do
+      should "show an error if the server returns an HTML error page" do
+        stub_browser_request("**/uploads.json", status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>")
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "show an error if the server can't be reached" do
+        stub_browser_request("**/uploads.json", &:abort)
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) { find(".dropzone-container").click }
+
+        assert_notice "Upload failed. Try again."
+      end
+
+      should "say why if the file type isn't supported" do
+        visit new_upload_path
+        attach_file(Rails.root.join("test/files/jpg/README.md").to_s) { find(".dropzone-container").click }
+
+        assert_notice "You can't upload files of this type."
+      end
+    end
+
+    context "an upload with several files" do
+      setup do
+        files = build_list(:upload_media_asset, 2, media_asset: nil, status: "pending")
+        @upload = create(:upload, uploader: @user, status: "processing", media_asset_count: 2, upload_media_assets: files)
+      end
+
+      should "show an error and stop checking after several failures in a row" do
+        polls = 0
+        stub_browser_request("**/upload_media_assets.js*") do |route|
+          polls += 1
+          route.abort
+        end
+        visit upload_upload_media_assets_path(@upload)
+        page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+
+        assert_notice "Couldn't check if the files finished uploading. Reload the page to try again."
+        page.evaluate_async_script("setTimeout(arguments[0], 200)") # Long enough for another check to be sent.
+        assert_equal 5, polls
+      end
+
+      should "not check again after all the files are finished" do
+        requests = []
+        stub_browser_request("**/upload_media_assets.js*") { |route| requests << route }
+        visit upload_upload_media_assets_path(@upload)
+        page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
+        page.document.synchronize { requests.any? or raise Capybara::ExpectationNotMet, "The page didn't check the files" }
+
+        @upload.upload_media_assets.each { |asset| asset.update!(status: "failed", error: "File is corrupt") }
+        requests.first.continue
+
+        assert_selector ".upload-media-asset-preview", text: "Failed", count: 2
+        page.evaluate_async_script("setTimeout(arguments[0], 200)") # Long enough for another check to be sent.
+        assert_equal 1, requests.size
+      end
+
+      should "show the finished files if a later check succeeds" do
+        stub_browser_request("**/upload_media_assets.js*", times: 1, &:abort)
+        visit upload_upload_media_assets_path(@upload)
+        assert_selector ".upload-media-asset-loading", count: 2
+
+        @upload.upload_media_assets.each { |asset| asset.update!(status: "failed", error: "File is corrupt") }
+        assert_selector ".upload-media-asset-preview", text: "Failed", count: 2
+        assert_no_selector ".upload-media-asset-loading"
+      end
+    end
+
+    # The upload job isn't run here, so the page keeps polling the pending upload.
+    context "when checking the upload's status fails" do
+      should "show an error with a link to the upload after several failures in a row" do
+        stub_browser_request("**/uploads/*.json", &:abort)
+        submit_url
+
+        link = find("#notice a", text: /upload #\d+/)
+        assert_equal upload_path(Upload.last), URI(link[:href]).path
+        assert_selector "#upload_source:not([disabled])"
+        assert_no_selector ".file-upload-component .spinner-icon"
+      end
+
+      should "keep polling if the failures aren't in a row" do
+        polls = 0
+        stub_browser_request("**/uploads/*.json") do |route|
+          polls += 1
+          (polls % 3 == 0) ? route.continue : route.abort
+        end
+        submit_url
+
+        page.document.synchronize(5) { polls >= 9 or raise Capybara::ExpectationNotMet, "The page stopped polling" }
+        Upload.last.update!(status: "error", error: "File is corrupt")
+        assert_notice "Upload failed: File is corrupt."
       end
     end
 
@@ -64,6 +191,13 @@ class UploadsSystemTest < ApplicationSystemTestCase
         click_link "Similar"
 
         assert_visible "#iqdb-similar"
+      end
+
+      should "show an error when the iqdb results fail to load" do
+        stub_browser_request("**/iqdb_queries.js*", status: 500, body: "")
+        visit upload_path(@upload)
+
+        assert_notice "Couldn't load the similar images. Reload the page to try again."
       end
 
       should "show an error without submitting the form if the rating is not selected" do

@@ -75,7 +75,12 @@ export default class UploadPostComponent {
         similarity: this.IQDB_MIN_SIMILARITY,
         high_similarity: this.IQDB_HIGH_SIMILARITY
       }
-    }).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") }));
+    }).done(script => $.globalEval(script, { nonce: Utility.meta("csp-nonce") })).fail(xhr => {
+      // The status is 0 when the request is aborted by leaving the page.
+      if (xhr.status !== 0) {
+        Notice.error("Couldn't load the similar images. Reload the page to try again.");
+      }
+    });
   }
 }
 

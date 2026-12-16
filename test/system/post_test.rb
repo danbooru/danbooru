@@ -288,6 +288,17 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_equal [@post.id], @favgroup.reload.post_ids
     end
 
+    should "show an error when adding the post to a favgroup fails" do
+      @favgroup = create(:favorite_group, creator: @user)
+      fast_signin @user
+      visit post_path(@post)
+      stub_browser_request("**/favorite_groups/*/add_post.js", status: 429, body: "")
+
+      click_link "Add to fav group"
+      click_link @favgroup.pretty_name
+      assert_notice "Couldn't add the post to the favorite group. Try again."
+    end
+
     should "add the post to a favgroup with the number keys while the favgroup dialog is open" do
       @favgroup = create(:favorite_group, creator: @user)
       fast_signin @user

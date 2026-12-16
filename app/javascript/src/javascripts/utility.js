@@ -99,6 +99,39 @@ export function createTooltip(name, options = {}) {
   });
 }
 
+// How long to wait between checks of an upload's status, in milliseconds.
+Utility.upload_poll_delay = 250;
+
+// Wait a moment, then send a request. If it fails, try again a few times, waiting longer after each failure.
+//
+// @param {Function} request - A function that sends the request and returns a promise.
+// @param {String} errorMessage - The message of the error to throw if the request keeps failing. May contain HTML.
+// @returns {Object} - The response.
+export async function poll(request, errorMessage) {
+  for (let failures = 0; failures < 5; failures++) {
+    await delay(Utility.upload_poll_delay * (2 ** failures));
+
+    try {
+      return await request();
+    } catch (err) {
+      // Try again.
+    }
+  }
+
+  throw new Error(errorMessage);
+}
+
+// Wait a moment, then get the upload's current status. Throws an error with an HTML message if it keeps failing.
+//
+// @param {Number} id - The ID of the upload.
+// @returns {Object} - The upload object.
+export async function pollUpload(id) {
+  return poll(
+    () => $.get(`/uploads/${id}.json`),
+    `Couldn't check if the upload finished. Go to <a href="/uploads/${id}" target="_blank">upload #${id}</a> to see it.`
+  );
+}
+
 // Upload a list of files or a URL to the site.
 export async function uploadFilesOrURL(filesOrURL) {
   if (typeof filesOrURL === "string") {
@@ -129,9 +162,8 @@ export async function uploadURL(url) {
 // Upload a list of files or a URL to the site. Throws an error if the upload fails.
 //
 // @param {Object} params - The parameters to pass to the upload endpoint.
-// @param {Number} [pollDelay=250] - The delay in milliseconds between checking the upload status.
 // @returns {Object} - The upload object containing the upload status and the list of uploaded media assets.
-export async function createUpload(params, pollDelay = 250) {
+export async function createUpload(params) {
   let formData = new FormData();
 
   for (let [key, value] of Object.entries(params)) {
@@ -142,12 +174,17 @@ export async function createUpload(params, pollDelay = 250) {
     method: "POST",
     headers: { "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content },
     body: formData
+  }).catch(() => {
+    throw new Error("Upload failed. Try again."); // The server couldn't be reached.
   });
 
-  let upload = await response.json();
+  let upload = await response.json().catch(() => ({})); // The response may be an HTML error page.
+  if (!upload.id) {
+    throw new Error(uploadError(upload) || "Upload failed. Try again.");
+  }
+
   while (upload.status !== "completed" && !uploadError(upload)) {
-    await delay(pollDelay);
-    upload = await $.get(`/uploads/${upload.id}.json`);
+    upload = await pollUpload(upload.id);
   }
 
   let error = uploadError(upload);

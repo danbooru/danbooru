@@ -1,10 +1,8 @@
 import Dropzone from 'dropzone';
-import { delay, uploadError } from "./utility";
+import { pollUpload, uploadError } from "./utility";
 import Notice from "./notice";
 
 export default class FileUploadComponent {
-  static POLL_DELAY = 250;
-
   static initialize() {
     $(".file-upload-component").toArray().forEach(element => {
       new FileUploadComponent($(element));
@@ -70,8 +68,11 @@ export default class FileUploadComponent {
     dropzone.on("error", (file, response) => {
       this.$dropzone.find(".dropzone-hint").show();
       dropzone.removeFile(file);
-      let msg = uploadError(response);
-      Notice.error(msg);
+
+      // If the file was sent, then a string is an HTML error page or a network error. Otherwise, it's Dropzone's reason
+      // for rejecting the file, like the file being too big.
+      let message = file.xhr && typeof response === "string" ? null : uploadError(response);
+      Notice.error(message || "Upload failed. Try again.");
     });
 
     return dropzone;
@@ -121,8 +122,14 @@ export default class FileUploadComponent {
     this.loadingStart();
 
     while (upload.media_asset_count <= 1 && upload.status !== "completed" && upload.status !== "error") {
-      await delay(FileUploadComponent.POLL_DELAY);
-      upload = await $.get(`/uploads/${upload.id}.json`);
+      try {
+        upload = await pollUpload(upload.id);
+      } catch (error) {
+        this.$dropzone.removeClass("success");
+        this.loadingStop();
+        Notice.error(error.message);
+        return;
+      }
     }
 
     if (upload.status === "error") {
@@ -153,7 +160,7 @@ export default class FileUploadComponent {
     let upload = e.originalEvent?.detail?.[0];
     let message = uploadError(upload);
 
-    Notice.error(`Upload failed: ${message}`);
+    Notice.error(message ? `Upload failed: ${message}` : "Upload failed. Try again.");
   }
 
   get $dropzone() {
