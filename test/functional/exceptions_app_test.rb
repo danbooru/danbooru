@@ -68,6 +68,13 @@ class ExceptionsAppTest < ActionDispatch::IntegrationTest
       assert_equal("default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", response.headers["Content-Security-Policy"])
     end
 
+    should "not cache the error page" do
+      get "/posts?tags=100%"
+
+      assert_response 400
+      assert_equal("no-store", response.headers["Cache-Control"])
+    end
+
     should "return 400 for malformed query params in a HEAD request" do
       head "/posts.json?tags=100%"
 

@@ -56,6 +56,7 @@ class ExceptionsApp
     headers = {
       **ActionDispatch::Response.default_headers,
       "content-type" => "#{content_type}; charset=utf-8",
+      "cache-control" => "no-store",
       "content-security-policy" => "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     }
     headers["allow"] = "GET, HEAD, POST, PUT, PATCH, DELETE" if status == 405
