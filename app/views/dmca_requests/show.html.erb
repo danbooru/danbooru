@@ -93,8 +93,15 @@
     </div>
 
     <div class="flex flex-wrap gap-2 items-center">
-      <% unbanned_post_count = @dmca_request.unbanned_posts.count %>
-      <%= button_to "Mark as Handled (Ban #{pluralize(unbanned_post_count, "post")})", dmca_request_path(@dmca_request), method: :put, params: { "dmca_request[status]": "handled" }, class: "button-primary", disabled: @dmca_request.handled? && unbanned_post_count == 0 %>
+      <%= button_to "Mark as Handled", dmca_request_path(@dmca_request), method: :put, params: { "dmca_request[status]": "handled" }, class: "button-primary", disabled: @dmca_request.handled? %>
+      <% if @dmca_request.post_ids.present? %>
+        <% unbanned_post_count = @dmca_request.unbanned_posts.count %>
+        <% if unbanned_post_count == 0 %>
+          <%= button_tag "All posts banned", type: "button", class: "button-outline-danger", disabled: true %>
+        <% else %>
+          <%= button_to "Ban #{pluralize(unbanned_post_count, "post")}", dmca_request_path(@dmca_request), method: :put, params: { ban_posts: "true" }, class: "button-outline-danger", "data-confirm": "Are you sure you want to ban #{pluralize(unbanned_post_count, "post")}?" %>
+        <% end %>
+      <% end %>
       <%= button_to "Reject", dmca_request_path(@dmca_request), method: :put, params: { "dmca_request[status]": "rejected" }, class: "button-outline-danger", disabled: @dmca_request.rejected? %>
     </div>
   </div>

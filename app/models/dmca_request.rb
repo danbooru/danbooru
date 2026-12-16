@@ -80,7 +80,7 @@ class DmcaRequest < ApplicationRecord
     Post.where(id: post_ids)
   end
 
-  # @return [ActiveRecord::Relation<Post>] The posts that will be banned when the request is marked as handled.
+  # @return [ActiveRecord::Relation<Post>] The request's posts that aren't banned yet.
   def unbanned_posts
     posts.where(is_banned: false)
   end

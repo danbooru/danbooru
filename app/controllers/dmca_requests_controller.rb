@@ -65,11 +65,12 @@ class DmcaRequestsController < ApplicationController
 
     if @dmca_request.errors.any?
       notice = @dmca_request.errors.full_messages.to_sentence
+    elsif params[:ban_posts].to_s.truthy?
+      notice = "Banning #{helpers.pluralize(@dmca_request.unbanned_posts.count, "post")} from DMCA request ##{@dmca_request.id}"
+      BanDmcaRequestPostsJob.perform_later(@dmca_request, CurrentUser.user)
     elsif @dmca_request.saved_change_to_status?
       notice = "DMCA request ##{@dmca_request.id} marked as #{@dmca_request.status}"
     end
-
-    BanDmcaRequestPostsJob.perform_later(@dmca_request, CurrentUser.user) if @dmca_request.errors.none? && @dmca_request.handled?
 
     respond_with(@dmca_request) do |format|
       format.html { redirect_back_or_to dmca_requests_path, notice: notice }
