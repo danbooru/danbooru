@@ -396,6 +396,16 @@ class PostTest < ActiveSupport::TestCase
       end
 
       context "one child" do
+        should "clear the parent of children that fail validation" do
+          p1 = create(:post_with_file)
+          c1 = create(:post, parent: p1)
+          c1.update_column(:source, "x" * 1201) # rubocop:disable Rails/SkipsModelValidations
+          p1.expunge!
+
+          assert_nil(c1.reload.parent_id)
+          assert_nil(c1.versions.last.parent_id)
+        end
+
         should "remove the parent of that child" do
           p1 = create(:post_with_file)
           c1 = create(:post, parent_id: p1.id)

@@ -826,7 +826,8 @@ class Post < ApplicationRecord
     end
 
     def update_children_on_destroy
-      children.update(parent: nil)
+      # Skip validations if they fail, so children with old invalid data don't keep pointing at the deleted post.
+      children.each { |child| child.update(parent: nil) || child.save!(validate: false) }
     end
 
     def update_parent_on_save
