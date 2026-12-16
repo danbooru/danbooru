@@ -50,8 +50,9 @@ class Source::URL::Vk < Source::URL
     # https://vk.com/the.dark.mangaka?z=video-162468097_456239018%2Fvideos-162468097%2Fpl_-162468097_-2
     # https://vk.com/wall-143305139_11128?z=photo-143305139_457245182%2Fwall-143305139_11133
     # https://vk.ru/album455763461_00?z=photo455763461_457250373%2Falbum455763461_00
-    in _, "vk.com" | "vk.ru" | "vkontakte.ru", id if params[:z].present?
-      @username = id unless id.match?(ID_REGEX)
+    # https://vk.com/?z=photo-143305139_457245182/wall-143305139_11133
+    in _, "vk.com" | "vk.ru" | "vkontakte.ru", *ids if params[:z].present? && ids.size <= 1
+      @username = ids.first unless ids.first&.match?(ID_REGEX)
 
       # https://vk.com/wall-143305139_11128?z=photo-143305139_457245182%2Fwall-143305139_11133
       if params[:z].include?("/")

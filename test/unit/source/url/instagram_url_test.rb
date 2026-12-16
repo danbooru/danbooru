@@ -88,6 +88,10 @@ module Source::Tests::URL
       profile_url: nil,
     )
 
+    should parse_url("https://www.instagram.com/s/aGlnaGxpZ2h0OjE3ODk1NDg1MjAxMTA0MDU0").into(username: nil, profile_url: nil)
+    should parse_url("https://www.instagram.com/S/aGlnaGxpZ2h0OjE3ODk1NDg1MjAxMTA0MDU0").into(username: nil, profile_url: nil)
+    should parse_url("https://www.instagram.com/share/p/BAJ1b2c3d4").into(username: nil, profile_url: nil)
+
     should parse_url("https://www.instagram.com/p/a.b/").into(page_url: nil)
     should parse_url("https://www.instagram.com/uid/abc").into(profile_url: nil)
 

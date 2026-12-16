@@ -111,7 +111,7 @@ class Source::URL::Fandom < Source::URL
       # https://genshin-impact.fandom.com/Ningguang/Gallery
       # https://genshin-impact.fandom.com/ja/凝光/ギャラリー
       @page = segments.join("/")
-      @file = @page.starts_with?("File:") ? @page.delete_prefix("File:") : params[:file]
+      @file = @page.starts_with?("File:") ? Danbooru::URL.unescape(@page.delete_prefix("File:")) : params[:file]
 
     # http://images3.wikia.nocookie.net/fireemblem/images/archive/2/2b/20080623085034%21Dorothy.JPG
     else
@@ -144,9 +144,10 @@ class Source::URL::Fandom < Source::URL
 
     # http://img3.wikia.nocookie.net/__cb20130520180921/allanimefanon/images/thumb/8/82/2560-1600-104761.jpg/2000px-2560-1600-104761.jpg
     # http://img3.wikia.nocookie.net/allanimefanon/images/thumb/8/82/2560-1600-104761.jpg/2000px-2560-1600-104761.jpg
+    # http://img3.wikia.nocookie.net/__cb20140404214519/typemoon/images/thumb/f/fd/Aozaki_Aoko_Blue.png/500px-Aozaki_Aoko_Blue.png?path-prefix=fr
     in wiki_db_name, "images", "thumb", /^\h$/, /^\h\h$/, file, *rest
       @wiki_db_name = wiki_db_name
-      @path_prefix = params[:path_prefix] if params[:path_prefix].to_s.match?(/\A[a-z0-9-]+\z/)
+      @path_prefix = params["path-prefix"] if params["path-prefix"].to_s.match?(/\A[a-z0-9-]+\z/)
       @file = file
 
     # https://img3.wikia.nocookie.net/__cb20140404214519/typemoon/fr/images/thumb/f/fd/Aozaki_Aoko_Blue.png/500px-Aozaki_Aoko_Blue.png

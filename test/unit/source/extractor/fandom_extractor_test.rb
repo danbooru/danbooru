@@ -121,7 +121,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://sonic.fandom.com/wiki/File:Shadow_the_Hedgehog_2015.png https://static.wikia.nocookie.net/sonic/images/6/6c/Shadow_the_Hedgehog_2015.png",
         image_urls: [],
-        page_url: "https://sonic.fandom.com/wiki/File:Shadow_the_Hedgehog_2015.png%2520https:%2Fstatic.wikia.nocookie.net%2Fsonic%2Fimages%2F6%2F6c%2FShadow_the_Hedgehog_2015.png",
+        page_url: "https://sonic.fandom.com/wiki/File:Shadow_the_Hedgehog_2015.png%20https:%2Fstatic.wikia.nocookie.net%2Fsonic%2Fimages%2F6%2F6c%2FShadow_the_Hedgehog_2015.png",
         profile_urls: %w[https://sonic.fandom.com],
         display_name: nil,
         username: nil,

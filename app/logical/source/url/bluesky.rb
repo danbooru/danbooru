@@ -44,7 +44,7 @@ class Source::URL::Bluesky < Source::URL
       @image_cid = params["cid"]
 
     # https://ixy.bsky.social
-    in username, "bsky.social"
+    in username, "bsky.social" unless username.in?([nil, "www"])
       @user_handle = "#{username}.bsky.social"
 
     else

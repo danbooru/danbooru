@@ -36,7 +36,7 @@ class Source::URL::Picdig < Source::URL
     # https://picdig.net/supercanoyan/profile
     # https://picdig.net/supercanoyan/collections
     # https://picdig.net/supercanoyan/articles
-    in _, username, *rest unless username in RESERVED_NAMES
+    in _, username, *rest unless username.downcase.in?(RESERVED_NAMES)
       @username = username
 
     else

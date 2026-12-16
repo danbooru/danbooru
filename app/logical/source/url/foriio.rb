@@ -47,14 +47,14 @@ class Source::URL::Foriio < Source::URL
       @work_id = work_id
 
     # https://www.foriio.com/Gldnxpuff/wk_AZvoPMeMrrjD3vADRdbO7ERFLRigKXSawFcEERoBP68duQUftQ
-    in _, _, username, /\Awk_/ => signed_ref unless username.downcase.in?(RESERVED_USERNAMES)
+    in (nil | "www"), ("foriio.com" | "fori.io"), username, /\Awk_/ => signed_ref unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
       @signed_ref = signed_ref
 
     # https://fori.io/comori22
     # https://www.foriio.com/comori22
     # https://www.foriio.com/comori22/categories/Illustration
-    in _, _, username, *rest unless username.downcase.in?(RESERVED_USERNAMES)
+    in (nil | "www"), ("foriio.com" | "fori.io"), username, *rest unless username.downcase.in?(RESERVED_USERNAMES)
       @username = username
 
     # https://foriio-og-images.s3.ap-northeast-1.amazonaws.com/407656ab2d5c71a1d3b5745bcce16544
@@ -74,7 +74,7 @@ class Source::URL::Foriio < Source::URL
   end
 
   def image_url?
-    host == "img.foriio.com" || domain.in?(%w[imgix.net amazonaws.com cloudfront.net])
+    host.in?(%w[img.foriio.com imgx.foriio.com]) || domain.in?(%w[imgix.net amazonaws.com cloudfront.net])
   end
 
   def page_url

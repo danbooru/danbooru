@@ -12,6 +12,11 @@ class Source::URL::Hitomi < Source::URL
 
   def parse
     case [subdomain, domain, *path_segments]
+    # https://hitomi.la/reader/1054851.html#1
+    in nil, "hitomi.la", "reader", /\A(\d+)\.html\z/ if fragment&.match?(/\A\d+\z/)
+      @gallery_id = $1
+      @image_id = fragment.to_i
+
     # https://la.hitomi.la/galleries/1054851/001_main_image.jpg
     in _, "hitomi.la", "galleries", /\A\d+\z/ => gallery_id, /^(\d+)\w*\./
       @gallery_id = gallery_id
