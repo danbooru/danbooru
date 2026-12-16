@@ -5,7 +5,11 @@
   margin-bottom: 0.5em;
   padding: 0.5em;
 
-  .original-artist-commentary, .translated-artist-commentary {
+  .tab-panel-component.horizontal-tab-panel > .tab-list {
+    margin-bottom: 0.5rem;
+  }
+
+  .tab-panel {
     max-height: 20em;
     overflow-y: auto;
   }
