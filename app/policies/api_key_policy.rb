@@ -25,6 +25,11 @@ class ApiKeyPolicy < ApplicationPolicy
     record.user == user
   end
 
+  # The expiration date can only be set when the key is created.
+  def permitted_attributes_for_create
+    permitted_attributes + [:expires_in]
+  end
+
   def permitted_attributes
     [:name, :permitted_ip_addresses, { permissions: [] }]
   end

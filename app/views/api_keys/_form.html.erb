@@ -1,5 +1,8 @@
 <%= edit_form_for(api_key, html: { class: "stacked-hints" }, formatted_errors: true) do |f| %>
   <%= f.input :name, as: :string, hint: "An optional name to help you remember what this key is for." %>
+  <% if api_key.new_record? %>
+    <%= f.input :expires_in, label: "Expiration", collection: ApiKey::EXPIRATION_CHOICES.invert, include_blank: "No expiration", hint: "Optional. Keys without an expiration date expire after a week if they're never used, or after a year without use." %>
+  <% end %>
   <%= f.input :permitted_ip_addresses, label: "IP Addresses", as: :string, hint: "#{"Optional. " unless api_key.ip_restriction_required?}The IPs allowed to use this key. Space separated. Subnets up to /24 for IPv4 or /48 for IPv6 allowed." %>
   <%= f.input :permissions, hint: "Optional. The API endpoints this key is allowed to use. Click an endpoint to pick individual actions. Leave blank to allow all endpoints." do %>
     <%

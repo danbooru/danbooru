@@ -66,6 +66,17 @@
           <% end %>
         <% end %>
 
+        <% t.column "Expires" do |api_key| %>
+          <% if api_key.expired? %>
+            <span class="text-danger">Expired</span> <%= time_ago_in_words_tagged api_key.expiration_time %>
+          <% else %>
+            <%= time_ago_in_words_tagged api_key.expiration_time %>
+            <% if api_key.expires_at.nil? %>
+              <br><span class="text-muted">unless used</span>
+            <% end %>
+          <% end %>
+        <% end %>
+
         <% t.column "Created" do |api_key| %>
           <%= time_ago_in_words_tagged api_key.created_at %>
 
