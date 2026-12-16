@@ -313,6 +313,17 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(parent.id, child.reload.parent_id)
       end
 
+      should "not count the new parent as a child when swapping posts in a 4 level deep chain" do
+        p1 = create(:post)
+        p2 = create(:post, parent: p1)
+        p3 = create(:post, parent: p2)
+        create(:post, parent: p3)
+
+        assert_equal(true, Post.find(p1.id).update(parent: p2))
+        assert_equal(p2.id, p1.reload.parent_id)
+        assert_nil(p2.reload.parent_id)
+      end
+
       should "not allow parent-child relationships more than 4 levels deep" do
         p1 = create(:post, parent: nil)
         p2 = create(:post, parent: p1)

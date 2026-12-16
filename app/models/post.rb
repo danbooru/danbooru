@@ -793,17 +793,15 @@ class Post < ApplicationRecord
     # children has depth 1; a post with a parent but no children has depth 2; a post with a parent and one level of
     # children has depth 3; etc.
     def parent_hierarchy_depth
-      ancestors.size + child_height + 1
+      ancestors.size + child_height(ancestors) + 1
     end
 
     # @return [Integer] The number of levels of child posts this post has. A post with no children has height 0; a post
     # with children but no grandchildren has height 1; a post with grandchildren but no great-grandchildren has height 2; etc.
+    # The given ancestors aren't counted as children, so a child that's becoming this post's parent isn't counted twice.
     def child_height(ancestors = [])
-      if children.present? && !in?(ancestors)
-        children.map { |child| child.child_height(ancestors + [self]) }.max + 1
-      else
-        0
-      end
+      ancestors += [self]
+      (children - ancestors).map { |child| child.child_height(ancestors) + 1 }.max || 0
     end
 
     # Recompute the flags from the children in SQL, and only write them if they changed. Skips validations and
