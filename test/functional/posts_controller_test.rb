@@ -2165,6 +2165,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert(@post.has_tag?("zzzz"))
         assert_equal(1, Tag.find_by_name("zzzz").post_count)
       end
+
+      should "return 400 if the post param is missing" do
+        put_auth mark_as_translated_post_path(@post), @user
+        assert_response 400
+      end
+
+      should "return 400 if the post param doesn't have any translation options" do
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: ["1"] }}
+        assert_response 400
+        assert_not(@post.reload.has_tag?("translated"))
+      end
     end
   end
 end
