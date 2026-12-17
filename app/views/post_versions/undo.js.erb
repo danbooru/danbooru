@@ -1,1 +1,5 @@
-Danbooru.Notice.info("1 change undone.");
+<% if @post_version.errors.any? %>
+  Danbooru.Notice.error("<%= j format_text(@post_version.errors.full_messages.join("; "), inline: true) %>");
+<% else %>
+  Danbooru.Notice.info("1 change undone.");
+<% end %>

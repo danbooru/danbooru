@@ -37,6 +37,11 @@ RelatedTag.initialize_recent_and_favorite_tags = function(event) {
   $.get("/related_tag.js", { user_tags: true, media_asset_id: media_asset_id }).done(script => {
     $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
     $(document).trigger("danbooru:related-tags-updated"); // Let ColoredTagInput harvest the newly loaded tags.
+  }).fail(xhr => {
+    // The status is 0 when the request is aborted by leaving the page.
+    if (xhr.status !== 0) {
+      Notice.error("Couldn't load your recent and frequent tags.");
+    }
   });
 }
 

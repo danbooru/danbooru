@@ -160,6 +160,96 @@ class TagScriptSystemTest < ApplicationSystemTestCase
         assert_post_tags(@other_post, "2girls solo")
       end
 
+      should "only show the first few errors when many updates in the same batch fail" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/posts/*.js", ->(route, _request) { route.abort })
+        end
+        page.execute_script("for (let id = 1; id <= 7; id++) Danbooru.Post.tag(id, 'solo')")
+
+        assert_notice(/(Couldn't update post #\d\s+){5}and 2 more/)
+      end
+
+      should "show an error when the user was logged out in another tab" do
+        switch_mode "Tag script"
+        tag_script_field.set("solo")
+        blur_tag_script_field
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/posts/#{@post.id}.js", ->(route, _request) { route.fulfill(status: 403, body: "") })
+        end
+        click_post(@post)
+
+        assert_notice "Couldn't update post ##{@post.id} (access denied)"
+      end
+
+      should "show an error and keep the form open when a quick edit fails" do
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.route("**/posts/#{@post.id}.js", ->(route, _request) { route.fulfill(status: 429, body: "") })
+        end
+
+        switch_mode "Edit"
+        click_post(@post)
+        fill_in "post_tag_string", with: "1girl solo"
+        click_button "Update"
+
+        assert_notice "Couldn't update post ##{@post.id} (too many requests)"
+        assert_visible "#quick-edit-form"
+        assert_field "post_tag_string", with: "1girl solo"
+      end
+
+      should "keep showing the error when one update fails and a later one in the same batch succeeds" do
+        switch_mode "Tag script"
+        tag_script_field.set("solo")
+        blur_tag_script_field
+
+        page.driver.with_playwright_page do |playwright_page|
+          pending_route = nil
+          playwright_page.route("**/posts/#{@post.id}.js", ->(route, _request) { pending_route = route })
+          playwright_page.route("**/posts/#{@other_post.id}.js", ->(route, _request) { route.fulfill(status: 429, body: "") })
+
+          click_post(@post)
+          click_post(@other_post)
+          assert_notice "Couldn't update post ##{@other_post.id} (too many requests)"
+
+          spy_on_notices
+          pending_route.continue
+        end
+
+        assert_post_tags(@post, "1girl solo tagme")
+        assert_equal [], notices_shown
+        assert_notice "Couldn't update post ##{@other_post.id} (too many requests)"
+        assert_equal "2girls", @other_post.reload.tag_string
+      end
+
+      should "show every error when several updates in the same batch fail" do
+        switch_mode "Tag script"
+        tag_script_field.set("source:https://example.com/#{"x" * 1200}")
+        blur_tag_script_field
+
+        page.driver.with_playwright_page do |playwright_page|
+          pending_route = nil
+          playwright_page.route("**/posts/#{@post.id}.js", ->(route, _request) { pending_route = route })
+
+          click_post(@post)
+          click_post(@other_post)
+          assert_notice(/Post ##{@other_post.id}: Source is too long/)
+          pending_route.abort
+        end
+
+        assert_notice(/Post ##{@other_post.id}: Source is too long.*Couldn't update post ##{@post.id}/m)
+      end
+
+      should "keep showing the validation errors when the script makes a post invalid" do
+        switch_mode "Tag script"
+        tag_script_field.set("source:https://example.com/#{"x" * 1200}")
+        blur_tag_script_field
+
+        spy_on_notices
+        click_post(@post)
+
+        assert_notice "Post ##{@post.id}: Source is too long (maximum is 1200 characters)"
+        assert_equal ["Updating posts (1 pending)..."], notices_shown
+      end
+
       should "switch between numbered script slots with the number keys and remember all scripts" do
         switch_mode "Tag script"
         tag_script_field.set("solo -tagme")

@@ -234,6 +234,7 @@ class PostVersion < ApplicationRecord
     changes[:unchanged_tags].join(" ")
   end
 
+  # Undo this version's changes to the post. If the post can't be saved, its validation errors are copied to this version.
   def undo!
     added = changes[:added_tags] - changes[:obsolete_added_tags]
     removed = changes[:removed_tags] - changes[:obsolete_removed_tags]
@@ -257,8 +258,9 @@ class PostVersion < ApplicationRecord
       end
     end
 
-    # XXX This should set validation errors instead of raising, which returns a 500 error.
     post.save!
+  rescue ActiveRecord::RecordInvalid
+    errors.merge!(post.errors)
   end
 
   def self.available_includes
