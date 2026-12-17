@@ -19,7 +19,7 @@ class NewsUpdateSystemTest < ApplicationSystemTestCase
 
     should "refresh the page when undeleted" do
       news_update = create(:news_update, is_deleted: true)
-      signin create(:admin_user)
+      fast_signin create(:admin_user)
       visit news_updates_path
 
       click_and_accept_confirm(find_link("Undelete"), "Are you sure you want to undelete this news update?")
