@@ -23,4 +23,15 @@ module UsersHelper
   def email_verification_url(user)
     verify_user_email_url(user, email_verification_key: user.email_address&.verification_key)
   end
+
+  # @param user [User] The user whose settings are being edited.
+  # @param tab [String] The settings tab the form is in.
+  # @return [String] The path the settings form is submitted to.
+  def settings_form_path(user, tab)
+    if user == CurrentUser.user
+      settings_path(tab: tab)
+    else
+      user_path(user)
+    end
+  end
 end

@@ -18,7 +18,7 @@ class UserPolicy < ApplicationPolicy
   end
 
   def update?
-    record.id == user.id
+    record.id == user.id && !user.is_anonymous?
   end
 
   def deactivate?
