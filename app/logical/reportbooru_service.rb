@@ -74,7 +74,7 @@ class ReportbooruService
   def request(url, expires_in)
     return [] unless enabled?
 
-    response = http.cache(expires_in).get(url)
+    response = http.cache(expires_in, race_condition_ttl: 10.seconds).get(url)
     return [] if response.status != 200
 
     json = response.to_s.force_encoding("utf-8").parse_json

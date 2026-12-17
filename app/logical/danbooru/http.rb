@@ -215,9 +215,11 @@ module Danbooru
     # @param key [String, Proc] The cache key to use. If a Proc, it will be called with the request as an argument.
     # @param if [Proc] A condition to check before caching the response. If it returns false, the response won't be
     #   cached. By default, only 2xx and 3xx responses are cached, so errors like 403s and 429s aren't.
+    # @param race_condition_ttl [Integer] How long to keep serving the expired response to other requests while one
+    #   request refetches it.
     # @return [Danbooru::Http] A new HTTP client with caching enabled.
-    def cache(expires_in, key: nil, if: nil)
-      use(cache: { expires_in: expires_in, key: key, if: binding.local_variable_get(:if) })
+    def cache(expires_in, key: nil, if: nil, race_condition_ttl: nil)
+      use(cache: { expires_in: expires_in, key: key, if: binding.local_variable_get(:if), race_condition_ttl: race_condition_ttl })
     end
 
     def proxy(url: Danbooru.config.http_proxy)

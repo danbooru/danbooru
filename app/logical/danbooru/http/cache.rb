@@ -3,11 +3,12 @@
 module Danbooru
   class Http
     class Cache < HTTP::Feature
-      attr_reader :expires_in, :key, :cache_if
+      attr_reader :expires_in, :key, :cache_if, :race_condition_ttl
 
-      def initialize(expires_in:, key: nil, if: nil)
+      def initialize(expires_in:, key: nil, if: nil, race_condition_ttl: nil)
         super()
         @expires_in = expires_in
+        @race_condition_ttl = race_condition_ttl
         @key = key
         @cache_if = binding.local_variable_get(:if)
       end
@@ -20,7 +21,7 @@ module Danbooru
         request_key = cache_key(request)
         return yield request if request_key.nil?
 
-        cached = ::Cache.get(request_key, expires_in) do
+        cached = ::Cache.get(request_key, expires_in, race_condition_ttl: race_condition_ttl) do
           response = yield request
 
           return response if !cacheable?(response)

@@ -449,6 +449,30 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(200, http.get(httpbin_url("uuid")).status)
       end
 
+      should "return the stale response to other requests while the expired response is refetched" do
+        response1 = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
+        response2 = ::HTTP::Response.new(status: 200, version: "1.1", body: "2", request: nil)
+        http = Danbooru::Http.cache(1.minute, key: "race-condition-test", race_condition_ttl: 10.seconds)
+
+        HTTP::Client.any_instance.stubs(:perform).returns(response1)
+        assert_equal("1", http.get(httpbin_url("uuid")).to_s)
+
+        travel(61.seconds) do
+          nested_response = nil
+          nested = false
+          HTTP::Client.any_instance.stubs(:perform).with do
+            if !nested
+              nested = true
+              nested_response = http.get(httpbin_url("uuid")).to_s
+            end
+            true
+          end.returns(response2)
+
+          assert_equal("2", http.get(httpbin_url("uuid")).to_s)
+          assert_equal("1", nested_response)
+        end
+      end
+
       should "cache 3xx responses" do
         response302 = ::HTTP::Response.new(status: 302, version: "1.1", headers: { Location: "https://example.com/" }, body: "", request: nil)
         HTTP::Client.any_instance.expects(:perform).times(1).returns(response302)
