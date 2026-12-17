@@ -25,6 +25,19 @@ module PostSets
             assert_equal(["a"], Time.use_zone("Tokyo") { PostSets::Post.new("").popular_tags.map(&:name) })
           end
         end
+
+        should "use yesterday's searches until an hour after midnight" do
+          mock_post_search_rankings("2026-11-07", [["a", 100]])
+          mock_post_search_rankings("2026-11-08", [["b", 1]])
+
+          travel_to(Time.zone.local(2026, 11, 8, 0, 59)) do
+            assert_equal(["a"], PostSets::Post.new("").popular_tags.map(&:name))
+          end
+
+          travel_to(Time.zone.local(2026, 11, 8, 1, 0)) do
+            assert_equal(["b"], PostSets::Post.new("").popular_tags.map(&:name))
+          end
+        end
       end
 
       context "a set for page 2" do

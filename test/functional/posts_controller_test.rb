@@ -36,7 +36,8 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
     context "index action" do
       setup do
-        mock_post_search_rankings(Time.zone.today, [["1girl", 100], ["original", 50]])
+        mock_post_search_rankings(Time.zone_default.today, [["1girl", 100], ["original", 50]])
+        mock_post_search_rankings(Time.zone_default.yesterday, [["1girl", 100], ["original", 50]])
         create_list(:post, 2)
       end
 

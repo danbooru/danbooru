@@ -53,7 +53,7 @@ class ReportbooruService
     request("#{reportbooru_server}/post_views/rank?date=#{date}", expires_in)
   end
 
-  def popular_searches(date, limit: 100, expires_in: 1.hour)
+  def popular_searches(date, limit: 100, expires_in: 5.minutes)
     ranking = post_search_rankings(date, expires_in: expires_in)
     ranking = post_search_rankings(date.yesterday, expires_in: expires_in) if ranking.blank?
     ranking.take(limit).map(&:first)

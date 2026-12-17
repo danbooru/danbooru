@@ -209,9 +209,11 @@ module PostSets
         end
       end
 
-      # @return [Array<Tag>] the list of most frequently searched tags for the day.
+      # @return [Array<Tag>] the list of most frequently searched tags for the day. Uses yesterday's searches until an
+      #   hour after midnight, when today's have too few searches to be meaningful.
       def popular_tags
-        tag_names = ReportbooruService.new.popular_searches(ReportbooruService.current_date, limit: MAX_SIDEBAR_TAGS)
+        date = (Time.zone_default.now - 1.hour).to_date
+        tag_names = ReportbooruService.new.popular_searches(date, limit: MAX_SIDEBAR_TAGS)
         Tag.where(name: tag_names).to_a.in_order_of(:name, tag_names)
       end
 
