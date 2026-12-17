@@ -1971,8 +1971,7 @@ class Post < ApplicationRecord
       return if tags.any?(&:artist?)
       return if Source::Extractor.find(source).is_a?(Source::Extractor::Null)
 
-      new_artist_path = Routes.new_artist_path(artist: { source: source })
-      warnings.add(:base, "Artist tag is required. \"Create new artist tag\":[#{new_artist_path}]. Ask on the forum if you need naming help")
+      warnings.add(:base, "Artist tag is required. Edit the post to add one. Ask on the forum if you need naming help")
     end
 
     def has_copyright_tag

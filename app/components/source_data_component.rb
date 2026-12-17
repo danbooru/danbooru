@@ -16,6 +16,12 @@ class SourceDataComponent < ApplicationComponent
     @artists ||= source.artists.to_a.tap { ActiveRecord::Associations::Preloader.new(records: it, associations: [:urls, :tag]).call }
   end
 
+  # The defaults for the new artist page. These are passed in the link so the page doesn't have to fetch the source again.
+  def new_artist_params
+    artist = source.new_artist
+    { name: artist.name, other_names_string: artist.other_names_string, url_string: artist.url_string }
+  end
+
   def profile_urls(artist)
     artist.sorted_urls.select(&:is_active?).reject(&:secondary_url?)
   end

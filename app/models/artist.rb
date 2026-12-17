@@ -161,14 +161,10 @@ class Artist < ApplicationRecord
   end
 
   module FactoryMethods
-    # Make a new artist, fetching the defaults either from the given source, or
-    # from the source of the artist's last upload.
+    # Make a new artist. If only the name is given, fetch the other defaults from the source of the artist's last upload.
     def new_with_defaults(params)
-      source = params.delete(:source)
-
-      if source.blank? && params[:name].present?
-        post = Post.system_tag_match("source:http* #{params[:name]}").first
-        source = post.try(:source)
+      if params[:name].present? && params[:url_string].nil?
+        source = Post.system_tag_match("source:http* #{params[:name]}").first&.source
       end
 
       if source.present?
