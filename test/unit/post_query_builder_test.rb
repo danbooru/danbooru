@@ -253,6 +253,17 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "width:800,99999999999999999999")
     end
 
+    should "not fail for dates and ages too far away for the database" do
+      post = create(:post)
+
+      assert_tag_match([post], "age:<99999y")
+      assert_tag_match([], "age:>99999y")
+      assert_tag_match([], "age:99999y")
+      assert_tag_match([post], "date:<999999-01-01")
+      assert_tag_match([], "date:>999999-01-01")
+      assert_tag_match([], "date:999999-01-01")
+    end
+
     should "return posts for the id:<N> metatag" do
       posts = create_list(:post, 3)
 
