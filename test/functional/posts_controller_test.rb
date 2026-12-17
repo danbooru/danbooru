@@ -1241,6 +1241,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
             assert_equal "true", element.attribute("data-current-user-is-member").value
             assert_equal "false", element.attribute("data-current-user-is-anonymous").value
             assert_equal @user.level.to_s, element.attribute("data-current-user-level").value
+            assert_nil element.attribute("data-current-user-ip-addr")
           end
         end
 

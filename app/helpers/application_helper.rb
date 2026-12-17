@@ -357,7 +357,6 @@ module ApplicationHelper
         "controller": controller_param,
         "action": action_param,
         "layout": layout,
-        "current-user-ip-addr": request.remote_ip,
         "current-user-save-data": CurrentUser.save_data,
         "beta-features": BetaFeature.enabled_features(cookies).map(&:name).join(" "),
         **data_attributes_for(current_user, "current-user", USER_DATA_ATTRIBUTES),
