@@ -40,6 +40,7 @@ class Source::Extractor::Google < Source::Extractor
   end
 
   memoize def sub_extractor #: Source::Extractor?
+    return nil if parsed_referer&.extractor_class == self.class
     parsed_referer&.extractor_class&.new(parsed_url, referer_url: parsed_referer, parent_extractor: self)
   end
 end
