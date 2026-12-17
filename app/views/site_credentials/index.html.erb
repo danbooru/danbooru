@@ -54,12 +54,12 @@
       <% t.column :status do |site_credential| %>
         <% if site_credential.last_used_at.present? %>
           <h6>Last Used</h6>
-          <div><%= time_ago_in_words_tagged(site_credential.last_used_at) %>
+          <div><%= time_ago_in_words_tagged(site_credential.last_used_at) %></div>
         <% end %>
 
         <% if site_credential.last_error_at.present? %>
           <h6>Last Error</h6>
-          <div><%= time_ago_in_words_tagged(site_credential.last_error_at) %>
+          <div><%= time_ago_in_words_tagged(site_credential.last_error_at) %></div>
         <% end %>
 
         <h6>Uses</h6>

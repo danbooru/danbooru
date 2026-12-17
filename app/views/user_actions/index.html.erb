@@ -55,7 +55,7 @@
           <% when "Dmail" %>
             <%= link_to_user user %> sent a dmail to <%= link_to_user model.to %> (<%= link_to model.title.strip, model %>).
           <% when "FavoriteGroup" %>
-            <%= link_to_user user %> create <%= model.is_public? ? "public" : "private" %> favgroup <%= link_to model.pretty_name, model %>.
+            <%= link_to_user user %> created <%= model.is_public? ? "public" : "private" %> favgroup <%= link_to model.pretty_name, model %>.
           <% when "ForumPost" %>
             <%= link_to_user user %> <%= link_to "posted", model %> in topic <%= link_to model.topic.title.chomp(".").strip, model.topic %>.
           <% when "ForumTopic" %>
