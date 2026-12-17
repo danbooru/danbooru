@@ -23,6 +23,10 @@ engine:
     organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
     service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
     workspace-id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+  env:
+    # Keep AGENTS.md and CONTRIBUTING.md out of every agent's context. gh-aw drops `omitClaudeMd` from the sub-agents
+    # below, and the passes read the rules they need from rules.md.
+    CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1"
 model: claude-sonnet-5-5
 timeout-minutes: 45
 
