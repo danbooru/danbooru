@@ -1184,7 +1184,7 @@ class Post < ApplicationRecord
         when "mpixels"
           attribute_matches(value, Arel.sql("(media_assets.image_width * media_assets.image_height) / 1000000.0"), :float).joins(:media_asset)
         when "ratio"
-          attribute_matches(value, Arel.sql("ROUND(media_assets.image_width::numeric / media_assets.image_height::numeric, 2)"), :ratio).joins(:media_asset)
+          attribute_matches(value, Arel.sql("ROUND(media_assets.image_width::numeric / NULLIF(media_assets.image_height, 0), 2)"), :ratio).joins(:media_asset)
         when "score"
           attribute_matches(value, :score)
         when "upvotes"

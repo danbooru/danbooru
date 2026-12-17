@@ -938,6 +938,13 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "-ratio:1.49")
     end
 
+    should "not fail for the ratio:<x:y> metatag when a post has a height of 0" do
+      post = create(:post, media_asset: create(:media_asset, image_width: 1920, image_height: 1080))
+      create(:post).media_asset.update_columns(image_width: 0, image_height: 0) # rubocop:disable Rails/SkipsModelValidations
+
+      assert_tag_match([post], "ratio:16:9")
+    end
+
     should "return posts for the mpixels:N metatag" do
       post = create(:post_with_file, filename: "jpg/test.jpg")
 
