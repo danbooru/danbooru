@@ -1387,6 +1387,23 @@ class PostTest < ActiveSupport::TestCase
             assert_nil(@children[2].reload.parent_id)
           end
 
+          should "save the rest of the edit with invalid child:ids or -child:ids" do
+            @children = create_list(:post, 3, parent: @post)
+
+            assert_nothing_raised { @post.update!(tag_string: "aaa bbb child:foo") }
+            assert_equal("aaa bbb", @post.reload.tag_string)
+
+            assert_nothing_raised { @post.update!(tag_string: "aaa ccc -child:#{@children[0].id},bar") }
+            assert_equal("aaa ccc", @post.reload.tag_string)
+            assert_equal(@post.id, @children[0].reload.parent_id)
+          end
+
+          should "apply the metatags after an invalid -child:id" do
+            @post.update!(tag_string: "aaa -child:foo upvote:self")
+
+            assert_equal(1, @post.votes.active.positive.where(user: @user).count)
+          end
+
           should "not add children with child:" do
             @children = create_list(:post, 3, parent: nil)
             @post.update(tag_string: "aaa child:")

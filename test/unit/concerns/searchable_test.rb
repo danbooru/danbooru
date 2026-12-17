@@ -846,6 +846,111 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([@post], last_comment_bumped_at: ">2026-02-01T00:00:00Z")
         assert_search_equals([], last_comment_bumped_at: "<2026-02-01T00:00:00Z")
       end
+
+      should "not treat plain numbers as ages or dates" do
+        travel_to(Time.zone.parse("2026-12-01 12:00:00")) do
+          @post1 = create(:post, last_comment_bumped_at: Time.zone.parse("2021-11-05 12:00:00"))
+          @post2 = create(:post, last_comment_bumped_at: 30.minutes.ago)
+
+          assert_search_equals([@post1], last_comment_bumped_at: "2021-11-05")
+          assert_search_equals([@post1], last_comment_bumped_at: "20211105T120000")
+          assert_search_equals([@post2], last_comment_bumped_at: "<3600s")
+        end
+
+        error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "20211105" }, User.anonymous) }
+        assert_equal("'20211105' is not a valid date. Use a date like 2021-11-05", error.message)
+
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "<3600" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: ">86400" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "1w..60" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "<1w,3600" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at_not: "20211105" }, User.anonymous) }
+      end
+
+      should "work with comparison operators" do
+        @post = create(:post, last_comment_bumped_at: "2026-02-01T01:23:45Z")
+
+        assert_search_equals([@post], last_comment_bumped_at_eq: "2026-02-01T01:23:45Z")
+        assert_search_equals([@post], last_comment_bumped_at_gt: "2026-02-01T00:00:00Z")
+        assert_search_equals([], last_comment_bumped_at_gt: "2026-02-02T00:00:00Z")
+        assert_search_equals([@post], last_comment_bumped_at_gteq: "2026-02-01 01:23:45Z")
+        assert_search_equals([@post], last_comment_bumped_at_lt: "2026-02-01T10:30:00+09:00")
+        assert_search_equals([], last_comment_bumped_at_lteq: "20260201T012344Z")
+      end
+
+      should "use the current time zone for comparison operators" do
+        @post = create(:post, last_comment_bumped_at: "2026-02-01T20:00:00Z")
+
+        # Feb 2, 2026 starts at 2026-02-01T15:00:00Z in Tokyo.
+        Time.use_zone("Asia/Tokyo") do
+          assert_search_equals([@post], last_comment_bumped_at: ">=2026-02-02")
+          assert_search_equals([@post], last_comment_bumped_at_gteq: "2026-02-02")
+          assert_search_equals([], last_comment_bumped_at_lt: "2026-02-02")
+          assert_search_equals([@post], last_comment_bumped_at_eq: "2026-02-02 05:00")
+          assert_search_equals([@post], last_comment_bumped_at_eq: "2026-02-01T20:00:00Z")
+        end
+      end
+
+      should "raise an error for invalid times in comparison operators" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ created_at_gt: "foo" }, User.anonymous) }
+        assert_equal("created_at_gt must be a date, like 2021-11-05", error.message)
+
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_eq: "2021-13-01" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_not_eq: "any" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_gteq: "1w" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_lt: "3600" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_lteq: "-3600" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_gt: "20211105" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_gt: " 20211105 " }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_gt: 2021 }, User.anonymous) }
+      end
+
+      should "raise an error for invalid times" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid date", error.message)
+      end
+    end
+
+    context "a numeric attribute with an invalid value" do
+      should "raise an error" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ score: ">foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid integer", error.message)
+      end
+
+      should "raise an error when negated" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ score_not: "foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid integer", error.message)
+
+        error = assert_raises(Searchable::SearchError) { Post.search({ id_not: "1,foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid integer", error.message)
+
+        error = assert_raises(Searchable::SearchError) { Post.search({ created_at_not: "foo" }, User.anonymous) }
+        assert_equal("'foo' is not a valid date", error.message)
+      end
+    end
+
+    context "a float attribute with a comparison operator" do
+      should "work with valid numbers" do
+        @asset = create(:media_asset, duration: 1.5)
+
+        assert_equal([@asset], MediaAsset.search({ id: @asset.id, duration_gt: "1.4" }, User.anonymous))
+        assert_equal([@asset], MediaAsset.search({ id: @asset.id, duration_lt: "1e3" }, User.anonymous))
+        assert_equal([], MediaAsset.search({ id: @asset.id, duration_lteq: 1.4 }, User.anonymous))
+      end
+
+      should "raise an error for invalid numbers" do
+        error = assert_raises(Searchable::SearchError) { MediaAsset.search({ duration_gt: "foo" }, User.anonymous) }
+        assert_equal("duration_gt must be a number", error.message)
+
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ duration_lt: "1.5x" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ duration_not_eq: "nan" }, User.anonymous) }
+      end
+    end
+
+    context "order=custom" do
+      should "raise an error for invalid IDs" do
+        assert_raises(Searchable::SearchError) { Post.search({ id: "foo", order: "custom" }, User.anonymous) }
+      end
     end
   end
 

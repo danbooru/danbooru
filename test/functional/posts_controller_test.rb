@@ -597,6 +597,23 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_equal("'random:abc' must be a number", response.parsed_body["message"])
         end
 
+        should "render an error for a metatag with too many items" do
+          ids = (1..(RangeParser::MAX_ITEMS + 1)).to_a.join(",")
+          get posts_path(format: :json), params: { tags: "-id:#{ids}" }
+
+          assert_response 422
+          assert_equal("Can't search for more than 1000 items in a list", response.parsed_body["message"])
+        end
+
+        should "render an error for a metatag with an invalid value" do
+          get posts_path, params: { tags: "-score:foo" }
+          assert_response 422
+
+          get posts_path(format: :json), params: { tags: "-date:2021-13-01" }
+          assert_response 422
+          assert_equal("'2021-13-01' is not a valid date", response.parsed_body["message"])
+        end
+
         should "tell anonymous users to sign up when searching for too many tags" do
           get posts_path, params: { tags: "1 2 3" }
 
