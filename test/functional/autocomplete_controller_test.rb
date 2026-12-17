@@ -35,6 +35,20 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_response 429
       end
 
+      should "return an error for search params that aren't strings" do
+        get autocomplete_index_path(format: :json, search: { query: ["hair"], type: "tag" })
+        assert_response 400
+
+        get autocomplete_index_path(format: :json, search: { query: { x: "hair" }, type: "tag" })
+        assert_response 400
+
+        get autocomplete_index_path(format: :json, search: { query: "hair", type: ["tag"] })
+        assert_response 400
+
+        get autocomplete_index_path(format: :json, search: { query: "hair", type: { x: "tag" }})
+        assert_response 400
+      end
+
       should "work for XHR requests" do
         create(:tag, name: "azur_lane")
 
