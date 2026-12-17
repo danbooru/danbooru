@@ -474,11 +474,10 @@ class Tag < ApplicationRecord
   end
 
   def tag_alias_for_pattern(pattern)
-    return nil if pattern.blank?
+    return nil if pattern.blank? || name.ilike?(pattern)
 
-    consequent_aliases.find do |tag_alias|
-      !name.ilike?(pattern) && tag_alias.antecedent_name.ilike?(pattern)
-    end
+    aliases = consequent_aliases.select { |tag_alias| tag_alias.antecedent_name.ilike?(pattern) }
+    aliases.min_by { |tag_alias| [tag_alias.antecedent_name.size, tag_alias.antecedent_name] }
   end
 
   # If this tag has aliases, find the shortest alias matching the given pattern.

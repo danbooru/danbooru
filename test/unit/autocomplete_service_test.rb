@@ -15,6 +15,15 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
   end
 
   context "#autocomplete method" do
+    should "show the shortest matching alias for wildcard matches" do
+      create(:tag, name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_locks", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_hair", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_hairs", consequent_name: "black_hair")
+
+      assert_equal(["dark_hair"], AutocompleteService.new("dark*", :tag).autocomplete_results.pluck(:antecedent))
+    end
+
     should "sort wiki pages with the same post count by title" do
       create(:wiki_page, title: "help:delta")
       create(:wiki_page, title: "help:zeta")
