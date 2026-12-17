@@ -33,10 +33,10 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not send requests to unknown sites" do
-        get_auth source_path, @user, params: { url: "https://artgerm.com/dc-comics-b", format: "json" }
+        get_auth source_path, @user, params: { url: "https://panchokworkshop.com/520", format: "json" }
 
         assert_response :success
-        assert_equal(["https://artgerm.com/dc-comics-b"], response.parsed_body["image_urls"])
+        assert_equal(["https://panchokworkshop.com/520"], response.parsed_body["image_urls"])
         assert_nil(response.parsed_body.dig("artist", "display_name"))
       end
 
@@ -51,8 +51,8 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
 
       context "for the source of an upload" do
         setup do
-          @url = "https://artgerm.com/dc-comics-b"
-          @upload_media_asset = create(:upload_media_asset, source_url: "https://cdn.myportfolio.com/3a87c4599bde55ea6e62b2756c9e48ab/2eed3dd0-3ebb-4159-a8e5-f5ce67f1a579_rw_1200.jpg?h=77e1683694d802138968384e1e2d9648", page_url: @url)
+          @url = "https://panchokworkshop.com/520"
+          @upload_media_asset = create(:upload_media_asset, source_url: "https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg", page_url: @url)
           @uploader = @upload_media_asset.upload.uploader
         end
 
@@ -60,8 +60,8 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
           get_auth source_path, @uploader, params: { url: @url, upload_media_asset_id: @upload_media_asset.id, format: "json" }
 
           assert_response :success
-          assert_equal("Stanley Artgerm Lau", response.parsed_body.dig("artist", "display_name"))
-          assert_equal("DC Comics 3", response.parsed_body.dig("artist_commentary", "title"))
+          assert_equal("거친펜촉", response.parsed_body.dig("artist", "display_name"))
+          assert_equal("202110 Mask", response.parsed_body.dig("artist_commentary", "title"))
         end
 
         should "not allow other users to use the upload" do
@@ -71,15 +71,15 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "not allow unknown sites for a different URL" do
-          get_auth source_path, @uploader, params: { url: "https://panchokworkshop.com/520", upload_media_asset_id: @upload_media_asset.id, format: "json" }
+          get_auth source_path, @uploader, params: { url: "https://panchokworkshop.com/519", upload_media_asset_id: @upload_media_asset.id, format: "json" }
 
           assert_response :success
-          assert_equal(["https://panchokworkshop.com/520"], response.parsed_body["image_urls"])
+          assert_equal(["https://panchokworkshop.com/519"], response.parsed_body["image_urls"])
           assert_nil(response.parsed_body.dig("artist", "display_name"))
         end
 
         should "not allow unknown sites with a different referer" do
-          get_auth source_path, @uploader, params: { url: @url, ref: "https://panchokworkshop.com/520", upload_media_asset_id: @upload_media_asset.id, format: "json" }
+          get_auth source_path, @uploader, params: { url: @url, ref: "https://panchokworkshop.com/519", upload_media_asset_id: @upload_media_asset.id, format: "json" }
 
           assert_response :success
           assert_equal([@url], response.parsed_body["image_urls"])
@@ -97,7 +97,7 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
 
       context "for the source of a post" do
         setup do
-          @url = "https://artgerm.com/dc-comics-b"
+          @url = "https://panchokworkshop.com/520"
           @post = create(:post, source: @url)
         end
 
@@ -105,20 +105,20 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
           get_auth source_path, @user, params: { url: @url, post_id: @post.id, format: "json" }
 
           assert_response :success
-          assert_equal("Stanley Artgerm Lau", response.parsed_body.dig("artist", "display_name"))
-          assert_equal("DC Comics 3", response.parsed_body.dig("artist_commentary", "title"))
+          assert_equal("거친펜촉", response.parsed_body.dig("artist", "display_name"))
+          assert_equal("202110 Mask", response.parsed_body.dig("artist_commentary", "title"))
         end
 
         should "not allow unknown sites for a different URL" do
-          get_auth source_path, @user, params: { url: "https://panchokworkshop.com/520", post_id: @post.id, format: "json" }
+          get_auth source_path, @user, params: { url: "https://panchokworkshop.com/519", post_id: @post.id, format: "json" }
 
           assert_response :success
-          assert_equal(["https://panchokworkshop.com/520"], response.parsed_body["image_urls"])
+          assert_equal(["https://panchokworkshop.com/519"], response.parsed_body["image_urls"])
           assert_nil(response.parsed_body.dig("artist", "display_name"))
         end
 
         should "not allow unknown sites with a different referer" do
-          get_auth source_path, @user, params: { url: @url, ref: "https://panchokworkshop.com/520", post_id: @post.id, format: "json" }
+          get_auth source_path, @user, params: { url: @url, ref: "https://panchokworkshop.com/519", post_id: @post.id, format: "json" }
 
           assert_response :success
           assert_equal([@url], response.parsed_body["image_urls"])

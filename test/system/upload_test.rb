@@ -47,16 +47,16 @@ class UploadsSystemTest < ApplicationSystemTestCase
     should "fetch the source data for an upload from a custom domain" do
       upload = create(:completed_source_upload, uploader: @user, upload_media_assets: [build(
         :upload_media_asset,
-        source_url: "https://cdn.myportfolio.com/3a87c4599bde55ea6e62b2756c9e48ab/2eed3dd0-3ebb-4159-a8e5-f5ce67f1a579_rw_1200.jpg?h=77e1683694d802138968384e1e2d9648",
-        page_url: "https://artgerm.com/dc-comics-b",
+        source_url: "https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg",
+        page_url: "https://panchokworkshop.com/520",
         status: "active",
       )])
 
       visit upload_path(upload)
       click_link "Source"
 
-      assert_selector ".source-data", text: "Stanley Artgerm Lau", wait: 30
-      assert_field "Original title", with: "DC Comics 3"
+      assert_selector ".source-data", text: "거친펜촉", wait: 30
+      assert_field "Original title", with: "202110 Mask"
     end
 
     context "when creating the upload fails without an error message" do

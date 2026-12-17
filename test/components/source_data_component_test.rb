@@ -31,12 +31,16 @@ class SourceDataComponentTest < ViewComponent::TestCase
     end
 
     should "pass the artist's names and URLs to the new artist page" do
-      source = Source::Extractor.find("https://artgerm.com/dc-comics-b", fetch_unknown_sites: true)
+      source = Source::Extractor.find("https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
 
       render_inline(SourceDataComponent.new(source: source))
 
       url = page.find("td a", text: "Create new artist")[:href]
-      assert_equal({ "name" => "stanley_artgerm_lau", "other_names_string" => "Stanley_Artgerm_Lau", "url_string" => "https://artgerm.com" }, Rack::Utils.parse_nested_query(URI(url).query)["artist"])
+      assert_equal({
+        "name" => "mzmanjo",
+        "other_names_string" => "アンジョー mzmanjo",
+        "url_string" => "https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6\nhttps://bsky.app/profile/mzmanjo.bsky.social",
+      }, Rack::Utils.parse_nested_query(URI(url).query)["artist"])
     end
   end
 end
