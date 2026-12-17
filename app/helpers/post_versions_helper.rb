@@ -8,21 +8,23 @@ module PostVersionsHelper
     added_tags << "source:#{post_version_source(post_version.source)}" if post_version.source_changed
     removed_tags = post_version.removed_tags.compact
 
-    # Changes that a later edit undid are marked as obsolete.
+    # Changes that a later edit undid are marked as obsolete. Nothing is obsolete if the post no longer exists.
     post = post_version.post
-    current_tags = post.tag_array + [
-      "rating:#{post_version_value(post.rating)}",
-      "parent:#{post_version_value(post.parent_id)}",
-      "source:#{post_version_source(post.source)}",
-    ]
+    if post
+      current_tags = post.tag_array + [
+        "rating:#{post_version_value(post.rating)}",
+        "parent:#{post_version_value(post.parent_id)}",
+        "source:#{post_version_source(post.source)}",
+      ]
+    end
 
     added = added_tags.map do |name|
-      obsolete = current_tags.exclude?(name)
+      obsolete = current_tags&.exclude?(name)
       tag.ins(link_to(name, posts_path(tags: name)), class: ("diff-obsolete" if obsolete))
     end
 
     removed = removed_tags.map do |name|
-      obsolete = current_tags.include?(name)
+      obsolete = current_tags&.include?(name)
       tag.del(link_to(name, posts_path(tags: name)), class: ("diff-obsolete" if obsolete))
     end
 

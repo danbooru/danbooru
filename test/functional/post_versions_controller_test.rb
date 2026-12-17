@@ -123,6 +123,21 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "rating:s"
       end
 
+      should "show edits to posts that don't exist" do
+        version = @post.versions[1]
+        Post.where(id: @post.id).delete_all
+
+        get_auth post_versions_path, @user
+        assert_response :success
+        assert_select "#post-version-#{version.id} ins:not(.diff-obsolete)", text: "1"
+        assert_select "#post-version-#{version.id} del:not(.diff-obsolete)", text: "tagme"
+        assert_select "#post-version-#{@post2.versions[0].id}"
+
+        get_auth post_versions_path(search: { post_id: @post.id }), @user
+        assert_response :success
+        assert_select "#post-version-#{version.id}"
+      end
+
       should "list a post's versions by version number when their IDs and timestamps are out of order" do
         timestamp = @post2.versions.first.updated_at
         v3 = as(@user) { create(:post_version, post: @post2, version: 3, updated_at: timestamp) }
