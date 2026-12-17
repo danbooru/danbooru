@@ -47,7 +47,7 @@ class MediaAssetPreviewComponentTest < ViewComponent::TestCase
         node = render_preview(media_asset)
 
         assert_equal(media_asset_path(media_asset), node.css("article a").attr("href").value)
-        assert_equal("images/flash-preview.png", node.css("article img").attr("src").value)
+        assert_equal("/images/flash-preview.png", node.css("article img").attr("src").value)
       end
     end
 

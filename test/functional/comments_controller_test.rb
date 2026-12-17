@@ -198,6 +198,11 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for atom feeds" do
+        should "return 406 for a single comment" do
+          get comment_path(create(:comment, post: @post), format: :atom)
+          assert_response 406
+        end
+
         should "render" do
           @comment = create(:comment, post: @post)
           get comments_path(format: "atom")

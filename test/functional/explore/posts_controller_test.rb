@@ -23,6 +23,13 @@ module Explore
           assert_response :success
         end
 
+        should "show the first and last day of the week" do
+          get popular_explore_posts_path(date: "2020-12-09", scale: "week")
+
+          assert_response :success
+          assert_select "h1", text: "Popular: December 07, 2020 - December 13, 2020"
+        end
+
         should "fail for an invalid date" do
           get popular_explore_posts_path(date: "abc")
           assert_response 422

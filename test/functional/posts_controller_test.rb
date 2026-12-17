@@ -1049,6 +1049,11 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "tell crawlers not to follow the Find similar link" do
+        get post_path(@post)
+        assert_select "#post-option-find-similar a[rel~=nofollow]"
+      end
+
       should "not repeat the search query in the login links for anonymous users" do
         create_list(:comment, 2, post: @post)
         get post_path(@post, q: "touhou")
