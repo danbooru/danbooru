@@ -15,6 +15,27 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
   end
 
   context "#autocomplete method" do
+    should "sort wiki pages with the same post count by title" do
+      create(:wiki_page, title: "help:delta")
+      create(:wiki_page, title: "help:zeta")
+      create(:wiki_page, title: "help:alpha")
+      create(:wiki_page, title: "help:echo")
+      create(:wiki_page, title: "help:beta")
+
+      assert_autocomplete_equals(%w[help:alpha help:beta help:delta help:echo help:zeta], "help:", :wiki_page)
+      assert_autocomplete_equals(%w[help:alpha help:beta], "help:", :wiki_page, limit: 2)
+    end
+
+    should "sort users with the same upload count by id" do
+      user = create(:user, name: "altemp")
+      create(:user, name: "alzeta")
+      create(:user, name: "alalpha")
+      user.update!(name: "albeta")
+
+      assert_autocomplete_equals(%w[alalpha alzeta albeta], "al", :user)
+      assert_autocomplete_equals(%w[alalpha alzeta], "al", :user, limit: 2)
+    end
+
     should "autocomplete artists" do
       create(:artist, name: "bkub")
       assert_autocomplete_includes("bkub", "bk", :artist)

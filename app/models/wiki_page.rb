@@ -124,7 +124,7 @@ class WikiPage < ApplicationRecord
       when "title"
         q = q.order(title: :asc)
       when "post_count"
-        q = q.includes(:tag).order("tags.post_count desc nulls last").references(:tags)
+        q = q.includes(:tag).order("tags.post_count desc nulls last").order(title: :asc).references(:tags)
       else
         q = q.apply_default_order(params)
       end
