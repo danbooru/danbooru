@@ -425,6 +425,7 @@ module Source::Tests::Extractor
       context "A page URL" do
         strategy_should_work(
           "https://panchokworkshop.com/520",
+          options: { fetch_unknown_sites: true },
           image_urls: [%r{https://blog.kakaocdn.net/dna/S2xgM/btsdPLPqB9a/AAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV/img.jpg\?credential=.*&expires=.*&allow_ip=&allow_referer=&signature=.*}],
           media_files: [{ file_size: 160_368 }],
           page_url: "https://panchokworkshop.com/520",
@@ -446,6 +447,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://img1.daumcdn.net/thumb/R1280x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdn%2FS2xgM%2FbtsdPLPqB9a%2FdE5Z7C9TuybOkAUOL0btf0%2Fimg.jpg",
           referer: "https://panchokworkshop.com/520",
+          options: { fetch_unknown_sites: true },
           image_urls: %w[https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg],
           media_files: [{ file_size: 160_368 }],
           page_url: "https://panchokworkshop.com/520",
@@ -467,6 +469,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg",
           referer: "https://panchokworkshop.com/520",
+          options: { fetch_unknown_sites: true },
           image_urls: %w[https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg],
           media_files: [{ file_size: 160_368 }],
           page_url: "https://panchokworkshop.com/520",

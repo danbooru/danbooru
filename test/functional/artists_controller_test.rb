@@ -88,6 +88,15 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         get_auth new_artist_path, @user
         assert_response :success
       end
+
+      should "prefill the form with the given names and URLs" do
+        get_auth new_artist_path(artist: { name: "stanley_artgerm_lau", other_names_string: "Stanley_Artgerm_Lau", url_string: "https://artgerm.com" }), @user
+
+        assert_response :success
+        assert_select "#artist_name[value=?]", "stanley_artgerm_lau"
+        assert_select "#artist_other_names_string[value=?]", "Stanley_Artgerm_Lau"
+        assert_select "#artist_url_string", text: "https://artgerm.com"
+      end
     end
 
     context "show_or_new action" do

@@ -55,7 +55,8 @@ module Source
     # @rbs referer_url: String? -- The page URL if `url` is an image URL.
     # @rbs default_extractor: singleton(Source::Extractor)? -- The extractor to use if no other extractor is found for
     #   this URL.
-    # @rbs **options: untyped -- Extra options to pass to the extractor.
+    # @rbs **options: untyped -- Extra options to pass to the extractor. Use `fetch_unknown_sites: true` to allow
+    #   sending requests to sites we don't recognize, e.g. to download an upload.
     # @rbs return: Source::Extractor? -- The extractor, or nil if the URL couldn't be parsed and the default extractor
     #   is nil.
     def self.find(url, referer_url = nil, default_extractor: Extractor::Null, **options)
@@ -213,7 +214,27 @@ module Source
     # @rbs return: untyped -- The HTTP client to use for API or HTML requests. Extractors can override this to add
     #   custom headers or cookies.
     memoize def http
-      Danbooru::Http.external
+      Danbooru::Http.external.follow(allow: ->(from_url, to_url) { to_url.host == from_url.host || can_fetch?(to_url.to_s) })
+    end
+
+    # Whether we can send requests to sites we don't recognize. Checks the original extractor's options, because this may
+    # be a sub extractor, e.g. for a link inside a post.
+    def fetch_unknown_sites? #: bool
+      (parent_extractors.last || self).options.fetch(:fetch_unknown_sites, false)
+    end
+
+    # Whether we can send a request to a URL that another site redirected us to. Only sites with an extractor and a
+    # listed domain count as known, because some URL classes match names or paths on any domain.
+    #
+    # @rbs url: String? -- The URL to check.
+    # @rbs return: bool -- True if the URL's site is known, or if we can fetch unknown sites.
+    def can_fetch?(url)
+      return true if fetch_unknown_sites?
+
+      parsed_url = Source::URL.parse(url)
+      return false if parsed_url.nil? || Source::Site.find_by_domain(parsed_url.domain).empty?
+
+      parsed_url.extractor_class.present? && parsed_url.extractor_class != Source::Extractor::Null
     end
 
     # @rbs return: untyped -- The HTTP client to use for downloading files. Extractors can override this to add custom

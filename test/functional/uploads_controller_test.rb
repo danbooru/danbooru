@@ -1296,6 +1296,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "uploading a file from a source" do
         should_upload_successfully("https://yande.re/post/show/482880")
+        should_upload_successfully("https://panchokworkshop.com/520") # Tistory blog on a custom domain
         should_upload_successfully("https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
       end
     end

@@ -57,10 +57,6 @@ class ArtistPolicy < ApplicationPolicy
     can_rename_or_delete? ? permitted_attributes : permitted_attributes - [:name, :is_deleted]
   end
 
-  def permitted_attributes_for_new
-    permitted_attributes + [:source]
-  end
-
   alias_method :show_or_new?, :show?
 
   def searchable_attributes

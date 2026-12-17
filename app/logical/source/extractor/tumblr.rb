@@ -9,7 +9,7 @@ class Source::Extractor
 
     def image_urls
       if parsed_url.full_image_url.present?
-        extractor = Source::Extractor.find(parsed_url.full_image_url)
+        extractor = Source::Extractor.find(parsed_url.full_image_url, parent_extractor: self)
         image_url = extractor.image_page_json.dig(:ImageUrlPage, :requestedImage)
         [image_url || parsed_url.to_s]
       elsif parsed_url.candidate_full_image_urls.present?
@@ -33,7 +33,7 @@ class Source::Extractor
         end
 
         assets += inline_media
-        assets = assets.flat_map { |url| Source::Extractor.find(url).image_urls }
+        assets = assets.flat_map { |url| Source::Extractor.find(url, parent_extractor: self).image_urls }
         assets.compact
       end
     end

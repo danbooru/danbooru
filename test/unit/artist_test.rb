@@ -470,6 +470,16 @@ class ArtistTest < ActiveSupport::TestCase
       assert_raises(Searchable::SearchError) { Artist.search({ url_matches: (1..10).map { "nomatch#{it}" }.push("bkub").join(" ") }, User.anonymous).load }
     end
 
+    should "not send requests to unknown sites when searching for URLs" do
+      artgerm = create(:artist, name: "artgerm", url_string: "https://artgerm.com")
+      Danbooru::Http.any_instance.expects(:request).never
+
+      assert_search_equals(artgerm, url_matches: "https://artgerm.com/dc-comics-b")
+      assert_search_equals(artgerm, any_name_or_url_matches: "https://artgerm.com/dc-comics-b")
+      assert_search_equals(artgerm, url_matches: "https://href.li/?https://artgerm.com/dc-comics-b")
+      assert_search_equals([], url_matches: "https://tooco.com.ar/6-of-diamonds-paradise-bird")
+    end
+
     should "search on has_tag and return matches" do
       bkub = create(:artist, name: "bkub")
       none = create(:artist, name: "none")
@@ -610,15 +620,6 @@ class ArtistTest < ActiveSupport::TestCase
     end
 
     context "#new_with_defaults" do
-      should "fetch the defaults from the given source" do
-        source = "https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23"
-        artist = Artist.new_with_defaults(source: source)
-
-        assert_equal("mzmanjo", artist.name)
-        assert_equal("アンジョー mzmanjo", artist.other_names_string)
-        assert_equal(%w[https://bsky.app/profile/mzmanjo.bsky.social https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6], artist.urls.map(&:url))
-      end
-
       should "fetch the defaults from the given tag" do
         source = "https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23"
         create(:post, source: source, tag_string: "test_artist")
@@ -627,6 +628,29 @@ class ArtistTest < ActiveSupport::TestCase
         assert_equal("test_artist", artist.name)
         assert_equal("アンジョー mzmanjo", artist.other_names_string)
         assert_equal(%w[https://bsky.app/profile/mzmanjo.bsky.social https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6], artist.urls.map(&:url))
+      end
+
+      should "not fetch the defaults from the given tag if the URLs are given" do
+        create(:post, source: "https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23", tag_string: "test_artist")
+        artist = Artist.new_with_defaults(name: "test_artist", url_string: "https://artgerm.com")
+
+        assert_equal("test_artist", artist.name)
+        assert_equal("", artist.other_names_string)
+        assert_equal(%w[https://artgerm.com], artist.urls.map(&:url))
+
+        artist = Artist.new_with_defaults(name: "test_artist", url_string: "")
+
+        assert_equal("", artist.other_names_string)
+        assert_equal([], artist.urls.map(&:url))
+      end
+
+      should "not send requests to unknown sites" do
+        create(:post, source: "https://artgerm.com/dc-comics-b", tag_string: "test_artist")
+        Danbooru::Http.any_instance.expects(:request).never
+        artist = Artist.new_with_defaults(name: "test_artist")
+
+        assert_equal("test_artist", artist.name)
+        assert_equal([], artist.urls.map(&:url))
       end
     end
 

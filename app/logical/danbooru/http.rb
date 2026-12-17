@@ -56,6 +56,7 @@ module Danbooru
       FileTooLargeError => 595,
       HTTP::Redirector::TooManyRedirectsError => 596,
       Danbooru::Http::Redirector::CrossOriginRedirectError => 596,
+      Danbooru::Http::Redirector::ProhibitedRedirectError => 596,
       HTTP::TimeoutError => 597,
       HTTP::ConnectionError => 598,
       Resolv::ResolvError => 598,
@@ -163,8 +164,11 @@ module Danbooru
       parsed_request(:post, url, **options)
     end
 
-    def follow(max_redirects: MAX_REDIRECTS)
-      use(redirector: { max_redirects: })
+    # @param max_redirects [Integer] The maximum number of redirects to follow.
+    # @param allow [Proc, nil] Called with the old and new URL of each redirect. Returns false to not follow it.
+    # @return [Danbooru::Http] A new HTTP client that follows redirects.
+    def follow(max_redirects: MAX_REDIRECTS, allow: nil)
+      use(redirector: { max_redirects:, allow: })
     end
 
     def no_follow

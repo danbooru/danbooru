@@ -529,6 +529,7 @@ module Source::Tests::Extractor
       context "A page URL" do
         strategy_should_work(
           "https://toasterkiwi.com/#aboutme",
+          options: { fetch_unknown_sites: true },
           image_urls: %w[https://toasterkiwi.com/assets/images/image02.jpg],
           media_files: [{ file_size: 399_540 }],
           page_url: "https://toasterkiwi.com/#aboutme",
@@ -552,6 +553,7 @@ module Source::Tests::Extractor
         strategy_should_work(
           "https://toasterkiwi.com/assets/images/image02.jpg?v=ab180d5e",
           referer: "https://toasterkiwi.com/#aboutme",
+          options: { fetch_unknown_sites: true },
           image_urls: %w[https://toasterkiwi.com/assets/images/image02.jpg],
           media_files: [{ file_size: 399_540 }],
           page_url: "https://toasterkiwi.com/#aboutme",

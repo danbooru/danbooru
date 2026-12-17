@@ -12,11 +12,17 @@ module Danbooru
       # Raised instead of following a cross-origin redirect that would send the request body to the other host.
       class CrossOriginRedirectError < HTTP::Error; end
 
-      attr_reader :max_redirects
+      # Raised instead of following a redirect that the `allow` option doesn't allow.
+      class ProhibitedRedirectError < HTTP::Error; end
 
-      def initialize(max_redirects: 5)
+      attr_reader :max_redirects, :allow
+
+      # @param max_redirects [Integer] The maximum number of redirects to follow.
+      # @param allow [Proc, nil] Called with the old and new URL of each redirect. Returns false to not follow it.
+      def initialize(max_redirects: 5, allow: nil)
         super()
         @max_redirects = max_redirects
+        @allow = allow
       end
 
       def self.register
@@ -46,6 +52,7 @@ module Danbooru
         verb = :get if response.status.in?([301, 302, 303]) && !request.verb.in?([:get, :head])
 
         redirect = request.redirect(uri, verb)
+        raise ProhibitedRedirectError, "Refusing to follow redirect to #{redirect.uri.host}" if allow && !allow.call(request.uri, redirect.uri)
 
         if redirect.uri.origin != request.uri.origin
           # Don't follow cross-origin redirects that preserve the request body (like 307/308), so credentials in a POST

@@ -105,7 +105,7 @@ module Source
       end
 
       memoize def sub_extractor #: Source::Extractor?
-        if parsed_url.nil? || !parsed_url.scheme.in?(%w[http https])
+        if parsed_url.nil? || !parsed_url.scheme.in?(%w[http https]) || !fetch_unknown_sites?
           nil
         elsif tumblr_url.present?
           Source::URL::Tumblr.new(tumblr_url).extractor(parent_extractor: self)

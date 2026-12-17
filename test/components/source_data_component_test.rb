@@ -29,5 +29,14 @@ class SourceDataComponentTest < ViewComponent::TestCase
 
       assert_css("td a[target=_blank]", text: "Create new artist")
     end
+
+    should "pass the artist's names and URLs to the new artist page" do
+      source = Source::Extractor.find("https://artgerm.com/dc-comics-b", fetch_unknown_sites: true)
+
+      render_inline(SourceDataComponent.new(source: source))
+
+      url = page.find("td a", text: "Create new artist")[:href]
+      assert_equal({ "name" => "stanley_artgerm_lau", "other_names_string" => "Stanley_Artgerm_Lau", "url_string" => "https://artgerm.com" }, Rack::Utils.parse_nested_query(URI(url).query)["artist"])
+    end
   end
 end

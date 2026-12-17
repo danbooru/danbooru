@@ -55,7 +55,7 @@ class IqdbClient
 
     def download_file(url)
       url = Danbooru::URL.parse(url)&.to_normalized_s || url
-      extractor = Source::Extractor.find(url)
+      extractor = Source::Extractor.find(url, fetch_unknown_sites: true)
 
       if extractor.parsed_url.nil?
         raise Error, "#{url} is an invalid URL"
@@ -69,7 +69,7 @@ class IqdbClient
         download_url = extractor.image_urls.first
       end
 
-      Source::Extractor.find(download_url).download_file!(download_url)
+      Source::Extractor.find(download_url, fetch_unknown_sites: true).download_file!(download_url)
     rescue Danbooru::Http::Error => e
       raise Error, e.message
     end

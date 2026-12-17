@@ -160,6 +160,7 @@ module Source::Tests::Extractor
     context "A blog post on a custom domain" do
       strategy_should_work(
         "https://blogger.googleblog.com/2020/05/a-better-blogger-experience-on-web.html",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[
           https://lh5.googleusercontent.com/kWHfhyDmS0K6WMbTlfDV8Hq9RKq7Cs2sbPVl0otK3zDV5jNDO0SxM5-Ot89Wo3E11QvmNMI7VYMimqP-Vg9li-cz0cimWiGpJM65-uOSCmAvSN5n7M-lGcNWNW2u0cAfA54ZsGhZ=d
           https://lh4.googleusercontent.com/B-Tx1tl3m3_sH_4HiCg0XxhlTka0IV82jwT2LT4T9kzbXF15nMxjwNGe3NUAz-F42irNGdDINUiw4DM---nX_87Bb0X3OL_s5L19Rlyfhtm6oyEMNR1R4473TzkgsuxWQ3HXOIOV=d
@@ -227,6 +228,7 @@ module Source::Tests::Extractor
 
       strategy_should_work(
         "https://www.kefblog.com.ng/2022/05/gta-v-5-download-install-apk-obb.html",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[
           https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjEoc9E_8q5tt_xb5c0-G_47Q9iYXhc_ETNan8dvDhZUYJQpDN0taHHoVdQbyHZGBJ_Ub68JKXTuv04EMtVoqlwPyAAx3z-BeiQ98r3VUexkIpr7UHL_KeYp8MmYpuy4R6wxrYOpVIX_tfPG8EgZl6wQB7euXACech960rTc0zXTBaLA_spkw2KjNULeg/d/IMG_20220505_134738.jpg
           https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhgSj0QD1j8-0joTiN8InX2frSGiJX-05N-KX8VQFrmXNuK52hv_3tGlcCP7TAkYG0GIe7_w1uetaUnx-PoxMXwnO5aWuNyw1sBJfSFnns3WAYtxc1OMNDQHcFPZZLBTpvR-v2GM5XvOzsKfRu-Lb_V88usBMuT31Sr5aBn99O1vwEe4bslN1eJEj-0OQ/d/IMG_20220505_134858.jpg

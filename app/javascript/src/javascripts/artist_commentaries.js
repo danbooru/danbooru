@@ -60,7 +60,7 @@ ArtistCommentary.fetch_commentary = function() {
 };
 
 ArtistCommentary.from_source = function(source) {
-  return $.get("/source.json?url=" + encodeURIComponent(source)).then(function(data) {
+  return $.get("/source.json", { url: source, post_id: $("#fetch-commentary").data("post-id") }).then(function(data) {
     return {
       original_title: data.artist_commentary.dtext_title,
       original_description: data.artist_commentary.dtext_description,

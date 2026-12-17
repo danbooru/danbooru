@@ -2367,7 +2367,7 @@ class PostTest < ActiveSupport::TestCase
         should "warn when a post from a known source is missing an artist tag" do
           post = build(:post, source: "https://www.pixiv.net/member_illust.php?mode=medium&illust_id=65985331")
           post.save
-          assert_match(/Artist tag is required/, post.warnings.full_messages.join)
+          assert_match(/Artist tag is required. Edit the post to add one/, post.warnings.full_messages.join)
         end
 
         should "warn when missing a copyright tag" do

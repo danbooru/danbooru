@@ -224,6 +224,7 @@ module Source::Tests::Extractor
     context "A Note post with a custom domain (1)" do
       strategy_should_work(
         "https://sanriotimes.sanrio.co.jp/n/nf3fa7f0c4c9d",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[
           https://d2l930y2yx77uc.cloudfront.net/img/1698394901128-tFVwwyPjTW.jpg
           https://d2l930y2yx77uc.cloudfront.net/img/1698395457170-LJgalVpfih.jpg
@@ -416,6 +417,7 @@ module Source::Tests::Extractor
     context "A note post with a custom domain (2)" do
       strategy_should_work(
         "https://sunmarkweb.com/n/n8260501ff8b3",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[
           https://d2l930y2yx77uc.cloudfront.net/img/1738650973-5dju8SUeONzsEV7GMPWQwxyo.jpg
           https://d2l930y2yx77uc.cloudfront.net/img/1738651227-MFlqXBJUStOc5ufekTn6a8m1.jpg

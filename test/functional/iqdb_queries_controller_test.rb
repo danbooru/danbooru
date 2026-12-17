@@ -82,6 +82,15 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         assert_equal([@post.id], response.parsed_body.pluck("post_id"))
       end
 
+      should "work for a blog on a custom domain" do
+        mock_iqdb_matches([{ post_id: @post.id, score: 95.0 }])
+
+        get_auth iqdb_queries_path, @user, params: { url: "https://panchokworkshop.com/520" }, as: :json
+
+        assert_response :success
+        assert_equal([@post.id], response.parsed_body.pluck("post_id"))
+      end
+
       should "return 400 for search params that aren't strings or integers" do
         get_auth iqdb_queries_path, @user, params: { search: { post_id: [@post.id] }}, as: :json
         assert_response 400

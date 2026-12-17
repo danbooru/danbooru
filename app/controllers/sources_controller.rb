@@ -4,13 +4,31 @@ class SourcesController < ApplicationController
   respond_to :js, :json, :xml, :html
 
   def show
-    @source = Source::Extractor.find(params[:url], params[:ref]) if params[:url].present?
+    authorize :source, policy_class: SourcePolicy
+
+    @source = Source::Extractor.find(params[:url], params[:ref], fetch_unknown_sites: known_source?) if params[:url].present?
     @mode = params[:mode] || "card"
-    authorize @source, policy_class: SourcePolicy
 
     respond_with(@source.to_h) do |format|
       format.xml { render xml: @source.to_h.to_xml(root: "source") }
       format.json { render json: @source.to_h.to_json }
+    end
+  end
+
+  private
+
+  # True if the URL is the source of an upload or post the user can see. The upload form and the post edit page need the
+  # source data for these even if they're from unknown sites.
+  def known_source?
+    return false if params[:ref].present? # the referer may be fetched too
+
+    if params[:upload_media_asset_id].present?
+      UploadMediaAsset.visible(CurrentUser.user).find(params[:upload_media_asset_id].to_s).canonical_url == params[:url]
+    elsif params[:post_id].present?
+      post = Post.find(params[:post_id].to_s)
+      post.visible?(CurrentUser.user) && post.source == params[:url]
+    else
+      false
     end
   end
 end
