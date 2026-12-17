@@ -211,6 +211,18 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "replacing a post with a blog post on a custom domain" do
+        should "replace with the full size image" do
+          @post = create(:post)
+
+          post_auth post_replacements_path, create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_url: "https://panchokworkshop.com/520" }}
+
+          assert_redirected_to @post
+          assert_equal("Post replaced", flash[:notice])
+          assert_equal(160_368, @post.reload.file_size)
+        end
+      end
+
       context "replacing a post with a Pixiv ugoira" do
         should "save the frame data" do
           skip "Pixiv credentials not configured" unless Source::Extractor::Pixiv.enabled?

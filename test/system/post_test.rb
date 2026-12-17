@@ -243,6 +243,33 @@ class PostSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a post from a custom domain" do
+      setup do
+        @post = create(:post, source: "https://artgerm.com/dc-comics-b")
+        fast_signin @user
+        visit post_path(@post)
+      end
+
+      should "fetch the source data when editing the post, and prefill the new artist page" do
+        find("#post-edit-link").click
+        assert_selector ".source-data", text: "Stanley Artgerm Lau", wait: 30
+
+        within_window(window_opened_by { click_link "Create new artist" }) do
+          assert_field "Other names", with: "Stanley_Artgerm_Lau"
+          assert_field "URLs", with: "https://artgerm.com"
+        end
+      end
+
+      should "fetch the commentary" do
+        click_link "Add commentary"
+
+        within("dialog") do
+          click_button "Fetch"
+          assert_field "artist_commentary_original_title", with: "DC Comics 3", wait: 30
+        end
+      end
+    end
+
     context "fetching commentary from another post" do
       setup do
         create(:artist_commentary, post: @post, original_title: "orig title", original_description: "orig desc")

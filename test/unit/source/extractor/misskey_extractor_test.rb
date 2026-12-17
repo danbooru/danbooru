@@ -249,6 +249,7 @@ module Source::Tests::Extractor
     context "A note on https://oekakiskey.com" do
       strategy_should_work(
         "https://oekakiskey.com/notes/9t6ylo4flx",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://storage.googleapis.com/oekakiskey/drive/aecec9c1-5b1f-4781-abe1-3c94596aa2c1.webp],
         media_files: [{ file_size: 153_986 }],
         page_url: "https://oekakiskey.com/notes/9t6ylo4flx",
@@ -276,6 +277,7 @@ module Source::Tests::Extractor
     context "A note on https://voskey.icalo.net" do
       strategy_should_work(
         "https://voskey.icalo.net/notes/9t87js83lp",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://voskeyfiles.icalo.net/drv/9ef122da-5431-4e80-a147-96a8e3e3a412.webp],
         media_files: [{ file_size: 315_422 }],
         page_url: "https://voskey.icalo.net/notes/9t87js83lp",
@@ -296,6 +298,7 @@ module Source::Tests::Extractor
     context "A note on https://nijimiss.moe" do
       strategy_should_work(
         "https://nijimiss.moe/notes/01HPZQPJ6M9Y2DP134PRQ548EX",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://media.nijimiss.app/null/webpublic-ac9c1b40-8059-435b-b6b5-122a823d3594.webp],
         media_files: [{ file_size: 29_610 }],
         page_url: "https://nijimiss.moe/notes/01HPZQPJ6M9Y2DP134PRQ548EX",
@@ -316,6 +319,7 @@ module Source::Tests::Extractor
     context "A note on https://sushi.ski" do
       strategy_should_work(
         "https://sushi.ski/notes/aj6emmgk64",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://media.sushi.ski/files/81c28c2c-bd40-4cd8-9e33-2d96bd5c6028.webp],
         media_files: [{ file_size: 171_046 }],
         page_url: "https://sushi.ski/notes/aj6emmgk64",
@@ -333,6 +337,7 @@ module Source::Tests::Extractor
     context "A note on https://mk.yopo.work" do
       strategy_should_work(
         "https://mk.yopo.work/notes/995ig09wop",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://mk.yopo.work/files/webpublic-dcab49b3-4ad3-4455-aea0-28aa81ecca48],
         media_files: [{ file_size: 70_693 }],
         page_url: "https://mk.yopo.work/notes/995ig09wop",
@@ -355,6 +360,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://mk.yopo.work/files/webpublic-dcab49b3-4ad3-4455-aea0-28aa81ecca48",
         referer: "https://mk.yopo.work/notes/995ig09wop",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://mk.yopo.work/files/webpublic-dcab49b3-4ad3-4455-aea0-28aa81ecca48],
         media_files: [{ file_size: 70_693 }],
         page_url: "https://mk.yopo.work/notes/995ig09wop",

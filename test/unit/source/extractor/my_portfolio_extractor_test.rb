@@ -281,6 +281,7 @@ module Source::Tests::Extractor
     context "A MyPortfolio gallery page with a custom domain" do
       strategy_should_work(
         "https://artgerm.com/dc-comics-b",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[
           https://cdn.myportfolio.com/3a87c4599bde55ea6e62b2756c9e48ab/2eed3dd0-3ebb-4159-a8e5-f5ce67f1a579_rw_1200.jpg?h=77e1683694d802138968384e1e2d9648
           https://cdn.myportfolio.com/3a87c4599bde55ea6e62b2756c9e48ab/8a3c9941-85f8-48fa-9fb2-d06ced997197_rw_1200.jpg?h=15515d07be405b0774f2a06e06a9b6bd
@@ -349,6 +350,7 @@ module Source::Tests::Extractor
     context "A MyPortfolio post page with a custom domain" do
       strategy_should_work(
         "https://tooco.com.ar/6-of-diamonds-paradise-bird",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[
           https://cdn.myportfolio.com/ea94248a8ad87a031cf807d40eb5ac83/4e578de7400d3ffa7566376b.jpg?h=d4175c45d88c67e51c1cbfce49decc3b
           https://cdn.myportfolio.com/ea94248a8ad87a031cf807d40eb5ac83/af57cb30368b3d3b3576fe81.jpg?h=d656289b0092beab1297ad678ef12647

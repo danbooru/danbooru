@@ -17,9 +17,9 @@ class Source::Extractor
       elsif parsed_url.image_url?
         [parsed_url.to_s]
       elsif work_type == "post"
-        images_for_post.flat_map { |url| Source::URL.parse(url)&.extractor&.image_urls }.compact.uniq
+        images_for_post.flat_map { |url| Source::URL.parse(url)&.extractor(parent_extractor: self)&.image_urls }.compact.uniq
       elsif work_type == "product"
-        images_for_product.flat_map { |url| Source::URL.parse(url)&.extractor&.image_urls }.compact.uniq
+        images_for_product.flat_map { |url| Source::URL.parse(url)&.extractor(parent_extractor: self)&.image_urls }.compact.uniq
       else
         []
       end

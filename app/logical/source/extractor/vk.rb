@@ -19,7 +19,7 @@ class Source::Extractor::Vk < Source::Extractor
         url = URI.join("https://vk.com", url).to_s
 
         # Resolve both sample image URLs and document URLs (https://vk.com/doc495199190_630536868) to full image URLs.
-        Source::Extractor.find(url).image_urls
+        Source::Extractor.find(url, parent_extractor: self).image_urls
       end
     elsif page_type == "photo"
       url = photo[:original_src]

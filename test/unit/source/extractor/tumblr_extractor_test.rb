@@ -548,6 +548,7 @@ module Source::Tests::Extractor
     context "A post from a custom blog domain (1)" do
       strategy_should_work(
         "https://yra.sixc.me/post/188271069189",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://64.media.tumblr.com/68e6c4db6bac37cf9d6a166c133cf758/b81004325e350a36-c3/s21000x21000/4d7ef161fe11d1395fd86890a3680b6313352d63.png],
         media_files: [{ file_size: 216_049 }],
         page_url: "https://yraa.tumblr.com/post/188271069189",
@@ -579,6 +580,7 @@ module Source::Tests::Extractor
 
       strategy_should_work(
         "https://d-floe.art/post/190738927749/commission-of-kat-from-gravity-rush",
+        options: { fetch_unknown_sites: true },
         image_urls: %w[https://64.media.tumblr.com/faab3d1d9537b9e4e3fe8f04487a1210/42ecfb675692be33-70/s21000x21000/16b1914c6c4834363f30782eebbe045a3721de3b.png],
         media_files: [{ file_size: 470_221 }],
         page_url: "https://d-floe.tumblr.com/post/190738927749",

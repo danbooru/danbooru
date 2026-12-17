@@ -15,7 +15,7 @@ Each site has a URL class, and usually an extractor:
 A URL is handled like this:
 
 1. `Source::URL.parse(url)` looks up the URL's domain to find which URL classes handle that domain, then uses `match?` to find which class handles the URL. If none do, it tries every URL class, then falls back to `Source::URL::Null`.
-2. `Source::Extractor.find(url, referer_url)` looks up the URL to find which extractor to use. That's usually the extractor with the same name (`Source::URL::Pixiv` → `Source::Extractor::Pixiv`). Sites with several kinds of pages, like Reddit and Ko-fi, use the `extractor_class` method to decide which extractor to use. URLs with no extractor get `Source::Extractor::Null`, the generic extractor, which also detects sites on custom domains like Tumblr and Blogger.
+2. `Source::Extractor.find(url, referer_url)` looks up the URL to find which extractor to use. That's usually the extractor with the same name (`Source::URL::Pixiv` → `Source::Extractor::Pixiv`). Sites with several kinds of pages, like Reddit and Ko-fi, use the `extractor_class` method to decide which extractor to use. URLs with no extractor get `Source::Extractor::Null`, the generic extractor, which also detects sites on custom domains like Tumblr and Blogger. It has to fetch the page to do that, so it only does it when you pass `fetch_unknown_sites: true` to `find`. Only pass it when we have to download a file from any site, like for uploads, because it lets users make us send requests to any site they want.
 
 The `referer_url` is the page an image URL came from, for sites like Twitter where the image URL alone doesn't say which post it belongs to. By default, extractors drop it unless the URL is an image URL and the referer uses the same extractor (`allow_referer?`).
 
@@ -35,7 +35,7 @@ bin/test-sources pixiv   # run the URL and extractor tests for one site
 bin/test-sources ls      # list the sites that have tests
 ```
 
-To see what an extractor returns, open `http://localhost:3000/source?url=<url>`. In development, add `&mode=test` to generate a test case for it.
+To see what an extractor returns, open `http://localhost:3000/source?url=<url>`. In development, add `&mode=test` to generate a test case for it. This doesn't work for sites on custom domains, which `/source` doesn't fetch. Use the command in [the test README](../../../test/unit/source/README.md) for those.
 
 ## Where the results are used
 
@@ -86,6 +86,7 @@ To see what an extractor returns, open `http://localhost:3000/source?url=<url>`.
   - For images, the `published_at` method should return when the image itself was published, not the post it belongs to. Return nil when unknown.
 - Handle deleted, private, age-restricted, followers-only, and redirected posts.
 - Make requests with the extractor's `http` and `parsed_get`, not your own HTTP client.
+- Pass `parent_extractor: self` when looking up another URL, so it uses the same options, like `fetch_unknown_sites`.
 - Memoize API responses, and avoid unnecessary requests and redirects.
 - Use site credentials instead of hardcoding API keys, cookies, or tokens.
 - Return the commentary in the site's native format from `artist_commentary_desc`, and override `dtext_artist_commentary_desc` to convert it with `DText.from_html(html, base_url: "https://<site>")`. If the native format isn't HTML, convert it to HTML first in `html_artist_commentary_desc` (see [extractor/twitter.rb](extractor/twitter.rb)). Don't directly convert commentaries to DText or write your own DText conversion; convert to HTML and use `DText.from_html` instead.

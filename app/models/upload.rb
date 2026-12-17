@@ -337,7 +337,7 @@ class Upload < ApplicationRecord
 
   def source_extractor
     return nil if source.blank?
-    Source::Extractor.find(source, referer_url)
+    Source::Extractor.find(source, referer_url, fetch_unknown_sites: true)
   end
 
   def self.available_includes

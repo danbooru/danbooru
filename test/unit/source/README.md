@@ -64,10 +64,10 @@ Use `strategy_should_work` to assert that a given URL extracts the correct value
 To generate a test case for a given URL, use `bin/rails console` and run the following command:
 
 ```ruby
-puts Source::Extractor.find("https://example.com/posts/1234").test_case
+puts Source::Extractor.find("https://example.com/posts/1234", fetch_unknown_sites: true).test_case
 ```
 
-You can also visit your local instance at http://localhost:3000/source to generate test cases. For example, to generate a test case for https://www.pixiv.net/en/artworks/12345678, you would visit http://localhost:3000/source?mode=test&url=https://www.pixiv.net/en/artworks/12345678.
+You can also visit your local instance at http://localhost:3000/source to generate test cases. For example, to generate a test case for https://www.pixiv.net/en/artworks/12345678, you would visit http://localhost:3000/source?mode=test&url=https://www.pixiv.net/en/artworks/12345678. This doesn't work for sites on custom domains, which `/source` doesn't fetch.
 
 ## Coverage
 

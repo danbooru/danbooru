@@ -5,6 +5,7 @@ module ExtractorTestHelper
   #
   # * If media_files is present, then it tests that the downloaded files have the given attributes.
   # * If deleted is true, it skips the downloading check, but it still tries everything else and makes sure nothing breaks.
+  # * Use `options: { fetch_unknown_sites: true }` for sites on custom domains. Otherwise we don't send requests to them.
   # * Any passed kwargs parameter is tested against the strategy.
 
   class_methods do
@@ -27,7 +28,9 @@ module ExtractorTestHelper
         assert(strategy.image_urls.all?(String), "image_urls should contain only strings")
 
         if media_files.present?
-          files = strategy.image_urls.map { |image_url| strategy.download_file!(image_url) }
+          # Downloads are allowed to be redirected to unknown sites, like when uploading.
+          downloader = Source::Extractor.find(url, referer, **options, fetch_unknown_sites: true)
+          files = strategy.image_urls.map { |image_url| downloader.download_file!(image_url) }
 
           assert_equal(media_files.size, files.size, "expected #{media_files.size} images; got #{files.size}")
 

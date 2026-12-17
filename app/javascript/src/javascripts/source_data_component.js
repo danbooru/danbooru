@@ -16,7 +16,11 @@ class SourceDataComponent {
       $(".source-data").addClass("loading");
 
       try {
-        let script = await $.get("/source.js", { url: url });
+        let script = await $.get("/source.js", {
+          url: url,
+          upload_media_asset_id: $("#upload_media_asset_id").val(), // only on the upload page
+          post_id: Utility.meta("post-id"), // only on the post page
+        });
         $.globalEval(script, { nonce: Utility.meta("csp-nonce") });
         $(document).trigger("danbooru:related-tags-updated");
 

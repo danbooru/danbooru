@@ -470,6 +470,16 @@ class ArtistTest < ActiveSupport::TestCase
       assert_raises(Searchable::SearchError) { Artist.search({ url_matches: (1..10).map { "nomatch#{it}" }.push("bkub").join(" ") }, User.anonymous).load }
     end
 
+    should "not send requests to unknown sites when searching for URLs" do
+      artgerm = create(:artist, name: "artgerm", url_string: "https://artgerm.com")
+      Danbooru::Http.any_instance.expects(:request).never
+
+      assert_search_equals(artgerm, url_matches: "https://artgerm.com/dc-comics-b")
+      assert_search_equals(artgerm, any_name_or_url_matches: "https://artgerm.com/dc-comics-b")
+      assert_search_equals(artgerm, url_matches: "https://href.li/?https://artgerm.com/dc-comics-b")
+      assert_search_equals([], url_matches: "https://tooco.com.ar/6-of-diamonds-paradise-bird")
+    end
+
     should "search on has_tag and return matches" do
       bkub = create(:artist, name: "bkub")
       none = create(:artist, name: "none")
@@ -631,6 +641,15 @@ class ArtistTest < ActiveSupport::TestCase
         artist = Artist.new_with_defaults(name: "test_artist", url_string: "")
 
         assert_equal("", artist.other_names_string)
+        assert_equal([], artist.urls.map(&:url))
+      end
+
+      should "not send requests to unknown sites" do
+        create(:post, source: "https://artgerm.com/dc-comics-b", tag_string: "test_artist")
+        Danbooru::Http.any_instance.expects(:request).never
+        artist = Artist.new_with_defaults(name: "test_artist")
+
+        assert_equal("test_artist", artist.name)
         assert_equal([], artist.urls.map(&:url))
       end
     end

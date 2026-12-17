@@ -129,6 +129,15 @@ class ArtistURLTest < ActiveSupport::TestCase
         assert_no_match(/ILIKE/i, ArtistURL.url_matches("twitter.com/bkub").to_sql)
       end
 
+      should "not send requests to unknown sites when searching for URLs" do
+        @url = create(:artist_url, url: "https://artgerm.com/dc-comics-b")
+        Danbooru::Http.any_instance.expects(:request).never
+
+        assert_search_equals([@url], url_matches: "https://artgerm.com/dc-comics-b")
+        assert_search_equals([], url_matches: "https://tooco.com.ar/6-of-diamonds-paradise-bird")
+        assert_search_equals([], url_matches: "https://href.li/?https://tooco.com.ar/6-of-diamonds-paradise-bird")
+      end
+
       should "work when searching for URLs containing backslashes" do
         @url = create(:artist_url, url: "https://example.com/?q=foo\\\\bar")
 

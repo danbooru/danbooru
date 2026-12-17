@@ -73,7 +73,7 @@ class PostReplacementProcessor
     return MediaFile.open(file) if file.present?
     raise Error, "No file or source URL provided" if source_url.blank?
 
-    extractor = Source::Extractor.find(source_url, referer_url)
+    extractor = Source::Extractor.find(source_url, referer_url, fetch_unknown_sites: true)
     raise Error, "No login credentials configured for #{extractor.site_name}." unless extractor.class.enabled?
 
     image_urls = extractor.image_urls
@@ -82,7 +82,7 @@ class PostReplacementProcessor
 
     # Download with the image URL's own extractor so the page site's credentials aren't sent to other sites.
     image_url = image_urls.first
-    file = Source::Extractor.find(image_url, source_url).download_file!(image_url)
+    file = Source::Extractor.find(image_url, source_url, fetch_unknown_sites: true).download_file!(image_url)
 
     [file, image_url]
   end

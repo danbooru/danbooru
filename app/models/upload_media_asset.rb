@@ -121,7 +121,7 @@ class UploadMediaAsset < ApplicationRecord
   end
 
   memoize def source_extractor
-    Source::Extractor.find(source_url, page_url) unless file_upload?
+    Source::Extractor.find(source_url, page_url, fetch_unknown_sites: true) unless file_upload?
   end
 
   # Calls `process_upload!`
