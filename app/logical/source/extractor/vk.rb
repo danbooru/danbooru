@@ -16,7 +16,10 @@ class Source::Extractor::Vk < Source::Extractor
       # .SecondaryAttachment grabs attached files. Ex: https://m.vk.com/wall-184253008_27.
       page&.css("a.PhotoPrimaryAttachment__interactive, a.MediaGrid__interactive, a.SecondaryAttachment").to_a.flat_map do |element|
         url = element["data-src_big"] || element["href"]
-        url = URI.join("https://vk.com", url).to_s
+        url = Source::URL.parse(URI.join("https://vk.com", url))
+
+        # Ignore attached links to other posts and other sites.
+        next [] unless url.is_a?(Source::URL::Vk) && (url.full_image_url.present? || url.image_url? || url.page_type.in?(%w[photo doc]))
 
         # Resolve both sample image URLs and document URLs (https://vk.com/doc495199190_630536868) to full image URLs.
         Source::Extractor.find(url, parent_extractor: self).image_urls
