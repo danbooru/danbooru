@@ -42,6 +42,54 @@ class MediaAssetTest < ActiveSupport::TestCase
       assert_equal(true, MediaAsset.new.is_public)
     end
 
+    should "not delete the files of failed uploads of the same image when they're stored under the same names" do
+      # Like StorageManager::Rclone, fail when deleting a missing file.
+      storage = Danbooru.config.storage_manager
+      storage.define_singleton_method(:delete) do |path|
+        raise Errno::ENOENT, path unless File.exist?(full_path(path))
+        super(path)
+      end
+
+      failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+      failed_asset.update!(status: :failed)
+      asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+      asset.trash!(create(:admin_user))
+
+      assert_equal(true, asset.reload.deleted?)
+      files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
+      assert_equal(asset.variants.map { |variant| "#{@temp_dir}/trash#{variant.file_path}" }.sort, files.sort)
+    end
+
+    context "stored by file key" do
+      setup do
+        # /original/iu/Q/iuQRl7d7nX2b.jpg
+        Danbooru.config.define_singleton_method(:media_asset_file_path) { |variant| "/#{variant.type}/#{variant.file_key[0..1]}/#{variant.file_key[2]}/#{variant.file_key}.#{variant.file_ext}" }
+      end
+
+      teardown do
+        Danbooru.config.singleton_class.remove_method(:media_asset_file_path)
+      end
+
+      should "delete the files of failed uploads of the same image when the asset is expunged" do
+        failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        failed_asset.update!(status: :failed)
+        asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        asset.expunge!(create(:admin_user))
+
+        assert_equal([], Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) })
+      end
+
+      should "delete the files of failed uploads of the same image when the asset is deleted" do
+        failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        failed_asset.update!(status: :failed)
+        asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        asset.trash!(create(:admin_user))
+
+        files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
+        assert_equal(asset.variants.map { |variant| "#{@temp_dir}/trash#{variant.file_path}" }.sort, files.sort)
+      end
+    end
+
     context "searching" do
       setup do
         @asset1 = create(:media_asset, image_width: 720, image_height: 1280, file_size: 1.megabyte, file_ext: "jpg", created_at: Time.zone.now, media_metadata: build(:media_metadata, metadata: { "File:FileType" => "JPEG" }))

@@ -535,6 +535,7 @@ class MediaAsset < ApplicationRecord
       with_lock do
         delete_files!
         purge_cached_urls!
+        delete_failed_duplicates!
         update!(status: :expunged)
         ModAction.log("expunged media asset ##{id} (md5=#{md5})", :media_asset_expunge, subject: self, user: current_user) if log
       end
@@ -547,12 +548,23 @@ class MediaAsset < ApplicationRecord
       with_lock do
         variants.each(&:trash_file!)
         purge_cached_urls!
+        delete_failed_duplicates!
         update!(status: :deleted)
         ModAction.log("deleted media asset ##{id} (md5=#{md5})", :media_asset_delete, subject: self, user: current_user) if log
       end
     rescue StandardError
       update!(status: :failed)
       raise
+    end
+
+    # Failed uploads keep their files, so delete the ones from earlier attempts to upload the same image too.
+    def delete_failed_duplicates!
+      MediaAsset.failed.where(md5: md5).where.not(id: id).find_each do |asset|
+        next if asset.original.file_path == original.file_path
+
+        asset.delete_files!
+        asset.purge_cached_urls!
+      end
     end
 
     def delete_files!
