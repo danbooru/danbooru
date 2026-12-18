@@ -7,7 +7,7 @@ class ApiKeysSystemTest < ApplicationSystemTestCase
     setup do
       @user = create(:user)
       fast_signin @user, reauthenticate: true
-      visit new_user_api_key_path(@user)
+      visit new_api_key_path
     end
 
     should "select an endpoint's read actions when its Read checkbox is clicked" do

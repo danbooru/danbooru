@@ -5,32 +5,30 @@
     <div class="page-heading">
       <h1>API Keys</h1>
 
-      <%= link_to new_user_api_key_path(CurrentUser.user.id), class: "button-primary" do %>
+      <%= link_to new_api_key_path, class: "button-primary" do %>
         <%= plus_icon %> Add
       <% end %>
     </div>
 
-    <% if params[:user_id].present? %>
-      <div class="prose fixed-width-container">
-        <p>An API key is used to give programs access to your <%= Danbooru.config.canonical_app_name %> account.</p>
+    <div class="prose fixed-width-container">
+      <p>An API key is used to give programs access to your <%= Danbooru.config.canonical_app_name %> account.</p>
 
-        <p>If you're a developer, you can use an API key to access the
-        <%= link_to_wiki "#{Danbooru.config.canonical_app_name} API", "help:api" %>. If you're not a
-        developer, and you're not using any third-party apps, then you probably don't need an API key.</p>
+      <p>If you're a developer, you can use an API key to access the
+      <%= link_to_wiki "#{Danbooru.config.canonical_app_name} API", "help:api" %>. If you're not a
+      developer, and you're not using any third-party apps, then you probably don't need an API key.</p>
 
-        <p><strong>Your API key is like your password</strong>. Anyone who has it has full access to
-        your account. Don't give your API key to apps or people you don't trust, and don't post your
-        API key in public locations.</p>
+      <p><strong>Your API key is like your password</strong>. Anyone who has it has full access to
+      your account. Don't give your API key to apps or people you don't trust, and don't post your
+      API key in public locations.</p>
 
-        <p>Example usage:
-          <code>
-            <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: "your_api_key_goes_here") %>
-          </code>
-        </p>
+      <p>Example usage:
+        <code>
+          <%= profile_url(format: "json", login: CurrentUser.user.name, api_key: "your_api_key_goes_here") %>
+        </code>
+      </p>
 
-        <p>See the <%= link_to_wiki "API documentation", "help:api" %> to learn more.</p>
-      </div>
-    <% end %>
+      <p>See the <%= link_to_wiki "API documentation", "help:api" %> to learn more.</p>
+    </div>
 
     <% if @api_keys.present? %>
       <%= table_for @api_keys, width: "100%", class: "striped autofit" do |t| %>
@@ -68,10 +66,6 @@
 
         <% t.column "Created" do |api_key| %>
           <%= time_ago_in_words_tagged api_key.created_at %>
-
-          <% if !params[:user_id].present? %>
-            <br> by <%= link_to_user api_key.user %>
-          <% end %>
         <% end %>
 
         <% t.column column: "control" do |api_key| %>

@@ -10,19 +10,26 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
 
     context "#index action" do
       should "let a user see their own API keys" do
-        get_auth user_api_keys_path(@user.id), @user, reauthenticate: true
+        get_auth api_keys_path, @user, reauthenticate: true
 
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#api-key-#{@api_key.id}", count: 1
         assert_select "#api-key-#{@api_key.id} code", text: "…#{@api_key.key.last(4)}"
         assert_not_includes(response.body, @api_key.key)
+        assert_select ".prose", text: /Your API key is like your password/
+      end
+
+      should "redirect the old listing URL" do
+        get "/users/#{@user.id}/api_keys"
+
+        assert_redirected_to api_keys_path
       end
 
       should "warn about API keys with IP ranges that are too broad" do
         api_key = build(:api_key, user: @user, permitted_ip_addresses: ["1.0.0.0/8"])
         api_key.save!(validate: false)
-        get_auth user_api_keys_path(@user.id), @user, reauthenticate: true
+        get_auth api_keys_path, @user, reauthenticate: true
 
         assert_response :success
         assert_select "#api-key-#{api_key.id} .text-warning", text: /are deprecated/
@@ -33,43 +40,36 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         moderator = create(:moderator_user)
         api_key = build(:api_key, user: moderator)
         api_key.save!(validate: false)
-        get_auth user_api_keys_path(moderator.id), moderator, reauthenticate: true
+        get_auth api_keys_path, moderator, reauthenticate: true
 
         assert_response :success
         assert_select "#api-key-#{api_key.id} .text-danger", text: /Disabled/
       end
 
       should "not let a user see API keys belonging to other users" do
-        get_auth user_api_keys_path(@user.id), create(:user), reauthenticate: true
-
-        assert_response :success
-        assert_select "#api-key-#{@api_key.id}", count: 0
-      end
-
-      should "not let the owner see API keys belonging to other users" do
-        get_auth user_api_keys_path(@user.id), create(:superadmin_user), reauthenticate: true
+        get_auth api_keys_path, create(:superadmin_user), reauthenticate: true
 
         assert_response :success
         assert_select "#api-key-#{@api_key.id}", count: 0
       end
 
       should "not return the key in the API" do
-        get_auth user_api_keys_path(@user.id), @user, as: :json, reauthenticate: true
+        get_auth api_keys_path, @user, as: :json, reauthenticate: true
 
         assert_response :success
         assert_nil response.parsed_body.first["key"]
       end
 
       should "not allow searching by key" do
-        get_auth user_api_keys_path(@user.id, search: { key_like: "#{@api_key.key[0]}*" }), @user, as: :json, reauthenticate: true
+        get_auth api_keys_path(search: { key_like: "#{@api_key.key[0]}*" }), @user, as: :json, reauthenticate: true
         assert_response :success
         assert_equal(1, response.parsed_body.size)
 
-        get_auth user_api_keys_path(@user.id, search: { key_like: "does-not-match*" }), @user, as: :json, reauthenticate: true
+        get_auth api_keys_path(search: { key_like: "does-not-match*" }), @user, as: :json, reauthenticate: true
         assert_response :success
         assert_equal(1, response.parsed_body.size)
 
-        get_auth user_api_keys_path(@user.id, search: { key: "does-not-match" }), @user, as: :json, reauthenticate: true
+        get_auth api_keys_path(search: { key: "does-not-match" }), @user, as: :json, reauthenticate: true
         assert_response :success
         assert_equal(1, response.parsed_body.size)
       end
@@ -77,25 +77,25 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
       should "redirect to the confirm password page if the user hasn't recently authenticated" do
         login_as(@user)
         travel_to 2.hours.from_now do
-          get user_api_keys_path(@user.id)
+          get api_keys_path
         end
 
-        assert_redirected_to confirm_password_session_path(url: user_api_keys_path(@user.id))
+        assert_redirected_to confirm_password_session_path(url: api_keys_path)
       end
 
       should "redirect to the confirm password page if the user reauthenticated more than 15 minutes ago" do
         login_as(@user, reauthenticate: true)
         travel_to 16.minutes.from_now do
-          get user_api_keys_path(@user.id)
+          get api_keys_path
         end
 
-        assert_redirected_to confirm_password_session_path(url: user_api_keys_path(@user.id))
+        assert_redirected_to confirm_password_session_path(url: api_keys_path)
       end
 
       should "not redirect to the confirm password page if the user reauthenticated less than 15 minutes ago" do
         login_as(@user, reauthenticate: true)
         travel_to 14.minutes.from_now do
-          get user_api_keys_path(@user.id)
+          get api_keys_path
         end
 
         assert_response :success
@@ -103,20 +103,20 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
 
       should "redirect to the confirm password page if the user has just logged in" do
         post session_path, params: { session: { name: @user.name, password: "password" }}
-        get user_api_keys_path(@user.id)
+        get api_keys_path
 
-        assert_redirected_to confirm_password_session_path(url: user_api_keys_path(@user.id))
+        assert_redirected_to confirm_password_session_path(url: api_keys_path)
       end
     end
 
     context "#new action" do
       should "render for a Member user" do
-        get_auth new_user_api_key_path(@user.id), @user, reauthenticate: true
+        get_auth new_api_key_path, @user, reauthenticate: true
         assert_response :success
       end
 
       should "pre-fill the form from the URL params" do
-        get_auth new_user_api_key_path(@user.id, api_key: { name: "MyApp", permissions: ["posts:index"] }), @user, reauthenticate: true
+        get_auth new_api_key_path(api_key: { name: "MyApp", permissions: ["posts:index"] }), @user, reauthenticate: true
 
         assert_response :success
         assert_select "input[name='api_key[name]'][value='MyApp']"
@@ -125,14 +125,14 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "fail for an Anonymous user" do
-        get new_user_api_key_path(@user.id)
+        get new_api_key_path
         assert_response 403
       end
     end
 
     context "#create action" do
       should "create a new API key and show the full key once" do
-        post_auth user_api_keys_path(@user.id), @user, params: { api_key: { name: "blah" }}, reauthenticate: true
+        post_auth api_keys_path, @user, params: { api_key: { name: "blah" }}, reauthenticate: true
 
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
@@ -143,7 +143,7 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
 
       should "show the form with the errors and no key when the key is invalid" do
         moderator = create(:moderator_user)
-        post_auth user_api_keys_path(moderator.id), moderator, params: { api_key: { name: "blah", permitted_ip_addresses: "" }}, reauthenticate: true
+        post_auth api_keys_path, moderator, params: { api_key: { name: "blah", permitted_ip_addresses: "" }}, reauthenticate: true
 
         assert_response :success
         assert_select "#a-new"
@@ -153,7 +153,7 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not create a new API key through the API" do
-        post_auth user_api_keys_path(@user.id), @user, params: { api_key: { name: "blah" }}, as: :json, reauthenticate: true
+        post_auth api_keys_path, @user, params: { api_key: { name: "blah" }}, as: :json, reauthenticate: true
 
         assert_response 406
         assert_equal(false, @user.api_keys.exists?(name: "blah"))
@@ -161,7 +161,7 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
 
       should "not create a new API key using the user's API key with another user's recently authenticated session" do
         login_as(create(:user), reauthenticate: true)
-        post user_api_keys_path(@user.id), as: :json, params: { api_key: { name: "blah" }}, headers: { HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{@user.name}:#{@api_key.key}")}" }
+        post api_keys_path, as: :json, params: { api_key: { name: "blah" }}, headers: { HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{@user.name}:#{@api_key.key}")}" }
 
         assert_response 401
         assert_equal([@api_key], @user.api_keys.to_a)
@@ -184,7 +184,7 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
       should "render for the API key owner" do
         put_auth api_key_path(@api_key.id), @user, params: { api_key: { name: "blah", permitted_ip_addresses: "1.2.3.4" }}, reauthenticate: true
 
-        assert_redirected_to user_api_keys_path(@user.id)
+        assert_redirected_to api_keys_path
         assert_equal("blah", @api_key.reload.name)
         assert_equal(["1.2.3.4"], @api_key.permitted_ip_addresses.map(&:to_s))
         assert_equal(true, @user.user_events.api_key_update.exists?(login_session_id: @user.login_sessions.last.login_id))
@@ -200,7 +200,7 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
       should "delete the user's API key" do
         delete_auth api_key_path(@api_key.id), @user, reauthenticate: true
 
-        assert_redirected_to user_api_keys_path(@user.id)
+        assert_redirected_to api_keys_path
         assert_raise(ActiveRecord::RecordNotFound) { @api_key.reload }
         assert_equal(true, @user.user_events.api_key_delete.exists?(login_session_id: @user.login_sessions.last.login_id))
       end
