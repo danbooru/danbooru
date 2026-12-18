@@ -1,6 +1,7 @@
 require 'cgi'
 require 'uri'
 
+# rubocop:disable-next Danbooru/RegexpSpace -- Old pure-Ruby parser, only used in benchmarks. It matches ASCII whitespace like the C++ parser does.
 class DText
   class Ruby
     MENTION_REGEXP = /(?<=^| )@\S+/

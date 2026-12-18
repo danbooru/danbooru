@@ -3,7 +3,7 @@
 # Removes an existing tag implication, so the subtag no longer automatically adds the main tag.
 class BulkUpdateRequest::Command::RemoveImplication < BulkUpdateRequest::Command
   def self.regex
-    /\A(?:remove implication|unimply) (?<antecedent>\S+) -> (?<consequent>\S+)\z/i
+    /\A(?:remove implication|unimply) (?<antecedent>[^[:space:]]+) -> (?<consequent>[^[:space:]]+)\z/i
   end
 
   def initialize(params)

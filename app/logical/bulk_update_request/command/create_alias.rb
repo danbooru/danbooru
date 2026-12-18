@@ -6,7 +6,7 @@
 # @see TagMover
 class BulkUpdateRequest::Command::CreateAlias < BulkUpdateRequest::Command
   def self.regex
-    /\A(?:create alias|alias) (?<old_name>\S+) -> (?<new_name>\S+)\z/i
+    /\A(?:create alias|alias) (?<old_name>[^[:space:]]+) -> (?<new_name>[^[:space:]]+)\z/i
   end
 
   def initialize(params)
