@@ -288,6 +288,18 @@ class DialogSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "not shrink when it's resized while the window is shorter than the dialog's bottom edge" do
+      open_flag_dialog
+      mouse_drag("dialog .dialog-resize-handle", dx: 0, dy: 150)
+      box = dialog_box
+
+      # On iPhones, window.innerHeight shrinks when the page is zoomed in or the keyboard is open.
+      page.execute_script("Object.defineProperty(window, 'innerHeight', { get: () => #{(box["y"] + 20).round} })")
+      mouse_drag("dialog .dialog-resize-handle", dx: 0, dy: 10)
+
+      assert_in_delta box["height"], dialog_box["height"], 1
+    end
+
     should "ignore page shortcuts pressed inside it" do
       open_flag_dialog
       find("dialog .dialog-title").click
