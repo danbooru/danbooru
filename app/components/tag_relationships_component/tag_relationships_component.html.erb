@@ -7,28 +7,28 @@
 
 <% if alias_tags.present? %>
   <p class="fineprint">
-    The following tags are aliased to this tag: <%= tag_links(alias_tags, more_url: alias_tags_url) %>
+    The following tags are aliased to this tag: <%= link_to_tags(alias_tags, more_url: alias_tags_url) %>
     (<%= link_to_wiki "learn more", "help:tag_aliases" %>).
   </p>
 <% end %>
 
 <% if automatic_tags.present? %>
   <p class="fineprint">
-    This tag automatically adds <%= tag_links(automatic_tags) %>
+    This tag automatically adds <%= link_to_tags(automatic_tags) %>
     (<%= link_to_wiki "learn more", "help:autotags" %>).
   </p>
 <% end %>
 
 <% if implied_tags.present? %>
   <p class="fineprint">
-    This tag implicates <%= tag_links(implied_tags, more_url: implied_tags_url) %>
+    This tag implicates <%= link_to_tags(implied_tags, more_url: implied_tags_url) %>
     (<%= link_to_wiki "learn more", "help:tag_implications" %>).
   </p>
 <% end %>
 
 <% if implying_tags.present? %>
   <p class="fineprint">
-    The following tags implicate this tag: <%= tag_links(implying_tags, more_url: implying_tags_url) %>
+    The following tags implicate this tag: <%= link_to_tags(implying_tags, more_url: implying_tags_url) %>
     (<%= link_to_wiki "learn more", "help:tag_implications" %>).
   </p>
 <% end %>

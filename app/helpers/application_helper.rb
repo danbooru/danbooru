@@ -252,6 +252,19 @@ module ApplicationHelper
     end
   end
 
+  # @param tags [Array<Tag>] The tags to list.
+  # @param more_url [String, nil] The link to the full list. If given, the list is truncated to `max` tags.
+  # @param max [Integer] The most tags to list before truncating the list.
+  # @return [String] A sentence of links to the tags, ending with an "N more" link if the list is truncated.
+  def link_to_tags(tags, more_url: nil, max: 10)
+    return to_sentence(tags.map { |t| link_to_wiki_or_artist(t) }) if more_url.blank? || tags.size <= max
+
+    # Show one less tag to make room for the "N more" link.
+    visible_tags = tags.first(max - 1)
+    links = visible_tags.map { |t| link_to_wiki_or_artist(t) }
+    to_sentence(links + [link_to("#{tags.size - visible_tags.size} more", more_url)])
+  end
+
   def link_to_media_asset(media_asset, url: media_asset, classes: nil, **options)
     duration_text = media_asset.duration.present? ? " (#{duration_to_hhmmss(media_asset.duration)})" : ""
     size_text = "#{media_asset.image_width}x#{media_asset.image_height}"
