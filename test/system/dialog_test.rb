@@ -9,7 +9,8 @@ module DialogTestHelper
     assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
   end
 
-  # @return [Hash] the dialog's position and size on the screen, with the keys "x", "y", "width", and "height".
+  # @rbs return: Hash[untyped, untyped] -- the dialog's position and size on the screen, with the keys "x", "y",
+  #   "width", and "height".
   def dialog_box(selector = "dialog")
     find(selector).with_playwright_element_handle(&:bounding_box)
   end
@@ -29,8 +30,8 @@ module DialogTestHelper
     JS
   end
 
-  # @return [Integer] the number of requests made since `count_requests` was called.
-  def requests
+  # The number of requests made since `count_requests` was called.
+  def requests #: Integer
     page.evaluate_script("window.requests")
   end
 end

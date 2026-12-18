@@ -2,7 +2,6 @@
 # same limits here (RACK_QUERY_PARSER_BYTESIZE_LIMIT, RACK_QUERY_PARSER_PARAMS_LIMIT, and RACK_PARAM_DEPTH_LIMIT, set in
 # config/puma.rb).
 
-# @param request_body [String] The raw request body
 def parse_json(request_body)
   bytesize_limit = Rack::Utils.default_query_parser.instance_variable_get(:@bytesize_limit)
   param_limit = Rack::Utils.default_query_parser.instance_variable_get(:@params_limit)
@@ -18,11 +17,6 @@ def parse_json(request_body)
 end
 
 # Recursively counts all hash keys and array elements in parsed JSON, raising once the limit is exceeded.
-#
-# @param value [Object] The parsed JSON value
-# @param limit [Integer] Maximum total number of keys and elements allowed
-# @param count [Integer] Running count of keys and elements seen so far
-# @return [Integer]
 def count_json_params(value, limit:, count: 0)
   children = case value
   when Hash then value.each_value

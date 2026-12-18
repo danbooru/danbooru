@@ -93,7 +93,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # Run the tests in this class in each of the given browsers.
   #
-  # @param names [Array<Symbol>] The keys of BROWSERS to run the tests in.
+  # @rbs *names: Symbol -- The keys of BROWSERS to run the tests in.
   def self.run_in(*names)
     self.browsers = names
 
@@ -105,7 +105,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Only the subclasses created by `run_in` run tests. Raise an error for a test class that doesn't call `run_in`,
   # instead of silently running nothing.
   #
-  # @return [Array<String>] The names of the test methods to run.
+  # @rbs return: Array[String] -- The names of the test methods to run.
   def self.runnable_methods
     return super if browser_name.present?
     raise ArgumentError, "#{name} doesn't say which browsers to run its tests in. Add `run_in :chromium, :firefox, :webkit` to the class." if browsers.empty? && super.any?
@@ -138,7 +138,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # The playwright container is optional (`bin/dev --profile test up playwright`), so skip instead of hard-crashing
   # when it isn't running. Fail in CI instead, so the tests can't pass without running.
   #
-  # @param name [Symbol] The key of the browser in BROWSERS.
+  # @rbs name: Symbol -- The key of the browser in BROWSERS.
   def self.driven_by_remote_browser(name)
     browser_type = BROWSERS.fetch(name)[:browser_type]
     page_options = BROWSERS.fetch(name).except(:browser_type)

@@ -27,8 +27,8 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
   end
 
   # Replace the tag box's text at once, like pasting it. Faster than `fill_in`, which types each character.
-  # @return [Integer] The number of tag lookups started by pasting. Lookups start as soon as the text changes, so this is
-  #   0 if pasting didn't start one.
+  # @rbs return: Integer -- The number of tag lookups started by pasting. Lookups start as soon as the text changes, so
+  #   this is 0 if pasting didn't start one.
   def paste_tags(text)
     page.evaluate_script(<<~JS, text)
       (text => {
@@ -46,8 +46,8 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
     JS
   end
 
-  # @return [Array<String>] The decoded URLs of the /tags.json requests made after this is called.
-  def record_tag_lookups
+  # The decoded URLs of the /tags.json requests made after this is called.
+  def record_tag_lookups #: Array[String]
     urls = []
     page.driver.with_playwright_page do |playwright_page|
       playwright_page.on("request", ->(request) { urls << CGI.unescape(request.url) if request.url.include?("/tags.json") })
