@@ -1,6 +1,11 @@
 module SystemTestHelper
   extend ActiveSupport::Concern
 
+  # Skip a test that uses the clipboard in WebKit.
+  def skip_without_clipboard
+    skip "WebKit has no clipboard API, because it can't treat the app as a secure context" if browser_name == "Webkit"
+  end
+
   # Read the browser's clipboard. Only works in Chrome and Firefox, where the app is a secure context.
   def clipboard_text
     page.driver.with_playwright_page { |playwright_page| playwright_page.context.grant_permissions(["clipboard-read"]) } if browser_name == "Chromium"
@@ -112,6 +117,14 @@ module SystemTestHelper
   # @param key [String] the key to send, e.g. "Escape".
   def send_global_key(key)
     page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press(key) }
+  end
+
+  # The key the current page uses for "mod" shortcuts: Cmd if the browser says it's on macOS, like WebKit does, and
+  # Ctrl elsewhere. Capitalize it for Playwright's key names, e.g. `send_global_key("#{mod_key.capitalize}+p")`.
+  #
+  # @return [Symbol] :meta or :control
+  def mod_key
+    page.evaluate_script("Danbooru.Shortcuts.isMac") ? :meta : :control
   end
 
   # Use a Mac user agent in Javascript for pages loaded after this, so they use Mac keyboard shortcuts.

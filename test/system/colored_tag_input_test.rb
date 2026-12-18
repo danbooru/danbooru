@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class ColoredTagInputSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   def overlay
     ".colored-tag-input-overlay"

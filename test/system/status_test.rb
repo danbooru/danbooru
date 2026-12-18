@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class StatusSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The status page" do
     should "show the browser's metadata" do
@@ -13,8 +13,8 @@ class StatusSystemTest < ApplicationSystemTestCase
       assert_selector "th", text: "browser.userAgent"
       assert_selector "td", text: "Mozilla"
 
-      # These are only available in secure contexts.
-      assert_selector "tr", text: /hardware\.mathFingerprint\s*v1:\h{32}/
+      # These are only available in secure contexts, which WebKit can't treat the app as.
+      assert_selector "tr", text: /hardware\.mathFingerprint\s*v1:\h{32}/ unless browser_name == "Webkit"
 
       # Only Chromium has `navigator.userAgentData` and `navigator.deviceMemory`.
       if browser_name == "Chromium"

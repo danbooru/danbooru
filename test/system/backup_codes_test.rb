@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class BackupCodesSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The backup codes page" do
     setup do
@@ -14,6 +14,8 @@ class BackupCodesSystemTest < ApplicationSystemTestCase
     end
 
     should "copy the backup codes" do
+      skip_without_clipboard
+
       click_button "Copy"
 
       assert_notice "Copied!"

@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class VideoComponentSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   def main_video
     find("#image")
@@ -44,6 +44,9 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     end
 
     should "respond to the play/pause, seek, playback rate, volume, and mute shortcuts, even with other videos embedded on the page" do
+      # Playwright's WebKit on Linux can't decode H.264, so the MP4 never plays and pausing it right after playing is flaky.
+      skip "WebKit can't play MP4 videos" if browser_name == "Webkit"
+
       # Start from a known, paused state
       send_global_key(" ") if main_video["data-paused"] == "false"
       assert_selector "#image[data-paused='true']"

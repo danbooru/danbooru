@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class SavedSearchesSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "Saved searches:" do
     should "delete a saved search from the saved searches page" do

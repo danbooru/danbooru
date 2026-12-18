@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class ForumTopicsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "Forum topics:" do
     setup do
@@ -67,6 +67,8 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
       end
 
       should "copy the post's id when clicking Copy ID" do
+        skip_without_clipboard
+
         assert_no_navigation do
           within "#forum_post_#{@forum_post.id}" do
             find(".popup-menu-button").click
@@ -79,6 +81,8 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
       end
 
       should "copy the post's link when clicking Copy Link" do
+        skip_without_clipboard
+
         assert_no_navigation do
           within "#forum_post_#{@forum_post.id}" do
             find(".popup-menu-button").click

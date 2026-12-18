@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class SiteCredentialsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The new site credential page" do
     setup do

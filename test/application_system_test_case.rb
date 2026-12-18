@@ -60,10 +60,11 @@ Shakapacker.compiler.compile or raise "Compiling the packs failed"
 # The base class for system tests. Each test class calls `run_in` to say which browsers it runs in:
 #
 #   class CommentsSystemTest < ApplicationSystemTestCase
-#     run_in :chromium, :firefox
+#     run_in :chromium, :firefox, :webkit
 #
-# This creates a subclass for each browser (CommentsSystemTest::Chromium and CommentsSystemTest::Firefox) that runs the
-# tests, so `bin/rails test:system:firefox` can pick the tests for one browser with `-i '/::Firefox#/'`.
+# This creates a subclass for each browser (CommentsSystemTest::Chromium, CommentsSystemTest::Firefox, and
+# CommentsSystemTest::Webkit) that runs the tests, so `bin/rails test:system:firefox` can pick the tests for one
+# browser with `-i '/::Firefox#/'`.
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   include SystemTestHelper
 
@@ -107,7 +108,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # @return [Array<String>] The names of the test methods to run.
   def self.runnable_methods
     return super if browser_name.present?
-    raise ArgumentError, "#{name} doesn't say which browsers to run its tests in. Add `run_in :chromium, :firefox` to the class." if browsers.empty? && super.any?
+    raise ArgumentError, "#{name} doesn't say which browsers to run its tests in. Add `run_in :chromium, :firefox, :webkit` to the class." if browsers.empty? && super.any?
 
     []
   end

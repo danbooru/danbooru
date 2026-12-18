@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   # Wait for the shortcuts to be bound before pressing keys.
   def visit_with_shortcuts(path)

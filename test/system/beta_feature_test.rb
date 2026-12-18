@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class BetaFeatureSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "BetaFeature.enabled" do
     should "return false on pages without the list of beta features" do

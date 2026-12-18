@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class TagScriptSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   def tag_script_field
     find("#tag-script-field")
@@ -9,6 +9,13 @@ class TagScriptSystemTest < ApplicationSystemTestCase
 
   def switch_mode(mode)
     select mode, from: "mode"
+  end
+
+  # Insert a long script in one input event. Typing it one key at a time makes WebKit send an autocomplete request for
+  # each key, and the post updates have to wait behind them.
+  def insert_tag_script(text)
+    tag_script_field.click
+    page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.insert_text(text) }
   end
 
   # Click something that isn't a form field, to blur the tag script field without navigating away.
@@ -222,7 +229,7 @@ class TagScriptSystemTest < ApplicationSystemTestCase
 
       should "show every error when several updates in the same batch fail" do
         switch_mode "Tag script"
-        tag_script_field.set("source:https://example.com/#{"x" * 1200}")
+        insert_tag_script("source:https://example.com/#{"x" * 1200}")
         blur_tag_script_field
 
         page.driver.with_playwright_page do |playwright_page|
@@ -240,7 +247,7 @@ class TagScriptSystemTest < ApplicationSystemTestCase
 
       should "keep showing the validation errors when the script makes a post invalid" do
         switch_mode "Tag script"
-        tag_script_field.set("source:https://example.com/#{"x" * 1200}")
+        insert_tag_script("source:https://example.com/#{"x" * 1200}")
         blur_tag_script_field
 
         spy_on_notices

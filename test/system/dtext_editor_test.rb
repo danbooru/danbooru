@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class DtextEditorSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   # Upload an image from the comment editor's "Insert image" menu.
   def insert_test_image
@@ -80,16 +80,19 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
       end
 
       should "wrap the selected word in the right markup when clicking each toolbar button" do
+        # The titles show Cmd instead of Ctrl for some shortcuts on macOS, like in WebKit.
+        mod = (mod_key == :meta) ? "⌘" : "Ctrl+"
+
         {
-          "Bold (Ctrl+B)" => "hello [b]world[/b]",
-          "Italics (Ctrl+I)" => "hello [i]world[/i]",
-          "Wiki link (Ctrl+K)" => "hello [[world]]",
-          "Strikethrough (Ctrl+S)" => "hello [s]world[/s]",
-          "Underline (Ctrl+U)" => "hello [u]world[/u]",
+          "Bold (#{mod}B)" => "hello [b]world[/b]",
+          "Italics (#{mod}I)" => "hello [i]world[/i]",
+          "Wiki link (#{mod}K)" => "hello [[world]]",
+          "Strikethrough (#{mod}S)" => "hello [s]world[/s]",
+          "Underline (#{mod}U)" => "hello [u]world[/u]",
           "External link (Ctrl+L)" => 'hello "world":[https://www.example.com]',
           "Search link (Ctrl+{)" => "hello {{world}}",
-          "Spoiler (Ctrl+/)" => "hello [spoiler]world[/spoiler]",
-          "Expand (Ctrl+E)" => "hello \n[expand]\nworld\n[/expand]\n",
+          "Spoiler (#{mod}/)" => "hello [spoiler]world[/spoiler]",
+          "Expand (#{mod}E)" => "hello \n[expand]\nworld\n[/expand]\n",
           "Quote (Ctrl+Q)" => "hello \n[quote]\nworld\n[/quote]\n",
           "Code (Ctrl+M)" => "hello \n[code]\nworld\n[/code]\n",
           "Horizontal rule" => "hello \n[hr]\nworld",
@@ -106,24 +109,26 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
       context "keyboard shortcuts" do
         should "wrap the selected word the same way the toolbar buttons do" do
+          mod = mod_key
+
           {
-            "b" => "hello [b]world[/b]",
-            "i" => "hello [i]world[/i]",
-            "k" => "hello [[world]]",
-            "s" => "hello [s]world[/s]",
-            "u" => "hello [u]world[/u]",
-            "l" => 'hello "world":[https://www.example.com]',
-            "/" => "hello [spoiler]world[/spoiler]",
-            "e" => "hello \n[expand]\nworld\n[/expand]\n",
-            "q" => "hello \n[quote]\nworld\n[/quote]\n",
-            "m" => "hello \n[code]\nworld\n[/code]\n",
-          }.each do |key, expected_markup|
+            [mod, "b"] => "hello [b]world[/b]",
+            [mod, "i"] => "hello [i]world[/i]",
+            [mod, "k"] => "hello [[world]]",
+            [mod, "s"] => "hello [s]world[/s]",
+            [mod, "u"] => "hello [u]world[/u]",
+            [:control, "l"] => 'hello "world":[https://www.example.com]',
+            [mod, "/"] => "hello [spoiler]world[/spoiler]",
+            [mod, "e"] => "hello \n[expand]\nworld\n[/expand]\n",
+            [:control, "q"] => "hello \n[quote]\nworld\n[/quote]\n",
+            [:control, "m"] => "hello \n[code]\nworld\n[/code]\n",
+          }.each do |keys, expected_markup|
             @full_editor_field.set("hello world")
             select_dtext(6, 11, selector: @full_editor_selector)
 
-            @full_editor_field.send_keys([:control, key])
+            @full_editor_field.send_keys(keys)
 
-            assert_equal expected_markup, @full_editor_field.value, "Ctrl+#{key} should wrap the selected word in #{expected_markup.inspect}"
+            assert_equal expected_markup, @full_editor_field.value, "#{keys.join("+")} should wrap the selected word in #{expected_markup.inspect}"
           end
         end
 
@@ -132,7 +137,8 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           select_dtext(6, 11, selector: @full_editor_selector)
 
           # On a Russian keyboard, the B key types "и".
-          send_keydown(@full_editor_field, key: "и", code: "KeyB", ctrlKey: true)
+          mod = mod_key
+          send_keydown(@full_editor_field, key: "и", code: "KeyB", ctrlKey: mod == :control, metaKey: mod == :meta)
 
           assert_equal "hello [b]world[/b]", @full_editor_field.value
         end
@@ -320,6 +326,9 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
       context "when checking the status of an uploaded image fails" do
         setup do
+          # WebKit doesn't give Playwright the uploaded file, so `route.fetch` would send the upload without it.
+          skip "WebKit can't resend file uploads with route.fetch" if browser_name == "Webkit"
+
           page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
           # Make the upload look unfinished when it's created, so the page has to check its status.
           stub_browser_request("**/uploads.json") do |route|
@@ -362,11 +371,11 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
         should "switch modes with Ctrl+P, and focus the preview in preview mode and the input in edit mode" do
           @full_editor_field.set("[[1girl]]")
-          @full_editor_field.send_keys([:control, "p"])
+          @full_editor_field.send_keys([mod_key, "p"])
 
           assert_selector ".new-comment .dtext-preview:focus .dtext-wiki-link", text: "1girl"
 
-          send_global_key("Control+p")
+          send_global_key("#{mod_key.capitalize}+p")
 
           assert_selector "#{@full_editor_selector}:focus"
           assert_equal "[[1girl]]", @full_editor_field.value
@@ -378,7 +387,7 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           @full_editor_field.set("[[1girl]]")
           page.execute_script("document.activeElement.blur()")
 
-          send_global_key("Control+p")
+          send_global_key("#{mod_key.capitalize}+p")
 
           assert_visible @full_editor_selector
         end
@@ -579,11 +588,11 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
       should "toggle preview mode with Ctrl+P" do
         find_field("Reason").set("[[1girl]]")
-        find_field("Reason").send_keys([:control, "p"])
+        find_field("Reason").send_keys([mod_key, "p"])
 
         assert_selector ".dtext-preview .dtext-wiki-link", text: "1girl"
 
-        send_global_key("Control+p")
+        send_global_key("#{mod_key.capitalize}+p")
 
         assert_visible "input#ban_reason"
         assert_equal "[[1girl]]", find_field("Reason").value
@@ -604,16 +613,16 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
       should "apply inline formatting shortcuts" do
         find_field("Reason").set("hello world")
         select_dtext(6, 11, selector: "input#ban_reason")
-        find_field("Reason").send_keys([:control, "b"])
+        find_field("Reason").send_keys([mod_key, "b"])
         assert_equal "hello [b]world[/b]", find_field("Reason").value
       end
 
       should "not apply block formatting shortcuts" do
-        %w[q e m].each do |key|
+        [[:control, "q"], [mod_key, "e"], [:control, "m"]].each do |keys|
           find_field("Reason").set("hello world")
           select_dtext(6, 11, selector: "input#ban_reason")
-          find_field("Reason").send_keys([:control, key])
-          assert_equal "hello world", find_field("Reason").value, "Ctrl+#{key} shouldn't insert block tags"
+          find_field("Reason").send_keys(keys)
+          assert_equal "hello world", find_field("Reason").value, "#{keys.join("+")} shouldn't insert block tags"
         end
       end
     end

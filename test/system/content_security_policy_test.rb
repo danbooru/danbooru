@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class ContentSecurityPolicySystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The Content-Security-Policy" do
     setup do
@@ -57,14 +57,18 @@ class ContentSecurityPolicySystemTest < ApplicationSystemTestCase
         expected_violations = (expected_violations - ["object-src blocked https://blocked.example.com"] + ["font-src blocked https://blocked.example.com/font.woff2"]).sort
       end
 
+      # WebKit reports some violations a varying number of times, so only check which ones it reports.
+      normalize = ->(violations) { (browser_name == "Webkit") ? violations.uniq.sort : violations.sort }
+      expected_violations = normalize.call(expected_violations)
+
       # Violations are reported asynchronously, so wait for them before comparing.
       begin
-        page.document.synchronize { evaluate_script("window.__cspViolations").sort == expected_violations or raise Capybara::ExpectationNotMet }
+        page.document.synchronize { normalize.call(evaluate_script("window.__cspViolations")) == expected_violations or raise Capybara::ExpectationNotMet }
       rescue Capybara::ExpectationNotMet
         # Fall through to the assertion below to show the difference.
       end
 
-      assert_equal(expected_violations, evaluate_script("window.__cspViolations").sort)
+      assert_equal(expected_violations, normalize.call(evaluate_script("window.__cspViolations")))
     end
   end
 end

@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class BlacklistSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   # Click the "..." button on the blacklist box, then click one of the options in the popup menu
   # (e.g. "Autoclose", "Show all", "Blur images").

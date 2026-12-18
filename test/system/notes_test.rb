@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class NotesSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   # Draw a note box by dragging on the image, starting at (x, y) and dragging by (width, height) pixels.
   def draw_note(x:, y:, width:, height:)
@@ -48,7 +48,8 @@ class NotesSystemTest < ApplicationSystemTestCase
   context "Notes:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)
-      @post = create(:post, tag_string: "tagme")
+      # Use a real image. WebKit shrinks broken images to a thin strip, which leaves no room to draw or move notes.
+      @post = create(:post_with_file, tag_string: "tagme")
       fast_signin @user
     end
 

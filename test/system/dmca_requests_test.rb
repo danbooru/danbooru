@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class DmcaRequestsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "DMCA form:" do
     should "only allow submitting the form once it's filled in and the captcha is completed" do
@@ -21,6 +21,8 @@ class DmcaRequestsSystemTest < ApplicationSystemTestCase
       find("#dmca_request_good_faith_agree").check
       click_button "Submit", disabled: false
 
+      # Wait for the confirmation page. The form disables the Submit button, which `assert_no_button` also accepts.
+      assert_text "Your DMCA notice has been submitted"
       assert_no_button "Submit"
       assert_equal("John Doe", DmcaRequest.last.submitter_name)
     end

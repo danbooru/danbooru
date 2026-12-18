@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class UserSettingsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The settings page" do
     setup do

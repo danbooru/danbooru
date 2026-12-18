@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class ModqueueSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The modqueue" do
     setup do
