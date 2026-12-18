@@ -97,10 +97,10 @@ class Dmail < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, message_matches: :string)
+      parsed = parse_search_params!(params, message_matches: :string, folder: :string)
       q = q.where_text_matches([:title, :body], parsed[:message_matches])
 
-      q = q.folder_matches(params[:folder])
+      q = q.folder_matches(parsed[:folder])
 
       q.apply_default_order(params)
     end

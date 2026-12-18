@@ -16,7 +16,7 @@ class SessionsController < ApplicationController
     @session = authorize SessionLoader.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
-    if params[:signed_login_event].present? && @session.authorize_login_event!(params[:signed_login_event])
+    if params[:signed_login_event].present? && @session.authorize_login_event!(params.expect(:signed_login_event).to_s)
       notice = "New location verified. Login again to continue"
     end
 
@@ -60,16 +60,17 @@ class SessionsController < ApplicationController
 
   # Verify the user's 2FA code after they log in with their password.
   def verify_totp
-    @user = User.find_signed!(params.dig(:totp, :user_id), purpose: "verify_totp/#{session[:session_id]}")
-    @url = local_path(params.dig(:totp, :url)) || root_path
+    totp = params.expect(totp: [:user_id, :code, :url])
+    @user = User.find_signed!(totp[:user_id].to_s, purpose: "verify_totp/#{session[:session_id]}")
+    @url = local_path(totp[:url]) || root_path
     @session = authorize SessionLoader.new(request)
 
-    if @session.verify_totp!(@user, params.dig(:totp, :code))
+    if @session.verify_totp!(@user, totp[:code])
       redirect_to @url
     elsif @user.totp.blank? # 2FA was disabled after the user entered their password
       redirect_to login_path(url: @url), notice: "Two-factor authentication was disabled. Please login again"
     else
-      @user.totp.errors.add(:code, @user.totp_code_error(params.dig(:totp, :code)))
+      @user.totp.errors.add(:code, @user.totp_code_error(totp[:code]))
       render :confirm_totp
     end
   end

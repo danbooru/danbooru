@@ -17,6 +17,14 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "ignore array and hash sample size params" do
+        get related_tag_path(format: :json), params: { query: "touhou", search_sample_size: ["10"], tag_sample_size: { a: "10" }}
+        assert_response :success
+
+        get related_tag_path(format: :json), params: { search: { query: "touhou", search_sample_size: { a: "10" }, tag_sample_size: ["10"] }}
+        assert_response :success
+      end
+
       should "work for .js responses for copyright tags without a wiki" do
         get related_tag_path(format: :js), params: { query: "touhou" }, xhr: true
         assert_response :success

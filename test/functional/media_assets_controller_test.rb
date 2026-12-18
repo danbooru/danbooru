@@ -144,6 +144,19 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".media-asset-preview-225"
       end
 
+      should "use the default size for unsupported sizes" do
+        get media_assets_path(size: 999)
+        assert_response :success
+        assert_select ".media-asset-gallery-180"
+        assert_select ".media-asset-preview-180"
+
+        cookies[:post_preview_size] = "abc"
+        get media_assets_path
+        assert_response :success
+        assert_select ".media-asset-gallery-180"
+        assert_select ".media-asset-preview-180"
+      end
+
       should respond_to_search.with { @media_asset }
       should respond_to_search(metadata: { "File:ColorComponents" => 3 }).with { @media_asset }
       should respond_to_search(metadata: { "File:ColorComponents" => 4 }).with { [] }

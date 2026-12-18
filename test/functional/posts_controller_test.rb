@@ -260,6 +260,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-preview-score", count: 0
         end
 
+        should "return 400 for tags params that aren't strings" do
+          get posts_path, params: { tags: ["search:all"] }
+          assert_response 400
+
+          get posts_path(format: :json), params: { tags: { a: "search:all" }}
+          assert_response 400
+
+          post posts_path(format: :json), params: { tags: 2023 }, as: :json, headers: { "X-HTTP-Method-Override" => "GET" }
+          assert_response 400
+
+          post posts_path(format: :json), params: { tags: false }, as: :json, headers: { "X-HTTP-Method-Override" => "GET" }
+          assert_response 400
+        end
+
         should "return 400 for post params that aren't a hash" do
           get posts_path, params: { post: ["touhou"] }
           assert_response 400
@@ -2150,6 +2164,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert(@post.reload.has_tag?("translated"))
         assert(@post.has_tag?("zzzz"))
         assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
+      should "return 400 if the post param is missing" do
+        put_auth mark_as_translated_post_path(@post), @user
+        assert_response 400
+      end
+
+      should "return 400 if the post param doesn't have any translation options" do
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: ["1"] }}
+        assert_response 400
+        assert_not(@post.reload.has_tag?("translated"))
       end
     end
   end

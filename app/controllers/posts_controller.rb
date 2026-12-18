@@ -151,7 +151,7 @@ class PostsController < ApplicationController
     @post = Post.find(params[:id])
     @post.with_lock do
       authorize @post
-      @post.mark_as_translated(params[:post]) || raise(ActiveRecord::Rollback)
+      @post.mark_as_translated(params.expect(post: [:check_translation, :partially_translated])) || raise(ActiveRecord::Rollback)
     end
     respond_with_post_after_update(@post)
   end
@@ -160,7 +160,9 @@ class PostsController < ApplicationController
 
   def post_set
     @post_set ||= begin
-      tag_query = params[:tags] || params.dig(:post, :tags)
+      tag_query = params.fetch(:tags) { params.dig(:post, :tags) }
+      raise ActionController::BadRequest, "tags parameter must be a string" unless tag_query.nil? || tag_query.is_a?(String)
+
       PostSets::Post.new(tag_query, params[:page], params[:limit].presence, format: request.format.symbol, show_votes: show_votes?)
     end
   end
