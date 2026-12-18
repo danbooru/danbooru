@@ -208,7 +208,7 @@ class GithubReporter < Minitest::Reporters::BaseReporter
   # Returns the file's lines, and where each method definition or call in it ends, by the line it starts on. Like
   # `bin/rails test file:line`, this uses the parse tree to find where each test ends.
   def parse(file)
-    @parsed ||= {}
+    @parsed ||= {} #: Hash[String, Hash[Symbol, untyped]]
     @parsed[file] ||= begin
       path = Rails.root.join(file).to_s
       nodes = Prism.parse_file(path).value.breadth_first_search_all { it.is_a?(Prism::CallNode) || it.is_a?(Prism::DefNode) }
