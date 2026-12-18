@@ -30,6 +30,10 @@ class StorageManager::Rclone < StorageManager
     file = Danbooru::Tempfile.new(binmode: true)
     rclone "copyto", key(path), file.path
     file.reopen(file.path, "rb")
+    file
+  rescue StandardError
+    file&.close
+    raise
   end
 
   def rclone(*args)

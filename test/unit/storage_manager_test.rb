@@ -262,6 +262,30 @@ class StorageManagerTest < ActiveSupport::TestCase
     end
   end
 
+  context "StorageManager::Rclone" do
+    setup do
+      @dir = Dir.mktmpdir("danbooru-test-rclone-")
+      @storage_manager = StorageManager::Rclone.new(remote: "local", bucket: @dir, base_dir: "/")
+    end
+
+    teardown do
+      FileUtils.rm_rf(@dir)
+    end
+
+    context "#open method" do
+      should "delete the temp file when it's closed" do
+        tempfile("hello") { |f| @storage_manager.store(f, "hello.txt") }
+
+        file = @storage_manager.open("hello.txt")
+        path = file.path
+        assert_equal("hello", file.read)
+        file.close
+
+        assert_not(File.exist?(path))
+      end
+    end
+  end
+
   context "StorageManager::SFTP#file_url" do
     should "return the URL without connecting to the server" do
       storage_manager = StorageManager::SFTP.new("sftp.invalid", base_dir: "/images", base_url: "https://cdn.example.com")

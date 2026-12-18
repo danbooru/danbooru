@@ -77,6 +77,9 @@ class StorageManager::SFTP < StorageManager
     end
 
     file
+  rescue StandardError
+    file&.close
+    raise
   end
 
   # The pool is created on first use because it's slow to create, and generating file URLs doesn't need it.
