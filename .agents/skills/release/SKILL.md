@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release a commit to testbooru, betabooru, and production. Writes the changelog and test plan, reviews the commits for migrations, config changes, and other deploy risks before anything is pushed, moves origin/betabooru (and origin/testbooru if it is behind) to the commit after approval, waits for CI, then hands off to the deploy skill in the danbooru-infrastructure repo, which pushes production once the release is tested. Use when asked to release, ship a release, or release master or a given commit to production.
+description: Release a commit to testbooru, betabooru, and production. Writes the changelog and test plan, reviews the commits for migrations, config changes, and other deploy risks before anything is pushed, moves origin/betabooru (and origin/testbooru if it is behind) to the commit after approval, waits for CI, then hands off to the deploy skill in the danbooru-infrastructure repo, which pushes production once the release is tested. Splits a large commit range into stages released one after another. Use when asked to release, ship a release, or release master or a given commit to production.
 argument-hint: "[commit ref, default origin/master]"
 ---
 
@@ -54,6 +54,8 @@ for d in ../*/; do git -C "$d" remote get-url origin 2>/dev/null | grep -q 'danb
 
 If none matches, ask the user for its path. Check that it has `.agents/skills/deploy/SKILL.md`.
 
+If a `.agents/artifacts/release-*-plan.md` has stages that production doesn't run yet, and this session isn't already releasing it, continue that plan from its next stage instead of starting a new release, with any commits master has gained since as more stages (see [Release each stage](#release-each-stage)). Otherwise, if `<production>..<sha>` is large, [plan stages](#staged-releases) before going on.
+
 ## 2. Write the changelog and test plan
 
 Run the [generate-changelog](../generate-changelog/SKILL.md) skill on `--commits=<production>..<sha>`. This is the public changelog for the forum, so keep it to what users will notice.
@@ -76,7 +78,7 @@ Review the commits before anything is pushed, since a push to testbooru deploys 
 - Leave out the column of sites that don't run each commit yet. The deploy skill fills it in from what the sites report.
 - For `/security-audit`, offer to run it here, since it's a skill in this repo.
 
-Save the changelog, the test plan, and the review to `.agents/artifacts/release-<YYYY-MM-DD>.md`, with the release sha at the top, and show them to the user. If something has to be fixed first, propose the fix and stop. Nothing has been pushed yet.
+Save the changelog, the test plan, and the review to `.agents/artifacts/release-<YYYY-MM-DD>-<short sha>.md`, with the release sha at the top, and show them to the user. If something has to be fixed first, propose the fix and stop. Nothing has been pushed yet.
 
 ## 4. Push betabooru and wait for CI
 
@@ -125,3 +127,46 @@ Tell the user to come back here when production is deployed and tested.
 ## 6. Post the changelog
 
 When the user says production is done, update the changelog's date to the deploy date, and drop or reword items that the deploy skill found broken or didn't deploy. Give the user the final DText to post in the forum's Changelog thread (topic 17913). Don't post it yourself.
+
+In a staged release, go on to the next stage instead, and post one changelog after the last stage (see below).
+
+## Staged releases
+
+A release with many commits is hard to review and test in one pass, and when something breaks after the deploy, it's hard to tell which commit did it. Split it into stages that are each released on their own, one after another, when `<production>..<sha>` has more than about 30 commits on master's first-parent history (`git rev-list --first-parent --count <production>..<sha>`) or about 60 in all, counting the commits inside merged PRs (`git rev-list --count <production>..<sha>`), or when it needs a stage boundary for one of the reasons below.
+
+### Plan the stages
+
+List the range's first-parent commits, which are master's own commits and PR merges, with what each one touches:
+
+```bash
+git log --first-parent --reverse --format='%h %s' <production>..<sha>
+git log --first-parent --reverse --format='%h %s' --stat=200 <production>..<sha> -- db/migrate script/fixes config Gemfile.lock package-lock.json Dockerfile
+```
+
+End each stage at a first-parent commit, never inside a PR. Pick the boundaries so that:
+
+- **The first stage ends at or after `origin/betabooru`,** since step 1 won't move betabooru back.
+- **Each stage ends at a commit with its own Pipeline run on master** (`gh run list -R danbooru/danbooru --workflow Pipeline --branch master --commit <sha>`). CI only runs on the last commit of each push, and a stage without its own run is only gated by a later run that tests newer code. If a boundary needs a commit without one, say so in the plan.
+- **Each step of a schema change that takes several deploys is in its own stage,** in the order [Migrations and deploys](../../../CONTRIBUTING.md#migrations-and-deploys) gives: a migration that adds a column comes before the code that uses it, and the code that stops using a column comes before the migration that drops it.
+- **Risky changes are small stages of their own,** so they can be tested, watched, and rolled back alone: changes to the DText parser, uploads and media processing, logins, permissions, dependency or Dockerfile upgrades, and other changes that touch every page or every upload.
+- **Settings and secrets are in place first.** If a commit needs a new setting or secret, put it in a stage after the user has applied it in the infra repo, or at the end.
+- **Manual steps run with their stage.** Put a `script/fixes/` script in the stage that adds the code it needs, and a stage that needs the script's result after it.
+- **The rest is grouped by area,** about 10 to 20 first-parent commits per stage. Low-risk commits like CI, tests, and docs go with their neighbors and don't need a stage of their own.
+
+Show the plan to the user and get a yes before starting, and save it to `.agents/artifacts/release-<YYYY-MM-DD>-plan.md`:
+
+| Stage | Ends at | Commits | Why it ends here | Migrations, config, and manual steps |
+|---|---|---|---|---|
+| 1 of 4 | `abc123def` forum: fix ... | 18 | before the upload changes in stage 2 | migration 20261212180000 |
+
+### Release each stage
+
+Release each stage with steps 1 to 5, using the stage's last commit as `<sha>` and its first as where the previous stage ended. Title its release file `Release <sha> (stage <n> of <m>)`, and say "stage <n> of <m>" in the `/deploy` prompt, so the deploy skill knows another stage follows.
+
+Start a stage only after the previous one is deployed to production, its migrations and manual steps have run, and the user says it's done. Running step 1 again checks this, since production should then run the previous stage's last commit. If a stage found a problem, stop and ask whether to fix it on master first and plan the remaining stages again.
+
+If master has moved on when a stage starts, and the user didn't give a ref, plan the new commits as more stages, so the release still ends at the current `origin/master`. Get a yes for the added stages as for the plan, and don't change the stages before them.
+
+### Post the changelog
+
+After the last stage, give the user one changelog for the whole release. Run `bin/generate-changelog --commits=<first stage's production>..<last stage's sha>` for its commit table and link, and fill in its sections from the stages' changelogs instead of reading the commits again. Date it the last stage's deploy date, and drop or reword the items that any stage found broken. Also drop fixes for bugs that an earlier stage of this release introduced, since they were never in a public release, which each stage's changelog can't tell.
