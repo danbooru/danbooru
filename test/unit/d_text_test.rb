@@ -345,6 +345,13 @@ class DTextTest < ActiveSupport::TestCase
         assert_match(/dtext-tag-empty/, format_text("[[empty tag]]"))
       end
 
+      should "title links to wikis of empty tags as having no posts" do
+        create(:tag, name: "empty_tag", post_count: 0)
+        create(:wiki_page, title: "empty_tag")
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-tag-empty" href="/wiki_pages/empty_tag" title="This tag has no posts">empty tag</a></p>', format_text("[[empty tag]]"))
+      end
+
       should "mark links to wikis without a tag as missing a tag, without a title" do
         create(:wiki_page, title: "tagless_wiki")
         create(:wiki_page, title: "help:tagless")

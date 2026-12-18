@@ -175,7 +175,7 @@ class DText
         node["class"] += " dtext-tag-does-not-exist"
       elsif tag.empty?
         node["class"] += " dtext-tag-empty"
-        node["title"] ||= "This wiki page does not have a tag"
+        node["title"] ||= "This tag has no posts"
       end
     end
   end
