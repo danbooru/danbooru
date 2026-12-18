@@ -26,7 +26,7 @@ class IqdbQueriesController < ApplicationController
 
     respond_with(@matches, template: "iqdb_queries/show", location: iqdb_queries_path)
   rescue IqdbClient::Error, MediaAsset::Error => e
-    @matches = []
+    @matches = [] #: Array[untyped]
     respond_with(@matches, notice: e.message, template: "iqdb_queries/show", location: iqdb_queries_path)
   end
 

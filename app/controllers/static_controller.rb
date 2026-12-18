@@ -60,13 +60,13 @@ class StaticController < ApplicationController
       @search = { is_deleted: "false" }
     when "posts"
       @relation = Post.order(id: :asc)
-      @search = {}
+      @search = {} #: Hash[Symbol, String]
     when "tags"
       @relation = Tag.nonempty
-      @search = {}
+      @search = {} #: Hash[Symbol, String]
     when "users"
       @relation = User.all
-      @search = {}
+      @search = {} #: Hash[Symbol, String]
     when "wiki_pages"
       @relation = WikiPage.undeleted
       @search = { is_deleted: "false" }
