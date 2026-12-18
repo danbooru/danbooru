@@ -270,6 +270,23 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
       assert_overlay_matches_textarea
     end
 
+    should "wrap the text at the same place as the tag box after deleting part of a wrapped word" do
+      paste_tags("aaaa bbbb cccc ")
+      page.execute_script(<<~JS)
+        let textarea = document.querySelector("#post_tag_string");
+        textarea.style.width = "300px";
+        textarea.style.height = "20px";
+        textarea.style.minHeight = "0";
+      JS
+
+      field = find_field("post_tag_string")
+      field.send_keys("x" * 40)
+      field.send_keys(*([:backspace] * 35))
+
+      assert_field "post_tag_string", with: "aaaa bbbb cccc xxxxx"
+      assert_overlay_matches_textarea
+    end
+
     should "color tags in the edit dialog" do
       find("#open-edit-dialog").click
       paste_tags("bkub ")
