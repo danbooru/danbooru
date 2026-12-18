@@ -239,6 +239,16 @@ class StorageManagerTest < ActiveSupport::TestCase
         file.close
       end
 
+      should "delete the temp file when it's closed" do
+        tempfile("hello") { |f| @storage_manager.store(f, "hello.txt") }
+
+        file = @storage_manager.open("hello.txt")
+        path = file.path
+        file.close
+
+        assert_not(File.exist?(path))
+      end
+
       should "raise an error if the file doesn't exist" do
         assert_raises(RuntimeError) { @storage_manager.open("missing.txt") }
       end

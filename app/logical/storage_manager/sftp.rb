@@ -70,7 +70,7 @@ class StorageManager::SFTP < StorageManager
   end
 
   def open(dest_path)
-    file = Tempfile.new(binmode: true)
+    file = Danbooru::Tempfile.new(binmode: true)
 
     with_connection do |sftp|
       sftp.download!(full_path(dest_path), file.path, read_size: buffer_size, requests: max_requests)
