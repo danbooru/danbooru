@@ -6,7 +6,7 @@ class Source::Extractor::YachiyoRoom < Source::Extractor
       [parsed_url.full_image_url]
     elsif parsed_url.page_url?
       # <meta property="og:image" content="https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png">
-      image_url = Source::URL.parse(page&.at("meta[property='og:image']")&.[](:content))
+      image_url = Source::URL.parse(page&.at("meta[property='og:image']")&.attr(:content))
       (image_url.is_a?(Source::URL::YachiyoRoom) && image_url.image_url?) ? [image_url.full_image_url] : []
     else
       []
