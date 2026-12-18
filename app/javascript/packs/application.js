@@ -22,6 +22,10 @@ require("jquery-ui/ui/widgets/dialog");
 import Rails from '@rails/ujs';
 Rails.start();
 
+// Only handle links and forms marked with `data-turbo="true"`. Everything else is a normal page load.
+import { config as turboConfig } from '@hotwired/turbo';
+turboConfig.drive.enabled = false;
+
 import 'tippy.js/dist/tippy.css';
 
 importAll(require.context('../src/javascripts', true, /\.js(\.erb)?$/));
