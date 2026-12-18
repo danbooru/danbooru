@@ -128,8 +128,7 @@ class ApplicationPolicy
 
   # Restrict the relation to the records the user is allowed to see. By default, all records are visible.
   #
-  # @rbs relation: ActiveRecord::Relation
-  # @rbs return: ActiveRecord::Relation
+  #: (ActiveRecord::Relation relation) -> ActiveRecord::Relation
   # @see ApplicationRecord.visible
   def visible(relation)
     relation
