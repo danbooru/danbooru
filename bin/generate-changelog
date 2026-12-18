@@ -34,7 +34,7 @@ class ChangelogGenerator
     url.delete_prefix("git@github.com:").delete_prefix("https://github.com/").delete_suffix(".git")
   end
 
-  # @rbs argv: Array[String] -- The command-line arguments.
+  # @rbs argv: Array[String]
   def run(argv = ARGV)
     OptionParser.new do |parser|
       parser.banner = <<~EOS
