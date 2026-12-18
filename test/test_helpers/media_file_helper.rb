@@ -10,7 +10,7 @@ module MediaFileTestHelper
     # for the file in `should_have_pixel_hashes` and `should_generate_previews`. The test then fails whenever any of
     # them change, so whoever changes them can check whether the new values are right.
     #
-    # @param name [String] what the test should do once the bug is fixed, ending with the issue, e.g. "parse
+    # @rbs name: String -- what the test should do once the bug is fixed, ending with the issue, e.g. "parse
     #   QuickTime MP4s as videos (#6967)"
     def should_when_fixed(name, &block)
       should name do
@@ -32,12 +32,12 @@ module MediaFileTestHelper
   # `hashes` must cover every file in test/files/<file_type>; this is checked so that new fixture files don't
   # silently go untested. If a file is missing, the failure message prints a ready-to-paste line for it.
   #
-  # @param file_type [String] the directory under test/files/ to glob (e.g. "png", "mp4")
-  # @param format [Symbol] :jpeg to test 150x150 JPEG previews, or :webp to test 720x720 WebP previews. These use
+  # @rbs file_type: String -- the directory under test/files/ to glob (e.g. "png", "mp4")
+  # @rbs format: Symbol -- :jpeg to test 150x150 JPEG previews, or :webp to test 720x720 WebP previews. These use
   #   different encoders, with the same settings as the thumbnails in `MediaAsset::Variant#convert_file`.
-  # @param hashes [Hash<String, Array<(Integer, Integer, String)>, nil, :known_bug>] a map of file name to [width,
-  #   height, pixel hash], nil if the file is expected to fail to generate a preview, or :known_bug if a
-  #   `should_when_fixed` test checks it instead
+  # @rbs **hashes: ([Integer, Integer, String] | :known_bug)? -- a map of file name to [width, height, pixel hash], nil
+  #   if the file is expected to fail to generate a preview, or :known_bug if a `should_when_fixed` test checks it
+  #   instead
   def should_generate_previews(file_type, format: :jpeg, **hashes)
     max_width, max_height, options = preview_settings(format)
     call_location = caller_locations.find { |loc| loc.path.end_with?("_test.rb") }&.to_s || caller_locations(1, 1).first.to_s
@@ -78,8 +78,8 @@ module MediaFileTestHelper
   #
   # Like `should_generate_previews`, `hashes` must cover every file, and missing files are printed as lines to paste.
   #
-  # @param file_type [String] the directory under test/files/ to glob (e.g. "png", "jpg")
-  # @param hashes [Hash<String, String, :known_bug>] a map of file name to pixel hash, or :known_bug if a
+  # @rbs file_type: String -- the directory under test/files/ to glob (e.g. "png", "jpg")
+  # @rbs **hashes: String | :known_bug -- a map of file name to pixel hash, or :known_bug if a
   #   `should_when_fixed` test checks it instead
   def should_have_pixel_hashes(file_type, **hashes)
     call_location = caller_locations.find { |loc| loc.path.end_with?("_test.rb") }&.to_s || caller_locations(1, 1).first.to_s
@@ -106,11 +106,11 @@ module MediaFileTestHelper
   # uncompressed and WebPs with the least effort unless the options say otherwise, because compressing big images is
   # slow.
   #
-  # @param hash [String] the expected pixel hash
-  # @param ext [String] the file extension, which picks the libvips saver (e.g. "png")
-  # @param name [String] the image to save (see `generated_test_image`)
-  # @param size [Array<(Integer, Integer)>] the width and height of the image
-  # @param options [Hash] the libvips saver options
+  # @rbs hash: String -- the expected pixel hash
+  # @rbs ext: String -- the file extension, which picks the libvips saver (e.g. "png")
+  # @rbs name: String -- the image to save (see `generated_test_image`)
+  # @rbs size: [Integer, Integer] -- the width and height of the image
+  # @rbs **options: untyped -- the libvips saver options
   def assert_generated_pixel_hash(hash, ext, name, size: [600, 400], **options)
     defaults = { "png" => { compression: 0 }, "webp" => { effort: 0 }}.fetch(ext, {})
 
@@ -122,9 +122,9 @@ module MediaFileTestHelper
 
   # Open a file with the given contents, such as a test file that's been truncated or corrupted when the test runs.
   #
-  # @param data [String] the file's contents
-  # @yieldparam file [MediaFile] the file
-  # @return the block's result
+  # @rbs data: String -- the file's contents
+  # @rbs &block: (MediaFile file) -> untyped -- given the file
+  # @rbs return: untyped -- the block's result
   def with_media_file(data, &block)
     Tempfile.create("test", binmode: true) do |file|
       file.write(data)
@@ -133,9 +133,9 @@ module MediaFileTestHelper
     end
   end
 
-  # @param name [String] "grey", "grey-alpha", "rgb", "rgba", "cmyk", or "rotated" (RGB with EXIF orientation 6)
-  # @return [Vips::Image] an image that's different in every row and column, so the hash changes if any of them are
-  #   swapped or lost. The alpha is never 0, so encoders can't throw away the colors under it.
+  # @rbs name: String -- "grey", "grey-alpha", "rgb", "rgba", "cmyk", or "rotated" (RGB with EXIF orientation 6)
+  # @rbs return: Vips::Image -- an image that's different in every row and column, so the hash changes if any of them
+  #   are swapped or lost. The alpha is never 0, so encoders can't throw away the colors under it.
   def generated_test_image(name, width, height)
     xy = Vips::Image.xyz(width, height)
     x = xy[0]
@@ -154,7 +154,8 @@ module MediaFileTestHelper
     end
   end
 
-  # @return [Array<(Integer, Integer, Hash)>] the max width, max height, and options for previews in the given format
+  # @rbs return: [Integer, Integer, Hash[untyped, untyped]] -- the max width, max height, and options for previews in
+  #   the given format
   def preview_settings(format)
     case format
     in :jpeg then [150, 150, { format: :jpeg, quality: 85 }]
@@ -162,7 +163,7 @@ module MediaFileTestHelper
     end
   end
 
-  # @return [Array<(Integer, Integer, String)>, nil] the [width, height, pixel hash] of the file's preview in the given
+  # @rbs return: [Integer, Integer, String]? -- the [width, height, pixel hash] of the file's preview in the given
   #   format (see `should_generate_previews`), or nil if it has no preview
   def preview_summary(file_name, format:)
     max_width, max_height, options = preview_settings(format)
@@ -172,7 +173,7 @@ module MediaFileTestHelper
     preview&.close
   end
 
-  # @return [MediaFile, nil] the preview of the file, or nil if generating a preview isn't supported or fails
+  # @rbs return: MediaFile? -- the preview of the file, or nil if generating a preview isn't supported or fails
   def generate_preview(file_name, max_width, max_height, **options)
     MediaFile.open(file_name) do |file|
       file.preview(max_width, max_height, **options)
@@ -181,7 +182,7 @@ module MediaFileTestHelper
     end
   end
 
-  # @return [String] a hash literal line (e.g. `"test/files/png/foo.png" => [16, 16, "abc123"],`) suitable for
+  # @rbs return: String -- a hash literal line (e.g. `"test/files/png/foo.png" => [16, 16, "abc123"],`) suitable for
   #   pasting directly into a `should_generate_previews` call, describing the current preview for the file
   def preview_hash_line(file_name, max_width, max_height, **options)
     preview = generate_preview(file_name, max_width, max_height, **options)
@@ -198,8 +199,8 @@ module MediaFileTestHelper
 
   # Write an uncompressed zip by hand, so the headers can be inconsistent in ways rubyzip won't write.
   #
-  # @param entries [Array<Hash>] The files, as `{ name:, data:, crc:, offset: }`. `crc` and `offset` override the CRC
-  #   in both headers and the offset in the central directory.
+  # @rbs entries: Array[Hash[untyped, untyped]] -- The files, as `{ name:, data:, crc:, offset: }`. `crc` and `offset`
+  #   override the CRC in both headers and the offset in the central directory.
   def write_raw_zip(file, entries)
     zip = "".b
     central_directory = "".b

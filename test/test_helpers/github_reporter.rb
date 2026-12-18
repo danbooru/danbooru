@@ -22,9 +22,9 @@ class GithubReporter < Minitest::Reporters::BaseReporter
     end
   end
 
-  # @param summary_path [String] The file to write the summary to.
-  # @param repo [String] The Github repository, for linking to test files.
-  # @param commit [String] The commit that was tested, for linking to test files.
+  # @rbs summary_path: String -- The file to write the summary to.
+  # @rbs repo: String -- The Github repository, for linking to test files.
+  # @rbs commit: String -- The commit that was tested, for linking to test files.
   def initialize(summary_path:, repo: ENV.fetch("GITHUB_REPOSITORY", nil), commit: ENV.fetch("GITHUB_SHA", nil), **options)
     super(options)
     @summary_path = summary_path

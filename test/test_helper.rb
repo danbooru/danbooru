@@ -167,7 +167,7 @@ class ActiveSupport::TestCase
   # Wait for a forked process to exit. A fork of a multithreaded process can hang, so kill it and fail the test instead
   # of hanging the whole test run.
   #
-  # @return [Process::Status] The exit status of the process.
+  # @rbs return: Process::Status -- The exit status of the process.
   def wait_for_fork(pid, timeout: 10.seconds)
     Timeout.timeout(timeout) { Process.wait2(pid).last }
   rescue Timeout::Error
@@ -245,8 +245,8 @@ class ActionDispatch::IntegrationTest
   #   assert_js_notice(:error, "[[foo]] must have a wiki page")
   #   # Matches: Danbooru.Notice.error("<a ... href=\"/wiki_pages/foo\" ...>foo<\/a> must have a wiki page");
   #
-  # @param type [Symbol] The type of notice (`:error` or `:info`).
-  # @param dtext [String] The expected notice message, as DText.
+  # @rbs type: Symbol -- The type of notice (`:error` or `:info`).
+  # @rbs dtext: String -- The expected notice message, as DText.
   def assert_js_notice(type, dtext)
     match = response.body.strip.match(/\ADanbooru\.Notice\.(error|info)\("(.*)"\);\z/m)
     assert_not_nil(match, "Expected a Danbooru.Notice call, got: #{response.body}")

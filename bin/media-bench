@@ -38,7 +38,7 @@ UPLOADER = User.new(level: User::Levels::ADMIN)
 
 # Process the file like MediaAsset.upload! does, without saving anything or generating AI tags.
 #
-# @return [Array<(String, Exception, Boolean)>, nil] The file's type, the error if processing it failed, and whether it
+# @rbs return: [String, Exception, bool]? -- The file's type, the error if processing it failed, and whether it
 #   got a pixel hash (nil if it isn't a static image), or nil if it isn't a file that can be uploaded.
 def process(path)
   MediaFile.open(path) do |file|
@@ -50,7 +50,7 @@ def process(path)
   end
 end
 
-# @return [Exception, nil] The error if processing the file failed, for example because it's corrupt.
+# @rbs return: Exception? -- The error if processing the file failed, for example because it's corrupt.
 def upload(file)
   MediaAsset.validate_media_file!(file, UPLOADER)
   media_asset = MediaAsset.new(file:)
@@ -65,7 +65,7 @@ rescue StandardError, NotImplementedError => e
   e
 end
 
-# @return [Vips::Image] An image of one color.
+# @rbs return: Vips::Image -- An image of one color.
 def flat_image(width, height, bands: 3, format: :uchar, interpretation: :srgb)
   (Vips::Image.black(width, height, bands:) + ((format == :ushort) ? 32_768 : 128)).cast(format).copy(interpretation:)
 end
@@ -73,7 +73,7 @@ end
 # Write the largest file of each kind that passes MediaAsset.validate_media_file!. Images that libvips decodes all at
 # once are limited by MAX_IN_MEMORY_SIZE, at 1 byte per band per pixel, or 2 for 16-bit images.
 #
-# @return [Array<String>] The paths of the files.
+# @rbs return: Array[String] -- The paths of the files.
 def write_limit_files(dir, scale)
   square = ->(pixels) { [(Math.sqrt(pixels * scale) / 2).floor * 2] * 2 }
   max_resolution = square.call(MediaAsset::MAX_IMAGE_RESOLUTION)

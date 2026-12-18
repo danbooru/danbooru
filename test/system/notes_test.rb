@@ -29,8 +29,8 @@ class NotesSystemTest < ApplicationSystemTestCase
     end
   end
 
-  # @return [Array<Integer>] the note's [x, y, width, height] in image pixels, and the scale of the image on the screen.
-  def note_position
+  # The note's [x, y, width, height] in image pixels, and the scale of the image on the screen.
+  def note_position #: Array[Integer]
     page.evaluate_script(<<~JS)
       (() => {
         const note = Array.from(Danbooru.Note.notes)[0];
@@ -651,8 +651,8 @@ class NotesMobileSystemTest < ApplicationSystemTestCase
     end
   end
 
-  # @return [Array<Integer>] the note's [x, y, width, height] in image pixels.
-  def note_position
+  # The note's [x, y, width, height] in image pixels.
+  def note_position #: Array[Integer]
     page.evaluate_script("(() => { const note = Array.from(Danbooru.Note.notes)[0]; return [note.x, note.y, note.w, note.h]; })()")
   end
 

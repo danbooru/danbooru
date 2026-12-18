@@ -12,7 +12,7 @@ module SystemTestHelper
     page.evaluate_script("navigator.clipboard.readText()")
   end
 
-  # @param value [String, Regexp] exact string to match, or a pattern to match against.
+  # @rbs value: String | Regexp -- exact string to match, or a pattern to match against.
   def assert_clipboard(value)
     if value.is_a?(Regexp)
       assert_match value, clipboard_text
@@ -35,10 +35,11 @@ module SystemTestHelper
   end
 
   # Intercept the browser's requests to a URL, and return a fake response instead of sending them to the server.
-  # @param url [String] a glob matching the full URL, e.g. "**/uploads.json".
-  # @param times [Integer, nil] how many requests to intercept before letting the rest through, or nil for all of them.
-  # @param response [Hash] the response to return, e.g. `status: 500, body: ""`.
-  # @yieldparam route [Playwright::Route] the request, to `abort`, `continue`, or `fulfill` yourself instead.
+  # @rbs url: String -- a glob matching the full URL, e.g. "**/uploads.json".
+  # @rbs times: Integer? -- how many requests to intercept before letting the rest through, or nil for all of them.
+  # @rbs **response: untyped -- the response to return, e.g. `status: 500, body: ""`.
+  # @rbs &: ? (Playwright::Route route) -> void -- given the request, to `abort`, `continue`, or `fulfill` yourself
+  #   instead.
   def stub_browser_request(url, times: nil, **response)
     handler = ->(route, _request) { block_given? ? yield(route) : route.fulfill(**response) }
     page.driver.with_playwright_page { |playwright_page| playwright_page.route(url, handler, times: times) }
@@ -73,7 +74,8 @@ module SystemTestHelper
     assert_equal(url, page.evaluate_script("location.href"))
   end
 
-  # @param text [String, Regexp, nil] exact string to match, a pattern to match against, or nil to just check the notice is showing.
+  # @rbs text: (String | Regexp)? -- exact string to match, a pattern to match against, or nil to just check the notice
+  #   is showing.
   def assert_notice(text = nil)
     return assert_selector "#notice span.prose" if text.nil?
 
@@ -85,8 +87,8 @@ module SystemTestHelper
   end
 
   # Log in as the given user, without going through the login form.
-  # @param user [User] the user to log in as, or a fresh one if omitted.
-  # @param reauthenticate [Boolean] if true, also confirm the password so the user can access pages that use
+  # @rbs user: User -- the user to log in as, or a fresh one if omitted.
+  # @rbs reauthenticate: bool -- if true, also confirm the password so the user can access pages that use
   #   `requires_reauthentication`.
   def fast_signin(user = create(:user), reauthenticate: false)
     session = ActionDispatch::Integration::Session.new(Rails.application)
@@ -105,8 +107,8 @@ module SystemTestHelper
   end
 
   # Turn a beta feature on or off, like the user toggling it in the Beta tab of their settings.
-  # @param name [String] the name of the beta feature, e.g. "colored_tag_input".
-  # @param enabled [Boolean] whether to turn the feature on or off.
+  # @rbs name: String -- the name of the beta feature, e.g. "colored_tag_input".
+  # @rbs enabled: bool -- whether to turn the feature on or off.
   def set_beta_feature(name, enabled)
     page.driver.with_playwright_page do |playwright_page|
       playwright_page.context.add_cookies([{ name: BetaFeature.find(name).cookie_name, value: enabled.to_s, domain: URI(Capybara.app_host).host, path: "/" }])
@@ -114,7 +116,7 @@ module SystemTestHelper
   end
 
   # Send a key press to whatever is currently focused in the page (the <body>, by default).
-  # @param key [String] the key to send, e.g. "Escape".
+  # @rbs key: String -- the key to send, e.g. "Escape".
   def send_global_key(key)
     page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press(key) }
   end
@@ -122,7 +124,7 @@ module SystemTestHelper
   # The key the current page uses for "mod" shortcuts: Cmd if the browser says it's on macOS, like WebKit does, and
   # Ctrl elsewhere. Capitalize it for Playwright's key names, e.g. `send_global_key("#{mod_key.capitalize}+p")`.
   #
-  # @return [Symbol] :meta or :control
+  # @rbs return: Symbol -- :meta or :control
   def mod_key
     page.evaluate_script("Danbooru.Shortcuts.isMac") ? :meta : :control
   end
@@ -148,17 +150,17 @@ module SystemTestHelper
     JS
   end
 
-  # @return [Array<String, nil>] the IDs of the links clicked since `record_clicks`.
-  def clicked_links
+  # The IDs of the links clicked since `record_clicks`.
+  def clicked_links #: Array[String?]
     page.evaluate_script("window.clicked")
   end
 
   # Send a keydown event to the page, to simulate key presses the browser can't make itself, like on other keyboard
   # layouts.
-  # @param target [Capybara::Node::Element, nil] the element to dispatch the event on, or the body by default.
-  # @param key_code [Integer, nil] the keyCode to set after creating the event.
-  # @param event [Hash] the event's properties, e.g. `key: "в", code: "KeyD"` for the D key on a Russian keyboard.
-  # @return [Boolean] false if the event was canceled.
+  # @rbs target: Capybara::Node::Element? -- the element to dispatch the event on, or the body by default.
+  # @rbs key_code: Integer? -- the keyCode to set after creating the event.
+  # @rbs **event: untyped -- the event's properties, e.g. `key: "в", code: "KeyD"` for the D key on a Russian keyboard.
+  # @rbs return: bool -- false if the event was canceled.
   def send_keydown(target = nil, key_code: nil, **event)
     page.evaluate_script(<<~JS, target, event, key_code)
       (() => {
@@ -170,29 +172,29 @@ module SystemTestHelper
     JS
   end
 
-  # @param element [Capybara::Node::Element] the element to click, e.g. from `find`.
-  # @param message [String, nil] the expected confirm message, or nil to accept any.
+  # @rbs element: Capybara::Node::Element -- the element to click, e.g. from `find`.
+  # @rbs message: String? -- the expected confirm message, or nil to accept any.
   def click_and_accept_confirm(element, message = nil)
     accept_confirm(message) { element.native.click(noWaitAfter: true) }
   end
 
-  # @param selector [String] a CSS selector for the element.
+  # @rbs selector: String -- a CSS selector for the element.
   def assert_visible(selector, **options)
     assert_selector selector, visible: :visible, **options
   end
 
-  # @param selector [String] a CSS selector for the element.
+  # @rbs selector: String -- a CSS selector for the element.
   def assert_hidden(selector, **options)
     assert_selector selector, visible: :hidden, **options
   end
 
-  # @param post [Post] the post.
+  # @rbs post: Post -- the post.
   def post_selector(post)
     ".post-preview[data-id='#{post.id}']"
   end
 
-  # @param selector [String] a CSS selector for the field.
-  # @param text [String] the text to type into the field.
+  # @rbs selector: String -- a CSS selector for the field.
+  # @rbs text: String -- the text to type into the field.
   def autocomplete(selector, text)
     field = find(selector)
     field.set("")
@@ -201,9 +203,9 @@ module SystemTestHelper
   end
 
   # Check that all the autocomplete results we expect from typing something are actually shown.
-  # @param expected_results [Array<String>] the autocomplete values expected to be shown.
-  # @param text [String] the text to type into the field.
-  # @param selector [String] a CSS selector for the field.
+  # @rbs expected_results: Array[String] -- the autocomplete values expected to be shown.
+  # @rbs text: String -- the text to type into the field.
+  # @rbs selector: String -- a CSS selector for the field.
   def assert_autocomplete_results(expected_results, text, selector:)
     autocomplete(selector, text)
 
@@ -214,9 +216,9 @@ module SystemTestHelper
   end
 
   # Check that the text inserted after clicking the first autocomplete result equals what's expected.
-  # @param expected_result [String] the field's value after clicking the first autocomplete result.
-  # @param text [String] the text to type into the field.
-  # @param selector [String] a CSS selector for the field.
+  # @rbs expected_result: String -- the field's value after clicking the first autocomplete result.
+  # @rbs text: String -- the text to type into the field.
+  # @rbs selector: String -- a CSS selector for the field.
   def assert_clicked_autocomplete_equals(expected_result, text, selector: "#tags")
     field = autocomplete(selector, text)
 
@@ -227,7 +229,7 @@ module SystemTestHelper
   end
 
   # Visit a page, only reloading if we're not already there.
-  # @param path [String] the path to visit.
+  # @rbs path: String -- the path to visit.
   def visit_without_reloading(path)
     visit path unless current_path == path
   end

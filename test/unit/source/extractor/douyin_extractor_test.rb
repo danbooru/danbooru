@@ -182,7 +182,7 @@ module Source::Tests::Extractor
     # Read a 1, 2, or 3 byte varint. The top bits of the first byte give the size: 0xxxxxxx is 1 byte, 10xxxxxx is 2
     # bytes, and 11xxxxxx is 3 bytes.
     #
-    # @return [Array<(Integer, Integer)>] The size in bytes, and the value.
+    # @rbs return: [Integer, Integer] -- The size in bytes, and the value.
     def read_varint(hex, pos)
       byte = hex[pos, 2].to_i(16)
 

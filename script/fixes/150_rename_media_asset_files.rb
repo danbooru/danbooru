@@ -74,7 +74,7 @@ ensure
   end
 end
 
-# @return [Symbol] What was done with the file.
+# Returns what was done with the file.
 def rename(old_path, new_path, fix:)
   return :conflict if old_path == new_path
 

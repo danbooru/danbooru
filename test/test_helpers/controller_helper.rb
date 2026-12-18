@@ -22,8 +22,10 @@ module ControllerHelper
   #   # Set the user making the request.
   #   should respond_to_search(body_matches: "blah").as_user { @user }.with { [@comment] }
   #
-  # @param search_params [Hash] The params to use for the search (e.g. `respond_to_search(body: "blah")` -> `search[body]=blah`).
-  # @return [RespondToSearchMatcher] A Shoulda matcher that tests that the controller returns the expected items for the given search.
+  # @rbs search_params: Hash[untyped, untyped] -- The params to use for the search (e.g. `respond_to_search(body:
+  #   "blah")` -> `search[body]=blah`).
+  # @rbs return: RespondToSearchMatcher -- A Shoulda matcher that tests that the controller returns the expected items
+  #   for the given search.
   def respond_to_search(search_params = {})
     RespondToSearchMatcher.new(search_params)
   end
@@ -31,15 +33,16 @@ module ControllerHelper
   class RespondToSearchMatcher
     attr_accessor :params, :expected_block, :current_user_block
 
-    # @param search_params [Hash] The params to use for the search (e.g. `respond_to_search(body: "blah")` -> `search[body]=blah`).
+    # @rbs search_params: Hash[untyped, untyped] -- The params to use for the search (e.g. `respond_to_search(body:
+    #   "blah")` -> `search[body]=blah`).
     def initialize(search_params)
       @params = { search: search_params }.compact_blank
       @expected_block = nil
       @current_user_block = proc { User.anonymous }
     end
 
-    # @return [String] A description of the test, used as the name of the test case.
-    def description
+    # A description of the test, used as the name of the test case.
+    def description #: String
       caller = caller_locations(2..2).first # Shoulda::Context::Context#should -> actual caller
       description = "respond to a search"
       description += " for #{@params.inspect}" if @params.present?
@@ -48,7 +51,7 @@ module ControllerHelper
     end
 
     # Called by Shoulda to perform the test.
-    # @param subject [Class] The controller class being tested (e.g. `CommentsController`).
+    # @rbs subject: Class -- The controller class being tested (e.g. `CommentsController`).
     def matches?(subject)
       params = @params
       expected_block = @expected_block
@@ -75,27 +78,28 @@ module ControllerHelper
       end
     end
 
-    # @param search_params [Hash<String, String>] Additional params for the search.
-    # @return [RespondToSearchMatcher] A new matcher with the given search params.
+    # @rbs **search_params: String -- Additional params for the search.
+    # @rbs return: RespondToSearchMatcher -- A new matcher with the given search params.
     def search_params(**search_params)
       dup.tap { it.params = params.deep_merge(search: search_params) }
     end
 
-    # @param extra_params [Hash<String, String>] Additional top-level params for the search.
-    # @return [RespondToSearchMatcher] A new matcher with the given extra params.
+    # @rbs **extra_params: String -- Additional top-level params for the search.
+    # @rbs return: RespondToSearchMatcher -- A new matcher with the given extra params.
     def with_params(**extra_params)
       dup.tap { it.params = params.deep_merge(extra_params) }
     end
 
-    # @yieldreturn [ActiveRecord::Base, Array<ActiveRecord::Base>] A block that returns the items that are expected to
-    #   be returned by the search (e.g. `respond_to_search(...).with { [@comment] }`).
-    # @return [RespondToSearchMatcher] A new matcher with the given expected values.
+    # @rbs &block: () -> (ActiveRecord::Base | Array[ActiveRecord::Base]) -- A block that returns the items that are
+    #   expected to be returned by the search (e.g. `respond_to_search(...).with { [@comment] }`).
+    # @rbs return: RespondToSearchMatcher -- A new matcher with the given expected values.
     def with(&block)
       dup.tap { it.expected_block = block }
     end
 
-    # @yieldreturn [User] A block that returns the user performing the search (e.g. `respond_to_search(...).as_user { @user }`).
-    # @return [RespondToSearchMatcher] A new matcher with the given user.
+    # @rbs &block: () -> User -- A block that returns the user performing the search (e.g.
+    #   `respond_to_search(...).as_user { @user }`).
+    # @rbs return: RespondToSearchMatcher -- A new matcher with the given user.
     def as_user(&block)
       dup.tap { it.current_user_block = block }
     end
