@@ -881,15 +881,19 @@ class Post < ApplicationRecord
     end
 
     def ban!(current_user)
-      return if is_banned?
-      update_column(:is_banned, true)
-      ModAction.log("banned post ##{id}", :post_ban, subject: self, user: current_user)
+      with_lock do
+        next if is_banned?
+        update_column(:is_banned, true)
+        ModAction.log("banned post ##{id}", :post_ban, subject: self, user: current_user)
+      end
     end
 
     def unban!(current_user)
-      return unless is_banned?
-      update_column(:is_banned, false)
-      ModAction.log("unbanned post ##{id}", :post_unban, subject: self, user: current_user)
+      with_lock do
+        next unless is_banned?
+        update_column(:is_banned, false)
+        ModAction.log("unbanned post ##{id}", :post_unban, subject: self, user: current_user)
+      end
     end
 
     def delete!(reason, move_favorites: false, user: CurrentUser.user)

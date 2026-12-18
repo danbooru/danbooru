@@ -550,6 +550,34 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(1, @post.appeals.count)
       end
     end
+
+    context "Banning a post" do
+      should "not log a second ban when another copy of the post was already banned" do
+        post = create(:post)
+        stale_post = Post.find(post.id)
+        moderator = create(:moderator_user)
+
+        assert_difference("ModAction.post_ban.count", 1) do
+          post.ban!(moderator)
+          stale_post.ban!(moderator)
+        end
+
+        assert_equal(true, post.reload.is_banned?)
+      end
+
+      should "not log a second unban when another copy of the post was already unbanned" do
+        post = create(:post, is_banned: true)
+        stale_post = Post.find(post.id)
+        moderator = create(:moderator_user)
+
+        assert_difference("ModAction.post_unban.count", 1) do
+          post.unban!(moderator)
+          stale_post.unban!(moderator)
+        end
+
+        assert_equal(false, post.reload.is_banned?)
+      end
+    end
   end
 
   context "Tagging:" do
