@@ -79,7 +79,7 @@ class MediaAssetQuery
     when "mpixels"
       relation.attribute_matches(value, Arel.sql("(media_assets.image_width * media_assets.image_height) / 1000000.0"), :float)
     when "ratio"
-      relation.attribute_matches(value, Arel.sql("ROUND(media_assets.image_width::numeric / media_assets.image_height::numeric, 2)"), :ratio)
+      relation.attribute_matches(value, Arel.sql("ROUND(media_assets.image_width::numeric / NULLIF(media_assets.image_height, 0), 2)"), :ratio)
     when "filesize"
       relation.attribute_matches(value, MediaAsset.arel_table[:file_size], :filesize)
     when "filetype"

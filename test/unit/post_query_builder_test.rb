@@ -253,6 +253,17 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "width:800,99999999999999999999")
     end
 
+    should "not fail for dates and ages too far away for the database" do
+      post = create(:post)
+
+      assert_tag_match([post], "age:<99999y")
+      assert_tag_match([], "age:>99999y")
+      assert_tag_match([], "age:99999y")
+      assert_tag_match([post], "date:<999999-01-01")
+      assert_tag_match([], "date:>999999-01-01")
+      assert_tag_match([], "date:999999-01-01")
+    end
+
     should "return posts for the id:<N> metatag" do
       posts = create_list(:post, 3)
 
@@ -936,6 +947,13 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "ratio:149/100")
 
       assert_tag_match([], "-ratio:1.49")
+    end
+
+    should "not fail for the ratio:<x:y> metatag when a post has a height of 0" do
+      post = create(:post, media_asset: create(:media_asset, image_width: 1920, image_height: 1080))
+      create(:post).media_asset.update_columns(image_width: 0, image_height: 0) # rubocop:disable Rails/SkipsModelValidations
+
+      assert_tag_match([post], "ratio:16:9")
     end
 
     should "return posts for the mpixels:N metatag" do

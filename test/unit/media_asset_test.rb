@@ -131,6 +131,13 @@ class MediaAssetTest < ActiveSupport::TestCase
         assert_tag_match([@asset1], "ratio:#{@asset1.image_width.to_f / @asset1.image_height}")
       end
 
+      should "not fail for the ratio: metatag when an asset has a height of 0" do
+        @asset2.update_columns(image_width: 0, image_height: 0) # rubocop:disable Rails/SkipsModelValidations
+
+        assert_tag_match([@asset1], "ratio:9:16")
+        assert_tag_match([], "ratio:16:9")
+      end
+
       should "return assets for the filesize: metatag" do
         assert_tag_match([@asset1], "filesize:1mb")
       end

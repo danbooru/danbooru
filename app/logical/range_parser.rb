@@ -161,10 +161,10 @@ class RangeParser
     when :date, :datetime
       date = Time.zone.parse(string)
       raise ParseError, "#{string} is not a valid date" if date.nil?
-      date
+      clamp_time(date)
 
     when :age
-      DurationParser.parse_duration(string).ago
+      clamp_time(DurationParser.parse_duration(string).ago)
 
     when :interval
       DurationParser.parse_duration(string)
@@ -196,7 +196,16 @@ class RangeParser
     else
       raise NotImplementedError, "unrecognized type #{type} for #{string}"
     end
-  rescue ArgumentError, ZeroDivisionError => e
+  rescue ArgumentError, ZeroDivisionError, FloatDomainError => e
     raise ParseError, e.message
+  end
+
+  # Clamp a time to the years Postgres supports (4713 BC to 294276 AD), so that dates that are too far away don't raise an
+  # error. The limits are a year inside that range, to leave room for time zones and for ranges that end the next day.
+  #
+  # @param time [ActiveSupport::TimeWithZone] The time to clamp.
+  # @return [ActiveSupport::TimeWithZone]
+  def clamp_time(time)
+    time.clamp(Time.zone.local(-4711), Time.zone.local(294_275))
   end
 end

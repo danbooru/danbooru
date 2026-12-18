@@ -201,4 +201,12 @@ class RangeParserTest < ActiveSupport::TestCase
       end
     end
   end
+
+  context "RangeParser.parse with numbers that are too large" do
+    should "raise ParseError" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("9" * 400, :filesize) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("<#{"9" * 400}mb", :filesize) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("9" * 400, :age) }
+    end
+  end
 end
