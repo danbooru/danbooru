@@ -37,6 +37,16 @@ module VcrHelper
     end
   end
 
+  # @return [String, nil] The IP address of the Playwright server, which runs the browser in system tests.
+  def self.browser_ip
+    return nil unless defined?(ApplicationSystemTestCase)
+    return @browser_ip if defined?(@browser_ip)
+
+    @browser_ip = Resolv.getaddress(URI(ApplicationSystemTestCase::PLAYWRIGHT_SERVER_URL).host)
+  rescue Resolv::ResolvError
+    @browser_ip = nil
+  end
+
   VCR.configure do |config|
     config.hook_into :webmock
     config.ignore_localhost = true
@@ -48,6 +58,10 @@ module VcrHelper
       match_requests_on: [:method, :uri, :body],
       allow_playback_repeats: true,
     }
+
+    # Save the browser's IP in system tests as a placeholder, and put the current one back when replaying, so requests
+    # that include it, like the captcha's `remoteip` param, match on other machines.
+    config.filter_sensitive_data("<BROWSER_IP>") { VcrHelper.browser_ip }
 
     config.before_record do |interaction|
       # Keep cookies, tracking IDs, and other headers specific to our requests out of the files. The encoding and length

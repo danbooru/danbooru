@@ -1,0 +1,74 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    body:
+      encoding: ASCII-8BIT
+      string: remoteip=127.0.0.1&response=blah&sitekey=3x00000000000000000000FF&secret=2x0000000000000000000000000000000AA
+    headers: {}
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"error-codes":["invalid-input-response"],"success":false,"messages":[],"metadata":{"result_with_testing_key":true}}'
+  recorded_at: Fri, 18 Dec 2026 21:13:36 GMT
+- request:
+    method: post
+    uri: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    body:
+      encoding: ASCII-8BIT
+      string: remoteip=127.0.0.1&response&sitekey=3x00000000000000000000FF&secret=1x0000000000000000000000000000000AA
+    headers: {}
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"error-codes":["missing-input-response"],"success":false,"messages":[]}'
+  recorded_at: Fri, 18 Dec 2026 21:13:37 GMT
+- request:
+    method: post
+    uri: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    body:
+      encoding: ASCII-8BIT
+      string: remoteip=127.0.0.1&response=blah&sitekey=3x00000000000000000000FF&secret=1x0000000000000000000000000000000AA
+    headers: {}
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"challenge_ts":"2026-12-18T21:13:37.607Z","error-codes":[],"hostname":"example.com","metadata":{"result_with_testing_key":true},"success":true}'
+  recorded_at: Fri, 18 Dec 2026 21:13:37 GMT
+- request:
+    method: post
+    uri: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    body:
+      encoding: ASCII-8BIT
+      string: remoteip=<BROWSER_IP>&response=XXXX.DUMMY.TOKEN.XXXX&sitekey=1x00000000000000000000AA&secret=1x0000000000000000000000000000000AA
+    headers: {}
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"challenge_ts":"2026-12-18T21:13:51.554Z","error-codes":[],"hostname":"example.com","metadata":{"result_with_testing_key":true},"success":true}'
+  recorded_at: Fri, 18 Dec 2026 21:13:51 GMT
