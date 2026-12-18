@@ -334,6 +334,18 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return 422 when searching by an invalid email" do
+        @dmca_request.update!(status: :handled, created_at: DmcaRequest::PERSONAL_INFO_RETENTION.ago - 1.day, updater: @superadmin)
+        DmcaRequest.prune!
+
+        get_auth dmca_requests_path(search: { submitter_email: "not an email" }, format: :json), @superadmin, reauthenticate: true
+        assert_response 422
+        assert_equal("submitter_email has an invalid value", response.parsed_body["message"])
+
+        get_auth dmca_requests_path(search: { submitter_email: "someone@example.com" }), @superadmin, reauthenticate: true
+        assert_response :success
+      end
+
       should "support searching by infringing URLs" do
         other = create(:dmca_request, infringing_urls: "https://danbooru.donmai.us/posts/1234\nhttps://example.org/foo_bar%20baz")
 

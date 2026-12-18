@@ -525,6 +525,20 @@ module Searchable
       end
       raise SearchError, "#{attr}_array must be a list of strings" unless Array.wrap(params[:"#{attr}_array"]).all? { it in String | Integer }
 
+      # Reject values the attribute can't hold, like "abc" for an integer or an invalid email address. They're cast to
+      # nil, so they would search for NULL instead of matching nothing.
+      type = relation.type_for_attribute(attr)
+      {
+        attr => [params[attr]],
+        "#{attr}_eq" => [params[:"#{attr}_eq"]],
+        "#{attr}_not_eq" => [params[:"#{attr}_not_eq"]],
+        "#{attr}_array" => Array.wrap(params[:"#{attr}_array"]),
+        "#{attr}_comma" => params[:"#{attr}_comma"].to_s.split(","),
+        "#{attr}_space" => params[:"#{attr}_space"].to_s.split,
+      }.each do |key, values|
+        raise SearchError, "#{key} has an invalid value" if values.compact_blank.any? { |value| type.serialize(type.cast(value.to_s)).nil? }
+      end
+
       relation = self.relation
       relation = visible(relation, attr).where(attr => params[attr].to_s) if params[attr].present?
       relation = visible(relation, attr).where(attr => params[:"#{attr}_eq"].to_s) if params[:"#{attr}_eq"].present?

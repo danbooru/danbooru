@@ -56,6 +56,22 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([], score: ">0")
       end
 
+      should "raise an error for values the attribute can't hold" do
+        MediaAssetPolicy.any_instance.stubs(:searchable_attributes).returns([{ pixel_hash: :exact }])
+
+        error = assert_raises(Searchable::SearchError) { MediaAsset.search({ pixel_hash: "abc" }, User.anonymous).load }
+        assert_equal("pixel_hash has an invalid value", error.message)
+
+        error = assert_raises(Searchable::SearchError) { MediaAsset.search({ pixel_hash_eq: "abc" }, User.anonymous).load }
+        assert_equal("pixel_hash_eq has an invalid value", error.message)
+
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ pixel_hash_not_eq: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ pixel_hash_array: ["a" * 32, "abc"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ pixel_hash_comma: "#{"a" * 32},abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ pixel_hash_space: "#{"a" * 32} abc" }, User.anonymous).load }
+        assert_equal([], MediaAsset.search({ pixel_hash: "a" * 32 }, User.anonymous).to_a)
+      end
+
       should "raise an error for other operators" do
         error = assert_raises(Searchable::SearchError) { Post.search({ source_like: "a*" }, User.anonymous).load }
         assert_equal("source only allows exact matches (source_like isn't allowed)", error.message)
@@ -102,7 +118,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for login sessions" do
       should "raise an error for partial session_id searches" do
         assert_raises(Searchable::SearchError) { LoginSession.search({ session_id_regex: "^a" }, create(:admin_user)).load }
-        assert_nothing_raised { LoginSession.search({ session_id: "a" }, create(:admin_user)).load }
+        assert_nothing_raised { LoginSession.search({ session_id: SecureRandom.uuid }, create(:admin_user)).load }
       end
     end
 
