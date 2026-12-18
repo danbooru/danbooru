@@ -374,11 +374,11 @@ class MediaAsset < ApplicationRecord
       # a copy of the file in quarantine, because the file may be an attempt to exploit the program. The details are
       # escaped, so they can't add fake lines to the log.
       #
-      # @param error [Exception] The error from processing the file.
-      # @param media_file [MediaFile, nil] The file.
-      # @param user [User] The user who uploaded or searched for the file.
-      # @param action [String] What the user was doing, like "Upload #123".
-      # @param details [Hash] Other things to log, like the source URL.
+      # @rbs error: Exception -- The error from processing the file.
+      # @rbs media_file: MediaFile? -- The file.
+      # @rbs user: User -- The user who uploaded or searched for the file.
+      # @rbs action: String -- What the user was doing, like "Upload #123".
+      # @rbs **details: untyped -- Other things to log, like the source URL.
       def handle_blocked_file(error, media_file:, user:, action:, **details)
         blocked_error = ExternalCommand::SyscallError.find_in(error)
         return if blocked_error.nil?
@@ -459,8 +459,8 @@ class MediaAsset < ApplicationRecord
       deleted? || expunged?
     end
 
-    # @return [Mime::Type] The file's MIME type.
-    def mime_type
+    # The file's MIME type.
+    def mime_type #: Mime::Type
       Mime::Type.lookup_by_extension(file_ext)
     end
 
@@ -661,14 +661,14 @@ class MediaAsset < ApplicationRecord
   end
 
   concerning :RatingMethods do
-    # @return [Hash<String, Integer>] A hash of AI ratings ('g', 's', 'q', or 'e') with their scores.
-    def ai_ratings
+    # A hash of AI ratings ('g', 's', 'q', or 'e') with their scores.
+    def ai_ratings #: Hash[String, Integer]
       ratings = ai_tags.includes(:tag).select { |ai| ai.tag.name.starts_with?("rating:") }
       ratings.to_h { |ai_tag| [ai_tag.tag.name.delete_prefix("rating:"), ai_tag.score] }
     end
 
-    # @return [Array<String, Integer>] The highest confidence AI rating, along with its score.
-    def ai_rating
+    # The highest confidence AI rating, along with its score.
+    def ai_rating #: [String, Integer]
       ai_ratings.max_by(&:second) || [Post::RATINGS.keys.first, 0]
     end
 
@@ -685,7 +685,7 @@ class MediaAsset < ApplicationRecord
       ai_rating.first.in?(%w[q e])
     end
 
-    # @param tags [String] The AI tag query.
+    # @rbs tags: String -- The AI tag query.
     def ai_tags_match?(tags)
       MediaAsset.where(id: id).ai_tags_match(tags, current_user: User.system, max_terms: PostQuery::Parser::MAX_TERMS).exists?
     end
@@ -705,7 +705,7 @@ class MediaAsset < ApplicationRecord
 
   # Doesn't check whether the key is already taken, because keys are long enough that they'll never collide in practice.
   #
-  # @return [String] A random base62 key, like "iuQRl7d7nX2b".
+  # @rbs return: String -- A random base62 key, like "iuQRl7d7nX2b".
   def self.generate_file_key
     SecureRandom.alphanumeric(FILE_KEY_LENGTH)
   end

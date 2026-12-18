@@ -28,7 +28,7 @@ class DtextLink < ApplicationRecord
     %w[WikiPage ForumPost Pool]
   end
 
-  # @param dtext [DText]
+  # @rbs dtext: DText
   def self.new_from_dtext(dtext)
     links = []
 

@@ -53,16 +53,17 @@ class ApiKey < ApplicationRecord
     "#{Danbooru.config.api_key_prefix}#{random}#{checksum(random)}"
   end
 
-  # @param string [String] The random part of the key.
-  # @return [String] The CRC32 of the string, as 6 base62 digits (0-9A-Za-z) padded with leading 0s, e.g. "2Ew1eo".
+  # @rbs string: String -- The random part of the key.
+  # @rbs return: String -- The CRC32 of the string, as 6 base62 digits (0-9A-Za-z) padded with leading 0s, e.g.
+  #   "2Ew1eo".
   def self.checksum(string)
     alphabet = [*"0".."9", *"A".."Z", *"a".."z"]
     Zlib.crc32(string).digits(62).reverse.map { |digit| alphabet[digit] }.join.rjust(6, "0")
   end
 
-  # @return [String] The key with everything but the prefix and the last 4 characters hidden, e.g. "dbru_…a1B2". This
-  #   lets users tell which key leaked, so they can revoke it, without showing the full key again after it's created.
-  def masked_key
+  # The key with everything but the prefix and the last 4 characters hidden, e.g. "dbru_…a1B2". This lets users tell
+  # which key leaked, so they can revoke it, without showing the full key again after it's created.
+  def masked_key #: String
     prefix = Danbooru.config.api_key_prefix
     "#{prefix if key.start_with?(prefix)}…#{key.last(4)}"
   end
@@ -132,13 +133,13 @@ class ApiKey < ApplicationRecord
       permitted_ip_addresses.any? { |permitted_ip| ip.in?(permitted_ip) }
     end
 
-    # @return [Boolean] True if the key can't be used unless it's restricted to certain IP addresses.
-    def ip_restriction_required?
+    # True if the key can't be used unless it's restricted to certain IP addresses.
+    def ip_restriction_required? #: bool
       user.is_moderator?
     end
 
-    # @return [Boolean] True if the key is unusable because it's a moderator key without any IP addresses.
-    def missing_required_ip_restriction?
+    # True if the key is unusable because it's a moderator key without any IP addresses.
+    def missing_required_ip_restriction? #: bool
       ip_restriction_required? && permitted_ip_addresses.empty?
     end
 
@@ -164,14 +165,14 @@ class ApiKey < ApplicationRecord
     class_methods do
       extend Memoist
 
-      # @return [Array<String>] Every API endpoint that API keys can use, as "controller:action" permissions.
-      def permissions_list
+      # Every API endpoint that API keys can use, as "controller:action" permissions.
+      def permissions_list #: Array[String]
         routes_by_permission.keys.sort
       end
 
-      # @return [Array<String>] The permissions for endpoints that only read data. These are GET endpoints, except for
-      #   HTML form pages and account pages that show private data or change state.
-      def read_permissions
+      # The permissions for endpoints that only read data. These are GET endpoints, except for HTML form pages and
+      # account pages that show private data or change state.
+      def read_permissions #: Array[String]
         # GET actions that are HTML forms (e.g. /posts/new, /users/:id/settings), or that change state (logout, verify, redeem).
         non_read_actions = %w[new edit settings logout verify redeem confirm_password confirm_move_favorites]
         # Pages that show the user's own private account data, like their emails or purchases.
@@ -183,8 +184,8 @@ class ApiKey < ApplicationRecord
         end.keys
       end
 
-      # @return [Hash<String, Array<String>>] The permission presets for the buttons in the API key form, by name.
-      def presets
+      # The permission presets for the buttons in the API key form, by name.
+      def presets #: Hash[String, Array[String]]
         {
           "Read-only" => read_permissions,
           # Everything needed to upload, search, and tag posts, including through upload apps with tag autocomplete.

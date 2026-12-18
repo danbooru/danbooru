@@ -319,9 +319,9 @@ class Upload < ApplicationRecord
   # libarchive or rubyzip. When several archives are listed by one process, all of them are quarantined, because we
   # don't know which one did it.
   #
-  # @param error [ExternalCommand::SyscallError] The error from bin/archive.
-  # @param archives [Array<(Danbooru::Archive, String)>] The archives bin/archive was reading, with their filenames.
-  # @param action [String] What the user was doing, like "Upload #123".
+  # @rbs error: ExternalCommand::SyscallError -- The error from bin/archive.
+  # @rbs archives: Array[[Danbooru::Archive, String]] -- The archives bin/archive was reading, with their filenames.
+  # @rbs action: String -- What the user was doing, like "Upload #123".
   def handle_blocked_archives(error, archives, action:)
     archives.each do |archive, filename|
       MediaAsset.handle_blocked_file(error, media_file: MediaFile.new(archive.file), user: uploader, action:, source: "file://#{filename}")
