@@ -80,9 +80,9 @@ module ComponentsHelper
 
   def numbered_paginator(records)
     if records.paginator_mode == :numbered
-      render NumberedPaginatorComponent.new(records: records, params: params)
+      render NumberedPaginatorComponent.new(records: records)
     else
-      render SequentialPaginatorComponent.new(records: records, params: params)
+      render SequentialPaginatorComponent.new(records: records)
     end
   end
 

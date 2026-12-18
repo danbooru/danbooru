@@ -15,6 +15,12 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 204
       end
+
+      should "return 400 for a page param that isn't a string or integer" do
+        get rails_health_check_path(page: [1])
+
+        assert_response 400
+      end
     end
 
     context "/up/postgres action" do

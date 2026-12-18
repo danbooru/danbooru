@@ -3,14 +3,12 @@ require "test_helper"
 class PaginatorComponentTest < ViewComponent::TestCase
   def render_sequential_paginator(records, page: 1, limit: 3, page_limit: 100)
     records = records.paginate(page, limit: limit, page_limit: page_limit)
-    params = ActionController::Parameters.new(controller: records.model_name.plural, action: :index)
-    render_inline(SequentialPaginatorComponent.new(records: records, params: params))
+    with_request_url("/tags") { render_inline(SequentialPaginatorComponent.new(records: records)) }
   end
 
   def render_numbered_paginator(records, page: 1, limit: 3, page_limit: 100)
     records = records.paginate(page, limit: limit, page_limit: page_limit)
-    params = ActionController::Parameters.new(controller: records.model_name.plural, action: :index)
-    render_inline(NumberedPaginatorComponent.new(records: records, params: params))
+    with_request_url("/tags") { render_inline(NumberedPaginatorComponent.new(records: records)) }
   end
 
   def assert_page(expected_page, link)

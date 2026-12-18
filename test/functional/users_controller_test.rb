@@ -787,6 +787,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_no_difference("User.count") do
           post users_path, params: { user: { name: "xxx", password: "xxxxxxx1" }}
           assert_response :success
+          assert_select "link[rel=canonical][href=?]", users_url
         end
       end
 
