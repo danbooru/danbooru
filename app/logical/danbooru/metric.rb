@@ -69,8 +69,7 @@ module Danbooru
     #
     # A new metric value with be created if one with the given labels doesn't exist.
     #
-    # @rbs labels: Hash[Symbol, untyped] -- The set of labels for the metric.
-    # @rbs return: Metric::Value -- The metric value with the given labels.
+    #: (?Hash[Symbol, untyped] labels) -> Metric::Value
     def [](labels = {})
       value_labels = self.labels.merge(labels)
       value_hash[value_labels] ||= Value.new(self, labels: value_labels)
@@ -85,8 +84,7 @@ module Danbooru
     # Each observation is only counted in the first bucket it fits in, and `#to_prom` adds them up into cumulative
     # buckets. That way a scrape that happens in the middle of an observation can't see the buckets out of order.
     #
-    # @rbs value: Numeric -- The observed value.
-    # @rbs labels: Hash[Symbol, untyped] -- The set of labels for the observation.
+    #: (Numeric value, ?Hash[Symbol, untyped] labels) -> untyped
     def observe(value, labels = {})
       raise ArgumentError, "#{name} is not a histogram" unless type == :histogram
 
@@ -102,8 +100,7 @@ module Danbooru
 
     # Return a new Metric formed by merging the other metrics into a copy of this metric.
     #
-    # @rbs *metrics: Metric -- The other metrics to merge into this metric.
-    # @rbs return: Metric -- The merged metric.
+    #: (*Metric metrics) -> Metric
     def merge(*metrics)
       new_metric = dup
 
@@ -223,8 +220,7 @@ module Danbooru
 
       # Return a new Metric::Set formed by merging the other metric sets into a copy of this metric set.
       #
-      # @rbs *other_metric_sets: Metric::Set -- The other metric sets to merge into this set.
-      # @rbs return: Metric::Set -- The merged metric set.
+      #: (*Metric::Set other_metric_sets) -> Metric::Set
       def merge(*other_metric_sets)
         new_metric_set = dup
 
@@ -268,7 +264,7 @@ module Danbooru
         @labels = labels.transform_values(&:to_s).compact_blank
       end
 
-      # @rbs val: (Integer | Float | bool)? -- The new value of the metric.
+      # @rbs val: (Integer | Float | bool)?
       def set(val)
         case val
         when Integer, Float
@@ -286,7 +282,7 @@ module Danbooru
         self
       end
 
-      # @rbs val: Integer | Float -- The amount to increment the metric by.
+      # @rbs val: Integer | Float
       def increment(val = 1)
         @value += val
         self

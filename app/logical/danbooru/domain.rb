@@ -32,8 +32,7 @@ module Danbooru
 
     # Parse a string into a Domain, or raise an exception if the string is not a valid domain.
     #
-    # @rbs domain: String -- The domain name.
-    # @rbs resolver: Resolv::DNS? -- The DNS resolver to use when looking up DNS records.
+    #: (String domain, ?resolver: Resolv::DNS?) -> void
     # @raise [Error] If the domain is invalid.
     def initialize(domain, resolver: nil)
       @original_domain = domain.to_s.freeze

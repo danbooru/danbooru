@@ -8,7 +8,7 @@ module Danbooru
 
     delegate :to_s, to: :user_agent
 
-    # @rbs string: String -- The user agent string.
+    # @rbs string: String
     def initialize(string)
       @raw_user_agent = string.to_s
       @user_agent = ::UserAgent.parse(raw_user_agent)

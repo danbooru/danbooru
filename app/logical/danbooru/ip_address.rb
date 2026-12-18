@@ -15,7 +15,7 @@ module Danbooru
       nil
     end
 
-    # @rbs ip_addr: String | IPAddr | Danbooru::IpAddress -- The IP address.
+    # @rbs ip_addr: String | IPAddr | Danbooru::IpAddress
     def initialize(ip_addr)
       if ip_addr.is_a?(::IPAddr)
         @ip_address = ip_addr

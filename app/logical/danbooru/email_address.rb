@@ -257,8 +257,7 @@ module Danbooru
 
     # Parse a string into an email address, or return nil if the string is not a syntactically valid email address.
     #
-    # @rbs address: String | Danbooru::EmailAddress
-    # @rbs return: Danbooru::EmailAddress?
+    #: ((String | Danbooru::EmailAddress) address) -> Danbooru::EmailAddress?
     def self.parse(address)
       new(address)
     rescue Error
@@ -268,8 +267,7 @@ module Danbooru
     # Parse a string into an email address while attempting to fix common typos and mistakes, or return
     # nil if the string can't be corrected into a valid email address.
     #
-    # @rbs address: String
-    # @rbs return: Danbooru::EmailAddress?
+    #: (String address) -> Danbooru::EmailAddress?
     def self.correct(address)
       address = address.to_s
       return nil if address.length > MAX_LENGTH
@@ -335,8 +333,7 @@ module Danbooru
 
     # Returns true if the string is a syntactically valid email address.
     #
-    # @rbs address: String -- The email address.
-    # @rbs return: bool -- True if the email address is syntactically valid.
+    #: (String address) -> bool
     def self.is_valid?(address)
       address = address.to_s
       address.length <= MAX_LENGTH && address.match?(EMAIL_REGEX)
@@ -383,8 +380,7 @@ module Danbooru
 
       # Perform a DNS MX record lookup of the domain and return the name of the mail server, if it exists.
       #
-      # @rbs timeout: Integer? -- The network timeout when resolving the domain.
-      # @rbs return: String? -- The DNS name of the mail server, or nil if it doesn't have one.
+      #: (?timeout: Integer?) -> String?
       def mx_domain(timeout: nil)
         dns = Resolv::DNS.new
         dns.timeouts = timeout

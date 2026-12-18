@@ -70,9 +70,7 @@ module Danbooru
     # archive when they're extracted, which may make them unreadable. They're fixed here instead of in bin/archive,
     # because the sandbox can't limit which files chmod can change.
     #
-    # @rbs paths: Array[String] -- The paths of the extracted files.
-    # @rbs directory: String -- The directory the files were extracted to.
-    # @rbs return: Array[String] -- The paths.
+    #: (Array[String] paths, String directory) -> Array[String]
     # @raise [Error] If any path isn't directly inside the directory, or isn't a regular file.
     def self.verify_extracted_files!(paths, directory)
       raise Error, INVALID_ARCHIVE unless paths.is_a?(Array) && paths.all?(String)
@@ -93,8 +91,7 @@ module Danbooru
     # archive. Each archive keeps its list, so `#entries` doesn't read it again. If one archive is invalid, its
     # `#entries` raises the error.
     #
-    # @rbs archives: Array[Danbooru::Archive] -- The archives.
-    # @rbs return: Array[Danbooru::Archive] -- The archives.
+    #: (Array[Danbooru::Archive] archives) -> Array[Danbooru::Archive]
     # @raise [Error] If bin/archive failed, for example because it timed out.
     def self.list!(archives)
       pending = archives.reject(&:listed?)
