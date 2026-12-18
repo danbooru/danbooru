@@ -441,6 +441,7 @@ module Searchable
   class SearchContext
     attr_reader :relation, :params, :current_user
 
+    #: (ActiveRecord::Relation relation, untyped params, User current_user) -> void
     def initialize(relation, params, current_user)
       @relation = relation
       @params = params.try(:with_indifferent_access) || params.try(:to_unsafe_h)

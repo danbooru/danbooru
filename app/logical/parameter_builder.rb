@@ -12,6 +12,7 @@ class ParameterBuilder
 
   attr_reader :only_string, :object
 
+  #: (String? only_string, untyped object) -> void
   def initialize(only_string, object)
     @only_string = only_string.to_s
     @object = object
@@ -66,7 +67,7 @@ class ParameterBuilder
 
   def build_includes_array(items, model_name, seen_objects = [])
     is_root = seen_objects.empty?
-    include_array = []
+    include_array = [] #: Array[Symbol | Hash[Symbol, untyped]]
     model = model_name.is_a?(String) ? model_name.constantize : model_name
     available_includes = model.available_includes
     seen_objects << model_name.to_s
@@ -103,7 +104,7 @@ class ParameterBuilder
     raise Error, "param too long (max #{MAX_LENGTH} characters)" if only_string.size > MAX_LENGTH
 
     parser = StringParser.new(only_string)
-    current = {}
+    current = {} #: Hash[Symbol, untyped]
     stack = [current]
 
     until parser.eos?

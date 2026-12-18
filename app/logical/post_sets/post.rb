@@ -17,6 +17,7 @@ module PostSets
     delegate :tag, to: :post_query
     alias_method :show_votes?, :show_votes
 
+    #: (String? tags, ?untyped page, ?String? per_page, ?user: User, ?format: _ToS, ?show_votes: bool) -> void
     def initialize(tags, page = 1, per_page = nil, user: CurrentUser.user, format: "html", show_votes: false)
       @current_user = user
       @post_query = PostQuery.normalize(tags, current_user: user, tag_limit: user.tag_query_limit, safe_mode: CurrentUser.safe_mode?)

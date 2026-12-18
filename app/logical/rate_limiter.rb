@@ -16,6 +16,14 @@ class RateLimiter
   attr_reader :action, :keys, :cost, :rate, :burst, :minimum_points, :enabled
   alias_method :enabled?, :enabled
 
+  # @rbs action: String
+  # @rbs keys: Array[String]
+  # @rbs cost: Integer
+  # @rbs rate: Numeric
+  # @rbs burst: Integer
+  # @rbs minimum_points: Integer
+  # @rbs enabled: bool
+  # @rbs return: void
   def initialize(action, keys = ["*"], cost: 1, rate: 1, burst: 1, minimum_points: -30, enabled: Danbooru.config.rate_limits_enabled?.to_s.truthy?)
     @action = action
     @keys = keys
@@ -39,7 +47,7 @@ class RateLimiter
   def self.build(action:, user:, request: nil, **options)
     ip_addr = Danbooru::IpAddress.parse(request.remote_ip) if request&.remote_ip.present?
 
-    keys = []
+    keys = [] #: Array[String]
     keys << user.cache_key unless user.is_anonymous?
     keys << "ip/#{ip_addr.subnet.to_s}" if ip_addr.present?
     keys << "session/#{request.session.id}" if request.present? && request.cookie_jar.signed_or_encrypted[Danbooru.config.session_cookie_name].present? && request.session.present?

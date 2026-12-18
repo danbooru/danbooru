@@ -1,6 +1,7 @@
 class CustomCss
   attr_reader :css
 
+  #: (String? css) -> void
   def initialize(css)
     @css = css
   end

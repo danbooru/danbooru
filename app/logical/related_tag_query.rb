@@ -9,6 +9,15 @@ class RelatedTagQuery
 
   attr_reader :query, :post_query, :media_asset, :categories, :search_sample_size, :tag_sample_size, :user, :order, :limit
 
+  # @rbs query: String?
+  # @rbs media_asset: MediaAsset?
+  # @rbs user: User
+  # @rbs categories: String | Array[String] | nil
+  # @rbs search_sample_size: untyped
+  # @rbs tag_sample_size: untyped
+  # @rbs order: untyped
+  # @rbs limit: untyped
+  # @rbs return: void
   def initialize(query:, media_asset: nil, user: User.anonymous, categories: nil, search_sample_size: nil, tag_sample_size: nil, order: nil, limit: nil)
     @user = user
     @post_query = PostQuery.normalize(query, current_user: user, tag_limit: user.tag_query_limit) # XXX This query does not include implicit metatags (rating:s, -status:deleted)

@@ -754,7 +754,7 @@ class DText
     # Allow caller to rewrite elements before processing them.
     html.children.each(&block) if block.present?
 
-    children = []
+    children = [] #: Array[Nokogiri::XML::Node]
     html.children.each do |current|
       # Normalize equivalent elements
       current.name = "b" if current.name == "strong"

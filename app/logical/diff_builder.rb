@@ -6,6 +6,7 @@ require "diff/lcs" # diff-lcs gem
 class DiffBuilder
   attr_reader :this_text, :that_text, :pattern
 
+  #: (String this_text, String that_text, Regexp pattern) -> void
   def initialize(this_text, that_text, pattern)
     @this_text = this_text
     @that_text = that_text

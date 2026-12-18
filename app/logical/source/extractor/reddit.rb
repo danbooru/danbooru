@@ -13,7 +13,7 @@ module Source
           return [] if is_external_image?
           return [] if crosspost?
 
-          images = []
+          images = [] #: Array[String?]
 
           if post_data.include?("preview") && post_data["is_reddit_media_domain"]
             images += post_data.dig("preview", "images")&.pluck("source")&.pluck("url").to_a

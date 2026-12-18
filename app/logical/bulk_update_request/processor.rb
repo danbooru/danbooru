@@ -73,7 +73,7 @@ class BulkUpdateRequest::Processor
   # `update tag -> pool:123` followed by `update pool:123 -> foo` would add `foo` to every post with `tag`, not just the
   # posts the approver saw in the pool. Searching a pool in several lines, or before the line that changes it, is fine.
   def validate_edited_pools
-    edited_pools = []
+    edited_pools = [] #: Array[Pool]
 
     commands.each do |command|
       (command.searched_pools & edited_pools).each do |pool|

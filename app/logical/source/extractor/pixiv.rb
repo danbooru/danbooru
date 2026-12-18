@@ -157,7 +157,7 @@ module Source
           api_tags = api_novel_series[:tags].to_a
           tag_type = "novels"
         else
-          api_tags = []
+          api_tags = [] #: Array[String]
         end
 
         tags = api_tags.map do |tag|

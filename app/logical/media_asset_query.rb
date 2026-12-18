@@ -12,6 +12,7 @@ class MediaAssetQuery
   delegate :to_infix, :to_pretty_string, to: :ast
   alias_method :to_s, :to_infix
 
+  #: (String? search_string, ?max_terms: Integer) -> void
   def initialize(search_string, max_terms: MAX_TERMS)
     @search_string = search_string.to_s.strip
     @max_terms = max_terms

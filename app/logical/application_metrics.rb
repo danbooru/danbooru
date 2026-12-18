@@ -22,7 +22,7 @@ class ApplicationMetrics
 
   def initialize
     @counters_mutex = Mutex.new
-    @last_counter_snapshots = {}
+    @last_counter_snapshots = {} #: Hash[Integer, Hash[Symbol, Hash[Hash[untyped, untyped], Numeric]]]
   end
 
   # The singleton instance. Class methods are delegated to this.
