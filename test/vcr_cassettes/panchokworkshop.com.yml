@@ -1,0 +1,571 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://panchokworkshop.com/520
+    body:
+      encoding: ASCII-8BIT
+      string: ''
+    headers: {}
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - text/html;charset=UTF-8
+    body:
+      encoding: UTF-8
+      string: "<!DOCTYPE html>\n<html lang=\"ko\" class=\"day sysui view-more-support
+        page-cover-support show-info gh-top hide-sidebar hide-blog-info sidebar-left
+        sidebar-first theme-color deptheffect\">\n                                                                <head>\n
+        \               <script type=\"text/javascript\">if (!window.T) { window.T
+        = {} }\nwindow.T.config = {\"TOP_SSL_URL\":\"https://www.tistory.com\",\"PREVIEW\":false,\"ROLE\":\"guest\",\"PREV_PAGE\":\"\",\"NEXT_PAGE\":\"\",\"BLOG\":{\"id\":12124,\"name\":\"panchok\",\"title\":\"PanchokWorkshop\",\"isDormancy\":false,\"nickName\":\"거친펜촉\",\"status\":\"open\",\"profileStatus\":\"normal\"},\"NEED_COMMENT_LOGIN\":false,\"COMMENT_LOGIN_CONFIRM_MESSAGE\":\"\",\"LOGIN_URL\":\"https://www.tistory.com/auth/login/?redirectUrl=https://panchokworkshop.com/520\",\"DEFAULT_URL\":\"https://panchokworkshop.com\",\"USER\":{\"name\":null,\"homepage\":null,\"id\":0,\"profileImage\":null},\"SUBSCRIPTION\":{\"status\":\"none\",\"isConnected\":false,\"isPending\":false,\"isWait\":false,\"isProcessing\":false,\"isNone\":true},\"IS_LOGIN\":false,\"HAS_BLOG\":false,\"IS_SUPPORT\":false,\"IS_SCRAPABLE\":false,\"TOP_URL\":\"http://www.tistory.com\",\"JOIN_URL\":\"https://www.tistory.com/member/join\",\"PHASE\":\"prod\",\"ROLE_GROUP\":\"visitor\"};\nwindow.T.entryInfo
+        = {\"entryId\":520,\"isAuthor\":false,\"categoryId\":122138,\"categoryLabel\":\"Personal\"};\nwindow.appInfo
+        = {\"domain\":\"tistory.com\",\"topUrl\":\"https://www.tistory.com\",\"loginUrl\":\"https://www.tistory.com/auth/login\",\"logoutUrl\":\"https://www.tistory.com/auth/logout\"};\nwindow.initData
+        = {};\n\nwindow.TistoryBlog = {\n    basePath: \"\",\n    url: \"https://panchokworkshop.com\",\n
+        \   tistoryUrl: \"https://panchok.tistory.com\",\n    manageUrl: \"https://panchok.tistory.com/manage\",\n
+        \   token: \"\"\n};\nvar servicePath = \"\";\nvar blogURL = \"\";</script>\n\n
+        \               \n                \n                        <!-- BusinessLicenseInfo
+        - START -->\n        \n            <link href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/plugin/BusinessLicenseInfo/style.css\"
+        rel=\"stylesheet\" type=\"text/css\"/>\n\n            <script>function switchFold(entryId)
+        {\n    var businessLayer = document.getElementById(\"businessInfoLayer_\"
+        + entryId);\n\n    if (businessLayer) {\n        if (businessLayer.className.indexOf(\"unfold_license\")
+        > 0) {\n            businessLayer.className = \"business_license_layer\";\n
+        \       } else {\n            businessLayer.className = \"business_license_layer
+        unfold_license\";\n        }\n    }\n}\n</script>\n\n        \n        <!--
+        BusinessLicenseInfo - END -->\n<!-- System - START -->\n\n<!-- System - END
+        -->\n\n        <!-- TistoryProfileLayer - START -->\n        <link href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/plugin/TistoryProfileLayer/style.css\"
+        rel=\"stylesheet\" type=\"text/css\"/>\n<script type=\"text/javascript\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/plugin/TistoryProfileLayer/script.js\"></script>\n\n
+        \       <!-- TistoryProfileLayer - END -->\n\n                \n                <meta
+        http-equiv=\"X-UA-Compatible\" content=\"IE=Edge\">\n<meta name=\"format-detection\"
+        content=\"telephone=no\">\n<script src=\"//t1.daumcdn.net/tistory_admin/lib/jquery/jquery-3.5.1.min.js\"
+        integrity=\"sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=\" crossorigin=\"anonymous\"></script>\n<script
+        type=\"text/javascript\" src=\"//t1.kakaocdn.net/tiara/js/v1/tiara-1.2.0.min.js\"></script><meta
+        name=\"referrer\" content=\"always\"/>\n<meta name=\"google-adsense-platform-account\"
+        content=\"ca-host-pub-9691043933427338\"/>\n<meta name=\"google-adsense-platform-domain\"
+        content=\"tistory.com\"/>\n<meta name=\"description\" content=\"2023\"/>\n<meta
+        property=\"og:type\" content=\"article\"/>\n<meta property=\"og:url\" content=\"https://panchokworkshop.com/520\"/>\n<meta
+        property=\"og.article.author\" content=\"거친펜촉\"/>\n<meta property=\"og:site_name\"
+        content=\"PanchokWorkshop\"/>\n<meta property=\"og:title\" content=\"202110
+        Mask\"/>\n<meta name=\"by\" content=\"거친펜촉\"/>\n<meta property=\"og:description\"
+        content=\"2023\"/>\n<meta property=\"og:image\" content=\"https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\"/>\n<meta
+        property=\"article:section\" content=\"'창작'\"/>\n<meta name=\"twitter:card\"
+        content=\"summary_large_image\"/>\n<meta name=\"twitter:site\" content=\"@TISTORY\"/>\n<meta
+        name=\"twitter:title\" content=\"202110 Mask\"/>\n<meta name=\"twitter:description\"
+        content=\"2023\"/>\n<meta property=\"twitter:image\" content=\"https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\"/>\n<meta
+        content=\"https://panchokworkshop.com/520\" property=\"dg:plink\" content=\"https://panchokworkshop.com/520\"/>\n<meta
+        name=\"plink\"/>\n<meta name=\"title\" content=\"202110 Mask\"/>\n<meta name=\"article:media_name\"
+        content=\"PanchokWorkshop\"/>\n<meta property=\"article:mobile_url\" content=\"https://panchokworkshop.com/m/520\"/>\n<meta
+        property=\"article:pc_url\" content=\"https://panchokworkshop.com/520\"/>\n<meta
+        property=\"article:mobile_view_url\" content=\"https://panchok.tistory.com/m/520\"/>\n<meta
+        property=\"article:pc_view_url\" content=\"https://panchok.tistory.com/520\"/>\n<meta
+        property=\"article:talk_channel_view_url\" content=\"https://panchokworkshop.com/m/520\"/>\n<meta
+        property=\"article:pc_service_home\" content=\"https://www.tistory.com\"/>\n<meta
+        property=\"article:mobile_service_home\" content=\"https://www.tistory.com/m\"/>\n<meta
+        property=\"article:txid\" content=\"12124_520\"/>\n<meta property=\"article:published_time\"
+        content=\"2023-05-03T17:47:47+09:00\"/>\n<meta property=\"og:regDate\" content=\"20230503054747\"/>\n<meta
+        property=\"article:modified_time\" content=\"2023-05-03T17:47:47+09:00\"/>\n<script
+        type=\"module\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/pc/dist/index.js\"
+        defer=\"\"></script>\n<script type=\"text/javascript\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/pc/dist/index-legacy.js\"
+        defer=\"\" nomodule=\"true\"></script>\n<script type=\"text/javascript\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/pc/dist/polyfills-legacy.js\"
+        defer=\"\" nomodule=\"true\"></script>\n<link rel=\"stylesheet\" type=\"text/css\"
+        href=\"https://t1.daumcdn.net/tistory_admin/www/style/font.css\"/>\n<link
+        rel=\"stylesheet\" type=\"text/css\" href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/style/content.css\"/>\n<link
+        rel=\"stylesheet\" type=\"text/css\" href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/pc/dist/index.css\"/>\n<script
+        type=\"text/javascript\">(function() {\n    var tjQuery = jQuery.noConflict(true);\n
+        \   window.tjQuery = tjQuery;\n    window.orgjQuery = window.jQuery; window.jQuery
+        = tjQuery;\n    window.jQuery = window.orgjQuery; delete window.orgjQuery;\n})()</script>\n<script
+        type=\"text/javascript\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/script/base.js\"></script>\n<script
+        type=\"text/javascript\" src=\"//developers.kakao.com/sdk/js/kakao.min.js\"></script>\n\n
+        \               \n<!-- Version 11.5.2 -->\n<meta charset=\"utf-8\">\n<meta
+        name=\"viewport\" content=\"width=device-width,height=device-height,initial-scale=1,minimum-scale=1,maximum-scale=1\">\n<meta
+        http-equiv=\"X-UA-Compatible\" content=\"IE=Edge\">\n<title>202110 Mask</title>\n<link
+        rel=\"alternate\" type=\"application/rss+xml\" title=\"PanchokWorkshop\" href=\"https://panchok.tistory.com/rss\">\n<link
+        rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\">\n<link rel=\"dns-prefetch\"
+        href=\"https://cdn.jsdelivr.net\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\">\n<link
+        rel=\"dns-prefetch\" href=\"https://fonts.gstatic.com\">\n<link rel=\"preconnect\"
+        href=\"https://fonts.googleapis.com\">\n<link rel=\"dns-prefetch\" href=\"https://fonts.googleapis.com\">\n\n\n<link
+        rel=\"preconnect\" href=\"https://img1.daumcdn.net\">\n<link rel=\"dns-prefetch\"
+        href=\"https://img1.daumcdn.net\">\n<link rel=\"preconnect\" href=\"https://t1.daumcdn.net\">\n<link
+        rel=\"dns-prefetch\" href=\"https://t1.daumcdn.net\">\n<link rel=\"preconnect\"
+        href=\"//developers.kakao.com\">\n<link rel=\"dns-prefetch\" href=\"//developers.kakao.com\">\n<link
+        rel=\"preload\" as=\"script\" href=\"https://t1.daumcdn.net/tistory_admin/lib/jquery/jquery-3.2.1.min.js\">\n<link
+        rel=\"preload\" as=\"script\" href=\"https://t1.daumcdn.net/tistory_admin/lib/lightbox/js/lightbox-plus-jquery.min.js\">\n<link
+        rel=\"preload\" as=\"script\" href=\"//developers.kakao.com/sdk/js/kakao.min.js\">\n\n\n<link
+        rel=\"preload\" as=\"script\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_polyfills.js\">\n<link
+        rel=\"preload\" as=\"script\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script.js\">\n<link
+        rel=\"preload\" as=\"script\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_sidebar.js\">\n<link
+        rel=\"preload\" as=\"script\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_appearance.js\">\n<link
+        rel=\"preload\" as=\"style\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/style_base.css\">\n<link
+        rel=\"preload\" as=\"style\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/style_common.css\">\n<link
+        rel=\"preload\" as=\"style\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/style_sidebar.css\">\n\n\n<link
+        rel=\"preload\" as=\"style\" href=\"https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&amp;family=Noto+Sans+SC:wght@400;700&amp;family=Noto+Sans+TC:wght@400;700&amp;display=swap\">\n<link
+        rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/resources/font_icon.woff2\"
+        crossorigin>\n<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/fcresources@1.0/font/font_sans_400.woff2\"
+        crossorigin>\n<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/fcresources@1.0/font/font_sans_700.woff2\"
+        crossorigin>\n<script src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_polyfills.js\"></script>\n\n<script>let\n$themeColor=\"transparent\",$themeColorOrig=$themeColor.toLowerCase(),$date=new
+        Date();if(document.querySelectorAll(\"html.dynamic\").length>0){const $html=document.getElementsByTagName(\"html\")[0];if($date.getHours()<6||$date.getHours()>18){$html.classList.add(\"night\");}\nelse
+        if($date.getHours()==6||$date.getHours()==7||$date.getHours()==17||$date.getHours()==18){$html.classList.add(\"dawn\");}\nelse{$html.classList.add(\"day\");};};if($themeColor.toLowerCase()==\"transparent\"){if(document.querySelectorAll(\"html.day:not(.sysui)\").length>0){$themeColor=\"#f4f4f4\";}\nelse
+        if(document.querySelectorAll(\"html.dawn\").length>0){$themeColor=\"#d9d0c3\";}\nelse
+        if(document.querySelectorAll(\"html.night\").length>0){$themeColor=\"#0e0e0e\";};if(document.querySelectorAll(\"html:not(.sysui)\").length>0){let
+        theme=document.createElement(\"meta\");theme.name=\"theme-color\";theme.content=$themeColor;document.head.appendChild(theme);};}\nelse{let
+        theme=document.createElement(\"meta\");theme.name=\"theme-color\";theme.content=$themeColor;document.head.appendChild(theme);};</script>\n\n<link
+        rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/style_base.css\">\n\n\n<style>.page-limit-width{max-width:1280px!important}@media(min-width:1100px){html:not(.fixed-sidebar)
+        .page-limit-width{width:1280px;max-width:970px!important}}@media(min-width:1380px){html.fixed-sidebar
+        .page-limit-width{width:1280px;max-width:970px!important}}</style>\n\n                \n
+        \               \n                <link rel=\"stylesheet\" type=\"text/css\"
+        href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/style/revenue.css\"/>\n<link
+        rel=\"canonical\" href=\"https://panchokworkshop.com/520\"/>\n\n<!-- BEGIN
+        STRUCTURED_DATA -->\n<script type=\"application/ld+json\">\n    {\"@context\":\"http://schema.org\",\"@type\":\"BlogPosting\",\"mainEntityOfPage\":{\"@id\":\"https://panchokworkshop.com/520\",\"name\":null},\"url\":\"https://panchokworkshop.com/520\",\"headline\":\"202110
+        Mask\",\"description\":\"2023\",\"author\":{\"@type\":\"Person\",\"name\":\"거친펜촉\",\"logo\":null},\"image\":{\"@type\":\"ImageObject\",\"url\":\"https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\",\"width\":\"800px\",\"height\":\"800px\"},\"datePublished\":\"2023-05-03T17:47:47+09:00\",\"dateModified\":\"2023-05-03T17:47:47+09:00\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"TISTORY\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://t1.daumcdn.net/tistory_admin/static/images/openGraph/opengraph.png\",\"width\":\"800px\",\"height\":\"800px\"}}}\n</script>\n<!--
+        END STRUCTURED_DATA -->\n<link rel=\"stylesheet\" type=\"text/css\" href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/style/dialog.css\"/>\n<link
+        rel=\"stylesheet\" type=\"text/css\" href=\"//t1.daumcdn.net/tistory_admin/www/style/top/font.css\"/>\n<link
+        rel=\"stylesheet\" type=\"text/css\" href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/style/postBtn.css\"/>\n<link
+        rel=\"stylesheet\" type=\"text/css\" href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/style/tistory.css\"/>\n<script
+        type=\"text/javascript\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/script/common.js\"></script>\n\n
+        \               \n                </head>\n                                                <body
+        id=\"tt-body-page\">\n                \n                \n                \n\n<div
+        id=\"measuring\" hidden>\n<div class=\"measuring\"><div></div></div>\n</div>\n<div
+        id=\"gpu-support\" hidden>\n<div class=\"gpu-support sidebar-support\"></div>\n<div
+        class=\"gpu-support blog-info-support\"></div>\n</div>\n<nav class=\"scrollbar-support\"
+        id=\"global-navigation\">\n<div class=\"notice-go-to-index\" hidden>\n<span
+        class=\"icon\">이 영역을 누르면 첫 페이지로 이동</span>\n</div>\n<div class=\"gnb-inner\">\n<a
+        class=\"go-to-index no-text\" href=\"https://panchokworkshop.com/\" role=\"button\"
+        aria-hidden=\"false\">PanchokWorkshop 블로그의 첫 페이지로 이동</a>\n<div class=\"go-to-index-visual\"
+        aria-hidden=\"true\">\n<div class=\"gnb-title\">\n<p aria-hidden=\"true\">PanchokWorkshop</p>\n\n</div>\n</div>\n<div
+        class=\"gnb-left\">\n<ul class=\"fc-list\">\n<li><button class=\"fc-icon fc-appearance
+        fc-button open-sidebar\" data-func=\"open-sidebar\">사이드바 열기</button></li>\n</ul>\n</div>\n<div
+        class=\"gnb-center\">\n<div class=\"gnb-title\">\n<a class=\"gnb-blog-link
+        no-text fc-button\" href=\"javascript:\" data-func=\"go-to-top\" role=\"button\">페이지
+        맨 위로 올라가기</a>\n<p aria-hidden=\"true\">PanchokWorkshop</p>\n<span aria-hidden=\"true\">그림쟁이</span>\n\n</div>\n</div>\n<div
+        class=\"gnb-right\">\n<button class=\"no-text fc-button fc-appearance blogger-toggle\"
+        data-func=\"open-blog-info\">거친펜촉 블로그 정보 보기</button>\n<div class=\"gnb-blogger-icon\"
+        data-style=\"background-image:url(//img1.daumcdn.net/thumb/R150x0/?scode=mtistory2&fname=https://t1.daumcdn.net/cfile/tistory/146A0E0D4B3C8A885E)\"
+        aria-hidden=\"true\"></div>\n</div>\n</div>\n</nav>\n<main class=\"scrollbar-support\"
+        id=\"wrap\" aria-hidden=\"false\">\n\n<section>\n\n\n<div class=\"fc-index-width
+        gallery\">\n<div class=\"index-width-support\">\n\n\n\n                \n
+        \                   \n\n\n<article>\n<header id=\"global-header\">\n\n<div
+        class=\"page-cover\" aria-hidden=\"true\">\n<div class=\"base-page-cover\"></div>\n<div
+        class=\"parent-page-cover\">\n<div class=\"small-cover\"></div>\n<div class=\"medium-cover\"></div>\n<div
+        class=\"large-cover\"></div>\n<div class=\"exlarge-cover\"></div>\n</div>\n</div>\n\n<div
+        class=\"gh-text\">\n<h1 class=\"gh-headline\">202110 Mask</h1>\n<ul class=\"fc-list\">\n<li
+        class=\"digit\" role=\"text\" aria-label=\"2023년 05월 03일 17시 47분에 작성된 글.\"><time
+        datetime=\"2023-05-03T17:47\">2023.05.03 17:47</time></li>\n<li><a class=\"fade-link\"
+        href=\"/category/Personal\" aria-label=\"Personal\">Personal</a></li>\n</ul>\n</div>\n\n<div
+        class=\"header-height\" aria-hidden=\"true\"></div>\n</header>\n<div class=\"page-limit-width
+        expand-support edge-support procode hljs-line hljs-stripe hljs-overflow fc\"
+        id=\"article\">\n\n\n                    <!-- GoogleAdsenseForResponsive -
+        START -->\n\n<!-- GoogleAdsenseForResponsive - END -->\n\n                                <!--
+        System - START -->\n\n<!-- System - END -->\n\n            <div class=\"contents_style\"><p><figure
+        class=\"imageblock alignCenter\" data-ke-mobileStyle=\"widthOrigin\" data-filename=\"20211013_06
+        copy.jpg\" data-origin-width=\"937\" data-origin-height=\"1200\"><span data-url=\"https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg\"
+        data-phocus=\"https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg\"><img
+        src=\"https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg\"
+        srcset=\"https://img1.daumcdn.net/thumb/R1280x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\"
+        onerror=\"this.onerror=null; this.src='//t1.daumcdn.net/tistory_admin/static/images/no-image-v1.png';
+        this.srcset='//t1.daumcdn.net/tistory_admin/static/images/no-image-v1.png';\"
+        loading=\"lazy\" width=\"937\" height=\"1200\" data-filename=\"20211013_06
+        copy.jpg\" data-origin-width=\"937\" data-origin-height=\"1200\"/></span></figure>\n</p>\n<p
+        style=\"text-align: center;\" data-ke-size=\"size16\">2023</p></div>\n            <!--
+        System - START -->\n\n<!-- System - END -->\n\n                    <!-- GoogleAdsenseForResponsive
+        - START -->\n<div class=\"tt_adsense_bottom\" style=\"margin-top:30px;\"><script
+        data-ad-client=\"ca-pub-8851585748035367\" async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js\"></script></div>\n\n<!--
+        GoogleAdsenseForResponsive - END -->\n\n<!-- inventory -->\n<div data-tistory-react-app=\"NaverAd\"></div>\n\n<div
+        class=\"container_postbtn #post_button_group\">\n  <div class=\"postbtn_like\"><script>window.ReactionButtonType
+        = 'reaction';\nwindow.ReactionApiUrl = '//panchokworkshop.com/reaction';\nwindow.ReactionReqBody
+        = {\n    entryId: 520\n}</script>\n<div class=\"wrap_btn\" id=\"reaction-520\"
+        data-tistory-react-app=\"Reaction\"></div><div class=\"wrap_btn wrap_btn_share\"><button
+        type=\"button\" class=\"btn_post sns_btn btn_share\" aria-expanded=\"false\"
+        data-entry-id=\"520\" data-thumbnail-url=\"https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&amp;fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\"
+        data-title=\"202110 Mask\" data-description=\"2023\" data-profile-image=\"https://t1.daumcdn.net/cfile/tistory/146A0E0D4B3C8A885E\"
+        data-profile-name=\"거친펜촉\" data-pc-url=\"https://panchokworkshop.com/520\"
+        data-relative-pc-url=\"/520\" data-blog-title=\"PanchokWorkshop\"><span class=\"ico_postbtn
+        ico_share\">공유하기</span></button>\n  <div class=\"layer_post\" id=\"tistorySnsLayer\"></div>\n</div><div
+        class=\"wrap_btn wrap_btn_etc\" data-entry-id=\"520\" data-entry-visibility=\"public\"
+        data-category-visibility=\"public\"><button type=\"button\" class=\"btn_post
+        btn_etc2\" aria-expanded=\"false\"><span class=\"ico_postbtn ico_etc\">게시글
+        관리</span></button>\n  <div class=\"layer_post\" id=\"tistoryEtcLayer\"></div>\n</div></div>\n<button
+        type=\"button\" class=\"btn_menu_toolbar btn_subscription #subscribe\" data-blog-id=\"12124\"
+        data-url=\"https://panchokworkshop.com/520\" data-device=\"web_pc\" data-tiara-action-name=\"구독
+        버튼_클릭\"><em class=\"txt_state\"></em><strong class=\"txt_tool_id\">PanchokWorkshop</strong><span
+        class=\"img_common_tistory ico_check_type1\"></span></button><div class=\"postbtn_ccl\"
+        data-ccl-type=\"1\" data-ccl-derive=\"2\">\n    <a href=\"https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko\"
+        target=\"_blank\" class=\"link_ccl\" rel=\"license\">\n        <span class=\"bundle_ccl\">\n
+        \           <span class=\"ico_postbtn ico_ccl1\">저작자표시</span> <span class=\"ico_postbtn
+        ico_ccl2\">비영리</span> <span class=\"ico_postbtn ico_ccl3\">변경금지</span> \n
+        \       </span>\n        <span class=\"screen_out\">(새창열림)</span>\n    </a>\n</div>\n<!--\n<rdf:RDF
+        xmlns=\"https://web.resource.org/cc/\" xmlns:dc=\"https://purl.org/dc/elements/1.1/\"
+        xmlns:rdf=\"https://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n    <Work rdf:about=\"\">\n
+        \       <license rdf:resource=\"https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko\"
+        />\n    </Work>\n    <License rdf:about=\"https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko\">\n
+        \       <permits rdf:resource=\"https://web.resource.org/cc/Reproduction\"/>\n
+        \       <permits rdf:resource=\"https://web.resource.org/cc/Distribution\"/>\n
+        \       <requires rdf:resource=\"https://web.resource.org/cc/Notice\"/>\n
+        \       <requires rdf:resource=\"https://web.resource.org/cc/Attribution\"/>\n
+        \       <prohibits rdf:resource=\"https://web.resource.org/cc/CommercialUse\"/>\n\n
+        \   </License>\n</rdf:RDF>\n-->  <div data-tistory-react-app=\"SupportButton\"></div>\n</div>\n\n</div>\n\n<div
+        class=\"tags-trail page-limit-width\"><div><a href=\"/tag/panchokworkshop\"
+        rel=\"tag\">panchokworkshop</a>, <a href=\"/tag/%EA%B1%B0%EC%B9%9C%ED%8E%9C%EC%B4%89\"
+        rel=\"tag\">거친펜촉</a>, <a href=\"/tag/%EA%B7%B8%EB%A6%BC%EB%B0%A9%EC%86%A1\"
+        rel=\"tag\">그림방송</a>, <a href=\"/tag/%EC%9D%BC%EB%9F%AC%EC%8A%A4%ED%8A%B8\"
+        rel=\"tag\">일러스트</a>, <a href=\"/tag/%ED%8F%AC%ED%86%A0%EC%83%B5\" rel=\"tag\">포토샵</a></div></div>\n\n<div
+        class=\"page-stroke article-stroke\"></div>\n<nav class=\"activity-func\">\n<ul
+        class=\"fc-list\">\n<li><button class=\"fc-appearance fc-button fade-link
+        show-comments-button\" data-func=\"show-comments\" aria-controls=\"comments\"
+        aria-selected=\"false\">댓글</button></li>\n<li><button class=\"fc-appearance
+        fc-button fade-link show-export-button\" data-func=\"show-export\" aria-controls=\"export\"
+        aria-selected=\"false\">공유하기</button></li>\n<li><button class=\"fc-appearance
+        fc-button fade-link show-related-button\" data-func=\"show-related\" aria-controls=\"related\"
+        aria-selected=\"false\">다른 글</button></li>\n</ul>\n</nav>\n<div class=\"activity-content-wrap\">\n<section
+        class=\"activity-content\" id=\"comments\" hidden>\n<h2 class=\"visuallyhidden-content\">댓글</h2>\n<div
+        class=\"comments\">\n<div data-tistory-react-app=\"Namecard\"></div><div id=\"entry520Comment\">\n\n<button
+        class=\"no-text transparent-comment-active\" style=\"display:none\" aria-hidden=\"true\"
+        aria-expanded=\"false\">이 댓글의 메뉴 토글</button>\n<ol class=\"fc-list comment-list\">\n
+        \           \n\n            \n</ol>\n\n            <form method=\"post\" action=\"/comment/add/520\"
+        onsubmit=\"return false\" style=\"margin: 0\">\n                \n<div class=\"comment-form-wrap
+        comment-wrap\">\n<div class=\"icon comment-desc\">\n<textarea class=\"fc-appearance\"
+        id=\"comment-textarea\" style=\"height:108px\" name=\"comment\" required></textarea>\n<div
+        class=\"comment-field\">\n<label class=\"comment-field-blank\" style=\"display:none\"
+        for=\"comment-textarea\" aria-hidden=\"true\"></label>\n\n\n<fieldset class=\"comment-guest-field\"
+        autocomplete=\"off\" required>\n<legend>방문자 정보</legend>\n<div class=\"username-field\">\n<input
+        class=\"fc-appearance\" id=\"comment-username-field\" type=\"text\" name=\"name\"
+        value=\"\">\n<label for=\"comment-username-field\" autocomplete=\"off\">이름</label>\n</div>\n<div
+        class=\"password-field\">\n<input class=\"fc-appearance\" id=\"comment-password-field\"
+        type=\"password\" name=\"password\">\n<label for=\"comment-password-field\"
+        autocomplete=\"off\">암호</label>\n</div>\n</fieldset>\n\n<div class=\"protect-button\">\n<input
+        id=\"protect-comment\" type=\"checkbox\" name=\"secret\">\n<label class=\"fc-icon\"
+        for=\"protect-comment\" role=\"checkbox\">운영자에게만 공개</label>\n</div>\n\n<button
+        class=\"submit-comment fc-icon fc-appearance\" onclick=\"addComment(this,
+        520); return false;\">작성하기</button>\n</div>\n</div>\n<div class=\"comment-avatar
+        icon\" aria-hidden=\"true\"></div>\n</div>\n\n            </form>\n</div>\n<script
+        type=\"text/javascript\">loadedComments[520]=true;\nfindFragmentAndHighlight(520);</script>\n\n</div>\n</section>\n<section
+        class=\"activity-content\" id=\"export\" hidden>\n<h2 class=\"visuallyhidden-content\">이
+        글 공유하기</h2>\n<div class=\"export-content\">\n<ul class=\"fc-list\">\n<li class=\"export-item
+        subscribe-item\">\n<a class=\"export-link no-text fc-subscribe btn_subscription\"
+        href=\"javascript:\" role=\"button\" aria-label=\"이 블로그 구독하기\"><span class=\"txt_state\">구독하기</span></a>\n<div
+        class=\"export-visual icon subscribe-on-tistory fc-subscribe btn_subscription\"
+        hidden>\n<p class=\"txt_state\">구독하기</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a
+        class=\"export-link no-text\" href=\"javascript:\" data-export=\"kakaotalk\"
+        role=\"button\" aria-label=\"카카오톡 메신저로 메시지 보내기\">카카오톡</a>\n<div class=\"export-visual
+        icon kakaotalk\" hidden>\n<p>카카오톡</p>\n</div>\n</li>\n<li class=\"export-item
+        mobile\">\n<a class=\"export-link no-text\" href=\"javascript:\" data-export=\"line\"
+        role=\"button\" aria-label=\"라인 메신저 앱으로 메시지 보내기\">라인</a>\n<div class=\"export-visual
+        icon line-app\" hidden>\n<p>라인</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a
+        class=\"export-link no-text\" href=\"javascript:\" data-export=\"twitter\"
+        role=\"button\" aria-label=\"트위터에 트윗하기\">트위터</a>\n<div class=\"export-visual
+        icon twitter\" hidden>\n<p>트위터</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a
+        class=\"export-link no-text\" href=\"javascript:\" data-export=\"facebook\"
+        role=\"button\" aria-label=\"페이스북 담벼락에 올리기\">Facebook</a>\n<div class=\"export-visual
+        icon facebook\" hidden>\n<p>Facebook</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a
+        class=\"export-link no-text\" href=\"javascript:\" data-export=\"kakaostory\"
+        role=\"button\" aria-label=\"카카오스토리에 공유하기\">카카오스토리</a>\n<div class=\"export-visual
+        icon kakaostory\" hidden>\n<p>카카오스토리</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a
+        class=\"export-link no-text\" href=\"javascript:\" data-export=\"band\" role=\"button\"
+        aria-label=\"네이버 밴드에 내보내기\">밴드</a>\n<div class=\"export-visual icon band-app\"
+        hidden>\n<p>밴드</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a class=\"export-link
+        no-text\" href=\"javascript:\" data-export=\"naver\" role=\"button\" aria-label=\"네이버
+        블로그를 포함하여 네이버가 운영하는 서비스에 내보내기\">네이버 블로그</a>\n<div class=\"export-visual icon
+        naver-app\" hidden>\n<p>네이버 블로그</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a
+        class=\"export-link no-text\" href=\"javascript:\" data-export=\"pocket\"
+        role=\"button\" aria-label=\"포켓에 내보내기\">Pocket</a>\n<div class=\"export-visual
+        icon pocket-app\" hidden>\n<p>Pocket</p>\n</div>\n</li>\n<li class=\"export-item\">\n<a
+        class=\"export-link no-text\" href=\"javascript:\" data-export=\"evernote\"
+        role=\"button\" aria-label=\"에버노트에 내보내기\">Evernote</a>\n<div class=\"export-visual
+        icon evernote\" hidden>\n<p>Evernote</p>\n</div>\n</li>\n</ul>\n</div>\n</section>\n<section
+        class=\"activity-content\" id=\"related\" hidden>\n<h2 class=\"visuallyhidden-content\">다른
+        글</h2>\n<div class=\"related-content gallery\">\n<ul class=\"fc-list\">\n\n\n<li
+        class=\"related-item article-item\">\n<div class=\"index-item-wrap\">\n<a
+        class=\"no-text index-item-link\" href=\"/519?category=122138\" role=\"button\">Victory</a>\n<div
+        class=\"index-item-visual\" hidden>\n<div class=\"index-item-text\">\n<h2>Victory</h2>\n<span
+        class=\"digit\">2023.05.03</span>\n<div class=\"index-item-summary\"></div>\n</div>\n<div
+        class=\"index-item-thumbnail\" data-style=\"background-image:url(//img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FljLbm%2FbtsdNvUo9is%2FAAAAAAAAAAAAAAAAAAAAAOwPP9UOeIxX5qPsNkQDk__3UIt0n4CjkLOGJVUETn36%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3D09ilzPn1QfYJBoxa9tbwxUuiYCE%253D);background-position:50%
+        50%;background-size:cover\"></div>\n</div>\n</div>\n</li>\n\n<li class=\"related-item
+        article-item\">\n<div class=\"index-item-wrap\">\n<a class=\"no-text index-item-link\"
+        href=\"/518?category=122138\" role=\"button\">Head Hill</a>\n<div class=\"index-item-visual\"
+        hidden>\n<div class=\"index-item-text\">\n<h2>Head Hill</h2>\n<span class=\"digit\">2023.05.03</span>\n<div
+        class=\"index-item-summary\"></div>\n</div>\n<div class=\"index-item-thumbnail\"
+        data-style=\"background-image:url(//img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FbNxPW0%2FbtsdKkePvwc%2FAAAAAAAAAAAAAAAAAAAAAMo77-zs9cBiqAMCWsU5pgcLVbfnkJONk11DAyMqYV9y%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DS46ButSm%252BekdS7UUQB0M3a5g6Iw%253D);background-position:50%
+        50%;background-size:cover\"></div>\n</div>\n</div>\n</li>\n\n<li class=\"related-item
+        article-item\">\n<div class=\"index-item-wrap\">\n<a class=\"no-text index-item-link\"
+        href=\"/517?category=122138\" role=\"button\">202206 Baby</a>\n<div class=\"index-item-visual\"
+        hidden>\n<div class=\"index-item-text\">\n<h2>202206 Baby</h2>\n<span class=\"digit\">2023.05.03</span>\n<div
+        class=\"index-item-summary\"></div>\n</div>\n<div class=\"index-item-thumbnail\"
+        data-style=\"background-image:url(//img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FyRJ4q%2FbtsdKkskWXE%2FAAAAAAAAAAAAAAAAAAAAANGrH5cASo_sOEAVvCylgYp1BU05SWlrVLeLzFijZwWu%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DuOKqtlJHRPkZDu7k1nkcRuGrQmI%253D);background-position:50%
+        50%;background-size:cover\"></div>\n</div>\n</div>\n</li>\n\n<li class=\"related-item
+        article-item\">\n<div class=\"index-item-wrap\">\n<a class=\"no-text index-item-link\"
+        href=\"/516?category=122138\" role=\"button\">20220530 Man</a>\n<div class=\"index-item-visual\"
+        hidden>\n<div class=\"index-item-text\">\n<h2>20220530 Man</h2>\n<span class=\"digit\">2023.05.03</span>\n<div
+        class=\"index-item-summary\"></div>\n</div>\n<div class=\"index-item-thumbnail\"
+        data-style=\"background-image:url(//img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FETBbs%2FbtsdIqfdOqZ%2FAAAAAAAAAAAAAAAAAAAAAAbgOqqld3iEhhhC8b8oAuS1Os8cC9Mju9ZP-hBzGEYl%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DowU79CleyzxnNUQP4yfz3031a7M%253D);background-position:50%
+        50%;background-size:cover\"></div>\n</div>\n</div>\n</li>\n\n\n<li class=\"related-item
+        blank-item blank1\" aria-hidden=\"true\"></li>\n<li class=\"related-item blank-item
+        blank2\" aria-hidden=\"true\"></li>\n<li class=\"related-item blank-item blank3\"
+        aria-hidden=\"true\"></li>\n<li class=\"related-item blank-item blank4\" aria-hidden=\"true\"></li>\n</ul>\n<div
+        class=\"more-contents-wrap\">\n<a class=\"icon fade-link more-contents\" href=\"/category/Personal\"
+        role=\"button\">다른 글 더 둘러보기</a>\n</div>\n</div>\n</section>\n</div>\n\n<script>let
+        generalThumb=\"https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg\";</script>\n\n<script
+        src=\"https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@10.7.2/build/highlight.min.js\"></script>\n\n<script>document.head.insertAdjacentHTML(\"beforeend\",'<link
+        rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/gh/highlightjs/cdn-release/build/styles/vs2015.min.css\">');let
+        code=document.getElementById(\"article\").getElementsByTagName(\"pre\");for(let
+        i=0;i<code.length;i++){codeInner=code[i].getElementsByTagName(\"code\")[0];if(codeInner!==null){codeInner.closest(\"pre\").setAttribute(\"class\",\"procode-wrap\");}};hljs.highlightAll();</script>\n\n\n\n<script
+        src=\"https://cdn.jsdelivr.net/npm/highlightjs-line-numbers.js@2.8.0/dist/highlightjs-line-numbers.min.js\"></script>\n<script>hljs.initLineNumbersOnLoad();</script>\n\n\n<script
+        src=\"https://t1.daumcdn.net/tistory_admin/lib/jquery/jquery-3.2.1.min.js\"></script>\n<script
+        defer src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_article.js\"></script>\n<script
+        defer src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_activity.js\"></script>\n<script
+        defer src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_export.js\"></script>\n<script
+        defer src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_comments.js\"></script>\n</article>\n\n\n
+        \                   \n                \n</div>\n</div>\n\n</section>\n</main>\n\n<aside
+        class=\"sidebar-area\">\n<div class=\"sidebar-scrollbar\" hidden>\n<div class=\"sidebar-scrollbar-inner\"></div>\n</div>\n<div
+        class=\"sidebar-inner\">\n<section class=\"sidebar-title\">\n<h3 class=\"visuallyhidden-content\">정보</h3>\n<a
+        class=\"no-text sidebar-title-link\" href=\"https://panchokworkshop.com/\"
+        role=\"button\">PanchokWorkshop 블로그의 첫 페이지로 이동</a>\n<div class=\"sidebar-title-inner\"
+        aria-hidden=\"true\">\n<div class=\"sidebar-avatar\" data-style=\"background-image:url(//img1.daumcdn.net/thumb/R240x0/?scode=mtistory2&fname=https://t1.daumcdn.net/cfile/tistory/146A0E0D4B3C8A885E)\"></div>\n<p>PanchokWorkshop</p>\n</div>\n</section>\n<div
+        class=\"sidebar-contents\">\n<div class=\"sub-navigation\" id=\"sidebar\"
+        aria-hidden=\"true\">\n<button class=\"fc-appearance fc-icon fc-button close-sidebar\"
+        data-func=\"close-sidebar\">사이드바 닫기</button>\n<ul class=\"fc-list sidebar-func-list\">\n<li
+        class=\"sidebar-go-to-index-inner\" style=\"display:none\" aria-hidden=\"true\"><a
+        class=\"fc-icon sidebar-go-to-index\" href=\"https://panchokworkshop.com/\"
+        role=\"button\">PanchokWorkshop의 첫 페이지로 이동</a></li>\n</ul>\n<div class=\"sidebar\">\n<button
+        class=\"fc-appearance fc-button no-text transparent\" data-func=\"close-sidebar\"
+        style=\"display:none\" aria-hidden=\"true\">사이드바 닫기</button>\n\n<!-- 공지사항
+        -->\n\n<section class=\"module notice-module\">\n<h3>공지사항</h3>\n<ul>\n\n<li>\n<a
+        class=\"icon\" href=\"/notice/448\" role=\"button\" aria-label=\"공지: 방송 공지\">공지
+        - 방송 공지</a>\n</li>\n\n\n</ul>\n</section>\n\n\n<!-- 메뉴 -->\n<section class=\"module
+        menu-module\">\n<h3>메뉴</h3>\n<ul>\n  <li class=\"t_menu_category first\"><a
+        href=\"/category/Personal\" target=\"\">Personal</a></li>\n  <li class=\"t_menu_category\"><a
+        href=\"/category/Armory\" target=\"\">Armory</a></li>\n  <li class=\"t_menu_category\"><a
+        href=\"/category/Request\" target=\"\">Request</a></li>\n  <li class=\"t_menu_category\"><a
+        href=\"/category/Box%20Box\" target=\"\">Box Box</a></li>\n  <li class=\"t_menu_category\"><a
+        href=\"/category/Rough%20%26%20Concept\" target=\"\">Rough &amp; Concept</a></li>\n
+        \ <li class=\"t_menu_category\"><a href=\"/category/Professional\" target=\"\">Professional</a></li>\n
+        \ <li class=\"t_menu_category\"><a href=\"/category/%EB%A7%8C%ED%99%94\" target=\"\">만화</a></li>\n
+        \ <li class=\"t_menu_category\"><a href=\"/category/misc\" target=\"\">misc</a></li>\n
+        \ <li class=\"t_menu_link_1\"><a href=\"https://panchoksphoto.tistory.com/\"
+        target=\"\">Panchok's Hobby</a></li>\n  <li class=\"t_menu_category\"><a href=\"/category/Life\"
+        target=\"\">Life</a></li>\n  <li class=\"t_menu_link_2\"><a href=\"https://panchok.tistory.com/3\"
+        target=\"\">Profile</a></li>\n  <li class=\"t_menu_link_3 last\"><a href=\"https://panchok.tistory.com/guestbook\"
+        target=\"\">Guestbook</a></li>\n</ul>\n</section>\n\n<!-- 최근 댓글 -->\n<section
+        class=\"module recent-comments-module\">\n<h3>댓글</h3>\n<ul>\n\n<li>\n<a class=\"icon\"
+        href=\"/267#comment18619417\" role=\"button\" aria-label=\"댓글: 선생님 안녕하세요!
+        요번에 윈도우11로 컴터 새롭게 맞추고 포토샵 깔았던⋯\">선생님 안녕하세요! 요번에 윈도우11로 컴터 새롭게 맞추고 포토샵 깔았던⋯</a>\n</li>\n\n<li>\n<a
+        class=\"icon\" href=\"/496#comment18615377\" role=\"button\" aria-label=\"댓글:
+        공감 누르고 갑니다.\">공감 누르고 갑니다.</a>\n</li>\n\n<li>\n<a class=\"icon\" href=\"/267#comment18202083\"
+        role=\"button\" aria-label=\"댓글: 선생님 감사합니다 최신버전 넘어오고 흑화할뻔했습니다 진짜진짜 세상 진짜 ⋯\">선생님
+        감사합니다 최신버전 넘어오고 흑화할뻔했습니다 진짜진짜 세상 진짜 ⋯</a>\n</li>\n\n<li>\n<a class=\"icon\"
+        href=\"/267#comment18009023\" role=\"button\" aria-label=\"댓글: 가장 최근 버전 업데이트
+        하면서 일단 위의 문제들은 없어진 것 같습니다.⋯\">가장 최근 버전 업데이트 하면서 일단 위의 문제들은 없어진 것 같습니다.⋯</a>\n</li>\n\n</ul>\n</section>\n\n<!--
+        나의 외부 링크 -->\n<section class=\"module link-module\">\n<h3>나의 외부 링크</h3>\n<ul>\n\n<li>\n<a
+        class=\"icon\" href=\"https://www.facebook.com/PanchokWorkshop\" target=\"_blank\"
+        role=\"button\" aria-label=\"Facebook 링크\">Facebook</a>\n</li>\n\n<li>\n<a
+        class=\"icon\" href=\"https://www.artstation.com/artist/panchok\" target=\"_blank\"
+        role=\"button\" aria-label=\"ArtStation 링크\">ArtStation</a>\n</li>\n\n<li>\n<a
+        class=\"icon\" href=\"https://www.instagram.com/0panchok0/\" target=\"_blank\"
+        role=\"button\" aria-label=\"Instagram 링크\">Instagram</a>\n</li>\n\n<li>\n<a
+        class=\"icon\" href=\"https://www.youtube.com/@PanchokWshop\" target=\"_blank\"
+        role=\"button\" aria-label=\"YouTube channel 링크\">YouTube channel</a>\n</li>\n\n</ul>\n</section>\n\n</div>\n</div>\n<div
+        class=\"sub-navigation\" id=\"blog-info\" hidden>\n<button class=\"fc-appearance
+        fc-icon fc-button close-blog-info\" data-func=\"close-blog-info\">블로그 정보 닫기</button>\n<div
+        class=\"sidebar\">\n<button class=\"fc-appearance fc-button no-text transparent\"
+        data-func=\"close-blog-info\" hidden>블로그 정보 닫기</button>\n<section class=\"module
+        info-module\">\n<h3>정보</h3>\n<a class=\"info-module-button no-text\" href=\"https://panchokworkshop.com/\"
+        role=\"button\">거친펜촉의 PanchokWorkshop</a>\n<div class=\"align-center\" aria-hidden=\"true\">\n<div
+        class=\"info-module-icon\" data-style=\"background-image:url(//img1.daumcdn.net/thumb/R240x0/?scode=mtistory2&fname=https://t1.daumcdn.net/cfile/tistory/146A0E0D4B3C8A885E)\"></div>\n<div
+        class=\"info-module-text\">\n<p>PanchokWorkshop</p>\n<span>거친펜촉</span>\n</div>\n</div>\n</section>\n\n<!--
+        블로그 구독하기 -->\n<section class=\"module subscribe-module\">\n<h3>블로그 구독하기</h3>\n<ul>\n<li
+        class=\"enable-subscription\">\n<a class=\"icon mdl-subsc-on-tistory fc-subscribe
+        btn_subscription\" href=\"javascript:\" role=\"button\"><span class=\"txt_state\">구독하기</span></a>\n</li>\n\n<li>\n<a
+        class=\"icon mdl-subsc-on-feed\" href=\"https://panchok.tistory.com/rss\"
+        target=\"_blank\" role=\"button\">RSS 피드</a>\n</li>\n</ul>\n</section>\n\n<!--
+        방문자 -->\n<section class=\"module visitor-module\" role=\"text\" aria-label=\"이
+        블로그는 총 371,558명이 방문했고, 어제는 8명, 오늘은 0명이 방문했습니다.\">\n<h3>방문자</h3>\n<ul>\n<li
+        class=\"visitor-emphasis\">\n<span class=\"visitor-lable\">전체 방문자</span> <span
+        class=\"visitor-count digit\">371,558</span>\n</li>\n<li>\n<span class=\"visitor-lable\">오늘</span>
+        <span class=\"visitor-count digit\">0</span>\n</li>\n<li>\n<span class=\"visitor-lable\">어제</span>
+        <span class=\"visitor-count digit\">8</span>\n</li>\n</ul>\n</section>\n\n<!--
+        티스토리 로그인 정보 -->\n<section class=\"module tistory-account\">\n<h3>티스토리</h3>\n<div
+        class=\"inner_header_layer\">\n<ul class=\"list_toolbar\">\n<li>\n<a class=\"icon\"
+        href=\"https://www.tistory.com\" role=\"button\">티스토리 홈</a>\n</li>\n<li>\n<a
+        class=\"icon manage-button\" href=\"https://panchok.tistory.com/manage\" role=\"button\">이
+        블로그 관리하기</a>\n</li>\n<li>\n<a class=\"icon newpost-button\" href=\"https://panchok.tistory.com/manage/newpost\"
+        role=\"button\">글쓰기</a>\n</li>\n</ul>\n</div>\n</section>\n\n</div>\n</div>\n</div>\n</div>\n</aside>\n<footer
+        class=\"scrollbar-support bottom\" id=\"footer\" aria-hidden=\"false\">\n<div
+        class=\"ft-left\">\n<button class=\"fc-icon fc-circle fc-appearance fc-button
+        fc-subscribe ft-subscribe btn_subscription\">PanchokWorkshop 블로그 <span class=\"txt_state\">구독하기</span></button>\n</div>\n<address
+        class=\"ft-center\">\n<span lang=\"en\" class=\"tistory-address\"><a class=\"fade-link\"
+        href=\"https://www.tistory.com\" target=\"_blank\">Powered by Tistory / Daum.</a></span>\n<span
+        class=\"copyright\">&copy; 거친펜촉.</span>\n<span lang=\"en\"><a class=\"fade-link\"
+        href=\"https://fraccinospace.tistory.com\" target=\"_blank\">Designed by Fraccino.</a></span>\n</address>\n<div
+        class=\"ft-right\">\n<button class=\"fc-icon fc-circle fc-appearance fc-button
+        ft-go-to-top\" data-func=\"go-to-top\">페이지 맨 위로 올라가기</button>\n</div>\n</footer>\n\n\n<script>let\nimagesURL=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/\",title=\"PanchokWorkshop\",blogLink=\"https://panchokworkshop.com/\",manageLink=\"https://panchok.tistory.com/manage\",fcver=\"\",fcverCheck=\"?fcver=2520\",fixedSidebar=\"true\",limitedWidth=\"true\",articleWidth=parseInt(\"1280\"),expandedImgWidth=parseInt(\"1280\"),trademark=\"undefined\",dawnTrademark=\"undefined\",nightTrademark=\"undefined\",coverTrademark=\"undefined\",jacketColor=\"transparent\",jacketImage=\"undefined\",dayPageColor=\"#647788\",dayColor=\"#349aff\",dawnPageColor=\"#59656d\",dawnColor=\"#2284d9\",nightPageColor=\"#748a96\",nightColor=\"#74d5ff\",altCover=\"undefined\",secondAltCover=\"undefined\",thirdAltCover=\"undefined\",fourthAltCover=\"undefined\",dayKeyword=\"\",dawnKeyword=\"\",nightKeyword=\"\",pageCoverKeyword=\"\",fullscreenPageCoverKeyword=\"\",disabledPageCoverKeyword=\"\",altCoverKeyword=\"\",secondCoverKeyword=\"\",thirdCoverKeyword=\"\",fourthCoverKeyword=\"\",smallGalleryKeyword=\"\",galleryKeyword=\"\",largeGalleryKeyword=\"\",posterTypeKeyword=\"\",cardTypeKeyword=\"\",textTypeKeyword=\"\",hiddenTextKeyword=\"\",showTextKeyword=\"\",serifKeyword=\"\",sanSerifKeyword=\"\",tabSize=parseInt(\"4\"),sidebarButtonColor=\"transparent\",sidebarDawnButtonColor=\"transparent\",sidebarNightButtonColor=\"transparent\",sidebarHoverColor=\"transparent\",sidebarDawnHoverColor=\"transparent\",sidebarNightHoverColor=\"transparent\",sidebarColor=\"transparent\",sidebarDawnColor=\"transparent\",sidebarNightColor=\"transparent\",sidebarImage=\"undefined\",sidebarDawnImage=\"undefined\",sidebarNightImage=\"undefined\",sidebarImgPosition=\"50%
+        50%\",sidebarImgSize=\"cover\",sidebarImgRepeat=\"no-repeat\",sidebarTrademark=\"undefined\",sidebarDawnTrademark=\"undefined\",sidebarNightTrademark=\"undefined\",naverID=\"undefined\",slideInterval=1000*(Number(\"5\")+1)</script>\n<script
+        defer src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script.js\"></script>\n<script
+        defer src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_sidebar.js\"></script>\n<script
+        defer src=\"https://cdn.jsdelivr.net/gh/kaniwari/space@11.5.2/build/script_appearance.js\"></script>\n<div
+        class=\"#menubar menu_toolbar toolbar_rb\">\n  <h2 class=\"screen_out\">티스토리툴바</h2>\n<div
+        class=\"btn_tool btn_tool_type1\" id=\"menubar_wrapper\" data-tistory-react-app=\"Menubar\"></div><div
+        class=\"btn_tool\"><button class=\"btn_menu_toolbar btn_subscription  #subscribe\"
+        data-blog-id=\"12124\" data-url=\"https://panchok.tistory.com\" data-device=\"web_pc\"><strong
+        class=\"txt_tool_id\">PanchokWorkshop</strong><em class=\"txt_state\">구독하기</em><span
+        class=\"img_common_tistory ico_check_type1\"></span></button></div></div>\n<div
+        class=\"layer_tooltip\">\n  <div class=\"inner_layer_tooltip\">\n    <p class=\"desc_g\"></p>\n
+        \ </div>\n</div>\n<div id=\"editEntry\" style=\"position:absolute;width:1px;height:1px;left:-100px;top:-100px\"></div>\n\n\n
+        \                       <!-- CallBack - START -->\n        <script>                    (function
+        () { \n                        var blogTitle = 'PanchokWorkshop';\n                        \n
+        \                       (function () {\n    function isShortContents () {\n
+        \       return window.getSelection().toString().length < 30;\n    }\n    function
+        isCommentLink (elementID) {\n        return elementID === 'commentLinkClipboardInput'\n
+        \   }\n\n    function copyWithSource (event) {\n        if (isShortContents()
+        || isCommentLink(event.target.id)) {\n            return;\n        }\n        var
+        range = window.getSelection().getRangeAt(0);\n        var contents = range.cloneContents();\n
+        \       var temp = document.createElement('div');\n\n        temp.appendChild(contents);\n\n
+        \       var url = document.location.href;\n        var decodedUrl = decodeURI(url);\n
+        \       var postfix = ' [' + blogTitle + ':티스토리]';\n\n        event.clipboardData.setData('text/plain',
+        temp.innerText + '\\n출처: ' + decodedUrl + postfix);\n        event.clipboardData.setData('text/html',
+        '<pre data-ke-type=\"codeblock\">' + temp.innerHTML + '</pre>' + '출처: <a href=\"'
+        + url + '\">' + decodedUrl + '</a>' + postfix);\n        event.preventDefault();\n
+        \   }\n\n    document.addEventListener('copy', copyWithSource);\n})()\n\n
+        \                   })()</script>\n\n        <!-- CallBack - END -->\n\n                \n
+        \               <div style=\"margin:0; padding:0; border:none; background:none;
+        float:none; clear:none; z-index:0\"></div>\n<script type=\"text/javascript\"
+        src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/script/common.js\"></script>\n\n
+        \               \n                <script>window.tiara = {\"svcDomain\":\"user.tistory.com\",\"section\":\"글뷰\",\"trackPage\":\"글뷰_보기\",\"page\":\"글뷰\",\"key\":\"12124-520\",\"customProps\":{\"userId\":\"0\",\"blogId\":\"12124\",\"entryId\":\"520\",\"role\":\"guest\",\"trackPage\":\"글뷰_보기\",\"filterTarget\":false},\"entry\":{\"entryId\":\"520\",\"entryTitle\":\"202110
+        Mask\",\"entryType\":\"POST\",\"categoryName\":\"Personal\",\"categoryId\":\"122138\",\"serviceCategoryName\":\"창작\",\"serviceCategoryId\":308,\"author\":\"14281\",\"authorNickname\":\"거친펜촉\",\"blogNmae\":\"PanchokWorkshop\",\"image\":\"kage@S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0\",\"plink\":\"/520\",\"tags\":[\"panchokworkshop\",\"거친펜촉\",\"그림방송\",\"일러스트\",\"포토샵\"]},\"kakaoAppKey\":\"3e6ddd834b023f24221217e370daed18\",\"appUserId\":\"null\",\"thirdProvideAgree\":null}</script>\n<script
+        type=\"module\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/frontend/tiara/v1.0.8/index.js\"></script>\n<script
+        src=\"https://edge.daumcdn.net/tistory/tistory-admin/frontend/tiara/v1.0.8/polyfills-legacy.js\"
+        nomodule=\"true\" defer=\"true\"></script>\n<script src=\"https://edge.daumcdn.net/tistory/tistory-admin/frontend/tiara/v1.0.8/index-legacy.js\"
+        nomodule=\"true\" defer=\"true\"></script>\n\n                </body>\n</html>"
+  recorded_at: Fri, 18 Dec 2026 19:39:45 GMT
+- request:
+    method: get
+    uri: https://panchokworkshop.com/m/520
+    body:
+      encoding: ASCII-8BIT
+      string: ''
+    headers: {}
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - text/html;charset=UTF-8
+    body:
+      encoding: UTF-8
+      string: "<!doctype html>\n<html lang=\"ko\">\n\n                                                                <head>\n
+        \               <script type=\"text/javascript\">if (!window.T) { window.T
+        = {} }\nwindow.T.config = {\"TOP_SSL_URL\":\"https://www.tistory.com\",\"PREVIEW\":false,\"ROLE\":\"guest\",\"PREV_PAGE\":\"\",\"NEXT_PAGE\":\"\",\"BLOG\":{\"id\":12124,\"name\":\"panchok\",\"title\":\"PanchokWorkshop\",\"isDormancy\":false,\"nickName\":\"거친펜촉\",\"status\":\"open\",\"profileStatus\":\"normal\"},\"NEED_COMMENT_LOGIN\":false,\"COMMENT_LOGIN_CONFIRM_MESSAGE\":\"\",\"LOGIN_URL\":\"https://www.tistory.com/auth/login/?redirectUrl=https://panchokworkshop.com/m/520\",\"DEFAULT_URL\":\"https://panchokworkshop.com\",\"USER\":{\"name\":null,\"homepage\":null,\"id\":0,\"profileImage\":null},\"SUBSCRIPTION\":{\"status\":\"none\",\"isConnected\":false,\"isPending\":false,\"isWait\":false,\"isProcessing\":false,\"isNone\":true},\"IS_LOGIN\":false,\"HAS_BLOG\":false,\"IS_SUPPORT\":false,\"IS_SCRAPABLE\":false,\"TOP_URL\":\"http://www.tistory.com\",\"JOIN_URL\":\"https://www.tistory.com/member/join\",\"PHASE\":\"prod\",\"ROLE_GROUP\":\"visitor\"};\nwindow.T.entryInfo
+        = {\"entryId\":520,\"isAuthor\":false,\"categoryId\":122138,\"categoryLabel\":\"Personal\"};\nwindow.appInfo
+        = {\"domain\":\"tistory.com\",\"topUrl\":\"https://www.tistory.com\",\"loginUrl\":\"https://www.tistory.com/auth/login\",\"logoutUrl\":\"https://www.tistory.com/auth/logout\"};\nwindow.initData
+        = {};\n\nwindow.TistoryBlog = {\n    basePath: \"/m\",\n    url: \"https://panchokworkshop.com\",\n
+        \   tistoryUrl: \"https://panchok.tistory.com\",\n    manageUrl: \"https://panchok.tistory.com/manage\",\n
+        \   token: \"\"\n};\nvar servicePath = \"\";\nvar blogURL = \"\";window.T.gnbContext
+        = {\"userId\":0,\"userName\":\"\",\"profileSrc\":\"https://t1.daumcdn.net/tistory_admin/static/manage/images/r3/default_S.png\",\"storyServiceURI\":{\"storyHome\":\"https://storyhome.kakao.com/\",\"brunchStory\":\"https://brunch.co.kr/\",\"kakaoStory\":\"https://story.kakao.com/\"},\"blogs\":[],\"tryAutoLogin\":false};</script>\n\n
+        \               \n                \n                <!-- System - START -->\n\n<!--
+        System - END -->\n\n                \n                <meta http-equiv=\"X-UA-Compatible\"
+        content=\"IE=Edge\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<script
+        src=\"//t1.daumcdn.net/tistory_admin/lib/jquery/jquery-3.5.1.min.js\" integrity=\"sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=\"
+        crossorigin=\"anonymous\"></script>\n<script type=\"text/javascript\" src=\"//t1.kakaocdn.net/tiara/js/v1/tiara-1.2.0.min.js\"></script><meta
+        name=\"referrer\" content=\"always\"/>\n<meta name=\"google-adsense-platform-account\"
+        content=\"ca-host-pub-9691043933427338\"/>\n<meta name=\"google-adsense-platform-domain\"
+        content=\"tistory.com\"/>\n<meta name=\"description\" content=\"2023\"/>\n<meta
+        property=\"og:type\" content=\"article\"/>\n<meta property=\"og:url\" content=\"https://panchokworkshop.com/m/520\"/>\n<meta
+        property=\"og.article.author\" content=\"거친펜촉\"/>\n<meta property=\"og:site_name\"
+        content=\"PanchokWorkshop\"/>\n<meta property=\"og:title\" content=\"202110
+        Mask\"/>\n<meta name=\"by\" content=\"거친펜촉\"/>\n<meta property=\"og:description\"
+        content=\"2023\"/>\n<meta property=\"og:image\" content=\"https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\"/>\n<meta
+        property=\"article:section\" content=\"'창작'\"/>\n<meta name=\"twitter:card\"
+        content=\"summary_large_image\"/>\n<meta name=\"twitter:site\" content=\"@TISTORY\"/>\n<meta
+        name=\"twitter:title\" content=\"202110 Mask\"/>\n<meta name=\"twitter:description\"
+        content=\"2023\"/>\n<meta property=\"twitter:image\" content=\"https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\"/>\n<meta
+        content=\"https://panchokworkshop.com/520\" property=\"dg:plink\" content=\"https://panchokworkshop.com/520\"/>\n<meta
+        name=\"plink\"/>\n<meta name=\"title\" content=\"202110 Mask\"/>\n<meta name=\"article:media_name\"
+        content=\"PanchokWorkshop\"/>\n<meta property=\"article:mobile_url\" content=\"https://panchokworkshop.com/m/520\"/>\n<meta
+        property=\"article:pc_url\" content=\"https://panchokworkshop.com/520\"/>\n<meta
+        property=\"article:mobile_view_url\" content=\"https://panchok.tistory.com/m/520\"/>\n<meta
+        property=\"article:pc_view_url\" content=\"https://panchok.tistory.com/520\"/>\n<meta
+        property=\"article:talk_channel_view_url\" content=\"https://panchokworkshop.com/m/520\"/>\n<meta
+        property=\"article:pc_service_home\" content=\"https://www.tistory.com\"/>\n<meta
+        property=\"article:mobile_service_home\" content=\"https://www.tistory.com/m\"/>\n<meta
+        property=\"article:txid\" content=\"12124_520\"/>\n<meta property=\"article:published_time\"
+        content=\"2023-05-03T17:47:47+09:00\"/>\n<meta property=\"og:regDate\" content=\"20230503054747\"/>\n<meta
+        property=\"article:modified_time\" content=\"2023-05-03T17:47:47+09:00\"/>\n<link
+        rel=\"stylesheet\" type=\"text/css\" href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/mobile/dist/index.css\"/>\n<script
+        type=\"module\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/mobile/dist/index.js\"
+        defer=\"\"></script>\n<script type=\"text/javascript\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/mobile/dist/index-legacy.js\"
+        defer=\"\" nomodule=\"true\"></script>\n<script type=\"text/javascript\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/mobile/dist/polyfills-legacy.js\"
+        defer=\"\" nomodule=\"true\"></script>\n\n                \n  <meta charset=\"UTF-8\">\n
+        \ <meta name=\"viewport\" content=\"user-scalable=no, initial-scale=1.0, maximum-scale=1.0
+        ,minimum-scale=1.0, width=device-width, viewport-fit=cover\">\n  <meta name=\"title\"
+        content=\"202110 Mask :: PanchokWorkshop\" />\n  <meta name=\"description\"
+        content=\"그림쟁이\" />\n  <title>202110 Mask</title>\n\n                \n                \n
+        \               <link rel=\"stylesheet\" type=\"text/css\" href=\"https://edge.daumcdn.net/tistory/tistory-admin/userblog/userblog-41cb6a5c02a8a3df8e33f5e19d5f710a10517fc0/static/style/revenue.css\"/>\n<link
+        rel=\"canonical\" href=\"https://panchokworkshop.com/520\"/>\n\n<!-- BEGIN
+        STRUCTURED_DATA -->\n<script type=\"application/ld+json\">\n    {\"@context\":\"http://schema.org\",\"@type\":\"BlogPosting\",\"mainEntityOfPage\":{\"@id\":\"https://panchokworkshop.com/m/520\",\"name\":null},\"url\":\"https://panchokworkshop.com/m/520\",\"headline\":\"202110
+        Mask\",\"description\":\"2023\",\"author\":{\"@type\":\"Person\",\"name\":\"거친펜촉\",\"logo\":null},\"image\":{\"@type\":\"ImageObject\",\"url\":\"https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\",\"width\":\"800px\",\"height\":\"800px\"},\"datePublished\":\"2023-05-03T17:47:47+09:00\",\"dateModified\":\"2023-05-03T17:47:47+09:00\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"TISTORY\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://t1.daumcdn.net/tistory_admin/static/images/openGraph/opengraph.png\",\"width\":\"800px\",\"height\":\"800px\"}}}\n</script>\n<!--
+        END STRUCTURED_DATA -->\n\n                \n                </head>\n\n                <body
+        data-role=\"visitor\" data-agent-type=\"web_desktop\">\n                \n
+        \ \n    \n\n    \n\n    \n\n    \n\n    \n\n    \n\n    <!-- 게시글 뷰 -->\n                \n
+        \               \n  \n    <div id=\"entry-view\" class=\"container-doc blog_view
+        ios-safe-area-h b_scroll_retern\">\n      <div data-react-app=\"EntryHeader\"></div>\n
+        \     <main class=\"doc-main h-full border-box\">\n        <section class=\"inner-main
+        h-full\">\n          <div class=\"main-content h-full\">\n            <article
+        id=\"mainContent\" class=\"content-article mobile-article\">\n              <div
+        class=\"blogview_tit\">\n                <a class=\"txt_category\" href=\"/m/category/Personal\"><span\n
+        \                   class=\"inner_g\">Personal</span></a>\n                <h3
+        class=\"tit_blogview\">202110 Mask</h3>\n              </div>\n              <div
+        class=\"blogview_info\">\n                <cite class=\"by_blog\">거친펜촉</cite>\n
+        \               <span class=\"txt_date\"> 2023. 5. 3. 17:47</span>\n              </div>\n
+        \             <!-- inventory -->\n<div data-react-app=\"NaverAd\"></div>\n\n
+        \                   <!-- GoogleAdsenseForResponsive - START -->\n\n<!-- GoogleAdsenseForResponsive
+        - END -->\n\n                                <!-- System - START -->\n\n<!--
+        System - END -->\n\n            <div class=\"blogview_content editor_ke\"
+        style=\"height:auto!important\"><p><figure class=\"imageblock alignCenter\"
+        data-ke-mobileStyle=\"widthOrigin\" data-filename=\"20211013_06 copy.jpg\"
+        data-origin-width=\"937\" data-origin-height=\"1200\"><span data-url=\"https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg\"
+        data-phocus=\"https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg\"><img
+        src=\"https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg\"
+        srcset=\"https://img1.daumcdn.net/thumb/R1280x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FS2xgM%2FbtsdPLPqB9a%2FAAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV%2Fimg.jpg%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3DLlkAye34frqTqNSzNiVOkDZvz9Y%253D\"
+        onerror=\"this.onerror=null; this.src='//t1.daumcdn.net/tistory_admin/static/images/no-image-v1.png';
+        this.srcset='//t1.daumcdn.net/tistory_admin/static/images/no-image-v1.png';\"
+        loading=\"lazy\" width=\"937\" height=\"1200\" data-filename=\"20211013_06
+        copy.jpg\" data-origin-width=\"937\" data-origin-height=\"1200\"/></span></figure>\n</p>\n<p
+        style=\"text-align: center;\" data-ke-size=\"size16\">2023</p></div>\n            <!--
+        System - START -->\n\n<!-- System - END -->\n\n                    <!-- GoogleAdsenseForResponsive
+        - START -->\n<div class=\"tt_adsense_bottom\" style=\"margin-top:30px;\"><script
+        data-ad-client=\"ca-pub-8851585748035367\" async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js\"></script></div>\n\n<!--
+        GoogleAdsenseForResponsive - END -->\n\n\n\n              <div class=\"postbtn_ccl\"
+        data-ccl-type=\"1\" data-ccl-derive=\"2\">\n    <a href=\"https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko\"
+        target=\"_blank\" class=\"link_ccl\" rel=\"license\">\n        <span class=\"bundle_ccl\">\n
+        \           <span class=\"ico_postbtn ico_ccl1\">저작자표시</span> <span class=\"ico_postbtn
+        ico_ccl2\">비영리</span> <span class=\"ico_postbtn ico_ccl3\">변경금지</span> \n
+        \       </span>\n        <span class=\"screen_out\">(새창열림)</span>\n    </a>\n</div>\n<!--\n<rdf:RDF
+        xmlns=\"https://web.resource.org/cc/\" xmlns:dc=\"https://purl.org/dc/elements/1.1/\"
+        xmlns:rdf=\"https://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n    <Work rdf:about=\"\">\n
+        \       <license rdf:resource=\"https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko\"
+        />\n    </Work>\n    <License rdf:about=\"https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko\">\n
+        \       <permits rdf:resource=\"https://web.resource.org/cc/Reproduction\"/>\n
+        \       <permits rdf:resource=\"https://web.resource.org/cc/Distribution\"/>\n
+        \       <requires rdf:resource=\"https://web.resource.org/cc/Notice\"/>\n
+        \       <requires rdf:resource=\"https://web.resource.org/cc/Attribution\"/>\n
+        \       <prohibits rdf:resource=\"https://web.resource.org/cc/CommercialUse\"/>\n\n
+        \   </License>\n</rdf:RDF>\n-->\n            </article>\n            \n              <aside
+        class=\"content-aside cont_tag\">\n                <div class=\"tag-inner\">\n
+        \                 <h3 class=\"screen_out\">태그목록</h3>\n                  <div
+        class=\"tag_comm\">\n                    <strong class=\"screen_out\">글뷰관련
+        태그목록</strong>\n                    <div class=\"list_tag\"><a href=\"/tag/panchokworkshop\"
+        rel=\"tag\">panchokworkshop</a>, <a href=\"/tag/%EA%B1%B0%EC%B9%9C%ED%8E%9C%EC%B4%89\"
+        rel=\"tag\">거친펜촉</a>, <a href=\"/tag/%EA%B7%B8%EB%A6%BC%EB%B0%A9%EC%86%A1\"
+        rel=\"tag\">그림방송</a>, <a href=\"/tag/%EC%9D%BC%EB%9F%AC%EC%8A%A4%ED%8A%B8\"
+        rel=\"tag\">일러스트</a>, <a href=\"/tag/%ED%8F%AC%ED%86%A0%EC%83%B5\" rel=\"tag\">포토샵</a></div>\n
+        \                 </div>\n                </div>\n              </aside>\n
+        \           \n            <div data-react-app=\"EntryContent\"></div>\n          </div>\n
+        \       </section>\n      </main>\n    </div>\n  \n\n                \n            \n\n
+        \   \n\n    <!-- 보호글 본문 -->\n    \n  \n\n                <script>window.tiara
+        = {\"svcDomain\":\"user.tistory.com\",\"section\":\"글뷰\",\"trackPage\":\"글뷰_보기\",\"page\":\"글뷰\",\"key\":\"12124-520\",\"customProps\":{\"userId\":\"0\",\"blogId\":\"12124\",\"entryId\":\"520\",\"role\":\"guest\",\"trackPage\":\"글뷰_보기\",\"filterTarget\":false},\"entry\":{\"entryId\":\"520\",\"entryTitle\":\"202110
+        Mask\",\"entryType\":\"POST\",\"categoryName\":\"Personal\",\"categoryId\":\"122138\",\"serviceCategoryName\":\"창작\",\"serviceCategoryId\":308,\"author\":\"14281\",\"authorNickname\":\"거친펜촉\",\"blogNmae\":\"PanchokWorkshop\",\"image\":\"kage@S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0\",\"plink\":\"/m/520\",\"tags\":[\"panchokworkshop\",\"거친펜촉\",\"그림방송\",\"일러스트\",\"포토샵\"]},\"kakaoAppKey\":\"3e6ddd834b023f24221217e370daed18\",\"appUserId\":\"null\",\"thirdProvideAgree\":null}</script>\n<script
+        type=\"module\" src=\"https://edge.daumcdn.net/tistory/tistory-admin/frontend/tiara/v1.0.8/index.js\"></script>\n<script
+        src=\"https://edge.daumcdn.net/tistory/tistory-admin/frontend/tiara/v1.0.8/polyfills-legacy.js\"
+        nomodule=\"true\" defer=\"true\"></script>\n<script src=\"https://edge.daumcdn.net/tistory/tistory-admin/frontend/tiara/v1.0.8/index-legacy.js\"
+        nomodule=\"true\" defer=\"true\"></script>\n\n                </body>\n\n</html>"
+  recorded_at: Fri, 18 Dec 2026 19:39:46 GMT
