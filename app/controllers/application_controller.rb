@@ -107,7 +107,7 @@ class ApplicationController < ActionController::Base
   #
   # If the model has errors, an error notice will be shown for HTML or JS responses.
   #
-  # @rbs subject: ActiveRecord::Base | ActiveRecord::Relation -- The model or collection to return in response.
+  # @rbs subject: untyped -- The model, collection, or other object to return in response.
   # @rbs notice: String? -- An optional notice message to display for HTML or JS responses. The notice should be in
   #   DText.
   #
@@ -322,10 +322,10 @@ class ApplicationController < ActionController::Base
 
     # Checks whether the current user is authorized to perform the current action. Also checks the rate limit for the action.
     #
-    # @rbs record: ActiveRecord::Base | ActiveRecord::Relation -- The record to authorize.
-    # @rbs action: String? -- The name of the action to authorize. Defaults to the controller action name.
+    # @rbs record: untyped -- The record, relation, or model class to authorize.
+    # @rbs action: (String | Symbol)? -- The name of the action to authorize. Defaults to the controller action name.
     # @rbs policy_class: Class? -- The policy class to use. If nil, the policy class will be determined by the record.
-    # @rbs return: ActiveRecord::Base | ActiveRecord::Relation -- The authorized record.
+    # @rbs return: untyped -- The authorized record.
     # @raise [Pundit::NotAuthorizedError] If the user is not authorized to perform the action.
     # @see https://github.com/varvet/pundit
     def authorize(record, action = nil, policy_class: nil)
