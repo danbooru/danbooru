@@ -101,7 +101,7 @@ class TwitterTransactionIdGenerator
   end
 
   # The Javascript file for the transaction ID generator (used to extract some magic values).
-  memoize def on_demand_js #: String
+  memoize def on_demand_js #: String?
     id = homepage&.at('script[text()*="__SCRIPTS_LOADED__"]')&.text&.slice(/"ondemand\.s":"(\h*)"/, 1)
     url = "https://abs.twimg.com/responsive-web/client-web/ondemand.s.#{id}a.js"
 
@@ -171,7 +171,7 @@ class TwitterTransactionIdGenerator
   end
 
   # A cubic-bezier interpolation of 3 bytes taken from the verification key.
-  memoize def cubic #: Float
+  memoize def cubic #: Float | Array[untyped]
     return [] unless frame_time.present? && curves.present?
 
     if frame_time <= 0.0
@@ -220,7 +220,7 @@ class TwitterTransactionIdGenerator
   end
 
   # An array of four floats (a RGBA color), based on a color transformation of the Twitter logo.
-  def color #: Array[Float]?
+  def color #: Array[Float]
     return [] unless frame_row.present? && cubic.present?
 
     from_color = frame_row[0..2].map(&:to_f) + [1.0]

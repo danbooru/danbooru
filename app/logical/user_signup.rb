@@ -42,7 +42,7 @@ class UserSignup
     is_ip_banned? || is_sockpuppet? || is_recently_used_ip? || is_proxy?
   end
 
-  # Returns whether the new account should be Restricted or a Member.
+  # The level the new account should start at: Restricted or Member.
   def initial_level #: Integer
     if requires_verification?
       User::Levels::RESTRICTED

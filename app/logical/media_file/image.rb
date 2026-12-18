@@ -162,7 +162,7 @@ class MediaFile::Image < MediaFile
 
   # The duration of the animation as calculated by libvips, or possibly nil if the file isn't animated or is corrupt.
   # Note that libvips and ffmpeg may disagree on the duration.
-  def vips_duration #: Integer?
+  def vips_duration #: Float?
     # XXX Browsers typically raise the frame time to 0.1s if it's less than or equal to 0.01s.
     return nil if info[:delay].empty?
 
@@ -171,7 +171,7 @@ class MediaFile::Image < MediaFile
 
   # The duration of the animation as calculated by ffmpeg, or possibly nil if the file isn't animated or is corrupt.
   # Note that libvips and ffmpeg may disagree on the duration.
-  def ffmpeg_duration #: Integer?
+  def ffmpeg_duration #: Float?
     video.duration
   end
 

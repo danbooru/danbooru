@@ -145,7 +145,7 @@ class IqdbClient
     end
 
     # Send a request to IQDB.
-    # @rbs method: String -- the HTTP method
+    # @rbs method: Symbol -- the HTTP method
     # @rbs url: String -- the IQDB url
     # @rbs **options: untyped -- the URL params to send
     def request(method, url, **options)

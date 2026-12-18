@@ -23,7 +23,7 @@ class BigqueryExportService
   attr_reader :model, :dataset_name, :credentials
 
   # Prepare to dump a table. Call {#export!} to dump it.
-  # @rbs model: ApplicationRecord? -- the database table to dump
+  # @rbs model: singleton(ApplicationRecord)? -- the database table to dump
   # @rbs dataset_name: String -- the BigQuery dataset name
   # @rbs credentials: String -- the Google Cloud credentials (in JSON format)
   def initialize(model = nil, dataset_name: "danbooru_public", credentials: default_credentials)

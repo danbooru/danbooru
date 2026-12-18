@@ -94,7 +94,7 @@ class BulkUpdateRequest::Command
   end
 
   # The set of parseable command subclasses, excluding InvalidLine. Loaded lazily on demand.
-  def self.commands #: Array[BulkUpdateRequest::Command]
+  def self.commands #: Array[singleton(BulkUpdateRequest::Command)]
     self.subclasses_loaded ||= autoloader&.eager_load_namespace(BulkUpdateRequest::Command).present?
     BulkUpdateRequest::Command.descendants.reject { |k| k == BulkUpdateRequest::Command::InvalidLine }
   end

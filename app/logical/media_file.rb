@@ -70,7 +70,7 @@ class MediaFile
   end
 
   # True if we can generate video previews.
-  def self.videos_enabled? #: bool
+  def self.videos_enabled? #: bool?
     system("ffmpeg -version > /dev/null") && system("mkvmerge --version > /dev/null")
   end
 
@@ -235,7 +235,7 @@ class MediaFile
   end
 
   # The number of frames in the video or animation, or nil if not a video or animation.
-  def frame_count #: Float?
+  def frame_count #: Integer?
     nil
   end
 

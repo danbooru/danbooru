@@ -25,8 +25,8 @@ class ReportbooruService
   end
 
   # Get the list of today's top missed searches.
-  # @rbs expires_in: Integer -- the length of time to cache the results
-  # @rbs return: Hash[String, Integer] -- a map from searches to search counts
+  # @rbs expires_in: ActiveSupport::Duration | Integer -- the length of time to cache the results
+  # @rbs return: Array[[String, Integer]] -- a list of searches and their search counts
   def missed_search_rankings(expires_in: 1.minute)
     return [] unless enabled?
 
@@ -39,8 +39,8 @@ class ReportbooruService
 
   # Get the list of the day's top searches.
   # @rbs date: Date -- the date to check (YYYY-MM-DD)
-  # @rbs expires_in: Integer -- the length of time to cache the results
-  # @rbs return: Array[[String, Float]] -- a map from searches to search counts
+  # @rbs expires_in: ActiveSupport::Duration | Integer -- the length of time to cache the results
+  # @rbs return: Array[[String, Float]] -- a list of searches and their search counts
   def post_search_rankings(date, expires_in: 1.minute)
     request("#{reportbooru_server}/post_searches/rank?date=#{date}", expires_in)
   end
@@ -69,7 +69,7 @@ class ReportbooruService
 
   # Send a request to Reportbooru
   # @rbs url: String -- the full Reportbooru URL
-  # @rbs expires_in: Integer -- the length of time to cache the results
+  # @rbs expires_in: ActiveSupport::Duration | Integer -- the length of time to cache the results
   # @rbs return: Array[untyped] -- the parsed JSON response, or an empty array on failure
   def request(url, expires_in)
     return [] unless enabled?
