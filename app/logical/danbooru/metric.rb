@@ -46,7 +46,7 @@ module Danbooru
     include ActiveModel::Serializers::JSON
     include ActiveModel::Serializers::Xml
 
-    attr_reader :name, :type, :help, :labels, :buckets, :default_value, :value_hash
+    attr_reader :name, :type, :help, :labels, :buckets, :value_hash
     protected attr_writer :labels, :value_hash
     delegate :increment, :set, to: :default_value
 
@@ -282,7 +282,7 @@ module Danbooru
         self
       end
 
-      # @rbs val: Integer | Float
+      # @rbs val: Numeric
       def increment(val = 1)
         @value += val
         self

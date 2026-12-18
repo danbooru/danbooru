@@ -13,11 +13,6 @@ TagNormalizer: untyped
 TwitterTransactionIdGenerator: untyped
 
 module Danbooru
-  Domain: untyped
-  Http: untyped
-  IpAddress: untyped
-  JSON: untyped
-
   def self.config: () -> untyped
 
   module Helpers
@@ -45,4 +40,16 @@ end
 # Missing from the gem signature.
 class Addressable::URI
   def self.normalize_path: (String path) -> String
+end
+
+# Extended by Danbooru::Helpers.
+module ApplicationHelper
+end
+
+# Missing from the activemodel gem signature.
+module ActiveModel
+  module Serializers
+    module Xml
+    end
+  end
 end

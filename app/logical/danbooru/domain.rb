@@ -224,6 +224,7 @@ module Danbooru
     end
 
     # Sort domains by domain first, then by subdomain.
+    #: (untyped other) -> Integer?
     def <=>(other)
       return nil unless other.is_a?(Domain)
 

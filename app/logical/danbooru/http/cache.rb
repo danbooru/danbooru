@@ -5,6 +5,10 @@ module Danbooru
     class Cache < HTTP::Feature
       attr_reader :expires_in, :key, :cache_if, :race_condition_ttl
 
+      # @rbs expires_in: ActiveSupport::Duration | Integer
+      # @rbs key: (String | Proc)?
+      # @rbs if: Proc?
+      # @rbs race_condition_ttl: (ActiveSupport::Duration | Integer)?
       def initialize(expires_in:, key: nil, if: nil, race_condition_ttl: nil)
         super()
         @expires_in = expires_in

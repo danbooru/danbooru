@@ -4,6 +4,7 @@ module Danbooru
   class MessageVerifier
     attr_reader :purpose, :secret, :verifier
 
+    # @rbs purpose: Symbol | String
     def initialize(purpose)
       @purpose = purpose
       @secret = Rails.application.key_generator.generate_key(purpose.to_s)

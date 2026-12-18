@@ -211,12 +211,13 @@ module Danbooru
       end
     end
 
-    # @rbs expires_in: Integer -- The number of seconds to cache the response for.
+    # @rbs expires_in: ActiveSupport::Duration | Integer -- How long to cache the response for, in seconds if an
+    #   Integer.
     # @rbs key: (String | Proc)? -- The cache key to use. If a Proc, it will be called with the request as an argument.
     # @rbs if: Proc? -- A condition to check before caching the response. If it returns false, the response won't be
     #   cached. By default, only 2xx and 3xx responses are cached, so errors like 403s and 429s aren't.
-    # @rbs race_condition_ttl: Integer? -- How long to keep serving the expired response to other requests while one
-    #   request refetches it.
+    # @rbs race_condition_ttl: (ActiveSupport::Duration | Integer)? -- How long to keep serving the expired response to
+    #   other requests while one request refetches it.
     # @rbs return: Danbooru::Http -- A new HTTP client with caching enabled.
     def cache(expires_in, key: nil, if: nil, race_condition_ttl: nil)
       use(cache: { expires_in: expires_in, key: key, if: binding.local_variable_get(:if), race_condition_ttl: race_condition_ttl })
@@ -286,7 +287,7 @@ module Danbooru
     # Perform a HTTP request for the given URL. On error, return a fake 5xx
     # response so the caller doesn't have to deal with exceptions.
     #
-    # @rbs method: String -- the HTTP method
+    # @rbs method: Symbol | String -- the HTTP method
     # @rbs url: String -- the URL to request
     # @rbs format: Symbol? -- if present, override the response's content type to be this format (:json or :html).
     # @rbs buffer: bool -- if true, read the full response body upfront so that errors while reading it
@@ -312,7 +313,7 @@ module Danbooru
     # Perform a HTTP request for the given URL, raising an error on 4xx or 5xx
     # responses.
     #
-    # @rbs method: String -- the HTTP method
+    # @rbs method: Symbol -- the HTTP method
     # @rbs url: String -- the URL to request
     # @rbs **options: untyped -- the URL parameters
     # @rbs return: HTTP::Response -- the HTTP response
@@ -330,7 +331,7 @@ module Danbooru
     # Perform a HTTP request for the given URL and return the parsed JSON or HTML response.
     # Return nil on error, or if the URL was blank.
     #
-    # @rbs method: String -- The HTTP method.
+    # @rbs method: Symbol -- The HTTP method.
     # @rbs url: String -- The URL to request.
     # @rbs **options: untyped -- The URL parameters.
     # @rbs return: (Hash[untyped, untyped] | Array[untyped] | Nokogiri::HTML::Document)? -- The parsed HTTP response

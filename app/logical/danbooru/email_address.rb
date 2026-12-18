@@ -333,7 +333,7 @@ module Danbooru
 
     # Returns true if the string is a syntactically valid email address.
     #
-    #: (String address) -> bool
+    #: ((String | Danbooru::EmailAddress) address) -> bool
     def self.is_valid?(address)
       address = address.to_s
       address.length <= MAX_LENGTH && address.match?(EMAIL_REGEX)

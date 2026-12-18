@@ -15,7 +15,7 @@ module Danbooru
       nil
     end
 
-    # @rbs ip_addr: String | IPAddr | Danbooru::IpAddress
+    # @rbs ip_addr: String | IPAddr | Danbooru::IpAddress | Resolv::IPv4 | Resolv::IPv6
     def initialize(ip_addr)
       if ip_addr.is_a?(::IPAddr)
         @ip_address = ip_addr
@@ -173,6 +173,7 @@ module Danbooru
       self.class == other.class && to_s == other.to_s
     end
 
+    #: (untyped other) -> Integer?
     def <=>(other)
       return nil unless other.is_a?(IpAddress)
 
