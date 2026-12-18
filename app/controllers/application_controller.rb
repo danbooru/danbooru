@@ -33,8 +33,7 @@ class ApplicationController < ActionController::Base
     before_action :requires_reauthentication, only: only
   end
 
-  # @rbs action: String | Symbol -- The action's name.
-  # @rbs return: bool -- True if the action uses `requires_reauthentication`.
+  #: ((String | Symbol) action) -> bool
   def self.requires_reauthentication?(action)
     reauthenticated_actions == :all || action.to_s.in?(reauthenticated_actions)
   end
