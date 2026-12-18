@@ -12,6 +12,8 @@ bundle exec steep check             # Type check the files in the Steepfile.
 
 Run `steep check` without file arguments. Steep only reads inline types from the files it checks, so checking a few files at a time gives errors about the classes in the others.
 
+A method without `@rbs` types that overrides another method gets the overridden method's type. So an `initialize` method without types is an error, because `Object#initialize` and `ViewComponent::Base#initialize` take no arguments.
+
 ## Files
 
 - [stubs.rbs](stubs.rbs): signatures for code outside the checked files, like `Danbooru.config`, for methods defined by metaprogramming in `Source::URL` and `Source::Extractor`, and for gems whose signatures are missing or incomplete.
