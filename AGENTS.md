@@ -25,6 +25,7 @@ This file provides guidance for coding agents working in this repository. It's m
 
 - Do not run destructive git commands (for example: `git reset --hard`, `git checkout --`, `git clean`, etc) unless explicitly requested.
 - Do not run `git push` unless explicitly requested.
+- Before opening a pull request, or changing an open one's commits, title, or description, by any means (`gh pr create`, `gh pr edit`, a force push, or another skill or command), follow the `pr-draft` skill in `.agents/skills/pr-draft/SKILL.md`.
 - Use Ruby scripts instead of Python or Bash when possible. Ruby is the language used by this codebase.
 - Prefer `rg` over `grep`. `rg` is faster.
 - Do not try to run `rm` with insecure variables or paths: it'll be blocked by the command evaluator.
