@@ -269,7 +269,7 @@ module Danbooru
     # nil if the string can't be corrected into a valid email address.
     #
     # @rbs address: String
-    # @rbs return: Danbooru::EmailAddress
+    # @rbs return: Danbooru::EmailAddress?
     def self.correct(address)
       address = address.to_s
       return nil if address.length > MAX_LENGTH
@@ -384,7 +384,7 @@ module Danbooru
       # Perform a DNS MX record lookup of the domain and return the name of the mail server, if it exists.
       #
       # @rbs timeout: Integer? -- The network timeout when resolving the domain.
-      # @rbs return: String -- The DNS name of the mail server.
+      # @rbs return: String? -- The DNS name of the mail server, or nil if it doesn't have one.
       def mx_domain(timeout: nil)
         dns = Resolv::DNS.new
         dns.timeouts = timeout
@@ -409,7 +409,7 @@ module Danbooru
     end
 
     # The email address with typos corrected, e.g. "foo@gamil.com" => "foo@gmail.com".
-    def corrected_address #: Danbooru::EmailAddress
+    def corrected_address #: Danbooru::EmailAddress?
       Danbooru::EmailAddress.correct(address)
     end
 
@@ -433,7 +433,7 @@ module Danbooru
     end
 
     # The address split into the name and the subaddress, e.g. "foo+nospam@gmail.com" => ["foo", "nospam"].
-    def name_and_subaddress #: Array[String]
+    def name_and_subaddress #: Array[String?]
       if canonical_domain.in?(PLUS_ADDRESSING)
         name.split("+")
       elsif canonical_domain.in?(MINUS_ADDRESSING)

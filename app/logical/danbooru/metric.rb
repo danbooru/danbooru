@@ -53,7 +53,7 @@ module Danbooru
     # @rbs name: Symbol -- The name of the metric.
     # @rbs type: Symbol -- The type of the metric (:counter, :gauge, or :histogram).
     # @rbs help: String? -- The help text for the metric.
-    # @rbs labels: Hash[Symbol, String] -- An optional set of labels for the metric.
+    # @rbs labels: Hash[Symbol, untyped] -- An optional set of labels for the metric.
     # @rbs buckets: Array[Numeric]? -- The upper bounds of the buckets, in increasing order, for histograms.
     def initialize(name, type: :counter, help: nil, labels: {}, buckets: nil)
       @name = name.to_sym
@@ -69,7 +69,7 @@ module Danbooru
     #
     # A new metric value with be created if one with the given labels doesn't exist.
     #
-    # @rbs labels: Hash[Symbol, String] -- The set of labels for the metric.
+    # @rbs labels: Hash[Symbol, untyped] -- The set of labels for the metric.
     # @rbs return: Metric::Value -- The metric value with the given labels.
     def [](labels = {})
       value_labels = self.labels.merge(labels)
@@ -86,7 +86,7 @@ module Danbooru
     # buckets. That way a scrape that happens in the middle of an observation can't see the buckets out of order.
     #
     # @rbs value: Numeric -- The observed value.
-    # @rbs labels: Hash[Symbol, String] -- The set of labels for the observation.
+    # @rbs labels: Hash[Symbol, untyped] -- The set of labels for the observation.
     def observe(value, labels = {})
       raise ArgumentError, "#{name} is not a histogram" unless type == :histogram
 
@@ -201,7 +201,7 @@ module Danbooru
       # Add a new group of metrics to the set.
       #
       # @rbs definitions: Array[Hash[untyped, untyped]] -- The array of metric definitions.
-      # @rbs labels: Hash[Symbol, String] -- An optional set of labels to apply to each metric.
+      # @rbs labels: Hash[Symbol, untyped] -- An optional set of labels to apply to each metric.
       # @rbs return: Metric::Set -- The metric set.
       def register(definitions = [], labels: {})
         definitions.each do |definition|
@@ -213,8 +213,8 @@ module Danbooru
 
       # Set a group of metrics to the given values.
       #
-      # @rbs values: Hash[Symbol, Float] -- A hash of (metric name, value) pairs.
-      # @rbs labels: Hash[Symbol, String] -- An optional list of labels to apply to all metrics.
+      # @rbs values: Hash[Symbol, (Integer | Float | bool)?] -- A hash of (metric name, value) pairs.
+      # @rbs labels: Hash[Symbol, untyped] -- An optional list of labels to apply to all metrics.
       def set(values, labels = {})
         values.each do |name, value|
           metrics[name][labels].set(value)
@@ -261,7 +261,7 @@ module Danbooru
 
       # @rbs metric: Metric -- The Metric this value belongs to.
       # @rbs value: Integer | Float -- The initial value of the metric.
-      # @rbs labels: Hash[Symbol, String] -- An optional set of labels for the metric value.
+      # @rbs labels: Hash[Symbol, untyped] -- An optional set of labels for the metric value.
       def initialize(metric, value = 0, labels: {})
         @name = metric.name
         @value = value
@@ -314,7 +314,7 @@ module Danbooru
       end
 
       # @rbs other: Metric::Value -- The other metric value to compare to.
-      # @rbs return: Integer -- 1, 0, or -1.
+      # @rbs return: Integer? -- 1, 0, or -1, or nil if `other` isn't a Metric::Value.
       def <=>(other)
         [name, labels.to_a, value] <=> [other.name, other.labels.to_a, other.value] if other.is_a?(Value)
       end

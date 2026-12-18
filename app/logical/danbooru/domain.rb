@@ -182,7 +182,7 @@ module Danbooru
 
     # Resolve a domain to an IP address, or return nil if it can't be resolved.
     #
-    # @rbs return: Danbooru::IpAddress -- The domain's IP address.
+    # @rbs return: Danbooru::IpAddress? -- The domain's IP address.
     def resolve
       resolve!
     rescue Error
