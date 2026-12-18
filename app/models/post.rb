@@ -751,6 +751,7 @@ class Post < ApplicationRecord
   end
 
   concerning :ParentMethods do
+    # @rbs skip
     def parent=(new_parent)
       self.parent_id = new_parent&.id
     end

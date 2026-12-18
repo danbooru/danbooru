@@ -51,6 +51,7 @@ class ApplicationRecord < ActiveRecord::Base
       end
 
       # @raise [Pundit::NotDefinedError] If the model doesn't have a policy.
+      # @rbs skip
       def policy(current_user)
         Pundit.policy!(current_user, self)
       end
@@ -68,6 +69,7 @@ class ApplicationRecord < ActiveRecord::Base
     end
 
     class_methods do
+      # @rbs skip
       def available_includes
         []
       end
