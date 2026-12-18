@@ -7,7 +7,7 @@ class UserSignup
 
   attr_reader :request, :params
 
-  # @rbs request: ActionDispatch::Request -- the HTTP request
+  # @rbs request: ActionDispatch::Request
   def initialize(request)
     @request = request
     @params = request.params

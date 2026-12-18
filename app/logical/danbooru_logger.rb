@@ -22,8 +22,7 @@ class DanbooruLogger
 
   # Log a message to the Rails log and to the APM.
   #
-  # @rbs message: String -- the message to log
-  # @rbs params: Hash[untyped, untyped] -- optional key-value data to log with the message
+  #: (String message, ?Hash[untyped, untyped] params) -> untyped
   def self.info(message, params = {})
     Rails.logger.info(message)
 
@@ -35,9 +34,7 @@ class DanbooruLogger
   # used to separate expected exceptions, like search timeouts or auth failures,
   # from unexpected exceptions, like runtime errors, in the error logs.
   #
-  # @rbs exception: Exception -- the exception to log
-  # @rbs expected: bool -- whether the exception was expected
-  # @rbs **params: untyped -- optional key-value data to log with the exception
+  #: (Exception exception, ?expected: bool, **untyped params) -> untyped
   def self.log(exception, expected: false, **params)
     if expected
       Rails.logger.info("#{exception.class}: #{exception.message}")

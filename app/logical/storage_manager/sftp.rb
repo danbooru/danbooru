@@ -123,7 +123,7 @@ class StorageManager::SFTP < StorageManager
       SFTPConnection.new(Net::SFTP.start(host, nil, ssh_options))
     end
 
-    # @rbs sftp: Net::SFTP::Session -- The SFTP connection.
+    # @rbs sftp: Net::SFTP::Session
     def initialize(sftp)
       @sftp = sftp
     end

@@ -21,8 +21,7 @@ class SqsService
   end
 
   # Sends a message to the Amazon SQS queue.
-  # @rbs string: String -- the message to send
-  # @rbs options: Hash[untyped, untyped] -- extra options for the SQS call
+  #: (String string, ?Hash[untyped, untyped] options) -> untyped
   # @see https://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/SQS/Client.html#send_message-instance_method
   def send_message(string, options = {})
     return unless enabled?

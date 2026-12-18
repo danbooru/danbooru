@@ -42,8 +42,7 @@ class TwitterTransactionIdGenerator
 
   # Parse a transaction ID and return a new generator based on the same input params.
   #
-  # @rbs tid: String -- The transaction ID.
-  # @rbs return: TwitterTransactionIdGenerator -- The transaction ID generator.
+  #: (String tid) -> TwitterTransactionIdGenerator
   def self.from(tid)
     xor_key, *rest = Base64.decode64(tid).unpack("C*")
     decoded_bytes = rest.map { |byte| byte ^ xor_key }
@@ -64,9 +63,7 @@ class TwitterTransactionIdGenerator
 
   # Generate a transaction ID for the given API endpoint.
   #
-  # @rbs path: String -- The URL path of the API endpoint.
-  # @rbs method: String -- The HTTP method for the API endpoint.
-  # @rbs return: String? -- The transaction ID.
+  #: (String path, ?method: String) -> String?
   def transaction_id(path, method: "GET")
     return nil unless animation_key.present?
 

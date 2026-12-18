@@ -42,7 +42,7 @@ class CaptchaService
   # the same site, or raises an error if not. If the captcha service isn't enabled, or if the API call fails with an
   # unexpected error, then always returns true to allow all requests through.
   #
-  # @rbs request: ActionDispatch::Request -- The HTTP request to verify.
+  # @rbs request: ActionDispatch::Request
   def verify_request!(request)
     return true if !enabled?
 

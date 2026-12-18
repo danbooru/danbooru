@@ -398,8 +398,7 @@ class DText
 
   # Return a hash of the wiki pages, posts, media assets, aliases, implications, and BURs referenced by a string of DText.
   #
-  # @rbs text: String -- the string of DText
-  # @rbs return: Hash[Symbol, Array[String | Integer]] -- The set of items referenced in the DText.
+  #: (String text) -> Hash[Symbol, Array[String | Integer]]
   def self.parse_dtext_references(text)
     html = DText.parse(text)
     fragment = DText.parse_html(html)
@@ -461,8 +460,7 @@ class DText
 
   # Return whether the two pieces of DText have the same set of links and media embeds.
   #
-  # @rbs other: DText -- The other piece of DText.
-  # @rbs return: bool
+  #: (DText other) -> bool
   def links_differ?(other)
     wiki_titles.to_set != other.wiki_titles.to_set ||
       external_links.to_set != other.external_links.to_set ||
@@ -476,9 +474,7 @@ class DText
   # rewriting it to the new tag, but if we can't determine how the new tag should be capitalized based on some simple
   # heuristics, then we skip rewriting the tag.
   #
-  # @rbs old_name: String -- the old wiki name
-  # @rbs new_name: String -- the new wiki name
-  # @rbs return: DText -- The DText with links rewritten.
+  #: (String old_name, String new_name) -> DText
   def rewrite_wiki_links(old_name, new_name)
     old_name = old_name.downcase.squeeze("_").tr("_", " ").strip
     new_name = new_name.downcase.squeeze("_").tr("_", " ").strip
@@ -535,8 +531,7 @@ class DText
 
   # Remove all [<tag>] blocks from the DText.
   #
-  # @rbs tag: String -- the type of block to remove
-  # @rbs return: String -- the DText output
+  #: (String tag) -> String
   def strip_blocks(tag)
     n = 0
     stripped = "".dup
@@ -618,8 +613,7 @@ class DText
 
   # Convert HTML to Markdown.
   #
-  # @rbs html: Nokogiri::XML::Node | Nokogiri::XML::NodeSet -- the HTML input
-  # @rbs return: String -- the Markdown output
+  #: ((Nokogiri::XML::Node | Nokogiri::XML::NodeSet) html) -> String
   def self.html_to_markdown(html)
     html.children.map do |node|
       case node.name
@@ -727,8 +721,7 @@ class DText
 
   # Normalize the whitespace in a piece of DText, and remove any unnecessary whitespace.
   #
-  # @rbs text: String -- The DText input.
-  # @rbs return: String -- The normalized DText output.
+  #: (String text) -> String
   def self.normalize_whitespace(text)
     text.to_s.normalize_whitespace.gsub(/^ +| +$/, "").gsub(/\n{3,}/, "\n\n").squeeze(" ").strip
   end
@@ -913,9 +906,7 @@ class DText
 
   # Build a DText link. If the link text is the same as the URL, then format it as `<url>`, otherwise as `"title":[url]`.
   #
-  # @rbs url: String -- The URL.
-  # @rbs title: String -- The link text.
-  # @rbs return: String -- The DText link.
+  #: (String url, ?title: String) -> String
   def self.build_link(url, title: url)
     if title == url
       escaped_url = url.gsub("<", "%3C").gsub(">", "%3E")
@@ -938,8 +929,7 @@ class DText
 
   # Return the first paragraph the search string `needle` occurs in.
   #
-  # @rbs needle: String -- the string to search for
-  # @rbs return: String -- the first paragraph mentioning the search string
+  #: (String needle) -> String
   def extract_mention(needle)
     ActionController::Base.helpers.excerpt(strip_blocks("quote").gsub(/\r\n|\r|\n/, "\n"), needle, separator: "\n\n", radius: 1, omission: "\n[...]\n").strip
   end

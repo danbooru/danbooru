@@ -28,7 +28,7 @@ class ExplainParser
 
   attr_reader :relation
 
-  # @rbs relation: ActiveRecord::Relation -- the ActiveRecord relation
+  # @rbs relation: ActiveRecord::Relation
   def initialize(relation)
     @relation = relation
   end

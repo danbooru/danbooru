@@ -15,7 +15,7 @@ class ExifTool
 
   # Open a file with ExifTool.
   #
-  # @rbs file: File | String -- an image or video file
+  # @rbs file: File | String
   def initialize(file)
     @file = file.is_a?(String) ? File.open(file) : file
   end

@@ -63,8 +63,7 @@ class MediaFile
   end
 
   # Detect a file's type based on the magic bytes in the header.
-  # @rbs file: File -- an open file
-  # @rbs return: Symbol -- the file's type
+  #: (File file) -> Symbol
   def self.file_ext(file)
     FileTypeDetector.new(file).file_ext
   end
@@ -76,7 +75,7 @@ class MediaFile
 
   # Initialize a MediaFile from a regular File.
   #
-  # @rbs file: File -- The image file.
+  # @rbs file: File
   def initialize(file, **options)
     @file = file
     @exif_lock = Mutex.new

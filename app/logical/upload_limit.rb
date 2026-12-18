@@ -142,9 +142,7 @@ class UploadLimit
   # Calculate the value of a approval or deletion. Approvals are worth a fixed
   # 10 points. Deletions cost 1/3 of the points needed for the next level.
   #
-  # @rbs current_points: Integer -- the user's current number of upload points
-  # @rbs is_deleted: bool -- whether the post was deleted or approved
-  # @rbs return: Integer -- the number of points this upload is worth
+  #: (Integer current_points, bool is_deleted) -> Integer
   def self.upload_value(current_points, is_deleted)
     if is_deleted
       level = points_to_level(current_points)
@@ -156,8 +154,7 @@ class UploadLimit
 
   # Calculate the number of upload points needed to reach the next upload level.
   # This is the number of approvals needed, times 10.
-  # @rbs level: Integer -- the current upload level
-  # @rbs return: Integer -- The number of points needed to reach the next upload level
+  #: (Integer level) -> Integer
   def self.points_for_next_level(level)
     100 + (20 * [level - 10, 0].max)
   end

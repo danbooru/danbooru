@@ -51,12 +51,7 @@ class AutocompleteService
   end
 
   # Perform completion for the given search type and query.
-  # @rbs query: String -- the string being completed
-  # @rbs type: String -- the type of completion being performed
-  # @rbs current_user: User -- the user we're performing completion for
-  # @rbs limit: Integer -- the number of results to return
-  # @rbs max_limit: Integer -- the max limit on the number of results to return
-  # @rbs enabled: bool -- whether autocomplete is enabled
+  #: (String query, String type, ?current_user: User, ?limit: Integer, ?max_limit: Integer, ?enabled: bool) -> void
   def initialize(query, type, current_user: User.anonymous, limit: DEFAULT_LIMIT, max_limit: MAX_LIMIT, enabled: Danbooru.config.autocomplete_enabled?.to_s.truthy?)
     @query = query.to_s
     @type = type.to_s.to_sym
@@ -116,8 +111,7 @@ class AutocompleteService
   # If the string has a wildcard, do a wildcard search.
   # If the string doesn't match anything, perform autocorrect.
   #
-  # @rbs string: String -- the string to complete
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_tag(string)
     return [] if string.size > TagNameValidator::MAX_TAG_LENGTH
     return [] if string.start_with?("http://", "https://")
@@ -147,8 +141,7 @@ class AutocompleteService
   # next (e.g. tags where the words are in the same order and next to each other), then word
   # matches last (e.g. tag where the words are in a different order, or not next to each other).
   #
-  # @rbs string: String -- the string to complete
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def tag_word_matches(string)
     query = Tag.parse_query(string)
 
@@ -184,16 +177,14 @@ class AutocompleteService
 
   # Find tags or tag aliases starting with the given search string.
   #
-  # @rbs string: String -- the string to complete
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def tag_prefix_matches(string)
     tag_wildcard_matches(string.escape_wildcards + "*")
   end
 
   # Find tags or tag aliases matching a wildcard search.
   #
-  # @rbs string: String -- the string to complete
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def tag_wildcard_matches(string)
     name_matches = Tag.nonempty.name_matches(string).order(post_count: :desc).limit(limit)
     alias_matches = Tag.nonempty.alias_matches(string).order(post_count: :desc).limit(limit)
@@ -210,9 +201,7 @@ class AutocompleteService
   # Find tags matching a slash abbreviation.
   # Example: /evth => eyebrows_visible_through_hair
   #
-  # @rbs string: String -- the string to complete
-  # @rbs max_length: Integer -- the max abbreviation length
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string, ?max_length: Integer) -> Array[Hash[untyped, untyped]]
   def tag_abbreviation_matches(string, max_length: 10)
     return [] if string.size > max_length
 
@@ -231,8 +220,7 @@ class AutocompleteService
   # Find tags matching a mispelled tag.
   # Example: logn_hair => long_hair
   #
-  # @rbs string: String -- the string to complete
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def tag_autocorrect_matches(string)
     # autocorrect uses trigram indexing, which needs at least 3 alphanumeric characters to work.
     return [] if string.remove(/[^a-zA-Z0-9]/).size < 3
@@ -248,8 +236,7 @@ class AutocompleteService
   # and artist other names to translate the non-English tag to a Danbooru tag.
   # Example: 東方 => touhou.
   #
-  # @rbs string: String -- the string to complete
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def tag_other_name_matches(string)
     artists = Artist.undeleted.where_any_in_array_starts_with(:other_names, string)
     wikis = WikiPage.undeleted.where_any_in_array_starts_with(:other_names, string)
@@ -306,8 +293,7 @@ class AutocompleteService
   end
 
   # Complete a pool name. Does a `*name*` search.
-  # @rbs string: String -- the name of the pool
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_pool(string)
     pools = Pool.undeleted.name_contains(string).search({ order: "post_count" }, current_user).limit(limit)
 
@@ -317,8 +303,7 @@ class AutocompleteService
   end
 
   # Complete a favorite group name. Does a `*name*` search.
-  # @rbs string: String -- the name of the favgroup
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_favorite_group(string)
     favgroups = FavoriteGroup.visible(current_user).where(creator: current_user).name_contains(string).search({ order: "post_count" }, current_user).limit(limit)
 
@@ -328,8 +313,7 @@ class AutocompleteService
   end
 
   # Complete a saved search label. Does a `*name*` search.
-  # @rbs string: String -- the name of the label
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_saved_search_label(string)
     string = "*" + string.escape_wildcards + "*" unless string.include?("*")
     labels = current_user.saved_searches.labels_like(string).take(limit)
@@ -340,8 +324,7 @@ class AutocompleteService
   end
 
   # Complete an artist name. Does a `name*` search.
-  # @rbs string: String -- the name of the artist
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_artist(string)
     string = string + "*" unless string.include?("*")
     artists = Artist.undeleted.name_matches(string).search({ order: "post_count" }, current_user).limit(limit)
@@ -352,8 +335,7 @@ class AutocompleteService
   end
 
   # Complete a wiki name. Does a `name*` search.
-  # @rbs string: String -- the name of the wiki
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_wiki_page(string)
     string = string + "*" unless string.include?("*")
     wiki_pages = WikiPage.undeleted.title_matches(string).search({ order: "post_count" }, current_user).limit(limit)
@@ -364,8 +346,7 @@ class AutocompleteService
   end
 
   # Complete a user name. Does a `name*` search.
-  # @rbs string: String -- the name of the user
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_user(string)
     string = string + "*" unless string.include?("*")
     users = User.search({ name_matches: string, current_user_first: true, order: "post_upload_count" }, current_user).limit(limit)
@@ -376,8 +357,7 @@ class AutocompleteService
   end
 
   # Complete an @mention for a user name. Does a `name*` search.
-  # @rbs string: String -- the name of the user
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  #: (String string) -> Array[Hash[untyped, untyped]]
   def autocomplete_mention(string)
     autocomplete_user(string).map do |result|
       { **result, type: "mention", value: "@" + result[:value] }

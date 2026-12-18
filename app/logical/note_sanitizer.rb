@@ -210,14 +210,14 @@ module NoteSanitizer
 
   # Remove disallowed CSS properties from the HTML element's style attribute.
   #
-  # @rbs node: Nokogiri::XML::Element -- The HTML element to sanitize.
+  # @rbs node: Nokogiri::XML::Element
   def self.sanitize_css!(node:, max_css_nesting_depth:, **_env)
     node["style"] = sanitize_style(node["style"], max_css_nesting_depth:)
   end
 
   # Remove disallowed classes from the HTML element's class attribute.
   #
-  # @rbs node: Nokogiri::XML::Node -- The HTML element to sanitize.
+  # @rbs node: Nokogiri::XML::Node
   def self.sanitize_classes!(node:, **_env)
     return if node["class"].nil?
 

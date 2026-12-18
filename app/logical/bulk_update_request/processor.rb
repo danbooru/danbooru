@@ -18,7 +18,7 @@ class BulkUpdateRequest::Processor
   validate :validate_edited_pools
   validate :validate_script
 
-  # @rbs bulk_update_request: BulkUpdateRequest -- the BUR
+  # @rbs bulk_update_request: BulkUpdateRequest
   def initialize(bulk_update_request)
     @bulk_update_request = bulk_update_request
   end

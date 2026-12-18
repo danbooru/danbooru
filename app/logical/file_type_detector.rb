@@ -8,7 +8,7 @@ class FileTypeDetector
 
   attr_reader :file
 
-  # @rbs file: File -- The file to detect.
+  # @rbs file: File
   def initialize(file)
     @file = file
   end

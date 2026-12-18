@@ -9,8 +9,7 @@ class IqdbClient
   attr_reader :iqdb_url, :http
 
   # Create a new IQDB API client.
-  # @rbs iqdb_url: String -- the base URL of the IQDB server
-  # @rbs http: Danbooru::Http -- the HTTP client to use
+  #: (?iqdb_url: String, ?http: Danbooru::Http) -> void
   def initialize(iqdb_url: Danbooru.config.iqdb_url.to_s, http: Danbooru::Http.internal)
     @iqdb_url = iqdb_url.chomp("/")
     @http = http
@@ -97,7 +96,7 @@ class IqdbClient
   end
 
   # Add a post to IQDB.
-  # @rbs post: Post -- the post to add
+  # @rbs post: Post
   def add_post(post)
     return unless enabled? && post.has_preview?
 
@@ -108,13 +107,13 @@ class IqdbClient
 
   concerning :HttpMethods do
     # Search for an image in IQDB by hash.
-    # @rbs hash: String -- the IQDB hash to search
+    # @rbs hash: String
     def query_hash(hash, limit: 20)
       request(:post, "query", params: { hash: hash, limit: limit })
     end
 
     # Search for an image file in IQDB.
-    # @rbs file: File -- the image to search
+    # @rbs file: File
     def query_file(file, limit: 20)
       media_file = MediaFile.open(file)
       MediaAsset.validate_media_file!(media_file, CurrentUser.user)
@@ -131,15 +130,14 @@ class IqdbClient
     end
 
     # Add a post to IQDB.
-    # @rbs post_id: Integer -- the post to add
-    # @rbs file: File -- the image to add
+    #: (Integer post_id, File file) -> untyped
     def add(post_id, file)
       file = HTTP::FormData::File.new(file)
       request(:post, "images/#{post_id}", form: { file: file })
     end
 
     # Remove an image from IQDB.
-    # @rbs post_id: Integer -- the post to remove
+    # @rbs post_id: Integer
     def remove(post_id)
       request(:delete, "images/#{post_id}")
     end

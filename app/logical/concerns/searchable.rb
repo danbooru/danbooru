@@ -24,8 +24,7 @@ module Searchable
     #   stopwords_only?("don't") # => true
     #   stopwords_only?("the 2") # => false
     #
-    # @rbs query: String
-    # @rbs return: bool
+    #: (String query) -> bool
     def self.stopwords_only?(query)
       tokens = tokenize(query)
       tokens.present? && tokens.all? { |token| stopword?(token) }
@@ -36,14 +35,12 @@ module Searchable
     # @example
     #   tokenize(%q{I don't "a-the" 3rd}) # => ["I", "don", "t", "a-the", "3rd"]
     #
-    # @rbs query: String
-    # @rbs return: Array[String]
+    #: (String query) -> Array[String]
     def self.tokenize(query)
       query.to_s.split(/['’"[:space:]]+/).compact_blank
     end
 
-    # @rbs word: String
-    # @rbs return: bool
+    #: (String word) -> bool
     def self.stopword?(word)
       STOPWORDS.include?(word.downcase(:ascii))
     end
@@ -219,7 +216,7 @@ module Searchable
   # and scans the whole table. Each value is quoted by `to_escaped_for_tsquery`, so tsquery operators inside values
   # are matched literally.
   #
-  # @rbs values: String | Array[String] -- The values to match.
+  # @rbs values: String | Array[String]
   def where_any_in_array_iequals(attr, values)
     # Empty strings are invalid inside a tsquery like `'a' | ''`.
     values = Array.wrap(values).compact_blank
@@ -254,8 +251,7 @@ module Searchable
     where(arel_table[primary_key].in(union))
   end
 
-  # @rbs attr: String -- the name of the JSON field
-  # @rbs hash: Hash[untyped, untyped] -- the hash of values it should contain
+  #: (String attr, Hash[untyped, untyped] hash) -> untyped
   def where_json_contains(attr, hash)
     # XXX Hack to transform strings to numbers. Needed to match numeric JSON
     # values when given string input values from an URL.
@@ -272,8 +268,7 @@ module Searchable
     where("#{qualified_column_for(attr)} @> :hash", hash: hash.to_json)
   end
 
-  # @rbs attr: String -- the name of the JSON field
-  # @rbs key: String -- the key it should contain
+  #: (String attr, String key) -> untyped
   def where_json_has_key(attr, key)
     where("#{qualified_column_for(attr)} ? :key", key: key)
   end
@@ -1101,8 +1096,7 @@ module Searchable
   #
   # @example Post.sql_array([1, 2]).to_s == "ARRAY[1,2]"
   # @example Post.sql_array([]).to_s == "'{}'"
-  # @rbs array: Array[untyped]
-  # @rbs return: Arel::Nodes::SqlLiteral
+  #: (Array[untyped] array) -> Arel::Nodes::SqlLiteral
   def sql_array(array)
     return Arel.sql("'{}'") if array.empty?
 

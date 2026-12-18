@@ -47,8 +47,7 @@ class BetaFeature
     FEATURES.select(&:available?)
   end
 
-  # @rbs cookies: Hash[untyped, untyped] -- The request's cookies.
-  # @rbs return: Array[BetaFeature] -- The beta features that are on for this user.
+  #: (Hash[untyped, untyped] cookies) -> Array[BetaFeature]
   def self.enabled_features(cookies)
     all.select { |feature| feature.enabled?(cookies) }
   end
@@ -69,7 +68,7 @@ class BetaFeature
   # Delete the cookies of features that were removed or aren't released to this site. Skips checking available features
   # if the user doesn't have any beta cookies, so this is cheap for everyone else.
   #
-  # @rbs cookies: ActionDispatch::Cookies::CookieJar -- The request's cookies.
+  # @rbs cookies: ActionDispatch::Cookies::CookieJar
   def self.delete_stale_cookies(cookies)
     beta_cookies = cookies.to_hash.keys.grep(COOKIE_NAME_REGEX)
     return if beta_cookies.empty?

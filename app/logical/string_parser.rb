@@ -31,24 +31,21 @@ class StringParser
 
   # Try to match `pattern`, returning the string if it matched or nil if it didn't.
   #
-  # @rbs pattern: Regexp | String -- The pattern to match.
-  # @rbs return: String? -- The matched string, or nil
+  #: ((Regexp | String) pattern) -> String?
   def accept(pattern)
     scanner.scan(pattern)
   end
 
   # Skip over `pattern`, returning true if it was skipped or false if it wasn't.
   #
-  # @rbs pattern: Regexp | String -- The pattern to match.
-  # @rbs return: bool -- True if the pattern was skipped, false otherwise.
+  #: ((Regexp | String) pattern) -> bool
   def skip(pattern)
     !scanner.skip(pattern).nil?
   end
 
   # Try to match `pattern`, returning the string if it matched or raising an Error if it didn't.
   #
-  # @rbs pattern: Regexp | String -- The pattern to match.
-  # @rbs return: String -- The matched string
+  #: ((Regexp | String) pattern) -> String
   # @raise [Error] If the pattern didn't match
   def expect(pattern)
     str = scanner.scan(pattern)

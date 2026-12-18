@@ -20,8 +20,7 @@ class EmailAddressType < ActiveRecord::Type::Value
 
   # Serialize a Danbooru::EmailAddress to a String for the database.
   #
-  # @rbs value: Danbooru::EmailAddress -- the email address object
-  # @rbs return: String
+  #: (Danbooru::EmailAddress value) -> String
   def serialize(value)
     return value.to_s if value.is_a?(Danbooru::EmailAddress)
     super value
