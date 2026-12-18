@@ -2,10 +2,11 @@
 
 Hand-written [RBS](https://github.com/ruby/rbs) type signatures for [Steep](https://github.com/soutaro/steep).
 
-Most types are written inline, as `#:` and `# @rbs` comments next to the code, in the files the [Steepfile](../Steepfile) checks. This folder holds the types that can't be written inline, or that belong to code Steep doesn't check yet. Gem signatures come from the RBS collection (see [rbs_collection.yaml](../rbs_collection.yaml)), not from here.
+Most types are written inline, as `#:` and `# @rbs` comments next to the code, in the files the [Steepfile](../Steepfile) checks. This folder holds the types that can't be written inline, or that belong to code Steep doesn't check yet. Gem signatures come from the RBS collection (see [rbs_collection.yaml](../rbs_collection.yaml)), and the models' columns, associations, and scopes from [rbs_rails](https://github.com/pocke/rbs_rails), which generates them into `sig/rbs_rails` from the database (see [config/rbs_rails.rb](../config/rbs_rails.rb)). Neither is checked in.
 
 ```sh
 bundle exec rbs collection install  # Install the gems' signatures, after changing gems.
+bundle exec rbs_rails all           # Generate the models' signatures, after changing the database or routes.
 bundle exec steep check             # Type check the files in the Steepfile.
 ```
 

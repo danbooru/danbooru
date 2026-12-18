@@ -1,17 +1,13 @@
 # Stand-ins for code the type-checked files use but that isn't type checked yet. Declaring a constant as `untyped`
 # makes Steep accept any method call on it, so these only stop "unknown constant" warnings.
 
-Artist: untyped
 ArtistFinder: untyped
 Cache: untyped
 DanbooruLogger: untyped
 DeviantArtApiClient: untyped
 DText: untyped
-MediaAsset: untyped
 MediaFile: untyped
 Routes: untyped
-SiteCredential: untyped
-Tag: untyped
 TagCategory: untyped
 TagNormalizer: untyped
 TwitterTransactionIdGenerator: untyped
