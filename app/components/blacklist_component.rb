@@ -6,8 +6,8 @@ class BlacklistComponent < ApplicationComponent
 
   delegate :link_to_wiki, :chevron_down_icon, :chevron_right_icon, to: :helpers
 
-  # @param user [User] The user whose blacklist rules to display.
-  # @param inline [Boolean] Whether to render the rules on a single line or as a list.
+  # @rbs user: User -- The user whose blacklist rules to display.
+  # @rbs inline: bool -- Whether to render the rules on a single line or as a list.
   def initialize(user:, inline: false)
     super
     @user = user

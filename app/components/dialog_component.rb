@@ -7,9 +7,9 @@
 class DialogComponent < ApplicationComponent
   attr_reader :title, :classes, :html
 
-  # @param title [String] The text in the title bar.
-  # @param classes [String] CSS classes for the dialog, like a width (`w-320px`). The default width is 700px.
-  # @param html [Hash] HTML attributes for the dialog, like an `id`.
+  # @rbs title: String -- The text in the title bar.
+  # @rbs classes: String? -- CSS classes for the dialog, like a width (`w-320px`). The default width is 700px.
+  # @rbs **html: untyped -- HTML attributes for the dialog, like an `id`.
   def initialize(title:, classes: nil, **html)
     super
     @title = title

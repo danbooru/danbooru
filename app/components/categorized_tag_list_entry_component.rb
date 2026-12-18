@@ -9,9 +9,9 @@ class CategorizedTagListEntryComponent < ApplicationComponent
 
   delegate :humanized_number, to: :helpers
 
-  # @param tag [Tag] The tag to render.
-  # @param subtags [Array<Tag, Array>] An optional tree of subtags to render beneath this tag.
-  # @param level [Integer] The current nesting level for the tree of subtags.
+  # @rbs tag: Tag -- The tag to render.
+  # @rbs subtags: Array[[Tag, Array[untyped]]] -- An optional tree of subtags to render beneath this tag.
+  # @rbs level: Integer -- The current nesting level for the tree of subtags.
   def initialize(tag, subtags = [], level: 0)
     @t = tag
     @subtags = subtags

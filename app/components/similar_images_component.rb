@@ -10,11 +10,11 @@ class SimilarImagesComponent < ApplicationComponent
 
   attr_reader :matches, :current_user, :low_similarity, :high_similarity, :show_blacklist
 
-  # @param matches [Array<Hash>] The matches returned by the IQDB search.
-  # @param current_user [User] The current user.
-  # @param low_similarity [Float, nil] The minimum score threshold to be considered a low similarity match.
-  # @param high_similarity [Float, nil] The minimum score threshold to be considered a high similarity match.
-  # @param show_blacklist [Boolean] Whether to render the inline blacklist controls.
+  # @rbs matches: Array[Hash[untyped, untyped]] -- The matches returned by the IQDB search.
+  # @rbs current_user: User -- The current user.
+  # @rbs low_similarity: Float? -- The minimum score threshold to be considered a low similarity match.
+  # @rbs high_similarity: Float? -- The minimum score threshold to be considered a high similarity match.
+  # @rbs show_blacklist: bool -- Whether to render the inline blacklist controls.
   def initialize(matches:, current_user:, low_similarity: LOW_SIMILARITY_THRESHOLD, high_similarity: HIGH_SIMILARITY_THRESHOLD, show_blacklist: true)
     super
     @matches = matches.map(&:with_indifferent_access)

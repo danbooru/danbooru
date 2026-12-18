@@ -13,19 +13,19 @@
 #
 # Most SVG icons are from https://www.fontawesome.com.
 module IconHelper
-  # @return [Hash<String, String>] A hash mapping site names to logo filenames.
+  # A hash mapping site names to logo filenames.
   SITE_ICONS = Rails.root.glob("public/logos/*-logo.png").sort.to_h do |path|
     # ["pixiv", "pixiv-logo.png"]
     [path.basename.to_s.delete_suffix("-logo.png"), path.basename.to_s]
-  end
+  end #: Hash[String, String]
 
   # Render an SVG icon from the public/images/icons.svg sprite sheet. The `name` parameter should match the ID of a
   # symbol in the sprite sheet.
   #
-  # @param name [String] The name of the icon, which corresponds to the ID of a symbol in the icons.svg sprite sheet.
-  # @param class [String, nil] The CSS class to apply to the <svg> element.
-  # @param options [Hash] Additional HTML attributes to apply to the <svg> element.
-  # @return [ActiveSupport::SafeBuffer] An HTML-safe string containing the <svg> element.
+  # @rbs name: String -- The name of the icon, which corresponds to the ID of a symbol in the icons.svg sprite sheet.
+  # @rbs class: String? -- The CSS class to apply to the <svg> element.
+  # @rbs **options: untyped -- Additional HTML attributes to apply to the <svg> element.
+  # @rbs return: ActiveSupport::SafeBuffer -- An HTML-safe string containing the <svg> element.
   def svg_icon_tag(name, class: nil, **options)
     klass = binding.local_variable_get(:class)
     tag.svg(class: "icon svg-icon #{name}-icon #{klass}".strip, **options) do
@@ -42,10 +42,10 @@ module IconHelper
 
   # Render an image icon from the public/logos directory.
   #
-  # @param filename [String] The filename of the image in public/logos.
-  # @param class [String, nil] The CSS class to apply to the <img> element.
-  # @param options [Hash] Additional HTML attributes to apply to the <img> element.
-  # @return [ActiveSupport::SafeBuffer] An HTML-safe string containing the <img> element.
+  # @rbs filename: String -- The filename of the image in public/logos.
+  # @rbs class: String? -- The CSS class to apply to the <img> element.
+  # @rbs **options: untyped -- Additional HTML attributes to apply to the <img> element.
+  # @rbs return: ActiveSupport::SafeBuffer -- An HTML-safe string containing the <img> element.
   def image_icon_tag(filename, class: nil, **options)
     klass = binding.local_variable_get(:class)
     image_pack_tag("static/#{filename}", class: "icon inline-block #{klass}", **options)
@@ -395,9 +395,9 @@ module IconHelper
   # Render a logo for an external website. The `site_name` should match the name of a logo in the public/logos
   # directory (e.g. "pixiv" for "pixiv-logo.png"). If the site is unrecognized, a globe icon will be rendered instead.
   #
-  # @param site_name [String] The name of the site to render a logo for.
-  # @param options [Hash] Additional HTML attributes to apply to the <img> element
-  # @return [ActiveSupport::SafeBuffer] An HTML-safe string containing the <img> element.
+  # @rbs site_name: String -- The name of the site to render a logo for.
+  # @rbs **options: untyped -- Additional HTML attributes to apply to the <img> element
+  # @rbs return: ActiveSupport::SafeBuffer -- An HTML-safe string containing the <img> element.
   def external_site_icon(site_name, **options)
     name = site_name.downcase.gsub(/[^a-z0-9.]/, "-").squeeze("-").delete_prefix("-").delete_suffix("-")
     filename = SITE_ICONS[name]
@@ -409,8 +409,8 @@ module IconHelper
     end
   end
 
-  # @return [Array<Symbol>] The list of all available SVG icon method names, sorted alphabetically.
-  def self.svg_icon_methods
+  # The list of all available SVG icon method names, sorted alphabetically.
+  def self.svg_icon_methods #: Array[Symbol]
     IconHelper.instance_methods(false).grep(/_icon\z/).excluding(:discord_icon, :github_icon, :twitter_icon, :external_site_icon).sort
   end
 end

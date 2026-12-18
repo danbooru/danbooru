@@ -11,8 +11,8 @@ module ApplicationHelper
     post_preview_show_votes
   ]
 
-  # @return [String] The hint for submitting a form with Ctrl+Enter, or Cmd+Return on macOS.
-  def submit_shortcut_hint
+  # The hint for submitting a form with Ctrl+Enter, or Cmd+Return on macOS.
+  def submit_shortcut_hint #: String
     tag.span("Ctrl+Enter to submit", class: "desktop-only", data: { mac_text: "⌘Return to submit" })
   end
 
@@ -60,8 +60,8 @@ module ApplicationHelper
   #
   # Pass request params to `url_for` in `params:`, so that params like `host` aren't treated as URL options.
   #
-  # @param params [Hash] The params to add or change. Params that are nil are removed.
-  # @return [String] The path, with the params as the query string.
+  # @rbs **params: untyped -- The params to add or change. Params that are nil are removed.
+  # @rbs return: String -- The path, with the params as the query string.
   def current_page_path(**params)
     route = request.path_parameters
     # Only include params from the request body if it's a POST overridden to be a GET.
@@ -71,15 +71,16 @@ module ApplicationHelper
 
   # The path of the current page with only the given params.
   #
-  # @param params [Hash] The params to keep. Values that are blank, aren't strings, or are over 300 characters are left out.
-  # @return [String] The path, with the params as the query string.
+  # @rbs **params: untyped -- The params to keep. Values that are blank, aren't strings, or are over 300 characters are
+  #   left out.
+  # @rbs return: String -- The path, with the params as the query string.
   def current_path_with(**params)
     query = params.select { |_name, value| value.is_a?(String) && value.present? && value.length <= 300 }.to_query
     query.present? ? "#{request.path}?#{query}" : request.path
   end
 
-  # @return [String, nil] The current `page` param, if it's a valid page like `2`, `a1234`, or `b1234`.
-  def current_page_param
+  # The current `page` param, if it's a valid page like `2`, `a1234`, or `b1234`.
+  def current_page_param #: String?
     page = request.query_parameters["page"]
     page if page.is_a?(String) && page.match?(/\A[ab]?\d{1,10}\z/)
   end
@@ -223,9 +224,9 @@ module ApplicationHelper
 
   # Linkify http(s) URLs in plain text while preserving surrounding text and newlines.
   #
-  # @param text [String] The raw text.
-  # @param max_urls [Integer, nil] If set, return plain text without linkifying when there are more than this many URLs.
-  # @return [String] HTML-safe string with linkified URLs, or plain text for ERB to escape.
+  # @rbs text: String -- The raw text.
+  # @rbs max_urls: Integer? -- If set, return plain text without linkifying when there are more than this many URLs.
+  # @rbs return: String -- HTML-safe string with linkified URLs, or plain text for ERB to escape.
   def linkify_urls(text, max_urls: nil)
     text = text.to_s
     return text if max_urls && text.scan(Danbooru::URL::TEXT_URL_REGEX).size > max_urls
@@ -252,10 +253,10 @@ module ApplicationHelper
     end
   end
 
-  # @param tags [Array<Tag>] The tags to list.
-  # @param more_url [String, nil] The link to the full list. If given, the list is truncated to `max` tags.
-  # @param max [Integer] The most tags to list before truncating the list.
-  # @return [String] A sentence of links to the tags, ending with an "N more" link if the list is truncated.
+  # @rbs tags: Array[Tag] -- The tags to list.
+  # @rbs more_url: String? -- The link to the full list. If given, the list is truncated to `max` tags.
+  # @rbs max: Integer -- The most tags to list before truncating the list.
+  # @rbs return: String -- A sentence of links to the tags, ending with an "N more" link if the list is truncated.
   def link_to_tags(tags, more_url: nil, max: 10)
     return to_sentence(tags.map { |t| link_to_wiki_or_artist(t) }) if more_url.blank? || tags.size <= max
 

@@ -11,10 +11,11 @@ class DtextEditorComponent < ApplicationComponent
            :folder_open_icon, :quote_icon, :code_icon, :double_brackets_icon, :no_double_brackets_icon, :horizontal_line_icon,
            :add_reaction_icon, to: :helpers
 
-  # @param input_name [String] The name attribute for the <input> or <textarea> element.
-  # @param form [SimpleForm::FormBuilder] The form builder instance.
-  # @param editor_html [Hash] Additional HTML options for the <div class="dtext-editor"> wrapper element.
-  # @param input_html [Hash] Additional HTML options for the <input> or <textarea> element.
+  # @rbs input_name: String -- The name attribute for the <input> or <textarea> element.
+  # @rbs form: SimpleForm::FormBuilder -- The form builder instance.
+  # @rbs editor_html: Hash[untyped, untyped] -- Additional HTML options for the <div class="dtext-editor"> wrapper
+  #   element.
+  # @rbs input_html: Hash[untyped, untyped] -- Additional HTML options for the <input> or <textarea> element.
   def initialize(input_name:, form:, editor_html: {}, input_html: {})
     super
     @input_name = input_name
@@ -23,33 +24,33 @@ class DtextEditorComponent < ApplicationComponent
     @input_html = input_html.to_h
   end
 
-  # @return [DText] The DText object associated with the editor.
-  def dtext
+  # The DText object associated with the editor.
+  def dtext #: DText
     form.object.send("dtext_#{input_name}")
   end
 
-  # @return [Array<String>] The list of the current site's domain names. Used for determining which links belong to the current site.
-  def domains
+  # The list of the current site's domain names. Used for determining which links belong to the current site.
+  def domains #: Array[String]
     [dtext.domain, *dtext.alternate_domains].compact_blank.uniq
   end
 
-  # @return [Boolean] Whether the DText field is a single-line <input> or a multi-line <textarea>.
-  def inline?
+  # Whether the DText field is a single-line <input> or a multi-line <textarea>.
+  def inline? #: bool
     dtext.inline
   end
 
-  # @return [Boolean] Whether media embeds are enabled for the DText field.
-  def media_embeds?
+  # Whether media embeds are enabled for the DText field.
+  def media_embeds? #: bool
     dtext.media_embeds
   end
 
-  # @return [Integer, nil] The maximum number of media embeds allowed in the field, or nil if there's no limit.
-  def max_embeds
+  # The maximum number of media embeds allowed in the field, or nil if there's no limit.
+  def max_embeds #: Integer?
     form.object.class.validators_on(input_name).grep(MediaEmbedValidator).first&.max_embeds
   end
 
-  # @return [Integer] The current length of the field's value, used to initialize the character counter.
-  def current_length
+  # The current length of the field's value, used to initialize the character counter.
+  def current_length #: Integer
     form.object.send(input_name).to_s.length
   end
 end
