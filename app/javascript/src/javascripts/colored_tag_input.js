@@ -146,6 +146,8 @@ export default class ColoredTagInput {
       nodes.push(" ");
     }
 
+    this.rewrapTextarea();
+
     // Read the scrollbar width before changing the overlay, to avoid forcing a reflow.
     this.fitScrollbar();
     this.wrapper.classList.remove("colored-tag-input-disabled");
@@ -242,6 +244,14 @@ export default class ColoredTagInput {
     if (this.overlay.style.paddingRight !== paddingRight) {
       this.overlay.style.paddingRight = paddingRight;
     }
+  }
+
+  // Safari doesn't rewrap a textarea after text is deleted, so force it to by changing a style that affects wrapping.
+  // `text-indent` doesn't change the textarea's size, so it doesn't trigger the ResizeObserver.
+  rewrapTextarea() {
+    this.textarea.style.textIndent = "1px";
+    void this.textarea.offsetHeight;
+    this.textarea.style.textIndent = "";
   }
 
   syncScroll() {
