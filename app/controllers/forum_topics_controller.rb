@@ -54,11 +54,9 @@ class ForumTopicsController < ApplicationController
   end
 
   def create
-    @forum_topic = authorize ForumTopic.new(permitted_attributes(ForumTopic).deep_merge(
+    @forum_topic = authorize ForumTopic.new(permitted_attributes(ForumTopic).merge(
       creator: CurrentUser.user,
-      original_post_attributes: {
-        creator: CurrentUser.user,
-      },
+      original_post_attributes: original_post_params.merge(creator: CurrentUser.user),
     ))
     @forum_topic.save
 
@@ -68,7 +66,10 @@ class ForumTopicsController < ApplicationController
   def update
     @forum_topic = authorize ForumTopic.find(params[:id])
     attributes = permitted_attributes(@forum_topic)
-    attributes = attributes.deep_merge(original_post_attributes: { updater: CurrentUser.user }) if attributes[:original_post_attributes].present?
+    if attributes.key?(:original_post_attributes)
+      original_post_id = original_post_params[:id].presence || @forum_topic.original_post&.id
+      attributes[:original_post_attributes] = original_post_params.merge(id: original_post_id, updater: CurrentUser.user)
+    end
 
     @forum_topic.assign_attributes(updater: CurrentUser.user, **attributes)
     authorize @forum_topic
@@ -98,6 +99,10 @@ class ForumTopicsController < ApplicationController
   end
 
   private
+
+  def original_post_params
+    params.expect(forum_topic: { original_post_attributes: [:id, :body] }).require(:original_post_attributes)
+  end
 
   def normalize_search
     super

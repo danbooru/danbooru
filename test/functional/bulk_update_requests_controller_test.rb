@@ -57,6 +57,14 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#create" do
+      should "allow a title and reason that are numbers" do
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: { title: 123, reason: 456, script: "create alias aaa -> bbb" }}, as: :json
+
+        assert_response 201
+        assert_equal("123", BulkUpdateRequest.last.forum_topic.title)
+        assert_match(/456/, BulkUpdateRequest.last.forum_post.body)
+      end
+
       should "succeed" do
         assert_difference("BulkUpdateRequest.count", 1) do
           post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request) }

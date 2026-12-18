@@ -76,6 +76,26 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_equal("param is missing or the value is empty or invalid: post_id", response.parsed_body["message"])
     end
 
+    should "return 422 for an array attribute that isn't a string or array" do
+      user = create(:builder_user, created_at: 2.weeks.ago)
+      pool = as(user) { create(:pool, post_ids: [create(:post).id]) }
+
+      put_auth pool_path(pool), user, params: { pool: { post_ids: true }}, as: :json
+      assert_response 422
+      assert_equal("post_ids must be a string or an array", response.parsed_body["message"])
+      assert_equal(1, pool.reload.post_ids.size)
+
+      post_auth artists_path, user, params: { artist: { name: "test", other_names_string: 123 }}, as: :json
+      assert_response 422
+      assert_equal("other_names must be a string", response.parsed_body["message"])
+    end
+
+    should "return 422 for a number that is too large for the database" do
+      post_auth pools_path, create(:builder_user), params: { pool: { name: "test", category: "series", post_ids: ["99999999999999999999"] }}, as: :json
+      assert_response 422
+      assert_equal("Number is out of range.", response.parsed_body["message"])
+    end
+
     should "not fail for an only param that isn't a string" do
       post_auth favorites_path, create(:user), params: { post_id: create(:post).id, only: true }, as: :json
       assert_response 201

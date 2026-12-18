@@ -226,7 +226,7 @@ class ApplicationController < ActionController::Base
         render_error_page(410, exception, template: "static/pagination_error", message: exception.message)
       when PostQuery::TagLimitError
         render_error_page(422, exception, template: "static/tag_limit_error", message: "You cannot search for more than #{CurrentUser.tag_query_limit} tags at a time.")
-      when ParamTooLongError, Date::Error, Searchable::SearchError, Aggregatable::Error, DText::Error, PostQuery::Error, PostVersion::SearchError, ParameterBuilder::Error, UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
+      when ParamTooLongError, Date::Error, Searchable::SearchError, Aggregatable::Error, DText::Error, PostQuery::Error, PostVersion::SearchError, ParameterBuilder::Error, ArrayAttribute::InvalidValueError, UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
         render_error_page(422, exception, message: exception.message)
       when ActiveRecord::RecordNotUnique
         # Raised when two requests create the same record at once, and both pass the uniqueness validation before
@@ -234,6 +234,9 @@ class ApplicationController < ActionController::Base
         render_error_page(422, exception, message: "That record already exists.")
       when ->(e) { e.is_a?(ActiveRecord::StatementInvalid) && e.cause.is_a?(PG::InvalidRegularExpression) }
         render_error_page(422, exception, message: exception.cause.message.squish.delete_prefix("ERROR: ").upcase_first)
+      when ActiveModel::RangeError
+        # Raised when a number doesn't fit in the database column, e.g. `pool[post_ids][]=99999999999999999999`.
+        render_error_page(422, exception, message: "Number is out of range.")
       when RateLimiter::RateLimitError
         render_error_page(429, exception, message: "You're doing that too fast. Wait a minute and try again.")
       when PageRemovedError

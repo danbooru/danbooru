@@ -177,6 +177,15 @@ class BansControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "show an error for an invalid duration" do
+        ban = create(:ban)
+        put_auth ban_path(ban), create(:moderator_user), reauthenticate: true, params: { ban: { duration: "foo" }}
+
+        assert_response :success
+        assert_match(/not a valid ban duration/, response.body)
+        assert_equal(ban.duration, ban.reload.duration)
+      end
+
       should "allow mods to change the ban reason" do
         @ban = create(:ban, reason: "old reason")
         @mod = create(:moderator_user)

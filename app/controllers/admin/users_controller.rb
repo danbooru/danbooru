@@ -12,7 +12,7 @@ module Admin
     def update
       @user = authorize User.find(params[:id]), :promote?
 
-      @level = params.dig(:user, :level)
+      @level = params.expect(user: [:level]).fetch(:level).to_s
 
       @user.promote_to!(@level, CurrentUser.user)
 

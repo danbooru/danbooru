@@ -36,6 +36,22 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#update" do
+      should "return 400 for a level param that is an array or hash" do
+        put_auth admin_user_path(@user), @mod, reauthenticate: true, params: { user: { level: [User::Levels::GOLD] }}
+        assert_response 400
+
+        put_auth admin_user_path(@user), @mod, reauthenticate: true, params: { user: { level: { a: User::Levels::GOLD }}}
+        assert_response 400
+        assert_equal(User::Levels::MEMBER, @user.reload.level)
+      end
+
+      should "not change the level for a level param that is a boolean" do
+        put_auth admin_user_path(@user), @mod, reauthenticate: true, params: { user: { level: true }}, as: :json
+
+        assert_response 403
+        assert_equal(User::Levels::MEMBER, @user.reload.level)
+      end
+
       should "not change the level if the moderator hasn't recently reauthenticated" do
         login_as(@mod, reauthenticate: true)
         travel_to 16.minutes.from_now do
@@ -84,7 +100,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
           should "not demote the user to anonymous" do
             put_auth admin_user_path(@user), @mod, params: { user: { name: "foo" }}, reauthenticate: true
 
-            assert_response(403)
+            assert_response(400)
             assert_equal(20, @user.reload.level)
             assert_equal(false, @user.mod_actions.user_level_change.exists?)
           end

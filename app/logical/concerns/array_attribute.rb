@@ -3,6 +3,9 @@
 module ArrayAttribute
   extend ActiveSupport::Concern
 
+  # Raised when an array attribute is set to something other than a string or array, like `{"post_ids": true}`.
+  class InvalidValueError < ArgumentError; end
+
   class_methods do
     # Defines `<attribute>_string`, `<attribute>_string=`, and `<attribute>=`
     # methods for converting an array attribute to or from a string.
@@ -17,7 +20,7 @@ module ArrayAttribute
         end
 
         define_method "#{name}_string=" do |value|
-          raise ArgumentError, "#{name} must be a String" unless value.respond_to?(:to_str)
+          raise InvalidValueError, "#{name} must be a string" unless value.respond_to?(:to_str)
           send("#{name}=", value)
         end
 
@@ -27,7 +30,7 @@ module ArrayAttribute
           elsif value.respond_to?(:to_a)
             super(value.to_a)
           else
-            raise ArgumentError, "#{name} must be a String or an Array"
+            raise InvalidValueError, "#{name} must be a string or an array"
           end
         end
       end

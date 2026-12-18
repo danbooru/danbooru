@@ -20,6 +20,12 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a credential that isn't a string" do
+        post_auth site_credentials_path, @admin, params: { site_credential: { site: "Pixiv", credential: { phpsessid: ["foo"] }}}, reauthenticate: true, as: :json
+        assert_response 422
+        assert_equal(["phpsessid must be a string"], response.parsed_body.dig("errors", "credential"))
+      end
+
       should "create a new site credential" do
         post_auth site_credentials_path, @admin, params: { site_credential: { site: "Pixiv", credential: { phpsessid: " foo " }}}, reauthenticate: true
         assert_response 302

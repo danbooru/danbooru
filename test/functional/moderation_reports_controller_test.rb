@@ -126,6 +126,14 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return 403 for a model_type that can't be reported" do
+        post_auth moderation_reports_path, @user, params: { moderation_report: { model_id: @user.id, model_type: "User", reason: "xxx" }}
+        assert_response 403
+
+        post_auth moderation_reports_path, @user, params: { moderation_report: { model_id: @user.id, model_type: "foo", reason: "xxx" }}
+        assert_response 403
+      end
+
       should "create a new moderation report on a comment" do
         assert_difference("ModerationReport.count", 1) do
           post_auth moderation_reports_path, @user, params: { format: "js", moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}

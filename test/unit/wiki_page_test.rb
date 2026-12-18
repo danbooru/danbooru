@@ -128,6 +128,7 @@ class WikiPageTest < ActiveSupport::TestCase
       should normalize_attribute(:title).from("foo bar").to("foo_bar")
       should normalize_attribute(:title).from(" Foo___   Bar ").to("foo_bar")
 
+      should_not allow_value(nil).for(:title).on(:create).with_message("can't be blank")
       should_not allow_value("").for(:title).on(:create)
       should_not allow_value(" ").for(:title).on(:create)
       should_not allow_value("\u200B").for(:title).on(:create)

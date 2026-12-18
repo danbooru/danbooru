@@ -8,6 +8,17 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "new action" do
+      should "return 404 for a user that doesn't exist" do
+        get_auth new_user_name_change_request_path(user_name_change_request: { user_id: 0 }), create(:moderator_user), reauthenticate: true
+        assert_response 404
+      end
+
+      should "default to the current user if the user_id is blank" do
+        get_auth new_user_name_change_request_path(user_name_change_request: { user_id: "" }), @user, reauthenticate: true
+        assert_response :success
+        assert_select "input[name='user_name_change_request[user_id]'][value='#{@user.id}']"
+      end
+
       should "redirect to the confirm password page if the user hasn't recently authenticated" do
         login_as(@user)
         travel_to 2.hours.from_now do
@@ -84,6 +95,13 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return 403 for a user_id param that isn't a string or integer" do
+        post_auth user_name_change_requests_path, @user, reauthenticate: true, params: { user_name_change_request: { user_id: [@user.id], desired_name: "zun" }}
+
+        assert_response 403
+        assert_not_equal("zun", @user.reload.name)
+      end
+
       should "redirect to the confirm password page if the user hasn't recently authenticated" do
         login_as(@user)
         travel_to 2.hours.from_now do
