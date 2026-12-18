@@ -69,10 +69,7 @@ class Note < ApplicationRecord
 
   # Scale the note by the given ratios, keeping it at least the minimum size and inside an image of the given size.
   #
-  # @rbs x_scale: Float -- The horizontal scaling ratio.
-  # @rbs y_scale: Float -- The vertical scaling ratio.
-  # @rbs image_width: Integer -- The width of the image the note will be on.
-  # @rbs image_height: Integer -- The height of the image the note will be on.
+  #: (Float x_scale, Float y_scale, Integer image_width, Integer image_height) -> untyped
   def scale(x_scale, y_scale, image_width, image_height)
     self.width = (width * x_scale).round.clamp([MIN_NOTE_SIZE, image_width].min, image_width)
     self.height = (height * y_scale).round.clamp([MIN_NOTE_SIZE, image_height].min, image_height)

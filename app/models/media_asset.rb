@@ -685,7 +685,7 @@ class MediaAsset < ApplicationRecord
       ai_rating.first.in?(%w[q e])
     end
 
-    # @rbs tags: String -- The AI tag query.
+    # @rbs tags: String
     def ai_tags_match?(tags)
       MediaAsset.where(id: id).ai_tags_match(tags, current_user: User.system, max_terms: PostQuery::Parser::MAX_TERMS).exists?
     end

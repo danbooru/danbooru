@@ -1034,8 +1034,7 @@ class Post < ApplicationRecord
       # some posts may be more likely to be returned than others. This is because MD5s aren't evenly distributed for
       # small searches.
       #
-      # @rbs limit: Integer -- The maximum number of posts to return.
-      # @rbs return: Post::ActiveRecord_Relation -- The set of random posts.
+      #: (?Integer limit) -> Post::ActiveRecord_Relation
       def random(limit = 1)
         md5_below = reselect(:md5).where("posts.md5 < md5((n + r)::text)").reorder(md5: :desc).limit(1)
         md5_above = reselect(:md5).where("posts.md5 >= md5((n + r)::text)").reorder(md5: :asc).limit(1)
@@ -2001,7 +2000,7 @@ class Post < ApplicationRecord
     end
   end
 
-  # @rbs tags: String -- The AI tag query.
+  # @rbs tags: String
   def ai_tags_match?(tags)
     media_asset.ai_tags_match?(tags)
   end

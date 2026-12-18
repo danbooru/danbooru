@@ -75,7 +75,7 @@ class DmcaRequest < ApplicationRecord
     posts.where(is_banned: false)
   end
 
-  # @rbs user: User -- The user banning the posts.
+  # @rbs user: User
   def ban_posts(user)
     if rejected?
       errors.add(:base, "Posts can't be banned from a rejected DMCA request")
