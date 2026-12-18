@@ -217,6 +217,7 @@ public:
   bool is_inline_element(element_t type);
   bool is_allowed_emoji(const std::string_view name);
   bool is_internal_url(const std::string_view url);
+  bool is_current_domain(const std::string_view domain);
   std::tuple<std::string_view, std::string_view> trim_url(const std::string_view url);
 
 private:
