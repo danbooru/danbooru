@@ -770,6 +770,7 @@ class User < ApplicationRecord
 
   concerning :LimitMethods do
     class_methods do
+      # @rbs skip
       def statement_timeout(level)
         if Rails.env.local?
           60_000
@@ -780,6 +781,7 @@ class User < ApplicationRecord
         end
       end
 
+      # @rbs skip
       def page_limit(level)
         if level >= User::Levels::GOLD
           5000
@@ -788,6 +790,7 @@ class User < ApplicationRecord
         end
       end
 
+      # @rbs skip
       def tag_query_limit(level)
         if level >= User::Levels::GOLD
           Float::INFINITY
@@ -798,6 +801,7 @@ class User < ApplicationRecord
         end
       end
 
+      # @rbs skip
       def favorite_group_limit(level)
         if level >= User::Levels::GOLD
           Float::INFINITY
@@ -806,6 +810,7 @@ class User < ApplicationRecord
         end
       end
 
+      # @rbs skip
       def max_saved_searches(level)
         if level >= User::Levels::BUILDER
           Float::INFINITY
@@ -817,6 +822,7 @@ class User < ApplicationRecord
       end
 
       # regen this amount per second
+      # @rbs skip
       def api_regen_multiplier(level)
         if level >= User::Levels::GOLD
           4
