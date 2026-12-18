@@ -138,6 +138,54 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
         assert_notice "Voted"
         assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} .vote-score-up", text: @user.name
       end
+
+      should "show notices from Javascript after a notice from a Turbo Stream" do
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']").click
+        assert_notice "Voted"
+
+        page.execute_script("Danbooru.Notice.error('Something failed')")
+        assert_notice "Something failed"
+        assert_selector "#notice.notice-error"
+
+        find("#close-notice-link").click
+        assert_no_selector "#notice", visible: :visible
+      end
+
+      should "remove the vote when the user's vote is clicked" do
+        create(:forum_post_vote, forum_post: @bur.forum_post, creator: @user, score: 1)
+        visit forum_topic_path(@bur.forum_topic)
+
+        find("#forum-post-votes-for-#{@bur.forum_post.id} .vote-score-up [title='Remove vote']").click
+
+        assert_notice "Unvoted"
+        assert_no_selector "#forum-post-votes-for-#{@bur.forum_post.id} .vote-score-up"
+        assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']"
+      end
+
+      should "show the validation error when the user already voted" do
+        create(:forum_post_vote, forum_post: @bur.forum_post, creator: @user, score: 1)
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote down']").click
+
+        assert_notice "Your vote has already been taken"
+        assert_selector "#notice.notice-error"
+      end
+
+      should "show an error when the server can't be reached" do
+        stub_browser_request("**/forum_post_votes*", &:abort)
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']").click
+
+        assert_notice "Request failed. Try again."
+        assert_selector "#notice.notice-error"
+        assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']"
+      end
+
+      should "show the error when voting fails" do
+        @bur.forum_topic.update!(min_level: User::Levels::ADMIN)
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']").click
+
+        assert_notice "Access denied"
+        assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']"
+      end
     end
 
     context "the Mark all as read button" do
