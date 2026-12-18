@@ -1,0 +1,17 @@
+# The class methods that `class << self; delegate ...` forwards to the singleton instance.
+class ApplicationMetrics
+  # Declared as non-nil, though it is nil for a name that isn't registered, because the names are fixed.
+  def self.[]: (Symbol name) -> Danbooru::Metric
+  def self.puma_worker_id: () -> String?
+  def self.puma_worker_id=: (String? worker_id) -> String?
+  def self.cached_application_metrics: (?untyped expires_in) -> Danbooru::Metric::Set
+  def self.update_process_metrics: () -> Danbooru::Metric::Set
+  def self.instance_metrics: () -> Danbooru::Metric::Set
+  def self.capture_rails_metrics!: () -> untyped
+  def self.reset_metrics: () -> untyped
+  def self.retire_worker_metrics: () -> untyped
+  def self.serve_process_metrics: () -> untyped
+  def self.start_counter_poller: (?interval: Integer) -> untyped
+
+  def []: (Symbol name) -> Danbooru::Metric
+end

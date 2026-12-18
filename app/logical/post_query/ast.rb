@@ -38,7 +38,7 @@ class PostQuery
   class AST
     extend Memoist
     include Comparable
-    include Enumerable
+    include Enumerable #[AST]
 
     attr_reader :type, :args, :parent
     protected attr_writer :parent
@@ -329,6 +329,8 @@ class PostQuery
       end
 
       # Traverse the AST in depth-first left-to-right order, calling the block on each node.
+      #
+      #: () ?{ (AST) -> void } -> (self | Enumerator[AST, self])
       def each(&block)
         return enum_for(:each) unless block_given?
         visit { |node| yield node }

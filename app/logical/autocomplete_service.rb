@@ -41,7 +41,7 @@ class AutocompleteService
 
   # A Result represents a single autocomplete entry. `label` is the pretty name to
   # display in the autocomplete menu and `value` is the actual string to insert.
-  class Result < Struct.new(:type, :label, :value, :category, :post_count, :id, :level, :antecedent, :tag, keyword_init: true)
+  Result = Struct.new(:type, :label, :value, :category, :post_count, :id, :level, :antecedent, :tag, keyword_init: true) do
     include ActiveModel::Serializers::JSON
     include ActiveModel::Serializers::Xml
 

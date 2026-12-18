@@ -489,6 +489,10 @@ gems:
     revision: eed5702c934b56f9694c2e7a75c9216cb8439446
     remote: https://github.com/ruby/gem_rbs_collection.git
     repo_dir: gems
+- name: open3
+  version: '0'
+  source:
+    type: stdlib
 - name: openssl
   version: '0'
   source:
@@ -746,6 +750,10 @@ gems:
     remote: https://github.com/ruby/gem_rbs_collection.git
     repo_dir: gems
 - name: securerandom
+  version: '0'
+  source:
+    type: stdlib
+- name: shellwords
   version: '0'
   source:
     type: stdlib

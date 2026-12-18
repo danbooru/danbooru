@@ -20,6 +20,7 @@ module Jemalloc
       raise Error if ret != 0
     end
   rescue FFI::NotFoundError
+    # @rbs skip
     def self.mallctl!(...)
       raise Error
     end

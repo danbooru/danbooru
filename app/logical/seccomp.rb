@@ -311,7 +311,7 @@ module Seccomp
     ]
 
     # struct scmp_arg_cmp
-    class ArgCmp < FFI::Struct
+    class ArgCmp < FFI::Struct #[untyped, untyped]
       layout :arg, :uint, :op, :compare, :datum_a, :uint64, :datum_b, :uint64
     end
 

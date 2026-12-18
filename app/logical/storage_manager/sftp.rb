@@ -87,7 +87,7 @@ class StorageManager::SFTP < StorageManager
 
   # The pool is created on first use because it's slow to create, and generating file URLs doesn't need it.
   #
-  # @rbs return: ConnectionPool -- The pool of SFTP connections.
+  # @rbs return: ConnectionPool[SFTPConnection] -- The pool of SFTP connections.
   def pool
     @pool_lock.synchronize do
       @pool ||= ConnectionPool.new(size: max_connections || Danbooru.config.max_concurrency, timeout: pool_timeout) do
