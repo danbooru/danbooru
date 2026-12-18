@@ -15,8 +15,8 @@ class MediaAssetPreviewComponent < ApplicationComponent
   renders_one :footer
 
   # @rbs media_asset: MediaAsset -- The media asset to show the thumbnail for.
-  # @rbs size: String -- The size of the thumbnail. One of `SIZES`.
-  # @rbs link_target: ApplicationRecord -- What the thumbnail links to (default: the media asset).
+  # @rbs size: Integer | String -- The size of the thumbnail. One of `SIZES`.
+  # @rbs link_target: ApplicationRecord | Array[untyped] -- What the thumbnail links to (default: the media asset).
   # @rbs save_data: bool -- If true, save data by not serving higher quality thumbnails
   #   on 2x pixel density displays. Default: false.
   def initialize(media_asset:, size: DEFAULT_SIZE, link_target: media_asset, classes: [], inner_classes: [], html: {}, save_data: CurrentUser.save_data)

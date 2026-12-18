@@ -7,7 +7,7 @@ module ComponentsHelper
 
   # Render a set of posts as thumbnail gallery.
   #
-  # @rbs posts: Post::ActiveRecord_Relation | Array[Post] -- A set of posts.
+  # @rbs posts: (Post::ActiveRecord_Relation | Array[Post])? -- A set of posts, or nil if the search timed out.
   # @rbs **options: untyped -- A hash of options for the PostGalleryComponent and PostPreviewComponent.
   def render_post_gallery(posts, **options, &_block)
     return tag.p("The search timed out.") if posts.nil?

@@ -11,7 +11,7 @@ class DtextEditorComponent < ApplicationComponent
            :folder_open_icon, :quote_icon, :code_icon, :double_brackets_icon, :no_double_brackets_icon, :horizontal_line_icon,
            :add_reaction_icon, to: :helpers
 
-  # @rbs input_name: String -- The name attribute for the <input> or <textarea> element.
+  # @rbs input_name: String | Symbol -- The name attribute for the <input> or <textarea> element.
   # @rbs form: SimpleForm::FormBuilder -- The form builder instance.
   # @rbs editor_html: Hash[untyped, untyped] -- Additional HTML options for the <div class="dtext-editor"> wrapper
   #   element.
