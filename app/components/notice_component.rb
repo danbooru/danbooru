@@ -5,7 +5,7 @@
 #
 # Danbooru has a single global notice that can be triggered by Javascript with `Danbooru.Notice.info("message")`.
 class NoticeComponent < ApplicationComponent
-  # @rbs dtext: String -- The DText-formatted message to display in the notice.
+  # @rbs dtext: String
   def initialize(dtext)
     super
     @dtext = dtext
