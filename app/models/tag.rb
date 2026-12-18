@@ -113,7 +113,7 @@ class Tag < ApplicationRecord
       end
 
       def regenerate_post_counts!
-        tags = []
+        tags = [] #: Array[Tag]
         tags += regenerate_incorrect_post_counts!
         tags += regenerate_nonexistent_post_counts!
         tags
@@ -446,7 +446,7 @@ class Tag < ApplicationRecord
   end
 
   def self.automatic_tags_for(names)
-    tags = []
+    tags = [] #: Array[String]
     tags += names.grep(/\A(.+)_\(cosplay\)\z/i) { $1 }
     tags << "cosplay" if names.any?(/_\(cosplay\)\z/i)
     tags << "school_uniform" if names.any?(/_school_uniform\z/i)

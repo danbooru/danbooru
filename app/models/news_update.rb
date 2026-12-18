@@ -42,7 +42,7 @@ class NewsUpdate < ApplicationRecord
   end
 
   def status
-    flags = []
+    flags = [] #: Array[String]
 
     flags << "Expired" if expired?
     flags << "Deleted" if is_deleted

@@ -94,6 +94,7 @@ class MediaAsset < ApplicationRecord
 
     delegate :id, :md5, :file_key, :storage_service, :backup_storage_service, to: :media_asset
 
+    #: (MediaAsset media_asset, (String | Symbol) type) -> void
     def initialize(media_asset, type)
       @media_asset = media_asset
       @type = type.to_sym
@@ -605,7 +606,7 @@ class MediaAsset < ApplicationRecord
     end
 
     def variant_types
-      variants = []
+      variants = [] #: Array[Symbol]
       variants = %i[180x180 360x360 720x720] unless is_flash?
       variants << :sample if is_ugoira? || (is_static_image? && image_width > LARGE_IMAGE_WIDTH)
       variants << :full if (is_webp? || is_avif?) && is_static_image?
