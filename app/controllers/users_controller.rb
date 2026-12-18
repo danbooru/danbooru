@@ -77,11 +77,18 @@ class UsersController < ApplicationController
   end
 
   def update
-    @user = authorize User.find(params[:id])
+    if params[:id].present?
+      @user = authorize User.find(params[:id])
+    else
+      @user = authorize CurrentUser.user
+    end
+
     @user.update(permitted_attributes(@user))
 
     respond_with(@user, notice: "Settings updated") do |format|
-      format.html { redirect_back fallback_location: edit_user_path(@user) }
+      if @user.errors.none?
+        format.html { redirect_back fallback_location: edit_user_path(@user) }
+      end
     end
   end
 

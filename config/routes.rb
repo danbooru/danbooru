@@ -346,6 +346,7 @@ Rails.application.routes.draw do
   get "/logout", to: "sessions#logout", as: :logout
   get "/profile", to: "users#profile", as: :profile
   get "/settings", to: "users#settings", as: :settings
+  match "/settings", to: "users#update", via: %i[put patch]
 
   get "/up" => "health#show", as: :rails_health_check
   get "/up/postgres" => "health#postgres"

@@ -1161,6 +1161,29 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal("xyz", @user.reload.favorite_tags)
       end
 
+      should "update the current user from the settings page" do
+        put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "xyz" }}
+
+        assert_redirected_to edit_user_path(@user)
+        assert_equal("xyz", @user.reload.favorite_tags)
+      end
+
+      should "show the error on the same tab and keep the form input when the settings are invalid" do
+        put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "tag " * 1001 }}
+
+        assert_response :success
+        assert_select ".tab-panel.advanced-tab.active-tab .notice-error", text: /Favorite tags can't have more than 1000 favorite tags/
+        assert_select ".tab-panel.advanced-tab textarea[name='user[favorite_tags]']", text: /tag tag/
+        assert_select "a.tab.basic-tab[href='/settings?tab=basic']"
+        assert_equal("", @user.reload.favorite_tags.to_s)
+      end
+
+      should "not allow anonymous users to update settings" do
+        put settings_path, params: { user: { per_page: 123 }}
+
+        assert_response 403
+      end
+
       should "return an error for an unknown theme" do
         put_auth user_path(@user), @user, params: { user: { theme: "bogus" }}, as: :json
 
@@ -1188,7 +1211,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           @user = create(:user, enable_private_favorites: false)
           put_auth user_path(@user), @user, params: { user: { enable_private_favorites: true }}
 
-          assert_redirected_to edit_user_path(@user)
+          assert_response :success
           assert_equal(false, @user.reload.enable_private_favorites)
         end
       end
