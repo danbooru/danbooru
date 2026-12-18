@@ -135,19 +135,6 @@ div#c-posts {
         background: top left/20% no-repeat url("../../../../../public/images/danbirthday.png");
       }
     }
-
-    #artist-commentary {
-      border: 1px solid var(--post-artist-commentary-container-border-color);
-      border-radius: 3px;
-      background: var(--post-artist-commentary-container-background);
-      margin-bottom: 0.5em;
-      padding: 0.5em;
-
-      #original-artist-commentary, #translated-artist-commentary {
-        max-height: 20em;
-        overflow-y: auto;
-      }
-    }
   }
 }
 

@@ -1,0 +1,26 @@
+<div id="artist-commentary" class="artist-commentary-component">
+  <%= render(TabPanelComponent.new do |t| %>
+    <% if original_present? %>
+      <% t.panel("Original Commentary", id: "original-artist-commentary", active: !translated_present?) do %>
+        <h3><span class="prose"><%= artist_commentary.dtext_original_title.format_text %></span></h3>
+        <div class="prose"><%= artist_commentary.dtext_original_description.format_text %></div>
+      <% end %>
+    <% end %>
+
+    <% if translated_present? %>
+      <% t.panel("Translated Commentary", id: "translated-artist-commentary", active: true) do %>
+        <% if artist_commentary.translated_title.present? %>
+          <h3><span class="prose"><%= artist_commentary.dtext_translated_title.format_text %></span></h3>
+        <% else %>
+          <h3><span class="prose inactive"><%= artist_commentary.dtext_original_title.format_text %></span></h3>
+        <% end %>
+
+        <% if artist_commentary.translated_description.present? %>
+          <div class="prose"><%= artist_commentary.dtext_translated_description.format_text %></div>
+        <% else %>
+          <div class="prose inactive"><%= artist_commentary.dtext_original_description.format_text %></div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end) %>
+</div>

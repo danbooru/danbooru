@@ -1,0 +1,16 @@
+.artist-commentary-component {
+  border: 1px solid var(--post-artist-commentary-container-border-color);
+  border-radius: 3px;
+  background: var(--post-artist-commentary-container-background);
+  margin-bottom: 0.5em;
+  padding: 0.5em;
+
+  .tab-panel-component.horizontal-tab-panel > .tab-list {
+    margin-bottom: 0.5rem;
+  }
+
+  .tab-panel {
+    max-height: 20em;
+    overflow-y: auto;
+  }
+}
