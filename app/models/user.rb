@@ -547,8 +547,7 @@ class User < ApplicationRecord
   concerning :BackupCodeMethods do
     # Check whether the given backup code is correct. If it is, remove it and generate a new backup code.
     #
-    # @rbs backup_code: String -- The backup code to verify.
-    # @rbs return: bool -- True if the code was correct and has been used up, false otherwise.
+    #: (String backup_code) -> bool
     def verify_backup_code!(backup_code)
       with_lock do
         next false unless has_backup_code?(backup_code)
@@ -723,7 +722,7 @@ class User < ApplicationRecord
 
   concerning :EmailMethods do
     class_methods do
-      # @rbs email_address: String -- The user's email address.
+      # @rbs email_address: String
       def find_by_email(email_address)
         normalized_address = Danbooru::EmailAddress.canonicalize(email_address)
         return nil if normalized_address.blank?

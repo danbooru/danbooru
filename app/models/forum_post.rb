@@ -69,8 +69,7 @@ class ForumPost < ApplicationRecord
 
     # Posts that link to the given post, or to its topic if it's the first post. These are the post's replies.
     #
-    # @rbs forum_post: ForumPost -- The post to find replies to.
-    # @rbs return: ForumPost::ActiveRecord_Relation
+    #: (ForumPost forum_post) -> ForumPost::ActiveRecord_Relation
     def linked_to_forum_post(forum_post)
       links = DtextLink.forum_post.forum_post_link.where(link_target: forum_post.id.to_s)
       links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_post.topic_id.to_s)) if forum_post.is_original_post?
