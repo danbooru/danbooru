@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class TagScriptSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   def tag_script_field
     find("#tag-script-field")

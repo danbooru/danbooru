@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class CommentsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "Comments:" do
     setup do

@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class PostSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   setup do
     @user = create(:user, created_at: 1.month.ago)

@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class TagEditorSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   # Click the tag box with the caret at the `|` in `text`, and check the related tags show `tag` as the current tag.
   def assert_current_tag(tag, text)

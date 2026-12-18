@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class FlashPlayerSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "Flash player:" do
     setup do

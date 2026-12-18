@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class PoolOrderSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The pool order page" do
     should "show an error and allow retrying when saving the order fails" do

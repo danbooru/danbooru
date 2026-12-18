@@ -11,5 +11,10 @@ namespace :test do
     task firefox: "test:prepare" do
       Rails::TestUnit::Runner.run_from_rake("test", [ENV.fetch("TEST", "test/system"), "-i", "/::Firefox#/"])
     end
+
+    desc "Run the system tests in WebKit"
+    task webkit: "test:prepare" do
+      Rails::TestUnit::Runner.run_from_rake("test", [ENV.fetch("TEST", "test/system"), "-i", "/::Webkit#/"])
+    end
   end
 end

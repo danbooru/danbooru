@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class AutocompleteSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   def assert_search_autocomplete_results(values, text)
     visit_without_reloading posts_path

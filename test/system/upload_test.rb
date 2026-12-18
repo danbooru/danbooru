@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class UploadsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   def upload_test_file
     attach_file(Rails.root.join("test/files/jpg/test.jpg").to_s) do

@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class NewsUpdateSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "A news update" do
     should "be hidden when closed, and stay hidden on later page loads" do

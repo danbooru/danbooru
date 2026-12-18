@@ -36,7 +36,7 @@ module DialogTestHelper
 end
 
 class DialogSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   include DialogTestHelper
 

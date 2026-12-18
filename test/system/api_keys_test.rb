@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class ApiKeysSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The new API key page" do
     setup do

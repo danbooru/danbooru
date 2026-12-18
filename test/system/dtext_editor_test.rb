@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class DtextEditorSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   # Upload an image from the comment editor's "Insert image" menu.
   def insert_test_image

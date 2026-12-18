@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class SignupSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "Signup page:" do
     context "with a captcha" do

@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class MediaAssetsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The media asset page" do
     should "copy the asset's id when clicking Copy ID" do

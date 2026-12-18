@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class DmailsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "Dmails:" do
     should "copy the share link to the clipboard when clicking Share" do

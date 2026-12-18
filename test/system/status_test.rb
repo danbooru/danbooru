@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class StatusSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "The status page" do
     should "show the browser's metadata" do

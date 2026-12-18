@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class NotesSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   # Draw a note box by dragging on the image, starting at (x, y) and dragging by (width, height) pixels.
   def draw_note(x:, y:, width:, height:)

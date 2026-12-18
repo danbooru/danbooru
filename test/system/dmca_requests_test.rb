@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class DmcaRequestsSystemTest < ApplicationSystemTestCase
-  run_in :chromium, :firefox
+  run_in :chromium, :firefox, :webkit
 
   context "DMCA form:" do
     should "only allow submitting the form once it's filled in and the captcha is completed" do
