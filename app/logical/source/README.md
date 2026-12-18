@@ -58,6 +58,7 @@ To see what an extractor returns, open `http://localhost:3000/source?url=<url>`.
 
 - Don't raise exceptions. Return nil or empty values when data is missing, a request fails, or the URL doesn't match. Remember the `else` in `case` statements.
 - Use our own helpers, like `Danbooru::URL.escape` instead of `CGI.escape`, and `String#parse_json` instead of `JSON.parse`.
+- Keep URL parsers and extractors independent of Danbooru. Put Danbooru-specific logic, like the sort order of artist URLs, in the Danbooru code that uses them (`ArtistURL`), not in `Source::URL`.
 
 ### URL parsers
 
@@ -79,11 +80,12 @@ To see what an extractor returns, open `http://localhost:3000/source?url=<url>`.
 
 ### Extractors
 
+- Use a separate extractor for each type of page, like posts, comments, or community posts, chosen by `extractor_class` in the URL class, instead of one extractor that checks the URL type in every method. See [extractor/reddit_comment.rb](extractor/reddit_comment.rb) and [extractor/kofi_post.rb](extractor/kofi_post.rb).
 - `image_urls` should return the highest quality, highest resolution images available.
   - For an image URL, return the best available version of that image, rewriting samples and thumbnails to full size when possible.
   - For a page URL, return every image on the page.
 - Only return data for the given URL itself. Don't extract data recursively from quoted, reblogged, or parent posts.
-  - For images, the `published_at` method should return when the image itself was published, not the post it belongs to. Return nil when unknown.
+  - `published_at` should return when the extracted resource itself was published, not the post it belongs to. For page URLs, that's the post's date. For image and video URLs, return the file's own date if the site gives one, and nil otherwise, not the post's date.
 - Handle deleted, private, age-restricted, followers-only, and redirected posts.
 - Make requests with the extractor's `http` and `parsed_get`, not your own HTTP client.
 - Pass `parent_extractor: self` when looking up another URL, so it uses the same options, like `fetch_unknown_sites`.

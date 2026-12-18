@@ -19,9 +19,9 @@ Thanks for helping out! This page explains how to get started contributing, foll
 - **Don't trust user input.** Validate it, limit its size, and escape it.
 - **Be mindful of performance.** Watch out for introducing too many new database queries, doing slow work during web requests, and handling huge or pathological inputs.
 - **Don't cause errors in views.** An exception while rendering breaks the whole page for everyone who views it.
-- **Include tests for every change you make.** Bug fixes need tests proving that the bug is fixed, and new features need tests proving that they work, including in the error paths.
+- **Include tests for every change you make.** Bug fixes need tests proving that the bug is fixed, and new features need tests proving that they work, including in the error paths. The rare exception is a bug no simple, reliable test can reproduce (see [Tests](#tests)).
 
-**How to use the rest of this page:** it's a reference, not something to read top to bottom. Skim the section for the area you're changing. The rules in each section start with the most important and common mistakes. Most rules link to examples of fixes for that mistake.
+**How to use the rest of this page:** it's a reference, not something to read top to bottom. Skim the section for the area you're changing. Most rules link to examples of fixes for that mistake.
 
 Existing code doesn't always follow these rules. Try to follow them in new code, but don't mix unrelated cleanups into your change.
 
@@ -41,14 +41,37 @@ Existing code doesn't always follow these rules. Try to follow them in new code,
 
 **Submitting pull requests:**
 
-- Explain what your pull request does, and link to the issue it fixes.
 - For large changes, open an issue first to discuss the approach.
-- Stick to one logical change per commit. Don't mix together unrelated fixes, refactoring, or formatting changes.
-- Include tests. Bug fixes need a test that reproduces the bug.
+- Include tests. Bug fixes need a test that reproduces the bug, unless no simple, reliable test can (see [Tests](#tests)).
 - Run the tests and linters for the files you changed before opening the pull request, and make sure they pass.
-- Split changes that need a migration into stacked pull requests, one per deployment stage (see [Migrations and deploys](#migrations-and-deploys)).
-- Rebase your branch on `master` instead of merging `master` into it.
 - Consider using an AI agent to review your code, especially for bugs, performance problems, and security issues. They should not be trusted blindly, but they can help you navigate the code or find things you missed.
+
+**Pull request titles and descriptions:**
+
+- Title it after what the PR is mainly for, as a plain sentence with normal capitalization, without the commit's `area:` prefix or a trailing period, like `Make autocomplete faster`, even if it fixes some bugs along the way. A one-commit PR takes its commit's title, like `Fix deleted comments showing in search`.
+  - Use `Fix #XXX: <Issue title>` when the PR fixes that issue, even if the fix is spread over several commits. When the issue is only one of several things the PR fixes, give the PR a general title and put `Fixes #XXX.` in the description.
+- Keep the description short. Say what the PR is mainly for if the title doesn't already, then list what changes for users. A list alone is often enough. Describe fixes by their visible symptom, and leave the cause, the commit that caused the bug, how you found it, and lists of the files or methods you changed to the commit messages. Write it for a reader who hasn't seen the commits, instead of pasting the commit messages together.
+- List bug fixes as bullets in the imperative, like `- Fix tag searches timing out when the tag has many aliases.`, not `- Tag searches no longer time out ...`. Group similar fixes under a short heading, like `Fix these links being tagged bad_source:`, with a short bullet for each case. When listing each case wouldn't help a reviewer, like 500 errors from malformed params on many pages, sum them up in one sentence instead, like `Fix 500 errors when params have the wrong type on post searches, dmails, and related tags.` Put minor fixes under `Also fix:`, and list improvements, like making something faster, apart from bug fixes.
+- Give an example input, like the URL, search, or param, where it helps reviewers try a fix and see what changed. Check that each example really behaves the way you describe, and describe what actually went wrong, not a nicer-sounding version of it.
+- List breaking API changes under `**API changes:**`, with an example. Say why the change was needed if it isn't obvious.
+- Say what has to happen when it's deployed: the PR that has to be merged first, anything it shouldn't be merged before, and commands to run afterwards, like a `script/fixes/` script.
+- Say whether a fix is a workaround, or makes something slower.
+- Update the description when you push commits that change what the PR does.
+
+**Commits in a pull request:**
+
+- Make the PR a series of small, logical commits that are each easy to review on their own. Each commit makes one change, with a message that follows [Commit messages](#commit-messages). Don't mix together unrelated fixes, refactoring, or formatting changes.
+- Don't split a change into tiny commits that only make sense together. Squash fixups, review fixes, and follow-ups like "test X", "rename X", or "fix typo in X" into the commit they belong to, before opening the PR and when addressing review.
+- Order the commits so each builds on the ones before it: changes that later commits need come first, like a helper they use, then the changes that use them, grouped by area. Test and CI changes that no later commit needs, like a cleanup of existing tests, go last.
+- When you squash or reword commits, write each message fresh for the whole commit, instead of joining the old messages together.
+- Rebase your branch on `master` instead of merging `master` into it.
+
+**Stacked pull requests:**
+
+- Split changes that need a migration into stacked pull requests, one per deployment stage (see [Migrations and deploys](#migrations-and-deploys)).
+- Split a long PR with several themes, like one with well over ten commits, into stacked PRs of related commits that can each be reviewed on their own. For example, put shared fixes in one PR, and the per-page fixes that use them in the next.
+- Put a risky change, or a change to how something works, like a redesigned form, in a PR of its own, so it can be reviewed, deployed, and reverted on its own.
+- Base each PR in the stack on the one before it, and say which one it builds on (`Builds on #XXX.`). From a fork, where you can't base a PR on another PR's branch, base it on `master` instead, and say that it includes the commits of the PR it builds on and should be merged after it.
 
 ## Commit messages
 
@@ -98,13 +121,19 @@ range at the start of the next day instead, so the whole end date is included.
 ## Code style
 
 - Keep it simple. Don't introduce unnecessary abstractions, indirections, metaprogramming, or helper methods. Avoid introducing constants or helper methods that are only used in one place, unless it helps readability.
-- Don't add unnecessary comments. Keep comments short and focused on what isn't obvious from the code. Put longer explanations about why a change was made in the commit message, not in a comment.
-- Add YARD comments (`@param`, `@return`) to public methods, and update the folder's `README.md` when you change how its code fits together.
+- Add explanatory comments rarely. Most code should explain itself through clear names and structure. Comment only when a reader would otherwise misunderstand the code or "fix" it into a bug: when it doesn't take the obvious approach, or does something for a reason you can't see from the code, like a query plan, a limit of another library or service, or a security concern. Say why, not what, in a line or two.
+  - Good: `# A UNION is faster than an OR for this query because the OR results in a full table scan.`, `# Cached in place of the post IDs for searches with no results, because Redis can't store empty sets.`, `# Match the address itself, not the normalized one, so a bounce for foo-x@yahoo.com doesn't affect foo@yahoo.com.`
+  - Bad: comments that restate the code (`# Iterate across each entry in the archive.`, `# First try an exact match`), mark what you just changed, describe how the code used to work or the bug that led to it, or narrate how you reasoned your way to it. Put that in the commit message ([4e8d69fe4]).
+  - Before keeping a comment, ask whether someone who deleted it would make the code worse. If not, delete it.
+  - This is about comments inside code. Document public methods with inline RBS comments, as below.
+- Put a concrete example of the data in a comment next to complicated regexes, URL parsers, HTML or JSON parsing, and complex data structures, so readers can see what the code handles without working it out.
+- Document public methods with inline RBS comments, not YARD: `# @rbs name: String -- what it is` for each argument and `# @rbs return: Site? -- what it returns`, or `#: Array[Site]` after `def` for short ones. Check the files listed in the `Steepfile` with `bundle exec steep check`.
+- Update the folder's `README.md` when you change how its code fits together.
 - Avoid loops that build up results with mutation. Prefer functional transformations like `map`, `select`, and `sum`, and immutable data instead. A plain loop is fine when it's clearer, like checking each item and raising an error on the first bad one.
-- When writing regexes or parsing code, put examples of what the input looks like in a comment next to it, so readers can see what it matches without working it out.
 - Use `memoize` for expensive methods that are called more than once, like ones that make HTTP requests. Repeated database queries are usually cached already. Don't memoize values that can change, since then you have to remember to clear the cache whenever they do.
 - Avoid `method_missing`, `define_method`, and other metaprogramming that makes code hard to search for.
 - Avoid adding methods to core classes (like `String` in `config/initializers/core_extensions.rb`) unless really necessary.
+- Don't name attributes or methods after Ruby or Rails methods, like `hash`, `*_changed?`, or `*_was`. They silently override the built-in method, and code that relies on it breaks ([e916aa811], [571f35de4]).
 - Use parentheses around method call arguments (`foo(bar, baz)`), but leave them off macro-style calls like `validates :name`, `has_many :posts`, `before_action :foo`, or `assert_equal`.
 - Lint the files you changed with `bin/rubocop`, `npx eslint`, or `npx stylelint`. Fix the errors you introduced, but not unrelated errors that were already there.
 
@@ -113,43 +142,56 @@ range at the start of the next day instead, so the whole end date is included.
 - Don't trust user input. Anything from params, headers, cookies, uploaded files, URLs, or other sites can be malicious. Validate it, and limit its size ([2f37b8773], [bda798258]).
 - Ask how a malicious or compromised account at each level (member, builder, mod, admin) could abuse every change you make. See [Security](#security).
 - Use the existing helpers for escaping, sanitizing, and URL checks (Rails escaping, DText, `Danbooru::Http.external`, `ExternalCommand`, `local_path`) instead of writing your own ([e18055917]).
+- Fix the cause of a bug, not its symptom. Don't work around it, or keep fallbacks that hide it. Remove old workarounds once the cause is fixed.
+- When you fix a bug, look for the same bug in code that does the same job, and fix it there too ([643809a6c], [53b44c5c1]).
+- When building DText, HTML, or URLs from text, escape each value for where it goes (link text, URL path, or query string), and escape it last, after every other change to the text. A later step, like collapsing whitespace, can undo the escaping ([3ffa2cc22], [5028ff3ea], [a6267c197]).
 - Handle missing data: nil values, empty tables, and deleted users or posts ([584940b12], [19ada3939], [027637401]).
 - Rescue only the specific errors you expect. Rescuing `Exception` or `StandardError` and carrying on makes failures disappear silently ([d73895312], [2b8767d7f], [3414d27c7]).
 - Log unexpected errors with `DanbooruLogger.log` when you rescue them and carry on, so they don't go unnoticed.
 - Test `rescue` blocks and error pages. A bug in the handler hides the original error or crashes the error page ([a1d4408c2], [627e8e101], [ece0b1b17]).
 - Normalize the same input the same way everywhere. Use Rails' `normalizes`, and watch for Unicode when changing case ([cf4b86950], [a139d31c1], [057125161], [db7623feb], [21c0d55aa]).
-- Don't rely on the current user implicitly. Only use `CurrentUser.user` in controllers and views, and pass the user in explicitly everywhere else: models, components, and service objects. Implicit current users make code harder to understand and test, and background jobs and the console don't have the user who made the request ([361936d5b], [eca4eac5e], [92e4635af]).
+- Don't rely on the current user implicitly. Only use `CurrentUser.user` in controllers and views, and pass the user in explicitly everywhere else: models, components, and service objects. Implicit current users make code harder to understand and test, and background jobs and the console don't have the user who made the request. Don't use default arguments that fall back to the current user, and use `system_tag_match` for internal post searches, not `user_tag_match`, which depends on the current user's settings ([361936d5b], [eca4eac5e], [92e4635af], [ce0550569]).
 - Be careful with Unicode input. Normalize text to NFC before storing or comparing it (most text fields already do this with `normalizes`). Use NFKC only when lookalike forms should count as the same, like wiki page titles. Don't normalize URLs, because servers treat differently encoded paths as different ([cac1b93fa]). Watch out for lookalike, invisible, and zero-width characters, and normalization differences in tag names, usernames, and URLs.
 - Don't use `/regex/i` when you expect ASCII input. Ruby does Unicode case folding, so `/s/i` matches `ſ` and `/k/i` matches the Kelvin sign `K`. Use explicit character classes like `[a-zA-Z]` instead.
-- Use `[[:space:]]` instead of `\s`, and `VisibleStringValidator` instead of `blank?`. The first two miss Unicode spaces, zero-width characters, and other invisible characters ([03abbd068], [6966b74e1], [d9dc84325]).
+- Use `[[:space:]]` instead of `\s`, and `VisibleStringValidator` instead of `blank?`. `\s` misses Unicode spaces, and both `[[:space:]]` and `blank?` miss zero-width and other invisible characters ([03abbd068], [6966b74e1], [d9dc84325]).
 - Anchor validation regexes with `\A` and `\z`, not `^` and `$`, which match on any line ([d76d54369], [dcefb842d]).
 - Don't assume text from HTTP headers, external programs, file metadata, or decoded URLs is valid UTF-8. Convert it with `encode("UTF-8", invalid: :replace, undef: :replace)` before using it. `force_encoding` alone doesn't fix invalid bytes ([8813970ed], [43a8adbde], [b48161783], [396590321]).
-- Use `Time.zone.today` and `Time.zone.now`, not `Date.today` or `Time.now`, which use the server's time zone ([9ab799ef3]). `Time.zone` is the current user's time zone during requests, and Eastern time by default elsewhere, like in background jobs. Don't use `Date.current` either. It's the same as `Time.zone.today`, but easy to confuse with `Date.today`.
+- Use `Time.zone` or `Time.zone_default`, not `Date.today`, `Date.current`, or `Time.now`. Always be clear about whether you're working in the user's time zone or the site's time zone.
+  - `Time.zone` is the current user's time zone inside requests, or the site's time zone outside of requests, like in background jobs. Use it for things that should be in the user's time zone, like searching dates or displaying times.
+  - `Time.zone_default` is the site's time zone. Use it for things that shouldn't rely on the current user's time zone, like cached responses shared by all users.
 - Don't parse dates from user input with `Date.parse` or `String#to_date`. They guess a date from almost any text, so `"1.month.ago".to_date` returns today's date. Use `String#parse_date!`, which raises `Date::Error` for anything that isn't a date.
+- When the user gives a date without a time, match the whole day in their time zone, including in ranges, lists, and reports, not only midnight ([a57e33171], [75c9fe0e7], [d28dba6e5]).
 - Make code work, or fail cleanly, when optional services, API keys, or config values aren't set, as in a fresh install or in tests ([3f35a9ab6], [127e4e385], [4c55c809b], [432b3e19a]).
+- Make pages degrade, not crash or hang, when Redis, Postgres, or another service is down or slow. Use short connect timeouts, and stop trying for a while after repeated failures, so each lookup doesn't wait out its own timeout and tie up Puma threads ([22e6b0a72], [d1bd7fd7a], [22f2eea45]).
 - Add new config options to `config/danbooru_default_config.rb` with a safe default and a comment explaining them, and read them with `Danbooru.config`, not `ENV`. People running their own instance configure their site there.
+- Don't hardcode the site name, the domain, or settings that only fit our own site, like "Danbooru" or `danbooru.donmai.us`. Use `Danbooru.config` (`app_name`, `canonical_url`) instead ([dbb9e45d1], [e9a21d238]).
 - Never commit secrets, `.env` files, or local config like `config/danbooru_local_config.rb`.
-- Don't add a gem or npm package for something existing code or the standard library already does, or that would only take a few lines of code to write ourselves.
-- Do add a gem when it would be less work to maintain than our own implementation.
+- Don't add a gem or npm package for something existing code or the standard library already does, or that would only take a few lines of code to write ourselves. Do add one when it would be less work to maintain than our own implementation.
 - Wrap gems in our own classes, like `Danbooru::Http` and `MediaFile`. That way we control the interface, and can handle breaking changes, swap to a different gem, or add missing utility methods in one place.
 - Check changelogs for breaking changes before upgrading dependencies. See the `update-dependencies` skill ([999f050dd], [3069db2e5], [0ef8e2dc8]).
 
 ## Controllers and API
 
+- Keep controllers thin. An action should only handle the request: authorize the user, read and check the params, call the model, and render or redirect. Put rules about the data, like what states a record can move between or what happens when it changes, in the model, so every path that changes the record follows them.
+- Give actions the same shape as the other controllers': `authorize`, find or build the record (through `visible` for existing ones), save it with `permitted_attributes`, then `respond_with`. If an action needs much more than that, move the extra logic into the model or a service object. See `app/controllers/README.md`.
 - Follow the [Security](#security) rules for every action: use `authorize` and `permitted_attributes`, hide the same things in the API as in HTML, don't redirect to user-supplied URLs, and rate limit write and expensive read endpoints.
 - Test every new action with each relevant user level. It should work for the levels that can use it, and be denied for the levels that can't.
 - Use RESTful routes and the standard actions (`index`, `show`, `create`, `update`, `destroy`) instead of custom actions.
 - Make helper methods in controllers private. Rails treats public methods as actions, and `protected` doesn't apply inside `concerning` blocks ([63eb593ae]).
 - Use `respond_with`, so the action works as HTML, JSON, and XML like every other page.
 - Add search params through the model's `search` method and the `Searchable` helpers, so they work like every other search.
+- When the controller and the view both depend on a param, check it once in the controller and pass the result to the view. If they check it differently, odd values like a blank param make them disagree, for example about whether the page can be cached ([377e11f13], [8d37bd3b5]).
 - Handle bad search params the same way everywhere:
   - Return a 422 error for malformed values that can't be parsed, like `search[is_deleted]=abc`, `search[name][x]=1`, or an invalid date. Say what's wrong in the error message. Never ignore a filter you can't parse. That returns more results than the user asked for, which can make an API script act on the wrong records ([2edaaf716], [f15c285dc]).
   - Return no results for well-formed values that don't match anything, like a user or tag that doesn't exist. Don't skip the filter ([7a7bebd02], [ad22e42e6], [be27423af], [3691404a8]).
   - Ignore unknown params, so old clients keep working when params are renamed or removed. Options that only change how results are displayed, like a report's chart mode, can fall back to their default.
+  - Parse every form of a search param the same way. `x`, `x_not`, `x_gt`, and the matching metatag should accept the same values, so a value that works in one doesn't fail or match different records in another.
+  - Reject or clamp numbers, dates, and strings past what Postgres accepts, like integers too big for the column, far-off dates, or strings too long for Postgres functions or indexes, including computed values. Postgres raises an error instead of matching nothing, so the request returns a 500 ([49e067696], [65989b6e0], [913b5cd45], [abd0e8e71]).
 - Expect any param to be a string, an array, or a hash (`?id[]=1`, `?id[x]=1`), including params read in model `search` methods and `*_matches` scopes. Check the type before calling string methods on it, and test actions with array and hash values.
   - Check types with an allowlist, like `value.nil? || value.is_a?(String) || value.is_a?(Integer)`, not by rejecting arrays and hashes. JSON request bodies can also contain booleans and floats.
+  - Model setters and `normalizes` blocks get these values too, as they come from `permitted_attributes`, so don't call string methods on them without checking the type ([4138714a5], [4c545c1cd]).
 - Use `params.expect(:post_id)` for required scalar params, and pass the record to constructors (`post: Post.find(...)`), not the ID (`post_id: params[:post_id]`). `Model.find` returns an array when it's given an array, and an ID that doesn't exist leaves a nil association that crashes later.
-- Handle bad or missing params in every action, and return the right 4xx error, not a 500: 400 for malformed params, 404 for records that don't exist, and 422 for records that fail validation. Raise `ActionController::BadRequest` for malformed params in controllers; only `Searchable` raises `Searchable::SearchError`. Slice the keys you expect instead of passing `search_params` straight into a constructor ([990bc2345], [cecb0990e]).
+- Handle bad or missing params in every action, and return the right 4xx error, not a 500: 400 for malformed params (search params get a 422, as above), 404 for records that don't exist, and 422 for records that fail validation. Raise `ActionController::BadRequest` for malformed params in controllers; only `Searchable` raises `Searchable::SearchError`. Slice the keys you expect instead of passing `search_params` straight into a constructor ([990bc2345], [cecb0990e]).
 - Test HEAD requests, `.json`, `.xml`, and unknown extensions, not only HTML GETs. Keep the format when redirecting, and only set flash notices for HTML responses ([1292e7393], [35dfc704b], [99a1a408c], [43e84a043]).
 - Don't change state on GET requests. Use POST, PUT, or DELETE, so links and `<img>` tags can't trigger the action ([08a784f78]).
 - Check that the JSON and XML API return the same records as the HTML page ([788c372cd]).
@@ -161,6 +203,13 @@ range at the start of the next day instead, so the whole end date is included.
 
 ## Models and database
 
+- Keep models about their data: attributes, associations, state, validations, scopes, and search. Put rules about the data in the model, not the controller, so every path that changes the record follows them:
+  - Check rules with validations, so they fail before anything is saved.
+  - Normalize input with `normalizes`, not in the controller or a callback, so values are cleaned the same way whether they're assigned, saved, or used in a query (see [General](#general) for Unicode and case).
+  - Keep the record's own data consistent with `before_*` callbacks, like setting derived fields.
+  - Put side effects of a change, like queueing jobs, sending emails, or logging mod actions, in callbacks too, so they happen on every path that makes the change. Use `after_commit` for ones that can't be taken back (see below).
+- Move complex logic out of models that get too long, into service objects in `app/logical` (see `app/logical/README.md`). Good candidates are multi-step processes, logic that spans several models, and code that talks to other services or programs.
+- Group related methods inside a model with `concerning` blocks. Add new methods to the matching block instead of the end of the class.
 - Don't interpolate values into SQL strings, even ones you think are safe. Use `where` with a hash or bind params, `where_like`/`where_ilike` from `Searchable` for `LIKE` patterns, and Arel for subqueries and `ORDER BY` instead of interpolating `to_sql` ([4fb2894f0], [5c0b3557d]).
 - Preload associations used in views to avoid N+1 queries ([c2da8e485], [de6f386e9], [808fe0411]).
   - Avoid association lookups in policies. These may run once for every record on the page, so a lookup there is an N+1 query everywhere the policy is used. If you must add one, find every caller of the policy, preload the association, and check the queries on each of those pages and API endpoints ([a0638daf1]).
@@ -169,15 +218,15 @@ range at the start of the next day instead, so the whole end date is included.
   - Lock multiple rows in a consistent order with `order(:id).lock`. Otherwise concurrent transactions can deadlock ([aeb5edaff]).
   - Check preconditions inside the lock, not before it ([651dfc095]).
 - Put permission checks in the policy, and call it from the controller, where the current user is known. Avoid permission checks in models, which shouldn't depend on who the current user is. Make sure every path that changes the record goes through the policy, including the API, metatags, reverts, undeletes, and bulk edits ([0006b76c4], [fb91bbc6c], [7726e85e3], [96a468b51]).
-- Pass the current user in explicitly, to `visible`, `search`, and everything else. Don't use default arguments that silently fall back to the current user. For example, use `system_tag_match` for internal post searches, not `user_tag_match`, which depends on the current user's settings ([92e4635af], [ce0550569]).
 - Don't use `update_attribute`, `update_column`, or `update_columns` for user changes. They skip validations and callbacks, so they skip lock and permission checks too ([010008eab], [07921d2c8]).
-- Consider the performance of queries on large tables. Queries that are fast in development can time out in production ([99416d47b], [d34592650], [5f6fc9f3e]).
+- Check the plans of new queries on large tables with `EXPLAIN` on production-sized data. If you can't, ask a maintainer to. Queries that are fast in development can time out in production ([99416d47b], [d34592650], [5f6fc9f3e]).
 - Use `find_each` to iterate over large tables, not `.all.each` or `.map`.
 - Use `exists?` on relations that aren't loaded yet, and `size` or `present?` on relations that are. `exists?` and `count` always query the database again.
 - Update cached counts (`*_count`, `has_children`) on every code path that changes them, including delete, undelete, expunge, and bulk updates. Use `update_counters` or SQL increments in the same transaction, not read-modify-write in Ruby ([5baeb3eec], [69facb22b], [1ec02dbe4], [e8b92781c]).
 - Recompute derived flags and limits (`is_banned`, upload limits) from the source records on every change, not in one place ([0d03e7c5c], [0b3d95c73], [1d5bb39cc]).
 - Don't keep database transactions open during slow work, like HTTP requests, external commands, file processing, or updating many records. Long transactions hold locks that block other requests, and can deadlock ([463e6d7b4]).
 - Remember that Rails saves records and runs their callbacks inside a transaction. Once the row is written, other writes to it are blocked until the transaction commits, so slow work in callbacks holds that lock and can cause deadlocks. Before the row is written, other writers aren't blocked, so lock the record explicitly if it mustn't be changed concurrently.
+- Check that saves of other records in callbacks work. A plain `save` or `update` fails silently when the other record has old data that doesn't pass current validations, so update derived columns in SQL instead ([14f6156e0], [6d8f705ec]). Use `save!` or `create!` for records the code creates on its own, so a failure raises instead of being dropped ([d7284117d]).
 - Use `after_commit`, not `after_save` or `after_destroy`, for side effects that can't be taken back, like sending emails, deleting files, or calling services. Otherwise they happen even if the transaction rolls back ([b27f98dc5], [8fff3315f], [88d14b30e]).
 - Don't create a new version or change `updater_id` when nothing changed ([4b635628c], [bb5f29111], [160829d26]).
 - Don't set `updater_id` or `*_ip_addr` with `||=`. A default or the previous value may already be there, so the edit gets credited to the wrong user ([feb3ec075], [02122343c], [3dc854c0c]).
@@ -187,7 +236,16 @@ range at the start of the next day instead, so the whole end date is included.
 - Use `PostQuery#posts_with_timeout` for post searches embedded in other pages (wiki, artist, or profile previews), so a slow search doesn't time out the whole page ([e5b2adc37], [461da6505]).
 - Check self-referencing data (parent posts, implications, nested extractors) for cycles and unlimited depth. Check the whole chain, not only direct self-references ([1183341a4], [6fdc41a1b], [365e04b5f], [fde15d979]).
 - Add a maximum length validation to every string and array attribute users can edit ([58e471948], [02ba1e37b], [c3f834f79], [46027e9eb]).
-- Only run validations when the attribute changes, with `if: :name_changed?`. Otherwise old records that don't pass a newer validation can't be saved at all, and slow validations like uniqueness checks run on every save.
+- Validate the value the user sent for integer and ID attributes, with `numericality: { only_integer: true }` or by checking `*_before_type_cast`. Rails casts `"1abc"`, `"1.9"`, and `true` to 1 and `"abc"` to 0 before validations run, so `inclusion:` and `presence:` accept them ([643809a6c], [53b44c5c1], [f7002aab2]).
+- Use enums for status and category columns, and watch out for how Rails handles unknown values:
+  - Declare enums that users can set with `validate: { if: -> { new_record? || x_changed? } }`. Without it, an unknown value raises `ArgumentError`, and the request returns a 500 ([00db70a52], [025943c61]).
+  - Don't pass user input straight to `where(x: ...)` on an enum. Rails turns unknown names into `IS NULL`, which matches the wrong rows ([4217952d0]).
+  - Set defaults in the model with the enum's `default:` or `attribute :x, default:`, not in the database. Unlike database defaults, model defaults make `x_changed?` true on new records, so `if: :x_changed?` validations run on create too. Don't give a default to values the user has to choose, like a post's rating.
+  - Compare enum attributes, `*_was`, and params to strings, or use the enum's predicates (`pending?`), not symbols. Rails returns them as strings, so `status_was != :handled` is always true ([895597ab5], [aa1895cc1]).
+  - When you remove an enum value, handle the rows that still have it. Rails reads unknown values as nil ([1b4cc2ed3]).
+- Write custom validations as methods (`validate :validate_name`), not blocks or lambdas (`validate { errors.add(...) }`).
+- Assume saved data is valid. Old rows can only be invalid when a new or tightened validation made them so and no fix script corrected them. Don't add fixes or tests for invalid saved data unless you've checked that it exists in production.
+- Only run validations when the attribute changes, with `if: :name_changed?`, so unchanged columns aren't revalidated on every change to unrelated columns.
   - For required attributes, use `if: -> { new_record? || name_changed? }`. A blank attribute on a new record doesn't count as changed, so `if: :name_changed?` skips the validation, and saving fails with a database NOT NULL error instead of a validation error.
 - Guard validations and callbacks that use an association with `if: :post`. `belongs_to` adds a "must exist" error when the association is missing, but the other validations still run, and crash on the nil association.
 - Remember that `!=`, `NOT IN`, and `where.not` don't match rows where the column is NULL. Add `OR col IS NULL` when those rows should match. Also, `where.not(a: 1, b: 2)` means NOT (a AND b), not (NOT a) AND (NOT b) ([65dbd89e2]).
@@ -199,13 +257,13 @@ range at the start of the next day instead, so the whole end date is included.
 - Be careful about indexing columns that change often, like counts, scores, and `last_*_at` timestamps. Writes to indexed columns are more expensive than writes to unindexed ones, because Postgres can't do a HOT update, and has to update every index on the table, not only the one for that column. This is most expensive on tables with many indexes, especially GIN indexes on arrays.
 - Pick the right type of index. Use btree for exact matches, ranges, and sorting. Use GIN for arrays (`post_ids`, `other_names`) and `jsonb`, a `to_tsvector` GIN index for full-text search, and a trigram index (`gin_trgm_ops`) for wildcard searches on short text like names and URLs ([d84201273], [4066ee52b]).
 - Don't put btree indexes on free-form text like comments, descriptions, or error messages. They don't help search it, and Postgres can't index values over about 2700 bytes, so long values fail to save ([6f3f92088]). Use a full-text index if the text needs to be searchable.
-- Use partial indexes (`WHERE is_deleted = false`) when queries only look at a small part of the table, like rows where a flag is set.
+- Use partial indexes (`WHERE is_pending = true`) when queries only look at a small part of the table, like rows where a flag is set.
 - Make expression indexes match the query exactly. An index on `name` doesn't help `lower(name) = ?`; you need an index on `lower(name)`.
 - Put the columns you match exactly first in multi-column indexes. An index on `(a, b)` also works for queries on `a` alone, so don't add a separate index on `a`.
 - Back uniqueness rules with a unique index, not only `validates :uniqueness`. Two requests can both pass the validation and save duplicates ([345a22216], [9efa52142]).
 - Add a foreign key to every column that references another table (see [Migrations and deploys](#migrations-and-deploys) for how to add one safely).
 - Use a `status` column instead of several boolean flags (`is_pending`, `is_deleted`, `is_banned`) for the states a record moves through. Flags allow impossible combinations, like pending and deleted at once, and each new state needs another column.
-- Make columns NOT NULL with a default when they always have a value, especially booleans. A nullable boolean has three states, and queries forget about the third.
+- Make columns NOT NULL with a default when they always have a value, especially booleans. Set enum defaults in the model instead (see [Models and database](#models-and-database)). A nullable boolean has three states, and queries forget about the third.
 - Use real columns, not `jsonb`, for data you search, filter, sort, join on, or validate. Keep `jsonb` for extra data that's only read back as a whole.
 - Use a join table for relationships that need their own data, foreign keys, or history. Arrays are fine for small lists like pool post IDs or other names, but Rails can't join on them easily.
 - Give enums explicit integer values, and never renumber or reuse a value. The integers are what's stored in the database. Leave gaps between values (e.g. 0, 100, 200) so new values can go in between later.
@@ -213,9 +271,10 @@ range at the start of the next day instead, so the whole end date is included.
 
 ## Migrations and deploys
 
-Deploys are rolling restarts, so the new code will be running alongside the old code for a short time. Betabooru may also be running newer code than production. Code is deployed before migrations are run, so it must not depend on migrations that haven't run yet.
+Deploys are rolling restarts, so the new code will be running alongside the old code for a short time. New code reaches betabooru before migrations run, and migrations run before production is deployed. So new code must work before its migrations have run, and old code must keep working after they have.
 
 - Don't use a new column in the same deploy that adds it. Add the column and `self.ignored_columns += [:col]` in one commit, and start using it in a later commit, after the migration has run in production ([cbaaf2694] → [133531bb5], [0001d6b55] → [b891b8015]).
+  - On busy tables, deploy the `ignored_columns` line before the migration that adds the column. Migrations run before production is deployed, so otherwise the old code's cached `SELECT table.*` statements fail with "cached plan must not change result type" until the deploy.
 - Drop columns in steps: stop using the column and add it to `ignored_columns`, deploy, then drop it in a later migration ([2dfec29da] → [7c63ac8db]).
 - Rename columns in steps: add the new column, copy the data, switch the code over, then drop the old column.
 - Keep schema changes on busy tables (posts, users, tags, media assets) in short migrations of their own. `ALTER TABLE` waits behind running queries for a lock, then blocks every query behind it.
@@ -228,30 +287,33 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 - Make migrations reversible. Use `change`, or `reversible` with an explicit `down` for raw SQL.
 - Make migrations safe to rerun if they fail halfway through, and tell the user what to do if manual steps are needed ([c72ee9edd], [d27cab65b]).
 - Commit the `db/structure.sql` generated by `bin/rails db:migrate` together with the migration. Don't edit it by hand ([a2690dcb4]).
-- Use a stacked pull request for changes that need a migration, with each deployment stage in its own pull request.
 
 ## HTML
 
-- Don't pass user-controlled input to `html_safe`, `raw`, or `innerHTML`.
 - Use ViewComponents (`app/components`) for reusable pieces of HTML, not partials or presenter classes (`app/presenters`).
 - Use SimpleForm for forms.
   - Keep the user's input when a form fails validation. Re-render the form with the values as typed and the error shown ([f52003f12], [fbf96d111], [0f36a3152], [f942768ce]).
-- Don't use inline `<script>` tags. See [XSS, open redirects, and unsafe URLs](#xss-open-redirects-and-unsafe-urls).
+- Don't pass user input to `html_safe`, `raw`, or `innerHTML`. See [XSS, open redirects, and unsafe URLs](#xss-open-redirects-and-unsafe-urls).
+- Don't use inline `<script>` tags or event handlers like `onclick=`. Put Javascript in `app/javascript`. The CSP blocks inline handlers, and inline scripts without a nonce.
 - Use `href="#"` with `.prevent` or `preventDefault`, not `href="javascript:void(0)"`, which breaks the CSP ([cf1a82a3b]).
 - Use semantic HTML: `<a href>` for navigation, `<button>` for actions, and `<label>` for form fields.
 - Don't add `id`s to elements unless you have to. Use classes instead. IDs break in components that render more than once per page, and once they exist, it's hard to tell what Javascript, CSS, or userscripts depend on them. Use `namespace:` on forms to keep their field IDs unique ([e4096460e], [f7f72e29b], [804a2ef9a]).
 
 ## Javascript
 
-- Add system tests (`test/system`) for any Javascript functionality you add or change. Run them in Chromium, Firefox, and WebKit with `run_in :chromium, :firefox, :webkit`.
+- Add system tests for any Javascript functionality you add or change (see [Tests](#tests)).
 - Use Alpine.js for client-side interactions. Avoid adding new jQuery code, though `$(...)` is fine for selecting and traversing the DOM.
 - Keep logic out of Alpine attributes (`x-data`, `@click`, `:class`), and put it in `Alpine.data` components or magics. We use Alpine's CSP build, which can't evaluate arrow functions, `?.`, `new`, regexes, globals like `Danbooru.*`, or assignments to DOM properties, and doesn't support `x-html` ([28cdd0599], [975cf9609], [1fd18d470], [a90b4fba2], [bdd6ae766]).
 - Test UI changes on mobile, including touch and swipe gestures ([64a8719e0], [f425fa7ce]).
 - Test that errors are handled properly. Don't show `[object Object]` to the user ([6d62e3e48]).
+  - Handle failures in every AJAX call: stop the spinner, re-enable the form, and show a readable error, including when the server can't be reached or returns an HTML error page ([22575ccb8], [683b68978], [e6b3cb317]).
+  - Don't let an action start again while its request is still running. Disable the button or reuse the pending request, so double clicks and repeated keys don't create duplicates ([2ec726ce4]).
+- Read user content from `data-*` attributes with `attr()` or `dataset`, not jQuery's `.data()`, which parses values that look like JSON, so `null` or `{"a": 1}` come back as objects ([b8ccdd722], [c5bcf477a]).
 - Don't use newer JS features that old mobile browsers don't support, like regex lookbehinds ([1ff98b41a], [fb13ffdd9]). Syntax that old browsers can't parse breaks the entire Javascript bundle, not just one feature.
 - In click handlers, use `this` or `e.currentTarget`, not `e.target`, which may be a child element inside the link ([095f8f444]).
-- Let ctrl+click, middle click, and other modified clicks on links work normally. Only cancel plain left clicks ([9d301b827], [4a7d2f337], [c4e47e46c], [1b540c4c2]).
+- Let ctrl+click, middle click, and other modified clicks on links work normally. Only cancel plain left clicks, and check for them with `isModifiedClick` ([9d301b827], [4a7d2f337], [c4e47e46c], [1b540c4c2], [663b1a9b0]).
 - Make keyboard shortcuts ignore keys pressed with ctrl, alt, or meta, so they don't override browser shortcuts ([a62eb7704]).
+  - Bind shortcuts to the element they act on, like a dialog, editor, or video, not the whole page. Page-wide shortcuts fire for hidden elements and fight other handlers for the same key ([29082f2ce], [9c543c613]).
 - Don't use selectors that user content might match (e.g. `a[rel~=next]` used for navigation). Check that DText and the user-written HTML in notes can't produce matching elements ([5b61bbd1c]).
 
 ## CSS
@@ -262,7 +324,7 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 - Use the color variables from `040_colors.scss` (`var(--link-color)`), never hardcoded colors, so every theme works. If you add a new variable, define it for each theme, and check your change in dark mode ([8dca5cd8e]).
 - Use the `sm:` and `md:` utility variants for mobile layouts, and check your change on a narrow screen.
 - Use the Tailwind-style spacing classes for padding, margins, and sizes, not made-up values. When you have to write CSS, use `rem` units in multiples of `0.25rem`.
-- Avoid inline `style=` attributes, and style with classes, not `id`s.
+- Avoid inline `style=` attributes.
 
 ## Background jobs
 
@@ -288,9 +350,9 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
   - In code that runs after a fork anyway (like Puma workers or parallel tests), don't close or delete resources the parent process still uses ([520f54d77], [d2018b04e]).
   - Use `wait_for_fork` with a timeout in tests that wait on forked processes, so a hung child doesn't hang the whole run ([777893bb9]).
 - Check the status and content type of external API responses before parsing them. Deleted posts, 429s, and HTML error pages are common ([be721db44], [bdb08b780], [00531dd2c]).
-- Keep private user data (IPs, API keys, email addresses) out of emails, logs, and metrics unless it's needed ([a6844e9c3], [6c9f5809b]).
 - Give every cache entry an expiry, and don't push it back every time the entry is read ([442515029], [3af352c76]).
 - Don't cache temporary errors like 429s, or fallback values as if they were real results. Do cache slow failures like timeouts, so every page load doesn't hit them again ([d281252e4], [f85eef9bc], [f0a5dc35f], [2e0ad42ec]).
+- Include every input that changes the result in the cache key, like the user or their level, or the body of a POST request ([3284196e7]).
 - Keep values that change on every call, like tokens or credentials, out of cache keys ([a36ae3984]).
 - Change the cache key when you change the format of a cached value. Old and new code share the cache during a deploy, and old entries stay until they expire.
 - Close files you open. Use the block form of `File.open` and similar methods ([79923344d], [cbc3b4877], [570d6a9d0]).
@@ -300,7 +362,8 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 ## Tests
 
 - Test the unhappy paths. Test that users who shouldn't have access are denied, and test hostile input: huge, deeply nested, empty, multi-line, Unicode, and special characters.
-- Test visible behavior and the interfaces at the edges, like controller endpoints or a class's public interface. Don't test implementation details, like the number of queries a page does or whether an internal method was called. Those tests break when you refactor without catching real bugs.
+- Test visible behavior and the interfaces at the edges, like controller endpoints or a class's public interface. Don't test implementation details, like the number of queries a page does. Those tests break when you refactor without catching real bugs.
+  - Don't write tests that only check whether a method calls, or doesn't call, another method, like `Post.any_instance.expects(:update_iqdb).never` or `assert_called`. Test the result the user or caller sees instead: the record that was saved, the response, the job that was queued, or the file that was written.
 - Prefer functional tests (`test/functional`) over unit tests when you can. They test the whole request from end to end, and they define the behavior users actually see.
 - Write unit tests (`test/unit`) for a class's public interface, not for internal methods that only the class itself uses.
 - Test model validations in unit tests (`test/unit`), including the error message for each invalid value.
@@ -308,9 +371,15 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
   - Start each system test class with `run_in :chromium, :firefox, :webkit`, so the tests run in all three browsers. Only use one browser (`run_in :webkit`, `run_in :mobile_chromium`) for tests of behavior specific to that browser.
   - Run them with `bin/rails test:system`, or in one browser with `bin/rails test:system:firefox TEST=test/system/<file>`.
 - Use one test file per class, e.g. `test/unit/artist_test.rb` for `Artist` and `test/functional/artists_controller_test.rb` for `ArtistsController`, and one system test file per page or component.
+  - Put new tests in the existing `context` for the feature they test, next to related tests, not at the top level of the file or in a new test class of their own.
+- When you remove a feature, remove its tests. Don't add tests that check removed code stays gone.
 - Keep tests simple. Avoid loops and layers of abstraction, and repeat the same assertions when needed. Only add a new assertion helper if it will be used in many places, not just a few.
 - Check that a new test fails without your change. Revert the fix or invert the condition, and run it again.
+- Give every test a unique name, and every test class the name of its file. Minitest silently replaces a test with a later one of the same name, even one in another file that reuses the class name ([41c88a7fd], [acf726855]).
 - Don't delete or skip a failing test because you can't fix it.
+- Test known bugs with `should_when_fixed "... (#issue)"`, not by asserting the wrong output as if it were right, or with `should_eventually`, which never runs. The test skips while the bug is there, and fails once it's fixed, so whoever fixes it updates the test ([2b40681c7]).
+- Test with real data: real files, real URLs, and the real programs. Don't stub responses or generate fake inputs to reproduce a case you've never seen for real, because a faked test only proves that the fake works. If you can't find a real example, leave the test out. Stubbing a small, necessary request is fine.
+- Keep tests in proportion to the bug. Don't add a complicated, slow, or flaky test, like one with real threads, spawned processes, or timing, just to prove one bug. If no simple, reliable test can reproduce it, leave the test out and say why in the commit message.
 - Use FactoryBot (`create(:user)`) to create records in tests.
 - Keep tests fast. Don't create large numbers of records, and avoid slow work like reading files or hashing passwords in factory methods ([9db78c4ed], [4fdef8393]).
 - Keep files in `test/files` small, and note where each one came from in the folder's `README.md`. Files are stored in the git history forever even if they're removed from git.
@@ -345,11 +414,10 @@ The DText parser is a C++ Ruby extension in `lib/dtext_rb`, generated from a Rag
 
 ## Security
 
-Security bugs we've fixed before. This list doesn't cover everything, only the most common patterns. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+Security bugs we've fixed before. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ### Authorization and visibility
 
-- Permission checks use `policy` and usually go at the edge of the application inside controllers, not inside models.
 - Use `authorize` and `permitted_attributes` in every controller action to check that the current user has permission to perform the action (see `app/controllers/README.md`).
 - Use `visible` in both `index` and `show` actions to check that the user can view the item ([37b43a702], [b8aa223ec], [28d2753c5], [16d27c0c0]).
 - Use `permitted_attributes_for_create` or `permitted_attributes_for_update` to allowlist which attributes the user can set. Don't include attributes that users shouldn't set, like owner, level, status, or another record's ID ([8df1496d2], [a16b91e2b], [3da90ca25]).
@@ -358,6 +426,7 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 - Check the parent record in policies when creating child records, not only the child (e.g. check that the user has permission to view or edit the post when creating comments, notes, flags, etc.). In views, call `policy(Model.new(post: post))`, not `policy(Model)` ([37b43a702], [25978ca75], [835cc23f6]).
 - Hide child records whose parent the user can't see, like BURs in private forum topics, or the replaced files of hidden posts ([03f1c9cb3], [a0638daf1]).
 - Check that the user has permission to update every record you change as a side effect (metatags, callbacks, bulk actions) ([9282fd968]).
+- When a param or metatag names records to change, accept only exact IDs or names, not ranges, wildcards, or searches, so an edit can't act on records the user never named ([66378d7f7], [9ac71b136]).
 - Hide soft-deleted records on every path that can reach them, not only the index: show pages, the API, votes, quotes and replies, metatags, and DText links ([7f8a6adb0], [ccb38a5bc], [20cc2cd18], [d5ae2b1bc]).
 - Scope records loaded by ID params other than `:id` (`version_id`, `respond_to_id`) through the parent, e.g. `@artist.versions.find(...)`, or authorize them separately. Don't use a global `Model.find` ([c46b31aa9], [4eb0a6413]).
 - Check the right level for admin, mod, and owner-only features, and hide staff-only info in the API too ([bab611d78]).
@@ -374,14 +443,13 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
   - Don't leak the number of records the user can't see in counts and aggregates (`*_count`, `has_*`, reports that group or aggregate records) ([899798431], [a442658f8], [9e86282f0], [bc4b7c4fb]).
   - Don't send notifications (dmails, mentions) with content the recipient can't see ([c7a47cadf]).
   - Don't allow hidden data to be inferred through searches, such as by partial matches on hidden attributes (`_like`, `_regex`, wildcards, ranges) that allow them to be found one character at a time ([db60981eb], [8ce870da5], [dedd509dd]), or by allowing searches on private attributes (`creator_id`, `user_id`, `ip_addr`, etc.) that can be used to infer hidden data, e.g. who flagged a post ([b46400bac], [899798431], [a442658f8]).
-  - Don't allow hidden data to be inferred through side channels or timing attacks, such as differences in response time, rate limits, or error codes that reveal whether an account or email address exists ([fa39094da], [92c5f9a64]).
-  - Don't reveal the existence of hidden data, like email addresses or private forum topics, through error messages or differences in HTTP responses, including timing. Authorize before looking up the hidden data ([1af7bf6fb]).
+  - Don't reveal hidden data or whether it exists, like an account, an email address, or a private forum topic, through differences in error messages, HTTP responses, rate limits, or response time. Authorize before looking up the hidden data ([fa39094da], [92c5f9a64], [1af7bf6fb]).
     - Look up parent records through `visible`, like `ForumTopic.visible(user).find(...)`, so a hidden record gives the same response as one that doesn't exist.
 
 ### XSS, open redirects, and unsafe URLs
 
 - Don't allow XSS in HTML. Don't pass user data to `html_safe`, `raw`, `<%==`, `.js.erb` responses, `x-html`, `innerHTML`, or jQuery's `.html()` ([37e13e1b5], [02c7c90a8], [0e7349ca4], [c1371eb0a], [fce8dcc97]).
-  - Don't allow XSS in HTML attributes by allowing things like `onclick=` handlers in tags.
+  - Don't let user input add attributes or event handlers like `onclick=` to tags.
 - Don't allow XSS in links. Don't allow user-controlled URLs (e.g. `javascript://<host>/%0Aalert(1)`) in `href` or `src` attributes. Use `local_path` from `ApplicationController` or don't take a URL param at all ([b35d108df], [5465c20cb], [0f768d144]).
   - Don't pass raw request params to `url_for` or `link_to`. Rails treats `protocol`, `host`, and `script_name` as URL options, which gives the user control of the link ([f461b0996], [84a0a89f4]).
 - Don't allow open redirects. Don't allow user-controlled URLs in `redirect_to`.
@@ -397,6 +465,7 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 - Require reauthentication (`requires_reauthentication only: [...]` in the controller) before sensitive account actions like changing emails or passwords, deactivating the account, viewing API keys, enabling 2FA, etc, and before staff actions that a hijacked session could abuse, like banning, promoting, or demoting users. Logging in doesn't count as reauthentication ([b0f4d573c], [5a7966336], [9fb2e4911], [111a24184], [b59586203]).
 - Don't add `skip_before_action :verify_authenticity_token` ([f1e31868d]).
 - Rate limit sensitive account actions like login and 2FA attempts, including on reauthentication paths ([d72623abd]).
+  - Give every endpoint that checks a password, code, or token a strict rate limit of its own, not the default write limit, and check only one guess per request ([f54635b8a], [6f9bcf23a]).
 - Bind tokens, signed links, and sessions to the user, session, and current email or password, so they stop working when any of those change ([e3ee3b1cd], [7ad1b8717], [9548dad16], [d7cdd3f19], [18503fcf0]).
 - Build tokens with `signed_id`, `MessageVerifier`, or `generate_token_for`, not from guessable or private data ([73219f38c]).
 - Compare secrets and signatures with `ActiveSupport::SecurityUtils.secure_compare`, not `==` ([a029b71ce], [73219f38c]).
@@ -409,13 +478,14 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 - Cap how many items searches and params accept (space-separated terms, URLs, IDs) ([19bbc165d], [2f37b8773], [a219ab393], [a54c15e47], [72d00b7fd], [8f97937dc], [73478613f]).
 - Lower the page size limit on pages where each row is expensive to render, like long DText or version diffs. The default of 1000 is too many ([24ea0921e], [802229065]).
 - Cap how much output a short input can expand into, like a DText message repeating the same embed hundreds of times, or a URL param with no length limit that's embedded in the page many times ([8d986e4f7]).
-- Rate limit every write endpoint, and any expensive or abusable read endpoint, with `rate_limit_for_<action>`, `rate_limit_for_read`, or `rate_limit_for_write` in the policy (see `ApplicationPolicy#rate_limit`). Don't rate limit heavily viewed pages, because checking a rate limit needs a database write ([86f88ac72]).
+- Rate limit write endpoints and expensive or abusable read endpoints. Writes get the default `rate_limit_for_write` from `ApplicationPolicy`, and reads aren't limited, so add `rate_limit_for_<action>` to the policy for writes that need a stricter limit and for reads that need one. Don't rate limit heavily viewed pages, because checking a rate limit needs a database write ([86f88ac72]).
+  - Don't key a rate limit on something the client can reset for free, like a new session or an invalid cookie. Otherwise every request gets a fresh limit ([1c112c0ea], [68339081b]).
 - Rate limit anything that sends email by the recipient's account, not only by IP, so it can't be used to flood someone's inbox from many IPs. Keep the limit silent, so it doesn't reveal whether the address exists ([8c1ea77fb], [e74afa017]).
 - Don't allow anonymous users to use write endpoints, unless they need them, like for logging in.
 - Don't write quadratic algorithms or regexes on user text (diffs, DText, tag lists). Watch for nested quantifiers and backtracking, and test with very large or deeply nested input ([f3abe1db5], [3ebff34b4], [2f3d49112], [ee072e323], [4029dfd8e], [fc2242849], [20c42ce8d]).
 - Don't make an outbound request or query for each user-supplied item ([2f37b8773]).
 - Escape user input with `Regexp.escape` before building a regex from it ([3949338b9]).
-- Limit work done in Ruby yourself. The database statement timeout doesn't cover it.
+- Cap loops and parsing over user input in Ruby. The database statement timeout doesn't cover them.
 - Reject huge URLs or input before parsing them, or cut them to the longest length that could matter ([bda798258], [b13086a63]).
 
 ### SSRF and outgoing requests
@@ -427,7 +497,7 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 
 ### Files, media, and external commands
 
-- Run programs on uploaded files with `ExternalCommand.run`, not `system`, backticks, `Open3`, or `spawn`. It splits the command string with `shellsplit` (no shell), so `.shellescape` every interpolated value. Pass the files the command needs in `read:`/`write:`, and add a `PROFILE` entry for new programs ([1c2545c37], [bd24db65e]).
+- Run programs on uploaded files with `ExternalCommand.run`, not `system`, backticks, `Open3`, or `spawn`. It splits the command string with `shellsplit` (no shell), so `.shellescape` every interpolated value. Pass the files the command needs in `read:`/`write:`, and add a `PROFILES` entry for new programs ([1c2545c37], [bd24db65e]).
 - Use `File.open`, never `Kernel.open` or backticks, with user data ([9b8d3ac4e]).
 - Don't trust file extensions, sizes, or archive contents. Check that contents match the extension, and watch for nested archives, hardlinks, and path traversal ([e54fdf3a9], [5eb147058], [5ad06a403]).
 - Restrict programs to the expected file format. Format auto-detection can make them read other files (ffmpeg concat playlists) or formats we don't support (libarchive reading tar as zip) ([da6fa4b7e], [5eb147058]).
@@ -437,11 +507,11 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 ### Caching
 
 - Don't publicly cache responses (e.g. `expires_in ..., public: true`) if they depend on the current user, their level, or their settings (safe mode, blacklist, hidden posts). `skip_session_if_publicly_cached` only drops the session cookie, it doesn't make the content safe to share ([cb63d16a2], [a63662302]).
-- Include the user or their level in `Cache.get`/`Rails.cache` keys for data that depends on the user.
 - Don't publicly cache error pages, or fallback results from timeouts that depend on the user's level ([a49425e0c], [6f2e0a00d]).
 
 ### Secrets and logging
 
+- Keep private user data (IPs, API keys, email addresses) out of emails, logs, and metrics unless it's needed ([a6844e9c3], [6c9f5809b]).
 - Don't log secrets or put them in exception messages. Filter new secrets in `config.filter_parameters`, and hide them from `inspect` ([790d585b6]).
 - Don't hardcode keys in config defaults ([e25c00ef5]).
 - Send API keys to other sites in headers or POST bodies, not in URL query strings, which end up in logs ([9fe61fd9e], [ea32361ed]).
@@ -810,3 +880,56 @@ Security bugs we've fixed before. This list doesn't cover everything, only the m
 [6f2e0a00d]: https://github.com/danbooru/danbooru/commit/6f2e0a00d
 [9fe61fd9e]: https://github.com/danbooru/danbooru/commit/9fe61fd9e
 [ea32361ed]: https://github.com/danbooru/danbooru/commit/ea32361ed
+[4e8d69fe4]: https://github.com/danbooru/danbooru/commit/4e8d69fe4
+[e916aa811]: https://github.com/danbooru/danbooru/commit/e916aa811
+[571f35de4]: https://github.com/danbooru/danbooru/commit/571f35de4
+[3ffa2cc22]: https://github.com/danbooru/danbooru/commit/3ffa2cc22
+[5028ff3ea]: https://github.com/danbooru/danbooru/commit/5028ff3ea
+[a6267c197]: https://github.com/danbooru/danbooru/commit/a6267c197
+[643809a6c]: https://github.com/danbooru/danbooru/commit/643809a6c
+[53b44c5c1]: https://github.com/danbooru/danbooru/commit/53b44c5c1
+[a57e33171]: https://github.com/danbooru/danbooru/commit/a57e33171
+[75c9fe0e7]: https://github.com/danbooru/danbooru/commit/75c9fe0e7
+[d28dba6e5]: https://github.com/danbooru/danbooru/commit/d28dba6e5
+[895597ab5]: https://github.com/danbooru/danbooru/commit/895597ab5
+[aa1895cc1]: https://github.com/danbooru/danbooru/commit/aa1895cc1
+[22e6b0a72]: https://github.com/danbooru/danbooru/commit/22e6b0a72
+[d1bd7fd7a]: https://github.com/danbooru/danbooru/commit/d1bd7fd7a
+[22f2eea45]: https://github.com/danbooru/danbooru/commit/22f2eea45
+[dbb9e45d1]: https://github.com/danbooru/danbooru/commit/dbb9e45d1
+[e9a21d238]: https://github.com/danbooru/danbooru/commit/e9a21d238
+[377e11f13]: https://github.com/danbooru/danbooru/commit/377e11f13
+[8d37bd3b5]: https://github.com/danbooru/danbooru/commit/8d37bd3b5
+[49e067696]: https://github.com/danbooru/danbooru/commit/49e067696
+[65989b6e0]: https://github.com/danbooru/danbooru/commit/65989b6e0
+[913b5cd45]: https://github.com/danbooru/danbooru/commit/913b5cd45
+[abd0e8e71]: https://github.com/danbooru/danbooru/commit/abd0e8e71
+[f7002aab2]: https://github.com/danbooru/danbooru/commit/f7002aab2
+[00db70a52]: https://github.com/danbooru/danbooru/commit/00db70a52
+[025943c61]: https://github.com/danbooru/danbooru/commit/025943c61
+[4217952d0]: https://github.com/danbooru/danbooru/commit/4217952d0
+[1b4cc2ed3]: https://github.com/danbooru/danbooru/commit/1b4cc2ed3
+[22575ccb8]: https://github.com/danbooru/danbooru/commit/22575ccb8
+[683b68978]: https://github.com/danbooru/danbooru/commit/683b68978
+[e6b3cb317]: https://github.com/danbooru/danbooru/commit/e6b3cb317
+[2ec726ce4]: https://github.com/danbooru/danbooru/commit/2ec726ce4
+[b8ccdd722]: https://github.com/danbooru/danbooru/commit/b8ccdd722
+[c5bcf477a]: https://github.com/danbooru/danbooru/commit/c5bcf477a
+[663b1a9b0]: https://github.com/danbooru/danbooru/commit/663b1a9b0
+[29082f2ce]: https://github.com/danbooru/danbooru/commit/29082f2ce
+[9c543c613]: https://github.com/danbooru/danbooru/commit/9c543c613
+[41c88a7fd]: https://github.com/danbooru/danbooru/commit/41c88a7fd
+[acf726855]: https://github.com/danbooru/danbooru/commit/acf726855
+[2b40681c7]: https://github.com/danbooru/danbooru/commit/2b40681c7
+[66378d7f7]: https://github.com/danbooru/danbooru/commit/66378d7f7
+[9ac71b136]: https://github.com/danbooru/danbooru/commit/9ac71b136
+[f54635b8a]: https://github.com/danbooru/danbooru/commit/f54635b8a
+[6f9bcf23a]: https://github.com/danbooru/danbooru/commit/6f9bcf23a
+[1c112c0ea]: https://github.com/danbooru/danbooru/commit/1c112c0ea
+[68339081b]: https://github.com/danbooru/danbooru/commit/68339081b
+[4138714a5]: https://github.com/danbooru/danbooru/commit/4138714a5
+[4c545c1cd]: https://github.com/danbooru/danbooru/commit/4c545c1cd
+[14f6156e0]: https://github.com/danbooru/danbooru/commit/14f6156e0
+[6d8f705ec]: https://github.com/danbooru/danbooru/commit/6d8f705ec
+[d7284117d]: https://github.com/danbooru/danbooru/commit/d7284117d
+[3284196e7]: https://github.com/danbooru/danbooru/commit/3284196e7

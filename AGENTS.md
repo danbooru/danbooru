@@ -15,6 +15,7 @@ This file provides guidance for coding agents working in this repository. It's m
 - Use test-driven (red/green) development. Write tests first, then write code to make the tests pass.
 - Always write tests to reproduce a bug before attempting to fix it.
 - Always write tests specifying how new features should work before implementing the feature.
+- Tests written first are scaffolding, not all of them belong in the commit. Before committing, discard the ones that only pin down internals, like whether a method calls another method, the number of queries, or the exact code path taken, and keep the ones that test externally visible behavior (see the Tests section of `CONTRIBUTING.md`). Don't drop a test just because it fails.
 - When running tests, send their output to a temp file so that they can be reviewed on demand. Do not pipe them directly through grep or rg.
   Do not remove them immediately after reading in the same command: that defeats the purpose of saving the output.
 - Always adversarially analyze your changes: consider every line of code potentially abusable by a bad actor, and design with security in mind. See the "Security" section of `CONTRIBUTING.md` for bugs to avoid.
