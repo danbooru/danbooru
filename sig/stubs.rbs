@@ -39,3 +39,12 @@ module ActiveModel
     end
   end
 end
+
+# minitest-reporters has no signatures.
+module Minitest
+  module Reporters
+    class BaseReporter
+      def initialize: (?Hash[Symbol, untyped] options) -> void
+    end
+  end
+end
