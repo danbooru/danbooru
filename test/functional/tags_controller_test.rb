@@ -180,6 +180,82 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         get tag_path("does_not_exist")
         assert_response 404
       end
+
+      context "for a tooltip" do
+        setup do
+          BetaFeature.stubs(:release_stage).returns("testbooru")
+        end
+
+        should "return 404 if the tag tooltips beta feature is turned off" do
+          cookies[:beta_feature_tag_tooltips] = "false"
+          get tag_path(@tag.name, variant: "tooltip")
+
+          assert_response 404
+        end
+
+        should "render the tag's wiki page excerpt" do
+          create(:wiki_page, title: @tag.name, body: "A description of the tag.")
+
+          get tag_path(@tag.name, variant: "tooltip")
+          assert_response :success
+          assert_select ".tag-tooltip-text p", "A description of the tag."
+        end
+
+        should "render for an empty tag" do
+          tag = create(:tag, name: "empty_tag", post_count: 0)
+
+          get tag_path(tag.name, variant: "tooltip")
+          assert_response :success
+          assert_select ".tag-tooltip-name", "empty tag"
+        end
+
+        should "render a message when the tag doesn't have a wiki page" do
+          get tag_path(@tag.name, variant: "tooltip")
+          assert_response :success
+          assert_select ".tag-tooltip-text", /doesn't have a wiki page/
+        end
+
+        should "show when the tag is deprecated" do
+          tag = create(:tag, name: "deprecated_tag", is_deprecated: true)
+
+          get tag_path(tag.name, variant: "tooltip")
+          assert_response :success
+          assert_select ".fineprint", /This tag is deprecated/
+        end
+
+        should "show when the tag implies another tag" do
+          implied = create(:tag, name: "implied_tag")
+          create(:tag_implication, antecedent_name: @tag.name, consequent_name: implied.name)
+
+          get tag_path(@tag.name, variant: "tooltip")
+          assert_response :success
+          assert_select ".fineprint", /This tag implicates implied_tag/
+          assert_select ".fineprint a[data-tag-name=?]", implied.name
+        end
+
+        should "show a link to create a wiki page when there's none" do
+          get_auth tag_path(@tag.name, variant: "tooltip"), @user
+          assert_response :success
+          assert_select ".tag-tooltip-edit[href=?]", new_wiki_page_path(wiki_page: { title: @tag.name })
+          assert_select ".tag-tooltip-text a[href=?][rel=nofollow]", new_wiki_page_path(wiki_page: { title: @tag.name }), text: "Create one now"
+        end
+
+        should "not show a link to create a wiki page to anonymous users" do
+          get tag_path(@tag.name, variant: "tooltip")
+          assert_response :success
+          assert_select ".tag-tooltip-edit", count: 0
+          assert_select ".tag-tooltip-text a", count: 0
+        end
+
+        should "show a link to edit the existing deleted wiki page instead of creating a new one" do
+          wiki_page = create(:wiki_page, title: @tag.name, body: "A description of the tag.", is_deleted: true)
+
+          get_auth tag_path(@tag.name, variant: "tooltip"), @user
+          assert_response :success
+          assert_select ".tag-tooltip-edit[href=?]", edit_wiki_page_path(wiki_page)
+          assert_select ".tag-tooltip-text", /This wiki page has been deleted/
+        end
+      end
     end
 
     context "edit action" do

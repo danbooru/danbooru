@@ -1,6 +1,8 @@
 require "test_helper"
 
 class ApplicationHelperTest < ActionView::TestCase
+  helper TagsHelper
+
   context "The application helper" do
     context "format_text method" do
       should "not raise an exception for invalid DText" do
@@ -29,6 +31,26 @@ class ApplicationHelperTest < ActionView::TestCase
         assert_equal("74:00:00.500", duration_to_hhmmssms(3.days + 2.hours + 0.5))
         assert_equal("1:00.000", duration_to_hhmmssms(59.9996))
         assert_equal("1:00:00.000", duration_to_hhmmssms(3599.9996))
+      end
+    end
+
+    context "link_to_wiki_or_artist method" do
+      should "render a colorized, tooltip-enabled link for a regular tag" do
+        tag = create(:copyright_tag, name: "touhou")
+        link = link_to_wiki_or_artist(tag)
+
+        assert_match(/#{Regexp.quote(wiki_page_path(tag.name))}/, link)
+        assert_match(/tag-type-#{tag.category}/, link)
+        assert_match(/data-tag-name="#{tag.name}"/, link)
+      end
+
+      should "render a colorized, tooltip-enabled link for an artist tag" do
+        tag = create(:artist_tag, name: "some_artist")
+        link = link_to_wiki_or_artist(tag)
+
+        assert_match(/#{Regexp.quote(show_or_new_artists_path(name: tag.name))}/, link)
+        assert_match(/tag-type-#{tag.category}/, link)
+        assert_match(/data-tag-name="#{tag.name}"/, link)
       end
     end
 
