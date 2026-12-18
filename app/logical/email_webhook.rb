@@ -12,8 +12,8 @@
 class EmailWebhook
   class InvalidBodyError < StandardError; end
 
-  # @param provider [Symbol] The email provider that sent the webhook, :sparkpost.
-  # @param body [Object] The parsed JSON request body.
+  # @rbs provider: Symbol -- The email provider that sent the webhook, :sparkpost.
+  # @rbs body: untyped -- The parsed JSON request body.
   # @raise [InvalidBodyError] If the body isn't in the provider's format.
   def self.process!(provider, body)
     events = case provider
@@ -42,11 +42,11 @@ class EmailWebhook
     end
   end
 
-  # @param body [Object] An array of events like this:
-  #   [{ "msys": { "message_event": { "type": "bounce", "bounce_class": "10", "rcpt_to": "foo@example.com", "campaign_id": "dmail_notice", ... } } }]
-  # @return [Array<Hash>, nil] Events like `{ type: :hard_bounce, address: "foo@example.com", mailer: "dmail_notice" }`,
-  #   or nil if the body isn't a batch of events. The campaign ID is the mailer when it's set with the `mail_headers`
-  #   option, as described in danbooru_default_config.rb.
+  # @rbs body: untyped -- An array of events like this: [{ "msys": { "message_event": { "type": "bounce",
+  #   "bounce_class": "10", "rcpt_to": "foo@example.com", "campaign_id": "dmail_notice", ... } } }]
+  # @rbs return: Array[Hash[untyped, untyped]]? -- Events like `{ type: :hard_bounce, address: "foo@example.com",
+  #   mailer: "dmail_notice" }`, or nil if the body isn't a batch of events. The campaign ID is the mailer when it's set
+  #   with the `mail_headers` option, as described in danbooru_default_config.rb.
   # @see https://support.sparkpost.com/docs/tech-resources/webhook-event-reference
   def self.sparkpost_events(body)
     return nil unless body.is_a?(Array)

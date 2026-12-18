@@ -4,17 +4,17 @@ require "abbrev"
 
 # Parses a duration string like "1min", "1m30s", "1:30", or "1:30.456" into an ActiveSupport::Duration.
 module DurationParser
-  # @return [Hash<String, Integer>] Units ordered from smallest (1) to largest.
-  UNITS = { "seconds" => 1, "minutes" => 2, "hours" => 3, "days" => 4, "weeks" => 5, "months" => 6, "years" => 7 }
+  # Units ordered from smallest (1) to largest.
+  UNITS = { "seconds" => 1, "minutes" => 2, "hours" => 3, "days" => 4, "weeks" => 5, "months" => 6, "years" => 7 } #: Hash[String, Integer]
 
-  # @return [Hash<String, String>] A mapping of unit abbreviations to their full names. Units can be abbreviated as
-  #   "s", "sec", "m", "min", "h", "hr", "d", "w", "wk", "mo", "y", or "yr".
-  ABBREVIATIONS = Abbrev.abbrev(UNITS.keys).merge("m" => "minutes", "hr" => "hours", "wk" => "weeks", "yr" => "years")
+  # A mapping of unit abbreviations to their full names. Units can be abbreviated as "s", "sec", "m", "min", "h", "hr",
+  # "d", "w", "wk", "mo", "y", or "yr".
+  ABBREVIATIONS = Abbrev.abbrev(UNITS.keys).merge("m" => "minutes", "hr" => "hours", "wk" => "weeks", "yr" => "years") #: Hash[String, String]
 
   # Parse a string as either a duration ("1min", "1m30s") or a timecode ("1:30", "1:30.456").
   #
-  # @param string [String] The duration string.
-  # @return [ActiveSupport::Duration] The parsed duration.
+  # @rbs string: String -- The duration string.
+  # @rbs return: ActiveSupport::Duration -- The parsed duration.
   # @raise [ArgumentError] If the string is not a valid duration.
   def self.parse(string)
     if string.include?(":")
@@ -26,8 +26,8 @@ module DurationParser
 
   # Parse a duration string like "1m", "1m30s", or "1h 2min 30s" into a duration.
   #
-  # @param string [String] The duration string.
-  # @return [ActiveSupport::Duration] The parsed duration.
+  # @rbs string: String -- The duration string.
+  # @rbs return: ActiveSupport::Duration -- The parsed duration.
   # @raise [ArgumentError] If the string is not a valid duration.
   def self.parse_duration(string)
     parser = StringParser.new(string, state: UNITS.values.max + 1)
@@ -66,8 +66,8 @@ module DurationParser
 
   # Parse a timecode string like "30", "1:30", or "1:30.456" into a duration. The format is HH:MM:SS[.mmm], MM:SS[.mmm], or SS[.mmm].
   #
-  # @param string [String] The timecode string.
-  # @return [ActiveSupport::Duration] The parsed duration.
+  # @rbs string: String -- The timecode string.
+  # @rbs return: ActiveSupport::Duration -- The parsed duration.
   # @raise [ArgumentError] If the string is not a valid timecode.
   def self.parse_timecode(string)
     case string

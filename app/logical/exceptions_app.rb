@@ -10,8 +10,8 @@
 #
 # @see config/initializers/exceptions.rb
 class ExceptionsApp
-  # @param env [Hash] The Rack environment
-  # @return [Array] The Rack response
+  # @rbs env: Hash[untyped, untyped] -- The Rack environment
+  # @rbs return: Array[untyped] -- The Rack response
   def self.call(env)
     request = ActionDispatch::Request.new(env)
     exception = request.get_header("action_dispatch.exception")

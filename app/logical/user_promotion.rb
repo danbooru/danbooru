@@ -8,16 +8,17 @@ class UserPromotion
   attr_reader :user, :promoter, :new_level
 
   # Initialize a new promotion.
-  # @param user [User] the user to promote
-  # @param promoter [User] the user doing the promotion
-  # @param new_level [Integer] the new user level
+  # @rbs user: User -- the user to promote
+  # @rbs promoter: User -- the user doing the promotion
+  # @rbs new_level: Integer -- the new user level
   def initialize(user, promoter, new_level)
     @user = user
     @promoter = promoter
     @new_level = new_level.to_i # A missing level becomes 0 (Anonymous), which User's level validation rejects.
   end
 
-  # @param validate [Boolean] if false, skip permission checks. Only for use from the command line, or when the caller has already checked permissions.
+  # @rbs validate: bool -- if false, skip permission checks. Only for use from the command line, or when the caller has
+  #   already checked permissions.
   def promote!(validate: true)
     user.with_lock do
       user.level = new_level

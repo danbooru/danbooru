@@ -17,8 +17,8 @@ module ArtistFinder
   # All URLs are looked up together in two queries, no matter how many URLs there are or how deep their paths go: one
   # query for the exact matches, and one for every prefix of every URL without an exact match.
   #
-  # @param urls [String, Array<String>] the artist profile URLs
-  # @return [ActiveRecord::Relation<Artist>] the list of matching artists
+  # @rbs urls: String | Array[String] -- the artist profile URLs
+  # @rbs return: Artist::ActiveRecord_Relation -- the list of matching artists
   def find_artists(urls)
     # Normalize the URLs the same way artist URLs are normalized when they're saved, so they can be compared directly.
     urls = Array.wrap(urls).compact_blank.map { ArtistURL.normalize_url(it) }.uniq
@@ -68,8 +68,8 @@ module ArtistFinder
   # Postgres can only use the URL index for a `LIKE` with a constant pattern, not one taken from another table. Every
   # prefix ends with "/", and "0" is the next character after "/", so the range covers exactly the URLs with that prefix.
   #
-  # @param prefixes [Array<String>] normalized URL prefixes ending in "/", like "example.com/a/"
-  # @return [Hash<String, Array<Integer>>] each prefix mapped to the artist IDs of its matching URLs
+  # @rbs prefixes: Array[String] -- normalized URL prefixes ending in "/", like "example.com/a/"
+  # @rbs return: Hash[String, Array[Integer]] -- each prefix mapped to the artist IDs of its matching URLs
   def find_artist_ids_by_prefix(prefixes)
     return {} if prefixes.empty?
 

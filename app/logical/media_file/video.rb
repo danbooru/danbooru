@@ -15,13 +15,13 @@ class MediaFile::Video < MediaFile
     @preview_frame&.close
   end
 
-  # @return [Array<(Integer, Integer)>] The width and height of the video, as it is displayed.
-  def dimensions
+  # The width and height of the video, as it is displayed.
+  def dimensions #: [Integer, Integer]
     video.display_dimensions || [0, 0]
   end
 
-  # @return [Array<(Integer, Integer)>] The raw width and height of the video, before aspect ratio scaling.
-  def raw_dimensions
+  # The raw width and height of the video, before aspect ratio scaling.
+  def raw_dimensions #: [Integer, Integer]
     video.raw_dimensions || [0, 0]
   end
 
@@ -84,9 +84,7 @@ class MediaFile::Video < MediaFile
   # The raw width and height stored in the container metadata. MP4s store the raw size in Track1:SourceImageWidth
   # (and the displayed size in Track1:ImageWidth). WebMs store the raw size in Track1:ImageWidth (and the displayed
   # size in Track1:DisplayWidth, which may be in non-pixel units).
-  #
-  # @return [Array<(Integer, Integer)>]
-  def container_raw_dimensions
+  def container_raw_dimensions #: [Integer, Integer]
     if is_mp4?
       width = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:SourceImageWidth\z/) }&.second || exif_metadata.width
       height = exif_metadata.find { |name, _value| name.match?(/\ATrack\d+:SourceImageHeight\z/) }&.second || exif_metadata.height

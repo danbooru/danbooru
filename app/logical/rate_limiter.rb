@@ -30,13 +30,12 @@ class RateLimiter
   # two RateLimits, one for the user and one for their IP. The action is
   # limited if either the user or their IP are limited.
   #
-  # @param action [String] An identifier for the action being rate limited.
-  # @param rate [Float] The rate limit, in actions per second.
-  # @param burst [Float] The burst limit (the maximum number of actions you can
-  #   perform in one burst before being rate limited).
-  # @param user [User] The current user.
-  # @param request [ActionDispatch::Request] The HTTP request.
-  # @return [RateLimit] The rate limit for the action.
+  # @rbs action: String -- An identifier for the action being rate limited.
+  # @rbs user: User -- The current user.
+  # @rbs request: ActionDispatch::Request? -- The HTTP request.
+  # @rbs **options: untyped -- The `rate:` limit, in actions per second, and the `burst:` limit (the maximum number of
+  #   actions you can perform in one burst before being rate limited).
+  # @rbs return: RateLimiter -- The rate limit for the action.
   def self.build(action:, user:, request: nil, **options)
     ip_addr = Danbooru::IpAddress.parse(request.remote_ip) if request&.remote_ip.present?
 
@@ -57,8 +56,8 @@ class RateLimiter
     raise RateLimitError if limited?
   end
 
-  # @return [Boolean] true if the action is limited for the user or their IP
-  def limited?
+  # True if the action is limited for the user or their IP.
+  def limited? #: bool
     enabled? && rate_limits.any?(&:limited?)
   end
 

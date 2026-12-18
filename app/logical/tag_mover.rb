@@ -8,9 +8,9 @@ class TagMover
   attr_reader :old_tag, :new_tag, :user
 
   # Initialize a tag move.
-  # @param old_name [String] the name of the tag to move
-  # @param new_name [String] the new tag name
-  # @param user [User] the user to credit for all edits in moving the tag
+  # @rbs old_name: String -- the name of the tag to move
+  # @rbs new_name: String -- the new tag name
+  # @rbs user: User -- the user to credit for all edits in moving the tag
   def initialize(old_name, new_name, user: User.system)
     @old_tag = Tag.find_or_create_by_name(old_name)
     @new_tag = Tag.find_or_create_by_name(new_name)

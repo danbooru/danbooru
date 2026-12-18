@@ -9,8 +9,8 @@
 class EmailAddressType < ActiveRecord::Type::Value
   # Cast a String (or nil) value to a Danbooru::EmailAddress object, ignoring surrounding whitespace. Invalid addresses are cast to nil.
   #
-  # @param value [String] the email address from the database
-  # @return [Danbooru::EmailAddress]
+  # @rbs value: String -- the email address from the database
+  # @rbs return: Danbooru::EmailAddress
   def cast(value)
     return nil if value.blank?
     super(Danbooru::EmailAddress.new(value.to_s.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "")))
@@ -20,8 +20,8 @@ class EmailAddressType < ActiveRecord::Type::Value
 
   # Serialize a Danbooru::EmailAddress to a String for the database.
   #
-  # @param value [Danbooru::EmailAddress] the email address object
-  # @return [String]
+  # @rbs value: Danbooru::EmailAddress -- the email address object
+  # @rbs return: String
   def serialize(value)
     return value.to_s if value.is_a?(Danbooru::EmailAddress)
     super value

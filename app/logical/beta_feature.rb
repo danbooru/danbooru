@@ -42,26 +42,26 @@ class BetaFeature
 
   attr_reader :name, :label, :description, :released_to
 
-  # @return [Array<BetaFeature>] The beta features released to this site. The Beta tab is hidden when there aren't any.
-  def self.all
+  # The beta features released to this site. The Beta tab is hidden when there aren't any.
+  def self.all #: Array[BetaFeature]
     FEATURES.select(&:available?)
   end
 
-  # @param cookies [Hash] The request's cookies.
-  # @return [Array<BetaFeature>] The beta features that are on for this user.
+  # @rbs cookies: Hash[untyped, untyped] -- The request's cookies.
+  # @rbs return: Array[BetaFeature] -- The beta features that are on for this user.
   def self.enabled_features(cookies)
     all.select { |feature| feature.enabled?(cookies) }
   end
 
-  # @param name [String] The name of the feature, e.g. "new_feature".
-  # @param cookies [Hash] The request's cookies.
-  # @return [Boolean] Whether the feature is released to this site and on for this user.
+  # @rbs name: String -- The name of the feature, e.g. "new_feature".
+  # @rbs cookies: Hash[untyped, untyped] -- The request's cookies.
+  # @rbs return: bool -- Whether the feature is released to this site and on for this user.
   def self.enabled?(name, cookies)
     find(name)&.enabled?(cookies) || false
   end
 
-  # @param name [String] The name of the feature, e.g. "new_feature".
-  # @return [BetaFeature, nil] The feature, or nil if it doesn't exist or isn't released to this site.
+  # @rbs name: String -- The name of the feature, e.g. "new_feature".
+  # @rbs return: BetaFeature? -- The feature, or nil if it doesn't exist or isn't released to this site.
   def self.find(name)
     all.find { |feature| feature.name == name }
   end
@@ -69,7 +69,7 @@ class BetaFeature
   # Delete the cookies of features that were removed or aren't released to this site. Skips checking available features
   # if the user doesn't have any beta cookies, so this is cheap for everyone else.
   #
-  # @param cookies [ActionDispatch::Cookies::CookieJar] The request's cookies.
+  # @rbs cookies: ActionDispatch::Cookies::CookieJar -- The request's cookies.
   def self.delete_stale_cookies(cookies)
     beta_cookies = cookies.to_hash.keys.grep(COOKIE_NAME_REGEX)
     return if beta_cookies.empty?
@@ -77,17 +77,17 @@ class BetaFeature
     (beta_cookies - all.map(&:cookie_name)).each { |name| cookies.delete(name) }
   end
 
-  # @return [String] This site's release stage. Unknown environments are production, so features stay hidden.
-  def self.release_stage
+  # This site's release stage. Unknown environments are production, so features stay hidden.
+  def self.release_stage #: String
     return "testbooru" if Rails.env.development?
     Rails.env.presence_in(STAGES) || "production"
   end
 
-  # @param name [String] A short name for the feature, used in the cookie name, e.g. "new_feature". It's also
+  # @rbs name: String -- A short name for the feature, used in the cookie name, e.g. "new_feature". It's also
   #   used in HTML and Javascript, so it can only contain lowercase letters, numbers, and underscores.
-  # @param label [String] The name shown in the settings, e.g. "New feature".
-  # @param description [String] The description shown in the settings.
-  # @param released_to [String] The latest stage the feature is available on: "testbooru", "betabooru", or "production".
+  # @rbs label: String -- The name shown in the settings, e.g. "New feature".
+  # @rbs description: String -- The description shown in the settings.
+  # @rbs released_to: String -- The latest stage the feature is available on: "testbooru", "betabooru", or "production".
   def initialize(name:, label:, description:, released_to:)
     raise ArgumentError, "invalid beta feature name: #{name.inspect}" unless name.is_a?(String) && name.match?(/\A[a-z0-9_]+\z/)
     raise ArgumentError, "invalid release stage: #{released_to.inspect}" unless released_to.in?(STAGES)
@@ -99,18 +99,18 @@ class BetaFeature
     freeze
   end
 
-  # @return [Boolean] Whether the feature is released to this site.
-  def available?
+  # Whether the feature is released to this site.
+  def available? #: bool
     STAGES.index(BetaFeature.release_stage) <= STAGES.index(released_to)
   end
 
-  # @return [String] The name of the cookie that turns the feature on or off.
-  def cookie_name
+  # The name of the cookie that turns the feature on or off.
+  def cookie_name #: String
     "#{COOKIE_PREFIX}#{name}"
   end
 
-  # @param cookies [Hash] The request's cookies.
-  # @return [Boolean] Whether the feature is on, either because the user turned it on, or because it's on by default.
+  # @rbs cookies: Hash[untyped, untyped] -- The request's cookies.
+  # @rbs return: bool -- Whether the feature is on, either because the user turned it on, or because it's on by default.
   def enabled?(cookies)
     return false unless available?
 

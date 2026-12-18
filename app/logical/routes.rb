@@ -12,8 +12,8 @@ class Routes
   include Singleton
   include Rails.application.routes.url_helpers
 
-  # @return [Hash] The host and port to use in full URLs (e.g. `Routes.post_url(post)`).
-  def default_url_options
+  # The host and port to use in full URLs (e.g. `Routes.post_url(post)`).
+  def default_url_options #: Hash[untyped, untyped]
     Rails.application.config.action_mailer.default_url_options
   end
 

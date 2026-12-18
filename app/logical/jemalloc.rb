@@ -63,9 +63,9 @@ module Jemalloc
 
   # Get the value of a stat. This will return the same value every time until `update_stats!` is called.
   #
-  # @param name [String] The name of the stat.
-  # @param type [Symbol] The type of the stat.
-  # @return [Integer] The value of the stat.
+  # @rbs name: String -- The name of the stat.
+  # @rbs type: Symbol -- The type of the stat.
+  # @rbs return: Integer -- The value of the stat.
   def self.get(name, type = :size_t)
     stat = FFI::MemoryPointer.new(type, 1)
     size = FFI::MemoryPointer.new(:size_t, 1)
@@ -79,7 +79,7 @@ module Jemalloc
 
   # Update cached stats. This must be called before collecting stats to generate new stats.
   #
-  # @return [Integer] The number of times stats have been updated.
+  # @rbs return: Integer -- The number of times stats have been updated.
   def self.update_stats!
     stat = FFI::MemoryPointer.new(:uint64_t, 1)
     size = FFI::MemoryPointer.new(:size_t, 1)

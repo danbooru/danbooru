@@ -14,7 +14,7 @@ class SessionLoader
   attr_reader :session, :request, :ip_address, :params
 
   # Initialize the session loader.
-  # @param request the HTTP request
+  # @rbs request: ActionDispatch::Request -- the HTTP request
   def initialize(request)
     @request = request
     @session = request.session
@@ -24,9 +24,10 @@ class SessionLoader
 
   # Attempt to log a user in with the given username and password. Records a
   # login attempt event and returns the user if successful.
-  # @param name_or_email [String] The user's username or email address.
-  # @param password [String] the user's password
-  # @return [User, nil] the user if the password was correct, otherwise nil
+  #
+  # @rbs name_or_email: String -- The user's username or email address.
+  # @rbs password: String -- the user's password
+  # @rbs return: User? -- the user if the password was correct, otherwise nil
   # @raise [RateLimiter::RateLimitError] If the account has had too many login attempts.
   # @raise [User::PrivilegeError] If the IP is banned, unless the user is a moderator and the password is correct.
   def login(name_or_email, password)
@@ -82,8 +83,8 @@ class SessionLoader
 
   # Authorize a new login location for a user who was sent a login verification email.
   #
-  # @param signed_login_event [String] The signed login event from the login verification email.
-  # @return [Boolean] True if the location was authorized, false otherwise.
+  # @rbs signed_login_event: String -- The signed login event from the login verification email.
+  # @rbs return: bool -- True if the location was authorized, false otherwise.
   def authorize_login_event!(signed_login_event)
     user_event = UserEvent.find_signed(signed_login_event, purpose: :login_verification)
 
@@ -98,9 +99,9 @@ class SessionLoader
 
   # Verify whether a user's 2FA code is correct after they have logged in with their password.
   #
-  # @param user [User] The user to authenticate.
-  # @param code [String] The user's 6-digit 2FA code, or their 8-digit backup code.
-  # @return [Boolean] True if the 2FA code is correct, or false if it's incorrect.
+  # @rbs user: User -- The user to authenticate.
+  # @rbs code: String -- The user's 6-digit 2FA code, or their 8-digit backup code.
+  # @rbs return: bool -- True if the 2FA code is correct, or false if it's incorrect.
   def verify_totp!(user, code)
     ip_ban_check!(user)
     user.limit_2fa_attempts!
@@ -119,9 +120,9 @@ class SessionLoader
 
   # Log a user in and create a new login session.
   #
-  # @param user [User] The user to log in.
-  # @param event_category [Symbol] The login event (:user_creation, :login, :totp_login, :backup_code_login).
-  # @return [LoginSession] The new login session.
+  # @rbs user: User -- The user to log in.
+  # @rbs event_category: Symbol -- The login event (:user_creation, :login, :totp_login, :backup_code_login).
+  # @rbs return: LoginSession -- The new login session.
   def login_user(user, event_category)
     user.with_lock do
       time = Time.now.utc.inspect
@@ -144,9 +145,10 @@ class SessionLoader
   # Verify a user's password and 2FA code. Used to confirm a user's password before sensitive actions like adding API
   # keys or changing the user's email.
   #
-  # @param user [User] The user to reauthenticate.
-  # @param password [String] The user's password.
-  # @param verification_code [String] The user's 6-digit 2FA code, or their 8-digit backup code (if they have 2FA enabled).
+  # @rbs user: User -- The user to reauthenticate.
+  # @rbs password: String -- The user's password.
+  # @rbs verification_code: String? -- The user's 6-digit 2FA code, or their 8-digit backup code (if they have 2FA
+  #   enabled).
   def reauthenticate(user, password, verification_code = nil)
     password_correct = user.authenticate_password(password)
     user.limit_2fa_attempts! if password_correct && user.totp.present?
@@ -218,8 +220,8 @@ class SessionLoader
     DanbooruLogger.add_session_attributes(request, session, CurrentUser.user)
   end
 
-  # @return [Boolean] true if the current request has an API key
-  def has_api_authentication?
+  # True if the current request has an API key.
+  def has_api_authentication? #: bool
     request.authorization.present? || params.key?(:login) || params[:api_key].is_a?(String)
   end
 
@@ -227,7 +229,7 @@ class SessionLoader
 
   # Moderators aren't affected by IP bans, so they can't be locked out by another moderator's IP ban.
   #
-  # @param user [User, nil] The user logging in, or nil if they don't exist.
+  # @rbs user: User? -- The user logging in, or nil if they don't exist.
   # @raise [User::PrivilegeError] If the user isn't a moderator and their IP is banned.
   def ip_ban_check!(user)
     raise User::PrivilegeError if !user&.is_moderator? && IpBan.hit!(:full, request.remote_ip)
@@ -236,14 +238,14 @@ class SessionLoader
   # Normalize and hash the submitted name or email so variants of the same identifier share one rate limit without
   # linking an email address to its account or storing raw login inputs in the database.
   #
-  # @param name_or_email [String] The submitted username or email address.
-  # @return [String] The rate limit key.
+  # @rbs name_or_email: String -- The submitted username or email address.
+  # @rbs return: String -- The rate limit key.
   def login_rate_limit_key(name_or_email)
     normalized = Danbooru::EmailAddress.canonicalize(name_or_email)&.to_s || User.normalize_name(name_or_email)
     "login/#{Digest::SHA256.hexdigest(normalized)}"
   end
 
-  # @return [Boolean] True if the user has logged in from this IP's subnet before, and the IP isn't a proxy or Tor.
+  # @rbs return: bool -- True if the user has logged in from this IP's subnet before, and the IP isn't a proxy or Tor.
   def trusted_ip?(user)
     user.present? && user.authorized_ip?(ip_address) && !ip_address.is_proxy?
   end
@@ -284,8 +286,9 @@ class SessionLoader
   end
 
   # Sets the current user if their API key is valid.
-  # @param name [String] the user name
-  # @param key [String] the API key
+  #
+  # @rbs name: String -- the user name
+  # @rbs key: String -- the API key
   # @raise AuthenticationFailure if the API key is invalid
   # @raise User::PrivilegeError if the API key doesn't have the required
   #   permissions for this endpoint

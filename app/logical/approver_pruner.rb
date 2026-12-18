@@ -23,7 +23,7 @@ module ApproverPruner
   end
 
   # Get the list of inactive approvers.
-  # @return [Array<User>] the list of inactive approvers
+  # @rbs return: Array[User] -- the list of inactive approvers
   def inactive_approvers
     recently_promoted_approvers = UserFeedback.where(created_at: APPROVAL_PERIOD.ago..).where_like(:body, "*You have been promoted to an Approver*").pluck(:user_id)
 
@@ -35,7 +35,7 @@ module ApproverPruner
 
   # Get the list of inactive approvers who received a warning dmail at least a
   # week ago (and not so long ago that it's stale).
-  # @return [Array<User>] the list of inactive approvers due for demotion
+  # @rbs return: Array[User] -- the list of inactive approvers due for demotion
   def warned_inactive_approvers
     inactive_approvers.select do |approver|
       approver.dmails.received.exists?(title: WARNING_TITLE, created_at: WARNING_PERIOD.ago..MINIMUM_WARNING_PERIOD.ago)

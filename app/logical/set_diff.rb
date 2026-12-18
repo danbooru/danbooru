@@ -11,8 +11,8 @@ class SetDiff
   attr_reader :additions, :removals, :added, :removed, :changed, :unchanged
 
   # Initialize a diff between two sets of strings.
-  # @param this_list [Array<String>] the new list of strings
-  # @param other_list [Array<String>] the old list of strings
+  # @rbs this_list: Array[String] -- the new list of strings
+  # @rbs other_list: Array[String] -- the old list of strings
   def initialize(this_list, other_list)
     this, other = this_list.to_a, other_list.to_a
 
@@ -24,9 +24,9 @@ class SetDiff
 
   # Returns the strings that were either completely newly added, completely
   # removed, or simply updated.
-  # @param added [Array<String>] the strings that were added to this_list
-  # @param removed [Array<String>] the strings that were removed from other_list
-  # @return [Array<(Array<String>, Array<String>, Array<String>)>] the list of
+  # @rbs added: Array[String] -- the strings that were added to this_list
+  # @rbs removed: Array[String] -- the strings that were removed from other_list
+  # @rbs return: [Array[String], Array[String], Array[String]] -- the list of
   #   additions, removals, and changed strings.
   def changes(added, removed)
     return [added, removed, []] if added.sum(&:size) * removed.sum(&:size) > MAX_FUZZY_MATCH_COST
@@ -40,8 +40,8 @@ class SetDiff
   end
 
   # Finds the strings most similar to the `candidate` string among the `candidates` set.
-  # @param string [String] the string to find closest matches with in the `candidates` set.
-  # @param candidates [Array<String>] the set of candidate strings
+  # @rbs string: String -- the string to find closest matches with in the `candidates` set.
+  # @rbs candidates: Array[String] -- the set of candidate strings
   def find_similar(string, candidates, max_dissimilarity: 0.70)
     max_distance = string.size * max_dissimilarity
 

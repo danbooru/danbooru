@@ -97,7 +97,7 @@ class ParameterBuilder
     seen_objects.count(inclusion_class) > max_seen
   end
 
-  # @return [Hash<Symbol, Hash>] The only= string parsed into nested hashes.
+  # @rbs return: Hash[Symbol, Hash[untyped, untyped]] -- The only= string parsed into nested hashes.
   # @example `id,comments[body,creator[name]]` becomes: { id: {}, comments: { body: {}, creator: { name: {} } } }
   memoize def only_array
     raise Error, "param too long (max #{MAX_LENGTH} characters)" if only_string.size > MAX_LENGTH

@@ -59,22 +59,22 @@ class UserNameValidator < ActiveModel::EachValidator
     end
   end
 
-  # @return [Array<String>] The punctuation characters in the name that aren't allowed.
+  # @rbs return: Array[String] -- The punctuation characters in the name that aren't allowed.
   def forbidden_characters(name)
     name.delete(ALLOWED_PUNCTUATION).chars.grep(/[[:punct:]]/).uniq
   end
 
-  # @return [Boolean] True if the user is the existing system account, so its own name isn't reported as invalid.
+  # @rbs return: bool -- True if the user is the existing system account, so its own name isn't reported as invalid.
   def system_account?(user)
     user&.persisted? && user.is_system?
   end
 
-  # @return [Boolean] True if a moderator is changing another user's name.
+  # @rbs return: bool -- True if a moderator is changing another user's name.
   def renamed_by_moderator?(rec)
     rec.is_a?(UserNameChangeRequest) && rec.updater.present? && rec.updater != rec.user
   end
 
-  # @return [Boolean] True if another user changed their name away from this name in the last year.
+  # @rbs return: bool -- True if another user changed their name away from this name in the last year.
   def recently_used_by_another_user?(name, user)
     UserNameChangeRequest
       .where.not(user: user)

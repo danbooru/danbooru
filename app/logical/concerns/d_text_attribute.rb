@@ -17,10 +17,11 @@ module DTextAttribute
   class_methods do
     # Declare an attribute as being a DText attribute.
     #
-    # @param name [Symbol] The name of the attribute to define as a DText attribute.
-    # @param media_embeds [Hash] Options for MediaEmbedValidator, including `max_embeds`, `max_large_emojis`,
-    #   `max_small_emojis`, `max_video_size`, and `sfw_only`. If blank, media embeds will be disabled.
-    # @param options [Hash] Options to pass to DText.new.
+    # @rbs name: Symbol -- The name of the attribute to define as a DText attribute.
+    # @rbs media_embeds: Hash[untyped, untyped] -- Options for MediaEmbedValidator, including `max_embeds`,
+    #   `max_large_emojis`, `max_small_emojis`, `max_video_size`, and `sfw_only`. If blank, media embeds will be
+    #   disabled.
+    # @rbs **options: untyped -- Options to pass to DText.new.
     def dtext_attribute(name, media_embeds: {}, **options)
       mod = Module.new do
         extend Memoist

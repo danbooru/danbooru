@@ -7,14 +7,14 @@ class UserSignup
 
   attr_reader :request, :params
 
-  # @param request the HTTP request
+  # @rbs request: ActionDispatch::Request -- the HTTP request
   def initialize(request)
     @request = request
     @params = request.params
   end
 
-  # @return [User] The user that will be created.
-  memoize def user
+  # The user that will be created.
+  memoize def user #: User
     user_params = params[:user].is_a?(Hash) ? params[:user] : {}
     email_params = user_params[:email_address].is_a?(Hash) ? user_params[:email_address] : {}
 
@@ -42,8 +42,8 @@ class UserSignup
     is_ip_banned? || is_sockpuppet? || is_recently_used_ip? || is_proxy?
   end
 
-  # @return [Integer] Returns whether the new account should be Restricted or a Member
-  def initial_level
+  # Returns whether the new account should be Restricted or a Member.
+  def initial_level #: Integer
     if requires_verification?
       User::Levels::RESTRICTED
     else

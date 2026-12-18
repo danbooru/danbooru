@@ -87,8 +87,8 @@ module Mentionable
 
   # Memoized so that validating and sending the dmails only looks up the users once.
   #
-  # @return [Array<User>] The users mentioned in `text` but not in `text_was`, excluding the author and users who can't
-  #   see the message.
+  # @rbs return: Array[User] -- The users mentioned in `text` but not in `text_was`, excluding the author and users who
+  #   can't see the message.
   memoize def new_mentioned_users(text, text_was)
     names = DText.new(text).mentions - DText.new(text_was).mentions
     return [] if names.empty?

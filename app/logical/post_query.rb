@@ -26,9 +26,9 @@ class PostQuery
   alias_method :safe_mode?, :safe_mode
   alias_method :to_s, :to_infix
 
-  # @param search [String] The search string.
-  # @param apply_aliases [Boolean] Whether aliased tags should be resolved.
-  # @return [PostQuery] A new PostQuery for the search.
+  # @rbs search: String -- The search string.
+  # @rbs apply_aliases: bool -- Whether aliased tags should be resolved.
+  # @rbs return: PostQuery -- A new PostQuery for the search.
   def self.normalize(search, apply_aliases: true, **options)
     search = search.to_s.strip
 
@@ -93,10 +93,11 @@ class PostQuery
 
   # Perform a search and return N posts, or none if the search times out.
   #
-  # @param n [Integer] The number of posts to return.
-  # @param timeout [Integer] The search timeout, in milliseconds.
-  # @param count [Integer] The number of posts matched by the search. An optional optimization if the search count is known ahead of time.
-  # @return [Array<Post>, nil] The posts, or nil if the search timed out.
+  # @rbs n: Integer -- The number of posts to return.
+  # @rbs timeout: Integer -- The search timeout, in milliseconds.
+  # @rbs count: Integer -- The number of posts matched by the search. An optional optimization if the search count is
+  #   known ahead of time.
+  # @rbs return: Array[Post]? -- The posts, or nil if the search timed out.
   def posts_with_timeout(n, timeout: current_user.statement_timeout, count: post_count, **options)
     Post.with_timeout(timeout, nil) do
       paginated_posts(1, limit: n, count: count, **options).to_a
@@ -249,18 +250,18 @@ class PostQuery
   concerning :CountMethods do
     extend Memoist
 
-    # @return [Integer, nil] The number of posts returned by the search, or nil on timeout.
-    def post_count
+    # The number of posts returned by the search, or nil on timeout.
+    def post_count #: Integer?
       @post_count ||= fast_count
     end
 
     # Return an estimate of the number of posts returned by the search. By default, we try to use an
     # estimated or cached count before doing an exact count.
     #
-    # @param timeout [Integer] The database timeout in milliseconds
-    # @param estimate_count [Boolean] If true, estimate the count with inexact methods.
-    # @param skip_cache [Boolean] If true, don't use the cached count.
-    # @return [Integer, nil] The number of posts, or nil on timeout.
+    # @rbs timeout: Integer -- The database timeout in milliseconds
+    # @rbs estimate_count: bool -- If true, estimate the count with inexact methods.
+    # @rbs skip_cache: bool -- If true, don't use the cached count.
+    # @rbs return: Integer? -- The number of posts, or nil on timeout.
     def fast_count(timeout: 1_000, estimate_count: true, skip_cache: false)
       count = nil
       count = estimated_count(timeout) if estimate_count
@@ -269,9 +270,9 @@ class PostQuery
       count
     end
 
-    # @param timeout [Integer] The maximum amount of time to spend calculating the count.
-    # @param exact_count_threshold [Integer] If the estimate is below this threshold, return an exact count instead.
-    # @return [Integer, nil] The estimated post count, or nil if we can't compute a good estimate.
+    # @rbs timeout: Integer -- The maximum amount of time to spend calculating the count.
+    # @rbs exact_count_threshold: Integer -- If the estimate is below this threshold, return an exact count instead.
+    # @rbs return: Integer? -- The estimated post count, or nil if we can't compute a good estimate.
     def estimated_count(timeout = 1_000, exact_count_threshold: 20_000)
       if is_empty_search? || is_metatag?(:rating)
         # If there's a small number of posts, then the estimate may be noticeably off if the table hasn't been vacuumed
@@ -362,8 +363,8 @@ class PostQuery
       tag_names.size + wildcards.size + metatags.count { !it.name.in?(UNLIMITED_METATAGS) }
     end
 
-    # @return [Integer] The total number of terms in the query, including free metatags.
-    def total_term_count
+    # The total number of terms in the query, including free metatags.
+    def total_term_count #: Integer
       tag_names.size + wildcards.size + metatags.size
     end
   end

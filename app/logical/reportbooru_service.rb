@@ -14,19 +14,19 @@ class ReportbooruService
 
   # Reportbooru counts each day in the site's time zone, not the user's.
   #
-  # @return [Date] the current date in the site's time zone
+  # @rbs return: Date -- the current date in the site's time zone
   def self.current_date
     Time.zone_default.today
   end
 
-  # @return [Boolean] true if Reportbooru is configured
-  def enabled?
+  # True if Reportbooru is configured.
+  def enabled? #: bool
     reportbooru_server.present?
   end
 
   # Get the list of today's top missed searches.
-  # @param expires_in [Integer] the length of time to cache the results
-  # @return [Hash<String, Integer>] a map from searches to search counts
+  # @rbs expires_in: Integer -- the length of time to cache the results
+  # @rbs return: Hash[String, Integer] -- a map from searches to search counts
   def missed_search_rankings(expires_in: 1.minute)
     return [] unless enabled?
 
@@ -38,17 +38,17 @@ class ReportbooruService
   end
 
   # Get the list of the day's top searches.
-  # @param date [Date] the date to check (YYYY-MM-DD)
-  # @param expires_in [Integer] the length of time to cache the results
-  # @return [Array<Array<(String, Float)>>] a map from searches to search counts
+  # @rbs date: Date -- the date to check (YYYY-MM-DD)
+  # @rbs expires_in: Integer -- the length of time to cache the results
+  # @rbs return: Array[[String, Float]] -- a map from searches to search counts
   def post_search_rankings(date, expires_in: 1.minute)
     request("#{reportbooru_server}/post_searches/rank?date=#{date}", expires_in)
   end
 
   # Get the list of the day's most viewed posts.
-  # @param date [Date] the date to check (YYYY-MM-DD)
-  # @param expires_in [Integer] the length of time to cache the results
-  # @return [Array<Array<(String, Float)>>] a map from post ids to view counts
+  # @rbs date: Date -- the date to check (YYYY-MM-DD)
+  # @rbs expires_in: Integer -- the length of time to cache the results
+  # @rbs return: Array[[String, Float]] -- a map from post ids to view counts
   def post_view_rankings(date, expires_in: 1.minute)
     request("#{reportbooru_server}/post_views/rank?date=#{date}", expires_in)
   end
@@ -68,9 +68,9 @@ class ReportbooruService
   end
 
   # Send a request to Reportbooru
-  # @param url [String] the full Reportbooru URL
-  # @param expires_in [Integer] the length of time to cache the results
-  # @return [Array] the parsed JSON response, or an empty array on failure
+  # @rbs url: String -- the full Reportbooru URL
+  # @rbs expires_in: Integer -- the length of time to cache the results
+  # @rbs return: Array[untyped] -- the parsed JSON response, or an empty array on failure
   def request(url, expires_in)
     return [] unless enabled?
 

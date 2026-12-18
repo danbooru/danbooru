@@ -18,14 +18,17 @@ class StorageManager::SFTP < StorageManager
 
   attr_reader :host, :base_dir, :max_connections, :max_requests, :buffer_size, :pool_timeout, :ssh_options
 
-  # @param host [String] The hostname of the remote server.
-  # @param base_dir [String] The directory to store files in.
-  # @param max_connections [Integer, nil] The maximum number of persistent SFTP connections to allow (default: `Danbooru.config.max_concurrency`).
-  # @param max_requests [Integer] The maximum number of simultaneous read/write operations during uploads and downloads. More requests means higher throughput.
-  # @param buffer_size [Integer] The buffer size for read/write operations during uploads and downloads. Bigger buffers means higher throughput. 262,120 is the maximum packet size supported by OpenSSH.
-  # @param pool_timeout [Integer] The maximum number of seconds to wait for a SFTP connection to become available.
-  # @param ssh_options [Hash] Additional options to pass to Net::SSH.
-  # @param options [Hash] Additional options to pass to StorageManager.
+  # @rbs host: String -- The hostname of the remote server.
+  # @rbs base_dir: String -- The directory to store files in.
+  # @rbs max_connections: Integer? -- The maximum number of persistent SFTP connections to allow (default:
+  #   `Danbooru.config.max_concurrency`).
+  # @rbs max_requests: Integer -- The maximum number of simultaneous read/write operations during uploads and downloads.
+  #   More requests means higher throughput.
+  # @rbs buffer_size: Integer -- The buffer size for read/write operations during uploads and downloads. Bigger buffers
+  #   means higher throughput. 262,120 is the maximum packet size supported by OpenSSH.
+  # @rbs pool_timeout: Integer -- The maximum number of seconds to wait for a SFTP connection to become available.
+  # @rbs ssh_options: Hash[untyped, untyped] -- Additional options to pass to Net::SSH.
+  # @rbs **options: untyped -- Additional options to pass to StorageManager.
   def initialize(host, base_dir: "/", max_connections: nil, max_requests: 8, buffer_size: 256_000, pool_timeout: 15, ssh_options: {}, **options)
     @host = host
     @base_dir = base_dir.to_s
@@ -81,7 +84,7 @@ class StorageManager::SFTP < StorageManager
 
   # The pool is created on first use because it's slow to create, and generating file URLs doesn't need it.
   #
-  # @return [ConnectionPool] The pool of SFTP connections.
+  # @rbs return: ConnectionPool -- The pool of SFTP connections.
   def pool
     @pool_lock.synchronize do
       @pool ||= ConnectionPool.new(size: max_connections || Danbooru.config.max_concurrency, timeout: pool_timeout) do
@@ -120,7 +123,7 @@ class StorageManager::SFTP < StorageManager
       SFTPConnection.new(Net::SFTP.start(host, nil, ssh_options))
     end
 
-    # @param sftp [Net::SFTP::Session] The SFTP connection.
+    # @rbs sftp: Net::SFTP::Session -- The SFTP connection.
     def initialize(sftp)
       @sftp = sftp
     end

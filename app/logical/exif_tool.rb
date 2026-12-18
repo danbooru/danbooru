@@ -15,18 +15,18 @@ class ExifTool
 
   # Open a file with ExifTool.
   #
-  # @param file [File, String] an image or video file
+  # @rbs file: File | String -- an image or video file
   def initialize(file)
     @file = file.is_a?(String) ? File.open(file) : file
   end
 
   # Get the file's metadata.
   #
-  # @param options [String] the options to pass to exiftool
-  # @param max_size [Integer] The maximum size of the metadata, in bytes of JSON. If it's larger, the largest values are
+  # @rbs options: String -- the options to pass to exiftool
+  # @rbs max_size: Integer -- The maximum size of the metadata, in bytes of JSON. If it's larger, the largest values are
   #   replaced with "[OVERSIZED]" until it fits. If that isn't enough, the largest keys are dropped. If exiftool prints
   #   more than ExternalCommand's output limit, the metadata only has a `Danbooru:ExifToolError` entry.
-  # @return [ExifTool::Metadata] the file's metadata
+  # @rbs return: ExifTool::Metadata -- the file's metadata
   def metadata(options: DEFAULT_OPTIONS, max_size: 1.megabyte)
     output, _status = ExternalCommand.run("exiftool #{options} -json #{file.path.shellescape}", read: [file.path])
     json = output.parse_json.first
@@ -57,7 +57,7 @@ class ExifTool
 
     delegate_missing_to :metadata
 
-    # @param [Hash] a hash of metadata as returned by ExifTool
+    # @rbs metadata: Hash[String, untyped] -- a hash of metadata as returned by ExifTool
     def initialize(metadata)
       @metadata = metadata
     end
