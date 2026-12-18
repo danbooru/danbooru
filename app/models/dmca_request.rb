@@ -2,40 +2,21 @@
 
 # A DMCA takedown request submitted through the form at /dmca. Only visible to superadmins.
 #
-# The personal info is encrypted in the database, and is purged once the request has been handled or rejected
+# The personal info is encrypted in the database, and is redacted once the request has been handled or rejected
 # and is older than PERSONAL_INFO_RETENTION.
 class DmcaRequest < ApplicationRecord
   PERSONAL_INFO_RETENTION = 90.days
   MAX_LINKIFIED_URLS = 500
 
-  attr_accessor :updater, :ban_posts
-
-  # Reserved for future claimant-facing status lookup URLs (unused for now).
-  attribute :public_id, :string, default: -> { SecureRandom.alphanumeric(16, chars: [*"0".."9", *"a".."z"]) }
-
-  encrypts :submitter_name, :submitter_email, deterministic: true
-  encrypts :address, :proof, :signature
-
   # Hide personal info in `inspect` and exception messages.
   self.filter_attributes += %i[submitter_name submitter_email address proof signature]
 
-  has_many :mod_actions, as: :subject, dependent: :destroy
+  attr_accessor :updater, :request
 
-  normalizes :submitter_name, :signature, with: ->(value) { value.unicode_normalize(:nfc).strip }
-  normalizes :submitter_email, with: ->(value) { value.unicode_normalize(:nfc).strip.downcase }
-  # Browsers submit line breaks in textareas as CRLF. URLs aren't Unicode normalized because that would change them.
-  normalizes :address, :proof, with: ->(value) { value.unicode_normalize(:nfc).gsub("\r\n", "\n").strip }
-  normalizes :infringing_urls, :original_urls, with: ->(value) { value.gsub("\r\n", "\n").strip }
+  attribute :submitter_email, :email_address
 
-  # The request's contents can't be changed after it's submitted, so they're only validated on create.
-  with_options on: :create do
-    validates :submitter_name, :signature, visible_string: true, length: { maximum: 200 }
-    validates :submitter_email, presence: true, length: { maximum: 200 }
-    validate { errors.add(:submitter_email, "is invalid") if submitter_email.present? && !Danbooru::EmailAddress.is_valid?(submitter_email) }
-    validates :address, length: { maximum: 1000 }
-    validates :proof, length: { maximum: 10_000 }
-    validates :infringing_urls, :original_urls, visible_string: true, length: { maximum: 50_000 }
-  end
+  # Reserved for future claimant-facing status lookup URLs (unused for now).
+  attribute :public_id, :string, default: -> { SecureRandom.alphanumeric(16, chars: [*"0".."9", *"a".."z"]) }
 
   enum :status, {
     pending: 0,
@@ -43,22 +24,88 @@ class DmcaRequest < ApplicationRecord
     handled: 2,
   }, validate: true
 
-  with_options on: :update, if: :status_changed? do
-    validates :status, exclusion: { in: %w[pending], message: "can't be set back to pending" }
-    validates :updater, presence: true
-  end
+  encrypts :submitter_name, :submitter_email, deterministic: true
+  encrypts :address, :proof, :signature
 
-  with_options on: :update, if: :ban_posts do
-    validates :updater, presence: true
-    validate :validate_ban_posts
-  end
+  has_many :mod_actions, as: :subject, dependent: :destroy
+
+  normalizes :submitter_name, :signature, with: ->(value) { value.unicode_normalize(:nfc).strip }
+  normalizes :submitter_email, with: ->(email) { Danbooru::EmailAddress.new(email.to_s.downcase) }
+  # Browsers submit line breaks in textareas as CRLF. URLs aren't Unicode normalized because that would change them.
+  normalizes :address, :proof, with: ->(value) { value.unicode_normalize(:nfc).gsub("\r\n", "\n").strip }
+  normalizes :infringing_urls, :original_urls, with: ->(value) { value.gsub("\r\n", "\n").strip }
+
+  validates :submitter_name, :signature, visible_string: true, length: { maximum: 200 }, on: :create
+  validates :address, length: { maximum: 1000 }
+  validates :proof, length: { maximum: 10_000 }
+  validates :infringing_urls, visible_string: true, length: { maximum: 50_000 }
+  validates :original_urls, visible_string: true, length: { maximum: 50_000 }
+  validates :status, exclusion: { in: %w[pending], message: "can't be set back to pending" }, if: :status_changed?
+  validates :updater, presence: true, on: :update, if: :status_changed?
+  validate :validate_submitter_email, on: :create
+  validates :perjury_agree, :good_faith_agree, acceptance: { allow_nil: false }, on: :create
+  validate :validate_captcha, if: :request
 
   before_create :parse_danbooru_urls
-  after_update :create_modaction
-  after_update_commit :queue_ban_posts_job, if: :ban_posts
+  after_update :create_modaction, if: :saved_change_to_status?
+  after_create_commit :send_emails
 
-  # Save the infringing URLs that point to this site, and the IDs of the existing posts they point to. URLs count as
-  # this site's if they're on the canonical domain, an alternate domain, or the domain images are served from.
+  scope :resolved, -> { where.not(status: :pending) }
+  scope :redacted, -> { where(submitter_name: nil) }
+  scope :unredacted, -> { where.not(submitter_name: nil) }
+  scope :past_retention, -> { where(created_at: ...PERSONAL_INFO_RETENTION.ago) }
+  scope :redactable, -> { resolved.unredacted.past_retention }
+
+  def self.prune!
+    redactable.update_all(submitter_name: nil, submitter_email: nil, address: nil, proof: nil, signature: nil, updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  def self.search(params, current_user)
+    q = search_attributes(params, current_user: current_user)
+
+    q.apply_default_order(params)
+  end
+
+  def posts
+    Post.where(id: post_ids)
+  end
+
+  # @return [ActiveRecord::Relation<Post>] The request's posts that aren't banned yet.
+  def unbanned_posts
+    posts.where(is_banned: false)
+  end
+
+  # @param user [User] The user banning the posts.
+  def ban_posts(user)
+    if rejected?
+      errors.add(:base, "Posts can't be banned from a rejected DMCA request")
+    else
+      BanDmcaRequestPostsJob.perform_later(self, user)
+    end
+  end
+
+  def redacted?
+    submitter_name.nil?
+  end
+
+  private
+
+  def validate_submitter_email
+    # Invalid addresses are cast to nil, so check the address as it was given to tell them apart from blank ones.
+    if submitter_email_before_type_cast.blank?
+      errors.add(:submitter_email, "can't be blank")
+    elsif submitter_email.nil?
+      errors.add(:submitter_email, "is invalid")
+    end
+  end
+
+  def validate_captcha
+    # A captcha can only be verified once, so memoize the result for when the request is validated again on save.
+    @captcha_solved = CaptchaService.new.verify_request(request) if @captcha_solved.nil?
+    errors.add(:base, "The captcha wasn't completed. Please try again") unless @captcha_solved
+  end
+
+  # Save the infringing URLs that point to this site, and the IDs of the existing posts they point to.
   #
   # https://danbooru.donmai.us/posts/1234 => 1234
   # https://danbooru.donmai.us/media_assets/5678 => the post with media asset 5678
@@ -82,47 +129,19 @@ class DmcaRequest < ApplicationRecord
     self.post_ids = Post.where(id: post_ids).or(Post.where(md5: md5s.uniq)).order(:id).pluck(:id)
   end
 
-  def posts
-    Post.where(id: post_ids)
-  end
-
-  # @return [ActiveRecord::Relation<Post>] The request's posts that aren't banned yet.
-  def unbanned_posts
-    posts.where(is_banned: false)
-  end
-
-  def self.prune!
-    where.not(status: :pending).where(created_at: ...PERSONAL_INFO_RETENTION.ago).where.not(submitter_name: nil).update_all(submitter_name: nil, submitter_email: nil, address: nil, proof: nil, signature: nil, updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
-  end
-
-  def self.search(params, current_user)
-    q = search_attributes(params, current_user: current_user)
-
-    parsed = parse_search_params!(params, infringing_url: :string)
-    if parsed[:infringing_url]
-      url = parsed[:infringing_url]
-      pattern = url.include?("*") ? url : "*#{url.escape_wildcards}*"
-      q = q.where_ilike(:infringing_urls, pattern)
-    end
-
-    q.apply_default_order(params)
-  end
-
-  def purged?
-    submitter_name.nil?
-  end
-
   def create_modaction
-    return unless saved_change_to_status?
-
     ModAction.log(%{#{status} "DMCA request ##{id}":#{Routes.dmca_request_path(self)}}, :"dmca_request_#{status}", subject: self, user: updater)
   end
 
-  def queue_ban_posts_job
-    BanDmcaRequestPostsJob.perform_later(self, updater)
+  def send_emails
+    # This limit stops someone from using many IPs to spam the same email address, without blocking the legitimate
+    # account holder from submitting a request.
+    UserMailer.with_request(request, dmca: self).dmca_confirmation.deliver_later unless confirmation_email_limited?
+    UserMailer.with_request(request, dmca: self).dmca_complaint.deliver_later
   end
 
-  def validate_ban_posts
-    errors.add(:base, "Posts can't be banned from a rejected DMCA request") if rejected?
+  def confirmation_email_limited?
+    canonical_email = submitter_email.canonicalized_address.to_s
+    RateLimiter.new("dmca_requests:email", ["email/#{Digest::SHA256.hexdigest(canonical_email)}"], rate: 1.0 / 15.minutes, burst: 3).limited?
   end
 end

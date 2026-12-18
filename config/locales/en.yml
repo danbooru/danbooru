@@ -44,8 +44,10 @@ en:
       dmail:
         body: "Message"
       dmca_request:
+        good_faith_agree: "Good faith statement"
         infringing_urls: "Infringing URLs"
         original_urls: "Original URLs"
+        perjury_agree: "Perjury statement"
         submitter_email: "Email"
         submitter_name: "Name"
       email_address:

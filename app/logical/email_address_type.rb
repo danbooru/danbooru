@@ -7,13 +7,13 @@
 # @see https://www.bigbinary.com/blog/rails-5-attributes-api
 # @see https://api.rubyonrails.org/classes/ActiveModel/Type/Value.html
 class EmailAddressType < ActiveRecord::Type::Value
-  # Cast a String (or nil) value from the database to a Danbooru::EmailAddress object.
+  # Cast a String (or nil) value to a Danbooru::EmailAddress object, ignoring surrounding whitespace. Invalid addresses are cast to nil.
   #
   # @param value [String] the email address from the database
   # @return [Danbooru::EmailAddress]
   def cast(value)
     return nil if value.blank?
-    super(Danbooru::EmailAddress.new(value))
+    super(Danbooru::EmailAddress.new(value.to_s.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "")))
   rescue Danbooru::EmailAddress::Error
     nil
   end

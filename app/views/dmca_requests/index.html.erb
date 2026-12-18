@@ -8,7 +8,7 @@
     <%= search_form_for(dmca_requests_path) do |f| %>
       <%= f.input :submitter_name, label: "Name", input_html: { value: params[:search][:submitter_name] } %>
       <%= f.input :submitter_email, label: "Email", input_html: { value: params[:search][:submitter_email] } %>
-      <%= f.input :infringing_url, label: "Infringing URL", input_html: { value: params[:search][:infringing_url] } %>
+      <%= f.input :infringing_urls_ilike, label: "Infringing URLs", input_html: { value: params[:search][:infringing_urls_ilike] } %>
       <%= f.input :status, label: "Status", collection: DmcaRequest.statuses.keys, include_blank: true, selected: params[:search][:status] %>
       <%= f.submit "Search" %>
     <% end %>
@@ -19,8 +19,8 @@
       <% end %>
 
       <% t.column "From", td: { class: "col-expand break-words" } do |dmca_request| %>
-        <% if dmca_request.purged? %>
-          <em>Purged</em>
+        <% if dmca_request.redacted? %>
+          <em>Redacted</em>
         <% else %>
           <%= dmca_request.submitter_name %>
           <%= link_to "»", dmca_requests_path(search: { submitter_name: dmca_request.submitter_name }) %>

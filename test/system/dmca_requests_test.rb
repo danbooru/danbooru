@@ -12,13 +12,13 @@ class DmcaRequestsSystemTest < ApplicationSystemTestCase
       wait_for_captcha
       assert_button "Submit", disabled: true
 
-      find("#dmca_submitter_name").fill_in(with: "John Doe")
-      find("#dmca_submitter_email").fill_in(with: "test@gmail.com")
-      find("#dmca_infringing_urls").fill_in(with: "https://example.com/1.html")
-      find("#dmca_original_urls").fill_in(with: "https://google.com/1.html")
-      find("#dmca_signature").fill_in(with: "John Doe")
-      find("#dmca_perjury_agree").check
-      find("#dmca_good_faith_agree").check
+      find("#dmca_request_submitter_name").fill_in(with: "John Doe")
+      find("#dmca_request_submitter_email").fill_in(with: "test@gmail.com")
+      find("#dmca_request_infringing_urls").fill_in(with: "https://example.com/1.html")
+      find("#dmca_request_original_urls").fill_in(with: "https://google.com/1.html")
+      find("#dmca_request_signature").fill_in(with: "John Doe")
+      find("#dmca_request_perjury_agree").check
+      find("#dmca_request_good_faith_agree").check
       click_button "Submit", disabled: false
 
       assert_no_button "Submit"
@@ -35,7 +35,7 @@ class DmcaRequestsSystemTest < ApplicationSystemTestCase
 
       click_and_accept_confirm(find_button("Ban 1 post"), "Are you sure you want to ban 1 post?")
 
-      assert_notice "Banning 1 post from DMCA request ##{dmca_request.id}"
+      assert_notice "Banning 1 post"
     end
   end
 end
