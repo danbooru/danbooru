@@ -259,6 +259,28 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-preview-150"
           assert_select ".post-preview-score", count: 0
         end
+
+        should "return 400 for post params that aren't a hash" do
+          get posts_path, params: { post: ["touhou"] }
+          assert_response 400
+        end
+
+        should "ignore array and hash size, show_votes, and save_data params" do
+          cookies[:post_preview_size] = "225"
+          cookies[:post_preview_show_votes] = "true"
+
+          get posts_path, params: { size: ["150"], show_votes: ["false"], save_data: ["false"] }, headers: { "Save-Data" => "on" }
+          assert_response :success
+          assert_select ".post-preview-225"
+          assert_select ".post-preview-score"
+          assert_select "body[data-current-user-save-data=?]", "true"
+
+          get posts_path, params: { size: { a: "150" }, show_votes: { a: "false" }, save_data: { a: "false" }}, headers: { "Save-Data" => "on" }
+          assert_response :success
+          assert_select ".post-preview-225"
+          assert_select ".post-preview-score"
+          assert_select "body[data-current-user-save-data=?]", "true"
+        end
       end
 
       context "when using sequential pagination" do
@@ -1710,6 +1732,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           end
         end
       end
+
+      should "return 400 for an upload_media_asset_id param that is an array or hash" do
+        asset = create(:upload_media_asset)
+
+        post_auth posts_path, @user, params: { upload_media_asset_id: [asset.id] }
+        assert_response 400
+
+        post_auth posts_path, @user, params: { upload_media_asset_id: { a: asset.id }}
+        assert_response 400
+      end
     end
 
     context "update action" do
@@ -2008,6 +2040,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         put_auth revert_post_path(@post), create(:user), params: { version_id: @post2.versions.first.id }
 
         assert_response 403
+      end
+
+      should "return 400 for a version_id param that is an array or hash" do
+        put_auth revert_post_path(@post), @user, params: { version_id: [@post.versions.first.id] }
+        assert_response 400
+
+        put_auth revert_post_path(@post), @user, params: { version_id: { a: @post.versions.first.id }}
+        assert_response 400
       end
     end
 

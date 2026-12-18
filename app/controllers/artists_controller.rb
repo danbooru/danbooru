@@ -62,7 +62,7 @@ class ArtistsController < ApplicationController
 
   def revert
     @artist = authorize Artist.find(params[:id])
-    @version = @artist.versions.find(params[:version_id])
+    @version = @artist.versions.find(params.expect(:version_id))
     @artist.revert_to(@version, attributes: policy(@artist).permitted_attributes_for_update)
     respond_with(@artist)
   end

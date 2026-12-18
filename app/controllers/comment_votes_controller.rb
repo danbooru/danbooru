@@ -8,7 +8,7 @@ class CommentVotesController < ApplicationController
 
     if request.format.html?
       @comment_votes = @comment_votes.includes(:user, comment: [:creator, { post: [:uploader, :media_asset] }])
-      comment_id = params[:comment_id] || params[:search][:comment_id]
+      comment_id = params[:comment_id] ? params.expect(:comment_id) : params[:search][:comment_id]
       @comment = Comment.find(comment_id) if comment_id && request.variant.tooltip?
     end
 
@@ -35,7 +35,7 @@ class CommentVotesController < ApplicationController
   end
 
   def destroy
-    @comment_vote = authorize CommentVote.find(params[:id])
+    @comment_vote = authorize CommentVote.find(params.expect(:id))
 
     # Lock the comment before the vote, like `create` does, so they can't deadlock.
     @comment_vote.comment.with_lock do

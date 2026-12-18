@@ -216,6 +216,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_not_equal(@note.reload.body, @note2.body)
         assert_response :missing
       end
+
+      should "return 400 for a version_id param that is an array or hash" do
+        put_auth revert_note_path(@note), @user, params: { version_id: [@note.versions.first.id] }
+        assert_response 400
+
+        put_auth revert_note_path(@note), @user, params: { version_id: { a: @note.versions.first.id }}
+        assert_response 400
+      end
     end
 
     context "preview action" do

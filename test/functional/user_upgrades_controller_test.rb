@@ -71,6 +71,14 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
       end
+
+      should "return 400 for a user_id param that is an array or hash" do
+        get new_user_upgrade_path(user_id: [create(:user).id])
+        assert_response 400
+
+        get new_user_upgrade_path(user_id: { a: create(:user).id })
+        assert_response 400
+      end
     end
 
     context "index action" do

@@ -78,7 +78,7 @@ class PoolsController < ApplicationController
 
   def revert
     @pool = authorize Pool.find(params[:id])
-    @version = @pool.versions.find(params[:version_id])
+    @version = @pool.versions.find(params.expect(:version_id))
     @pool.with_lock do
       authorize @pool
       @pool.revert_to(@version, attributes: policy(@pool).permitted_attributes_for_update)

@@ -30,6 +30,54 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
         get tag_versions_path, as: :json
         assert_response :success
       end
+
+      should "return 400 for a tag_id param that is an array or hash" do
+        get tag_versions_path(tag_id: [@tag.id])
+        assert_response 400
+
+        get tag_versions_path(tag_id: { a: @tag.id })
+        assert_response 400
+      end
+
+      should "return 400 for an updater_id param that is an array or hash" do
+        get tag_versions_path(updater_id: [@user.id])
+        assert_response 400
+
+        get tag_versions_path(updater_id: { a: @user.id })
+        assert_response 400
+      end
+
+      should "return 422 for a search[tag_id] param that is an array or hash" do
+        get tag_versions_path(search: { tag_id: [@tag.id] })
+        assert_response 422
+
+        get tag_versions_path(search: { tag_id: { a: @tag.id }})
+        assert_response 422
+      end
+
+      should "return 422 for a search[name_matches] param that is an array or hash" do
+        get tag_versions_path(search: { name_matches: [@tag.name] })
+        assert_response 422
+
+        get tag_versions_path(search: { name_matches: { a: @tag.name }})
+        assert_response 422
+      end
+
+      should "return 422 for a search[updater_id] param that is an array or hash" do
+        get tag_versions_path(search: { updater_id: [@user.id] })
+        assert_response 422
+
+        get tag_versions_path(search: { updater_id: { a: @user.id }})
+        assert_response 422
+      end
+
+      should "return 422 for a search[updater_name] param that is an array or hash" do
+        get tag_versions_path(search: { updater_name: [@user.name] })
+        assert_response 422
+
+        get tag_versions_path(search: { updater_name: { a: @user.name }})
+        assert_response 422
+      end
     end
 
     context "show action" do

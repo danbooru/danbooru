@@ -56,6 +56,14 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
       end
+
+      should "return 400 for a comment_id param that is an array or hash" do
+        get comment_votes_path(comment_id: [@comment.id], variant: "tooltip")
+        assert_response 400
+
+        get comment_votes_path(comment_id: { a: @comment.id }, variant: "tooltip")
+        assert_response 400
+      end
     end
 
     context "show action" do
@@ -326,6 +334,16 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal(true, @vote.reload.is_deleted?)
         end
+      end
+
+      should "return 400 for an id param that is an array or hash" do
+        vote = create(:comment_vote, comment: @comment, user: @user)
+
+        delete_auth comment_comment_votes_path(@comment, id: [vote.id]), @user
+        assert_response 400
+
+        delete_auth comment_comment_votes_path(@comment, id: { a: vote.id }), @user
+        assert_response 400
       end
     end
   end

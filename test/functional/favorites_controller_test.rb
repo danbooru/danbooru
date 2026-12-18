@@ -95,6 +95,46 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
           should favorites.as_user { create(:admin_user) }.with { @private_favorite }
         end
       end
+
+      should "return 400 for a post_id param that is an array or hash" do
+        get favorites_path(post_id: [@post.id])
+        assert_response 400
+
+        get favorites_path(post_id: { a: @post.id })
+        assert_response 400
+      end
+
+      should "return 400 for a user_id param that is an array or hash" do
+        get favorites_path(user_id: [@user.id])
+        assert_response 400
+
+        get favorites_path(user_id: { a: @user.id })
+        assert_response 400
+      end
+
+      should "return 422 for a search[post_id] param that is an array or hash" do
+        get favorites_path(search: { post_id: [@post.id] })
+        assert_response 422
+
+        get favorites_path(search: { post_id: { a: @post.id }})
+        assert_response 422
+      end
+
+      should "return 422 for a search[user_id] param that is an array or hash" do
+        get favorites_path(search: { user_id: [@user.id] })
+        assert_response 422
+
+        get favorites_path(search: { user_id: { a: @user.id }})
+        assert_response 422
+      end
+
+      should "return 422 for a search[user_name] param that is an array or hash" do
+        get favorites_path(search: { user_name: [@user.name] })
+        assert_response 422
+
+        get favorites_path(search: { user_name: { a: @user.name }})
+        assert_response 422
+      end
     end
 
     context "create action" do

@@ -293,6 +293,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to confirm_password_session_path(url: deactivate_user_path(@user))
       end
+
+      should "return 400 for an id param that is an array or hash" do
+        get_auth deactivate_users_path(id: [@user.id]), @user, reauthenticate: true
+        assert_response 400
+
+        get_auth deactivate_users_path(id: { a: @user.id }), @user, reauthenticate: true
+        assert_response 400
+      end
     end
 
     context "#destroy action" do
@@ -435,6 +443,20 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get user_path(@user)
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "ignore array and hash show_votes and save_data params" do
+        cookies[:post_preview_show_votes] = "true"
+
+        get user_path(@user), params: { show_votes: ["false"], save_data: ["true"] }
+        assert_response :success
+        assert_select ".post-preview-score"
+        assert_select "body[data-current-user-save-data=?]", "false"
+
+        get user_path(@user), params: { show_votes: { a: "false" }, save_data: { a: "true" }}
+        assert_response :success
+        assert_select ".post-preview-score"
+        assert_select "body[data-current-user-save-data=?]", "false"
       end
 
       should "only show the favorite count of users with private favorites to the user themselves and admins" do
@@ -713,6 +735,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get new_user_path
         assert_response :success
+      end
+
+      should "return 400 for a user param that isn't a hash" do
+        get new_user_path, params: { user: ["x"] }
+        assert_response 400
       end
 
       should "not pass javascript: URLs to the signup form" do

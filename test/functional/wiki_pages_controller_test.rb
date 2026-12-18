@@ -523,6 +523,14 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("1 2 3", @wiki_page.reload.body)
         assert_equal(true, @wiki_page.is_locked?)
       end
+
+      should "return 400 for a version_id param that is an array or hash" do
+        put_auth revert_wiki_page_path(@wiki_page), @user, params: { version_id: [@wiki_page.versions.first.id] }
+        assert_response 400
+
+        put_auth revert_wiki_page_path(@wiki_page), @user, params: { version_id: { a: @wiki_page.versions.first.id }}
+        assert_response 400
+      end
     end
   end
 end

@@ -66,6 +66,14 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         get artist_commentary_path(post_id: @commentary.post_id)
         assert_redirected_to(@commentary.post)
       end
+
+      should "return 400 for an id param that is an array or hash" do
+        get post_artist_commentary_path(@commentary.post, id: [@commentary.id])
+        assert_response 400
+
+        get post_artist_commentary_path(@commentary.post, id: { a: @commentary.id })
+        assert_response 400
+      end
     end
 
     context "edit action" do
@@ -212,6 +220,14 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         @commentary.reload
         assert_not_equal(@commentary.original_title, @other_commentary.original_title)
         assert_response :missing
+      end
+
+      should "return 400 for a version_id param that is an array or hash" do
+        put_auth revert_artist_commentary_path(@commentary.post_id), @user, params: { version_id: [@commentary.versions.first.id] }
+        assert_response 400
+
+        put_auth revert_artist_commentary_path(@commentary.post_id), @user, params: { version_id: { a: @commentary.versions.first.id }}
+        assert_response 400
       end
     end
   end

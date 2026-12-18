@@ -32,6 +32,24 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
           should respond_to_search.with { [] }
         end
       end
+
+      should "ignore array and hash size params" do
+        @upload_media_asset = create(:upload_media_asset)
+        @user = @upload_media_asset.upload.uploader
+        cookies[:post_preview_size] = "270"
+
+        get_auth upload_media_assets_path(size: ["150"]), @user
+        assert_response :success
+        assert_select ".media-asset-gallery-270"
+
+        get_auth upload_media_assets_path(size: { a: "150" }), @user
+        assert_response :success
+        assert_select ".media-asset-gallery-270"
+
+        get_auth upload_media_assets_path(size: ["150"], format: :js), @user, xhr: true
+        assert_response :success
+        assert_match(/media-asset-preview-270/, response.body)
+      end
     end
 
     context "show action" do

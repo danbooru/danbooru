@@ -73,6 +73,14 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "return 400 for an id param that is an array or hash" do
+        get_auth new_user_name_change_request_path(id: [@user.id]), @user, reauthenticate: true
+        assert_response 400
+
+        get_auth new_user_name_change_request_path(id: { a: @user.id }), @user, reauthenticate: true
+        assert_response 400
+      end
     end
 
     context "create action" do

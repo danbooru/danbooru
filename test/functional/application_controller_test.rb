@@ -68,6 +68,11 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_equal("param is missing or the value is empty or invalid: post_id", response.parsed_body["message"])
     end
 
+    should "not fail for an only param that isn't a string" do
+      post_auth favorites_path, create(:user), params: { post_id: create(:post).id, only: true }, as: :json
+      assert_response 201
+    end
+
     should "return 400 for a page or limit param that isn't a string or integer" do
       get posts_path(limit: ["1"]), as: :json
       assert_response 400

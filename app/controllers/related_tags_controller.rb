@@ -13,7 +13,7 @@ class RelatedTagsController < ApplicationController
     search_sample_size = search_params[:search_sample_size]
     tag_sample_size = search_params[:tag_sample_size]
     limit = params[:limit]
-    media_asset = MediaAsset.find(params[:media_asset_id]) if params[:media_asset_id].present?
+    media_asset = MediaAsset.find(params.expect(:media_asset_id)) if params[:media_asset_id].present?
 
     @user_tags = params.key?(:user_tags)
     @query = RelatedTagQuery.new(query:, media_asset:, categories:, search_sample_size:, tag_sample_size:, order:, limit:, user: CurrentUser.user)

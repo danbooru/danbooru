@@ -56,7 +56,7 @@ class NotesController < ApplicationController
 
   def revert
     @note = authorize Note.find(params[:id])
-    @version = @note.versions.find(params[:version_id])
+    @version = @note.versions.find(params.expect(:version_id))
     @note.revert_to(@version, attributes: policy(@note).permitted_attributes_for_update)
 
     respond_with(@note) do |format|

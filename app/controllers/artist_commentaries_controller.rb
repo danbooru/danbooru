@@ -12,7 +12,7 @@ class ArtistCommentariesController < ApplicationController
 
   def show
     if params[:id]
-      @commentary = authorize ArtistCommentary.find(params[:id])
+      @commentary = authorize ArtistCommentary.find(params.expect(:id))
     else
       @commentary = authorize ArtistCommentary.find_by_post_id!(params[:post_id])
     end
@@ -46,7 +46,7 @@ class ArtistCommentariesController < ApplicationController
 
   def revert
     @artist_commentary = authorize ArtistCommentary.find_by_post_id!(params[:id])
-    @version = @artist_commentary.versions.find(params[:version_id])
+    @version = @artist_commentary.versions.find(params.expect(:version_id))
     @artist_commentary.revert_to(@version, attributes: policy(@artist_commentary).permitted_attributes_for_update)
 
     respond_with(@artist_commentary) do |format|

@@ -461,8 +461,6 @@ class ApplicationController < ActionController::Base
   # Reject requests where the model's params aren't a hash (e.g. `POST /comments?comment=foo`). Most controllers expect
   # `params[:comment]` to be a hash and raise an error otherwise.
   def check_model_params
-    return if request.get? || request.head?
-
     key = controller_name.singularize
     raise ActionController::BadRequest, "#{key} parameter must be a hash" if params.key?(key) && !params[key].is_a?(ActionController::Parameters)
   end
@@ -506,12 +504,22 @@ class ApplicationController < ActionController::Base
     params.fetch(:search, {}).permit!
   end
 
+  # Get a single search param, for actions that use one to look up a record (e.g. `search[post_id]=1`).
+  #
+  # @param name [Symbol] The name of the search param.
+  # @return [String, nil] The value of the param, or nil if it's missing or blank.
+  # @raise [Searchable::SearchError] If the param is an array or a hash, which returns a 422 error.
+  def search_param(name)
+    ApplicationRecord.parse_search_params!(search_params, name => :string)[name]
+  end
+
   # Whether to show the score and vote buttons under post thumbnails. Taken from the `show_votes` URL param if
   # present, otherwise from the `post_preview_show_votes` cookie set by the "Show scores" option.
   #
   # @return [Boolean] True if votes should be shown, false by default.
   def show_votes?
-    (params[:show_votes].presence || cookies[:post_preview_show_votes].presence || "false").truthy?
+    show_votes = params[:show_votes] if params[:show_votes].is_a?(String)
+    (show_votes.presence || cookies[:post_preview_show_votes].presence || "false").truthy?
   end
 
   # The size of post and media asset thumbnails. Taken from the `size` URL param if present, otherwise from the
@@ -519,7 +527,8 @@ class ApplicationController < ActionController::Base
   #
   # @return [String] The thumbnail size. Defaults to `PostGalleryComponent::DEFAULT_SIZE`.
   def preview_size
-    params[:size].presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
+    size = params[:size] if params[:size].is_a?(String)
+    size.presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
   end
 
   # The number of items per page. Taken from the `limit` URL param if present, otherwise from the user's "Posts per
