@@ -15,7 +15,7 @@ class MediaAssetPreviewComponent < ApplicationComponent
   renders_one :footer
 
   # @param media_asset [MediaAsset] The media asset to show the thumbnail for.
-  # @param size [String] The size of the thumbnail. One of 150, 180, 225, 270, or 360.
+  # @param size [String] The size of the thumbnail. One of `SIZES`.
   # @param link_target [ApplicationRecord] What the thumbnail links to (default: the media asset).
   # @param save_data [Boolean] If true, save data by not serving higher quality thumbnails
   #   on 2x pixel density displays. Default: false.
