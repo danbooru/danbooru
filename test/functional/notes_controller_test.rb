@@ -97,6 +97,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return an error for a missing position" do
+        post = create(:post)
+        post_auth notes_path, @user, params: { note: { x: "", y: "", width: "", height: "", body: "abc", post_id: post.id }, format: :json }
+
+        assert_response 422
+        assert_equal(0, post.notes.count)
+      end
+
       should "not create a note on a banned post" do
         post = create(:post, is_banned: true)
         post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id }, format: :json }
