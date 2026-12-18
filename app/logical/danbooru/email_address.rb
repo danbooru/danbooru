@@ -418,10 +418,12 @@ module Danbooru
     end
 
     # @return [String] The name with the subaddress and periods removed, e.g. "Foo.Bar+nospam@gmail.com" => "foobar".
+    #   If that would leave nothing, e.g. "+x@gmail.com", the whole name is kept.
     def canonical_name
-      name = name_and_subaddress.first
-      name = name.delete(".") if canonical_domain.in?(IGNORE_DOTS)
-      name.downcase
+      canonical_name = name_and_subaddress.first.to_s
+      canonical_name = canonical_name.delete(".") if canonical_domain.in?(IGNORE_DOTS)
+      canonical_name = name if canonical_name.empty?
+      canonical_name.downcase
     end
 
     # @return [String, nil] The part of the name after the `+` or `-`, e.g. "foo+nospam@gmail.com" => "nospam".

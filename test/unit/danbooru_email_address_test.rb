@@ -29,6 +29,20 @@ class DanbooruEmailAddressTest < ActiveSupport::TestCase
       end
     end
 
+    context "#canonicalized_address" do
+      should "remove the subaddress and periods" do
+        assert_equal("foobar@gmail.com", Danbooru::EmailAddress.new("Foo.Bar+spam@googlemail.com").canonicalized_address.to_s)
+        assert_equal("foo@yahoo.com", Danbooru::EmailAddress.new("foo-spam@yahoo.com").canonicalized_address.to_s)
+      end
+
+      should "keep the whole name when removing the subaddress and periods would leave nothing" do
+        assert_equal("+x@gmail.com", Danbooru::EmailAddress.new("+x@gmail.com").canonicalized_address.to_s)
+        assert_equal("+@gmail.com", Danbooru::EmailAddress.new("+@gmail.com").canonicalized_address.to_s)
+        assert_equal(".+a@gmail.com", Danbooru::EmailAddress.new(".+a@gmail.com").canonicalized_address.to_s)
+        assert_equal("-x@yahoo.com", Danbooru::EmailAddress.new("-x@yahoo.com").canonicalized_address.to_s)
+      end
+    end
+
     context "#undeliverable?" do
       should "return good addresses as deliverable" do
         assert_undeliverable(false, "webmaster@danbooru.donmai.us")

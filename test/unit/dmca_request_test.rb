@@ -86,11 +86,22 @@ class DmcaRequestTest < ActiveSupport::TestCase
     end
 
     context "when created" do
+      setup do
+        ActionMailer::Base.deliveries.clear
+      end
+
       should "email the complaint and a confirmation to the submitter" do
         dmca_request = create(:dmca_request)
         perform_enqueued_jobs
 
         assert_equal([[dmca_request.submitter_email.to_s], [Danbooru.config.dmca_email]], ActionMailer::Base.deliveries.map(&:to))
+      end
+
+      should "email a submitter whose gmail address is only a subaddress" do
+        dmca_request = create(:dmca_request, submitter_email: "+x@gmail.com")
+        perform_enqueued_jobs
+
+        assert_equal([["+x@gmail.com"], [Danbooru.config.dmca_email]], ActionMailer::Base.deliveries.map(&:to))
       end
 
       should "not email anything if the request isn't saved" do
