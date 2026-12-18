@@ -10,6 +10,7 @@ class PostSearchContext
 
   attr_reader :id, :seq, :tags
 
+  #: (ActionController::Parameters params) -> void
   def initialize(params)
     @id = params[:id].to_i
     @seq = params[:seq]

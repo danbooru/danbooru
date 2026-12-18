@@ -44,7 +44,7 @@ class IqdbClient
       elsif file.present?
         results = query_file(file, limit: limit)
       else
-        results = []
+        results = [] #: Array[untyped]
       end
 
       process_results(results)

@@ -28,7 +28,7 @@ module TagRelationshipRetirementService
   end
 
   def find_and_retire!
-    messages = []
+    messages = [] #: Array[String]
 
     inactive_relationships.each do |rel|
       rel.update!(status: "retired")

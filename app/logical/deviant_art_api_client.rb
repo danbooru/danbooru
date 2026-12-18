@@ -23,6 +23,7 @@ class DeviantArtApiClient
 
   attr_reader :client_id, :client_secret, :http
 
+  #: (String client_id, String client_secret, Danbooru::Http http) -> void
   def initialize(client_id, client_secret, http)
     @client_id, @client_secret, @http = client_id, client_secret, http
   end

@@ -8,6 +8,7 @@ class PaymentTransaction
 
   delegate :recipient, :purchaser, :upgrade_type, :pending?, :transaction_id, to: :user_upgrade
 
+  #: (UserUpgrade user_upgrade) -> void
   def initialize(user_upgrade)
     @user_upgrade = user_upgrade
   end

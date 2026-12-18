@@ -55,7 +55,7 @@ class MediaFile::Image < MediaFile
 
     unless results.is_a?(Array) && results.size == images.size
       DanbooruLogger.info("bin/image returned an invalid result: #{output.inspect.truncate(1000)}") unless output.nil?
-      results = []
+      results = [] #: Array[untyped]
     end
 
     images.each_with_index { |image, i| image.info = parse_info(results[i]) }

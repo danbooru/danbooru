@@ -102,7 +102,7 @@ class MediaFile::Ugoira < MediaFile
   def zip_info
     synchronize do
       @zip_info ||= if file.nil?
-        {}
+        {} #: Hash[untyped, untyped]
       else
         result = Danbooru::Archive.run!("ugoira", file.path, tmpdir.path, read: [file.path], write: [tmpdir.path])
         verify_zip_info!(result) if result["error"].nil?

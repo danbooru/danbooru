@@ -88,7 +88,7 @@ class AutocompleteService
     when :saved_search_label
       autocomplete_saved_search_label(query)
     else
-      []
+      [] #: Array[Hash[untyped, untyped]]
     end.map { |result| Result.new(result) }
   end
 
@@ -271,7 +271,7 @@ class AutocompleteService
     when *STATIC_METATAGS.keys
       autocomplete_static_metatag(metatag, value)
     else
-      []
+      [] #: Array[Hash[untyped, untyped]]
     end
 
     results.map do |result|

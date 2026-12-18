@@ -4,6 +4,7 @@
 class ForumUpdater
   attr_reader :forum_topic
 
+  #: (ForumTopic forum_topic) -> void
   def initialize(forum_topic)
     @forum_topic = forum_topic
   end

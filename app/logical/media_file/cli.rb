@@ -25,7 +25,7 @@ class MediaFile::CLI
     @env = env
     @stdout = stdout
     @stderr = stderr
-    @paths = []
+    @paths = [] #: Array[String]
     @columns = []
     @format = "table"
     @groups = []

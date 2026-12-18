@@ -412,7 +412,7 @@ class PostQuery
 
       # The list of all parent nodes of this node.
       def parents #: Array[AST]
-        parents = []
+        parents = [] #: Array[AST]
 
         node = self
         until node.parent.nil?

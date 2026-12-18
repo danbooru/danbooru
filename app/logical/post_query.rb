@@ -52,6 +52,7 @@ class PostQuery
     post_query.with_implicit_metatags.posts
   end
 
+  #: ((String | PostQuery::AST) search_or_ast, ?current_user: User, ?tag_limit: Integer?, ?safe_mode: bool) -> void
   def initialize(search_or_ast, current_user: User.anonymous, tag_limit: nil, safe_mode: false)
     if search_or_ast.is_a?(AST)
       @ast = search_or_ast
