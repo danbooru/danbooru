@@ -21,9 +21,9 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
   context "Video Player:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)
-      @post = create(:post_with_file, filename: "mp4/test-audio-ac3.mp4", tag_string: "1girl solo")
-      @embed_post1 = create(:post_with_file, filename: "mp4/test-audio.mp4", tag_string: "1boy solo")
-      @embed_post2 = create(:post_with_file, filename: "webm/test-audio.webm", tag_string: "2girls")
+      @post = create(:post_with_file, filename: "webm/test-audio.webm", tag_string: "1girl solo")
+      @embed_post1 = create(:post_with_file, filename: "webm/test-silent-audio.webm", tag_string: "1boy solo")
+      @embed_post2 = create(:post_with_file, filename: "webm/test-512x512.webm", tag_string: "2girls")
 
       create(:comment, creator: @user, post: @post, body: "!post ##{@embed_post1.id}")
       create(:comment, creator: @user, post: @post, body: "!post ##{@embed_post2.id}")
@@ -44,9 +44,6 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     end
 
     should "respond to the play/pause, seek, playback rate, volume, and mute shortcuts, even with other videos embedded on the page" do
-      # Playwright's WebKit on Linux can't decode H.264, so the MP4 never plays and pausing it right after playing is flaky.
-      skip "WebKit can't play MP4 videos" if browser_name == "Webkit"
-
       # Start from a known, paused state
       send_global_key(" ") if main_video["data-paused"] == "false"
       assert_selector "#image[data-paused='true']"
@@ -148,7 +145,9 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       fast_signin @user
       visit post_path(@post)
       assert_selector "#image[data-state='ready']", wait: 10
-      send_global_key(" ") if main_video["data-paused"] == "false"
+      # Wait for autoplay to start, so it doesn't start playing again right after the video is paused.
+      assert_selector "#image[data-paused='false']"
+      send_global_key(" ")
       assert_selector "#image[data-paused='true']"
       send_global_key("0")
 
