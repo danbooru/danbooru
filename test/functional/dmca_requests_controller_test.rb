@@ -394,6 +394,27 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "show a button to ban the request's unbanned posts" do
+        post = create(:post)
+        banned_post = create(:post, is_banned: true)
+        dmca_request = create(:dmca_request, infringing_urls: "#{Routes.post_url(post)}\n#{Routes.post_url(banned_post)}")
+
+        get_auth dmca_request_path(dmca_request), @superadmin, reauthenticate: true
+        assert_select "button:not([disabled])", text: "Mark as Handled"
+        assert_select "button:not([disabled])", text: "Ban 1 post"
+
+        post.ban!(@superadmin)
+        get_auth dmca_request_path(dmca_request), @superadmin, reauthenticate: true
+        assert_select "button[disabled]", text: "All posts banned"
+      end
+
+      should "not show the ban button when the request has no posts" do
+        get_auth dmca_request_path(@dmca_request), @superadmin, reauthenticate: true
+
+        assert_response :success
+        assert_select "button", text: /Ban/, count: 0
+      end
+
       should "render json and reject xml for the superadmin" do
         get_auth dmca_request_path(@dmca_request, format: :json), @superadmin, reauthenticate: true
         assert_response :success
@@ -423,6 +444,33 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("dmca_request_handled", ModAction.last.category)
         assert_equal(@superadmin, ModAction.last.creator)
         assert_equal(@dmca_request, ModAction.last.subject)
+      end
+
+      should "ban the request's posts in the background without changing its status" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+
+        put_auth dmca_request_path(dmca_request), @superadmin, params: { ban_posts: "true" }, reauthenticate: true
+
+        assert_redirected_to dmca_requests_path
+        assert_equal("Banning 1 post from DMCA request ##{dmca_request.id}", flash[:notice])
+        assert_equal("pending", dmca_request.reload.status)
+        assert_equal(false, post.reload.is_banned?)
+
+        perform_enqueued_jobs
+        assert_equal(true, post.reload.is_banned?)
+        assert_equal(@superadmin, ModAction.post_ban.last.creator)
+      end
+
+      should "not allow an admin to ban the request's posts" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+
+        put_auth dmca_request_path(dmca_request), @admin, params: { ban_posts: "true" }, reauthenticate: true
+        perform_enqueued_jobs
+
+        assert_response 403
+        assert_equal(false, post.reload.is_banned?)
       end
 
       should "redirect back to the previous page with search params preserved" do

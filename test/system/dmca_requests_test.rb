@@ -25,4 +25,17 @@ class DmcaRequestsSystemTest < ApplicationSystemTestCase
       assert_equal("John Doe", DmcaRequest.last.submitter_name)
     end
   end
+
+  context "DMCA request page:" do
+    should "ask for confirmation before banning the request's posts" do
+      post = create(:post)
+      dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+      fast_signin create(:superadmin_user), reauthenticate: true
+      visit dmca_request_path(dmca_request)
+
+      click_and_accept_confirm(find_button("Ban 1 post"), "Are you sure you want to ban 1 post?")
+
+      assert_notice "Banning 1 post from DMCA request ##{dmca_request.id}"
+    end
+  end
 end

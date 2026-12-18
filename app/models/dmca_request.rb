@@ -80,6 +80,11 @@ class DmcaRequest < ApplicationRecord
     Post.where(id: post_ids)
   end
 
+  # @return [ActiveRecord::Relation<Post>] The request's posts that aren't banned yet.
+  def unbanned_posts
+    posts.where(is_banned: false)
+  end
+
   def self.prune!
     where.not(status: :pending).where(created_at: ...PERSONAL_INFO_RETENTION.ago).where.not(submitter_name: nil).update_all(submitter_name: nil, submitter_email: nil, address: nil, proof: nil, signature: nil, updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
   end
