@@ -178,17 +178,17 @@ module SystemTestHelper
     accept_confirm(message) { element.native.click(noWaitAfter: true) }
   end
 
-  # @rbs selector: String -- a CSS selector for the element.
+  # @rbs selector: String
   def assert_visible(selector, **options)
     assert_selector selector, visible: :visible, **options
   end
 
-  # @rbs selector: String -- a CSS selector for the element.
+  # @rbs selector: String
   def assert_hidden(selector, **options)
     assert_selector selector, visible: :hidden, **options
   end
 
-  # @rbs post: Post -- the post.
+  # @rbs post: Post
   def post_selector(post)
     ".post-preview[data-id='#{post.id}']"
   end
@@ -229,7 +229,7 @@ module SystemTestHelper
   end
 
   # Visit a page, only reloading if we're not already there.
-  # @rbs path: String -- the path to visit.
+  # @rbs path: String
   def visit_without_reloading(path)
     visit path unless current_path == path
   end
