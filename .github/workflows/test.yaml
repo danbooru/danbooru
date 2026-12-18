@@ -23,10 +23,11 @@ on:
         required: false
         default: all
         options:
-          - all # bin/rails test test:system:chromium test:system:firefox
+          - all # bin/rails test test:system:chromium test:system:firefox test:system:webkit
           - main # bin/rails test
           - chromium
           - firefox
+          - webkit
 
 # Don't run the test suite multiple times for the same branch.
 concurrency:
@@ -44,7 +45,7 @@ jobs:
       contents: read
     outputs:
       # Manual runs skip the filter and run the suites they ask for.
-      suites: ${{ steps.filter.outputs.changes || ((inputs.test_suite || 'all') == 'all' && '["main","chromium","firefox"]' || format('["{0}"]', inputs.test_suite)) }}
+      suites: ${{ steps.filter.outputs.changes || ((inputs.test_suite || 'all') == 'all' && '["main","chromium","firefox","webkit"]' || format('["{0}"]', inputs.test_suite)) }}
 
     steps:
       - name: Checkout
@@ -91,6 +92,7 @@ jobs:
               - '!test/mailers/**'
               - '!app/logical/source/**'
             firefox: *system
+            webkit: *system
 
   # Build the development image for pull requests once, and share it with the test and lint jobs as an
   # artifact. Pushes to master use the development image built by pipeline.yaml instead.
@@ -140,7 +142,7 @@ jobs:
       contents: read
       packages: read
 
-    # Each suite runs in a job of its own: the main Rails tests, the Chromium tests, and the Firefox tests.
+    # Each suite runs in a job of its own: the main Rails tests, and the Chromium, Firefox, and WebKit tests.
     strategy:
       fail-fast: false
       matrix:
@@ -191,7 +193,8 @@ jobs:
             ${{ fromJSON('{
               "main": "test",
               "chromium": "test:system:chromium",
-              "firefox": "test:system:firefox"
+              "firefox": "test:system:firefox",
+              "webkit": "test:system:webkit"
             }')[matrix.suite] }}
         run: |
           touch "$GITHUB_STEP_SUMMARY"
