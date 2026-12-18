@@ -1161,13 +1161,13 @@ class Post < ApplicationRecord
       end
 
       def available_for_moderation(user, type)
-        disapproved_posts = user.post_disapprovals.select(:post_id)
+        disapproved = user.post_disapprovals.where("post_disapprovals.post_id = posts.id").arel.exists
 
         case type.to_s
         when "seen"
-          in_modqueue.where(id: disapproved_posts)
+          in_modqueue.where(disapproved)
         when "unseen"
-          in_modqueue.where.not(id: disapproved_posts)
+          in_modqueue.where.not(disapproved)
         else
           in_modqueue
         end

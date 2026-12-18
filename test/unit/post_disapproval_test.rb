@@ -34,6 +34,10 @@ class PostDisapprovalTest < ActiveSupport::TestCase
             assert_not(Post.available_for_moderation(@alice, :unseen).map(&:id).include?(@post1.id))
             assert(Post.available_for_moderation(@alice, :unseen).map(&:id).include?(@post2.id))
           end
+
+          should "list only the associated post as seen" do
+            assert_equal([@post1.id], Post.available_for_moderation(@alice, :seen).map(&:id))
+          end
         end
 
         context "when the current user is not the disapprover" do
