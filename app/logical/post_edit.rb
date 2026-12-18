@@ -35,10 +35,10 @@ class PostEdit
   private attr_reader :post, :current_tag_names, :old_tag_names, :new_tag_string, :parser
   private delegate :accept, :expect, :error, :skip, :zero_or_more, :one_of, to: :parser
 
-  # @param post [Post] The post being edited.
-  # @param current_tag_string [String] The space-separated list of tags currently on the post.
-  # @param old_tag_string [String] The space-separated list of tags the user saw before the edit.
-  # @param new_tag_string [String] The space-separated list of tags after the edit.
+  # @rbs post: Post -- The post being edited.
+  # @rbs current_tag_string: String -- The space-separated list of tags currently on the post.
+  # @rbs old_tag_string: String -- The space-separated list of tags the user saw before the edit.
+  # @rbs new_tag_string: String -- The space-separated list of tags after the edit.
   def initialize(post, current_tag_string, old_tag_string, new_tag_string)
     @post = post
     @current_tag_names = current_tag_string.to_s.split
@@ -48,8 +48,8 @@ class PostEdit
   end
 
   concerning :HelperMethods do
-    # @return [Array<String>] The final list of tags on the post after the edit.
-    def tag_names
+    # The final list of tags on the post after the edit.
+    def tag_names #: Array[String]
       tag_names = current_tag_names + effective_added_tag_names - user_removed_tag_names
       tag_names = post.add_automatic_tags(tag_names)
       tag_names += ::Tag.automatic_tags_for(tag_names)
@@ -57,51 +57,52 @@ class PostEdit
       tag_names.uniq.sort
     end
 
-    # @return [Array<String>] The list of tags in the edited tag string, including regular tags and tags with a category prefix (e.g. `artist:bkub`)
-    def new_tag_names
+    # The list of tags in the edited tag string, including regular tags and tags with a category prefix (e.g. `artist:bkub`)
+    def new_tag_names #: Array[String]
       tag_terms.reject(&:negated).map(&:name) + tag_categorization_terms.map(&:value)
     end
 
-    # @return [Array<Tag>] The list of tags in the edited tag string. Includes negated and non-negated tags, but not tags with a category prefix.
-    def tag_terms
+    # The list of tags in the edited tag string. Includes negated and non-negated tags, but not tags with a category prefix.
+    def tag_terms #: Array[Tag]
       terms.grep(Tag)
     end
 
-    # @return [Array<Metatag>] The list of metatags in the edited tag string.
-    def metatag_terms
+    # The list of metatags in the edited tag string.
+    def metatag_terms #: Array[Metatag]
       terms.grep(Metatag)
     end
 
-    # @return [Array<Metatag>] The list of pre-save metatags in the edit (metatags that are applied before the post is saved).
-    def pre_metatag_terms
+    # The list of pre-save metatags in the edit (metatags that are applied before the post is saved).
+    def pre_metatag_terms #: Array[Metatag]
       metatag_terms.select { |term| term.name.in?(PRE_METATAGS) }
     end
 
-    # @return [Array<Metatag>] The list of post-save metatags in the edit (metatags that are applied after the post is saved).
-    def post_metatag_terms
+    # The list of post-save metatags in the edit (metatags that are applied after the post is saved).
+    def post_metatag_terms #: Array[Metatag]
       metatag_terms.select { |term| term.name.in?(POST_METATAGS) }
     end
 
-    # @return [Array<Metatag>] The list of tags with a category prefix (e.g. `artist:bkub`).
-    def tag_categorization_terms
+    # The list of tags with a category prefix (e.g. `artist:bkub`).
+    def tag_categorization_terms #: Array[Metatag]
       metatag_terms.select { |term| term.name.in?(TagCategory.categories) }
     end
 
-    # @return [Metatag, nil] The single tag categorization term (e.g. `artist:bkub`) if the edit consists solely of one with a non-empty tag name.
-    def single_categorization_term
+    # The single tag categorization term (e.g. `artist:bkub`) if the edit consists solely of one with a non-empty tag name.
+    def single_categorization_term #: Metatag?
       term = tag_categorization_terms.first
       term if terms.one? && term&.value.present?
     end
 
-    # @return [Boolean] True if the edit adds a single tag, like `tag` or `char:tag`, but not `-tag`, `tag1 tag2`, or `rating:g`.
-    def adds_single_tag?
+    # True if the edit adds a single tag, like `tag` or `char:tag`, but not `-tag`, `tag1 tag2`, or `rating:g`.
+    def adds_single_tag? #: bool
       tag_name = single_categorization_term&.value || @new_tag_string
       # Aliases don't change whether it's a single tag. Skip them to avoid an alias lookup query for each BUR on the BUR index.
       PostQuery.normalize(tag_name, apply_aliases: false).is_simple_tag?
     end
 
-    # @param tags [Array<Tag>, nil] Preloaded tags to look up instead of querying the database.
-    # @return [Boolean] True if the edit changes the category of a large tag, like `char:large_tag` when `large_tag` is a general tag.
+    # @rbs tags: Array[Tag]? -- Preloaded tags to look up instead of querying the database.
+    # @rbs return: bool -- True if the edit changes the category of a large tag, like `char:large_tag` when `large_tag`
+    #   is a general tag.
     def changes_large_tag_category?(tags: nil)
       term = single_categorization_term
       return false if term.nil?
@@ -111,46 +112,45 @@ class PostEdit
       tag.present? && !tag.is_small_tag? && tag.category != term.category
     end
 
-    # @return [Array<String>] The list of tags actually added by the user, excluding invalid or deprecated tags.
-    def effective_added_tag_names
+    # The list of tags actually added by the user, excluding invalid or deprecated tags.
+    def effective_added_tag_names #: Array[String]
       user_added_tag_names - invalid_added_tags.map(&:name) - deprecated_added_tag_names
     end
 
-    # @return [Array<String>] The list of tags the user is trying to add. Includes tags that won't
-    #   actually be added, such as invalid or deprecated tags. Does not include tags not explicitly
-    #   added by the user, such as implied or automatic tags.
-    def user_added_tag_names
+    # The list of tags the user is trying to add. Includes tags that won't actually be added, such as invalid or
+    # deprecated tags. Does not include tags not explicitly added by the user, such as implied or automatic tags.
+    def user_added_tag_names #: Array[String]
       TagAlias.to_aliased(new_tag_names - old_tag_names - user_removed_tag_names).uniq.sort
     end
 
-    # @return [Array<String>] The list of tags the user is trying to remove. Includes tags that
-    #   won't actually be removed, such as implied tags, automatic tags, and nonexistent tags.
-    def user_removed_tag_names
+    # The list of tags the user is trying to remove. Includes tags that won't actually be removed, such as implied tags,
+    # automatic tags, and nonexistent tags.
+    def user_removed_tag_names #: Array[String]
       (explicit_removed_tag_names + implicit_removed_tag_names).uniq.sort
     end
 
-    # @return [Array<String>] The list of tags explicitly removed using the '-' operator (e.g. `-tagme`).
-    def explicit_removed_tag_names
+    # The list of tags explicitly removed using the '-' operator (e.g. `-tagme`).
+    def explicit_removed_tag_names #: Array[String]
       TagAlias.to_aliased(tag_terms.select(&:negated).map(&:name))
     end
 
-    # @return [Array<String>] The list of tags implicitly removed by being deleted from the tag string (e.g. `1girl tagme` => `1girl`)
-    def implicit_removed_tag_names
+    # The list of tags implicitly removed by being deleted from the tag string (e.g. `1girl tagme` => `1girl`)
+    def implicit_removed_tag_names #: Array[String]
       old_tag_names - new_tag_names
     end
 
-    # @return [Array<Tag>] The list of user-added tags that have invalid names.
-    def invalid_added_tags
+    # The list of user-added tags that have invalid names.
+    def invalid_added_tags #: Array[Tag]
       user_added_tag_names.map { |name| ::Tag.new(name: name) }.select { |tag| tag.invalid?(:name) }
     end
 
-    # @return [Array<String>] The list of user-added tags that are deprecated.
-    def deprecated_added_tag_names
+    # The list of user-added tags that are deprecated.
+    def deprecated_added_tag_names #: Array[String]
       ::Tag.deprecated.where(name: user_added_tag_names).map(&:name)
     end
 
-    # @return [Array<String>] Metatags in the edit that aren't valid edit metatags (e.g. `score:5`, `-rating:s`, `-newpool:foo`).
-    def invalid_metatags
+    # Metatags in the edit that aren't valid edit metatags (e.g. `score:5`, `-rating:s`, `-newpool:foo`).
+    def invalid_metatags #: Array[String]
       tag_terms.filter_map do |tag|
         prefix, colon, value = tag.name.partition(":")
         next unless colon.present? && (prefix.in?(METATAGS) || prefix.in?(PostQueryBuilder::METATAGS))
@@ -160,15 +160,15 @@ class PostEdit
       end.uniq
     end
 
-    # @return [Array<Metatag>] The `parent:` and `-parent:` metatags that aren't post IDs. `parent:none` and empty values are allowed.
-    def invalid_parent_metatags
+    # The `parent:` and `-parent:` metatags that aren't post IDs. `parent:none` and empty values are allowed.
+    def invalid_parent_metatags #: Array[Metatag]
       metatag_terms.select do |term|
         term.name.in?(%w[parent -parent]) && term.value.present? && !term.value.match?(/\A\d+\z/) && term.to_s != "parent:none"
       end
     end
 
-    # @return [Array<String>] Valid edit metatags in the edit that failed to parse because of an unclosed quote (e.g. `pool:"foo`).
-    def unclosed_metatags
+    # Valid edit metatags in the edit that failed to parse because of an unclosed quote (e.g. `pool:"foo`).
+    def unclosed_metatags #: Array[String]
       tag_terms.filter_map do |tag|
         prefix, colon, value = tag.name.partition(":")
         next unless colon.present? && value.start_with?('"', "'")
@@ -180,8 +180,8 @@ class PostEdit
   end
 
   concerning :ParserMethods do
-    # @return [Array<Tag, Metatag>] The list of tags and metatags in the edit.
-    def terms
+    # The list of tags and metatags in the edit.
+    def terms #: Array[Tag | Metatag]
       zero_or_more { skip(/[[:space:]]+/); term }
     end
 

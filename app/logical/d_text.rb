@@ -30,8 +30,9 @@ class DText
   # Preprocess a set of DText messages and collect all tag, artist, wiki page, post, and media asset references. Called
   # before rendering a collection of DText messages (e.g. comments or forum posts) to do all database lookups in one batch.
   #
-  # @param [Array<String>] a list of DText strings
-  # @return [Hash<Symbol, Hash>] The referenced wiki pages, tags, artists, posts, media assets, and tag requests, indexed by title, name, or id.
+  # @rbs dtext_messages: Array[String] -- a list of DText strings
+  # @rbs return: Hash[Symbol, Hash[untyped, untyped]] -- The referenced wiki pages, tags, artists, posts, media assets,
+  #   and tag requests, indexed by title, name, or id.
   def self.preprocess(dtext_messages)
     references = Hash.new { |hash, key| hash[key] = [] }
     Array.wrap(dtext_messages).each do |message|
@@ -61,19 +62,24 @@ class DText
     { wiki_pages:, tags:, artists:, media_assets:, posts:, tag_aliases:, tag_implications:, bulk_update_requests: }
   end
 
-  # @param dtext [String] The DText input.
-  # @param inline [Boolean] If true, allow only inline constructs. Ignore block-level constructs, such as paragraphs, quotes, lists, and tables.
-  # @param disable_mentions [Boolean] If true, don't parse @mentions.
-  # @param media_embeds [Boolean] If true, allow `!post #123` syntax for embedding images.
-  # @param base_url [String, nil] If present, convert relative URLs to absolute URLs.
-  # @param domain [String, nil] If present, treat links to this domain as internal links rather than external links.
-  # @param alternate_domains [Array<String>] A list of additional domains for this site where direct links will be converted to shortlinks
-  #   (e.g on betabooru.donmai.us, https://danbooru.donmai.us/posts/1234 is converted to post #1234).
-  # @param emoji_map [Hash<String, String>] A hash of emoji (name, value) pairs. The emoji `:name:` is replaced with the value (which may be an HTML <img> or a plaintext emoji).
-  # @param emoji_list [Array<String>] The list of valid emoji names.
-  # @param max_length [Integer, nil] If present, raise a `DText::Error` if the input is longer than this many characters.
-  # @param max_lines [Integer, nil] If present, cut off the HTML output past this many lines, counting [expand] blocks as one line.
-  # @param max_total_lines [Integer, nil] If present, cut off the HTML output past this many lines, including the contents of [expand] blocks.
+  # @rbs dtext: String -- The DText input.
+  # @rbs inline: bool -- If true, allow only inline constructs. Ignore block-level constructs, such as paragraphs,
+  #   quotes, lists, and tables.
+  # @rbs disable_mentions: bool -- If true, don't parse @mentions.
+  # @rbs media_embeds: bool -- If true, allow `!post #123` syntax for embedding images.
+  # @rbs base_url: String? -- If present, convert relative URLs to absolute URLs.
+  # @rbs domain: String? -- If present, treat links to this domain as internal links rather than external links.
+  # @rbs alternate_domains: Array[String] -- A list of additional domains for this site where direct links will be
+  #   converted to shortlinks (e.g on betabooru.donmai.us, https://danbooru.donmai.us/posts/1234 is converted to post
+  #   #1234).
+  # @rbs emoji_map: Hash[String, String] -- A hash of emoji (name, value) pairs. The emoji `:name:` is replaced with the
+  #   value (which may be an HTML <img> or a plaintext emoji).
+  # @rbs emoji_list: Array[String] -- The list of valid emoji names.
+  # @rbs max_length: Integer? -- If present, raise a `DText::Error` if the input is longer than this many characters.
+  # @rbs max_lines: Integer? -- If present, cut off the HTML output past this many lines, counting [expand] blocks as
+  #   one line.
+  # @rbs max_total_lines: Integer? -- If present, cut off the HTML output past this many lines, including the contents
+  #   of [expand] blocks.
   # @raise [DText::Error] If the input is longer than `max_length`.
   def initialize(dtext, inline: false, disable_mentions: false, media_embeds: false, base_url: Rails.application.config.relative_url_root, domain: Danbooru::URL.parse!(Danbooru.config.canonical_url).host, alternate_domains: Danbooru.config.alternate_domains, emoji_map: DEFAULT_EMOJI_MAP, emoji_list: DEFAULT_EMOJI_LIST, max_length: nil, max_lines: nil, max_total_lines: nil)
     raise Error, "DText is too long (max: #{max_length} characters)" if max_length && dtext.to_s.length > max_length
@@ -98,9 +104,10 @@ class DText
   # database records needed to render this piece of DText. This is used to batch together database lookups when
   # rendering a collection of DText messages on a page (e.g. comments or forum posts).
   #
-  # @param references [Hash<Symbol, Hash>] The database records needed to render this DText, as returned by `DText.preprocess`.
-  # @param current_user [User] The user viewing the DText (used for determining visibility of media embeds).
-  # @return [String, nil] The HTML output
+  # @rbs references: Hash[Symbol, Hash[untyped, untyped]] -- The database records needed to render this DText, as
+  #   returned by `DText.preprocess`.
+  # @rbs current_user: User -- The user viewing the DText (used for determining visibility of media embeds).
+  # @rbs return: String? -- The HTML output
   def format_text(references: DText.preprocess([dtext]), current_user: User.anonymous)
     return nil if dtext.nil?
 
@@ -306,21 +313,21 @@ class DText
   # Return the DText parsed to HTML. This is before the HTML is rewritten to colorize wiki links and replace
   # <media-embed> and <tag-request-embed> tags.
   #
-  # @return [String] The HTML.
+  # @rbs return: String -- The HTML.
   memoize def to_html
     DText.parse(dtext, inline:, disable_mentions:, media_embeds:, base_url:, domain:, internal_domains: [domain, *alternate_domains].compact_blank, emoji_list:)
   end
 
   # Return the DText after parsing it to a Nokogiri HTML5 object.
   #
-  # @return [Nokogiri::HTML5::DocumentFragment] The parsed HTML.
+  # @rbs return: Nokogiri::HTML5::DocumentFragment -- The parsed HTML.
   memoize def parsed_html
     DText.parse_html(to_html)
   end
 
   # Return a list of user names mentioned in a string of DText. Ignore mentions in [quote] blocks.
   #
-  # @return [Array<String>] The list of mentioned user names.
+  # @rbs return: Array[String] -- The list of mentioned user names.
   memoize def mentions
     nodes = parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-user-mention-link", prefix: "descendant::").first).select do |mention|
       mention.ancestors.none? { |ancestor| ancestor.name == "blockquote" }
@@ -330,10 +337,7 @@ class DText
   end
 
   # Return a list of wiki pages mentioned in a string of DText.
-  #
-  # @param text [String] the string of DText
-  # @return [Array<String>] the list of wiki page names
-  memoize def wiki_titles
+  memoize def wiki_titles #: Array[String]
     DText.parse_html(format_text).xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link", prefix: "descendant::").first).pluck("href").map do |href|
       title = href[%r{(?:/wiki_pages/|/artists/show_or_new\?name=)(.*)\z}i, 1]
       title = CGI.unescape(title)
@@ -342,60 +346,60 @@ class DText
     end.uniq
   end
 
-  # @return [Array<Nokogiri::HTML5::Node>] The list of media embeds in this DText.
-  memoize def embedded_media
+  # The list of media embeds in this DText.
+  memoize def embedded_media #: Array[Nokogiri::HTML5::Node]
     parsed_html.xpath("descendant::media-embed")
   end
 
-  # @return [Array<Nokogiri::HTML5::Node>] The list of tag request embeds in this DText.
-  memoize def embedded_tag_requests
+  # The list of tag request embeds in this DText.
+  memoize def embedded_tag_requests #: Array[Nokogiri::HTML5::Node]
     parsed_html.xpath("descendant::tag-request-embed")
   end
 
-  # @return [Array<Integer>] The list of bulk update request IDs used by tag request embeds in this DText.
-  memoize def embedded_bur_ids
+  # The list of bulk update request IDs used by tag request embeds in this DText.
+  memoize def embedded_bur_ids #: Array[Integer]
     embedded_tag_requests.select { |node| node["data-type"] == "bulk-update-request" }.pluck("data-id").map(&:to_i).uniq
   end
 
-  # @return [Array<Integer>] The list of post IDs used by media embeds in this DText.
-  memoize def embedded_post_ids
+  # The list of post IDs used by media embeds in this DText.
+  memoize def embedded_post_ids #: Array[Integer]
     embedded_media.select { |node| node["data-type"] == "post" }.pluck("data-id").map(&:to_i).uniq
   end
 
-  # @return [Array<Integer>] The list of media asset IDs used by media embeds in this DText.
-  memoize def embedded_media_asset_ids
+  # The list of media asset IDs used by media embeds in this DText.
+  memoize def embedded_media_asset_ids #: Array[Integer]
     embedded_media.select { |node| node["data-type"] == "asset" }.pluck("data-id").map(&:to_i).uniq
   end
 
-  # @return [Array<Post>] The list of posts used by media embeds in this DText.
-  memoize def embedded_posts
+  # The list of posts used by media embeds in this DText.
+  memoize def embedded_posts #: Array[Post]
     Post.where(id: embedded_post_ids)
   end
 
-  # @return [Array<MediaAsset>] The list of media assets used by media embeds in this DText.
-  memoize def embedded_media_assets
+  # The list of media assets used by media embeds in this DText.
+  memoize def embedded_media_assets #: Array[MediaAsset]
     MediaAsset.where(id: embedded_media_asset_ids)
   end
 
-  # @return [Array<String>] The list of emoji names used by this DText (normalized to lowercase).
-  memoize def emoji_names
+  # The list of emoji names used by this DText (normalized to lowercase).
+  memoize def emoji_names #: Array[String]
     parsed_html.xpath("descendant::emoji").pluck("data-name")
   end
 
-  # @return [Array<String>] The list of block (large) emojis used by this DText.
-  memoize def block_emoji_names
+  # The list of block (large) emojis used by this DText.
+  memoize def block_emoji_names #: Array[String]
     parsed_html.xpath("descendant::emoji").select { |node| node["data-mode"] == "block" }.pluck("data-name")
   end
 
-  # @return [Array<String>] The list of inline (small) emojis used by this DText.
-  memoize def inline_emoji_names
+  # The list of inline (small) emojis used by this DText.
+  memoize def inline_emoji_names #: Array[String]
     parsed_html.xpath("descendant::emoji").select { |node| node["data-mode"] == "inline" }.pluck("data-name")
   end
 
   # Return a hash of the wiki pages, posts, media assets, aliases, implications, and BURs referenced by a string of DText.
   #
-  # @param text [String] the string of DText
-  # @return [Hash<Symbol, Array<String, Integer>>] The set of items referenced in the DText.
+  # @rbs text: String -- the string of DText
+  # @rbs return: Hash[Symbol, Array[String | Integer]] -- The set of items referenced in the DText.
   def self.parse_dtext_references(text)
     html = DText.parse(text)
     fragment = DText.parse_html(html)
@@ -428,16 +432,13 @@ class DText
   end
 
   # Return a list of external links mentioned in a string of DText.
-  #
-  # @param text [String] the string of DText
-  # @return [Array<String>] the list of external URLs
-  memoize def external_links
+  memoize def external_links #: Array[String]
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-external-link", prefix: "descendant::").first).pluck("href").uniq
   end
 
   # Return a list of forum post IDs linked in a string of DText (e.g. `forum #123` or bare `/forum_posts/123` URLs).
   #
-  # @return [Array<Integer>] the list of linked forum post IDs
+  # @rbs return: Array[Integer] -- the list of linked forum post IDs
   memoize def linked_forum_post_ids
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-post-id-link", prefix: "descendant::").first).filter_map do |node|
       # e.g. "/forum_posts/1234" or "/danbooru/forum_posts/1234"
@@ -449,7 +450,7 @@ class DText
   # Return a list of forum topic IDs linked in a string of DText (e.g. `topic #123`, `topic #123/p2`, or bare
   # `/forum_topics/123` URLs).
   #
-  # @return [Array<Integer>] the list of linked forum topic IDs
+  # @rbs return: Array[Integer] -- the list of linked forum topic IDs
   memoize def linked_forum_topic_ids
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-topic-id-link", prefix: "descendant::").first).filter_map do |node|
       # e.g. "/forum_topics/1234", "/forum_topics/1234?page=2", or "/danbooru/forum_topics/1234"
@@ -460,8 +461,8 @@ class DText
 
   # Return whether the two pieces of DText have the same set of links and media embeds.
   #
-  # @param other [DText] The other piece of DText.
-  # @return [Boolean]
+  # @rbs other: DText -- The other piece of DText.
+  # @rbs return: bool
   def links_differ?(other)
     wiki_titles.to_set != other.wiki_titles.to_set ||
       external_links.to_set != other.external_links.to_set ||
@@ -475,9 +476,9 @@ class DText
   # rewriting it to the new tag, but if we can't determine how the new tag should be capitalized based on some simple
   # heuristics, then we skip rewriting the tag.
   #
-  # @param old_name [String] the old wiki name
-  # @param new_name [String] the new wiki name
-  # @return [DText] The DText with links rewritten.
+  # @rbs old_name: String -- the old wiki name
+  # @rbs new_name: String -- the new wiki name
+  # @rbs return: DText -- The DText with links rewritten.
   def rewrite_wiki_links(old_name, new_name)
     old_name = old_name.downcase.squeeze("_").tr("_", " ").strip
     new_name = new_name.downcase.squeeze("_").tr("_", " ").strip
@@ -525,8 +526,8 @@ class DText
 
   # Wrap a DText message in a [quote] block.
   #
-  # @param object [String] the object being quoted (a forum post, a comment, etc)
-  # @return [String] the quoted DText
+  # @rbs object: String -- the object being quoted (a forum post, a comment, etc)
+  # @rbs return: String -- the quoted DText
   def quote(object)
     stripped_body = strip_blocks("quote")
     "[quote]\n#{object.creator.name} said in #{object.dtext_shortlink}:\n\n#{stripped_body}\n[/quote]\n\n"
@@ -534,8 +535,8 @@ class DText
 
   # Remove all [<tag>] blocks from the DText.
   #
-  # @param tag [String] the type of block to remove
-  # @return [String] the DText output
+  # @rbs tag: String -- the type of block to remove
+  # @rbs return: String -- the DText output
   def strip_blocks(tag)
     n = 0
     stripped = "".dup
@@ -568,11 +569,12 @@ class DText
 
   # Convert HTML to plaintext.
   #
-  # @param html [Nokogiri::HTML5::DocumentFragment] the HTML input
-  # @param depth [Integer] the current nesting depth (used internally)
-  # @param max_depth [Integer] the maximum nesting depth to process
-  # @param lines [Integer, nil] if present, stop converting once this many lines have been produced (the output may contain more lines than this)
-  # @return [String] the plain text output, or the empty string if the nesting is deeper than max_depth
+  # @rbs html: Nokogiri::HTML5::DocumentFragment -- the HTML input
+  # @rbs depth: Integer -- the current nesting depth (used internally)
+  # @rbs max_depth: Integer -- the maximum nesting depth to process
+  # @rbs lines: Integer? -- if present, stop converting once this many lines have been produced (the output may contain
+  #   more lines than this)
+  # @rbs return: String -- the plain text output, or the empty string if the nesting is deeper than max_depth
   def self.html_to_plaintext(html, depth = 0, max_depth: 20, lines: nil)
     return "" if depth > max_depth
 
@@ -610,7 +612,7 @@ class DText
 
   # Convert DText formatting to Markdown.
   #
-  # @return [String] the Markdown output
+  # @rbs return: String -- the Markdown output
   def to_markdown
     html = DText.parse_html(format_text)
     DText.html_to_markdown(html)
@@ -618,8 +620,8 @@ class DText
 
   # Convert HTML to Markdown.
   #
-  # @param html [Nokogiri::HTML5::DocumentFragment] the HTML input
-  # @return [String] the Markdown output
+  # @rbs html: Nokogiri::HTML5::DocumentFragment -- the HTML input
+  # @rbs return: String -- the Markdown output
   def self.html_to_markdown(html)
     html.children.map do |node|
       case node.name
@@ -643,9 +645,10 @@ class DText
   #   DText.tiptap_to_html({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "foo", marks: [{ type: "bold" }] }] }] })
   #   # => "<p><strong>foo</strong></p>"
   #
-  # @param node [Hash, Array, String, nil] The Tiptap document (with indifferent access), or a node inside it.
-  # @param depth [Integer] The nesting depth of the current node. Nodes nested deeper than `max_depth` are skipped.
-  # @return [String] The HTML output.
+  # @rbs node: (Hash[untyped, untyped] | Array[untyped] | String)? -- The Tiptap document (with indifferent access), or
+  #   a node inside it.
+  # @rbs depth: Integer -- The nesting depth of the current node. Nodes nested deeper than `max_depth` are skipped.
+  # @rbs return: String -- The HTML output.
   def self.tiptap_to_html(node, depth: 0, max_depth: 100)
     return "" if depth >= max_depth
 
@@ -717,28 +720,29 @@ class DText
 
   # Convert plain text to DText.
   #
-  # @param text [String] The plain text input.
-  # @param options [Hash] The options to pass to DText.escape.
-  # @return [String] the DText output.
+  # @rbs text: String -- The plain text input.
+  # @rbs **options: untyped -- The options to pass to DText.escape.
+  # @rbs return: String -- the DText output.
   def self.from_plaintext(text, **options)
     escape(text.to_s, **options).then { normalize_whitespace(it) }
   end
 
   # Normalize the whitespace in a piece of DText, and remove any unnecessary whitespace.
   #
-  # @param text [String] The DText input.
-  # @return [String] The normalized DText output.
+  # @rbs text: String -- The DText input.
+  # @rbs return: String -- The normalized DText output.
   def self.normalize_whitespace(text)
     text.to_s.normalize_whitespace.gsub(/^ +| +$/, "").gsub(/\n{3,}/, "\n\n").squeeze(" ").strip
   end
 
   # Convert HTML to DText.
   #
-  # @param html [Nokogiri::HTML5::DocumentFragment, String] The HTML input.
-  # @param base_url [String] The base URL to use for relative URLs.
-  # @param inline [Boolean] If true, convert <img> tags to plaintext.
-  # @param allowed_shortlinks [Array<String>] The list of shortlinks to allow in the DText (e.g. ["pixiv"] to not escape `pixiv #1234` shortlinks).
-  # @return [String] the DText output
+  # @rbs html: Nokogiri::HTML5::DocumentFragment | String -- The HTML input.
+  # @rbs base_url: String? -- The base URL to use for relative URLs.
+  # @rbs inline: bool -- If true, convert <img> tags to plaintext.
+  # @rbs allowed_shortlinks: Array[String] -- The list of shortlinks to allow in the DText (e.g. ["pixiv"] to not escape
+  #   `pixiv #1234` shortlinks).
+  # @rbs return: String -- the DText output
   def self.from_html(html, base_url: nil, inline: false, allowed_shortlinks: [], &block)
     html = parse_html(html) if html.is_a?(String)
     dtext = html_to_dtext(html, base_url:, inline:, allowed_shortlinks:, &block)
@@ -911,9 +915,9 @@ class DText
 
   # Build a DText link. If the link text is the same as the URL, then format it as `<url>`, otherwise as `"title":[url]`.
   #
-  # @param url [String] The URL.
-  # @param title [String] The link text.
-  # @return [String] The DText link.
+  # @rbs url: String -- The URL.
+  # @rbs title: String -- The link text.
+  # @rbs return: String -- The DText link.
   def self.build_link(url, title: url)
     if title == url
       escaped_url = url.gsub("<", "%3C").gsub(">", "%3E")
@@ -927,7 +931,8 @@ class DText
 
   # Escape a piece of plain text so that special characters aren't interpreted as DText.
   #
-  # @param allowed_shortlinks [Array<String>] The list of shortlinks to allow in the text (e.g. ["pixiv"] to not escape `pixiv #1234` shortlinks).
+  # @rbs allowed_shortlinks: Array[String] -- The list of shortlinks to allow in the text (e.g. ["pixiv"] to not escape
+  #   `pixiv #1234` shortlinks).
   def self.escape(text, allowed_shortlinks: [])
     # post #1234 -> post &num;1234
     text.gsub(/(#{Regexp.union(SHORTLINKS).source}) #([a-z0-9]+)/io) { $1.downcase.in?(allowed_shortlinks) ? $& : "#{$1} &num;#{$2}" }
@@ -935,8 +940,8 @@ class DText
 
   # Return the first paragraph the search string `needle` occurs in.
   #
-  # @param needle [String] the string to search for
-  # @return [String] the first paragraph mentioning the search string
+  # @rbs needle: String -- the string to search for
+  # @rbs return: String -- the first paragraph mentioning the search string
   def extract_mention(needle)
     ActionController::Base.helpers.excerpt(strip_blocks("quote").gsub(/\r\n|\r|\n/, "\n"), needle, separator: "\n\n", radius: 1, omission: "\n[...]\n").strip
   end
@@ -944,10 +949,11 @@ class DText
   # Generate a short plain text excerpt from a DText string. Embedded posts and tag requests are left out, and emoji
   # are left as `:name:`.
   #
-  # @param length [Integer] the max length of the output
-  # @param lines [Integer] the max number of lines in the output
-  # @param separator [String, Regexp, nil] if present, truncate at the last match of this pattern (e.g. a whitespace character) instead of mid-word
-  # @return [String] a plain text string
+  # @rbs length: Integer -- the max length of the output
+  # @rbs lines: Integer -- the max number of lines in the output
+  # @rbs separator: (String | Regexp)? -- if present, truncate at the last match of this pattern (e.g. a whitespace
+  #   character) instead of mid-word
+  # @rbs return: String -- a plain text string
   def excerpt(length: 160, lines: 1, separator: nil)
     # Don't use `format_text` because it looks up every linked record, which the plain text doesn't need.
     plaintext = DText.html_to_plaintext(parsed_html, lines:)
@@ -960,9 +966,9 @@ class DText
   # Check whether the DText takes up more than the given number of lines when rendered. Stops counting once the
   # limit is passed. Table rows count as their tallest cell.
   #
-  # @param limit [Integer] the max number of lines
-  # @param expanded [Boolean] if true, count the contents of [expand] blocks, otherwise count them as one line
-  # @return [Boolean] true if the DText has more lines than the limit
+  # @rbs limit: Integer -- the max number of lines
+  # @rbs expanded: bool -- if true, count the contents of [expand] blocks, otherwise count them as one line
+  # @rbs return: bool -- true if the DText has more lines than the limit
   def more_lines_than?(limit, expanded: false)
     DText.count_lines(parsed_html, limit + 1, expanded:) > limit
   end
@@ -976,9 +982,9 @@ class DText
 
   # Remove everything in the HTML node past the given number of lines. Counts lines the same way as `each_line`.
   #
-  # @param node [Nokogiri::XML::Node] the node to truncate in place
-  # @param limit [Integer] the number of lines to keep
-  # @param expanded [Boolean] if true, count the contents of [expand] blocks, otherwise count them as one line
+  # @rbs node: Nokogiri::XML::Node -- the node to truncate in place
+  # @rbs limit: Integer -- the number of lines to keep
+  # @rbs expanded: bool -- if true, count the contents of [expand] blocks, otherwise count them as one line
   def self.truncate_lines!(node, limit, expanded:)
     overflowed = false
 
@@ -1040,9 +1046,10 @@ class DText
   end
 
   # Parse a string of HTML to a document object.
-  # @param html [String]
-  # @param max_tree_depth [Integer] The max depth of the HTML tree, or -1 for no limit.
-  # @return [Nokogiri::HTML5::DocumentFragment]
+  #
+  # @rbs html: String
+  # @rbs max_tree_depth: Integer -- The max depth of the HTML tree, or -1 for no limit.
+  # @rbs return: Nokogiri::HTML5::DocumentFragment
   # @raise [DText::Error] If the HTML is nested more deeply than `max_tree_depth`, or an element has too many attributes.
   def self.parse_html(html, max_tree_depth: 400)
     Nokogiri::HTML5.fragment(html, max_tree_depth:)
@@ -1057,8 +1064,8 @@ class DText
     end
   end
 
-  # @param dtext [String] The DText input.
-  # @return [String] The HTML-formatted DText output.
+  # @rbs dtext: String -- The DText input.
+  # @rbs return: String -- The HTML-formatted DText output.
   def self.format_inline(dtext)
     DText.new(dtext, inline: true).format_text
   end

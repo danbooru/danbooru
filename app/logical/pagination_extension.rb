@@ -27,12 +27,12 @@ module PaginationExtension
 
   # Paginate an ActiveRecord relation. Returns a relation for the given page and number of posts per page.
   #
-  # @param page [String] the page number, or an "aNNN" or "bNNN" string
-  # @param limit [Integer] the number of posts per page
-  # @param max_limit [Integer] the maximum number of posts per page the user can view
-  # @param page_limit [Integer] the highest page the user can view
-  # @param count [Integer] the precalculated number of search results, or nil to calculate it
-  # @param search_count [Object] if truthy, don't calculate the number of results; assume a large number of results
+  # @rbs page: String -- the page number, or an "aNNN" or "bNNN" string
+  # @rbs limit: Integer? -- the number of posts per page
+  # @rbs max_limit: Integer -- the maximum number of posts per page the user can view
+  # @rbs page_limit: Integer -- the highest page the user can view
+  # @rbs count: Integer? -- the precalculated number of search results, or nil to calculate it
+  # @rbs search_count: untyped -- if truthy, don't calculate the number of results; assume a large number of results
   def paginate(page, limit: nil, max_limit: 1000, page_limit: CurrentUser.user.page_limit, count: nil, search_count: nil)
     @records_per_page = limit.presence || Danbooru.config.posts_per_page
     @records_per_page = @records_per_page.to_i.clamp(1, max_limit)

@@ -158,8 +158,8 @@ module NoteSanitizer
 
   # Sanitize a string of HTML. Returns the empty string if the HTML can't be parsed.
   #
-  # @param text [String] The HTML to sanitize.
-  # @return [String] The sanitized HTML.
+  # @rbs text: String -- The HTML to sanitize.
+  # @rbs return: String -- The sanitized HTML.
   def self.sanitize(text, **options)
     sanitize!(text, **options)
   rescue Error
@@ -168,10 +168,10 @@ module NoteSanitizer
 
   # Sanitize a string of HTML. Raises an error if the HTML can't be parsed.
   #
-  # @param text [String] The HTML to sanitize.
-  # @param max_html_nesting_depth [Integer] The maximum nesting depth of HTML elements.
-  # @param max_css_nesting_depth [Integer] The maximum nesting depth of CSS functions (e.g. `calc()`).
-  # @return [String] The sanitized HTML.
+  # @rbs text: String -- The HTML to sanitize.
+  # @rbs max_html_nesting_depth: Integer -- The maximum nesting depth of HTML elements.
+  # @rbs max_css_nesting_depth: Integer -- The maximum nesting depth of CSS functions (e.g. `calc()`).
+  # @rbs return: String -- The sanitized HTML.
   # @raise [Error] If the HTML is nested too deeply, or an element has too many attributes.
   def self.sanitize!(text, max_html_nesting_depth: 40, max_css_nesting_depth: 5)
     Sanitize.clean(
@@ -210,14 +210,14 @@ module NoteSanitizer
 
   # Remove disallowed CSS properties from the HTML element's style attribute.
   #
-  # @param node [Nokogiri::HTML5::DocumentFragment] The HTML element to sanitize.
+  # @rbs node: Nokogiri::HTML5::DocumentFragment -- The HTML element to sanitize.
   def self.sanitize_css!(node:, max_css_nesting_depth:, **_env)
     node["style"] = sanitize_style(node["style"], max_css_nesting_depth:)
   end
 
   # Remove disallowed classes from the HTML element's class attribute.
   #
-  # @param node [Nokogiri::XML::Node] The HTML element to sanitize.
+  # @rbs node: Nokogiri::XML::Node -- The HTML element to sanitize.
   def self.sanitize_classes!(node:, **_env)
     return if node["class"].nil?
 
@@ -225,8 +225,8 @@ module NoteSanitizer
     classes.present? ? node["class"] = classes.join(" ") : node.delete("class")
   end
 
-  # @param style [String] The CSS style attribute.
-  # @return [String] The sanitized CSS style attribute.
+  # @rbs style: String -- The CSS style attribute.
+  # @rbs return: String -- The sanitized CSS style attribute.
   def self.sanitize_style(style, max_css_nesting_depth:)
     return nil if style.blank?
 
@@ -255,23 +255,25 @@ module NoteSanitizer
     Crass::Parser.stringify(nodes).strip
   end
 
-  # @param name [String] The CSS property name.
-  # @param nodes [Array<Hash>] The property value as a list of parsed nodes.
-  # @return [Boolean] True if the property is allowed
+  # @rbs name: String -- The CSS property name.
+  # @rbs nodes: Array[Hash[untyped, untyped]] -- The property value as a list of parsed nodes.
+  # @rbs return: bool -- True if the property is allowed
   def self.allowed_css_property?(name, nodes)
     allowed = ALLOWED_PROPERTIES[name.downcase]
     allowed.present? && allowed_css_values?(nodes, allowed)
   end
 
-  # @param nodes [Array<Hash>] The parsed CSS value as a list of nodes.
-  # @param allowed [Array<Symbol, String>] The types of values allowed for this CSS property.
+  # @rbs nodes: Array[Hash[untyped, untyped]] -- The parsed CSS value as a list of nodes.
+  # @rbs allowed: Array[Symbol | String] -- The types of values allowed for this CSS property.
   def self.allowed_css_values?(nodes, allowed)
     nodes.all? { |node| allowed_css_value?(node, allowed) }
   end
 
-  # @param node [Hash] The parsed CSS property value (e.g. for `width: 100px` it would be `{ node: :dimension, value: 100, unit: "px" }`).
-  # @param allowed [Array<Symbol, String>] The types of values allowed for this CSS property (e.g. `width: ...` allows lengths, percentages, and keywords like `auto`).
-  # @return [Boolean] True if the value is allowed for this CSS property.
+  # @rbs node: Hash[untyped, untyped] -- The parsed CSS property value (e.g. for `width: 100px` it would be `{ node:
+  #   :dimension, value: 100, unit: "px" }`).
+  # @rbs allowed: Array[Symbol | String] -- The types of values allowed for this CSS property (e.g. `width: ...` allows
+  #   lengths, percentages, and keywords like `auto`).
+  # @rbs return: bool -- True if the value is allowed for this CSS property.
   def self.allowed_css_value?(node, allowed)
     case node
     # `a, b` or `a b`
@@ -343,9 +345,9 @@ module NoteSanitizer
     end
   end
 
-  # @param name [String] The function name.
-  # @param args [Array<Hash>] The parsed tokens of the function's arguments.
-  # @param allowed [Array<Symbol, String>] The types of arguments allowed for this property
+  # @rbs name: String -- The function name.
+  # @rbs args: Array[Hash[untyped, untyped]] -- The parsed tokens of the function's arguments.
+  # @rbs allowed: Array[Symbol | String] -- The types of arguments allowed for this property
   def self.allowed_css_function?(name, args, allowed)
     ALLOWED_FUNCTIONS.slice(*allowed.grep(Symbol)).values.any? do |names, arg_types|
       name.in?(names) && allowed_css_values?(args, arg_types)

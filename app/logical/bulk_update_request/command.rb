@@ -21,56 +21,58 @@ class BulkUpdateRequest::Command
   # The autoloader used to load BulkUpdateRequest::Command subclasses.
   class_attribute :autoloader, default: Zeitwerk::Loader
 
-  # @return [Regexp] the regex used to match this command's syntax; must use named captures
-  def self.regex
+  # The regex used to match this command's syntax; must use named captures.
+  def self.regex #: Regexp
     raise NotImplementedError
   end
 
-  # @param params [Hash] named capture values from the regex match
+  # @rbs params: Hash[untyped, untyped] -- named capture values from the regex match
   def initialize(params)
     raise NotImplementedError
   end
 
   # Validate the command and add any errors to `errors`.
   #
-  # @param context [:request, :approval] `:request` when the BUR is created or edited; `:approval` when it is approved. Some validations only run on `:request`.
-  # @param errors [ActiveModel::Errors] error collector to add messages to
-  # @param approver [User, nil] the user approving the BUR, when `context` is `:approval`
+  # @rbs context: :request | :approval -- `:request` when the BUR is created or edited; `:approval` when it is approved.
+  #   Some validations only run on `:request`.
+  # @rbs errors: ActiveModel::Errors -- error collector to add messages to
+  # @rbs **: untyped -- `approver:`, the user approving the BUR, when `context` is `:approval`
   def validate(context:, errors:, **)
     raise NotImplementedError
   end
 
   # Execute the command.
   #
-  # @param approver [User] the user approving the BUR (required by some commands)
-  # @param forum_topic [ForumTopic] the forum topic associated with the BUR (required by some commands)
-  # @param approved_at [Time, nil] when the BUR was approved (used by some commands to detect post-approval modifications)
+  # @rbs **: untyped -- `approver:` (User), the user approving the BUR, and `forum_topic:` (ForumTopic), the forum topic
+  #   associated with the BUR, which some commands require; and `approved_at:` (Time, nil), when the BUR was approved,
+  #   which some commands use to detect post-approval modifications.
   def process!(**)
     raise NotImplementedError
   end
 
-  # @return [String] a dtext representation of this command
-  def to_dtext
+  # A dtext representation of this command.
+  def to_dtext #: String
     raise NotImplementedError
   end
 
-  # @return [Array<String>] the names of all tags affected by this command
-  def affected_tags
+  # The names of all tags affected by this command.
+  def affected_tags #: Array[String]
     raise NotImplementedError
   end
 
-  # @return [Array<Pool>] the pools whose posts are searched by this command
-  def searched_pools
+  # The pools whose posts are searched by this command.
+  def searched_pools #: Array[Pool]
     []
   end
 
-  # @return [Array<Pool>] the pools changed by this command
-  def edited_pools
+  # The pools changed by this command.
+  def edited_pools #: Array[Pool]
     []
   end
 
-  # @param tags [Array<Tag>, nil] preloaded tags to look up instead of querying individually. Used to filter for approvable BURs by the controller without hitting n+1 issues.
-  # @return [Integer] the minimum level that can approve this command
+  # @rbs tags: Array[Tag]? -- preloaded tags to look up instead of querying individually. Used to filter for approvable
+  #   BURs by the controller without hitting n+1 issues.
+  # @rbs return: Integer -- the minimum level that can approve this command
   # @see User::Levels
   def approval_level(tags: nil) # rubocop:disable Lint/UnusedMethodArgument
     User::Levels::ADMIN
@@ -78,8 +80,8 @@ class BulkUpdateRequest::Command
 
   # Checks if a line matches any known command by comparing it to its respective regex.
   #
-  # @param line [String] a single line from a BUR script
-  # @return [BulkUpdateRequest::Command] a command instance, or InvalidLine if the line doesn't match
+  # @rbs line: String -- a single line from a BUR script
+  # @rbs return: BulkUpdateRequest::Command -- a command instance, or InvalidLine if the line doesn't match
   def self.parse(line)
     commands.each do |command|
       match = command.regex.match(line)
@@ -91,8 +93,8 @@ class BulkUpdateRequest::Command
     BulkUpdateRequest::Command::InvalidLine.new(line: line)
   end
 
-  # @return [Array<BulkUpdateRequest::Command>] The set of parseable command subclasses, excluding InvalidLine. Loaded lazily on demand.
-  def self.commands
+  # The set of parseable command subclasses, excluding InvalidLine. Loaded lazily on demand.
+  def self.commands #: Array[BulkUpdateRequest::Command]
     self.subclasses_loaded ||= autoloader&.eager_load_namespace(BulkUpdateRequest::Command).present?
     BulkUpdateRequest::Command.descendants.reject { |k| k == BulkUpdateRequest::Command::InvalidLine }
   end

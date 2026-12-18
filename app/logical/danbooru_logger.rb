@@ -8,8 +8,8 @@ class DanbooruLogger
 
   attr_reader :logger, :default_level
 
-  # @param logger [Logger] The logger to send messages to.
-  # @param default_level [Integer] The default log level for messages added with `<<`.
+  # @rbs logger: Logger -- The logger to send messages to.
+  # @rbs default_level: Integer -- The default log level for messages added with `<<`.
   def initialize(logger: Rails.logger, default_level: Logger::INFO)
     @logger = logger
     @default_level = default_level
@@ -22,8 +22,8 @@ class DanbooruLogger
 
   # Log a message to the Rails log and to the APM.
   #
-  # @param message [String] the message to log
-  # @param params [Hash] optional key-value data to log with the message
+  # @rbs message: String -- the message to log
+  # @rbs params: Hash[untyped, untyped] -- optional key-value data to log with the message
   def self.info(message, params = {})
     Rails.logger.info(message)
 
@@ -35,9 +35,9 @@ class DanbooruLogger
   # used to separate expected exceptions, like search timeouts or auth failures,
   # from unexpected exceptions, like runtime errors, in the error logs.
   #
-  # @param message [Exception] the exception to log
-  # @param expected [Boolean] whether the exception was expected
-  # @param params [Hash] optional key-value data to log with the exception
+  # @rbs exception: Exception -- the exception to log
+  # @rbs expected: bool -- whether the exception was expected
+  # @rbs **params: untyped -- optional key-value data to log with the exception
   def self.log(exception, expected: false, **params)
     if expected
       Rails.logger.info("#{exception.class}: #{exception.message}")
@@ -52,9 +52,9 @@ class DanbooruLogger
   # Log extra HTTP request data to the APM. Logs the user's IP, user agent,
   # request params, and session cookies.
   #
-  # @param request the HTTP request
-  # @param session the Rails session
-  # @param user [User] the current user
+  # @rbs request: ActionDispatch::Request -- the HTTP request
+  # @rbs session: untyped -- the Rails session
+  # @rbs user: User -- the current user
   def self.add_session_attributes(request, session, user)
     add_attributes("param", request_params(request))
     add_attributes("session", session_params(session))

@@ -9,9 +9,12 @@ module Aggregatable
 
   class Error < StandardError; end
 
-  # @param columns [Hash{Symbol => Symbol, Array, Arel::Nodes::Node}] The aggregate columns to select, e.g. `{ posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
-  # @param groups [Array<String>] The columns or associations to group by, e.g. `["uploader", "uploader.level", "rating"]`.
-  # @param time_zone [String, ActiveSupport::TimeZone] The time zone that days, weeks, and months are counted in, e.g. "Tokyo".
+  # @rbs columns: Hash[Symbol, Symbol | Array[untyped] | Arel::Nodes::Node] -- The aggregate columns to select, e.g. `{
+  #   posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
+  # @rbs groups: Array[String] -- The columns or associations to group by, e.g. `["uploader", "uploader.level",
+  #   "rating"]`.
+  # @rbs time_zone: String | ActiveSupport::TimeZone -- The time zone that days, weeks, and months are counted in, e.g.
+  #   "Tokyo".
   def timeseries(time_zone:, period: "day", date_column: :created_at, from: first&.read_attribute(date_column), to: Time.now.utc, groups: [], group_limit: 10, columns: { count: :count })
     raise Error, "The period must be one of: #{PERIODS.join(", ")}." if !period.in?(PERIODS)
     raise Error, "The group limit can't be more than #{MAX_GROUP_LIMIT}." if !group_limit.to_i.in?(0..MAX_GROUP_LIMIT)
@@ -107,9 +110,12 @@ module Aggregatable
     build_dataframe(query, groups)
   end
 
-  # @param columns [Hash{Symbol => Symbol, Array, Arel::Nodes::Node}] The aggregate columns to select, e.g. `{ posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
-  # @param groups [Array<String>] The columns or associations to group by, e.g. `["uploader", "uploader.level", "rating"]`.
-  # @param time_zone [String, ActiveSupport::TimeZone] The time zone that dates in `from` and `to` are counted in, e.g. "Tokyo".
+  # @rbs columns: Hash[Symbol, Symbol | Array[untyped] | Arel::Nodes::Node] -- The aggregate columns to select, e.g. `{
+  #   posts: :count, uploaders: [:count_distinct, :uploader_id] }`. See `aggregate_function`.
+  # @rbs groups: Array[String] -- The columns or associations to group by, e.g. `["uploader", "uploader.level",
+  #   "rating"]`.
+  # @rbs time_zone: String | ActiveSupport::TimeZone -- The time zone that dates in `from` and `to` are counted in, e.g.
+  #   "Tokyo".
   def aggregate(time_zone:, date_column: :created_at, from: first&.read_attribute(date_column), to: Time.now.utc, groups: [], limit: 50, columns: { count: :count }, order: aggregate_function(columns.first.second).desc)
     raise Error, "The group limit can't be more than #{MAX_GROUP_LIMIT}." if !limit.to_i.in?(0..MAX_GROUP_LIMIT)
 
@@ -132,8 +138,10 @@ module Aggregatable
 
   # Build an aggregate function for a column passed to `timeseries` or `aggregate`.
   #
-  # @param function [Symbol, Array, Arel::Nodes::Node] `:count`, `[:count_distinct, column]`, `[:sum, column]`, or an Arel node.
-  # @return [Arel::Nodes::Node] `COUNT(*)`, `COUNT(DISTINCT posts.uploader_id)`, `SUM(media_assets.file_size)`, or the node itself.
+  # @rbs function: Symbol | Array[untyped] | Arel::Nodes::Node -- `:count`, `[:count_distinct, column]`, `[:sum,
+  #   column]`, or an Arel node.
+  # @rbs return: Arel::Nodes::Node -- `COUNT(*)`, `COUNT(DISTINCT posts.uploader_id)`, `SUM(media_assets.file_size)`, or
+  #   the node itself.
   def aggregate_function(function)
     case function
     in :count
@@ -179,8 +187,10 @@ module Aggregatable
 
   private
 
-  # @param name [String] A column name (e.g. "uploader_id"), or an association and a column on it (e.g. "uploader.level").
-  # @return [Arel::Attributes::Attribute] The column, qualified with the table name or the association's table alias.
+  # @rbs name: String -- A column name (e.g. "uploader_id"), or an association and a column on it (e.g.
+  #   "uploader.level").
+  # @rbs return: Arel::Attributes::Attribute -- The column, qualified with the table name or the association's table
+  #   alias.
   def group_column(name)
     association, column = name.split(".", 2)
 
@@ -193,15 +203,15 @@ module Aggregatable
     end
   end
 
-  # @return [Range] The range from `from` to `to`. Dates are whole days in the time zone: a `from` date starts at
-  #   midnight, and a `to` date includes the whole day, not only midnight.
+  # @rbs return: Range[untyped] -- The range from `from` to `to`. Dates are whole days in the time zone: a `from` date
+  #   starts at midnight, and a `to` date includes the whole day, not only midnight.
   def date_range(from, to, zone)
     from = from.in_time_zone(zone) if from.instance_of?(Date)
     to.instance_of?(Date) ? (from...to.next_day.in_time_zone(zone)) : (from..to)
   end
 
-  # @return [Arel::Nodes::NamedFunction] `timezone('Asia/Tokyo', timezone('UTC', posts.created_at))`, the column's UTC
-  #   timestamp as the local time in the zone.
+  # @rbs return: Arel::Nodes::NamedFunction -- `timezone('Asia/Tokyo', timezone('UTC', posts.created_at))`, the column's
+  #   UTC timestamp as the local time in the zone.
   def local_time(column, zone)
     sql_function(:timezone, zone.tzinfo.name, sql_function(:timezone, "UTC", column))
   end
@@ -214,7 +224,7 @@ module Aggregatable
     relation.joins(association).where.associated(association) # XXX hack to force the table alias to be used
   end
 
-  # @return [Arel::Nodes::As] `node AS "name"`, with the name quoted.
+  # @rbs return: Arel::Nodes::As -- `node AS "name"`, with the name quoted.
   def column_alias(node, name)
     node.as(connection.quote_column_name(name))
   end

@@ -55,9 +55,10 @@ class Report
 
   attr_reader :name, :title, :model, :available_columns, :available_groups, :search_params, :params, :user
 
-  # @param name [String] The name of the report, e.g. "posts". Must be a key in DEFINITIONS.
-  # @param search_params [Hash] The `search` params, used to filter the records and to choose the report's options.
-  # @param user [User] The user viewing the report. Only records and attributes this user can see are counted.
+  # @rbs name: String -- The name of the report, e.g. "posts". Must be a key in DEFINITIONS.
+  # @rbs search_params: Hash[untyped, untyped] -- The `search` params, used to filter the records and to choose the
+  #   report's options.
+  # @rbs user: User -- The user viewing the report. Only records and attributes this user can see are counted.
   # @raise [ActiveRecord::RecordNotFound] If the report doesn't exist.
   def initialize(name, search_params, user)
     definition = DEFINITIONS.fetch(name) { raise ActiveRecord::RecordNotFound }
@@ -73,46 +74,48 @@ class Report
     @user = user
   end
 
-  # @return [String] "chart" or "table".
-  def mode
+  # "chart" or "table".
+  def mode #: String
     params[:mode] || "chart"
   end
 
-  # @return [String, nil] The time period to group by ("day", "week", etc), or nil to not group by time.
-  def period
+  # The time period to group by ("day", "week", etc), or nil to not group by time.
+  def period #: String?
     params[:period]&.downcase
   end
 
-  # @return [Date, ActiveSupport::TimeWithZone] The start date of the report, or one month ago by default.
+  # The start date of the report, or one month ago by default.
+  #
   # @raise [Date::Error] If the date is invalid.
-  memoize def from
+  memoize def from #: Date | ActiveSupport::TimeWithZone
     params[:from].presence&.parse_date! || 1.month.ago
   end
 
-  # @return [Date, ActiveSupport::TimeWithZone] The end date of the report, or now by default.
+  # The end date of the report, or now by default.
+  #
   # @raise [Date::Error] If the date is invalid.
-  memoize def to
+  memoize def to #: Date | ActiveSupport::TimeWithZone
     params[:to].presence&.parse_date! || Time.zone.now
   end
 
-  # @return [Integer] The number of groups to show, e.g. the top 10 uploaders.
-  def group_limit
+  # The number of groups to show, e.g. the top 10 uploaders.
+  def group_limit #: Integer
     params[:group_limit]&.to_i || 10
   end
 
-  # @return [String, nil] The attribute to group by (e.g. "uploader" or "uploader.level"), or nil if not grouping.
-  def group
+  # The attribute to group by (e.g. "uploader" or "uploader.level"), or nil if not grouping.
+  def group #: String?
     group = params[:group]&.downcase&.tr(" ", "_")
     group if group.in?(available_groups)
   end
 
-  # @return [String, nil] The column to use as the x-axis of the chart, or nil if not grouping by time or an attribute.
-  def x_axis
+  # The column to use as the x-axis of the chart, or nil if not grouping by time or an attribute.
+  def x_axis #: String?
     period.present? ? "date" : group_column
   end
 
-  # @return [Danbooru::DataFrame] The report's results.
-  memoize def dataframe
+  # The report's results.
+  memoize def dataframe #: Danbooru::DataFrame
     groups = [group].compact
 
     if period.present?
@@ -130,21 +133,20 @@ class Report
 
   private
 
-  # @return [String, nil] The name of the group's column in the results, e.g. "level" for "uploader.level".
-  def group_column
+  # The name of the group's column in the results, e.g. "level" for "uploader.level".
+  def group_column #: String?
     group.to_s.split(".").second || group
   end
 
-  # @return [Hash{String => Symbol, Array}] The selected columns, or the first column if none are selected.
-  def columns
+  # The selected columns, or the first column if none are selected.
+  def columns #: Hash[String, Symbol | Array[untyped]]
     selected = available_columns.slice(*params[:columns].to_s.split(/[[:space:],]/))
     selected.presence || available_columns.first(1).to_h
   end
 
-  # @return [ActiveRecord::Relation] The records the user can see. When grouping by or aggregating an attribute,
-  #   records whose attribute the user can't see are excluded, so that e.g. grouping comments by creator doesn't
-  #   reveal who wrote deleted comments.
-  def relation
+  # The records the user can see. When grouping by or aggregating an attribute, records whose attribute the user can't
+  # see are excluded, so that e.g. grouping comments by creator doesn't reveal who wrote deleted comments.
+  def relation #: ActiveRecord::Relation
     attributes = [group&.split(".")&.first, *columns.values.grep(Array).map(&:second)].compact.map(&:to_sym).uniq
     initial = model.visible(user).search(search_params, user)
     attributes.reduce(initial) { |relation, attribute| relation.visible_for_search(attribute, user) }

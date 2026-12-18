@@ -69,10 +69,10 @@ class PostQueryBuilder
   attr_reader :post_query, :current_user, :tag_limit, :safe_mode
   alias_method :safe_mode?, :safe_mode
 
-  # @param post_query [PostQuery] the tag search
-  # @param current_user [User] the user performing the search
-  # @param tag_limit [Integer] the user's tag limit
-  # @param safe_mode [Boolean] whether safe mode is enabled. if true, return only rating:g posts.
+  # @rbs post_query: PostQuery -- the tag search
+  # @rbs current_user: User -- the user performing the search
+  # @rbs tag_limit: Integer? -- the user's tag limit
+  # @rbs safe_mode: bool -- whether safe mode is enabled. if true, return only rating:g posts.
   def initialize(post_query, current_user = User.anonymous, tag_limit: nil, safe_mode: false)
     @post_query = post_query
     @current_user = current_user

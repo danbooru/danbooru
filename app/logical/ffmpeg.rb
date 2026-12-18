@@ -44,7 +44,7 @@ class FFmpeg
 
   # Operate on a file with FFmpeg.
   #
-  # @param file [MediaFile, String] A webm, mp4, gif, or apng file.
+  # @rbs file: MediaFile | String -- A webm, mp4, gif, or apng file.
   def initialize(file)
     @file = file.is_a?(String) ? MediaFile.open(file) : file
   end
@@ -52,7 +52,7 @@ class FFmpeg
   # Generate a .png preview image for a video or animation. Generates
   # thumbnails intelligently by avoiding blank frames.
   #
-  # @return [MediaFile] the preview image
+  # @rbs return: MediaFile -- the preview image
   # @raise [Error] The error if generating the preview image fails (probably because FFmpeg couldn't decode the GIF or video)
   def smart_video_preview!
     vp = Danbooru::Tempfile.new(["danbooru-video-preview-#{file.md5}-", ".png"], binmode: true)
@@ -76,8 +76,8 @@ class FFmpeg
     raise
   end
 
-  # @return [MediaFile, nil] The preview image, or nil on error.
-  def smart_video_preview
+  # The preview image, or nil on error.
+  def smart_video_preview #: MediaFile?
     smart_video_preview!
   rescue Error
     nil
@@ -88,7 +88,8 @@ class FFmpeg
   # @see https://ffmpeg.org/ffprobe.html
   # @see https://gist.github.com/nrk/2286511
   #
-  # @return [Hash] A hash of the file's metadata, or a hash with the error if reading the file failed.
+  # @rbs return: Hash[untyped, untyped] -- A hash of the file's metadata, or a hash with the error if reading the file
+  #   failed.
   # @raise [TimeoutError] If reading the file timed out.
   memoize def metadata
     raise Error, "too many frames (max: #{MAX_PACKET_COUNT})" if packet_count > MAX_PACKET_COUNT
@@ -105,7 +106,7 @@ class FFmpeg
   # and uses little memory, even for files with millions of packets. This counts all streams, not just the largest one,
   # because the full metadata includes every stream, so a file with many streams could otherwise get around the limit.
   #
-  # @return [Integer] The number of packets, or 0 if reading the file failed.
+  # @rbs return: Integer -- The number of packets, or 0 if reading the file failed.
   memoize def packet_count
     output = FFmpeg.shell!("ffprobe -v quiet -count_packets -show_entries stream=nb_read_packets -print_format json #{input_args}", read: [file.path])
     output.parse_json.to_h["streams"].to_a.sum { it["nb_read_packets"].to_i }
@@ -119,7 +120,7 @@ class FFmpeg
   # This comes from the decoded frames, not the container or stream metadata, because those can be changed to anything
   # without changing the actual video. It's the largest frame because videos can change resolution partway through.
   #
-  # @return [Array<(Integer, Integer)>, nil] The width and height, or nil if there are no video frames.
+  # @rbs return: [Integer, Integer]? -- The width and height, or nil if there are no video frames.
   def display_dimensions
     frames = video_stream[:frames].to_a
     return nil if frames.empty?
@@ -136,7 +137,7 @@ class FFmpeg
   # This comes from the decoded frames, not the container or stream metadata, because those can be changed to anything
   # without changing the actual video. It's the largest frame because videos can change resolution partway through.
   #
-  # @return [Array<(Integer, Integer)>, nil] The width and height, or nil if there are no video frames.
+  # @rbs return: [Integer, Integer]? -- The width and height, or nil if there are no video frames.
   def raw_dimensions
     frames = video_stream[:frames].to_a
     return nil if frames.empty?
@@ -144,13 +145,13 @@ class FFmpeg
     [frames.map { it[:width].to_i }.max, frames.map { it[:height].to_i }.max]
   end
 
-  # @return [Array<Rational>] The unique sample aspect ratios of the decoded frames in the first video stream.
-  def sample_aspect_ratios
+  # The unique sample aspect ratios of the decoded frames in the first video stream.
+  def sample_aspect_ratios #: Array[Rational]
     video_stream[:frames].to_a.map { |frame| frame_sample_aspect_ratio(frame) }.uniq
   end
 
-  # @param frame [Hash] A video frame from ffprobe.
-  # @return [Rational] The frame's sample aspect ratio (width / height of a pixel), or 1 if unset.
+  # @rbs frame: Hash[untyped, untyped] -- A video frame from ffprobe.
+  # @rbs return: Rational -- The frame's sample aspect ratio (width / height of a pixel), or 1 if unset.
   def frame_sample_aspect_ratio(frame)
     num, den = frame[:sample_aspect_ratio].to_s.split(":").map(&:to_i)
     (num.to_i > 0 && den.to_i > 0) ? Rational(num, den) : Rational(1, 1)
@@ -169,7 +170,7 @@ class FFmpeg
   # used. Files without a container duration are played to find out, as there's nothing to fake.
   #
   # @see https://trac.ffmpeg.org/wiki/FFprobeTips#Duration
-  # @return [Float, nil] The duration of the video or animation in seconds, or nil if unknown.
+  # @rbs return: Float? -- The duration of the video or animation in seconds, or nil if unknown.
   def duration
     if container_duration.present?
       [container_duration, packet_duration].compact.max
@@ -178,50 +179,50 @@ class FFmpeg
     end
   end
 
-  # @return [Float, nil] The duration of the video in seconds, according to the container metadata. May not match the
-  #   true duration of the video in case the container metadata is wrong or the video is truncated.
-  memoize def container_duration
+  # The duration of the video in seconds, according to the container metadata. May not match the true duration of the
+  # video in case the container metadata is wrong or the video is truncated.
+  memoize def container_duration #: Float?
     metadata.dig(:format, :duration).to_f if metadata.dig(:format, :duration).present?
   end
 
-  # @return [Float, nil] The duration of the video in seconds, according to where the packets in the longest video
-  #   stream and the audio streams end. This only demuxes the file, nothing is decoded. Packets aren't in timestamp
-  #   order (B-frames, interleaved streams), so this is the latest packet end, not the last packet. Other video streams
-  #   are ignored because the static image in an animated AVIF is a stream with one packet lasting a default of one
-  #   second. Nil if no packets have timestamps.
-  memoize def packet_duration
+  # The duration of the video in seconds, according to where the packets in the longest video stream and the audio
+  # streams end. This only demuxes the file, nothing is decoded. Packets aren't in timestamp order (B-frames,
+  # interleaved streams), so this is the latest packet end, not the last packet. Other video streams are ignored because
+  # the static image in an animated AVIF is a stream with one packet lasting a default of one second. Nil if no packets
+  # have timestamps.
+  memoize def packet_duration #: Float?
     longest_video_stream = video_streams.max_by { it[:packets].size }
     timed_packets = [longest_video_stream, *audio_streams].compact.flat_map { it[:packets] }.select { it[:pts_time].present? }
     ends = timed_packets.map { it[:pts_time].to_d + it[:duration_time].to_d }
     (ends.max - metadata.dig(:format, :start_time).to_d).to_f if ends.present?
   end
 
-  # @return [Float, nil] The true duration of the video in seconds, as determined by actually playing it.
-  memoize def playback_duration
+  # The true duration of the video in seconds, as determined by actually playing it.
+  memoize def playback_duration #: Float?
     playback_info[:out_time_us].to_f / 1_000_000.0 if playback_info[:out_time_us].present?
   end
 
-  # @return [Integer, nil] The number of frames in the video or animation, or nil if unknown. If the video has multiple
-  #   streams, this will be the frame count of the longest stream. Note that a static AVIF image can contain up to four
-  #   streams: one for the static image, one for an auxiliary video, and an optional alpha channel stream for each.
-  memoize def frame_count
+  # The number of frames in the video or animation, or nil if unknown. If the video has multiple streams, this will be
+  # the frame count of the longest stream. Note that a static AVIF image can contain up to four streams: one for the
+  # static image, one for an auxiliary video, and an optional alpha channel stream for each.
+  memoize def frame_count #: Integer?
     frame_count = video_streams.pluck(:frames).map(&:size).max
 
     frame_count || playback_info[:frame].to_i
   end
 
-  # @return [Array<Integer>] The duration of each video frame in milliseconds. The durations may be different if the
-  #   video has a variable frame rate. If there are multiple video streams, this will be the first stream, and if there
-  #   are no video streams, this will be an empty array.
-  memoize def frame_durations
+  # The duration of each video frame in milliseconds. The durations may be different if the video has a variable frame
+  # rate. If there are multiple video streams, this will be the first stream, and if there are no video streams, this
+  # will be an empty array.
+  memoize def frame_durations #: Array[Integer]
     # video_stream[:frames].pluck(:duration) # XXX Duration is only available for .webm files, not .mp4
     video_stream[:frames].pluck(:best_effort_timestamp_time).push(duration).each_cons(2).map do |before, after|
       ((after.to_f - before.to_f) * 1000).round
     end
   end
 
-  # @return [Float, nil] The average frame rate of the video or animation, or nil if unknown.
-  def frame_rate
+  # The average frame rate of the video or animation, or nil if unknown.
+  def frame_rate #: Float?
     return nil if frame_count.nil? || duration.nil? || duration == 0
     frame_count / duration
   end
@@ -230,20 +231,20 @@ class FFmpeg
     metadata.dig(:format, :tags, :major_brand)
   end
 
-  # @return [String, nil] The pixel format of the video stream, or nil if unknown. Common values include yuv420p,
+  # @rbs return: String? -- The pixel format of the video stream, or nil if unknown. Common values include yuv420p,
   #   yuv422p, yuv444p, rgb24, bgr24, gray, etc.
   # @see https://github.com/FFmpeg/FFmpeg/blob/master/libavutil/pixfmt.h
   def pix_fmt
     video_stream[:pix_fmt]
   end
 
-  # @return [String, nil] The video codec of the first video stream, or nil if there is no video.
-  def video_codec
+  # The video codec of the first video stream, or nil if there is no video.
+  def video_codec #: String?
     video_stream[:codec_name]
   end
 
-  # @return [Integer, nil] The bit rate of the video stream, in bits per second, or nil if it can't be calculated.
-  def video_bit_rate
+  # The bit rate of the video stream, in bits per second, or nil if it can't be calculated.
+  def video_bit_rate #: Integer?
     if video_stream.key?(:bit_rate)
       video_stream[:bit_rate].to_i
     # .webm doesn't have the bit rate in the metadata, so we have to calculate it from the video stream size and duration.
@@ -254,24 +255,24 @@ class FFmpeg
     end
   end
 
-  # @return [Hash] A hash containing information about the first video stream in the file (if there are
-  #   multiple), or an empty hash if there are no video streams.
-  def video_stream
+  # A hash containing information about the first video stream in the file (if there are multiple), or an empty hash if
+  # there are no video streams.
+  def video_stream #: Hash[untyped, untyped]
     video_streams.first || {}
   end
 
-  # @return [Array<Hash>] An array of hashes for each video stream in the file.
-  memoize def video_streams
+  # An array of hashes for each video stream in the file.
+  memoize def video_streams #: Array[Hash[untyped, untyped]]
     streams("video")
   end
 
-  # @return [String, nil] The audio codec of the audio stream, or nil if there is no audio.
-  def audio_codec
+  # The audio codec of the audio stream, or nil if there is no audio.
+  def audio_codec #: String?
     audio_stream[:codec_name]
   end
 
-  # @return [Integer, nil] The bit rate of the audio stream, in bits per second, or nil if it can't be calculated.
-  def audio_bit_rate
+  # The bit rate of the audio stream, in bits per second, or nil if it can't be calculated.
+  def audio_bit_rate #: Integer?
     if audio_stream.key?(:bit_rate)
       audio_stream[:bit_rate].to_i
     # .webm doesn't have the bit rate in the metadata, so we have to calculate it from the audio stream size and duration.
@@ -282,19 +283,20 @@ class FFmpeg
     end
   end
 
-  # @return [Hash] A hash containing information about the first audio stream in the file (if there are
-  #   multiple), or an empty hash if there are no audio streams.
-  def audio_stream
+  # A hash containing information about the first audio stream in the file (if there are multiple), or an empty hash if
+  # there are no audio streams.
+  def audio_stream #: Hash[untyped, untyped]
     audio_streams.first || {}
   end
 
-  # @return [Array<Hash>] An array of hashes for each audio stream in the file.
-  memoize def audio_streams
+  # An array of hashes for each audio stream in the file.
+  memoize def audio_streams #: Array[Hash[untyped, untyped]]
     streams("audio")
   end
 
-  # @param type [String] The type of stream ("video" or "audio").
-  # @return [Array<Hash>] An array of hashes for each stream of the given type, with the stream's packets and frames.
+  # @rbs type: String -- The type of stream ("video" or "audio").
+  # @rbs return: Array[Hash[untyped, untyped]] -- An array of hashes for each stream of the given type, with the
+  #   stream's packets and frames.
   def streams(type)
     packets_by_stream = packets.group_by { it[:stream_index] }
     frames_by_stream = frames.group_by { it[:stream_index] }
@@ -304,20 +306,20 @@ class FFmpeg
     end
   end
 
-  # @return [Boolean] True if the file has an audio track. The audio track may be silent.
-  def has_audio?
+  # True if the file has an audio track. The audio track may be silent.
+  def has_audio? #: bool
     audio_streams.present?
   end
 
-  # @return [Float, nil] The total duration in seconds of all silent sections of the audio track.
-  #   Nil if the file doesn't have an audio track.
-  def silence_duration
+  # The total duration in seconds of all silent sections of the audio track. Nil if the file doesn't have an audio
+  # track.
+  def silence_duration #: Float?
     playback_info[:silence].to_a.pluck("silence_duration").sum if has_audio?
   end
 
-  # @return [Float, nil] The percentage of the video that is silent, from 0% to 100%, or nil if the file doesn't
-  #   have an audio track. If the silence percentage is 100%, then the audio track is totally silent.
-  def silence_percentage
+  # The percentage of the video that is silent, from 0% to 100%, or nil if the file doesn't have an audio track. If the
+  # silence percentage is 100%, then the audio track is totally silent.
+  def silence_percentage #: Float?
     return nil if !has_audio? || duration.to_f == 0.0
     (silence_duration.to_f / duration).clamp(0.0, 1.0)
   end
@@ -327,7 +329,7 @@ class FFmpeg
   # The average loudness value ignores silent or quiet sections of the audio. 7% is the standard
   # average loudness for TV programs. 15% to 30% is typical for music streaming services.
   #
-  # @return [Float, nil] The average loudness as a percent, or nil if the file doesn't have an audio track.
+  # @rbs return: Float? -- The average loudness as a percent, or nil if the file doesn't have an audio track.
   # @see https://en.wikipedia.org/wiki/EBU_R_128
   def average_loudness
     10.pow(average_loudness_lufs / 20.0) if average_loudness_lufs.present?
@@ -338,7 +340,7 @@ class FFmpeg
   # The average loudness value ignores silent or quiet sections of the audio. -23.0 LUFS is the
   # standard average loudness for TV programs. -10.0 to -16.0 is typical for music streaming services.
   #
-  # @return [Float, nil] The average loudness in LUFS, or nil if the file doesn't have an audio track.
+  # @rbs return: Float? -- The average loudness in LUFS, or nil if the file doesn't have an audio track.
   # @see https://en.wikipedia.org/wiki/EBU_R_128
   def average_loudness_lufs
     playback_info.dig(:ebur128, :I) if has_audio?
@@ -351,7 +353,7 @@ class FFmpeg
   # This is based on measuring loudness in 3-second intervals, ignoring silence, so it's not very
   # meaningful for very short videos or videos that are mostly silent.
   #
-  # @return [Float, nil] The loudness range in LU, or nil if the file doesn't have an audio track.
+  # @rbs return: Float? -- The loudness range in LU, or nil if the file doesn't have an audio track.
   # @see https://en.wikipedia.org/wiki/EBU_R_128
   # @see https://tech.ebu.ch/docs/tech/tech3342.pdf (EBU Tech 3343 - Loudness Range: A Measure to Supplement EBU R 128 Loudness Normalization)
   def loudness_range
@@ -364,7 +366,7 @@ class FFmpeg
   # This is the true peak loudness, which means it measures the true loudness even if the audio is clipped.
   # If the peak loudness if above 1.0, it means the audio is clipped.
   #
-  # @return [Float, nil] The peak loudness in dBFS, or nil if the file doesn't have an audio track.
+  # @rbs return: Float? -- The peak loudness in dBFS, or nil if the file doesn't have an audio track.
   # @see https://en.wikipedia.org/wiki/EBU_R_128
   def peak_loudness
     10.pow(peak_loudness_dbfs / 20.0) if peak_loudness_dbfs.present?
@@ -373,58 +375,59 @@ class FFmpeg
   # The peak loudness of the audio track, in dBFS (decibels referenced to full scale). 0.0 is 100%
   # volume, -6.0 is 50% volume, -20.0 is 10% volume, -40.0 is 1% volume, etc.
   #
-  # @return [Float, nil] The peak loudness in dBFS, or nil if the file doesn't have an audio track.
+  # @rbs return: Float? -- The peak loudness in dBFS, or nil if the file doesn't have an audio track.
   # @see https://en.wikipedia.org/wiki/DBFS
   def peak_loudness_dbfs
     playback_info.dig(:ebur128, :Peak) if has_audio?
   end
 
-  # @return [Array<Hash>] An array of hashes for each video or audio frame in the file. Note that videos can have
-  #   multiple video or audio streams, so each frame has a stream index to distinguish each stream.
-  memoize def frames
+  # An array of hashes for each video or audio frame in the file. Note that videos can have multiple video or audio
+  # streams, so each frame has a stream index to distinguish each stream.
+  memoize def frames #: Array[Hash[untyped, untyped]]
     metadata[:packets_and_frames].to_a.select { |data| data[:type] == "frame" }
   end
 
-  # @return [Array<Hash>] An array of hashes for each video or audio packet in the file. A packet is a compressed chunk
-  #   of data which may contain multiple frames. Note that videos can have multiple video or audio streams, so each
-  #   packet has a stream index to distinguish each stream.
-  memoize def packets
+  # An array of hashes for each video or audio packet in the file. A packet is a compressed chunk of data which may
+  # contain multiple frames. Note that videos can have multiple video or audio streams, so each packet has a stream
+  # index to distinguish each stream.
+  memoize def packets #: Array[Hash[untyped, untyped]]
     metadata[:packets_and_frames].to_a.select { |data| data[:type] == "packet" }
   end
 
-  # @return [Array<Hash>] An array of hashes for each video packet in the file.
-  def video_packets
+  # An array of hashes for each video packet in the file.
+  def video_packets #: Array[Hash[untyped, untyped]]
     packets.select { |stream| stream[:codec_type] == "video" }
   end
 
-  # @return [Array<Hash>] An array of hashes for each audio packet in the file.
-  def audio_packets
+  # An array of hashes for each audio packet in the file.
+  def audio_packets #: Array[Hash[untyped, untyped]]
     packets.select { |stream| stream[:codec_type] == "audio" }
   end
 
-  # @return [Integer] The total compressed size of all video streams in bytes, or 0 if there are no video streams.
-  memoize def video_size
+  # The total compressed size of all video streams in bytes, or 0 if there are no video streams.
+  memoize def video_size #: Integer
     video_packets.pluck("size").sum(&:to_i)
   end
 
-  # @return [Integer] The total compressed size of all audio streams in bytes, or 0 if there are no audio streams.
-  memoize def audio_size
+  # The total compressed size of all audio streams in bytes, or 0 if there are no audio streams.
+  memoize def audio_size #: Integer
     audio_packets.pluck("size").sum(&:to_i)
   end
 
-  # @return [Boolean] True if the video is unplayable.
-  def is_corrupt?
+  # True if the video is unplayable.
+  def is_corrupt? #: bool
     error.present?
   end
 
-  # @return [String, nil] The error message if the video is unplayable, or nil if no error.
-  memoize def error
+  # The error message if the video is unplayable, or nil if no error.
+  memoize def error #: String?
     metadata[:error] || playback_info[:error]
   end
 
-  # @return [Hash] Decode the full video and return a hash containing the frame count, fps, runtime, and the sizes of the decompressed video and audio streams.
+  # Decode the full video and return a hash containing the frame count, fps, runtime, and the sizes of the decompressed video and audio streams.
+  #
   # @raise [TimeoutError] If playing the video timed out.
-  memoize def playback_info
+  memoize def playback_info #: Hash[untyped, untyped]
     # https://ffmpeg.org/ffmpeg-filters.html#silencedetect
     # https://ffmpeg.org/ffmpeg-filters.html#ebur128-1
     # XXX `-c copy` is faster, but it doesn't decompress the stream so it can't detect corrupt videos.
@@ -504,17 +507,19 @@ class FFmpeg
 
   # Encode a list of images as a video, with each image shown for the given duration.
   #
-  # @param images [Array<MediaFile>] The images. They must all have the same file type and dimensions.
-  # @param durations [Array<Integer>] How long to show each image, in milliseconds.
-  # @param output_path [String] The file to write the video to.
-  # @param width [Integer] The width of the output video. May be padded to an even number if the codec requires it.
-  # @param height [Integer] The height of the output video. May be padded to an even number if the codec requires it.
-  # @param format [Symbol] The video container format (:webm, :mkv, or :mp4). Default: :webm.
-  # @param codec [Symbol] The video codec (:h264, :h265, :vp8, :vp9, or :av1). Default: h264 for mp4, vp9 for webm.
-  # @param quality [Symbol] The quality preset (:high or :lossless). Default: :high.
-  # @param pix_fmt [Symbol] The pixel format (:yuv420p, :yuva420p, :yuv420p10le, :yuv444p). Default: :yuv420p for JPEG images, :yuva420p for PNG/GIF images (to preserve transparency).
-  # @param two_pass [Boolean] Whether to use two-pass encoding for vp8/vp9. Two-pass encoding is slower but higher quality. Default: true for vp8/vp9.
-  # @param threads [Integer] The number of threads to use for encoding.
+  # @rbs images: Array[MediaFile] -- The images. They must all have the same file type and dimensions.
+  # @rbs durations: Array[Integer] -- How long to show each image, in milliseconds.
+  # @rbs output_path: String -- The file to write the video to.
+  # @rbs width: Integer -- The width of the output video. May be padded to an even number if the codec requires it.
+  # @rbs height: Integer -- The height of the output video. May be padded to an even number if the codec requires it.
+  # @rbs format: Symbol -- The video container format (:webm, :mkv, or :mp4). Default: :webm.
+  # @rbs codec: Symbol -- The video codec (:h264, :h265, :vp8, :vp9, or :av1). Default: h264 for mp4, vp9 for webm.
+  # @rbs quality: Symbol -- The quality preset (:high or :lossless). Default: :high.
+  # @rbs pix_fmt: Symbol -- The pixel format (:yuv420p, :yuva420p, :yuv420p10le, :yuv444p). Default: :yuv420p for JPEG
+  #   images, :yuva420p for PNG/GIF images (to preserve transparency).
+  # @rbs two_pass: bool -- Whether to use two-pass encoding for vp8/vp9. Two-pass encoding is slower but higher quality.
+  #   Default: true for vp8/vp9.
+  # @rbs threads: Integer -- The number of threads to use for encoding.
   def self.encode_images!(images, durations, output_path,
                           width: images.first.width,
                           height: images.first.height,
@@ -643,8 +648,8 @@ class FFmpeg
   # The options for reading an input file. Only local files and the given demuxers are allowed, so a file can't pretend
   # to be a playlist that makes ffmpeg read other files or URLs.
   #
-  # @param path [String] The input file.
-  # @param demuxers [String] A comma-separated list of the demuxers allowed to read the file.
+  # @rbs path: String -- The input file.
+  # @rbs demuxers: String -- A comma-separated list of the demuxers allowed to read the file.
   def self.input_args(path, demuxers)
     "-protocol_whitelist file -format_whitelist #{demuxers} -i #{path.shellescape}"
   end
@@ -653,8 +658,8 @@ class FFmpeg
   # only be read by the demuxers for its file type, so an image can't be another playlist.
   #
   # @see https://ffmpeg.org/ffmpeg-formats.html#concat-1
-  # @param frames [Array<(MediaFile, Integer)>] The images and their durations in milliseconds.
-  # @param playlist_path [String] The path to write the concat playlist to.
+  # @rbs frames: Array[[MediaFile, Integer]] -- The images and their durations in milliseconds.
+  # @rbs playlist_path: String -- The path to write the concat playlist to.
   def self.concat_input_args(frames, playlist_path)
     # https://www.ffmpeg.org/ffmpeg-utils.html#Quoting-and-escaping
     #
@@ -671,8 +676,8 @@ class FFmpeg
 
   private_class_method :concat_input_args
 
-  # @param file_ext [Symbol] The file type.
-  # @return [String] The demuxers allowed to read files of the given type.
+  # @rbs file_ext: Symbol -- The file type.
+  # @rbs return: String -- The demuxers allowed to read files of the given type.
   def self.demuxers(file_ext)
     DEMUXERS.fetch(file_ext) { raise Error, "unsupported file type: #{file_ext}" }
   end

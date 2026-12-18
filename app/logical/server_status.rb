@@ -12,8 +12,9 @@ class ServerStatus
 
   attr_reader :request, :include_sensitive_info
 
-  # @param request [ActionDispatch::Request] The current HTTP request.
-  # @param include_sensitive_info [Boolean] If true, include sensitive server info, such as software versions or Postgres info.
+  # @rbs request: ActionDispatch::Request? -- The current HTTP request.
+  # @rbs include_sensitive_info: bool -- If true, include sensitive server info, such as software versions or Postgres
+  #   info.
   def initialize(request = nil, include_sensitive_info: false)
     @request = request
     @include_sensitive_info = include_sensitive_info
@@ -315,8 +316,8 @@ class ServerStatus
       nil
     end
 
-    # @return [Array<Hash>, nil] The migrations in this instance's code that haven't run on the database yet.
-    def pending_migrations
+    # The migrations in this instance's code that haven't run on the database yet.
+    def pending_migrations #: Array[Hash[untyped, untyped]]?
       return nil unless postgres_up?
 
       ApplicationRecord.connection_pool.migration_context.open.pending_migrations.map do |migration|
@@ -326,9 +327,9 @@ class ServerStatus
       nil
     end
 
-    # @return [Array<Integer>, nil] The versions of the migrations that have run on the database but aren't in this
-    #   instance's code, as when the database was migrated by newer code.
-    def unknown_migrations
+    # The versions of the migrations that have run on the database but aren't in this instance's code, as when the
+    # database was migrated by newer code.
+    def unknown_migrations #: Array[Integer]?
       return nil unless postgres_up?
 
       migration_context = ApplicationRecord.connection_pool.migration_context

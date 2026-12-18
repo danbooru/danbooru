@@ -32,34 +32,33 @@ class UploadLimit
   attr_reader :user
 
   # Create an upload limit object for a user.
-  # @param user [User]
+  # @rbs user: User
   def initialize(user)
     @user = user
   end
 
-  # @return [Boolean] true if the user can't upload because they're out of upload slots.
-  def limited?
+  # True if the user can't upload because they're out of upload slots.
+  def limited? #: bool
     !user.is_contributor? && used_upload_slots >= upload_slots
   end
 
-  # @return [Boolean] true if the user can't appeal any more posts because they're out of upload slots.
-  def appeal_limited?
+  # True if the user can't appeal any more posts because they're out of upload slots.
+  def appeal_limited? #: bool
     free_upload_slots < UploadLimit::APPEAL_COST
   end
 
-  # @return [Boolean] true if the user is at max level.
-  def maxed?
+  # True if the user is at max level.
+  def maxed? #: bool
     upload_slots >= max_upload_slots
   end
 
-  # @return [Integer] The number of appeals the user can make before they run out of upload slots.
-  def remaining_appeals
+  # The number of appeals the user can make before they run out of upload slots.
+  def remaining_appeals #: Integer
     free_upload_slots / UploadLimit::APPEAL_COST
   end
 
-  # @return [Integer] The number of upload slots in use. Pending posts take 1
-  #   slot, appeals take 3, and early deletions take 5.
-  def used_upload_slots
+  # The number of upload slots in use. Pending posts take 1 slot, appeals take 3, and early deletions take 5.
+  def used_upload_slots #: Integer
     pending_count = user.posts.pending.count
     appealed_count = user.post_appeals.pending.count
     early_deleted_count = user.posts.deleted.where(created_at: Danbooru.config.moderation_period.ago..).count
@@ -67,14 +66,13 @@ class UploadLimit
     pending_count + (early_deleted_count * DELETION_COST) + (appealed_count * APPEAL_COST)
   end
 
-  # @return [Integer] The number of unused upload slots, that is, the number of
-  #   posts the user can upload.
-  def free_upload_slots
+  # The number of unused upload slots, that is, the number of posts the user can upload.
+  def free_upload_slots #: Integer
     (upload_slots - used_upload_slots).clamp(0..)
   end
 
-  # @return [Integer] The user's total number of upload slots. Ranges from 5 to 40.
-  def upload_slots
+  # The user's total number of upload slots. Ranges from 5 to 40.
+  def upload_slots #: Integer
     slots = upload_level + Danbooru.config.extra_upload_slots.to_i
     slots = slots.clamp(0..5) if !user.posts.exists?(created_at: ..1.hour.ago)
     slots
@@ -84,27 +82,27 @@ class UploadLimit
     UploadLimit.points_to_level(MAXIMUM_POINTS) + Danbooru.config.extra_upload_slots.to_i
   end
 
-  # @return [Integer] The user's current upload level. Ranges from 0 to 35.
-  def upload_level
+  # The user's current upload level. Ranges from 0 to 35.
+  def upload_level #: Integer
     UploadLimit.points_to_level(user.upload_points)
   end
 
-  # @return [Integer] The number of approvals received so far on the current level.
-  def approvals_on_current_level
+  # The number of approvals received so far on the current level.
+  def approvals_on_current_level #: Integer
     (user.upload_points - UploadLimit.level_to_points(upload_level)) / 10
   end
 
-  # @return [Integer] The number of approvals needed to reach the next level.
-  def approvals_for_next_level
+  # The number of approvals needed to reach the next level.
+  def approvals_for_next_level #: Integer
     UploadLimit.points_for_next_level(upload_level) / 10
   end
 
   # Update the uploader's upload points when a post is approved or deleted.
   # This must be called *after* the post is approved or deleted.
   #
-  # @param is_pending [Boolean] true if the post is pending, false if the post is
+  # @rbs is_pending: bool -- true if the post is pending, false if the post is
   #   active, flagged, appealed, or deleted.
-  # @param is_approval [Boolean] true if the post is being approved or
+  # @rbs is_approval: bool -- true if the post is being approved or
   #   undeleted, false if the post is being deleted.
   def update_limit!(is_pending, is_approval)
     return if user.is_contributor?
@@ -127,9 +125,7 @@ class UploadLimit
   end
 
   # Recalculate the user's upload points based on replaying their entire upload history.
-  # @param user [User] the user
-  # @return [Integer] the user's upload points
-  memoize def recalculated_upload_points
+  memoize def recalculated_upload_points #: Integer
     return MAXIMUM_POINTS if user.is_contributor?
 
     points = INITIAL_POINTS
@@ -146,9 +142,9 @@ class UploadLimit
   # Calculate the value of a approval or deletion. Approvals are worth a fixed
   # 10 points. Deletions cost 1/3 of the points needed for the next level.
   #
-  # @param current_points [Integer] the user's current number of upload points
-  # @param is_deleted [Boolean] whether the post was deleted or approved
-  # @return [Integer] the number of points this upload is worth
+  # @rbs current_points: Integer -- the user's current number of upload points
+  # @rbs is_deleted: bool -- whether the post was deleted or approved
+  # @rbs return: Integer -- the number of points this upload is worth
   def self.upload_value(current_points, is_deleted)
     if is_deleted
       level = points_to_level(current_points)
@@ -160,15 +156,15 @@ class UploadLimit
 
   # Calculate the number of upload points needed to reach the next upload level.
   # This is the number of approvals needed, times 10.
-  # @param level [Integer] the current upload level
-  # @return [Integer] The number of points needed to reach the next upload level
+  # @rbs level: Integer -- the current upload level
+  # @rbs return: Integer -- The number of points needed to reach the next upload level
   def self.points_for_next_level(level)
     100 + (20 * [level - 10, 0].max)
   end
 
   # Calculate the level that corresponds to a given number of upload points.
-  # @param [Integer] the upload points (0 - 10,000)
-  # @return [Integer] the upload level (0 - 35)
+  # @rbs points: Integer -- the upload points (0 - 10,000)
+  # @rbs return: Integer -- the upload level (0 - 35)
   def self.points_to_level(points)
     level = 0
 
@@ -182,8 +178,8 @@ class UploadLimit
   end
 
   # Calculate the base upload points that correspond to a given upload level.
-  # @param [Integer] the upload level (0 - 35)
-  # @return [Integer] the upload points (0 - 10,000)
+  # @rbs level: Integer -- the upload level (0 - 35)
+  # @rbs return: Integer -- the upload points (0 - 10,000)
   def self.level_to_points(level)
     (1..level).sum do |n|
       points_for_next_level(n - 1)

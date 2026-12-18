@@ -13,10 +13,10 @@ class UserDeletion
 
   # Initialize a user deletion.
   #
-  # @param user [User] the user to delete
-  # @param deleter [User] the user performing the deletion
-  # @param password [String] the user's password (for confirmation)
-  # @param request the HTTP request (for logging the deletion in the user event log)
+  # @rbs user: User -- the user to delete
+  # @rbs deleter: User -- the user performing the deletion
+  # @rbs password: String? -- the user's password (for confirmation)
+  # @rbs request: ActionDispatch::Request? -- the HTTP request (for logging the deletion in the user event log)
   def initialize(user:, deleter: user, password: nil, request: nil)
     @user = user
     @deleter = deleter
@@ -26,8 +26,8 @@ class UserDeletion
 
   # Delete the account, if the deletion is allowed.
   #
-  # @param validate [Boolean] If false, skip the permission checks. Used by `booructl user deactivate`.
-  # @return [Boolean] True if the deletion was successful, false otherwise.
+  # @rbs validate: bool -- If false, skip the permission checks. Used by `booructl user deactivate`.
+  # @rbs return: bool -- True if the deletion was successful, false otherwise.
   def delete!(validate: true)
     return false if validate && invalid?
 

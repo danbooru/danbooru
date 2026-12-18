@@ -9,7 +9,7 @@ module HasDtextLinks
     # the field is updated. This allows finding wiki pages, forum posts, and
     # pool descriptions linking to a given tag.
     #
-    # @param attribute [Symbol] the name of the DText field.
+    # @rbs attribute: Symbol -- the name of the DText field.
     def has_dtext_links(attribute)
       has_many :dtext_links, as: :model, dependent: :destroy
       before_save :update_dtext_links, if: :dtext_links_changed?
