@@ -108,31 +108,60 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
 
       should "allow members to vote" do
         assert_difference("ForumPostVote.count", 1) do
-          post_auth forum_post_votes_path(format: :js), @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}
+          post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}, as: :turbo_stream
           assert_response :success
         end
       end
 
+      should "show the validation error in the notice when the vote is invalid" do
+        create(:forum_post_vote, forum_post: @forum_post, creator: @user, score: 1)
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: -1 }}, as: :turbo_stream
+
+        assert_response 422
+        assert_equal "text/vnd.turbo-stream.html", response.media_type
+        assert_select "turbo-stream[action=replace][target=notice] template #notice[data-type=error] .prose", text: "Your vote has already been taken"
+        assert_select "turbo-stream", count: 1
+        assert_equal(1, @forum_post.votes.count)
+      end
+
       should "escape HTML in the error message" do
-        ForumPostVote.any_instance.stubs(:invalid?).returns(true)
-        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["<b>bad</b>"])
-        post_auth forum_post_votes_path(format: :js), @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["<script>alert(1)</script>"])
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 2 }}, as: :turbo_stream
+
+        assert_response 422
+        assert_no_match(/<script>/, response.body)
+        assert_select "turbo-stream[target=notice] template #notice .prose", text: "<script>alert(1)</script>"
+      end
+
+      should "replace the list of votes and show a notice" do
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}, as: :turbo_stream
 
         assert_response :success
-        assert_no_match(/<b>|\\u003cb/, response.body)
+        assert_equal "text/vnd.turbo-stream.html", response.media_type
+        assert_select "turbo-stream[action=replace][target=notice] template #notice[data-type=info][data-autoclose=true] .prose", text: "Voted"
+        assert_select "turbo-stream[action=replace][target=forum-post-votes-for-#{@forum_post.id}] template .vote-score-up", text: @user.name
+      end
+
+      should "show an error notice when the user can't vote" do
+        as(@user) { @forum_post.topic.update!(min_level: User::Levels::ADMIN) }
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}, as: :turbo_stream
+
+        assert_response 403
+        assert_equal "text/vnd.turbo-stream.html", response.media_type
+        assert_select "turbo-stream[action=replace][target=notice] template #notice[data-type=error] .prose", text: "Access denied"
       end
 
       should "not allow privileged users to vote on private forum posts" do
         as(@user) { @forum_post.topic.update!(min_level: User::Levels::ADMIN) }
         assert_difference("ForumPostVote.count", 0) do
-          post_auth forum_post_votes_path(format: :js), @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}
+          post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}, as: :turbo_stream
           assert_response 403
         end
       end
 
       should "allow creators to vote on their own BURs" do
         assert_difference("ForumPostVote.count", 1) do
-          post_auth forum_post_votes_path(format: :js), @bulk_update_request.user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}
+          post_auth forum_post_votes_path, @bulk_update_request.user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}, as: :turbo_stream
           assert_response :success
         end
       end
@@ -145,14 +174,17 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
 
       should "allow members to destroy their own votes" do
         assert_difference("ForumPostVote.count", -1) do
-          delete_auth forum_post_vote_path(@forum_post_vote.id, format: :js), @user
+          delete_auth forum_post_vote_path(@forum_post_vote.id), @user, as: :turbo_stream
           assert_response :success
         end
+
+        assert_select "turbo-stream[action=replace][target=notice] template #notice .prose", text: "Unvoted"
+        assert_select "turbo-stream[action=replace][target=forum-post-votes-for-#{@forum_post.id}] template [title='Vote up']"
       end
 
       should "not allow members to destroy other people's votes" do
         assert_difference("ForumPostVote.count", 0) do
-          delete_auth forum_post_vote_path(@forum_post_vote.id, format: :js), @other_user
+          delete_auth forum_post_vote_path(@forum_post_vote.id), @other_user, as: :turbo_stream
           assert_response 403
         end
       end
@@ -160,7 +192,7 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
       should "not allow members to destroy their votes on approved BURs" do
         as(@user) { @bulk_update_request.update!(status: :approved) }
         assert_difference("ForumPostVote.count", 0) do
-          delete_auth forum_post_vote_path(@forum_post_vote.id, format: :js), @user
+          delete_auth forum_post_vote_path(@forum_post_vote.id), @user, as: :turbo_stream
           assert_response 403
         end
       end

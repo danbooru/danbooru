@@ -1,0 +1,1 @@
+<%= turbo_stream.replace "forum-post-votes-for-#{@forum_post_vote.forum_post_id}", partial: "forum_post_votes/list", locals: { forum_post: @forum_post_vote.forum_post, votes: @forum_post_vote.forum_post.votes } %>

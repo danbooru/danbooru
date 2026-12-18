@@ -5,10 +5,16 @@
 #
 # Danbooru has a single global notice that can be triggered by Javascript with `Danbooru.Notice.info("message")`.
 class NoticeComponent < ApplicationComponent
+  attr_reader :type, :autoclose
+
   # @param dtext [String] The DText-formatted message to display in the notice.
-  def initialize(dtext)
+  # @param type [Symbol] The type of notice (`:info` or `:error`).
+  # @param autoclose [Boolean] Whether the notice closes by itself after a few seconds.
+  def initialize(dtext, type: :info, autoclose: false)
     super
     @dtext = dtext
+    @type = type
+    @autoclose = autoclose
   end
 
   # @return [String, nil] The HTML-formatted message to display in the notice, or nil if no message is set.
