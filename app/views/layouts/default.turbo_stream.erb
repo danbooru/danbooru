@@ -1,0 +1,6 @@
+<%# Shows the notice for every Turbo Stream response, like the `flash[:notice]` in the HTML layout. %>
+<% if flash[:notice].present? %>
+  <%= turbo_stream.replace "notice", NoticeComponent.new(flash[:notice], autoclose: true) %>
+<% end %>
+
+<%= yield %>

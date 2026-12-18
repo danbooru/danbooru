@@ -1,0 +1,5 @@
+<% if @message.present? %>
+  <%= turbo_stream.replace "notice", NoticeComponent.new(@message, type: :error) %>
+<% else %>
+  <%= turbo_stream.replace "notice", NoticeComponent.new("Unexpected error: #{@exception.class}", type: :error) %>
+<% end %>

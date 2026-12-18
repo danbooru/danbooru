@@ -1,6 +1,8 @@
 <div id="notice"
       class="notice flex fixed top-2 left-2 right-2 p-2 mx-auto max-w-720px max-h-150px thin-scrollbar z-9999 shadow-lg sm:text-sm"
       x-data="noticeComponent"
+      data-type="<%= type %>"
+      data-autoclose="<%= autoclose %>"
       x-bind:class="notice.type === 'error' ? 'notice-error' : 'notice-info'"
       x-show="notice.isOpen"
       x-transition.opacity.400ms
