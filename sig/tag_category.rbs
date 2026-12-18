@@ -1,0 +1,15 @@
+# The module functions that `module_function` copies to the module.
+module TagCategory
+  def self.mapping: () -> Hash[String, Integer]
+  def self.canonical_mapping: () -> Hash[String, Integer]
+  def self.reverse_mapping: () -> Hash[Integer, String]
+  def self.short_name_mapping: () -> Hash[String, String]
+  def self.categories: () -> Array[String]
+  def self.category_ids: () -> Array[Integer]
+  def self.short_name_list: () -> Array[String]
+  def self.split_header_list: () -> Array[String]
+  def self.categorized_list: () -> Array[String]
+  def self.related_tag_categories: () -> Hash[Integer, Array[Integer]]
+  def self.search_sidebar_tag_categories: () -> Hash[Integer, Array[Integer]]
+  def self.category_ids_regex: () -> String
+end

@@ -20,7 +20,7 @@ class PostQuery
   SINGLETON_METATAGS = ORDER_METATAGS + %w[limit random]
 
   attr_reader :current_user
-  private attr_reader :tag_limit, :safe_mode, :builder
+  private attr_reader :tag_limit, :safe_mode
 
   delegate :tag?, :metatag?, :wildcard?, :metatags, :wildcards, :tag_names, :searched_tag_names, :to_infix, :to_pretty_string, to: :ast
   alias_method :safe_mode?, :safe_mode
