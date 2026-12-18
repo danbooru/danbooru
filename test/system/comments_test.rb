@@ -111,6 +111,8 @@ class CommentsSystemTest < ApplicationSystemTestCase
       end
 
       should "copy the comment's id when clicking Copy ID" do
+        skip_without_clipboard
+
         assert_no_navigation do
           within "#comment_#{@comment.id}" do
             find(".popup-menu-button").click
@@ -127,6 +129,8 @@ class CommentsSystemTest < ApplicationSystemTestCase
       end
 
       should "copy the comment's link when clicking Copy Link" do
+        skip_without_clipboard
+
         assert_no_navigation do
           within "#comment_#{@comment.id}" do
             find(".popup-menu-button").click

@@ -5,6 +5,8 @@ class MediaAssetsSystemTest < ApplicationSystemTestCase
 
   context "The media asset page" do
     should "copy the asset's id when clicking Copy ID" do
+      skip_without_clipboard
+
       media_asset = create(:media_asset)
       visit media_asset_path(media_asset)
 

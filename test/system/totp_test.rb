@@ -20,6 +20,8 @@ class TOTPSystemTest < ApplicationSystemTestCase
     end
 
     should "copy the secret code without spaces when clicking the copy icon" do
+      skip_without_clipboard
+
       click_link "Can't scan the code?"
       assert_no_navigation { click_link "Copy code" }
 

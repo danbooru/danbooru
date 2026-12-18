@@ -326,6 +326,8 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
       context "when checking the status of an uploaded image fails" do
         setup do
+          # WebKit doesn't give Playwright the uploaded file, so `route.fetch` would send the upload without it.
+          skip "WebKit can't resend file uploads with route.fetch" if browser_name == "Webkit"
 
           page.execute_script("Danbooru.Utility.upload_poll_delay = 10")
           # Make the upload look unfinished when it's created, so the page has to check its status.

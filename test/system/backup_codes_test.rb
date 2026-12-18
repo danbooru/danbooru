@@ -14,6 +14,8 @@ class BackupCodesSystemTest < ApplicationSystemTestCase
     end
 
     should "copy the backup codes" do
+      skip_without_clipboard
+
       click_button "Copy"
 
       assert_notice "Copied!"
