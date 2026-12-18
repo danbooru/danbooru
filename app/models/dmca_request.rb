@@ -8,7 +8,7 @@ class DmcaRequest < ApplicationRecord
   PERSONAL_INFO_RETENTION = 90.days
   MAX_LINKIFIED_URLS = 500
 
-  attr_accessor :updater
+  attr_accessor :updater, :ban_posts
 
   # Reserved for future claimant-facing status lookup URLs (unused for now).
   attribute :public_id, :string, default: -> { SecureRandom.alphanumeric(16, chars: [*"0".."9", *"a".."z"]) }
@@ -48,8 +48,14 @@ class DmcaRequest < ApplicationRecord
     validates :updater, presence: true
   end
 
+  with_options on: :update, if: :ban_posts do
+    validates :updater, presence: true
+    validate :validate_ban_posts
+  end
+
   before_create :parse_danbooru_urls
   after_update :create_modaction
+  after_update_commit :queue_ban_posts_job, if: :ban_posts
 
   # Save the infringing URLs that point to this site, and the IDs of the existing posts they point to. URLs count as
   # this site's if they're on the canonical domain, an alternate domain, or the domain images are served from.
@@ -110,5 +116,13 @@ class DmcaRequest < ApplicationRecord
     return unless saved_change_to_status?
 
     ModAction.log(%{#{status} "DMCA request ##{id}":#{Routes.dmca_request_path(self)}}, :"dmca_request_#{status}", subject: self, user: updater)
+  end
+
+  def queue_ban_posts_job
+    BanDmcaRequestPostsJob.perform_later(self, updater)
+  end
+
+  def validate_ban_posts
+    errors.add(:base, "Posts can't be banned from a rejected DMCA request") if rejected?
   end
 end

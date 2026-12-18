@@ -11,6 +11,8 @@ class BanDmcaRequestPostsJob < ApplicationJob
   # @param dmca_request [DmcaRequest] The DMCA request.
   # @param user [User] The user banning the posts.
   def perform(dmca_request, user)
+    return if dmca_request.rejected?
+
     dmca_request.unbanned_posts.find_each { |post| post.ban!(user) }
   end
 end

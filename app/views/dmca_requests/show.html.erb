@@ -94,7 +94,7 @@
 
     <div class="flex flex-wrap gap-2 items-center">
       <%= button_to "Mark as Handled", dmca_request_path(@dmca_request), method: :put, params: { "dmca_request[status]": "handled" }, class: "button-primary", disabled: @dmca_request.handled? %>
-      <% if @dmca_request.post_ids.present? %>
+      <% if @dmca_request.post_ids.present? && !@dmca_request.rejected? %>
         <% unbanned_post_count = @dmca_request.unbanned_posts.count %>
         <% if unbanned_post_count == 0 %>
           <%= button_tag "All posts banned", type: "button", class: "button-outline-danger", disabled: true %>

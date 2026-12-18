@@ -19,6 +19,16 @@ class BanDmcaRequestPostsJobTest < ActiveJob::TestCase
       assert_equal(@post, ModAction.post_ban.last.subject)
     end
 
+    should "not ban the posts if the request was rejected" do
+      @dmca_request.update!(status: :rejected, updater: @superadmin)
+
+      assert_no_difference("ModAction.post_ban.count") do
+        BanDmcaRequestPostsJob.perform_now(@dmca_request, @superadmin)
+      end
+
+      assert_equal(false, @post.reload.is_banned?)
+    end
+
     should "retry when banning a post fails" do
       Post.any_instance.stubs(:ban!).raises(ActiveRecord::ConnectionFailed)
 

@@ -408,6 +408,14 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_select "button[disabled]", text: "All posts banned"
       end
 
+      should "not show the ban button when the request is rejected" do
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(create(:post)), status: :rejected)
+        get_auth dmca_request_path(dmca_request), @superadmin, reauthenticate: true
+
+        assert_response :success
+        assert_select "button", text: /Ban/, count: 0
+      end
+
       should "not show the ban button when the request has no posts" do
         get_auth dmca_request_path(@dmca_request), @superadmin, reauthenticate: true
 
@@ -460,6 +468,32 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         perform_enqueued_jobs
         assert_equal(true, post.reload.is_banned?)
         assert_equal(@superadmin, ModAction.post_ban.last.creator)
+      end
+
+      should "not ban the posts of a rejected request" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+
+        put_auth dmca_request_path(dmca_request), @superadmin, params: { dmca_request: { status: "rejected" }, ban_posts: "true" }, reauthenticate: true
+
+        assert_redirected_to dmca_requests_path
+        assert_equal("Posts can't be banned from a rejected DMCA request", flash[:notice])
+        assert_equal("pending", dmca_request.reload.status)
+        assert_no_enqueued_jobs(only: BanDmcaRequestPostsJob)
+      end
+
+      should "ban the request's posts for json requests" do
+        post = create(:post)
+        dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(post))
+
+        put_auth dmca_request_path(dmca_request, format: :json), @superadmin, params: { ban_posts: "true" }, reauthenticate: true
+        assert_response 204
+        assert_enqueued_jobs(1, only: BanDmcaRequestPostsJob)
+
+        dmca_request.update!(status: :rejected, updater: @superadmin)
+        put_auth dmca_request_path(dmca_request, format: :json), @superadmin, params: { ban_posts: "true" }, reauthenticate: true
+        assert_response 422
+        assert_enqueued_jobs(1, only: BanDmcaRequestPostsJob)
       end
 
       should "not allow an admin to ban the request's posts" do

@@ -61,13 +61,12 @@ class DmcaRequestsController < ApplicationController
   def update
     authorize DmcaRequest
     @dmca_request = DmcaRequest.visible(CurrentUser.user).find(params.expect(:id))
-    @dmca_request.with_lock { @dmca_request.update(updater: CurrentUser.user, **permitted_attributes(@dmca_request)) }
+    @dmca_request.with_lock { @dmca_request.update(updater: CurrentUser.user, ban_posts: params[:ban_posts].to_s.truthy?, **permitted_attributes(@dmca_request)) }
 
     if @dmca_request.errors.any?
       notice = @dmca_request.errors.full_messages.to_sentence
-    elsif params[:ban_posts].to_s.truthy?
+    elsif @dmca_request.ban_posts
       notice = "Banning #{helpers.pluralize(@dmca_request.unbanned_posts.count, "post")} from DMCA request ##{@dmca_request.id}"
-      BanDmcaRequestPostsJob.perform_later(@dmca_request, CurrentUser.user)
     elsif @dmca_request.saved_change_to_status?
       notice = "DMCA request ##{@dmca_request.id} marked as #{@dmca_request.status}"
     end

@@ -169,6 +169,50 @@ class DmcaRequestTest < ActiveSupport::TestCase
       end
     end
 
+    context "when banning its posts" do
+      setup do
+        @superadmin = create(:superadmin_user)
+        @dmca_request = create(:dmca_request, infringing_urls: Routes.post_url(create(:post)))
+      end
+
+      should "queue a job to ban the posts as the user who banned them" do
+        assert_enqueued_with(job: BanDmcaRequestPostsJob, args: [@dmca_request, @superadmin]) do
+          assert_equal(true, @dmca_request.update(ban_posts: true, updater: @superadmin))
+        end
+      end
+
+      should "not queue the job if the update is rolled back" do
+        DmcaRequest.transaction do
+          @dmca_request.update!(ban_posts: true, updater: @superadmin)
+          raise ActiveRecord::Rollback
+        end
+
+        assert_no_enqueued_jobs(only: BanDmcaRequestPostsJob)
+      end
+
+      should "require the user who banned them" do
+        assert_equal(false, @dmca_request.update(ban_posts: true))
+        assert_equal(["can't be blank"], @dmca_request.errors[:updater])
+        assert_no_enqueued_jobs(only: BanDmcaRequestPostsJob)
+      end
+
+      should "not ban the posts of a rejected request" do
+        @dmca_request.update!(status: :rejected, updater: @superadmin)
+
+        assert_equal(false, @dmca_request.update(ban_posts: true, updater: @superadmin))
+        assert_equal(["Posts can't be banned from a rejected DMCA request"], @dmca_request.errors[:base])
+        assert_no_enqueued_jobs(only: BanDmcaRequestPostsJob)
+      end
+
+      should "not save a rejection that also bans the posts" do
+        assert_equal(false, @dmca_request.update(status: :rejected, ban_posts: true, updater: @superadmin))
+
+        assert_equal("pending", @dmca_request.reload.status)
+        assert_equal(0, ModAction.count)
+        assert_no_enqueued_jobs(only: BanDmcaRequestPostsJob)
+      end
+    end
+
     context "when pruned" do
       setup do
         @old_handled = create(:dmca_request, status: :handled, created_at: DmcaRequest::PERSONAL_INFO_RETENTION.ago - 1.day)
