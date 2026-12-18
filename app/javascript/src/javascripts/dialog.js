@@ -272,11 +272,12 @@ export default class Dialog {
     });
 
     $handle.on("drag:move.danbooru", (event, moveEvent, { x, y }) => {
+      // Dialogs that start out smaller than the minimum size can't be shrunk, but don't jump to the minimum size either.
+      // The edge of the screen stops the dialog from growing, but doesn't shrink it, because on iPhones the window
+      // shrinks when the page is zoomed in or the keyboard is open, while the dialog doesn't move.
       this.$dialog.css({
-        // Dialogs that start out smaller than the minimum size can't be shrunk, but don't jump to the minimum size either.
-        // The edge of the screen wins over the minimum size on small screens.
-        width: Math.min(Math.max(start.width + x, Math.min(Dialog.MIN_WIDTH, start.width)), window.innerWidth - start.left),
-        height: Math.min(Math.max(start.height + y, Math.min(this.minHeight, start.height)), window.innerHeight - start.top),
+        width: clamp(start.width + x, Math.min(Dialog.MIN_WIDTH, start.width), Math.max(window.innerWidth - start.left, start.width)),
+        height: clamp(start.height + y, Math.min(this.minHeight, start.height), Math.max(window.innerHeight - start.top, start.height)),
       });
     });
   }
