@@ -26,7 +26,7 @@ class MediaFile::Ugoira < MediaFile
   # Open a ugoira. The ugoira can be a .zip file or an unpacked array of files. One of the files may be an
   # animation.json file containing the frame delays, or the delays can be passed in separately.
   #
-  # @rbs file_or_files: File | Array[File] | Array[String] -- The .zip file, or an array of files or filenames.
+  # @rbs file_or_files: File | Array[File | MediaFile | String] -- The .zip file, or an array of files or filenames.
   # @rbs frame_delays: Array[Integer]? -- The frame delays in milliseconds.
   def initialize(file_or_files, frame_delays: nil, **options)
     @lock = Concurrent::ReentrantReadWriteLock.new
@@ -204,8 +204,8 @@ class MediaFile::Ugoira < MediaFile
     Digest::MD5.hexdigest(data.to_json)
   end
 
-  # The 'frames' array from the animation.json file, if present.
-  memoize def animation_json_frames #: Array[Hash[untyped, untyped]]?
+  # The 'frames' array from the animation.json file, or an empty array if there isn't one.
+  memoize def animation_json_frames #: Array[Hash[untyped, untyped]]
     # Frames that aren't objects are replaced with empty hashes, so they fail the format check in `animation_json_format`.
     case animation_json
     in Array => frames
@@ -270,8 +270,8 @@ class MediaFile::Ugoira < MediaFile
     end
   end
 
-  # The path to the temporary directory where the ugoira was extracted.
-  def tmpdir #: String
+  # The temporary directory where the ugoira was extracted.
+  def tmpdir #: Danbooru::Tempdir
     synchronize do
       @tmpdir ||= Danbooru::Tempdir.create(["danbooru-ugoira-", "-#{File.basename(file&.path.to_s)}"])
     end

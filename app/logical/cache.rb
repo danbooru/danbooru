@@ -14,7 +14,7 @@ class Cache
   # can be generated in one batch.
   # @rbs keys: Array[String] -- the list of keys to fetch
   # @rbs prefix: String -- a prefix for each cache key
-  # @rbs expiry_in_seconds: Integer -- the lifetime of the cached values
+  # @rbs expiry_in_seconds: ActiveSupport::Duration | Integer -- the lifetime of the cached values
   # @rbs return: Hash[String, untyped] -- a map from cache keys to cache values
   # @rbs &: (Array[String] missing_keys) -> Hash[String, untyped] -- Given the keys that weren't in the cache, returns
   #   a map from each missing key to its value.
@@ -43,7 +43,7 @@ class Cache
   # Get a value from the cache. If the value isn't in the cache, use the block
   # to generate the value and cache it.
   # @rbs key: String -- the key to fetch
-  # @rbs expiry_in_seconds: Integer -- the lifetime of the cached value
+  # @rbs expiry_in_seconds: ActiveSupport::Duration | Integer -- the lifetime of the cached value
   # @rbs **options: untyped -- options to pass to Rails.cache.fetch
   # @rbs &block: () -> untyped -- generates the value if it isn't cached
   # @rbs return: untyped -- the cached value
@@ -57,7 +57,7 @@ class Cache
   # Write a value to the cache.
   # @rbs key: String -- the key to cache
   # @rbs value: untyped -- the value to cache
-  # @rbs expiry_in_seconds: Integer -- the lifetime of the cached value
+  # @rbs expiry_in_seconds: ActiveSupport::Duration | Integer -- the lifetime of the cached value
   # @rbs return: untyped -- the cached value
   def self.put(key, value, expiry_in_seconds)
     raise ArgumentError, "Cache entries must have an expiry" if expiry_in_seconds.nil?

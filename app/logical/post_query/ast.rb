@@ -437,7 +437,7 @@ class PostQuery
       end
 
       # True if the metatag's value was enclosed in quotes.
-      def quoted? #: String?
+      def quoted? #: bool?
         args.third if metatag?
       end
 

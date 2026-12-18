@@ -347,12 +347,12 @@ class DText
   end
 
   # The list of media embeds in this DText.
-  memoize def embedded_media #: Array[Nokogiri::HTML5::Node]
+  memoize def embedded_media #: Nokogiri::XML::NodeSet
     parsed_html.xpath("descendant::media-embed")
   end
 
   # The list of tag request embeds in this DText.
-  memoize def embedded_tag_requests #: Array[Nokogiri::HTML5::Node]
+  memoize def embedded_tag_requests #: Nokogiri::XML::NodeSet
     parsed_html.xpath("descendant::tag-request-embed")
   end
 
@@ -372,12 +372,12 @@ class DText
   end
 
   # The list of posts used by media embeds in this DText.
-  memoize def embedded_posts #: Array[Post]
+  memoize def embedded_posts #: Post::ActiveRecord_Relation
     Post.where(id: embedded_post_ids)
   end
 
   # The list of media assets used by media embeds in this DText.
-  memoize def embedded_media_assets #: Array[MediaAsset]
+  memoize def embedded_media_assets #: MediaAsset::ActiveRecord_Relation
     MediaAsset.where(id: embedded_media_asset_ids)
   end
 
@@ -567,7 +567,7 @@ class DText
 
   # Convert HTML to plaintext.
   #
-  # @rbs html: Nokogiri::HTML5::DocumentFragment -- the HTML input
+  # @rbs html: Nokogiri::XML::Node | Nokogiri::XML::NodeSet -- the HTML input
   # @rbs depth: Integer -- the current nesting depth (used internally)
   # @rbs max_depth: Integer -- the maximum nesting depth to process
   # @rbs lines: Integer? -- if present, stop converting once this many lines have been produced (the output may contain
@@ -618,7 +618,7 @@ class DText
 
   # Convert HTML to Markdown.
   #
-  # @rbs html: Nokogiri::HTML5::DocumentFragment -- the HTML input
+  # @rbs html: Nokogiri::XML::Node | Nokogiri::XML::NodeSet -- the HTML input
   # @rbs return: String -- the Markdown output
   def self.html_to_markdown(html)
     html.children.map do |node|

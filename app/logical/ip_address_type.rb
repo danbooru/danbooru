@@ -13,8 +13,8 @@ require "active_record/connection_adapters/postgresql_adapter"
 class IpAddressType < ActiveRecord::ConnectionAdapters::PostgreSQL::OID::Inet
   # Cast a String (or nil) value from the database to a Danbooru::IpAddress object.
   #
-  # @rbs value: String -- the IP address from the database
-  # @rbs return: Danbooru::IpAddress
+  # @rbs value: String? -- the IP address from the database
+  # @rbs return: Danbooru::IpAddress?
   def cast(value)
     return nil if value.blank?
     super(Danbooru::IpAddress.new(value))
