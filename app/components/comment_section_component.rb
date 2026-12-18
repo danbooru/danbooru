@@ -3,8 +3,8 @@
 class CommentSectionComponent < ApplicationComponent
   attr_reader :post, :comments, :comment_count, :current_user, :limit, :dtext_references
 
-  # @param comments [Array<Comment>, nil] The comments to show. Loaded here if nil.
-  # @param comment_count [Integer, nil] The post's total number of comments, if `comments` is given with a limit.
+  # @rbs comments: Array[Comment]? -- The comments to show. Loaded here if nil.
+  # @rbs comment_count: Integer? -- The post's total number of comments, if `comments` is given with a limit.
   def initialize(post:, current_user:, limit: nil, comments: nil, comment_count: nil)
     super
     @post = post
@@ -23,7 +23,7 @@ class CommentSectionComponent < ApplicationComponent
 
   # Build the comment sections for many posts at once, loading their comments and comment counts in one query each
   # instead of one per post.
-  # @return [Hash<Integer, CommentSectionComponent>] The comment section for each post, keyed by post id.
+  # @rbs return: Hash[Integer, CommentSectionComponent] -- The comment section for each post, keyed by post id.
   def self.for_posts(posts, limit:, current_user:)
     post_ids = posts.map(&:id)
     return {} if post_ids.empty? # don't run an extra query if there's no posts
@@ -37,8 +37,9 @@ class CommentSectionComponent < ApplicationComponent
     end
   end
 
-  # @param comments [ActiveRecord::Relation<Comment>] The comments to load.
-  # @return [ActiveRecord::Relation<Comment>] The comments in order, with what the comment components need preloaded.
+  # @rbs comments: Comment::ActiveRecord_Relation -- The comments to load.
+  # @rbs return: Comment::ActiveRecord_Relation -- The comments in order, with what the comment components need
+  #   preloaded.
   def self.comments_for(comments, current_user:)
     comments = comments.order(id: :asc).includes(:creator, :updater)
     comments = comments.includes(:active_votes) if !current_user.is_anonymous?

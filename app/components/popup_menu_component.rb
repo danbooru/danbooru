@@ -9,10 +9,10 @@ class PopupMenuComponent < ApplicationComponent
     tag.li(block.call, "data-hide-on-click": hide_on_click, **options)
   end
 
-  # @param hide_on_click [Boolean] If true, then automatically hide the menu when anything inside the menu is clicked.
-  # @param classes [String] A list of CSS classes for the root element.
-  # @param button_classes [String] A list of CSS classes for the button element.
-  # @param button_html [Hash] Options for the button element.
+  # @rbs hide_on_click: bool -- If true, then automatically hide the menu when anything inside the menu is clicked.
+  # @rbs classes: String? -- A list of CSS classes for the root element.
+  # @rbs button_classes: String -- A list of CSS classes for the button element.
+  # @rbs button_html: Hash[untyped, untyped] -- Options for the button element.
   def initialize(hide_on_click: true, classes: nil, button_classes: "default-popup-menu-button", button_html: {})
     super
     @hide_on_click = hide_on_click

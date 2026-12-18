@@ -16,20 +16,20 @@ class PostPreviewComponent < ApplicationComponent
   delegate :image_width, :image_height, :file_ext, :file_size, :duration, :is_animated?, to: :media_asset
   delegate :media_asset, to: :post
 
-  # @param post [Post] The post to show the thumbnail for.
-  # @param tags [String] The current tag search, if any. Left out of the thumbnail link if it's over 1000 characters.
-  # @param size [String] The size of the thumbnail. One of "150", "180", "225",
+  # @rbs post: Post -- The post to show the thumbnail for.
+  # @rbs tags: String -- The current tag search, if any. Left out of the thumbnail link if it's over 1000 characters.
+  # @rbs size: String -- The size of the thumbnail. One of "150", "180", "225",
   #   "225w", "270", "270w", or "360".
-  # @param classes [String] A list of CSS classes to apply to the container.
-  # @param html [Hash] A list of HTML attributes to apply to the container.
-  # @param show_deleted [Boolean] If true, show thumbnails for deleted posts.
+  # @rbs classes: String? -- A list of CSS classes to apply to the container.
+  # @rbs html: Hash[untyped, untyped] -- A list of HTML attributes to apply to the container.
+  # @rbs show_deleted: bool -- If true, show thumbnails for deleted posts.
   #   If false, hide thumbnails of deleted posts.
-  # @param show_votes [Boolean] If true, show scores and vote buttons beneath the thumbnail.
-  # @param save_data [Boolean] If true, save data by not serving higher quality thumbnails
+  # @rbs show_votes: bool -- If true, show scores and vote buttons beneath the thumbnail.
+  # @rbs save_data: bool -- If true, save data by not serving higher quality thumbnails
   #   on 2x pixel density displays. Default: false.
-  # @param link_target [ApplicationRecord] What the thumbnail links to (default: the post).
-  # @param current_user [User] The current user.
-  # @param fit [Symbol] If `:fixed`, make the thumbnail container a fixed size
+  # @rbs link_target: ApplicationRecord -- What the thumbnail links to (default: the post).
+  # @rbs current_user: User -- The current user.
+  # @rbs fit: Symbol -- If `:fixed`, make the thumbnail container a fixed size
   #   (e.g. 180x180), even if the thumbnail image is smaller than that. If `:compact`,
   #   make the thumbnail container shrink to the same size as the thumbnail image.
   def initialize(post:, tags: "", size: DEFAULT_SIZE, classes: nil, html: {}, show_deleted: false, show_votes: false, link_target: post, save_data: CurrentUser.save_data, fit: :compact, current_user: CurrentUser.user, **options)
@@ -56,8 +56,8 @@ class PostPreviewComponent < ApplicationComponent
     { class: [classes, *preview_class].compact.join(" "), **data_attributes, **html }
   end
 
-  # @return [String] The path the thumbnail links to, including the current search.
-  def link_path
+  # The path the thumbnail links to, including the current search.
+  def link_path #: String
     return polymorphic_path(link_target, q: tags) unless link_target.is_a?(Post)
 
     # Add the search by hand, because Rails generates paths much faster when they don't have any params.

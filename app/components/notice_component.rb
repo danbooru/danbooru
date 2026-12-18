@@ -5,14 +5,14 @@
 #
 # Danbooru has a single global notice that can be triggered by Javascript with `Danbooru.Notice.info("message")`.
 class NoticeComponent < ApplicationComponent
-  # @param dtext [String] The DText-formatted message to display in the notice.
+  # @rbs dtext: String -- The DText-formatted message to display in the notice.
   def initialize(dtext)
     super
     @dtext = dtext
   end
 
-  # @return [String, nil] The HTML-formatted message to display in the notice, or nil if no message is set.
-  def message
+  # The HTML-formatted message to display in the notice, or nil if no message is set.
+  def message #: String?
     @message ||= format_text(@dtext, inline: true) if @dtext.present?
   end
 end

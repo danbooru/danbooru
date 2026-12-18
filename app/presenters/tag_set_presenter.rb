@@ -10,10 +10,10 @@ class TagSetPresenter
 
   attr_reader :tag_names
 
-  # @param [Array<String>] a list of tags to present. Tags will be presented in
-  # the order given. The list should not contain duplicates. The list may
-  # contain tags that do not exist in the tags table, such as metatags.
-  # @param tags_by_name [Hash<String, Tag>] Preloaded tags keyed by name, to avoid a query per tag set on index pages.
+  # @rbs tag_names: Array[String] -- a list of tags to present. Tags will be presented in
+  #   the order given. The list should not contain duplicates. The list may
+  #   contain tags that do not exist in the tags table, such as metatags.
+  # @rbs tags_by_name: Hash[String, Tag]? -- Preloaded tags keyed by name, to avoid a query per tag set on index pages.
   def initialize(tag_names, tags_by_name: nil)
     @tag_names = tag_names
     @tags_by_name = tags_by_name

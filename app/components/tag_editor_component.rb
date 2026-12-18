@@ -6,9 +6,9 @@ class TagEditorComponent < ApplicationComponent
 
   renders_one :header
 
-  # @param form [SimpleForm::FormBuilder] The post's form.
-  # @param value [String] The text in the tag box.
-  # @param input_html [Hash] Additional HTML options for the <textarea>.
+  # @rbs form: SimpleForm::FormBuilder -- The post's form.
+  # @rbs value: String -- The text in the tag box.
+  # @rbs input_html: Hash[untyped, untyped] -- Additional HTML options for the <textarea>.
   def initialize(form:, value: "", input_html: {})
     super
     @form = form
@@ -16,8 +16,8 @@ class TagEditorComponent < ApplicationComponent
     @input_html = input_html
   end
 
-  # @return [Hash] The limits, category prefixes, and metatags passed to the ColoredTagInput Javascript.
-  def colored_tag_input_options
+  # The limits, category prefixes, and metatags passed to the ColoredTagInput Javascript.
+  def colored_tag_input_options #: Hash[untyped, untyped]
     {
       maxTags: Post::MAX_TAG_COUNT,
       maxTagLength: TagNameValidator::MAX_TAG_LENGTH,

@@ -26,23 +26,23 @@ class UploadPostComponent < ApplicationComponent
     super
   end
 
-  # @return [Boolean] True if the upload rules should be shown to the user.
-  def show_upload_rules?
+  # True if the upload rules should be shown to the user.
+  def show_upload_rules? #: bool
     current_user.post_upload_count < 10
   end
 
-  # @return [Boolean] True if the upload rules have been updated since the user's last post.
-  def help_updated?
+  # True if the upload rules have been updated since the user's last post.
+  def help_updated? #: bool
     WikiPage.find_by_title("help:upload_notice")&.updated_at.to_i > current_user.posts.maximum(:created_at).to_i
   end
 
-  # @return [String, nil] The name of the site, normalized to tag form.
-  memoize def site_name
+  # The name of the site, normalized to tag form.
+  memoize def site_name #: String?
     source_site&.name&.downcase&.tr(" ", "_")
   end
 
-  # @return [String] The name of the `bad_<site>_link` wiki, or `bad_link` if it doesn't exist.
-  memoize def bad_link_wiki_name
+  # The name of the `bad_<site>_link` wiki, or `bad_link` if it doesn't exist.
+  memoize def bad_link_wiki_name #: String
     if site_name.present? && WikiPage.undeleted.exists?(title: "bad_#{site_name}_link")
       "bad_#{site_name}_link"
     else
@@ -50,8 +50,8 @@ class UploadPostComponent < ApplicationComponent
     end
   end
 
-  # @return [String] The name of the `<site>_sample` wiki, or `image_sample` if it doesn't exist.
-  memoize def image_sample_wiki_name
+  # The name of the `<site>_sample` wiki, or `image_sample` if it doesn't exist.
+  memoize def image_sample_wiki_name #: String
     if site_name.present? && WikiPage.undeleted.exists?(title: "#{site_name}_sample")
       "#{site_name}_sample"
     else
@@ -59,8 +59,8 @@ class UploadPostComponent < ApplicationComponent
     end
   end
 
-  # @return [Array<Post>] The list of pixel-perfect duplicates.
-  memoize def duplicates
+  # The list of pixel-perfect duplicates.
+  memoize def duplicates #: Array[Post]
     Post.joins(:media_asset).where("media_assets.pixel_hash": media_asset.pixel_hash).load
   end
 end
