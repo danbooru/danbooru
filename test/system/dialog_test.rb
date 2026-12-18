@@ -178,19 +178,16 @@ class DialogSystemTest < ApplicationSystemTestCase
     should "time out and show an error notice when loading a dialog hangs" do
       page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 100")
 
-      hung_once = false
-      stub_browser_request("**/post_flags/new*") do |route|
-        if hung_once
-          route.continue
-        else
-          hung_once = true
-        end
-      end
+      # Make the server slower than the timeout. Don't hang the request in the browser with `stub_browser_request`,
+      # because WebKit doesn't start the timeout until Playwright lets the request through.
+      post_flag = build(:post_flag, post: @post)
+      PostFlag.stubs(:new).with { sleep 1 }.returns(post_flag)
 
       click_link "Flag"
       assert_notice "Error loading the flag dialog."
       assert_no_selector "dialog"
 
+      PostFlag.unstub(:new)
       page.execute_script("Danbooru.Dialog.LOAD_TIMEOUT = 3000")
       click_link "Flag"
       assert_selector "dialog .dialog-title", text: "Flag post ##{@post.id}"
