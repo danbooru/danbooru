@@ -20,16 +20,16 @@ class ApplicationRecord < ActiveRecord::Base
 
       # Perform a search using the model's `search` method, then paginate the results.
       #
-      # @param params [Hash] The URL request params from the user
-      # @param page [Integer] The page number
-      # @param limit [Integer] The number of posts per page
-      # @param max_limit [Integer] The maximum number of posts per page
-      # @param count_pages [Boolean] If true, calculate the exact number of pages of
+      # @rbs params: Hash[untyped, untyped] -- The URL request params from the user
+      # @rbs page: Integer -- The page number
+      # @rbs limit: Integer -- The number of posts per page
+      # @rbs max_limit: Integer -- The maximum number of posts per page
+      # @rbs count_pages: bool -- If true, calculate the exact number of pages of
       #   results. If false (the default), don't calculate the exact number of pages
       #   of results; assume there are too many pages to count.
-      # @param count [Integer] the precalculated number of search results, or nil to calculate it
-      # @param defaults [Hash] The default params for the search
-      # @param current_user [User] The user performing the search
+      # @rbs count: Integer? -- the precalculated number of search results, or nil to calculate it
+      # @rbs defaults: Hash[untyped, untyped] -- The default params for the search
+      # @rbs current_user: User -- The user performing the search
       def paginated_search(params, page: params[:page], limit: params[:limit], max_limit: 1_000, count_pages: params[:search].present?, count: nil, defaults: {}, current_user: CurrentUser.user)
         search_params = params.fetch(:search, {}).permit!
         search_params = defaults.merge(search_params).with_indifferent_access
@@ -41,7 +41,7 @@ class ApplicationRecord < ActiveRecord::Base
 
   concerning :PrivilegeMethods do
     class_methods do
-      # @return [ActiveRecord::Relation] The records the user is allowed to see (see ApplicationPolicy#visible).
+      # @rbs return: ActiveRecord::Relation -- The records the user is allowed to see (see ApplicationPolicy#visible).
       def visible(user)
         policy(user).visible(all)
       end
@@ -75,9 +75,10 @@ class ApplicationRecord < ActiveRecord::Base
       # Mark the records included in an API response that the user isn't allowed to see, so they're left out of the
       # response. Uses one `visible` query per model instead of checking each record separately.
       #
-      # @param records [Array<ApplicationRecord>] The records being returned.
-      # @param includes [Array<Symbol, Hash>] The included associations, as returned by ParameterBuilder#includes_parameters.
-      # @param user [User] The current user.
+      # @rbs records: Array[ApplicationRecord] -- The records being returned.
+      # @rbs includes: Array[Symbol | Hash[untyped, untyped]] -- The included associations, as returned by
+      #   ParameterBuilder#includes_parameters.
+      # @rbs user: User -- The current user.
       def hide_invisible_includes!(records, includes, user)
         included_records(records, includes).group_by(&:class).each do |model, children|
           next if model.visible(user).to_sql == model.all.to_sql # Skip models the user can see everything of.
@@ -87,7 +88,7 @@ class ApplicationRecord < ActiveRecord::Base
         end
       end
 
-      # @return [Array<ApplicationRecord>] All the preloaded records in the given (possibly nested) includes.
+      # @rbs return: Array[ApplicationRecord] -- All the preloaded records in the given (possibly nested) includes.
       def included_records(records, includes)
         includes.flat_map do |include|
           name, nested = include.is_a?(Hash) ? include.first : [include, []]

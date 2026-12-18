@@ -132,9 +132,9 @@ class Pool < ApplicationRecord
 
   # Revert to a previous version.
   #
-  # @param version [PoolVersion] The version to revert to.
-  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
-  # @return [Boolean] False if the old version is no longer valid.
+  # @rbs version: PoolVersion -- The version to revert to.
+  # @rbs attributes: Array[Symbol] -- The attributes the user is allowed to change. The others are left as they are.
+  # @rbs return: bool -- False if the old version is no longer valid.
   def revert_to(version, attributes:)
     update({
       post_ids: version.post_ids,
@@ -219,9 +219,9 @@ class Pool < ApplicationRecord
   # Get the cover post for each pool. The cover post is the first visible post in the pool
   # that the user can see.
   #
-  # @param pools [Array<Pool>] The pools to get the cover posts for.
-  # @param user [User] The user viewing the pools.
-  # @return [Hash<Pool, Post>] A hash of pools to their cover posts, or nil if the user can't see any posts.
+  # @rbs pools: Array[Pool] -- The pools to get the cover posts for.
+  # @rbs user: User -- The user viewing the pools.
+  # @rbs return: Hash[Pool, Post] -- A hash of pools to their cover posts, or nil if the user can't see any posts.
   def self.cover_posts(pools, user)
     first_posts = Post.includes(:media_asset).where(id: pools.filter_map { |pool| pool.post_ids.first }).index_by(&:id)
 

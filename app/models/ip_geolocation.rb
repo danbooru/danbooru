@@ -32,9 +32,9 @@ class IpGeolocation < ApplicationRecord
   # Errors while looking up or saving the IP are logged and treated as a failed lookup, so that a bad response from the
   # provider doesn't break logins and signups.
   #
-  # @param ip [String, Danbooru::IpAddress] The IP address.
-  # @param max_age [ActiveSupport::Duration] How long saved information is used before the IP is looked up again.
-  # @return [IpGeolocation, nil] The IP's information, or nil if the IP is local or couldn't be looked up.
+  # @rbs ip: String | Danbooru::IpAddress -- The IP address.
+  # @rbs max_age: ActiveSupport::Duration -- How long saved information is used before the IP is looked up again.
+  # @rbs return: IpGeolocation? -- The IP's information, or nil if the IP is local or couldn't be looked up.
   def self.find_or_lookup!(ip, max_age: 7.days)
     ip_address = Danbooru::IpAddress.new(ip)
     return nil if ip_address.is_local?
@@ -57,8 +57,8 @@ class IpGeolocation < ApplicationRecord
   # `provider` and `ip_type`, which come from the provider class, not from users. It runs in a savepoint, so that if it
   # fails inside a transaction, the transaction can carry on.
   #
-  # @param ip [String, Danbooru::IpAddress] The IP address.
-  # @return [IpGeolocation, nil] The IP's information, or nil if the IP is local, a Tor IP, or couldn't be looked up.
+  # @rbs ip: String | Danbooru::IpAddress -- The IP address.
+  # @rbs return: IpGeolocation? -- The IP's information, or nil if the IP is local, a Tor IP, or couldn't be looked up.
   def self.lookup!(ip)
     ip_address = Danbooru::IpAddress.new(ip)
     return nil if ip_address.is_local? || ip_address.is_tor?
@@ -73,13 +73,13 @@ class IpGeolocation < ApplicationRecord
     find_by!(ip_addr: ip_address)
   end
 
-  # @return [String, nil] The IP type's name as shown to users, e.g. "Residential proxy" or "VPN".
-  def ip_type_name
+  # The IP type's name as shown to users, e.g. "Residential proxy" or "VPN".
+  def ip_type_name #: String?
     IP_TYPE_NAMES[ip_type]
   end
 
-  # @return [Hash] The IP's information, in the same format as before it was saved here. Returned by the IP address API.
-  def ip_info
+  # The IP's information, in the same format as before it was saved here. Returned by the IP address API.
+  def ip_info #: Hash[untyped, untyped]
     slice(:ip_addr, :network, :asn, :is_proxy, :latitude, :longitude, :organization, :time_zone, :continent, :country, :region, :city, :carrier).merge(ip_addr: ip_addr.to_s, network: network&.to_s).with_indifferent_access
   end
 end

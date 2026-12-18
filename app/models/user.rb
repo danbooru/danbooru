@@ -392,15 +392,15 @@ class User < ApplicationRecord
     class_methods do
       # Check a password against a dummy hash so failed logins for nonexistent accounts take the same time as real ones.
       #
-      # @param password [String] The password to check.
-      # @return [Boolean] Always false.
+      # @rbs password: String -- The password to check.
+      # @rbs return: bool -- Always false.
       def verify_dummy_password?(password)
         @dummy_password_hash = BCrypt::Password.create("") if @dummy_password_hash&.cost != BCrypt::Engine.cost
         (@dummy_password_hash == hash_password(password)) && false
       end
 
-      # @param password [String] The password to hash.
-      # @return [String] The pre-bcrypt SHA1 digest of the password.
+      # @rbs password: String -- The password to hash.
+      # @rbs return: String -- The pre-bcrypt SHA1 digest of the password.
       def hash_password(password)
         Digest::SHA1.hexdigest("choujin-steiner--#{password}--")
       end
@@ -408,7 +408,8 @@ class User < ApplicationRecord
 
     delegate :hash_password, to: :class
 
-    # @return [Array<(User, ApiKey)>, Boolean] Return a (User, ApiKey) pair if the API key is correct, or false if it isn't.
+    # @rbs return: [User, ApiKey] | bool -- Return a (User, ApiKey) pair if the API key is correct, or false if it
+    #   isn't.
     def authenticate_api_key(key)
       return false if is_deleted? || is_system?
       # XXX The second lookup finds keys stored before they were encrypted. It uses raw SQL so the key isn't encrypted
@@ -417,7 +418,7 @@ class User < ApplicationRecord
       api_key.present? && ActiveSupport::SecurityUtils.secure_compare(api_key.key, key) && [self, api_key]
     end
 
-    # @return [User, Boolean] Return the user if the password is correct, or false if it isn't.
+    # @rbs return: User | bool -- Return the user if the password is correct, or false if it isn't.
     def authenticate_password(password)
       password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
       !is_deleted? && !is_system? && password_correct && self
@@ -427,16 +428,16 @@ class User < ApplicationRecord
   concerning :LoginVerificationMethods do
     extend Memoist
 
-    # @param ip_addr [Danbooru::IpAddress] The IP address or subnet to check.
-    # @return [Boolean] True if this IP address or subnet has been used by this account before.
+    # @rbs ip_addr: Danbooru::IpAddress -- The IP address or subnet to check.
+    # @rbs return: bool -- True if this IP address or subnet has been used by this account before.
     def authorized_ip?(ip_addr)
       user_events.authorized.exists?(["ip_addr <<= ?", ip_addr.subnet.to_s])
     end
 
     # Send the user a login verification email when they try to login from a new location.
     #
-    # @param request [ActionDispatch::Request] The HTTP request of the login attempt that triggered this email.
-    # @param user_event [UserEvent] The user event that triggered this email.
+    # @rbs request: ActionDispatch::Request -- The HTTP request of the login attempt that triggered this email.
+    # @rbs user_event: UserEvent -- The user event that triggered this email.
     def send_login_verification_email!(request, user_event)
       if can_receive_email?(require_verified_email: false)
         UserMailer.with_request(request).login_verification(user_event).deliver_later
@@ -445,8 +446,9 @@ class User < ApplicationRecord
   end
 
   concerning :SockpuppetMethods do
-    # @param viewer [User] The user viewing the accounts. Only accounts visible to them are returned.
-    # @return [Hash<Symbol, Hash>] A hash of users that share session IDs or IP addresses with this user.
+    # @rbs viewer: User -- The user viewing the accounts. Only accounts visible to them are returned.
+    # @rbs return: Hash[Symbol, Hash[untyped, untyped]] -- A hash of users that share session IDs or IP addresses with
+    #   this user.
     def sockpuppet_accounts(viewer, limit: 100)
       shared_session_ids = UserEvent.visible(viewer).shared_session_ids_for(self).limit(limit).includes(:user)
       shared_ip_addresses = UserEvent.visible(viewer).shared_ip_addresses_for(self).limit(limit).includes(:user, :ip_geolocation)
@@ -473,16 +475,16 @@ class User < ApplicationRecord
   concerning :TOTPMethods do
     extend Memoist
 
-    # @return [TOTP, nil] Return a 2FA code verifier if the user has 2FA enabled, or nil if 2FA is not enabled.
-    memoize def totp
+    # Return a 2FA code verifier if the user has 2FA enabled, or nil if 2FA is not enabled.
+    memoize def totp #: TOTP?
       TOTP.new(totp_secret, username: name) if totp_secret.present?
     end
 
     # Add a secret to enable 2FA, or delete it to disable 2FA, or change it to use new 2FA codes.
     #
-    # @param secret [String] The base32-encoded secret.
-    # @param request [ActionDispatch::Request] The HTTP request.
-    # @param last_used_at [Time, nil] The time of the code used to confirm the new secret, so it can't be used again.
+    # @rbs secret: String -- The base32-encoded secret.
+    # @rbs request: ActionDispatch::Request -- The HTTP request.
+    # @rbs last_used_at: Time? -- The time of the code used to confirm the new secret, so it can't be used again.
     def update_totp_secret!(secret, request:, last_used_at: nil)
       with_lock do
         update!(totp_secret: secret, totp_last_used_at: last_used_at)
@@ -502,8 +504,8 @@ class User < ApplicationRecord
     # Check whether the given 2FA code is correct. Each code can only be used once, and codes older than the last used
     # code are rejected. The check is done inside a lock so the same code can't be used by two requests at once.
     #
-    # @param code [String] The 6-digit 2FA code.
-    # @return [Boolean] True if the code was correct and hasn't been used before, false otherwise.
+    # @rbs code: String -- The 6-digit 2FA code.
+    # @rbs return: bool -- True if the code was correct and hasn't been used before, false otherwise.
     def verify_totp!(code)
       with_lock do
         timestamp = totp&.verify(code, after: totp_last_used_at)
@@ -517,8 +519,8 @@ class User < ApplicationRecord
     # The error message for a rejected 2FA code. Tells the user when a correct code was rejected because it was already
     # used, for example when they log in and then have to re-enter their password within the same 30 seconds.
     #
-    # @param code [String] The 6-digit 2FA code.
-    # @return [String] The error message.
+    # @rbs code: String -- The 6-digit 2FA code.
+    # @rbs return: String -- The error message.
     def totp_code_error(code)
       timestamp = totp&.verify(code)
 
@@ -536,8 +538,8 @@ class User < ApplicationRecord
       RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 30.minutes, burst: 10).limit!
     end
 
-    # @return [Boolean] True if the user has 2FA enabled.
-    def has_2fa?
+    # True if the user has 2FA enabled.
+    def has_2fa? #: bool
       totp_secret.present?
     end
   end
@@ -545,8 +547,8 @@ class User < ApplicationRecord
   concerning :BackupCodeMethods do
     # Check whether the given backup code is correct. If it is, remove it and generate a new backup code.
     #
-    # @param backup_code [String] The backup code to verify.
-    # @return [Boolean] True if the code was correct and has been used up, false otherwise.
+    # @rbs backup_code: String -- The backup code to verify.
+    # @rbs return: bool -- True if the code was correct and has been used up, false otherwise.
     def verify_backup_code!(backup_code)
       with_lock do
         next false unless has_backup_code?(backup_code)
@@ -564,9 +566,9 @@ class User < ApplicationRecord
 
     # Generate a new set of backup codes.
     #
-    # @param request [ActionDispatch::Request] The HTTP request.
-    # @param max_codes [Integer] The number of backup codes to generate.
-    # @param length [Integer] The number of digits in each backup code.
+    # @rbs request: ActionDispatch::Request? -- The HTTP request.
+    # @rbs max_codes: Integer -- The number of backup codes to generate.
+    # @rbs length: Integer -- The number of digits in each backup code.
     def generate_backup_codes!(request = nil, max_codes: MAX_BACKUP_CODES, length: BACKUP_CODE_LENGTH)
       with_lock do
         update!(backup_codes: max_codes.times.map { generate_backup_code(length) })
@@ -643,8 +645,8 @@ class User < ApplicationRecord
       end
     end
 
-    # @return [Boolean] True if this is the system account used for automated actions. It can't be logged into.
-    def is_system?
+    # True if this is the system account used for automated actions. It can't be logged into.
+    def is_system? #: bool
       name == Danbooru.config.system_user
     end
 
@@ -721,7 +723,7 @@ class User < ApplicationRecord
 
   concerning :EmailMethods do
     class_methods do
-      # @param email_address [String] The user's email address.
+      # @rbs email_address: String -- The user's email address.
       def find_by_email(email_address)
         normalized_address = Danbooru::EmailAddress.canonicalize(email_address)
         return nil if normalized_address.blank?
@@ -751,8 +753,8 @@ class User < ApplicationRecord
       blacklisted_tags.gsub!(/(?:^| )([-~])?#{Regexp.escape(old_name)}(?: |$)/i) { " #{$1}#{new_name} " }
     end
 
-    # @return [Array<String>] The list of blacklist rules. Each line in the blacklist is a rule.
-    def blacklist_rules
+    # The list of blacklist rules. Each line in the blacklist is a rule.
+    def blacklist_rules #: Array[String]
       blacklisted_tags.to_s.downcase.gsub(/(rating:\w)\w+/, '\1').lines.map(&:strip).compact_blank
     end
   end

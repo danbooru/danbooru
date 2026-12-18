@@ -69,8 +69,8 @@ class ForumPost < ApplicationRecord
 
     # Posts that link to the given post, or to its topic if it's the first post. These are the post's replies.
     #
-    # @param forum_post [ForumPost] The post to find replies to.
-    # @return [ActiveRecord::Relation<ForumPost>]
+    # @rbs forum_post: ForumPost -- The post to find replies to.
+    # @rbs return: ForumPost::ActiveRecord_Relation
     def linked_to_forum_post(forum_post)
       links = DtextLink.forum_post.forum_post_link.where(link_target: forum_post.id.to_s)
       links = links.or(DtextLink.forum_post.forum_topic_link.where(link_target: forum_post.topic_id.to_s)) if forum_post.is_original_post?
@@ -247,29 +247,27 @@ class ForumPost < ApplicationRecord
 
   # Load whether each post is the first post in its topic, as `post.original_post`. Faster than `is_original_post?`, which
   # does a query per post, or preloading `topic: :original_post`, which loads the full first post of every topic.
-  #
-  # @return [ActiveRecord::Relation<ForumPost>]
-  def self.with_original_post_flag
+  def self.with_original_post_flag #: ForumPost::ActiveRecord_Relation
     fp = Arel::Table.new(:forum_posts, as: "fp")
     first_post_id = fp.project(fp[:id].minimum).where(fp[:topic_id].eq(arel_table[:topic_id]))
     select(arel_table[:id].eq(first_post_id).as("original_post"))
   end
 
-  # @param current_user [User] The user to check visibility for.
-  # @param limit [Integer] The maximum number of replies to load.
-  # @return [Array<ForumPost>] See `replies_for`.
+  # @rbs current_user: User -- The user to check visibility for.
+  # @rbs limit: Integer -- The maximum number of replies to load.
+  # @rbs return: Array[ForumPost] -- See `replies_for`.
   def replies(current_user, limit:)
     ForumPost.replies_for([self], current_user, limit: limit, forum_topic: topic).fetch(id, [])
   end
 
   # Batch-load visible, undeleted forum posts that link to each given forum post.
   #
-  # @param forum_posts [Array<ForumPost>] The target forum posts.
-  # @param current_user [User] The user to check visibility for.
-  # @param limit [Integer] The maximum number of replies to load for each post.
-  # @param forum_topic [ForumTopic] The posts' topic. Links to it count as links to its original post.
-  # @return [Hash<Integer, Array<ForumPost>>] Map of target post ID to the newest `limit` posts linking to it, newest
-  #   first. Each post has `total_replies`, the total number of visible posts linking to the target.
+  # @rbs forum_posts: Array[ForumPost] -- The target forum posts.
+  # @rbs current_user: User -- The user to check visibility for.
+  # @rbs limit: Integer -- The maximum number of replies to load for each post.
+  # @rbs forum_topic: ForumTopic -- The posts' topic. Links to it count as links to its original post.
+  # @rbs return: Hash[Integer, Array[ForumPost]] -- Map of target post ID to the newest `limit` posts linking to it,
+  #   newest first. Each post has `total_replies`, the total number of visible posts linking to the target.
   def self.replies_for(forum_posts, current_user, limit:, forum_topic:)
     post_ids = forum_posts.filter_map(&:id)
     return {} if post_ids.empty?
