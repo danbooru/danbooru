@@ -114,6 +114,14 @@ module SystemTestHelper
     page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press(key) }
   end
 
+  # The key the current page uses for "mod" shortcuts: Cmd if the browser says it's on macOS, like WebKit does, and
+  # Ctrl elsewhere. Capitalize it for Playwright's key names, e.g. `send_global_key("#{mod_key.capitalize}+p")`.
+  #
+  # @return [Symbol] :meta or :control
+  def mod_key
+    page.evaluate_script("Danbooru.Shortcuts.isMac") ? :meta : :control
+  end
+
   # Use a Mac user agent in Javascript for pages loaded after this, so they use Mac keyboard shortcuts.
   def emulate_mac
     page.driver.with_playwright_page do |playwright_page|
