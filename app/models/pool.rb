@@ -221,7 +221,8 @@ class Pool < ApplicationRecord
   #
   # @rbs pools: Array[Pool] -- The pools to get the cover posts for.
   # @rbs user: User -- The user viewing the pools.
-  # @rbs return: Hash[Pool, Post] -- A hash of pools to their cover posts, or nil if the user can't see any posts.
+  # @rbs return: Hash[Pool, Post?] -- A hash of pools to their cover posts, or nil for pools where the user can't see
+  #   any posts.
   def self.cover_posts(pools, user)
     first_posts = Post.includes(:media_asset).where(id: pools.filter_map { |pool| pool.post_ids.first }).index_by(&:id)
 

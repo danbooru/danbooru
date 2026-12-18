@@ -49,11 +49,11 @@ class SiteCredential < ApplicationRecord
   # file, and the database, in that order.
   #
   # @rbs site: String -- The site to get credentials for.
-  # @rbs default_credentials: Hash[String, String] -- If present, these credentials are used instead of ones from the
+  # @rbs default_credentials: Hash[String, String]? -- If present, these credentials are used instead of ones from the
   #   database.
-  # @rbs return: Array[SiteCredential] -- The credentials for the given site. May be an empty array if none are
-  #   configured or enabled. If default credentials are returned, they're read only so they can't be modified or saved
-  #   to the database.
+  # @rbs return: Array[SiteCredential] | SiteCredential::ActiveRecord_Relation -- The credentials for the given site.
+  #   May be empty if none are configured or enabled. If default credentials are returned, they're read only so they
+  #   can't be modified or saved to the database.
   def self.for_site(site, default_credentials: DEFAULT_CREDENTIALS[site])
     if default_credentials.present?
       credential = SiteCredential.new(site: site, credential: default_credentials).freeze.tap(&:readonly!)
