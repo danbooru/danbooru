@@ -6,6 +6,7 @@ class CommentVotesTooltipComponent < ApplicationComponent
 
   delegate :upvote_icon, :downvote_icon, to: :helpers
 
+  #: (comment: Comment, current_user: User) -> void
   def initialize(comment:, current_user:)
     super
     @comment = comment

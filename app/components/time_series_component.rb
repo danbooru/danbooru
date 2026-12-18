@@ -5,6 +5,7 @@ class TimeSeriesComponent < ApplicationComponent
 
   attr_reader :dataframe, :x_axis, :y_axis, :mode
 
+  #: (Danbooru::DataFrame dataframe, x_axis: String?, ?mode: String | Symbol) -> void
   def initialize(dataframe, x_axis:, mode: :table)
     super
     @dataframe = dataframe

@@ -22,6 +22,7 @@ A method without `@rbs` types that overrides another method gets the overridden 
 - [danbooru/delegates.rbs](danbooru/delegates.rbs): the methods the other classes in `app/logical/danbooru` define with `delegate`.
 - [application_metrics.rbs](application_metrics.rbs), [current_user.rbs](current_user.rbs), [routes.rbs](routes.rbs), [tag_category.rbs](tag_category.rbs): methods defined by `delegate`, `attribute`, `module_function`, and `include` of a method call.
 - [concerns.rbs](concerns.rbs), [application_record.rbs](application_record.rbs): self types for the concerns in `app/logical/concerns`, so Steep knows they run inside a model or its class. Inline RBS can't declare a module's self type.
+- [helpers.rbs](helpers.rbs): self types for the view helpers, so they can call other view helpers.
 - [source/extractors.rbs](source/extractors.rbs): each extractor's `parsed_url` and `parsed_referer`, typed as the URL classes it handles. Inline RBS can't narrow an attribute in a subclass, so without these an extractor could only call the methods of the base `Source::URL` class.
 
 ## What can't be written inline

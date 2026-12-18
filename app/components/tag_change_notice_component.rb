@@ -5,6 +5,7 @@ class TagChangeNoticeComponent < ApplicationComponent
 
   attr_reader :tag, :current_user
 
+  #: (tag: Tag, current_user: User) -> void
   def initialize(tag:, current_user:)
     super
     @tag = tag

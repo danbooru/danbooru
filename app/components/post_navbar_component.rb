@@ -5,6 +5,7 @@ class PostNavbarComponent < ApplicationComponent
 
   attr_reader :post, :current_user, :search
 
+  #: (post: Post, current_user: User, ?search: String?) -> void
   def initialize(post:, current_user:, search: nil)
     super
     @post = post

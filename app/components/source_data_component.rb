@@ -5,6 +5,7 @@ class SourceDataComponent < ApplicationComponent
 
   delegate :spinner_icon, :external_site_icon, to: :helpers
 
+  #: (source: Source::Extractor?) -> void
   def initialize(source:)
     super
     @source = source
