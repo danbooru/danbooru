@@ -100,8 +100,10 @@ class IqdbClient
   # @param post [Post] the post to add
   def add_post(post)
     return unless enabled? && post.has_preview?
-    preview_file = post.file(:"180x180")
-    add(post.id, preview_file)
+
+    post.media_asset.variant(:"180x180").open_file! do |preview_file|
+      add(post.id, preview_file)
+    end
   end
 
   concerning :HttpMethods do
