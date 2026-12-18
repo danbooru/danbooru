@@ -8,7 +8,7 @@ module Danbooru
 
     delegate :to_s, to: :user_agent
 
-    # @param string [String] The user agent string.
+    # @rbs string: String -- The user agent string.
     def initialize(string)
       @raw_user_agent = string.to_s
       @user_agent = ::UserAgent.parse(raw_user_agent)
@@ -16,36 +16,36 @@ module Danbooru
 
     # The useragent gem raises errors for some user agents, e.g. "NSPlayer" or "FooMicroMessenger/1.0".
 
-    # @return [String, nil] The platform, e.g. "Windows", "Macintosh", "Android", etc.
-    memoize def platform
+    # The platform, e.g. "Windows", "Macintosh", "Android", etc.
+    memoize def platform #: String?
       user_agent.platform
     rescue NoMethodError, ArgumentError
       nil
     end
 
-    # @return [::UserAgent::Version, nil] The browser version.
-    memoize def version
+    # The browser version.
+    memoize def version #: ::UserAgent::Version?
       user_agent.version
     rescue NoMethodError, ArgumentError
       nil
     end
 
-    # @return [String, nil] The operating system, e.g. "Windows 10", "Android 13", etc.
-    memoize def os
+    # The operating system, e.g. "Windows 10", "Android 13", etc.
+    memoize def os #: String?
       user_agent.os
     rescue NoMethodError, ArgumentError
       nil
     end
 
-    # @return [Boolean] True if this is a mobile browser.
-    memoize def mobile?
+    # True if this is a mobile browser.
+    memoize def mobile? #: bool
       user_agent.mobile?
     rescue NoMethodError, ArgumentError
       false
     end
 
-    # @return [String, nil] The name of the bot or browser, e.g. "Chrome", "Googlebot", "curl", etc.
-    memoize def product
+    # The name of the bot or browser, e.g. "Chrome", "Googlebot", "curl", etc.
+    memoize def product #: String?
       if raw_user_agent.blank?
         nil
       elsif bot_name.present?
@@ -55,8 +55,8 @@ module Danbooru
       end
     end
 
-    # @return [String, nil] The name of the browser, e.g. "Chrome", "Firefox", "Safari", "Edge", etc.
-    memoize def browser
+    # The name of the browser, e.g. "Chrome", "Firefox", "Safari", "Edge", etc.
+    memoize def browser #: String?
       products.each do |product|
         # Mozilla/5.0 (Linux; Android 10; SM-A102U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/77.0.3865.116 Mobile Safari/537.36 EdgA/46.04.2.5157
         # Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.19041
@@ -73,8 +73,8 @@ module Danbooru
       user_agent.browser
     end
 
-    # @return [Array<String, String)>] The name and version of the bot, if the user agent is a bot (e.g. "Googlebot/2.1" "curl/7.61.1", etc.)
-    memoize def bot
+    # The name and version of the bot, if the user agent is a bot (e.g. "Googlebot/2.1" "curl/7.61.1", etc.)
+    memoize def bot #: Array[String?]
       # "SAMSUNG-SM-B313E Opera/9.80 (J2ME/MIDP; Opera Mini/4.5.40318/191.283; U; en) Presto/2.12.423 Version/12.16"
       # "Mozilla/5.0 (Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/49.0.2623.112 Safari/537.36 OPR/36.0.2128.0 OMI/4.8.0.129.Driver6.32 , _TV_MT5806/092.003.166.031 (Philips, PUG6654, wired)  CE-HTML/1.0 NETTV/4.6.0.2 SignOn/2.0 SmartTvA/5.0.0 WH1.0 en Opera/68.0.3618.31"
       # "Mozilla/5.0 (Windows NT 10.0; WOW64; Trident/7.0; rv:11.0) like Gecko"
@@ -124,18 +124,18 @@ module Danbooru
       end
     end
 
-    # @return [String, nil] The bot name, e.g. "Googlebot", "curl", etc.
-    def bot_name
+    # The bot name, e.g. "Googlebot", "curl", etc.
+    def bot_name #: String?
       bot.first
     end
 
-    # @return [String, nil] The bot version, e.g. "2.1", "7.61.1", etc.
-    def bot_version
+    # The bot version, e.g. "2.1", "7.61.1", etc.
+    def bot_version #: String?
       bot.second
     end
 
-    # @return [String, nil] The Android device manufacturer and model name, e.g. "SAMSUNG SM-G781B"
-    def device
+    # The Android device manufacturer and model name, e.g. "SAMSUNG SM-G781B".
+    def device #: String?
       return unless os.include?("Android")
 
       # Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-G781B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36
@@ -150,13 +150,13 @@ module Danbooru
       device unless device.match?(/\A(K|rv:\d+\.\d+|Android \d+)\z/)
     end
 
-    # @return [Array<String>] The list of product names in the user agent, e.g. ["Mozilla", "AppleWebKit", "Chrome", "Safari"]
-    memoize def products
+    # The list of product names in the user agent, e.g. ["Mozilla", "AppleWebKit", "Chrome", "Safari"].
+    memoize def products #: Array[String]
       user_agent.map(&:product)
     end
 
-    # @return [Array<::UserAgent>] The list of unrecognized segments in the user agent string, e.g. ["Grabber/7.5.1", "onlymash.flexbooru.play/2.7.5.c1180"]
-    memoize def unknown_segments
+    # The list of unrecognized segments in the user agent string, e.g. ["Grabber/7.5.1", "onlymash.flexbooru.play/2.7.5.c1180"].
+    memoize def unknown_segments #: Array[::UserAgent]
       user_agent.reject do |segment|
         segment.product.in?(%w[
           AppleWebKit Chrome CFNetwork CriOS Darwin Edg Edge EdgA Firefox Gecko GLS Mobile Mozilla NintendoBrowser NF NX
@@ -165,18 +165,18 @@ module Danbooru
       end
     end
 
-    # @return [String, nil] The major product version, e.g. "137"
-    def major_version
+    # The major product version, e.g. "137".
+    def major_version #: String?
       version.to_a&.first&.to_s
     end
 
-    # @return [String, nil] The product name and major version, e.g. "Chrome 137", "Googlebot 2.1"
-    def product_version
+    # The product name and major version, e.g. "Chrome 137", "Googlebot 2.1".
+    def product_version #: String?
       "#{product} #{major_version}" if product.present? && major_version.present?
     end
 
-    # @return [String, nil] The product name and full version, e.g. "Chrome/137.0.0.0", "Googlebot/2.1"
-    def full_product_version
+    # The product name and full version, e.g. "Chrome/137.0.0.0", "Googlebot/2.1".
+    def full_product_version #: String?
       "#{product}/#{version}" if product.present? && version.present?
     end
   end

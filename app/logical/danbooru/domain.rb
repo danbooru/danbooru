@@ -7,13 +7,13 @@ module Danbooru
 
     class Error < StandardError; end
 
-    # @return [String] The original unnormalized domain name.
-    attr_reader :original_domain
+    # The original unnormalized domain name.
+    attr_reader :original_domain #: String
 
     # Parse a string into a Domain, or raise an exception if the string is not a valid domain.
     #
-    # @param domain [String, Danbooru::Domain]
-    # @return [Danbooru::Domain]
+    # @rbs domain: String | Danbooru::Domain
+    # @rbs return: Danbooru::Domain
     # @raise [Error] If the domain is invalid
     def self.parse!(domain, **options)
       return domain.dup if domain.is_a?(Domain)
@@ -22,8 +22,8 @@ module Danbooru
 
     # Parse a string into a Domain, or return nil if the string is not a valid domain.
     #
-    # @param domain [String, Danbooru::Domain]
-    # @return [Danbooru::Domain, nil]
+    # @rbs domain: String | Danbooru::Domain
+    # @rbs return: Danbooru::Domain?
     def self.parse(domain, **options)
       parse!(domain, **options)
     rescue Error
@@ -32,8 +32,8 @@ module Danbooru
 
     # Parse a string into a Domain, or raise an exception if the string is not a valid domain.
     #
-    # @param domain [String] The domain name.
-    # @param resolver [Resolv::DNS] The DNS resolver to use when looking up DNS records.
+    # @rbs domain: String -- The domain name.
+    # @rbs resolver: Resolv::DNS? -- The DNS resolver to use when looking up DNS records.
     # @raise [Error] If the domain is invalid.
     def initialize(domain, resolver: nil)
       @original_domain = domain.to_s.freeze
@@ -90,15 +90,15 @@ module Danbooru
       true
     end
 
-    # @return [String] The domain in normalized form (lowercase, with extraneous whitespace and dots removed).
-    memoize def normalized_domain
+    # The domain in normalized form (lowercase, with extraneous whitespace and dots removed).
+    memoize def normalized_domain #: String
       original_domain.downcase.strip.delete_prefix(".").delete_suffix(".")
     end
 
     alias_method :to_s, :normalized_domain
 
-    # @return [Array<String>] The domain parsed into labels (the dot-separated pieces of the domain).
-    memoize def labels
+    # The domain parsed into labels (the dot-separated pieces of the domain).
+    memoize def labels #: Array[String]
       normalized_domain.split(".")
     end
 
@@ -107,7 +107,7 @@ module Danbooru
 
     # Return the subdomain. For example, for "senpenbankashiki.hp.infoseek.co.jp" the subdomain is "senpenbankashiki.hp".
     #
-    # @return [String, nil] The subdomain, or nil if the domain doesn't have one (e.g. "twitter.com", "localhost").
+    # @rbs return: String? -- The subdomain, or nil if the domain doesn't have one (e.g. "twitter.com", "localhost").
     def subdomain
       public_suffix&.trd
     end
@@ -116,14 +116,14 @@ module Danbooru
     # base domain is "infoseek.co.jp". For dotless domains or top-level domains (e.g. "localhost", "co.jp"), it's the
     # full domain ("localhost", "co.jp").
     #
-    # @return [String] The base domain.
+    # @rbs return: String -- The base domain.
     def domain
       public_suffix&.domain || normalized_domain
     end
 
     # Return the second-level domain (SLD). For example, for "senpenbankashiki.hp.infoseek.co.jp" the SLD is "infoseek".
     #
-    # @return [String] The second-level domain, or the domain itself if it doesn't have one (e.g. "localhost").
+    # @rbs return: String -- The second-level domain, or the domain itself if it doesn't have one (e.g. "localhost").
     def sld
       return normalized_domain if dotless?
       public_suffix&.sld || labels[-2]
@@ -131,14 +131,14 @@ module Danbooru
 
     # Return the effective top-level domain. For example, for "senpenbankashiki.hp.infoseek.co.jp" the eTLD is "co.jp".
     #
-    # @return [String, nil] The eTLD, or nil if the domain doesn't have one (e.g. "localhost").
+    # @rbs return: String? -- The eTLD, or nil if the domain doesn't have one (e.g. "localhost").
     def etld
       public_suffix&.tld || tld
     end
 
     # Return the top-level domain. For example, for "senpenbankashiki.hp.infoseek.co.jp" the TLD is "jp".
     #
-    # @return [String, nil] The TLD, or nil if the domain doesn't have one (e.g. "localhost").
+    # @rbs return: String? -- The TLD, or nil if the domain doesn't have one (e.g. "localhost").
     def tld
       labels.last unless dotless?
     end
@@ -158,21 +158,21 @@ module Danbooru
       labels.empty?
     end
 
-    # @return [PublicSuffix::Domain, nil] The parsed domain, or nil if it couldn't be parsed.
-    memoize def public_suffix
+    # The parsed domain, or nil if it couldn't be parsed.
+    memoize def public_suffix #: PublicSuffix::Domain?
       PublicSuffix.parse(normalized_domain, ignore_private: true) if tld.present?
     rescue PublicSuffix::Error
       nil
     end
 
-    # @return [Resolv::DNS] The default DNS resolver to use for looking up DNS records.
-    def resolver
+    # The default DNS resolver to use for looking up DNS records.
+    def resolver #: Resolv::DNS
       @resolver ||= Resolv::DNS.new.tap { |r| r.timeouts = [3, 3, 3] }
     end
 
     # Resolve a domain to an IP address, or raise an error if it can't be resolved.
     #
-    # @return [Danbooru::IpAddress] The domain's IP address.
+    # @rbs return: Danbooru::IpAddress -- The domain's IP address.
     def resolve!
       address = resolver.getaddress(to_s)
       Danbooru::IpAddress.new(address)
@@ -182,7 +182,7 @@ module Danbooru
 
     # Resolve a domain to an IP address, or return nil if it can't be resolved.
     #
-    # @return [Danbooru::IpAddress] The domain's IP address.
+    # @rbs return: Danbooru::IpAddress -- The domain's IP address.
     def resolve
       resolve!
     rescue Error
@@ -191,8 +191,8 @@ module Danbooru
 
     # Look up DNS records of the given type.
     #
-    # @param type [:any, :a, :aaaa, :cname, :mx, :ns, :ptr, :txt] The type of DNS record to return.
-    # @return [Array<Resolv::DNS::Resource>] The list of DNS records, or an empty array if there was a DNS error.
+    # @rbs type: :any | :a | :aaaa | :cname | :mx | :ns | :ptr | :txt -- The type of DNS record to return.
+    # @rbs return: Array[Resolv::DNS::Resource] -- The list of DNS records, or an empty array if there was a DNS error.
     def records(type = :any)
       typeclass = Resolv::DNS::Resource::IN.const_get(type.upcase)
       resolver.getresources(to_s, typeclass)

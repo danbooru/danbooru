@@ -5,10 +5,10 @@ module Danbooru
   class FormBuilder < SimpleForm::FormBuilder
     # Build a primary submit button.
     #
-    # @param label [String, nil] a fixed label, used for both new and existing records
-    # @param create [String] the label for new records
-    # @param update [String] the label for existing records
-    # @param options [Hash] options passed to `submit`
+    # @rbs label: String? -- a fixed label, used for both new and existing records
+    # @rbs create: String -- the label for new records
+    # @rbs update: String -- the label for existing records
+    # @rbs **options: untyped -- options passed to `submit`
     def submit_button(label = nil, create: "Create", update: "Update", **options)
       label ||= object.try(:persisted?) ? update : create
       submit(label, class: "button-primary", **options)
@@ -16,8 +16,8 @@ module Danbooru
 
     # Build a cancel button. The page's Javascript handles the click.
     #
-    # @param label [String] the button label
-    # @param options [Hash] options passed to `button`
+    # @rbs label: String -- the button label
+    # @rbs **options: untyped -- options passed to `button`
     def cancel_button(label = "Cancel", **options)
       button(:button, label, type: :button, name: :cancel, class: "button-outline-primary", **options)
     end

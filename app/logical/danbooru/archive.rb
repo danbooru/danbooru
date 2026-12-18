@@ -45,12 +45,11 @@ module Danbooru
 
     # Run a bin/archive command in the sandbox.
     #
-    # @param args [Array<String>] The arguments to bin/archive.
-    # @param read [Array<String>] The files the command can read.
-    # @param write [Array<String>] The files and directories the command can write to.
-    # @param timeout [Integer] The maximum number of seconds the command can run.
-    # @param file_size_limit [Integer, nil] The largest file the command can write. By default, the max upload size.
-    # @return [Hash] The parsed JSON output of the command. Has an "error" key if the archive is invalid.
+    # @rbs write: Array[String] -- The files and directories the command can write to.
+    # @rbs timeout: Integer -- The maximum number of seconds the command can run.
+    # @rbs file_size_limit: Integer? -- The largest file the command can write. By default, the max upload size.
+    # @rbs return: Hash[untyped, untyped] -- The parsed JSON output of the command. Has an "error" key if the archive is
+    #   invalid.
     # @raise [Error] If the command crashed, timed out, or printed too much.
     # @raise [ExternalCommand::SyscallError] If the command was killed by the sandbox. This isn't wrapped, so the file
     #   can be quarantined (see `MediaAsset.handle_blocked_file`).
@@ -71,9 +70,9 @@ module Danbooru
     # archive when they're extracted, which may make them unreadable. They're fixed here instead of in bin/archive,
     # because the sandbox can't limit which files chmod can change.
     #
-    # @param paths [Array<String>] The paths of the extracted files.
-    # @param directory [String] The directory the files were extracted to.
-    # @return [Array<String>] The paths.
+    # @rbs paths: Array[String] -- The paths of the extracted files.
+    # @rbs directory: String -- The directory the files were extracted to.
+    # @rbs return: Array[String] -- The paths.
     # @raise [Error] If any path isn't directly inside the directory, or isn't a regular file.
     def self.verify_extracted_files!(paths, directory)
       raise Error, INVALID_ARCHIVE unless paths.is_a?(Array) && paths.all?(String)
@@ -94,8 +93,8 @@ module Danbooru
     # archive. Each archive keeps its list, so `#entries` doesn't read it again. If one archive is invalid, its
     # `#entries` raises the error.
     #
-    # @param archives [Array<Danbooru::Archive>] The archives.
-    # @return [Array<Danbooru::Archive>] The archives.
+    # @rbs archives: Array[Danbooru::Archive] -- The archives.
+    # @rbs return: Array[Danbooru::Archive] -- The archives.
     # @raise [Error] If bin/archive failed, for example because it timed out.
     def self.list!(archives)
       pending = archives.reject(&:listed?)
@@ -119,7 +118,7 @@ module Danbooru
     # Check that a file list from bin/archive has the expected format, in case bin/archive was compromised by a
     # malicious file, so that it fails like any other invalid archive.
     #
-    # @return [Boolean] True if the file list is valid, or if it's a valid error.
+    # @rbs return: bool -- True if the file list is valid, or if it's a valid error.
     def self.valid_listing?(listing, max_entries)
       case listing
       in { error: String, **nil }
@@ -137,10 +136,10 @@ module Danbooru
     # Open an archive. The archive isn't read until its entries are needed. If given a block, pass the archive to the
     # block, and close the file afterwards if it was opened here.
     #
-    # @param filelike [String, File] The filename of the archive, or an open archive file.
-    # @param max_entries [Integer] The most entries to read from the archive. See `#entries`.
-    # @yieldparam [Danbooru::Archive] The archive.
-    # @return [Danbooru::Archive] The archive, or the block's result if given a block.
+    # @rbs filelike: String | File -- The filename of the archive, or an open archive file.
+    # @rbs max_entries: Integer -- The most entries to read from the archive. See `#entries`.
+    # @rbs &block: ? (Danbooru::Archive archive) -> untyped -- Given the archive.
+    # @rbs return: untyped -- The archive, or the block's result if given a block.
     # @raise [Error] If the file can't be opened, or the block raises an error.
     def self.open!(filelike, max_entries: MAX_ENTRIES, &block)
       file = filelike.respond_to?(:path) ? filelike : File.open(filelike, binmode: true)
@@ -157,42 +156,46 @@ module Danbooru
     end
 
     # Extract the archive to the given directory. If a block is given, extract the archive to a temp directory and
-    # delete the directory afterwards. The block is given the name of the directory and the list of files.
+    # delete the directory afterwards. The block is given the name of the directory and the extracted files.
     #
-    # @param filelike [String, File] The filename of the archive, or an open archive file.
-    # @param directory [String] The directory to extract the files to. By default, this is a temp directory the caller must clean up.
-    # @yieldparam [String, Array<String>] The path to the temp directory, and the list of extracted files in the directory.
-    # @return [(String, Array<String>)] The path to the directory, and the list of extracted files in the directory.
+    # @rbs filelike: String | File -- The filename of the archive, or an open archive file.
+    # @rbs directory: String? -- The directory to extract the files to. By default, this is a temp directory the caller
+    #   must clean up.
+    # @rbs &block: ? (String directory, Hash[String, String] files) -> untyped -- Given the path to the temp directory,
+    #   and the path and name in the archive of each extracted file.
+    # @rbs return: untyped -- The path to the directory and the path and name in the archive of each extracted file, or
+    #   the block's result if given a block.
     def self.extract!(filelike, directory = nil, &block)
       open!(filelike) do |archive|
         archive.extract!(directory, &block)
       end
     end
 
-    # @param file [File] The archive file.
-    # @param max_entries [Integer] The most entries to read from the archive. See `#entries`.
+    # @rbs file: File -- The archive file.
+    # @rbs max_entries: Integer -- The most entries to read from the archive. See `#entries`.
     def initialize(file, max_entries: MAX_ENTRIES)
       @file = file
       @max_entries = max_entries
     end
 
-    # @return [Hash] The first `max_entries` entries in the archive.
+    # The first `max_entries` entries in the archive.
+    #
     # @raise [Error] If the archive is invalid.
-    def listing
+    def listing #: Hash[untyped, untyped]
       self.class.list!([self]) unless listed?
       raise Error, @listing["error"] if @listing["error"]
 
       @listing
     end
 
-    # @return [Boolean] True if the archive's file list has been read, even if reading it failed.
-    def listed?
+    # True if the archive's file list has been read, even if reading it failed.
+    def listed? #: bool
       !@listing.nil?
     end
 
-    # @return [Array<Danbooru::Archive::Entry>] The first `max_entries` entries in the archive. The rest of the archive
-    #   isn't read, so it isn't checked for errors.
-    memoize def entries
+    # The first `max_entries` entries in the archive. The rest of the archive isn't read, so it isn't checked for
+    # errors.
+    memoize def entries #: Array[Danbooru::Archive::Entry]
       listing["entries"].map { |entry| Entry.new(**entry.symbolize_keys) }
     end
 
@@ -202,9 +205,12 @@ module Danbooru
     # If a block is given, extract the archive to a temp directory and delete the directory after the block finishes.
     # Otherwise, extract to a temp directory and return the directory. The caller should delete the directory afterwards.
     #
-    # @param directory [String] The directory to extract the files to. By default, this is a temp directory the caller must clean up.
-    # @yieldparam [String, Hash{String => String}] The name of the temp directory, and the path and name in the archive of each extracted file.
-    # @return [(String, Hash{String => String})] The path to the directory, and the path and name in the archive of each extracted file.
+    # @rbs directory: String? -- The directory to extract the files to. By default, this is a temp directory the caller
+    #   must clean up.
+    # @rbs &block: ? (String directory, Hash[String, String] files) -> untyped -- Given the name of the temp directory,
+    #   and the path and name in the archive of each extracted file.
+    # @rbs return: untyped -- The path to the directory and the path and name in the archive of each extracted file, or
+    #   the block's result if given a block.
     def extract!(directory = nil, &block)
       raise ArgumentError, "can't pass directory and block at the same time" if block_given? && directory.present?
 
@@ -227,7 +233,7 @@ module Danbooru
 
     # Extract the archive to a directory with bin/archive. See `extract!` for details.
     #
-    # @return [Hash{String => String}] The path on disk and the name in the archive of each extracted file.
+    # @rbs return: Hash[String, String] -- The path on disk and the name in the archive of each extracted file.
     # @raise [Error] If the archive couldn't be extracted.
     def extract_to!(directory)
       # libarchive won't extract through symlinks (EXTRACT_SECURE_SYMLINKS), so a directory under a symlink like /tmp on
@@ -243,33 +249,34 @@ module Danbooru
       files.to_h { [it["path"], it["name"]] }
     end
 
-    # @return [Integer] The number of files in the archive, up to `max_entries`.
-    def file_count
+    # The number of files in the archive, up to `max_entries`.
+    def file_count #: Integer
       entries.size
     end
 
-    # @return [Integer] The total decompressed size of the first `max_entries` files in the archive.
-    def uncompressed_size
+    # The total decompressed size of the first `max_entries` files in the archive.
+    def uncompressed_size #: Integer
       entries.sum(&:size)
     end
 
-    # @return [Boolean] True if any of the first `max_entries` entries in the archive satisfies the condition; otherwise false.
+    # @rbs return: bool -- True if any of the first `max_entries` entries in the archive satisfies the condition;
+    #   otherwise false.
     def exists?(&block)
       entries.each.with_index(1).any?(&block)
     end
 
-    # @return [Symbol] The archive format as detected by us (:zip, :rar, :7z, etc).
-    memoize def file_ext
+    # The archive format as detected by us (:zip, :rar, :7z, etc).
+    memoize def file_ext #: Symbol
       FileTypeDetector.new(file).file_ext
     end
   end
 
   # An entry represents a single file in an archive.
   #
-  # @!attribute pathname [String] The path of the file in the archive, as UTF-8 with invalid bytes replaced. Truncated
-  #   to MAX_PATHNAME_SIZE bytes.
-  # @!attribute pathname_too_long [Boolean] True if the pathname was truncated.
-  # @!attribute filetype [String] "file", "directory", or "other" (symlinks, hardlinks, devices, etc).
+  # * pathname: The path of the file in the archive, as UTF-8 with invalid bytes replaced. Truncated to
+  #   MAX_PATHNAME_SIZE bytes.
+  # * pathname_too_long: True if the pathname was truncated.
+  # * filetype: "file", "directory", or "other" (symlinks, hardlinks, devices, etc).
   Archive::Entry = Data.define(:pathname, :pathname_too_long, :size, :filetype) do
     alias_method :pathname_too_long?, :pathname_too_long
 

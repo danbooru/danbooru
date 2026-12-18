@@ -164,9 +164,9 @@ module Danbooru
       parsed_request(:post, url, **options)
     end
 
-    # @param max_redirects [Integer] The maximum number of redirects to follow.
-    # @param allow [Proc, nil] Called with the old and new URL of each redirect. Returns false to not follow it.
-    # @return [Danbooru::Http] A new HTTP client that follows redirects.
+    # @rbs max_redirects: Integer -- The maximum number of redirects to follow.
+    # @rbs allow: Proc? -- Called with the old and new URL of each redirect. Returns false to not follow it.
+    # @rbs return: Danbooru::Http -- A new HTTP client that follows redirects.
     def follow(max_redirects: MAX_REDIRECTS, allow: nil)
       use(redirector: { max_redirects:, allow: })
     end
@@ -211,13 +211,13 @@ module Danbooru
       end
     end
 
-    # @param expires_in [Integer] The number of seconds to cache the response for.
-    # @param key [String, Proc] The cache key to use. If a Proc, it will be called with the request as an argument.
-    # @param if [Proc] A condition to check before caching the response. If it returns false, the response won't be
+    # @rbs expires_in: Integer -- The number of seconds to cache the response for.
+    # @rbs key: (String | Proc)? -- The cache key to use. If a Proc, it will be called with the request as an argument.
+    # @rbs if: Proc? -- A condition to check before caching the response. If it returns false, the response won't be
     #   cached. By default, only 2xx and 3xx responses are cached, so errors like 403s and 429s aren't.
-    # @param race_condition_ttl [Integer] How long to keep serving the expired response to other requests while one
+    # @rbs race_condition_ttl: Integer? -- How long to keep serving the expired response to other requests while one
     #   request refetches it.
-    # @return [Danbooru::Http] A new HTTP client with caching enabled.
+    # @rbs return: Danbooru::Http -- A new HTTP client with caching enabled.
     def cache(expires_in, key: nil, if: nil, race_condition_ttl: nil)
       use(cache: { expires_in: expires_in, key: key, if: binding.local_variable_get(:if), race_condition_ttl: race_condition_ttl })
     end
@@ -242,9 +242,9 @@ module Danbooru
 
     # Return the URL that the given URL redirects to, or nil on error. This does not follow multiple redirects.
     #
-    # @param method [String] The HTTP method to use, GET or HEAD. HEAD may be faster, but may fail for some sites.
-    # @param options [Hash] The request options, like `params:` or `headers:`.
-    # @return [Danbooru::URL, nil] The URL this URL redirects to, or nil on error.
+    # @rbs method: String -- The HTTP method to use, GET or HEAD. HEAD may be faster, but may fail for some sites.
+    # @rbs **options: untyped -- The request options, like `params:` or `headers:`.
+    # @rbs return: Danbooru::URL? -- The URL this URL redirects to, or nil on error.
     def redirect_url(url, method: "HEAD", **options)
       response = no_follow.request(method.downcase, url, **options)
       return nil unless response.status.redirect?
@@ -253,8 +253,8 @@ module Danbooru
 
     # Convert an exception raised by a request into a fake 5xx response.
     #
-    # @param error [Exception] the exception, one of the keys of {ERROR_STATUSES}
-    # @return [HTTP::Response] a fake response with an empty body
+    # @rbs error: Exception -- the exception, one of the keys of {ERROR_STATUSES}
+    # @rbs return: HTTP::Response -- a fake response with an empty body
     def self.error_response(error, method, url)
       status = ERROR_STATUSES.find { |klass, _| error.is_a?(klass) }.last
       ::HTTP::Response.new(status: status, version: "1.1", body: "", request: ::HTTP::Request.new(verb: method, uri: url))
@@ -263,11 +263,10 @@ module Danbooru
     concerning :DownloadMethods do
       # Download a file from `url` and return a {MediaFile}.
       #
-      # @param url [String] the URL to download
-      # @param file [Danbooru::Tempfile] the file to download the URL to
+      # @rbs file: Danbooru::Tempfile -- the file to download the URL to
+      # @rbs return: [HTTP::Response, MediaFile] -- the HTTP response and the downloaded file
       # @raise [DownloadError] if the server returns a non-200 OK response
       # @raise [FileTooLargeError] if the file exceeds Danbooru's maximum download size.
-      # @return [Array<(HTTP::Response, MediaFile)>] the HTTP response and the downloaded file
       def download_media(url, file: Danbooru::Tempfile.new("danbooru-download-#{url.parameterize.truncate(96)}-", binmode: true))
         response = request(:get, url, buffer: false)
         raise DownloadError.new("#{url} failed with code #{response.status}", response: response) if response.status != 200
@@ -287,13 +286,13 @@ module Danbooru
     # Perform a HTTP request for the given URL. On error, return a fake 5xx
     # response so the caller doesn't have to deal with exceptions.
     #
-    # @param method [String] the HTTP method
-    # @param url [String] the URL to request
-    # @param format [Symbol] if present, override the response's content type to be this format (:json or :html).
-    # @param buffer [Boolean] if true, read the full response body upfront so that errors while reading it
+    # @rbs method: String -- the HTTP method
+    # @rbs url: String -- the URL to request
+    # @rbs format: Symbol? -- if present, override the response's content type to be this format (:json or :html).
+    # @rbs buffer: bool -- if true, read the full response body upfront so that errors while reading it
     #   (including the body being too large) occur now instead of later. If false, the body can be streamed.
-    # @param options [Hash] the URL parameters
-    # @return [HTTP::Response] the HTTP response
+    # @rbs **options: untyped -- the URL parameters
+    # @rbs return: HTTP::Response -- the HTTP response
     def request(method, url, format: nil, buffer: true, **options)
       url = url.to_s
       response = http.send(method, url, **options)
@@ -313,11 +312,11 @@ module Danbooru
     # Perform a HTTP request for the given URL, raising an error on 4xx or 5xx
     # responses.
     #
-    # @param method [String] the HTTP method
-    # @param url [String] the URL to request
-    # @param options [Hash] the URL parameters
+    # @rbs method: String -- the HTTP method
+    # @rbs url: String -- the URL to request
+    # @rbs **options: untyped -- the URL parameters
+    # @rbs return: HTTP::Response -- the HTTP response
     # @raise [Danbooru::Http::Error] if the response was a 4xx or 5xx error
-    # @return [HTTP::Response] the HTTP response
     def request!(method, url, **options)
       response = request(method, url, **options)
 
@@ -331,10 +330,11 @@ module Danbooru
     # Perform a HTTP request for the given URL and return the parsed JSON or HTML response.
     # Return nil on error, or if the URL was blank.
     #
-    # @param method [String] The HTTP method.
-    # @param url [String] The URL to request.
-    # @param options [Hash] The URL parameters.
-    # @return [Hash, Array, Nokogiri::HTML::Document, nil] The parsed HTTP response body, or nil on error.
+    # @rbs method: String -- The HTTP method.
+    # @rbs url: String -- The URL to request.
+    # @rbs **options: untyped -- The URL parameters.
+    # @rbs return: (Hash[untyped, untyped] | Array[untyped] | Nokogiri::HTML::Document)? -- The parsed HTTP response
+    #   body, or nil on error.
     def parsed_request(method, url, **options)
       return nil if url.blank?
       response = request(method, url, **options)

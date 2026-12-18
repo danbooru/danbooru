@@ -47,8 +47,8 @@ module Danbooru
         end
       end
 
-      # @return [String, nil] The cache key, or nil if the request can't be cached because its body isn't a string or a
-      #   urlencoded form, like a multipart file upload.
+      # @rbs return: String? -- The cache key, or nil if the request can't be cached because its body isn't a string or
+      #   a urlencoded form, like a multipart file upload.
       def cache_key(request)
         body = request.body.source
         body = body.to_s if body.is_a?(HTTP::FormData::Urlencoded)
