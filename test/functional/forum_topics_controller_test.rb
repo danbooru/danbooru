@@ -470,6 +470,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return an error for a missing original post" do
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "bababa" }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "create a new forum topic and post" do
         assert_difference(["ForumPost.count", "ForumTopic.count"], 1) do
           post_auth forum_topics_path, @user, params: { forum_topic: { title: "bababa", original_post_attributes: { body: "xaxaxa" }}}

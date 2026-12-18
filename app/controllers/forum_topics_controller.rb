@@ -101,7 +101,11 @@ class ForumTopicsController < ApplicationController
   private
 
   def original_post_params
-    params.expect(forum_topic: { original_post_attributes: [:id, :body] }).require(:original_post_attributes)
+    if params.dig(:forum_topic, :original_post_attributes).nil?
+      {}
+    else
+      params.expect(forum_topic: { original_post_attributes: [:id, :body] }).require(:original_post_attributes)
+    end
   end
 
   def normalize_search
