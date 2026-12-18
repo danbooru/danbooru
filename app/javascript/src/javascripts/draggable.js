@@ -11,6 +11,7 @@ export default class Draggable {
     this.canDrag = canDrag;
     this.startEvent = null; // The pointerdown event, or null if the pointer isn't pressed.
     this.dragging = false; // True once the pointer has moved far enough to count as a drag.
+    this.pendingMove = null; // The latest pointermove event that hasn't been handled yet.
 
     $(this.element).on("pointerdown.danbooru", event => this.onPointerDown(event));
   }
@@ -26,15 +27,33 @@ export default class Draggable {
     startEvent.preventDefault();
 
     let namespace = `drag-${startEvent.pointerId}`;
-    $(document.body).on(`pointermove.${namespace}`, event => requestAnimationFrame(() => this.onPointerMove(event)));
+    $(document.body).on(`pointermove.${namespace}`, event => this.queuePointerMove(event));
     $(document.body).on(`pointerup.${namespace} pointercancel.${namespace}`, event => this.onPointerUp(event));
   }
 
-  onPointerMove(moveEvent) {
-    if (this.startEvent === null || moveEvent.pointerId !== this.startEvent.pointerId) {
-      return; // Ignore multi-touch gestures and pointermove events after pointerup has already been fired.
+  // Handle only the latest pointermove event in each frame.
+  queuePointerMove(moveEvent) {
+    if (moveEvent.pointerId !== this.startEvent.pointerId) {
+      return; // Don't let another finger's move replace the dragging pointer's.
     }
 
+    if (this.pendingMove === null) {
+      requestAnimationFrame(() => this.flushPointerMove());
+    }
+
+    this.pendingMove = moveEvent;
+  }
+
+  flushPointerMove() {
+    let moveEvent = this.pendingMove;
+    this.pendingMove = null;
+
+    if (moveEvent !== null) {
+      this.onPointerMove(moveEvent);
+    }
+  }
+
+  onPointerMove(moveEvent) {
     let movement = {
       x: moveEvent.clientX - this.startEvent.clientX,
       y: moveEvent.clientY - this.startEvent.clientY,
@@ -57,6 +76,8 @@ export default class Draggable {
       return; // Ignore multi-touch gestures.
     }
 
+    // The pointer can be released before the next frame, so handle the last move before ending the drag.
+    this.flushPointerMove();
     $(document.body).off(`.drag-${endEvent.pointerId}`);
     this.startEvent = null;
 
