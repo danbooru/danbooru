@@ -38,7 +38,7 @@ UPLOADER = User.new(level: User::Levels::ADMIN)
 
 # Process the file like MediaAsset.upload! does, without saving anything or generating AI tags.
 #
-# @rbs return: [String, Exception, bool]? -- The file's type, the error if processing it failed, and whether it
+# @rbs return: [String, Exception?, bool?]? -- The file's type, the error if processing it failed, and whether it
 #   got a pixel hash (nil if it isn't a static image), or nil if it isn't a file that can be uploaded.
 def process(path)
   MediaFile.open(path) do |file|

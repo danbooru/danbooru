@@ -30,7 +30,7 @@ class NotesSystemTest < ApplicationSystemTestCase
   end
 
   # The note's [x, y, width, height] in image pixels, and the scale of the image on the screen.
-  def note_position #: Array[Integer]
+  def note_position #: [Integer, Integer, Integer, Integer, Float]
     page.evaluate_script(<<~JS)
       (() => {
         const note = Array.from(Danbooru.Note.notes)[0];

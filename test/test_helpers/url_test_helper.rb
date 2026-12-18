@@ -80,7 +80,7 @@ module UrlTestHelper
       into(predicate => true)
     end
 
-    # @rbs expected_attributes: Hash[Symbol, String] -- The attributes the parsed URL(s) are expected to have.
+    # @rbs expected_attributes: Hash[Symbol, untyped] -- The attributes the parsed URL(s) are expected to have.
     # @rbs return: ParseUrlMatcher -- A matcher that asserts that the tested URLs have the expected attributes.
     def into(expected_attributes)
       @expected_attributes = expected_attributes.deep_merge(expected_attributes)
