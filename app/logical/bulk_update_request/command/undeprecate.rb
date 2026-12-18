@@ -3,7 +3,7 @@
 # Reverses a previous deprecation, allowing the tag to be added to posts again.
 class BulkUpdateRequest::Command::Undeprecate < BulkUpdateRequest::Command
   def self.regex
-    /\Aundeprecate (?<tag_name>\S+)\z/i
+    /\Aundeprecate (?<tag_name>[^[:space:]]+)\z/i
   end
 
   def initialize(params)

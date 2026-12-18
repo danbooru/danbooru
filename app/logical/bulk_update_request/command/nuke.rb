@@ -3,7 +3,7 @@
 # Removes a tag or pool from all posts.
 class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
   def self.regex
-    /\Anuke (?<tag_or_pool>\S+)\z/i
+    /\Anuke (?<tag_or_pool>[^[:space:]]+)\z/i
   end
 
   def initialize(params)

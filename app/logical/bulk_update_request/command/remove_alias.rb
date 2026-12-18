@@ -3,7 +3,7 @@
 # Removes an existing tag alias, stopping the automatic redirect from the old tag to the new tag.
 class BulkUpdateRequest::Command::RemoveAlias < BulkUpdateRequest::Command
   def self.regex
-    /\A(?:remove alias|unalias) (?<antecedent>\S+) -> (?<consequent>\S+)\z/i
+    /\A(?:remove alias|unalias) (?<antecedent>[^[:space:]]+) -> (?<consequent>[^[:space:]]+)\z/i
   end
 
   def initialize(params)
