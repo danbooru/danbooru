@@ -1,0 +1,39 @@
+# Methods that classes in app/logical/danbooru define with `delegate` or `alias_method`, which inline RBS can't see.
+module Danbooru
+  class Archive
+    def path: () -> String
+
+  end
+
+  class DataFrame
+    def head: (*untyped) -> untyped
+    def shape: () -> [Integer, Integer]
+    def names: () -> Array[String]
+    def types: () -> Hash[String, untyped]
+    def rename: (*untyped) -> untyped
+    def empty?: () -> bool
+    def each_row: () { (Hash[String, untyped]) -> void } -> untyped
+    def []: (*untyped) -> untyped
+    def []=: (*untyped) -> untyped
+  end
+
+  class EmailAddress
+    def local: () -> String?
+    def domain: () -> String?
+    def name: () -> String?
+  end
+
+  class IpAddress
+    def ipv4?: () -> bool
+    def ipv6?: () -> bool
+    def loopback?: () -> bool
+    def link_local?: () -> bool
+    def private?: () -> bool
+    def prefix: () -> Integer
+  end
+
+  class Metric
+    def increment: (?Numeric val) -> untyped
+    def set: ((Integer | Float | bool)? val) -> untyped
+  end
+end

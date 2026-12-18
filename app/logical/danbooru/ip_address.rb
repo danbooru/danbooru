@@ -15,7 +15,7 @@ module Danbooru
       nil
     end
 
-    # @param ip_addr [String, IPAddr, Danbooru::IpAddress] The IP address.
+    # @rbs ip_addr: String | IPAddr | Danbooru::IpAddress | Resolv::IPv4 | Resolv::IPv6
     def initialize(ip_addr)
       if ip_addr.is_a?(::IPAddr)
         @ip_address = ip_addr
@@ -27,38 +27,38 @@ module Danbooru
       end
     end
 
-    # @return [IpGeolocation, nil] The saved information about this IP, looked up from the IP intelligence provider if
-    #   it hasn't been checked recently. Nil if the IP is local or couldn't be looked up.
-    def ip_geolocation
+    # The saved information about this IP, looked up from the IP intelligence provider if it hasn't been checked
+    # recently. Nil if the IP is local or couldn't be looked up.
+    def ip_geolocation #: IpGeolocation?
       return @ip_geolocation if defined?(@ip_geolocation)
 
       @ip_geolocation = IpGeolocation.find_or_lookup!(self)
     end
 
-    # @return [Hash] The IP's geolocation and network information, or an empty hash if it's unknown.
-    def ip_info
+    # The IP's geolocation and network information, or an empty hash if it's unknown.
+    def ip_info #: Hash[untyped, untyped]
       ip_geolocation&.ip_info || {}
     end
 
-    # @return [Boolean] True if this is a proxy, VPN, Tor, or datacenter IP.
-    def is_proxy?
+    # True if this is a proxy, VPN, Tor, or datacenter IP.
+    def is_proxy? #: bool
       return true if is_tor?
 
       ip_geolocation&.is_proxy? || false
     end
 
-    # @return [Boolean] True if this is a non-publicly routable IP address. For IPv6, `private?` includes fc00::/7
-    #   (unique local addresses) and `reserved?` includes :: (the unspecified address).
-    def is_local?
+    # True if this is a non-publicly routable IP address. For IPv6, `private?` includes fc00::/7 (unique local
+    # addresses) and `reserved?` includes :: (the unspecified address).
+    def is_local? #: bool
       loopback? || link_local? || multicast? || reserved? || private? || ipv4_mapped?
     end
 
-    # @return [Boolean] True if this is a multicast address.
-    def multicast?
+    # True if this is a multicast address.
+    def multicast? #: bool
       in?(%w[224.0.0.0/4 ff00::/8])
     end
 
-    # @return [Boolean] True if this is a reserved address.
+    # @rbs return: bool -- True if this is a reserved address.
     # @see https://en.wikipedia.org/wiki/List_of_reserved_IP_addresses
     def reserved?
       # 0.0.0.0/8, ::/128 - Reserved; on Linux, these are treated as loopback addresses and route to localhost.
@@ -71,12 +71,12 @@ module Danbooru
       in?(%w[0.0.0.0/8 ::/128 100.64.0.0/10 192.0.0.0/24 198.18.0.0/15 240.0.0.0/4 255.255.255.255 fec0::/10])
     end
 
-    # @return [Boolean] True if this is an address reserved for use in documentation.
-    def documentation?
+    # True if this is an address reserved for use in documentation.
+    def documentation? #: bool
       in?(%w[192.0.2.0/24 198.51.100.0/24 203.0.113.0/24 2001:db8::/32])
     end
 
-    # @return [Boolean] True if this is an IPv4-mapped IPv6 address.
+    # @rbs return: bool -- True if this is an IPv4-mapped IPv6 address.
     # @see https://en.wikipedia.org/wiki/IPv6_address#Transition_from_IPv4
     def ipv4_mapped?
       # ::ffff:0:0/96 - IPv4-in-IPv6 mappings (e.g. ::ffff:169.254.169.254, ::ffff:a9fe:a9fe in hex)
@@ -85,8 +85,8 @@ module Danbooru
       in?(%w[::ffff:0:0/96 ::ffff:0:0:0/96 ::/96])
     end
 
-    # @return [Boolean] True if this is a public IPv6 address that tunnels or translates to an IPv4 address. These are
-    #   real client addresses, but connecting to them may reach a local IPv4 address.
+    # @rbs return: bool -- True if this is a public IPv6 address that tunnels or translates to an IPv4 address. These
+    #   are real client addresses, but connecting to them may reach a local IPv4 address.
     # @see https://en.wikipedia.org/wiki/IPv6_address#Transition_from_IPv4
     def ipv4_tunneled?
       # 2001::/32 - Teredo tunneling
@@ -96,8 +96,8 @@ module Danbooru
       in?(%w[2001::/32 2002::/16 64:ff9b::/96 64:ff9b:1::/48])
     end
 
-    # @return [Boolean] True if outgoing connections to this address should be blocked to prevent SSRF attacks.
-    def prohibited_for_outgoing?
+    # True if outgoing connections to this address should be blocked to prevent SSRF attacks.
+    def prohibited_for_outgoing? #: bool
       is_local? || ipv4_tunneled? || documentation?
     end
 
@@ -113,14 +113,14 @@ module Danbooru
       self.class.new(ip_address.mask(prefix))
     end
 
-    # @return [Integer] The number of addresses in the subnet (1 for a single address).
-    def size
+    # The number of addresses in the subnet (1 for a single address).
+    def size #: Integer
       2**((ipv4? ? 32 : 128) - prefix)
     end
 
-    # @return [Boolean] True if this is a subnet bigger than a /24 for IPv4 or a /48 for IPv6, the biggest range a single
-    #   network usually has.
-    def broad_subnet?
+    # True if this is a subnet bigger than a /24 for IPv4 or a /48 for IPv6, the biggest range a single network usually
+    # has.
+    def broad_subnet? #: bool
       prefix < (ipv4? ? 24 : 48)
     end
 
@@ -135,14 +135,14 @@ module Danbooru
       end
     end
 
-    # @param ip_addresses [Array<String, IpAddress>] An array of IP addresses or subnets.
-    # @return [Boolean] True if this IP is contained within any of the given IPs or subnets.
+    # @rbs ip_addresses: Array[String | IpAddress] -- An array of IP addresses or subnets.
+    # @rbs return: bool -- True if this IP is contained within any of the given IPs or subnets.
     def in?(ip_addresses)
       ip_addresses.any? { |ip| IpAddress.parse(ip).include?(self) }
     end
 
-    # @param other [String, IpAddress] An IP address or subnet.
-    # @return [Boolean] True if this subnet contains the given IP or subnet.
+    # @rbs other: String | IpAddress -- An IP address or subnet.
+    # @rbs return: bool -- True if this subnet contains the given IP or subnet.
     def include?(other)
       other = Danbooru::IpAddress.new(other)
       return false if (ipv4? && other.ipv6?) || (ipv6? && other.ipv4?)
@@ -163,8 +163,8 @@ module Danbooru
       "#<Danbooru::IpAddress #{to_s}>"
     end
 
-    # @param other [String, IpAddress] An IP address or subnet.
-    # @return [Boolean] True if this IP is contained within the given subnet.
+    # @rbs other: String | IpAddress -- An IP address or subnet.
+    # @rbs return: bool -- True if this IP is contained within the given subnet.
     def ===(other)
       in?([other])
     end
@@ -173,6 +173,7 @@ module Danbooru
       self.class == other.class && to_s == other.to_s
     end
 
+    #: (untyped other) -> Integer?
     def <=>(other)
       return nil unless other.is_a?(IpAddress)
 

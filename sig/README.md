@@ -2,10 +2,11 @@
 
 Hand-written [RBS](https://github.com/ruby/rbs) type signatures for [Steep](https://github.com/soutaro/steep).
 
-Most types are written inline, as `#:` and `# @rbs` comments next to the code, in the files the [Steepfile](../Steepfile) checks. This folder holds the types that can't be written inline, or that belong to code Steep doesn't check yet. Gem signatures come from the RBS collection (see [rbs_collection.yaml](../rbs_collection.yaml)), not from here.
+Most types are written inline, as `#:` and `# @rbs` comments next to the code, in the files the [Steepfile](../Steepfile) checks. This folder holds the types that can't be written inline, or that belong to code Steep doesn't check yet. Gem signatures come from the RBS collection (see [rbs_collection.yaml](../rbs_collection.yaml)), and the models' columns, associations, and scopes from [rbs_rails](https://github.com/pocke/rbs_rails), which generates them into `sig/rbs_rails` from the database (see [config/rbs_rails.rb](../config/rbs_rails.rb)). Neither is checked in.
 
 ```sh
 bundle exec rbs collection install  # Install the gems' signatures, after changing gems.
+bundle exec rbs_rails all           # Generate the models' signatures, after changing the database or routes.
 bundle exec steep check             # Type check the files in the Steepfile.
 ```
 
@@ -16,6 +17,7 @@ Run `steep check` without file arguments. Steep only reads inline types from the
 - [stubs.rbs](stubs.rbs): stand-ins for app code that isn't type checked yet. Constants declared as `untyped` accept any method call. Replace a stub with inline types when its file is added to the Steepfile.
 - [core_extensions.rbs](core_extensions.rbs): the methods that `config/initializers/core_extensions.rb` adds to `String` and `Array`. RBS can't include `Danbooru::Extensions::String` into `String`, because the module's self type is `String`, so the `String` methods are copied here. Keep them in sync with the module.
 - [danbooru/url.rbs](danbooru/url.rbs): the methods `Danbooru::URL` defines with `delegate`.
+- [danbooru/delegates.rbs](danbooru/delegates.rbs): the methods the other classes in `app/logical/danbooru` define with `delegate`.
 - [source/extractors.rbs](source/extractors.rbs): each extractor's `parsed_url` and `parsed_referer`, typed as the URL classes it handles. Inline RBS can't narrow an attribute in a subclass, so without these an extractor could only call the methods of the base `Source::URL` class.
 
 ## What can't be written inline

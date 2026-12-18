@@ -11,6 +11,7 @@ module Danbooru
     class MaxSize < HTTP::Feature
       attr_reader :max_size
 
+      # @rbs max_size: Integer
       def initialize(max_size:)
         super()
         @max_size = max_size
@@ -44,6 +45,10 @@ module Danbooru
 
         attr_reader :connection, :max_size, :content_length, :inflater
 
+        # @rbs connection: HTTP::Connection
+        # @rbs max_size: Integer
+        # @rbs gzipped: bool
+        # @rbs content_length: Integer?
         def initialize(connection, max_size:, gzipped:, content_length: nil)
           @connection = connection
           @max_size = max_size

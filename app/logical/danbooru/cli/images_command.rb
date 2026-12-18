@@ -62,7 +62,7 @@ class Danbooru::CLI::ImagesCommand < Danbooru::CLI::Command
   # `-rw-r--r-- danbooru/danbooru 28086 2024-01-01 00:00 ./original/ec/ef/ecef68c4.jpg`. Files under ./original/ are
   # counted as images; everything else is thumbnails and samples.
   #
-  # @return [String] A summary like "1 image (4 files, 71.3 KB)".
+  # @rbs return: String -- A summary like "1 image (4 files, 71.3 KB)".
   def summarize_files(listing)
     files = listing.each_line.lazy.filter_map { |line| line.split(" ", 6) if line.start_with?("-") }
     count, images, bytes = files.reduce([0, 0, 0]) do |(count, images, bytes), (_, _, size, _, _, path)|
