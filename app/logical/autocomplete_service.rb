@@ -152,13 +152,16 @@ class AutocompleteService
   def tag_word_matches(string)
     query = Tag.parse_query(string)
 
-    name_matches = Tag.nonempty.where_all_in_array_like(:words, query)
-    alias_matches = Tag.nonempty.where(name: TagAlias.active.joins(:antecedent_tag).where_all_in_array_like(Tag.arel_table[:words], query).select(:consequent_name))
+    # Searching the words index is slow, so do it once in a CTE and use it for both the name and alias matches.
+    word_matches = Tag.from("word_matches AS tags")
+    name_matches = word_matches.nonempty.order(post_count: :desc, name: :asc).limit(100)
+    alias_matches = Tag.nonempty.where(name: TagAlias.active.where(antecedent_name: word_matches.select(:name)).select(:consequent_name))
     union = Arel::Nodes::TableAlias.new(Arel::Nodes::Union.new(name_matches.arel, alias_matches.arel), "tags")
-    tags = Tag.from(union).includes(:consequent_aliases).order(post_count: :desc, name: :asc).limit(100)
+    tags = Tag.with(word_matches: Tag.where_all_in_array_like(:words, query)).from(union)
+    tags = tags.includes(:consequent_aliases).order(post_count: :desc, name: :asc).limit(100)
 
     results = tags.map do |tag|
-      antecedent = tag.tag_alias_for_word_pattern(string)&.antecedent_name
+      antecedent = tag.tag_alias_for_words(query)&.antecedent_name
       { type: "tag-word", label: tag.pretty_name, value: tag.name, category: tag.category, post_count: tag.post_count, antecedent: antecedent, tag: tag }
     end
 
@@ -195,10 +198,10 @@ class AutocompleteService
   # @param string [String] the string to complete
   # @return [Array<Hash>] the autocomplete results
   def tag_wildcard_matches(string)
-    name_matches = Tag.nonempty.name_matches(string).order(post_count: :desc).limit(limit)
-    alias_matches = Tag.nonempty.alias_matches(string).order(post_count: :desc).limit(limit)
+    name_matches = Tag.nonempty.name_matches(string).order(post_count: :desc, name: :asc).limit(limit)
+    alias_matches = Tag.nonempty.alias_matches(string).order(post_count: :desc, name: :asc).limit(limit)
     union = Arel::Nodes::TableAlias.new(Arel::Nodes::Union.new(name_matches.arel, alias_matches.arel), "tags")
-    tags = Tag.from(union).order(post_count: :desc).limit(limit).includes(:consequent_aliases)
+    tags = Tag.from(union).order(post_count: :desc, name: :asc).limit(limit).includes(:consequent_aliases)
 
     tags.map do |tag|
       antecedent = tag.tag_alias_for_pattern(string)&.antecedent_name
@@ -217,12 +220,12 @@ class AutocompleteService
     return [] if string.size > max_length
 
     string += "*" unless string.include?("*")
-    tags = Tag.nonempty.abbreviation_matches(string).order(post_count: :desc).limit(limit)
+    tags = Tag.nonempty.abbreviation_matches(string).order(post_count: :desc, name: :asc).limit(limit)
 
     results = tags.map do |tag|
       { type: "tag-abbreviation", label: tag.pretty_name, value: tag.name, category: tag.category, post_count: tag.post_count, antecedent: "/" + tag.abbreviation, tag: tag }
     end.sort_by do |r|
-      [r[:antecedent].to_s.size, -r[:post_count]]
+      [r[:antecedent].to_s.size, -r[:post_count], r[:value]]
     end
 
     results.uniq { |r| r[:value] }.take(limit)
@@ -256,7 +259,7 @@ class AutocompleteService
     # A UNION is much faster than an OR here when few tags match.
     names = Arel::Nodes::UnionAll.new(wikis.select(:title).arel, artists.select(:name).arel)
     tags = Tag.where(Tag.arel_table[:name].in(names))
-    tags = tags.nonempty.order(post_count: :desc).limit(limit).includes(:wiki_page, :artist)
+    tags = tags.nonempty.order(post_count: :desc, name: :asc).limit(limit).includes(:wiki_page, :artist)
 
     tags.map do |tag|
       other_names = tag.artist&.other_names.to_a + tag.wiki_page&.other_names.to_a
@@ -428,12 +431,10 @@ class AutocompleteService
   # Whether the results can be safely cached with `Cache-Control: public`.
   # Queries that don't depend on the current user are safe to cache publicly.
   def cache_publicly?
-    if type == :tag_query && parsed_query.tag_names.one? && !metatag&.name&.to_sym&.in?(USER_METATAGS + PRIVATE_METATAGS)
-      true
-    elsif type.in?(%i[tag artist wiki_page pool emoji opensearch])
-      true
+    if type == :tag_query
+      !metatag&.name&.to_sym.in?(USER_METATAGS + PRIVATE_METATAGS)
     else
-      false
+      type.in?(%i[tag artist wiki_page pool emoji opensearch])
     end
   end
 

@@ -15,6 +15,63 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
   end
 
   context "#autocomplete method" do
+    should "show the shortest matching alias for tags that only match by alias" do
+      create(:tag, name: "black_hair")
+      create(:tag_alias, antecedent_name: "very_dark_hair", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_hair", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "raven", consequent_name: "black_hair")
+
+      assert_equal(["dark_hair"], AutocompleteService.new("dark", :tag).autocomplete_results.pluck(:antecedent))
+      assert_equal(["very_dark_hair"], AutocompleteService.new("hair_very", :tag).autocomplete_results.pluck(:antecedent))
+      assert_equal([nil], AutocompleteService.new("hair", :tag).autocomplete_results.pluck(:antecedent))
+    end
+
+    should "show the shortest matching alias for wildcard matches" do
+      create(:tag, name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_locks", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_hair", consequent_name: "black_hair")
+      create(:tag_alias, antecedent_name: "dark_hairs", consequent_name: "black_hair")
+
+      assert_equal(["dark_hair"], AutocompleteService.new("dark*", :tag).autocomplete_results.pluck(:antecedent))
+    end
+
+    should "sort wiki pages with the same post count by title" do
+      create(:wiki_page, title: "help:delta")
+      create(:wiki_page, title: "help:zeta")
+      create(:wiki_page, title: "help:alpha")
+      create(:wiki_page, title: "help:echo")
+      create(:wiki_page, title: "help:beta")
+
+      assert_autocomplete_equals(%w[help:alpha help:beta help:delta help:echo help:zeta], "help:", :wiki_page)
+      assert_autocomplete_equals(%w[help:alpha help:beta], "help:", :wiki_page, limit: 2)
+    end
+
+    should "sort users with the same upload count by id" do
+      user = create(:user, name: "altemp")
+      create(:user, name: "alzeta")
+      create(:user, name: "alalpha")
+      user.update!(name: "albeta")
+
+      assert_autocomplete_equals(%w[alalpha alzeta albeta], "al", :user)
+      assert_autocomplete_equals(%w[alalpha alzeta], "al", :user, limit: 2)
+    end
+
+    should "sort tags with the same post count by name" do
+      create(:tag, name: "blue_eyes", post_count: 10)
+      create(:tag, name: "blue_dress", post_count: 10)
+      create(:tag, name: "blue_car", post_count: 10)
+      create(:wiki_page, title: "blue_eyes", other_names: ["青"])
+      create(:wiki_page, title: "blue_dress", other_names: ["青"])
+      create(:wiki_page, title: "blue_car", other_names: ["青"])
+
+      assert_autocomplete_equals(%w[blue_car blue_dress blue_eyes], "blue*", :tag)
+      assert_autocomplete_equals(%w[blue_car blue_dress], "blue*", :tag, limit: 2)
+      assert_autocomplete_equals(%w[blue_car blue_dress blue_eyes], "/b", :tag)
+      assert_autocomplete_equals(%w[blue_car blue_dress], "/b", :tag, limit: 2)
+      assert_autocomplete_equals(%w[blue_car blue_dress blue_eyes], "青", :tag)
+      assert_autocomplete_equals(%w[blue_car blue_dress], "青", :tag, limit: 2)
+    end
+
     should "autocomplete artists" do
       create(:artist, name: "bkub")
       assert_autocomplete_includes("bkub", "bk", :artist)
@@ -246,6 +303,46 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
         assert_autocomplete_equals(%w[\\\\// \\m/ :/], "*\\\\*", :tag_query)
         assert_autocomplete_equals(%w[\\\\//], "*\\\\\\\\*", :tag_query)
       end
+    end
+  end
+
+  context "#cache_publicly? method" do
+    should "allow public caching when the results don't depend on the user" do
+      assert_equal(true, AutocompleteService.new("touhou", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("*hair", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("or", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("order:", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("-rating:g", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("pool:x", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("ai:hair", :tag_query).cache_publicly?)
+      assert_equal(true, AutocompleteService.new("unaliased:hair", :tag_query).cache_publicly?)
+    end
+
+    should "not complete private metatags when there's more than one metatag, since the results are publicly cached" do
+      user = create(:gold_user, name: "alfred")
+      create(:favorite_group, creator: user, name: "private_group", is_public: false)
+
+      service = AutocompleteService.new("favgroup:private user:alf", :tag_query, current_user: user)
+      assert_equal([], service.autocomplete_results)
+      assert_equal(true, service.cache_publicly?)
+
+      service = AutocompleteService.new("user:alf favgroup:private", :tag_query, current_user: user)
+      assert_equal([], service.autocomplete_results)
+      assert_equal(true, service.cache_publicly?)
+    end
+
+    should "not allow public caching when the results depend on the user" do
+      assert_equal(false, AutocompleteService.new("user:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("USER:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("-fav:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("favgroup:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("search:a", :tag_query).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("*hair favgroup:a", :tag_query).cache_publicly?)
+
+      assert_equal(false, AutocompleteService.new("a", :user).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("a", :mention).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("a", :favorite_group).cache_publicly?)
+      assert_equal(false, AutocompleteService.new("a", :saved_search_label).cache_publicly?)
     end
   end
 end

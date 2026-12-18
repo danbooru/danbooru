@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class AutocompleteComponent < ApplicationComponent
+  extend Memoist
+
   attr_reader :autocomplete_service
 
   delegate :humanized_number, to: :helpers
@@ -59,14 +61,22 @@ class AutocompleteComponent < ApplicationComponent
   #
   # highlight_matching_words("very_long_hair", "long_ha*") => "<span>very_</span><b>long</b><span>_</span><b>hair</b>"
   def highlight_matching_words(target, pattern)
-    pattern_words = Tag.parse_query(pattern)
-    pattern_words.sort_by! { |word| [word.include?("*") ? 1 : 0, -word.size] }
+    safe_join(Tag.split_words(target).map { |word| highlight_word(word, pattern) })
+  end
 
-    target_words = Tag.split_words(target)
-    target_words.map do |word|
-      pat = pattern_words.find { |pat| word.ilike?(pat) }
-      highlight_wildcard_match(word, pat)
-    end.join("").html_safe
+  # Highlight a single word of a tag. Memoized because the same words are usually repeated in many results.
+  memoize def highlight_word(word, pattern)
+    highlight_wildcard_match(word, pattern_words(pattern).find { |pat| word.ilike?(pat) })
+  end
+
+  # The words in the search `pattern`, with exact words before wildcards and longer words before shorter ones.
+  memoize def pattern_words(pattern)
+    Tag.parse_query(pattern).sort_by { |word| [word.include?("*") ? 1 : 0, -word.size] }
+  end
+
+  # The records needed to render every emoji in the menu, so that they're only looked up once.
+  memoize def dtext_references
+    DText.preprocess(autocomplete_results.map(&:value))
   end
 
   # Highlight the parts of the `target` string that match the wildcard search `pattern`.

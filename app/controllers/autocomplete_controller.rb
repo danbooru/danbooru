@@ -6,6 +6,7 @@ class AutocompleteController < ApplicationController
   def index
     @query = params.dig(:search, :query)
     @type = params.dig(:search, :type)
+    raise ActionController::BadRequest, "search[query] and search[type] must be strings" unless [@query, @type].all? { |value| value.nil? || value.is_a?(String) }
     @autocomplete = authorize AutocompleteService.new(@query, @type, current_user: CurrentUser.user, limit: params[:limit])
 
     @results = @autocomplete.autocomplete_results
