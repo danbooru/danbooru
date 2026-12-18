@@ -7,6 +7,29 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       @note = as(@user) { create(:note, body: "000") }
     end
 
+    context "edit action" do
+      should "render for a logged-in user" do
+        get_auth edit_notes_path(post_id: @note.post_id, format: :js), @user, xhr: true
+        assert_response :success
+      end
+
+      should "not allow anonymous users" do
+        get edit_notes_path(post_id: @note.post_id, format: :js), xhr: true
+        assert_response 403
+      end
+
+      should "not allow editing notes on a banned post" do
+        banned_post = create(:post, is_banned: true)
+        get_auth edit_notes_path(post_id: banned_post.id, format: :js), @user, xhr: true
+        assert_response 403
+      end
+
+      should "reject non-JS formats" do
+        get_auth edit_notes_path(post_id: @note.post_id), @user
+        assert_response 406
+      end
+    end
+
     should "return 404 for actions that don't exist" do
       get_auth "/notes/new", @user
       assert_response 404

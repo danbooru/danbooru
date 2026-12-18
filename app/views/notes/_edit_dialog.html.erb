@@ -1,0 +1,13 @@
+<div class="mb-2 text-xs">
+  <%= link_to_wiki "View help", "help:notes" %>
+</div>
+
+<%= text_area_tag :body, nil, id: nil, class: "flex-1 w-full mb-2 resize-none", spellcheck: true, autofocus: true %>
+
+<div class="dialog-buttons">
+  <button type="button" class="note-save-button button-primary button-sm">Save</button>
+  <button type="button" class="note-preview-button button-outline-primary button-sm">Preview</button>
+  <button type="button" name="cancel" class="button-outline-primary button-sm">Cancel</button>
+  <button type="button" class="note-delete-button button-outline-danger button-sm">Delete</button>
+  <a href="#" class="note-history-button button-outline-primary button-sm">History</a>
+</div>
