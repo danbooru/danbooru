@@ -478,6 +478,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return an error for an empty original post" do
+        assert_no_difference(["ForumPost.count", "ForumTopic.count"]) do
+          post_auth forum_topics_path, @user, params: { forum_topic: { title: "bababa", original_post_attributes: {}}}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "create a new forum topic and post" do
         assert_difference(["ForumPost.count", "ForumTopic.count"], 1) do
           post_auth forum_topics_path, @user, params: { forum_topic: { title: "bababa", original_post_attributes: { body: "xaxaxa" }}}
@@ -573,6 +581,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
         post_auth forum_topics_path, @mod, params: { forum_topic: { title: "x", original_post_attributes: { "0" => { body: "x" }}}}
         assert_response 400
+      end
+
+      should "not log an edit of the original post for an empty original post" do
+        assert_no_difference("ModAction.count") do
+          put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { original_post_attributes: {}}}, as: :json
+        end
+
+        assert_response 204
       end
 
       should "not update the original post if the ID of another post is given" do

@@ -66,7 +66,9 @@ class ForumTopicsController < ApplicationController
   def update
     @forum_topic = authorize ForumTopic.find(params[:id])
     attributes = permitted_attributes(@forum_topic)
-    if attributes.key?(:original_post_attributes)
+    if original_post_params.blank?
+      attributes.delete(:original_post_attributes)
+    else
       original_post_id = original_post_params[:id].presence || @forum_topic.original_post&.id
       attributes[:original_post_attributes] = original_post_params.merge(id: original_post_id, updater: CurrentUser.user)
     end
@@ -101,7 +103,7 @@ class ForumTopicsController < ApplicationController
   private
 
   def original_post_params
-    if params.dig(:forum_topic, :original_post_attributes).nil?
+    if params.dig(:forum_topic, :original_post_attributes).blank?
       {}
     else
       params.expect(forum_topic: { original_post_attributes: [:id, :body] }).require(:original_post_attributes)
