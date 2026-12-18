@@ -17,7 +17,7 @@
   <%= f.input :translated_title, as: :string, input_html: { value: artist_commentary.try(:translated_title), class: "w-full !max-w-full" } %>
   <%= f.input :translated_description, input_html: { value: artist_commentary.try(:translated_description), class: "!max-w-full" } %>
 
-  <%= f.input :commentary_tags, label: false, wrapper_html: { class: "radio-button-group thin-x-scrollbar text-xs mx-auto max-w-full w-fit" }, collection: ArtistCommentary::COMMENTARY_TAGS.map { [it.titleize, it] } + [["None", "none"]], as: :radio_buttons, boolean_style: :inline %>
+  <%= f.input :commentary_tags, label: false, wrapper_html: { class: "radio-button-group text-xs flex flex-wrap justify-center gap-y-1" }, collection: ArtistCommentary::COMMENTARY_TAGS.map { [it.titleize, it] } + [["None", "none"]], as: :radio_buttons, boolean_style: :inline %>
 
   <div class="dialog-buttons">
     <%= f.submit_button %>
