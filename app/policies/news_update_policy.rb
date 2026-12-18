@@ -14,7 +14,7 @@ class NewsUpdatePolicy < ApplicationPolicy
   end
 
   def permitted_attributes
-    [:message, :duration, :duration_in_days, :is_deleted]
+    [:message, :duration, :is_deleted]
   end
 
   def visible(relation)

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class NewsUpdate < ApplicationRecord
+  DURATIONS = [1.day, 2.days, 3.days, 7.days, 14.days]
+
   attribute :duration, default: -> { 14.days }
 
   belongs_to :creator, class_name: "User"
@@ -12,9 +14,8 @@ class NewsUpdate < ApplicationRecord
 
   scope :active, -> { undeleted.where("created_at + duration >= ?", Time.zone.now) }
 
-
-  validate :validate_duration, if: :duration_changed?
   validate :validate_active, on: :create
+  validates :duration, inclusion: { in: DURATIONS, message: "is not a valid duration" }, if: :duration_changed?
   validates :message, presence: true, length: { maximum: 280 }, if: -> { new_record? || message_changed? }
 
   after_save :create_mod_action
@@ -24,16 +25,8 @@ class NewsUpdate < ApplicationRecord
     q.apply_default_order(params)
   end
 
-  def duration_in_days=(days)
-    self.duration = days.to_i.days
-  end
-
   def validate_active
     errors.add(:base, "Can't have more than one active news update at a time") if NewsUpdate.active.exists?
-  end
-
-  def validate_duration
-    errors.add(:duration, "must be between 1 and 30 days") unless Array(1..30).map(&:days).include?(duration)
   end
 
   def create_mod_action
