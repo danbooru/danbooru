@@ -240,6 +240,8 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(status: "pending").with { [@other_bur, @bulk_update_request] }
       should respond_to_search(script_matches: "cirno -> 9").with { @other_bur }
       should respond_to_search(tags_include_any: "cirno").with { @other_bur }
+      should respond_to_search(score: "99999999999999999999").with { [] }
+      should respond_to_search(score: "-99999999999999999999").with { [] }
 
       context "using includes" do
         should respond_to_search(forum_topic_id: -> { @forum_topic.id }).with { @bulk_update_request }

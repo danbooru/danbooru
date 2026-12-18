@@ -787,6 +787,19 @@ class SearchableTest < ActiveSupport::TestCase
       end
     end
 
+    context "for a polymorphic has_many association" do
+      subject { WikiPage }
+
+      should "ignore records that belong to another type of model" do
+        wiki = create(:wiki_page, body: "no links")
+        forum_post = create(:forum_post, id: wiki.id, body: "[[touhou]]")
+        assert_equal(1, forum_post.dtext_links.count)
+
+        assert_search_equals([], id: wiki.id, has_dtext_links: true)
+        assert_search_equals(wiki, id: wiki.id, has_dtext_links: false)
+      end
+    end
+
     context "for a `has_many through: has_many` association" do
       subject { Upload }
 

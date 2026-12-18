@@ -67,6 +67,23 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "render for a POST request without search params" do
+        post_auth iqdb_queries_path, create(:user)
+        assert_response :success
+      end
+
+      should "allow bare search params in POST requests" do
+        IqdbClient.any_instance.expects(:search).with(post_id: "1").returns([])
+
+        post_auth iqdb_queries_path(post_id: 1), create(:user)
+        assert_response :success
+      end
+
+      should "ignore a search param that isn't a hash" do
+        post_auth iqdb_queries_path(search: "x"), create(:user)
+        assert_response :success
+      end
+
       should "allow members to view the search page" do
         get_auth iqdb_queries_path, @user
         assert_response :success

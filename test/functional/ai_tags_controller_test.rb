@@ -56,6 +56,16 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "work for search[has_post]" do
+        get_auth ai_tags_path(search: { has_post: true }), @user, as: :json
+        assert_response :success
+        assert_equal(Post.pluck(:md5).sort, MediaAsset.where(id: response.parsed_body.pluck("media_asset_id")).pluck(:md5).sort)
+
+        get_auth ai_tags_path(search: { has_post: false }), @user, as: :json
+        assert_response :success
+        assert_equal(0, Post.where(md5: MediaAsset.where(id: response.parsed_body.pluck("media_asset_id")).select(:md5)).count)
+      end
+
       should "work for search[score_not]" do
         @ai_tag = AITag.first
         @ai_tag.update!(score: 0.5)
