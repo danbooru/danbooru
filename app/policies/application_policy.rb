@@ -71,9 +71,10 @@ class ApplicationPolicy
   # Returns the rate limit for a given action. Calls `rate_limit_for_<action>` if it exists, or `rate_limit_for_read` or
   # `rate_limit_for_write` if not.
   #
-  # @param action [String] The action being performed, e.g. "index", "show", "create", etc.
-  # @param request [ActionDispatch::Request] The HTTP request object.
-  # @return [Hash] The rate limit for the action. A hash with `rate` and `burst` keys. Should return an empty hash if there is no rate limit.
+  # @rbs action: String -- The action being performed, e.g. "index", "show", "create", etc.
+  # @rbs request: ActionDispatch::Request -- The HTTP request object.
+  # @rbs return: Hash[untyped, untyped] -- The rate limit for the action. A hash with `rate` and `burst` keys. Should
+  #   return an empty hash if there is no rate limit.
   def rate_limit(action, request)
     method = :"rate_limit_for_#{action}"
 
@@ -127,8 +128,8 @@ class ApplicationPolicy
 
   # Restrict the relation to the records the user is allowed to see. By default, all records are visible.
   #
-  # @param relation [ActiveRecord::Relation]
-  # @return [ActiveRecord::Relation]
+  # @rbs relation: ActiveRecord::Relation
+  # @rbs return: ActiveRecord::Relation
   # @see ApplicationRecord.visible
   def visible(relation)
     relation
@@ -140,8 +141,8 @@ class ApplicationPolicy
   # their own flags, and if they're a moderator they can see flags on other
   # users' uploads, but they can't see flags on their own uploads.
   #
-  # @param relation [ActiveRecord::Relation] The current search.
-  # @param attribute [Symbol] The name of the attribute being searched by the user.
+  # @rbs relation: ActiveRecord::Relation -- The current search.
+  # @rbs attribute: Symbol? -- The name of the attribute being searched by the user.
   #
   # @see ApplicationRecord#search
   # @see app/logical/concerns/searchable.rb

@@ -37,7 +37,7 @@ class UserMailer < ApplicationMailer
 
   # The email sent when a user logs in from a new location and needs to verify it.
   #
-  # @param user_event [UserEvent] The login event that triggered this email.
+  # @rbs user_event: UserEvent -- The login event that triggered this email.
   def login_verification(user_event)
     @user_event = user_event
     @user = user_event.user

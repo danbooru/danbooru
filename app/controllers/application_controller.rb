@@ -22,7 +22,7 @@ class ApplicationController < ActionController::Base
 
   # Make the user reenter their password before these actions. This needs a login session, so API keys can't use them.
   #
-  # @param only [Array<Symbol>, Symbol, nil] The actions to protect, or nil for every action.
+  # @rbs only: (Array[Symbol] | Symbol)? -- The actions to protect, or nil for every action.
   def self.requires_reauthentication(only: nil)
     if only.nil? || reauthenticated_actions == :all
       self.reauthenticated_actions = :all
@@ -33,8 +33,8 @@ class ApplicationController < ActionController::Base
     before_action :requires_reauthentication, only: only
   end
 
-  # @param action [String, Symbol] The action's name.
-  # @return [Boolean] True if the action uses `requires_reauthentication`.
+  # @rbs action: String | Symbol -- The action's name.
+  # @rbs return: bool -- True if the action uses `requires_reauthentication`.
   def self.requires_reauthentication?(action)
     reauthenticated_actions == :all || action.to_s.in?(reauthenticated_actions)
   end
@@ -107,8 +107,9 @@ class ApplicationController < ActionController::Base
   #
   # If the model has errors, an error notice will be shown for HTML or JS responses.
   #
-  # @param subject [ActiveRecord::Base, ActiveRecord::Relation>] The model or collection to return in response.
-  # @param notice [String, nil] An optional notice message to display for HTML or JS responses. The notice should be in DText.
+  # @rbs subject: ActiveRecord::Base | ActiveRecord::Relation -- The model or collection to return in response.
+  # @rbs notice: String? -- An optional notice message to display for HTML or JS responses. The notice should be in
+  #   DText.
   #
   # @see https://github.com/heartcombo/responders
   def respond_with(subject, *args, notice: nil, **options, &block)
@@ -321,10 +322,10 @@ class ApplicationController < ActionController::Base
 
     # Checks whether the current user is authorized to perform the current action. Also checks the rate limit for the action.
     #
-    # @param record [ActiveRecord::Base, ActiveRecord::Relation] The record to authorize.
-    # @param action [String, nil] The name of the action to authorize. Defaults to the controller action name.
-    # @param policy_class [Class, nil] The policy class to use. If nil, the policy class will be determined by the record.
-    # @return [ActiveRecord::Base, ActiveRecord::Relation] The authorized record.
+    # @rbs record: ActiveRecord::Base | ActiveRecord::Relation -- The record to authorize.
+    # @rbs action: String? -- The name of the action to authorize. Defaults to the controller action name.
+    # @rbs policy_class: Class? -- The policy class to use. If nil, the policy class will be determined by the record.
+    # @rbs return: ActiveRecord::Base | ActiveRecord::Relation -- The authorized record.
     # @raise [Pundit::NotAuthorizedError] If the user is not authorized to perform the action.
     # @see https://github.com/varvet/pundit
     def authorize(record, action = nil, policy_class: nil)
@@ -509,8 +510,8 @@ class ApplicationController < ActionController::Base
 
   # Get a single search param, for actions that use one to look up a record (e.g. `search[post_id]=1`).
   #
-  # @param name [Symbol] The name of the search param.
-  # @return [String, nil] The value of the param, or nil if it's missing or blank.
+  # @rbs name: Symbol -- The name of the search param.
+  # @rbs return: String? -- The value of the param, or nil if it's missing or blank.
   # @raise [Searchable::SearchError] If the param is an array or a hash, which returns a 422 error.
   def search_param(name)
     ApplicationRecord.parse_search_params!(search_params, name => :string)[name]
@@ -519,7 +520,7 @@ class ApplicationController < ActionController::Base
   # Whether to show the score and vote buttons under post thumbnails. Taken from the `show_votes` URL param if
   # present, otherwise from the `post_preview_show_votes` cookie set by the "Show scores" option.
   #
-  # @return [Boolean] True if votes should be shown, false by default.
+  # @rbs return: bool -- True if votes should be shown, false by default.
   def show_votes?
     show_votes = params[:show_votes] if params[:show_votes].is_a?(String)
     (show_votes.presence || cookies[:post_preview_show_votes].presence || "false").truthy?
@@ -528,7 +529,7 @@ class ApplicationController < ActionController::Base
   # The size of post and media asset thumbnails. Taken from the `size` URL param if present, otherwise from the
   # `post_preview_size` cookie set by the thumbnail size menu.
   #
-  # @return [String] The thumbnail size. Defaults to `PostGalleryComponent::DEFAULT_SIZE`.
+  # @rbs return: String -- The thumbnail size. Defaults to `PostGalleryComponent::DEFAULT_SIZE`.
   def preview_size
     size = params[:size] if params[:size].is_a?(String)
     size.presence || cookies[:post_preview_size].presence || PostGalleryComponent::DEFAULT_SIZE
@@ -537,7 +538,7 @@ class ApplicationController < ActionController::Base
   # The number of items per page. Taken from the `limit` URL param if present, otherwise from the user's "Posts per
   # page" setting.
   #
-  # @return [String, Integer] The number of items per page. The paginator clamps it to its maximum.
+  # @rbs return: String | Integer -- The number of items per page. The paginator clamps it to its maximum.
   def per_page
     params[:limit].presence || CurrentUser.user.per_page
   end
