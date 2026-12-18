@@ -101,9 +101,10 @@ module Source
           in "a" if element[:href]&.starts_with?("https://weibo.cn/sinaurl?u=")
             element[:href] = Danbooru::URL.parse(element[:href]).params[:u]
 
-          # Remove emoticon images.
-          # <span class="url-icon"> <img alt="[舔屏]" src="https://h5.sinaimg.cn/m/emoticon/icon/default/d_tian-3b1ce0a112.png" style="width:1em; height:1em;" /></span>
-          in "img" if element[:src]&.starts_with?("https://h5.sinaimg.cn/m/emoticon")
+          # Replace emoticon images with their names.
+          # <span class="url-icon"><img alt="[舔屏]" src="https://h5.sinaimg.cn/m/emoticon/icon/default/d_tian-3b1ce0a112.png" style="width:1em; height:1em;" /></span>
+          # <span class="url-icon"><img alt="[感冒]" src="https://face.t.sinajs.cn/t4/appstyle/expression/ext/normal/5d/2022_cold_mobile.png" style="width:1em; height:1em;" /></span>
+          in "img" if element.parent&.[](:class) == "url-icon"
             element.name = "span"
             element.content = element[:alt]
 

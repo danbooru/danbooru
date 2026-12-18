@@ -302,6 +302,24 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A Weibo post with emoticons" do
+      strategy_should_work(
+        "https://www.weibo.com/6334555504/5215634129946891",
+        image_urls: %w[https://wx2.sinaimg.cn/large/006UH9g4ly1i5soerp2dyj31c70sc7wh.jpg],
+        media_files: [{ file_size: 1_279_103 }],
+        page_url: "https://www.weibo.com/6334555504/5215634129946891",
+        profile_url: "https://www.weibo.com/u/6334555504",
+        profile_urls: %w[https://www.weibo.com/u/6334555504],
+        display_name: "大圈点儿M",
+        username: nil,
+        published_at: Time.parse("2025-09-27T15:39:01.000000Z"),
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "诶翻到了之前画的这张影心，但因为构图太过幽默没画完，发一下吧[感冒][允悲]",
+      )
+    end
+
     context "A Weibo post with spaces in a hashtag" do
       should "percent-encode spaces in hashtag links and tags" do
         extractor = Source::Extractor.find("https://www.weibo.com/3116497481/4061368380835454")
