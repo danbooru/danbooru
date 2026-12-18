@@ -1,0 +1,13 @@
+<%-
+# forum_topic
+# visit
+%>
+
+<span id="forum-topic-visit-links" class="contents" data-turbo="true">
+  <% if visit&.ignored? %>
+    <%= subnav_link_to "Unignore", forum_topic_visit_path(forum_topic, forum_topic_visit: { status: "normal" }), rel: "nofollow", data: { turbo_method: :put } %>
+  <% else %>
+    <%= subnav_link_to "Mark as unread", forum_topic_visit_path(forum_topic, forum_topic_visit: { status: "unread" }), method: :put, data: { turbo: false } %>
+    <%= subnav_link_to "Ignore", forum_topic_visit_path(forum_topic, forum_topic_visit: { status: "ignored" }), rel: "nofollow", data: { turbo_method: :put, turbo_confirm: "Are you sure you want to ignore this topic?" } %>
+  <% end %>
+</span>

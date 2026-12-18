@@ -122,6 +122,46 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "the Ignore link" do
+      setup do
+        fast_signin @user
+        visit forum_topic_path(@topic)
+      end
+
+      should "ignore and unignore the topic without reloading the page" do
+        page.execute_script("window.notReloaded = true")
+
+        accept_confirm { click_link "Ignore" }
+        assert_notice "Topic ignored"
+        assert_link "Unignore"
+        assert_no_link "Mark as unread"
+        assert_equal "ignored", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status
+
+        click_link "Unignore"
+        assert_notice "Topic unignored"
+        assert_link "Ignore"
+        assert_link "Mark as unread"
+        assert_equal "normal", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status
+        assert_equal true, page.evaluate_script("window.notReloaded")
+      end
+
+      should "not show the notice again on the next page" do
+        accept_confirm { click_link "Ignore" }
+        assert_notice "Topic ignored"
+
+        visit forum_topic_path(@topic)
+        assert_link "Unignore"
+        assert_no_selector "#notice", visible: :visible
+      end
+
+      should "not ignore the topic when the confirmation is cancelled" do
+        dismiss_confirm { click_link "Ignore" }
+
+        assert_link "Ignore"
+        assert_equal false, ForumTopicVisit.exists?(user: @user, forum_topic: @topic, status: :ignored)
+      end
+    end
+
     context "the vote buttons on a bulk update request's post" do
       setup do
         @bur = create(:bulk_update_request, user: @user)
