@@ -14,7 +14,7 @@ class CloudflareService
   end
 
   # Purge a list of URLs from Cloudflare's cache.
-  # @rbs urls: Array[String] -- the list of URLs to purge
+  # @rbs urls: Array[String]
   # @see https://api.cloudflare.com/#zone-purge-files-by-url
   def purge_cache(urls)
     return unless enabled?

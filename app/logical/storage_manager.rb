@@ -52,8 +52,7 @@ class StorageManager
 
   # Copy the file from src_path to dest_path.
   #
-  # @rbs src_path: String -- The file to copy.
-  # @rbs dest_path: String -- The location to copy the file to.
+  #: (String src_path, String dest_path) -> untyped
   def copy(src_path, dest_path)
     file = open(src_path)
     store(file, dest_path)
@@ -63,8 +62,7 @@ class StorageManager
 
   # Move the file from src_path to dest_path.
   #
-  # @rbs src_path: String -- The file to move.
-  # @rbs dest_path: String -- The location to move the file to.
+  #: (String src_path, String dest_path) -> untyped
   def move(src_path, dest_path)
     copy(src_path, dest_path)
     delete(src_path)

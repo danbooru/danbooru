@@ -17,8 +17,7 @@ module ArtistFinder
   # All URLs are looked up together in two queries, no matter how many URLs there are or how deep their paths go: one
   # query for the exact matches, and one for every prefix of every URL without an exact match.
   #
-  # @rbs urls: String | Array[String] -- the artist profile URLs
-  # @rbs return: Artist::ActiveRecord_Relation -- the list of matching artists
+  #: ((String | Array[String]) urls) -> Artist::ActiveRecord_Relation
   def find_artists(urls)
     # Normalize the URLs the same way artist URLs are normalized when they're saved, so they can be compared directly.
     urls = Array.wrap(urls).compact_blank.map { ArtistURL.normalize_url(it) }.uniq

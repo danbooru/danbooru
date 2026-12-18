@@ -67,7 +67,7 @@ class Cache
   end
 
   # Remove a value from the cache.
-  # @rbs key: String -- the key to remove
+  # @rbs key: String
   def self.delete(key)
     Rails.cache.delete(key)
     nil
@@ -79,8 +79,7 @@ class Cache
   end
 
   # Hash a cache key.
-  # @rbs string: String -- the cache key to hash
-  # @rbs return: String -- the hashed key
+  #: (String string) -> String
   def self.hash(string)
     Digest::SHA256.base64digest(string)
   end

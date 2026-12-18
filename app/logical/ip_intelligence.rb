@@ -40,8 +40,7 @@ class IpIntelligence
     [Null, nil]
   end
 
-  # @rbs ip_addr: String | Danbooru::IpAddress -- The IP address to look up.
-  # @rbs api_key: String? -- The provider's API key.
+  #: ((String | Danbooru::IpAddress) ip_addr, ?api_key: String?) -> void
   def initialize(ip_addr, api_key: nil)
     @ip_addr = Danbooru::IpAddress.new(ip_addr)
     @api_key = api_key

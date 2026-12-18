@@ -28,8 +28,7 @@ module TagNormalizer
   # their site uses unusual conventions, such as Twitter's "one-hour drawing challenge" tags
   # counting as both "one-hour drawing challenge" and the respective copyright.
   #
-  # @rbs tag: String
-  # @rbs return: Array[String]
+  #: (String tag) -> Array[String]
   def normalize(tag)
     tag = WikiPage.normalize_other_name(tag).downcase
     tag = tag.gsub(STRIP_TAG_REGEX, "")

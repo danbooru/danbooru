@@ -25,8 +25,7 @@ class IpAddressType < ActiveRecord::ConnectionAdapters::PostgreSQL::OID::Inet
   # Serialize a Danbooru::IpAddress to a String for the database.
   # XXX May be passed a string in some situations?
   #
-  # @rbs value: Danbooru::IpAddress -- the IP address object
-  # @rbs return: String
+  #: (Danbooru::IpAddress value) -> String
   def serialize(value)
     return value.to_s if value.is_a?(Danbooru::IpAddress)
     super value

@@ -130,8 +130,7 @@ class RangeParser
 
   # The end of a value: the next midnight for a date without a time, or the value itself otherwise.
   #
-  # @rbs string: String -- the value to parse
-  # @rbs return: untyped -- the parsed value
+  #: (String string) -> untyped
   def end_value(string)
     value = parse_value(string)
     whole_day?(string) ? value.tomorrow.beginning_of_day : value
@@ -139,8 +138,7 @@ class RangeParser
 
   # Parse a simple string value into a Ruby type.
   #
-  # @rbs string: String -- the value to parse
-  # @rbs return: untyped -- the parsed value
+  #: (String string) -> untyped
   def parse_value(string)
     case type
     when :enum
@@ -204,8 +202,7 @@ class RangeParser
   # Clamp a time to the years Postgres supports (4713 BC to 294276 AD), so that dates that are too far away don't raise an
   # error. The limits are a year inside that range, to leave room for time zones and for ranges that end the next day.
   #
-  # @rbs time: ActiveSupport::TimeWithZone -- The time to clamp.
-  # @rbs return: ActiveSupport::TimeWithZone
+  #: (ActiveSupport::TimeWithZone time) -> ActiveSupport::TimeWithZone
   def clamp_time(time)
     time.clamp(Time.zone.local(-4711), Time.zone.local(294_275))
   end

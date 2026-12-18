@@ -439,8 +439,7 @@ module Seccomp
 
     # Create a new libseccomp context.
     #
-    # @rbs default_action: Symbol -- The default_action for the context
-    # @rbs return: FFI::AutoPointer -- The libseccomp context
+    #: (Symbol default_action) -> FFI::AutoPointer
     def init!(default_action)
       context = LibSeccomp.seccomp_init(default_action)
       raise Errno::ENOMEM, "seccomp_init(#{default_action}) failed" if context.nil?
@@ -519,8 +518,7 @@ module Seccomp
   #
   # Raises an error if the syscall doesn't exist on any architecture.
   #
-  # @rbs syscall_name: String -- the syscall name
-  # @rbs return: Integer -- the syscall number
+  #: (String syscall_name) -> Integer
   # @raise [Errno::EINVAL] if the syscall doesn't exist
   def self.resolve_syscall_name(syscall_name)
     syscall_number = LibSeccomp.seccomp_syscall_resolve_name(syscall_name.to_s)

@@ -14,7 +14,7 @@ class SessionLoader
   attr_reader :session, :request, :ip_address, :params
 
   # Initialize the session loader.
-  # @rbs request: ActionDispatch::Request -- the HTTP request
+  # @rbs request: ActionDispatch::Request
   def initialize(request)
     @request = request
     @session = request.session
@@ -83,8 +83,7 @@ class SessionLoader
 
   # Authorize a new login location for a user who was sent a login verification email.
   #
-  # @rbs signed_login_event: String -- The signed login event from the login verification email.
-  # @rbs return: bool -- True if the location was authorized, false otherwise.
+  #: (String signed_login_event) -> bool
   def authorize_login_event!(signed_login_event)
     user_event = UserEvent.find_signed(signed_login_event, purpose: :login_verification)
 
@@ -238,8 +237,7 @@ class SessionLoader
   # Normalize and hash the submitted name or email so variants of the same identifier share one rate limit without
   # linking an email address to its account or storing raw login inputs in the database.
   #
-  # @rbs name_or_email: String -- The submitted username or email address.
-  # @rbs return: String -- The rate limit key.
+  #: (String name_or_email) -> String
   def login_rate_limit_key(name_or_email)
     normalized = Danbooru::EmailAddress.canonicalize(name_or_email)&.to_s || User.normalize_name(name_or_email)
     "login/#{Digest::SHA256.hexdigest(normalized)}"
@@ -287,8 +285,7 @@ class SessionLoader
 
   # Sets the current user if their API key is valid.
   #
-  # @rbs name: String -- the user name
-  # @rbs key: String -- the API key
+  #: (String name, String key) -> untyped
   # @raise AuthenticationFailure if the API key is invalid
   # @raise User::PrivilegeError if the API key doesn't have the required
   #   permissions for this endpoint

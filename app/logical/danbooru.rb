@@ -21,8 +21,7 @@ module Danbooru
     # @see https://en.wikipedia.org/wiki/Natural_sort_order
     # @see https://stackoverflow.com/a/15170063
     #
-    # @rbs list: Enumerable[String] -- The list to sort.
-    # @rbs return: Array[untyped] -- The sorted list.
+    #: (Enumerable[String] list) -> Array[untyped]
     def natural_sort(list)
       natural_sort_by(list, &:to_s)
     end

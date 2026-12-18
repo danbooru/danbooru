@@ -13,8 +13,7 @@ module DurationParser
 
   # Parse a string as either a duration ("1min", "1m30s") or a timecode ("1:30", "1:30.456").
   #
-  # @rbs string: String -- The duration string.
-  # @rbs return: ActiveSupport::Duration -- The parsed duration.
+  #: (String string) -> ActiveSupport::Duration
   # @raise [ArgumentError] If the string is not a valid duration.
   def self.parse(string)
     if string.include?(":")
@@ -26,8 +25,7 @@ module DurationParser
 
   # Parse a duration string like "1m", "1m30s", or "1h 2min 30s" into a duration.
   #
-  # @rbs string: String -- The duration string.
-  # @rbs return: ActiveSupport::Duration -- The parsed duration.
+  #: (String string) -> ActiveSupport::Duration
   # @raise [ArgumentError] If the string is not a valid duration.
   def self.parse_duration(string)
     parser = StringParser.new(string, state: UNITS.values.max + 1)
@@ -66,8 +64,7 @@ module DurationParser
 
   # Parse a timecode string like "30", "1:30", or "1:30.456" into a duration. The format is HH:MM:SS[.mmm], MM:SS[.mmm], or SS[.mmm].
   #
-  # @rbs string: String -- The timecode string.
-  # @rbs return: ActiveSupport::Duration -- The parsed duration.
+  #: (String string) -> ActiveSupport::Duration
   # @raise [ArgumentError] If the string is not a valid timecode.
   def self.parse_timecode(string)
     case string
