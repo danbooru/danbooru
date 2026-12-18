@@ -308,7 +308,7 @@ class Post < ApplicationRecord
     end
 
     def status_flags
-      flags = []
+      flags = [] #: Array[String]
       flags << "pending" if is_pending?
       flags << "flagged" if is_flagged?
       flags << "deleted" if is_deleted?
@@ -684,7 +684,7 @@ class Post < ApplicationRecord
     end
 
     def typed_tags(name)
-      @typed_tags ||= {}
+      @typed_tags ||= {} #: Hash[String, Array[String]]
       @typed_tags[name] ||= begin
         tag_array.select do |tag|
           tag_categories[tag] == TagCategory.mapping[name]
@@ -769,7 +769,7 @@ class Post < ApplicationRecord
     # posts, since longer chains aren't allowed. If the chain loops, the posts in the loop repeat until the limit, so
     # the chain counts as too deep.
     def ancestors #: Array[Post]
-      ancestors = []
+      ancestors = [] #: Array[Post]
       parent = self.parent
 
       while parent.present? && ancestors.size < MAX_PARENT_DEPTH

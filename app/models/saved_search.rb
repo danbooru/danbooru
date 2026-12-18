@@ -153,7 +153,7 @@ class SavedSearch < ApplicationRecord
         post_ids = Post.with_timeout(timeout, [], query: query) do
           Post.anon_tag_match(query).limit(QUERY_LIMIT).pluck(:id)
         rescue PostQuery::Error
-          []
+          [] #: Array[Integer]
         end
 
         redis.multi do |transaction|

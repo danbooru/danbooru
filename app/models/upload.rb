@@ -273,7 +273,7 @@ class Upload < ApplicationRecord
   end
 
   def process_file_upload!
-    tmpdirs = []
+    tmpdirs = [] #: Array[String]
 
     upload_media_assets = uploaded_files.flat_map do |file, original_filename|
       if file.is_a?(Danbooru::Archive)
