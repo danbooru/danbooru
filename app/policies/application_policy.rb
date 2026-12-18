@@ -3,6 +3,7 @@
 class ApplicationPolicy
   attr_reader :user, :record
 
+  #: (User user, untyped record) -> void
   def initialize(user, record)
     @user = user
     @record = record
