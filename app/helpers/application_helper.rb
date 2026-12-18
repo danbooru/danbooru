@@ -357,7 +357,7 @@ module ApplicationHelper
       controller_param = "static"
       action_param = "error"
       layout = nil
-      extra_attributes = {}
+      extra_attributes = {} #: Hash[untyped, untyped]
     else
       controller_param = params[:controller].parameterize.dasherize
       action_param = params[:action].parameterize.dasherize

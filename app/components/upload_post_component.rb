@@ -10,6 +10,11 @@ class UploadPostComponent < ApplicationComponent
 
   attr_reader :upload_media_asset, :post, :current_user, :dock_position, :edit_container_width, :upload, :media_asset, :source, :source_site
 
+  # @rbs upload_media_asset: UploadMediaAsset
+  # @rbs post: Post
+  # @rbs current_user: User
+  # @rbs upload_edit_panel_dock: String?
+  # @rbs upload_edit_container_width: String?
   def initialize(upload_media_asset:, post:, current_user:, upload_edit_panel_dock: nil, upload_edit_container_width: nil)
     @upload_media_asset = upload_media_asset
     @post = post

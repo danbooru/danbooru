@@ -8,6 +8,7 @@ class TagRelationshipsComponent < ApplicationComponent
 
   delegate :link_to_wiki, :link_to_wiki_or_artist, :link_to_tags, to: :helpers
 
+  #: (tag: Tag?) -> void
   def initialize(tag:)
     super
     @tag = tag

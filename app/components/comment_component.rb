@@ -3,6 +3,11 @@
 class CommentComponent < ApplicationComponent
   attr_reader :comment, :context, :classes, :dtext_references, :current_user
 
+  # @rbs comment: Comment
+  # @rbs current_user: User
+  # @rbs context: (Symbol | String)?
+  # @rbs classes: String?
+  # @rbs dtext_references: Hash[Symbol, Hash[untyped, untyped]]
   def initialize(comment:, current_user:, context: nil, classes: nil, dtext_references: DText.preprocess(comment.body))
     super
     @comment = comment

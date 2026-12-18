@@ -6,6 +6,7 @@ class PaginatorComponent < ApplicationComponent
   delegate :current_page, :prev_page, :next_page, :total_pages, :paginator_mode, :paginator_page_limit, to: :records
   delegate :ellipsis_icon, :chevron_left_icon, :chevron_right_icon, to: :helpers
 
+  #: (records: untyped, ?window: Integer) -> void
   def initialize(records:, window: 4)
     super
     @records = records

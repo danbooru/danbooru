@@ -21,6 +21,12 @@ class ForumPostComponent < ApplicationComponent
     super(forum_posts, dtext_references: dtext_references, original_forum_post_id: original_forum_post_id, bur_tags: bur_tags, replies: replies, current_user: current_user)
   end
 
+  # @rbs forum_post: ForumPost
+  # @rbs original_forum_post_id: Integer?
+  # @rbs dtext_references: Hash[Symbol, Hash[untyped, untyped]]
+  # @rbs bur_tags: Array[Tag]?
+  # @rbs replies: Hash[Integer, Array[ForumPost]]?
+  # @rbs current_user: User
   def initialize(forum_post:, original_forum_post_id: nil, dtext_references: DText.preprocess(forum_post.body), bur_tags: nil, replies: nil, current_user: User.anonymous)
     super
     @forum_post = forum_post

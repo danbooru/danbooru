@@ -3,6 +3,7 @@
 class PostPresenter
   delegate :split_tag_list_text, to: :tag_set_presenter
 
+  #: (Post post) -> void
   def initialize(post)
     @post = post
   end

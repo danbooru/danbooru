@@ -6,6 +6,7 @@ class PostVotesTooltipComponent < ApplicationComponent
 
   delegate :upvote_icon, :downvote_icon, to: :helpers
 
+  #: (post: Post, current_user: User) -> void
   def initialize(post:, current_user:)
     super
     @post = post

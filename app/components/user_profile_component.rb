@@ -6,6 +6,7 @@ class UserProfileComponent < ApplicationComponent
   delegate :link_to_wiki, :render_post_gallery, :checkmark_icon, :exclamation_icon, to: :helpers
   delegate :positive_feedback_count, :neutral_feedback_count, :negative_feedback_count, to: :user
 
+  #: (user: User, ?current_user: User?, ?show_votes: bool) -> void
   def initialize(user:, current_user: nil, show_votes: false)
     super
     @user = user
