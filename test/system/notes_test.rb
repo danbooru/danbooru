@@ -54,7 +54,7 @@ class NotesSystemTest < ApplicationSystemTestCase
     end
 
     should "keep the translation mode notice when preloading the note edit dialog fails" do
-      stub_browser_request("**/notes/edit*", times: 1, status: 500, contentType: "text/javascript", body: 'Danbooru.Notice.error("Server error");')
+      stub_browser_request("**/notes/new*", times: 1, status: 500, contentType: "text/javascript", body: 'Danbooru.Notice.error("Server error");')
       visit post_path(@post)
       click_link "Add note"
       draw_note(x: 50, y: 50, width: 100, height: 80)

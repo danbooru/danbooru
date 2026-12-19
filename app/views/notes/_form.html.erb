@@ -1,0 +1,39 @@
+<%= edit_form_for(note) do |f| %>
+  <% post = note.post %>
+
+  <div class="flex flex-wrap gap-4 items-start">
+    <% if post&.can_have_notes? && policy(post).visible? %>
+      <% scale = [720.0 / [post.image_width, post.image_height].max, 1].min %>
+      <div class="max-w-full">
+        <%# The viewBox uses the original image's size, so the note's coordinates work as-is on the smaller sample image. %>
+        <svg class="note-position-preview max-w-full h-auto" width="<%= (post.image_width * scale).round %>" height="<%= (post.image_height * scale).round %>" viewBox="0 0 <%= post.image_width %> <%= post.image_height %>" role="img" aria-label="Note position on post #<%= post.id %>">
+          <image href="<%= post.large_file_url %>" width="<%= post.image_width %>" height="<%= post.image_height %>" preserveAspectRatio="none"></image>
+          <% if [note.x, note.y, note.width, note.height].all?(Integer) %>
+            <rect x="<%= note.x %>" y="<%= note.y %>" width="<%= note.width %>" height="<%= note.height %>"></rect>
+          <% end %>
+        </svg>
+      </div>
+    <% end %>
+
+    <div class="w-360px max-w-full">
+      <% if note.new_record? %>
+        <%= f.input :post_id, label: "Post ID", input_html: { class: "w-120px" } %>
+      <% end %>
+
+      <div class="flex flex-wrap gap-4">
+        <%= f.input :x, input_html: { class: "w-120px", min: 0 } %>
+        <%= f.input :y, input_html: { class: "w-120px", min: 0 } %>
+        <%= f.input :width, input_html: { class: "w-120px", min: 0 } %>
+        <%= f.input :height, input_html: { class: "w-120px", min: 0 } %>
+      </div>
+
+      <%= f.input :body, hint: link_to_wiki("View help", "help:notes"), input_html: { spellcheck: true } %>
+
+      <% if note.persisted? %>
+        <%# The toggle is on when the note is deleted, so it's the inverse of is_active. %>
+        <%= f.input :is_active, as: :boolean, wrapper: "stacked-toggle-switch", label: "Deleted", checked_value: "false", unchecked_value: "true", input_html: { checked: !note.is_active? } %>
+      <% end %>
+      <%= f.submit_button %>
+    </div>
+  </div>
+<% end %>
