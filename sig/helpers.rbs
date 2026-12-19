@@ -1,0 +1,44 @@
+# Helpers run inside views, so their methods can call view and controller helpers. ApplicationHelper and UsersHelper
+# are left out, since they are also mixed into Danbooru::Helpers and ApplicationMailer.
+
+module ArtistVersionsHelper : ActionView::Base
+end
+
+module ComponentsHelper : ActionView::Base
+end
+
+module ForumTopicsHelper : ActionView::Base
+end
+
+module IconHelper : ActionView::Base
+end
+
+module IpAddressesHelper : ActionView::Base
+end
+
+module NoteVersionsHelper : ActionView::Base
+end
+
+module PoolVersionsHelper : ActionView::Base
+end
+
+module PopularPostsHelper : ActionView::Base
+end
+
+module PostVersionsHelper : ActionView::Base
+end
+
+module PostsHelper : ActionView::Base
+end
+
+module SeoHelper : ActionView::Base
+end
+
+module TagsHelper : ActionView::Base
+end
+
+module WikiPageVersionsHelper : ActionView::Base
+end
+
+module WikiPagesHelper : ActionView::Base
+end

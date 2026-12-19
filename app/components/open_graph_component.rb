@@ -18,6 +18,7 @@ class OpenGraphComponent < ApplicationComponent
   delegate :json_ld_tag, :page_title, :meta_description, to: :helpers
   delegate :is_image?, :is_video?, :is_ugoira?, :image_width, :image_height, :file_size, :mime_type, :variant, :has_variant?, to: :media_asset
 
+  #: (media_asset: MediaAsset?, current_user: User) -> void
   def initialize(media_asset:, current_user:)
     @media_asset = media_asset
     @current_user = current_user

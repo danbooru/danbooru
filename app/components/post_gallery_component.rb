@@ -21,11 +21,11 @@ class PostGalleryComponent < ApplicationComponent
   # An optional footer that displays beneath the posts. Usually used for the paginator.
   renders_one :footer
 
-  # @param inline [Boolean] If true, the gallery is rendered as a single row with a
+  # @rbs inline: bool -- If true, the gallery is rendered as a single row with a
   #   horizontal scrollbar. If false, the gallery is rendered as a grid of thumbnails.
-  # @param size [String] The size of thumbnails in the gallery. Can be "150",
+  # @rbs size: String -- The size of thumbnails in the gallery. Can be "150",
   #   "180", "225", "225w", "270", "270w", or "360".
-  # @param options [Hash] A set of options given to the PostPreviewComponent.
+  # @rbs **options: untyped -- A set of options given to the PostPreviewComponent.
   def initialize(inline: false, size: DEFAULT_SIZE, **options)
     super
     @inline = inline

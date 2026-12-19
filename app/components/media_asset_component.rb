@@ -9,6 +9,12 @@ class MediaAssetComponent < ApplicationComponent
   renders_one :header
   renders_one :footer
 
+  # @rbs media_asset: MediaAsset
+  # @rbs current_user: User
+  # @rbs outer_classes: String
+  # @rbs inner_classes: String
+  # @rbs dynamic_height: bool
+  # @rbs scroll_on_zoom: bool
   def initialize(media_asset:, current_user:, outer_classes: "", inner_classes: "", dynamic_height: false, scroll_on_zoom: false)
     super
     @media_asset = media_asset

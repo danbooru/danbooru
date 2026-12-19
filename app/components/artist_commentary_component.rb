@@ -6,7 +6,7 @@ class ArtistCommentaryComponent < ApplicationComponent
 
   delegate :original_present?, :translated_present?, to: :artist_commentary
 
-  # @param artist_commentary [ArtistCommentary, nil] the post's commentary, if it has one.
+  # @rbs artist_commentary: ArtistCommentary? -- the post's commentary, if it has one.
   def initialize(artist_commentary:)
     super
     @artist_commentary = artist_commentary

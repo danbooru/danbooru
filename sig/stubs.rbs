@@ -32,10 +32,6 @@ class Addressable::URI
   def self.normalize_path: (String path) -> String
 end
 
-# Extended by Danbooru::Helpers.
-module ApplicationHelper
-end
-
 # Missing from the activemodel gem signature.
 module ActiveModel
   module Serializers
