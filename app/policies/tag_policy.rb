@@ -15,7 +15,7 @@ class TagPolicy < ApplicationPolicy
   end
 
   def permitted_attributes
-    permitted = []
+    permitted = [] #: Array[Symbol]
     permitted << :category if can_change_category?
     permitted << :is_deprecated if can_change_deprecated_status?
     permitted

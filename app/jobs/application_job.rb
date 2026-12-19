@@ -60,24 +60,24 @@ class ApplicationJob < ActiveJob::Base
     DanbooruLogger.log(error)
   end
 
-  # @return [Duration] The amount of time to let a job run before it is canceled. May be overridden by subclasses.
-  def job_timeout
+  # The amount of time to let a job run before it is canceled. May be overridden by subclasses.
+  def job_timeout #: ActiveSupport::Duration
     24.hours
   end
 
-  # @return [Hash] Metric labels for the job.
-  def job_labels
+  # Metric labels for the job.
+  def job_labels #: Hash[untyped, untyped]
     { job: self.class.name, queue: queue_name, priority: priority, job_type: background_job? ? "background" : "foreground" }
   end
 
-  # @return [Boolean] True if the job is a background job (enqueued with `perform_later`); false if the job is a
-  #   foreground job (enqueued with `perform_now`).
-  def background_job?
+  # True if the job is a background job (enqueued with `perform_later`); false if the job is a foreground job (enqueued
+  # with `perform_now`).
+  def background_job? #: bool
     enqueued_at.present?
   end
 
-  # @return [Array<Class>] A list of all available job types. Used by the /jobs search form.
-  def self.job_classes
+  # A list of all available job types. Used by the /jobs search form.
+  def self.job_classes #: Array[Class]
     # Load subclasses so we return all subclasses in development mode (where classes are lazily loaded).
     Dir.glob("#{__dir__}/*.rb").each { |file| require file } unless Rails.application.config.eager_load
 

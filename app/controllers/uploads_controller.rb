@@ -6,7 +6,7 @@ class UploadsController < ApplicationController
   def index
     @mode = params.fetch(:mode, "gallery")
 
-    @defaults = {}
+    @defaults = {} #: Hash[Symbol, untyped]
     @defaults[:uploader_id] = params[:user_id]
     @defaults[:status] = "completed" if request.format.html?
 

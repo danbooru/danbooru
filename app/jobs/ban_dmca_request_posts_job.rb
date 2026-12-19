@@ -8,8 +8,8 @@ class BanDmcaRequestPostsJob < ApplicationJob
     1.hour
   end
 
-  # @param dmca_request [DmcaRequest] The DMCA request.
-  # @param user [User] The user banning the posts.
+  # @rbs dmca_request: DmcaRequest -- The DMCA request.
+  # @rbs user: User -- The user banning the posts.
   def perform(dmca_request, user)
     return if dmca_request.rejected?
 

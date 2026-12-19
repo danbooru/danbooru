@@ -13,6 +13,10 @@ target :app do
   check "app/components", inline: true
   check "app/helpers", inline: true
   check "app/presenters", inline: true
+  check "app/controllers", inline: true
+  check "app/policies", inline: true
+  check "app/jobs", inline: true
+  check "app/mailers", inline: true
   check "config/initializers/core_extensions.rb", inline: true
 
   signature "sig"
