@@ -146,9 +146,9 @@ class Artist < ApplicationRecord
 
     # Revert to a previous version.
     #
-    # @param version [ArtistVersion] The version to revert to.
-    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
-    # @return [Boolean] False if the old version is no longer valid.
+    # @rbs version: ArtistVersion -- The version to revert to.
+    # @rbs attributes: Array[Symbol] -- The attributes the user is allowed to change. The others are left as they are.
+    # @rbs return: bool -- False if the old version is no longer valid.
     def revert_to(version, attributes:)
       update({
         name: version.name,

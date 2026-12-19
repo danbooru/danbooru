@@ -113,7 +113,7 @@ class Tag < ApplicationRecord
       end
 
       def regenerate_post_counts!
-        tags = []
+        tags = [] #: Array[Tag]
         tags += regenerate_incorrect_post_counts!
         tags += regenerate_nonexistent_post_counts!
         tags
@@ -204,8 +204,8 @@ class Tag < ApplicationRecord
       name.tr("_", " ")
     end
 
-    # @return [String] The tag name with proper capitalization.
-    def proper_name
+    # The tag name with proper capitalization.
+    def proper_name #: String
       if category.in?([Tag.categories.character, Tag.categories.copyright])
         pretty_name.startcase
       else
@@ -246,8 +246,8 @@ class Tag < ApplicationRecord
       # Translate tags from other sites to Danbooru tags, by wiki other names, or else by tag name if the tag isn't
       # empty. Aliases are applied in both cases.
       #
-      # @param names [Array<String>] The tags from the other site.
-      # @return [Hash<String, Array<Tag>>] A hash mapping each name to its translated tags.
+      # @rbs names: Array[String] -- The tags from the other site.
+      # @rbs return: Hash[String, Array[Tag]] -- A hash mapping each name to its translated tags.
       def translate(names)
         names = names.compact_blank.uniq
         return {} if names.empty?
@@ -383,8 +383,8 @@ class Tag < ApplicationRecord
 
     # Find a tag by ID, or by name. Tags with numeric names are found by prefixing the name with `~` (e.g. `~2000`).
     #
-    # @param id [String] The tag's ID (`1234`), name (`fate/stay_night`), or `~` followed by its name (`~2000`).
-    # @return [Tag]
+    # @rbs id: String -- The tag's ID (`1234`), name (`fate/stay_night`), or `~` followed by its name (`~2000`).
+    # @rbs return: Tag
     # @raise [ActiveRecord::RecordNotFound] if the tag doesn't exist.
     def find_by_id_or_name!(id)
       (id =~ /\A\d+\z/) ? find(id) : find_by_name!(normalize_name(id.delete_prefix("~")))
@@ -446,7 +446,7 @@ class Tag < ApplicationRecord
   end
 
   def self.automatic_tags_for(names)
-    tags = []
+    tags = [] #: Array[String]
     tags += names.grep(/\A(.+)_\(cosplay\)\z/i) { $1 }
     tags << "cosplay" if names.any?(/_\(cosplay\)\z/i)
     tags << "school_uniform" if names.any?(/_school_uniform\z/i)

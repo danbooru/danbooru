@@ -27,6 +27,7 @@ Run `steep check` without file arguments. Steep only reads inline types from the
 - Methods defined by `delegate`, `class_attribute`, `define_method`, or other metaprogramming.
 - A narrower type for an inherited attribute or method.
 - Generic classes and interfaces.
+- Methods defined in `class_methods do` blocks. Inline RBS reads them as instance methods, so calls to them are errors for now, and one with the same name as an instance method is a duplicate. Mark those with `# @rbs skip`, like methods that replace one rbs_rails generates (`Post#parent=`).
 
 When you add a new extractor, or a `delegate` to a type-checked class, add its signatures here too. Steep's errors about missing methods point to the place. In extractors, call `parsed_url`'s methods directly instead of delegating to it, so Steep can type them through extractors.rbs.
 

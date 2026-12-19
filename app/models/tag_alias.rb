@@ -52,7 +52,7 @@ class TagAlias < TagRelationship
   # create B -> A, then automatically delete A -> B so we can make B -> A.
   # Also automatically remove implications that are being replaced by aliases
   def delete_conflicting_relationships
-    tag_relationships = []
+    tag_relationships = [] #: Array[TagRelationship?]
     tag_relationships << TagAlias.active.find_by(antecedent_name: consequent_name, consequent_name: antecedent_name)
     tag_relationships << TagImplication.active.find_by(antecedent_name: antecedent_name, consequent_name: consequent_name)
     tag_relationships << TagImplication.active.find_by(antecedent_name: consequent_name, consequent_name: antecedent_name)

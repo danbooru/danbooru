@@ -28,9 +28,9 @@ class DtextLink < ApplicationRecord
     %w[WikiPage ForumPost Pool]
   end
 
-  # @param dtext [DText]
+  # @rbs dtext: DText
   def self.new_from_dtext(dtext)
-    links = []
+    links = [] #: Array[DtextLink]
 
     links += dtext.wiki_titles.map do |link|
       DtextLink.new(link_type: :wiki_link, link_target: link)

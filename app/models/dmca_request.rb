@@ -70,12 +70,12 @@ class DmcaRequest < ApplicationRecord
     Post.where(id: post_ids)
   end
 
-  # @return [ActiveRecord::Relation<Post>] The request's posts that aren't banned yet.
-  def unbanned_posts
+  # The request's posts that aren't banned yet.
+  def unbanned_posts #: Post::ActiveRecord_Relation
     posts.where(is_banned: false)
   end
 
-  # @param user [User] The user banning the posts.
+  # @rbs user: User
   def ban_posts(user)
     if rejected?
       errors.add(:base, "Posts can't be banned from a rejected DMCA request")
