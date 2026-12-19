@@ -6,6 +6,7 @@ class NewsUpdateComponent < ApplicationComponent
 
   delegate :close_icon, to: :helpers
 
+  #: (cookies: untyped) -> void
   def initialize(cookies:)
     super
     @cookies = cookies

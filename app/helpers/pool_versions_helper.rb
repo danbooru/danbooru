@@ -15,7 +15,7 @@ module PoolVersionsHelper
   end
 
   def pool_version_post_diff(pool_version)
-    diff = {}
+    diff = {} #: Hash[Symbol, Array[Integer]]
 
     if pool_version.previous.present?
       diff[:added_post_ids] = pool_version.post_ids - pool_version.previous.post_ids

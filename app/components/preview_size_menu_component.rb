@@ -5,6 +5,7 @@
 class PreviewSizeMenuComponent < ApplicationComponent
   attr_reader :current_size
 
+  #: (current_size: untyped) -> void
   def initialize(current_size:)
     @current_size = current_size.to_i
   end

@@ -7,8 +7,8 @@ module ComponentsHelper
 
   # Render a set of posts as thumbnail gallery.
   #
-  # @param posts [ActiveRecord::Relation<Post>, Array<Post>] A set of posts.
-  # @param options [Hash] A hash of options for the PostGalleryComponent and PostPreviewComponent.
+  # @rbs posts: (Post::ActiveRecord_Relation | Array[Post])? -- A set of posts, or nil if the search timed out.
+  # @rbs **options: untyped -- A hash of options for the PostGalleryComponent and PostPreviewComponent.
   def render_post_gallery(posts, **options, &_block)
     return tag.p("The search timed out.") if posts.nil?
 
@@ -61,7 +61,7 @@ module ComponentsHelper
     render_inline_tag_list_from_names(post.tag_array, **options)
   end
 
-  # @param tags_by_name [Hash<String, Tag>] The tags for the whole page, keyed by name, to avoid a query per tag list.
+  # @rbs tags_by_name: Hash[String, Tag]? -- The tags for the whole page, keyed by name, to avoid a query per tag list.
   #   Tags not in the hash are shown as new, empty tags.
   def render_inline_tag_list_from_names(tag_names, tags_by_name: nil, **options)
     tag_lookup = tags_by_name || Tag.where(name: tag_names).index_by(&:name)

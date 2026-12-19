@@ -8,7 +8,7 @@ class ExternalTagLinkComponent < ApplicationComponent
 
   delegate :external_site_icon, to: :helpers
 
-  # @param tag [String] Tag tag tag tag.
+  # @rbs name: String
   def initialize(name)
     super
     @name = name

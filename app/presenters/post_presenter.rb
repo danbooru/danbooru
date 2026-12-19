@@ -3,11 +3,12 @@
 class PostPresenter
   delegate :split_tag_list_text, to: :tag_set_presenter
 
+  #: (Post post) -> void
   def initialize(post)
     @post = post
   end
 
-  # @param tags_by_name [Hash<String, Tag>] Preloaded tags for the whole page, keyed by name.
+  # @rbs tags_by_name: Hash[String, Tag]? -- Preloaded tags for the whole page, keyed by name.
   def tag_set_presenter(tags_by_name: nil)
     @tag_set_presenter ||= TagSetPresenter.new(@post.tag_array, tags_by_name:)
   end

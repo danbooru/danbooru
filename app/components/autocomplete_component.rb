@@ -6,6 +6,7 @@ class AutocompleteComponent < ApplicationComponent
   delegate :humanized_number, to: :helpers
   delegate :autocomplete_results, :query, :metatag, to: :autocomplete_service
 
+  #: (autocomplete_service: AutocompleteService) -> void
   def initialize(autocomplete_service:)
     @autocomplete_service = autocomplete_service
   end

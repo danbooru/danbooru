@@ -5,6 +5,7 @@ class NavbarComponent < ApplicationComponent
 
   delegate :li_link_to, :unread_dmail_indicator, :close_icon, :menu_icon, :main_app, :image_pack_tag, :halloween?, to: :helpers
 
+  #: (current_user: User) -> void
   def initialize(current_user:)
     super
     @current_user = current_user

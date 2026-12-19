@@ -4,6 +4,7 @@
 class FavoritesTooltipComponent < ApplicationComponent
   attr_reader :post, :current_user
 
+  #: (post: Post, current_user: User) -> void
   def initialize(post:, current_user:)
     super
     @post = post
