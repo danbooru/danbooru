@@ -17,7 +17,7 @@ class WebhooksController < ApplicationController
 
   private
 
-  # @param provider [Symbol] The email provider that sent the webhook. See EmailWebhook.process!.
+  # @rbs provider: Symbol -- The email provider that sent the webhook. See EmailWebhook.process!.
   def receive_email_webhook(provider)
     authenticated = authenticate_with_http_basic do |_username, password|
       ActiveSupport::SecurityUtils.secure_compare(password.to_s, Danbooru.config.email_webhook_password)
