@@ -82,7 +82,7 @@ class PostFlag < ApplicationRecord
   end
 
   def update_post
-    post.update_column(:is_flagged, true) if pending?
+    post.update!(is_flagged: true) if pending?
   end
 
   def validate_creator_is_not_limited
