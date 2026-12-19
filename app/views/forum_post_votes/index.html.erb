@@ -33,7 +33,7 @@
       <% end %>
       <% t.column column: "control" do |forum_post_vote| %>
         <% if forum_post_vote.creator == CurrentUser.user %>
-          <%= link_to "unvote", forum_post_vote_path(forum_post_vote, format: "js"), remote: true, method: :delete %>
+          <%= link_to "unvote", forum_post_vote_path(forum_post_vote), rel: "nofollow", data: { turbo: true, turbo_method: :delete } %>
         <% end %>
       <% end %>
     <% end %>

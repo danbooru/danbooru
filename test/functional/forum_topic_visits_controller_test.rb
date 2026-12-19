@@ -143,6 +143,34 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
       assert_equal("Topic unignored", flash[:notice])
     end
 
+    should "ignore a topic and replace the links for a Turbo Stream request" do
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "ignored" }}, as: :turbo_stream
+
+      assert_response :success
+      assert_equal "text/vnd.turbo-stream.html", response.media_type
+      assert_equal("ignored", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status)
+      assert_select "turbo-stream[action=replace][target=notice] template #notice .prose", text: "Topic ignored"
+      assert_select "turbo-stream[action=replace][target=forum-topic-visit-links] template a", text: "Unignore"
+      assert_select "turbo-stream[target=forum-topic-visit-links] template a", text: "Ignore", count: 0
+    end
+
+    should "unignore a topic and replace the links for a Turbo Stream request" do
+      create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 3.days.ago, status: :ignored)
+      put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "normal" }}, as: :turbo_stream
+
+      assert_response :success
+      assert_select "turbo-stream[action=replace][target=notice] template #notice .prose", text: "Topic unignored"
+      assert_select "turbo-stream[action=replace][target=forum-topic-visit-links] template a", text: "Ignore"
+      assert_select "turbo-stream[target=forum-topic-visit-links] template a", text: "Mark as unread"
+    end
+
+    should "not let anonymous users ignore a topic with a Turbo Stream request" do
+      put forum_topic_visit_path(@topic), params: { forum_topic_visit: { status: "ignored" }}, as: :turbo_stream
+
+      assert_response 403
+      assert_equal(false, ForumTopicVisit.exists?(forum_topic: @topic))
+    end
+
     should "work for xml requests" do
       put_auth forum_topic_visit_path(@topic, format: :xml), @user, params: { forum_topic_visit: { status: "ignored" }}
 

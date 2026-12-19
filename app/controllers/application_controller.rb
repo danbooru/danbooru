@@ -105,10 +105,10 @@ class ApplicationController < ActionController::Base
 
   # Responds to a request and returns either an HTML, JS, JSON, or XML response, depending on the requested response format.
   #
-  # If the model has errors, an error notice will be shown for HTML or JS responses.
+  # If the model has errors, an error notice will be shown for HTML, JS, or Turbo Stream responses.
   #
   # @param subject [ActiveRecord::Base, ActiveRecord::Relation>] The model or collection to return in response.
-  # @param notice [String, nil] An optional notice message to display for HTML or JS responses. The notice should be in DText.
+  # @param notice [String, nil] An optional notice message to display for HTML, JS, or Turbo Stream responses. The notice should be in DText.
   #
   # @see https://github.com/heartcombo/responders
   def respond_with(subject, *args, notice: nil, **options, &block)
@@ -140,6 +140,10 @@ class ApplicationController < ActionController::Base
 
     if subject.respond_to?(:errors) && subject.errors.present?
       notice = subject.errors.full_messages.first
+    end
+
+    if request.format.turbo_stream? && subject.respond_to?(:errors) && subject.errors.present?
+      return render_error_page(422, message: subject.errors.full_messages.join("; "))
     end
 
     if notice.present? && (request.format.html? || request.format.js?)
@@ -258,7 +262,7 @@ class ApplicationController < ActionController::Base
       @expected = status < 500
       @message = message.to_s.encode("utf-8", invalid: :replace, undef: :replace)
       @backtrace = Rails.backtrace_cleaner.clean(@exception.backtrace) if @exception
-      format = :html unless format.in?(%i[html json xml js atom])
+      format = :html unless format.in?(%i[html json xml js atom turbo_stream])
 
       @api_response = { success: false, error: @exception.class.to_s, message: @message, backtrace: @backtrace }
 

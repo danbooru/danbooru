@@ -122,6 +122,46 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "the Ignore link" do
+      setup do
+        fast_signin @user
+        visit forum_topic_path(@topic)
+      end
+
+      should "ignore and unignore the topic without reloading the page" do
+        page.execute_script("window.notReloaded = true")
+
+        accept_confirm { click_link "Ignore" }
+        assert_notice "Topic ignored"
+        assert_link "Unignore"
+        assert_no_link "Mark as unread"
+        assert_equal "ignored", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status
+
+        click_link "Unignore"
+        assert_notice "Topic unignored"
+        assert_link "Ignore"
+        assert_link "Mark as unread"
+        assert_equal "normal", ForumTopicVisit.find_by!(user: @user, forum_topic: @topic).status
+        assert_equal true, page.evaluate_script("window.notReloaded")
+      end
+
+      should "not show the notice again on the next page" do
+        accept_confirm { click_link "Ignore" }
+        assert_notice "Topic ignored"
+
+        visit forum_topic_path(@topic)
+        assert_link "Unignore"
+        assert_no_selector "#notice", visible: :visible
+      end
+
+      should "not ignore the topic when the confirmation is cancelled" do
+        dismiss_confirm { click_link "Ignore" }
+
+        assert_link "Ignore"
+        assert_equal false, ForumTopicVisit.exists?(user: @user, forum_topic: @topic, status: :ignored)
+      end
+    end
+
     context "the vote buttons on a bulk update request's post" do
       setup do
         @bur = create(:bulk_update_request, user: @user)
@@ -137,6 +177,54 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
 
         assert_notice "Voted"
         assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} .vote-score-up", text: @user.name
+      end
+
+      should "show notices from Javascript after a notice from a Turbo Stream" do
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']").click
+        assert_notice "Voted"
+
+        page.execute_script("Danbooru.Notice.error('Something failed')")
+        assert_notice "Something failed"
+        assert_selector "#notice.notice-error"
+
+        find("#close-notice-link").click
+        assert_no_selector "#notice", visible: :visible
+      end
+
+      should "remove the vote when the user's vote is clicked" do
+        create(:forum_post_vote, forum_post: @bur.forum_post, creator: @user, score: 1)
+        visit forum_topic_path(@bur.forum_topic)
+
+        find("#forum-post-votes-for-#{@bur.forum_post.id} .vote-score-up [title='Remove vote']").click
+
+        assert_notice "Unvoted"
+        assert_no_selector "#forum-post-votes-for-#{@bur.forum_post.id} .vote-score-up"
+        assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']"
+      end
+
+      should "show the validation error when the user already voted" do
+        create(:forum_post_vote, forum_post: @bur.forum_post, creator: @user, score: 1)
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote down']").click
+
+        assert_notice "Your vote has already been taken"
+        assert_selector "#notice.notice-error"
+      end
+
+      should "show an error when the server can't be reached" do
+        stub_browser_request("**/forum_post_votes*", &:abort)
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']").click
+
+        assert_notice "Request failed. Try again."
+        assert_selector "#notice.notice-error"
+        assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']"
+      end
+
+      should "show the error when voting fails" do
+        @bur.forum_topic.update!(min_level: User::Levels::ADMIN)
+        find("#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']").click
+
+        assert_notice "Access denied"
+        assert_selector "#forum-post-votes-for-#{@bur.forum_post.id} [title='Vote up']"
       end
     end
 

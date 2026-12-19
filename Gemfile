@@ -29,6 +29,7 @@ gem "pundit", "~> 2"
 gem "mail", "~> 2"
 gem "nokogiri", "~> 1"
 gem "view_component", "~> 4"
+gem "turbo-rails", "~> 2"
 gem "tzinfo-data", "~> 1"
 gem "hsluv", "~> 1"
 gem "google-cloud-bigquery", "~> 1", require: false
