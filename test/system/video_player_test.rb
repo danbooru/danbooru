@@ -149,7 +149,8 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#image[data-paused='false']"
       send_global_key(" ")
       assert_selector "#image[data-paused='true']"
-      send_global_key("0")
+      # Don't seek to a known time first: WebKit can drop a seek made right after pausing.
+      paused_time = main_video.find(".video-slider", visible: :all).value.to_f
 
       click_link "Add to fav group"
       assert_link favgroup.pretty_name
@@ -157,7 +158,7 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
 
       assert_selector "#notice", text: "Added post to favorite group #{favgroup.pretty_name}"
       assert_equal [@post.id], favgroup.reload.post_ids
-      assert_equal 0, main_video.find(".video-slider", visible: :all).value.to_f
+      assert_equal paused_time, main_video.find(".video-slider", visible: :all).value.to_f
     end
 
     should "show the keyboard shortcuts popup when hovering the help button" do
