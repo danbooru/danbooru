@@ -82,7 +82,7 @@ class PostFlag < ApplicationRecord
   end
 
   def update_post
-    post.update_columns(is_flagged: true, status: :flagged) if pending? # rubocop:disable Rails/SkipsModelValidations
+    post.update_columns(status: :flagged) if pending? # rubocop:disable Rails/SkipsModelValidations
   end
 
   def validate_creator_is_not_limited
