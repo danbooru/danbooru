@@ -612,7 +612,7 @@ class Note {
       // Mark editing before awaiting so clicking another note while the first dialog loads does nothing.
       $(".note-box").addClass("editing");
 
-      const dialog = await Dialog.load(`/notes/edit?post_id=${note.post_id}`, { name: "note edit", cache: true });
+      const dialog = await Dialog.load(`/notes/new?${new URLSearchParams({ "note[post_id]": note.post_id })}`, { name: "note edit", cache: true });
       if (!dialog) {
         $(".note-box").removeClass("editing");
         return;
@@ -759,7 +759,7 @@ class Note {
       // Preload the note edit dialog while the user draws a note, so opening it is instant.
       const postId = $(".note-container").data("id");
       if (postId) {
-        Dialog.load(`/notes/edit?post_id=${postId}`, { show: false, cache: true });
+        Dialog.load(`/notes/new?${new URLSearchParams({ "note[post_id]": postId })}`, { show: false, cache: true });
       }
 
       Notice.info('Translation mode is on. Drag on the image to create notes. <a href="#" class="translation-mode-off" x-on:click.prevent>Turn translation mode off</a> (shortcut is <span class="key">n</span>).');
