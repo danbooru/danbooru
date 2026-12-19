@@ -47,7 +47,7 @@ class ReportbooruService
 
   # Get the list of the day's most viewed posts.
   # @rbs date: Date -- the date to check (YYYY-MM-DD)
-  # @rbs expires_in: Integer -- the length of time to cache the results
+  # @rbs expires_in: ActiveSupport::Duration | Integer -- the length of time to cache the results
   # @rbs return: Array[[String, Float]] -- a map from post ids to view counts
   def post_view_rankings(date, expires_in: 1.minute)
     request("#{reportbooru_server}/post_views/rank?date=#{date}", expires_in)

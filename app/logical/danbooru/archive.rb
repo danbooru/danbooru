@@ -45,6 +45,8 @@ module Danbooru
 
     # Run a bin/archive command in the sandbox.
     #
+    # @rbs *args: String | Symbol | Integer -- The arguments to bin/archive.
+    # @rbs read: Array[String] -- The files the command can read.
     # @rbs write: Array[String] -- The files and directories the command can write to.
     # @rbs timeout: Integer -- The maximum number of seconds the command can run.
     # @rbs file_size_limit: Integer? -- The largest file the command can write. By default, the max upload size.
@@ -285,9 +287,10 @@ module Danbooru
       filetype == "directory"
     end
 
+    # True if the pathname contains any ".." components, e.g. "../../../../../etc/passwd".
+    #
     # @see https://security.snyk.io/research/zip-slip-vulnerability
-    # @return [Boolean] True if the pathname contains any ".." components, e.g. "../../../../../etc/passwd"
-    def directory_traversal?
+    def directory_traversal? #: bool
       pathname.split("/").compact_blank.grep("..").any?
     end
   end

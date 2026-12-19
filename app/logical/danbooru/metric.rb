@@ -309,7 +309,7 @@ module Danbooru
           end
       end
 
-      # @rbs other: Metric::Value -- The other metric value to compare to.
+      # @rbs other: untyped -- The other metric value to compare to.
       # @rbs return: Integer? -- 1, 0, or -1, or nil if `other` isn't a Metric::Value.
       def <=>(other)
         [name, labels.to_a, value] <=> [other.name, other.labels.to_a, other.value] if other.is_a?(Value)

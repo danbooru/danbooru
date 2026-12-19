@@ -22,6 +22,8 @@ class MediaFile::Image < MediaFile
 
   # Run a bin/image command in the sandbox, with the default memory limit (`ExternalCommand::MEMORY_LIMIT`).
   #
+  # @rbs return: Hash[Symbol, untyped]? -- The JSON output of the command, with symbol keys, or nil if it crashed or
+  #   printed too much.
   # @raise [TimeoutError] If the command timed out.
   # @raise [ExternalCommand::SyscallError] If the command was killed by the sandbox. It isn't wrapped, so the file can
   #   be quarantined.

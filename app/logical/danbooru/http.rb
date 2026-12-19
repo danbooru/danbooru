@@ -264,6 +264,7 @@ module Danbooru
     concerning :DownloadMethods do
       # Download a file from `url` and return a {MediaFile}.
       #
+      # @rbs url: String -- the URL to download
       # @rbs file: Danbooru::Tempfile -- the file to download the URL to
       # @rbs return: [HTTP::Response, MediaFile] -- the HTTP response and the downloaded file
       # @raise [DownloadError] if the server returns a non-200 OK response
