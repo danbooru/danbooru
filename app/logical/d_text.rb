@@ -541,8 +541,10 @@ class DText
     stripped = "".dup
     string = dtext.to_s.dup
 
+    # rubocop:disable Danbooru/RegexpSpace -- Unicode spaces after a block can be indentation, like U+3000 in Japanese text.
     string.gsub!(/\s*\[#{tag}\](?!\])\s*/mi, "\n\n[#{tag}]\n\n")
     string.gsub!(%r{\s*\[/#{tag}\]\s*}mi, "\n\n[/#{tag}]\n\n")
+    # rubocop:enable Danbooru/RegexpSpace
     string.gsub!(/(?:\r?\n){3,}/, "\n\n")
     string.strip!
 

@@ -4,7 +4,7 @@
 # The tag must already exist and must not have an artist entry if switching away from the artist category.
 class BulkUpdateRequest::Command::Category < BulkUpdateRequest::Command
   def self.regex
-    /\Acategory (?<tag_name>\S+) -> (?<category_name>.*)\z/i
+    /\Acategory (?<tag_name>[^[:space:]]+) -> (?<category_name>.*)\z/i
   end
 
   def initialize(params)

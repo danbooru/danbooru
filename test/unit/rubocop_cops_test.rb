@@ -10,6 +10,12 @@ class RubocopCopsTest < ActiveSupport::TestCase
     offenses.map { |offense| offense.message.delete_prefix("#{cop_class.cop_name}: ") }
   end
 
+  def rubocop_offenses(path, source, cop: "Danbooru/ExtractorHelpers", dir: "app/logical/source")
+    args = [Rails.root.join("bin/rubocop").to_s, "--only", cop, "--format", "json", "--stdin", path]
+    output, _status = Open3.capture2(*args, stdin_data: source, chdir: Rails.root.join(dir))
+    JSON.parse(output)["files"].flat_map { |file| file["offenses"] }.map { |offense| offense["message"].delete_prefix("#{cop}: ") }
+  end
+
   context "The Danbooru/ExtractorHelpers cop" do
     setup do
       @cop = RuboCop::Cop::Danbooru::ExtractorHelpers
@@ -73,9 +79,34 @@ class RubocopCopsTest < ActiveSupport::TestCase
     end
   end
 
-  def rubocop_offenses(path, source)
-    args = [Rails.root.join("bin/rubocop").to_s, "--only", "Danbooru/ExtractorHelpers", "--format", "json", "--stdin", path]
-    output, _status = Open3.capture2(*args, stdin_data: source, chdir: Rails.root.join("app/logical/source"))
-    JSON.parse(output)["files"].flat_map { |file| file["offenses"] }.map { |offense| offense["message"].delete_prefix("Danbooru/ExtractorHelpers: ") }
+  context "The Danbooru/RegexpSpace cop" do
+    setup do
+      @cop = RuboCop::Cop::Danbooru::RegexpSpace
+    end
+
+    should "flag \\s and \\S in regexes" do
+      assert_equal([@cop::SPACE_MSG], offenses(@cop, 'text.split(/\s+/)'))
+      assert_equal([@cop::NON_SPACE_MSG], offenses(@cop, 'name[/\A\S+\z/]'))
+      assert_equal([@cop::SPACE_MSG], offenses(@cop, 'text[/[\s,]+/]'))
+      assert_equal([@cop::SPACE_MSG], offenses(@cop, 'text[%r{\s*/}]'))
+      assert_equal([@cop::SPACE_MSG], offenses(@cop, 'text[/\\\\\s/]'))
+      assert_equal([@cop::SPACE_MSG], offenses(@cop, "text[/\#{tag}\\s/i]"))
+      assert_equal([@cop::SPACE_MSG, @cop::NON_SPACE_MSG], offenses(@cop, 'text[/\s\S/]'))
+      assert_equal([@cop::SPACE_MSG], offenses(@cop, "text[/\n  a \\s+ b\n/x]"))
+    end
+
+    should "not flag [[:space:]] or a literal backslash and s" do
+      assert_equal([], offenses(@cop, "text.split(/[[:space:]]+/)"))
+      assert_equal([], offenses(@cop, 'name[/\A[^[:space:]]+\z/]'))
+      assert_equal([], offenses(@cop, 'text[/\\\\s/]'))
+      assert_equal([], offenses(@cop, 'text[/s+\d/]'))
+      assert_equal([], offenses(@cop, 'text.split("\\\\s")'))
+    end
+
+    should "only run on app and lib with the repo's .rubocop.yml" do
+      assert_equal([@cop::SPACE_MSG], rubocop_offenses("models/foo.rb", 'text.split(/\s+/)', cop: "Danbooru/RegexpSpace", dir: "app"))
+      assert_equal([@cop::SPACE_MSG], rubocop_offenses("../lib/foo.rb", 'text.split(/\s+/)', cop: "Danbooru/RegexpSpace", dir: "app"))
+      assert_equal([], rubocop_offenses("../test/unit/foo_test.rb", 'text.split(/\s+/)', cop: "Danbooru/RegexpSpace", dir: "app"))
+    end
   end
 end
