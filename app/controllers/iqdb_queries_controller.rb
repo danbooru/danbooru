@@ -25,7 +25,9 @@ class IqdbQueriesController < ApplicationController
     @matches = @matches.select { |match| match["score"] >= @similarity } if @similarity
 
     respond_with(@matches, template: "iqdb_queries/show", location: iqdb_queries_path)
-  rescue IqdbClient::Error, MediaAsset::Error => e
+  rescue IqdbClient::Error => e
+    raise unless request.format.html?
+
     @matches = [] #: Array[untyped]
     respond_with(@matches, notice: e.message, template: "iqdb_queries/show", location: iqdb_queries_path)
   end

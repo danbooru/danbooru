@@ -59,11 +59,19 @@ class IqdbClientTest < ActiveSupport::TestCase
         assert_not_requested(:any, /./)
       end
 
-      should "raise an error when IQDB returns an error" do
+      should "raise an error when IQDB rejects the request" do
         stub_request(:post, %r{localhost:5588/query}).to_return_json(status: 500, body: { exception: "iqdb::param_error", message: "Invalid hash (hash=abc)" })
 
         error = assert_raises(IqdbClient::Error) { @iqdb.search(hash: "abc") }
         assert_equal("IQDB error: Invalid hash (hash=abc)", error.message)
+        assert_not_kind_of(IqdbClient::UnavailableError, error)
+      end
+
+      should "raise an unavailable error when IQDB fails on its own" do
+        stub_request(:post, %r{localhost:5588/query}).to_return_json(status: 500, body: { exception: "std::runtime_error", message: "database disk image is malformed" })
+
+        error = assert_raises(IqdbClient::UnavailableError) { @iqdb.search(hash: "abc") }
+        assert_equal("IQDB is unavailable. Try again later.", error.message)
       end
 
       should "raise an error when IQDB can't be reached" do

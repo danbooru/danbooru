@@ -122,6 +122,8 @@ class IqdbClient
       preview = media_file.preview!(180, 180)
       file = HTTP::FormData::File.new(preview)
       request(:post, "query", form: { file: file }, params: { limit: limit })
+    rescue MediaAsset::Error => e
+      raise Error, e.message
     rescue ExternalCommand::SyscallError => e
       MediaAsset.handle_blocked_file(e, media_file:, user: CurrentUser.user, action: "IQDB search")
       raise Error, "The file couldn't be processed"
@@ -154,7 +156,14 @@ class IqdbClient
       if response.status != 200
         # Errors from IQDB itself are JSON, but connection errors and timeouts have no body.
         raise UnavailableError, "IQDB is unavailable. Try again later." if response.mime_type != "application/json"
-        raise Error, "IQDB error: #{response.parse[:message]}"
+
+        # IQDB returns every exception as a 500. Only these are caused by the request; anything else is IQDB failing.
+        error = response.parse
+        raise Error, "IQDB error: #{error[:message]}" if error[:exception].in?(%w[iqdb::param_error iqdb::image_error])
+
+        # Only log the message, because it can include internal details like file paths.
+        DanbooruLogger.log(UnavailableError.new("IQDB error: #{error[:message]}"))
+        raise UnavailableError, "IQDB is unavailable. Try again later."
       end
 
       response.parse
