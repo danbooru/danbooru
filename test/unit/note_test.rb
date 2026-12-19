@@ -109,6 +109,13 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal([90, 90, 10, 10], [@note.reload.x, @note.y, @note.width, @note.height])
       end
 
+      should "not validate if the note has no position" do
+        @note = build(:note, x: nil, y: nil, width: nil, height: nil, post: @post)
+
+        assert_equal(false, @note.valid?)
+        assert_equal(["X can't be blank", "Y can't be blank", "Width can't be blank", "Height can't be blank"], @note.errors.full_messages)
+      end
+
       should "not validate if the body is blank" do
         @note = build(:note, body: "   ", post: @post)
 

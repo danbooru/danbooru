@@ -17,13 +17,14 @@ class NotesController < ApplicationController
     end
   end
 
+  def new
+    @note = authorize Note.new(permitted_attributes(Note))
+    respond_with(@note)
+  end
+
   def edit
-    respond_to do |format|
-      format.js do
-        @post = Post.find(params.expect(:post_id))
-        @note = authorize Note.new(post: @post)
-      end
-    end
+    @note = authorize Note.find(params.expect(:id))
+    respond_with(@note)
   end
 
   def create
@@ -46,7 +47,7 @@ class NotesController < ApplicationController
     @note.attributes = permitted_attributes(@note)
     authorize(@note).save
 
-    respond_with(@note) do |format|
+    respond_with(@note, location: edit_note_path(@note)) do |format|
       format.json do
         if @note.errors.any?
           render json: { success: false, reasons: @note.errors.full_messages }.to_json, status: 422

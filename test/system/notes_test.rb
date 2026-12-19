@@ -54,7 +54,7 @@ class NotesSystemTest < ApplicationSystemTestCase
     end
 
     should "keep the translation mode notice when preloading the note edit dialog fails" do
-      stub_browser_request("**/notes/edit*", times: 1, status: 500, contentType: "text/javascript", body: 'Danbooru.Notice.error("Server error");')
+      stub_browser_request("**/notes/new*", times: 1, status: 500, contentType: "text/javascript", body: 'Danbooru.Notice.error("Server error");')
       visit post_path(@post)
       click_link "Add note"
       draw_note(x: 50, y: 50, width: 100, height: 80)
@@ -617,6 +617,14 @@ class NotesSystemTest < ApplicationSystemTestCase
 
         assert_no_navigation { click_link "Turn translation mode off" }
         assert_no_selector "body.mode-translation"
+      end
+
+      should "open the new note page in a new tab when Add note is ctrl+clicked" do
+        visit post_path(@post)
+        new_window = window_opened_by { find_link("Add note").click(:control) }
+
+        assert_no_selector "body.mode-translation"
+        within_window(new_window) { assert_selector "h1", text: "New Note" }
       end
     end
   end

@@ -1240,7 +1240,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "img#image"
-          assert_select "#translate"
+          assert_select "#translate[href='#{new_note_path(note: { post_id: @post.id })}']"
         end
 
         should "render for a builder" do
