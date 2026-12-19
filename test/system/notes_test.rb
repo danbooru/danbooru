@@ -308,6 +308,22 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "the edit note page" do
+      should "not cover the image with the note's outline" do
+        note = as(@user) { create(:note, post: @post, x: 0, y: 0, width: @post.image_width, height: @post.image_height) }
+        visit edit_note_path(note)
+        assert_selector ".image-container.blacklist-initialized img"
+
+        tag_name = page.evaluate_script(<<~JS)
+          (() => {
+            const box = document.querySelector(".image-container img").getBoundingClientRect();
+            return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2).tagName;
+          })()
+        JS
+        assert_equal("IMG", tag_name)
+      end
+    end
+
     context "an existing note" do
       setup do
         @note = as(@user) { create(:note, post: @post, x: 50, y: 50, width: 100, height: 80, body: "Existing note") }

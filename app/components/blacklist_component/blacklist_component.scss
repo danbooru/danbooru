@@ -7,7 +7,7 @@
     overflow: hidden;
   }
 
-  .post-preview-image, #image {
+  .post-preview-image, &.image-container picture img, &.image-container .video-component, &.image-container .flash-player {
     filter: blur(var(--blacklist-blur-amount, 40px)) !important;
   }
 }

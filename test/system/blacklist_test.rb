@@ -296,5 +296,30 @@ class BlacklistSystemTest < ApplicationSystemTestCase
         assert_no_selector ".image-container.blacklisted-active"
       end
     end
+
+    context "on the edit note page" do
+      setup do
+        @blacklisted_note = as(@user) { create(:note, post: @blacklisted_post) }
+        @safe_note = as(@user) { create(:note, post: @safe_post) }
+        fast_signin @user
+      end
+
+      should "hide blacklisted posts and show non-blacklisted posts" do
+        visit edit_note_path(@blacklisted_note)
+        assert_hidden ".image-container.blacklisted-hidden"
+
+        visit edit_note_path(@safe_note)
+        assert_visible ".image-container"
+        assert_no_selector ".image-container.blacklisted-active"
+      end
+
+      should "blur blacklisted posts when blurring is enabled" do
+        visit edit_note_path(@blacklisted_note)
+        toggle_blacklist_option("Blur images")
+
+        assert_visible ".image-container.blacklisted-blurred"
+        assert_match(/blur/, page.evaluate_script(%{getComputedStyle(document.querySelector(".image-container img")).filter}))
+      end
+    end
   end
 end

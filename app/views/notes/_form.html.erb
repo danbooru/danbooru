@@ -2,16 +2,18 @@
   <% post = note.post %>
 
   <div class="flex flex-wrap gap-4 items-start">
-    <% if post&.can_have_notes? && policy(post).visible? %>
-      <% scale = [720.0 / [post.image_width, post.image_height].max, 1].min %>
+    <% if post&.can_have_notes? %>
       <div class="max-w-full">
-        <%# The viewBox uses the original image's size, so the note's coordinates work as-is on the smaller sample image. %>
-        <svg class="note-position-preview max-w-full h-auto" width="<%= (post.image_width * scale).round %>" height="<%= (post.image_height * scale).round %>" viewBox="0 0 <%= post.image_width %> <%= post.image_height %>" role="img" aria-label="Note position on post #<%= post.id %>">
-          <image href="<%= post.large_file_url %>" width="<%= post.image_width %>" height="<%= post.image_height %>" preserveAspectRatio="none"></image>
-          <% if [note.x, note.y, note.width, note.height].all?(Integer) %>
-            <rect x="<%= note.x %>" y="<%= note.y %>" width="<%= note.width %>" height="<%= note.height %>"></rect>
+        <%= render BlacklistComponent.new(user: CurrentUser.user, inline: true) %>
+
+        <%= render PostMediaComponent.new(post: post, current_user: CurrentUser.user, html: { class: "relative inline-block max-w-full" }) do %>
+          <% if policy(post).visible? && [note.x, note.y, note.width, note.height].all?(Integer) %>
+            <%# The viewBox uses the original image's size, so the note's coordinates work as-is however the image is scaled. %>
+            <svg class="note-position-preview absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 <%= post.image_width %> <%= post.image_height %>" preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+              <rect x="<%= note.x %>" y="<%= note.y %>" width="<%= note.width %>" height="<%= note.height %>"></rect>
+            </svg>
           <% end %>
-        </svg>
+        <% end %>
       </div>
     <% end %>
 
