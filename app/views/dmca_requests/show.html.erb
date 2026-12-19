@@ -40,9 +40,9 @@
           </tr>
           <tr>
             <th>Address</th>
-            <td class="whitespace-pre-wrap">
+            <td>
               <% if @dmca_request.address.present? %>
-                <%= @dmca_request.address %>
+                <span class="whitespace-pre-wrap"><%= @dmca_request.address %></span>
               <% else %>
                 <em>None</em>
               <% end %>
