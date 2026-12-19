@@ -110,15 +110,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".forum-post a[href=?]", login_path(url: forum_topic_path(@forum_topic)), text: "Reply"
       end
 
-      should "cut off old posts that are over the line limit" do
+      should "show old posts that are over the line limit in full" do
         forum_post = as(@user) { create(:forum_post, creator: @user, topic: @forum_topic) }
         forum_post.update_columns(body: "#{"a\n\n" * 500}too long")
         get forum_topic_path(@forum_topic)
 
         assert_response :success
         assert_select "#forum_post_#{forum_post.id} .prose p", count: 501
-        assert_select "#forum_post_#{forum_post.id} .prose p.dtext-truncated", count: 1
-        assert_no_match(/too long</, response.body)
+        assert_select "#forum_post_#{forum_post.id} .prose p", text: "too long", count: 1
       end
 
       should "not show more than 200 posts per page" do

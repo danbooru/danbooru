@@ -25,7 +25,7 @@ class DText
     artstation deviantart gelbooru nijie pawoo pixiv sankaku seiga twitter yandere
   ]
 
-  attr_reader :dtext, :inline, :disable_mentions, :media_embeds, :base_url, :domain, :alternate_domains, :emoji_list, :emoji_map, :max_lines, :max_total_lines, :options
+  attr_reader :dtext, :inline, :disable_mentions, :media_embeds, :base_url, :domain, :alternate_domains, :emoji_list, :emoji_map, :options
 
   # Preprocess a set of DText messages and collect all tag, artist, wiki page, post, and media asset references. Called
   # before rendering a collection of DText messages (e.g. comments or forum posts) to do all database lookups in one batch.
@@ -76,12 +76,8 @@ class DText
   #   value (which may be an HTML <img> or a plaintext emoji).
   # @rbs emoji_list: Array[String] -- The list of valid emoji names.
   # @rbs max_length: Integer? -- If present, raise a `DText::Error` if the input is longer than this many characters.
-  # @rbs max_lines: Integer? -- If present, cut off the HTML output past this many lines, counting [expand] blocks as
-  #   one line.
-  # @rbs max_total_lines: Integer? -- If present, cut off the HTML output past this many lines, including the contents
-  #   of [expand] blocks.
   # @raise [DText::Error] If the input is longer than `max_length`.
-  def initialize(dtext, inline: false, disable_mentions: false, media_embeds: false, base_url: Rails.application.config.relative_url_root, domain: Danbooru::URL.parse!(Danbooru.config.canonical_url).host, alternate_domains: Danbooru.config.alternate_domains, emoji_map: DEFAULT_EMOJI_MAP, emoji_list: DEFAULT_EMOJI_LIST, max_length: nil, max_lines: nil, max_total_lines: nil)
+  def initialize(dtext, inline: false, disable_mentions: false, media_embeds: false, base_url: Rails.application.config.relative_url_root, domain: Danbooru::URL.parse!(Danbooru.config.canonical_url).host, alternate_domains: Danbooru.config.alternate_domains, emoji_map: DEFAULT_EMOJI_MAP, emoji_list: DEFAULT_EMOJI_LIST, max_length: nil)
     raise Error, "DText is too long (max: #{max_length} characters)" if max_length && dtext.to_s.length > max_length
 
     @dtext = dtext
@@ -93,8 +89,6 @@ class DText
     @alternate_domains = alternate_domains
     @emoji_map = emoji_map
     @emoji_list = emoji_list
-    @max_lines = max_lines
-    @max_total_lines = max_total_lines
     @options = { inline:, disable_mentions:, media_embeds:, base_url:, domain:, alternate_domains:, emoji_list: }
   end
 
@@ -112,12 +106,6 @@ class DText
     return nil if dtext.nil?
 
     fragment = parsed_html.dup
-    truncated = [[max_lines, false], [max_total_lines, true]].map do |limit, expanded|
-      next false if limit.nil? || DText.count_lines(fragment, limit + 1, expanded:) <= limit
-
-      DText.truncate_lines!(fragment, limit, expanded:)
-      true
-    end.any?
 
     fragment.xpath("descendant::media-embed").each do |node|
       replace_media_embed!(node, posts: references[:posts], media_assets: references[:media_assets], current_user:)
@@ -137,7 +125,6 @@ class DText
       replace_emoji!(node)
     end
 
-    fragment.add_child(%{<p class="dtext-truncated"><em>This message is too long and has been cut off.</em></p>}) if truncated
     fragment.to_s.html_safe
   rescue DText::Error
     ""
@@ -968,40 +955,6 @@ class DText
     count = 0
     catch(:limit) { each_line(node, expanded:) { throw :limit if (count += 1) >= limit } }
     count
-  end
-
-  # Remove everything in the HTML node past the given number of lines. Counts lines the same way as `each_line`.
-  #
-  # @rbs node: Nokogiri::XML::Node -- the node to truncate in place
-  # @rbs limit: Integer -- the number of lines to keep
-  # @rbs expanded: bool -- if true, count the contents of [expand] blocks, otherwise count them as one line
-  def self.truncate_lines!(node, limit, expanded:)
-    overflowed = false
-
-    node.children.to_a.each do |child|
-      next child.remove if overflowed
-
-      lines = count_lines(child, limit + 1, expanded:)
-      next limit -= lines if lines <= limit
-
-      overflowed = true
-
-      case child.name
-      when "tr", "br", "hr"
-        child.remove
-      when "pre", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "td", "th", "details"
-        if limit == 0
-          child.remove
-        elsif child.name == "pre"
-          child.content = child.text.lines.first(limit).join.chomp
-        else
-          truncate_lines!(child, limit - 1, expanded:)
-        end
-      else
-        truncate_lines!(child, limit, expanded:)
-        child.remove if child.children.empty?
-      end
-    end
   end
 
   # Yield once for each rendered line in the HTML node.
