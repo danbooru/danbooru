@@ -2,6 +2,8 @@ require "test_helper"
 require "webrick/https"
 
 class DanbooruHttpTest < ActiveSupport::TestCase
+  self.use_vcr = false
+
   def httpbin_url(path = "")
     "https://httpbingo.org/#{path}"
   end

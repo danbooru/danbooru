@@ -113,6 +113,7 @@ class ActiveSupport::TestCase
   include ReportbooruHelper
   include UploadTestHelper
   include UrlTestHelper
+  include VcrHelper
   extend NormalizeAttributeHelper
 
   mock_post_version_service!
@@ -260,6 +261,8 @@ module Source::Tests; end
 
 class ActiveSupport::ExtractorTestCase < ActiveSupport::TestCase
   include ExtractorTestHelper
+
+  self.use_vcr = false
 
   setup do
     skip "Skipping extractor tests as configured by the environment." if ENV["DANBOORU_SKIP_EXTRACTOR_TESTS"].to_s.truthy?

@@ -4,6 +4,8 @@ require "socket"
 require "timeout"
 
 class PumaTest < ActiveSupport::TestCase
+  self.use_vcr = false
+
   context "Puma boot" do
     should "serve /up in single mode" do
       spawn_server(PUMA_WORKERS: 0) do |uri|
