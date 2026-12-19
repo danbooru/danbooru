@@ -130,10 +130,13 @@ class PostTest < ActiveSupport::TestCase
       end
 
       should "remove the post from iqdb" do
-        mock_iqdb_remove_post!(@post)
+        Danbooru.config.stubs(:iqdb_url).returns("http://localhost:5588")
+        stub_request(:delete, "http://localhost:5588/images/#{@post.id}").to_return_json(body: {})
+
         @post.expunge!
         perform_enqueued_jobs
-        assert_performed_jobs(1, only: IqdbRemovePostJob)
+
+        assert_requested(:delete, "http://localhost:5588/images/#{@post.id}")
       end
 
       context "that belongs to a pool" do

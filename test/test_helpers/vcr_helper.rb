@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "vcr"
-require "webmock"
+require "webmock/minitest"
 
 # Replay responses from other sites that are saved in test/vcr_cassettes, so tests don't fail when another site is slow
 # or down. Requests that aren't saved go to the real site. To save a test's responses, run it with
@@ -123,6 +123,8 @@ module VcrHelper
       VCR.eject_cassette
     end
 
+    # webmock/minitest resets stubs in `teardown`, which test classes can override without calling super.
+    WebMock.reset!
     WebMock.disable!
   end
 

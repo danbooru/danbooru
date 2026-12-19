@@ -108,7 +108,6 @@ class ActiveSupport::TestCase
   include AutotaggerHelper
   include BulkUpdateRequestTestHelper
   include DatabaseTestHelper
-  include IqdbTestHelper
   include MediaFileTestHelper
   include ReportbooruHelper
   include UploadTestHelper
