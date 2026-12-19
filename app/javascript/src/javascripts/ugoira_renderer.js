@@ -223,7 +223,7 @@ export default class UgoiraRenderer {
     this._currentTime = 0;      // The current playback time in seconds (e.g 3.2 means we're 3.2 seconds into the ugoira).
     this._playbackRate = 1.0;   // The speed multiplier for playback (e.g. 2 means play at double speed).
     this._animationId = null;   // The handle for the requestAnimationFrame callback that updates the canvas.
-    this._loadedFrame = null;   // The frame number of the latest frame that is ready to be drawn.
+    this._loadedFrame = null;   // The frame number of the last frame that is ready to be drawn, along with every frame before it.
     this._currentFrame = null;  // The frame that is currently being displayed on the canvas.
     this._error = null;         // The error message if an error occurs while loading frames.
     this._loader = new UgoiraLoader(fileUrl, frameDelays, frameOffsets, fileSize);
@@ -243,9 +243,12 @@ export default class UgoiraRenderer {
       this.networkState = HTMLMediaElement.NETWORK_LOADING;
 
       await this._loader.load(500000, 4, frame => {
-        this._loadedFrame = Math.max(this._loadedFrame, frame);
+        // Frames load out of order, because chunks load in parallel, so only count frames with no gaps before them.
+        while (this._frames[(this._loadedFrame ?? -1) + 1]?.image) {
+          this._loadedFrame = (this._loadedFrame ?? -1) + 1;
+        }
 
-        if (this.buffered.end(0) >= this.currentTime) {
+        if (this.buffered.end(0) > this.currentTime || this._loadedFrame === this._frames.length - 1) {
           this.readyState = Math.max(this.readyState, HTMLMediaElement.HAVE_FUTURE_DATA);
         }
 
@@ -290,9 +293,11 @@ export default class UgoiraRenderer {
     let now = this.now();
     let elapsedTime = now - (this._previousTime ?? now);
 
-    // Wait for the current time to load if the ugoira was started partway through.
-    if (this._loadedFrame !== null && this.currentTime <= this.buffered.end(0)) {
-      this.currentTime = (this.currentTime + (elapsedTime * this.playbackRate)) % this.duration;
+    // Wait for the frame at the current time to load, and don't play past the frames that have loaded.
+    let loadedEnd = this._loadedFrame === this._frames.length - 1 ? Infinity : this.buffered.end(0);
+    if (this._loadedFrame !== null && this.currentTime <= loadedEnd) {
+      let time = Math.min(this.currentTime + (elapsedTime * this.playbackRate), loadedEnd);
+      this.currentTime = time % this.duration;
     }
 
     this._previousTime = now;
@@ -307,6 +312,11 @@ export default class UgoiraRenderer {
   // because playback waits for the frame at the current time to load.
   set currentTime(seconds) {
     this._currentTime = clamp(seconds, 0, this._frames.at(-1).frameEnd);
+
+    if (this.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA && this._currentTime > this.buffered.end(0)) {
+      this.readyState = HTMLMediaElement.HAVE_METADATA;
+    }
+
     this.drawFrame(this.currentTime);
     this.triggerEvent("timeupdate");
   }
