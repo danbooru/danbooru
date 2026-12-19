@@ -37,6 +37,7 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "form#new_note"
         assert_select "input[name='note[is_active]']", count: 0
+        assert_select "#subnav-history", count: 0
         assert_select "svg.note-position-preview", count: 0
       end
 
@@ -94,6 +95,12 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_select "svg.note-position-preview", count: 0
       end
 
+      should "link to the note's post and history in the subnav" do
+        get_auth edit_note_path(@note), @user
+        assert_select "a#subnav-post[href='#{post_path(@note.post, anchor: "note-#{@note.id}")}']"
+        assert_select "a#subnav-history[href='#{note_versions_path(search: { note_id: @note.id })}']"
+      end
+
       should "show the deleted toggle switched off for an active note" do
         get_auth edit_note_path(@note), @user
         assert_select "form#edit_note_#{@note.id} input[type=hidden][name='note[is_active]'][value=true]"
@@ -145,6 +152,19 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get notes_path
         assert_response :success
+      end
+
+      should "show edit links to members" do
+        get_auth notes_path, @user
+        assert_response :success
+        assert_select "a[href='#{edit_note_path(@note)}']", text: "Edit"
+        assert_select "a[href='#{edit_note_path(@deleted_note)}']", text: "Edit"
+      end
+
+      should "not show edit links to anonymous users" do
+        get notes_path
+        assert_response :success
+        assert_select "a[href='#{edit_note_path(@note)}']", count: 0
       end
 
       should "not return more than 200 notes per page in HTML, or 1000 in the API" do

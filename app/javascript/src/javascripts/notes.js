@@ -1,6 +1,6 @@
 import CurrentUser from './current_user';
 import Dialog from './dialog';
-import Utility, { clamp, errorFromResponse, isTouchscreen } from './utility';
+import Utility, { clamp, errorFromResponse, isModifiedClick, isTouchscreen } from './utility';
 import Notice from "./notice";
 import Draggable from "./draggable";
 import escape from "lodash/escape";
@@ -975,6 +975,10 @@ class Note {
     Note.Box.scale_all();
 
     $(document).on("click.danbooru", "#translate", (e) => {
+      if (isModifiedClick(e)) {
+        return;
+      }
+
       Note.TranslationMode.toggle();
       e.preventDefault();
     });
