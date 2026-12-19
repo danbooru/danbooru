@@ -9,6 +9,10 @@
         <p class="w-full">
           This link has expired. <%= link_to "Log in again", login_path %> on the new device to be sent a new one.
         </p>
+      <% elsif @login_event.login_verified? %>
+        <p class="w-full">
+          Login verified. Go back to the device you were logging in from and log in again.
+        </p>
       <% else %>
         <p class="w-full">
           Someone tried to log into your account from a new location. If this was you, verify the login, then log in

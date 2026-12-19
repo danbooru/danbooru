@@ -20,7 +20,7 @@ class LoginVerificationsController < ApplicationController
     authorize UserEvent, policy_class: LoginVerificationPolicy
     @login_event = find_login_event
     @login_event.verify_login!(request)
-    respond_with(@login_event, location: CurrentUser.user.is_anonymous? ? login_path : root_path, notice: "New location verified. Log in again on the new device")
+    respond_with(@login_event, location: new_login_verification_path(signed_login_event: params[:signed_login_event]))
   end
 
   private
