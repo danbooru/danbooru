@@ -1,24 +1,19 @@
 require "test_helper"
 
 class IpIntelligence::IpApiTest < ActiveSupport::TestCase
-  def mock_ipapi(ip_addr, status: 200, **response)
-    mock_request("https://api.ipapi.is", method: :post, json: { q: ip_addr, key: "ipapi-key" }, status: status, body: response.to_json)
-  end
-
   def flags(**flags)
     { is_bogon: false, is_mobile: false, is_datacenter: false, is_tor: false, is_proxy: false, is_vpn: false, is_abuser: false, **flags }
   end
 
   def ip_type(**response)
-    mock_ipapi("45.83.91.1", **flags, **response)
+    stub_request(:post, "https://api.ipapi.is").with(body: { q: "45.83.91.1", key: "ipapi-key" }).to_return_json(body: { **flags, **response })
     IpIntelligence.for("45.83.91.1", provider: "ipapi.is://ipapi-key").ip_type
   end
 
   context "IpIntelligence::IpApi:" do
     context "for a residential IP" do
       setup do
-        mock_ipapi(
-          "73.1.2.3",
+        stub_request(:post, "https://api.ipapi.is").with(body: { q: "73.1.2.3", key: "ipapi-key" }).to_return_json(body: {
           **flags,
           company: { name: "Comcast Cable Communications, LLC", type: "isp" },
           asn: { asn: 7922, route: "73.0.0.0/8", org: "Comcast Cable Communications, LLC" },
@@ -26,7 +21,7 @@ class IpIntelligence::IpApiTest < ActiveSupport::TestCase
             continent: "NA", country_code: "US", state: "Florida", city: "Miami",
             latitude: 25.77, longitude: -80.19, timezone: "America/New_York",
           },
-        )
+        })
         @ip = IpIntelligence.for("73.1.2.3", provider: "ipapi.is://ipapi-key")
       end
 
@@ -51,7 +46,7 @@ class IpIntelligence::IpApiTest < ActiveSupport::TestCase
     end
 
     should "fall back to the company name when the ASN has no organization" do
-      mock_ipapi("13.215.175.208", **flags(is_datacenter: true), company: { name: "Amazon Data Services Singapore" }, asn: {})
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "13.215.175.208", key: "ipapi-key" }).to_return_json(body: { **flags(is_datacenter: true), company: { name: "Amazon Data Services Singapore" }, asn: {}})
 
       assert_equal("Amazon Data Services Singapore", IpIntelligence.for("13.215.175.208", provider: "ipapi.is://ipapi-key").attributes[:organization])
     end
@@ -80,10 +75,10 @@ class IpIntelligence::IpApiTest < ActiveSupport::TestCase
     end
 
     should "use the VPN service as the operator" do
-      mock_ipapi("45.83.91.1", **flags(is_vpn: true, is_datacenter: true), vpn: { service: "NordVPN" }, datacenter: { datacenter: "M247" })
-      mock_ipapi("45.83.91.2", **flags(is_datacenter: true), datacenter: { datacenter: "DigitalOcean" })
-      mock_ipapi("45.83.91.3", **flags(is_mobile: true), vpn: { service: "NordVPN" }, datacenter: { datacenter: "M247" })
-      mock_ipapi("45.83.91.4", **flags(is_vpn: true), vpn: { service: 123 })
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "45.83.91.1", key: "ipapi-key" }).to_return_json(body: { **flags(is_vpn: true, is_datacenter: true), vpn: { service: "NordVPN" }, datacenter: { datacenter: "M247" }})
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "45.83.91.2", key: "ipapi-key" }).to_return_json(body: { **flags(is_datacenter: true), datacenter: { datacenter: "DigitalOcean" }})
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "45.83.91.3", key: "ipapi-key" }).to_return_json(body: { **flags(is_mobile: true), vpn: { service: "NordVPN" }, datacenter: { datacenter: "M247" }})
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "45.83.91.4", key: "ipapi-key" }).to_return_json(body: { **flags(is_vpn: true), vpn: { service: 123 }})
 
       assert_equal("NordVPN", IpIntelligence.for("45.83.91.1", provider: "ipapi.is://ipapi-key").attributes[:operator])
       assert_nil(IpIntelligence.for("45.83.91.2", provider: "ipapi.is://ipapi-key").attributes[:operator])
@@ -92,8 +87,7 @@ class IpIntelligence::IpApiTest < ActiveSupport::TestCase
     end
 
     should "save only information about the IP itself" do
-      mock_ipapi(
-        "73.1.2.3",
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "73.1.2.3", key: "ipapi-key" }).to_return_json(body: {
         ip: "73.1.2.3",
         **flags,
         asn: { asn: 7922, route: "73.0.0.0/8" },
@@ -105,7 +99,7 @@ class IpIntelligence::IpApiTest < ActiveSupport::TestCase
         abuse: { name: "Comcast", email: "abuse@comcast.net" },
         new_field: "value",
         elapsed_ms: 0.5,
-      )
+      })
       ip = IpIntelligence.for("73.1.2.3", provider: "ipapi.is://ipapi-key")
       response = ip.saved_response
 
@@ -117,7 +111,7 @@ class IpIntelligence::IpApiTest < ActiveSupport::TestCase
     end
 
     should "return no information when the request fails" do
-      mock_ipapi("1.1.1.1", status: 403, error: "Invalid API key")
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "1.1.1.1", key: "ipapi-key" }).to_return_json(status: 403, body: { error: "Invalid API key" })
       ip = IpIntelligence.for("1.1.1.1", provider: "ipapi.is://ipapi-key")
 
       assert_equal({}, ip.response)

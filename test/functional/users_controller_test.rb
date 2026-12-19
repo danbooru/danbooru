@@ -974,20 +974,6 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
         end
 
-        should "mark users signing up from proxies as restricted" do
-          Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
-          mock_request("https://api.ipregistry.co/#{@proxy_ip}", body: { connection: { type: "hosting" }, security: { is_vpn: false }}.to_json)
-          self.remote_addr = @proxy_ip
-
-          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
-
-          assert_redirected_to User.last
-          assert_equal(false, User.last.is_member?)
-          assert_equal(true, User.last.is_restricted?)
-          assert_equal(true, User.last.requires_verification)
-          assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
-        end
-
         should "mark users signing up from a partial banned IP as restricted" do
           self.remote_addr = @valid_ip
 
@@ -1003,18 +989,36 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
         end
 
-        should "not mark users signing up from non-proxies as restricted" do
-          Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
-          mock_request("https://api.ipregistry.co/#{@valid_ip}", body: { connection: { type: "isp" }, security: { is_vpn: false }}.to_json)
-          self.remote_addr = @valid_ip
+        context "with an IP intelligence provider" do
+          setup do
+            Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
+          end
 
-          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
+          should "mark users signing up from proxies as restricted" do
+            stub_request(:get, "https://api.ipregistry.co/#{@proxy_ip}").to_return_json(body: { connection: { type: "hosting" }, security: { is_vpn: false }})
+            self.remote_addr = @proxy_ip
 
-          assert_redirected_to User.last
-          assert_equal(true, User.last.is_member?)
-          assert_equal(false, User.last.is_restricted?)
-          assert_equal(false, User.last.requires_verification)
-          assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
+            post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
+
+            assert_redirected_to User.last
+            assert_equal(false, User.last.is_member?)
+            assert_equal(true, User.last.is_restricted?)
+            assert_equal(true, User.last.requires_verification)
+            assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
+          end
+
+          should "not mark users signing up from non-proxies as restricted" do
+            stub_request(:get, "https://api.ipregistry.co/#{@valid_ip}").to_return_json(body: { connection: { type: "isp" }, security: { is_vpn: false }})
+            self.remote_addr = @valid_ip
+
+            post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
+
+            assert_redirected_to User.last
+            assert_equal(true, User.last.is_member?)
+            assert_equal(false, User.last.is_restricted?)
+            assert_equal(false, User.last.requires_verification)
+            assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
+          end
         end
 
         should "mark accounts registered from an IPv4 address recently used by another login as restricted" do

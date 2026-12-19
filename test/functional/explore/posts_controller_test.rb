@@ -5,6 +5,7 @@ module Explore
     context "in all cases" do
       setup do
         @post = create(:post)
+        Danbooru.config.stubs(:reportbooru_server).returns("http://localhost:1234")
       end
 
       context "#popular" do
@@ -79,7 +80,7 @@ module Explore
 
       context "#viewed" do
         should "render" do
-          mock_post_view_rankings(Time.zone.today, [[@post.id, 100]])
+          stub_request(:get, "http://localhost:1234/post_views/rank?date=#{Time.zone.today}").to_return_json(body: [[@post.id, 100]])
           get viewed_explore_posts_path
           assert_response :success
         end
@@ -89,7 +90,7 @@ module Explore
 
           Time.use_zone(Time.zone_default) do # Restore the time zone after the request changes it.
             travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
-              mock_post_view_rankings("2026-11-07", [[@post.id, 100]])
+              stub_request(:get, "http://localhost:1234/post_views/rank?date=2026-11-07").to_return_json(body: [[@post.id, 100]])
               get_auth viewed_explore_posts_path, user
 
               assert_response :success
@@ -100,7 +101,7 @@ module Explore
         end
 
         should "use the date param" do
-          mock_post_view_rankings("2020-01-02", [[@post.id, 100]])
+          stub_request(:get, "http://localhost:1234/post_views/rank?date=2020-01-02").to_return_json(body: [[@post.id, 100]])
           get viewed_explore_posts_path(date: "2020-01-02")
 
           assert_response :success
@@ -110,7 +111,7 @@ module Explore
 
       context "#searches" do
         should "render" do
-          mock_post_search_rankings(Time.zone.today, [["1girl", 100], ["original", 50]])
+          stub_request(:get, "http://localhost:1234/post_searches/rank?date=#{Time.zone.today}").to_return_json(body: [["1girl", 100], ["original", 50]])
           get searches_explore_posts_path
           assert_response :success
           assert_select "tbody tr", count: 2
@@ -121,7 +122,7 @@ module Explore
 
           Time.use_zone(Time.zone_default) do # Restore the time zone after the request changes it.
             travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
-              mock_post_search_rankings("2026-11-07", [["1girl", 100], ["original", 50]])
+              stub_request(:get, "http://localhost:1234/post_searches/rank?date=2026-11-07").to_return_json(body: [["1girl", 100], ["original", 50]])
               get_auth searches_explore_posts_path, user
 
               assert_response :success
@@ -134,7 +135,7 @@ module Explore
 
       context "#missed_searches" do
         should "render" do
-          mock_missed_search_rankings([["1girl", 100], ["original", 50]])
+          stub_request(:get, "http://localhost:1234/missed_searches").to_return(body: "1girl 100\noriginal 50")
           get missed_searches_explore_posts_path
           assert_response :success
           assert_select "tbody tr", count: 2

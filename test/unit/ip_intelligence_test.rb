@@ -43,7 +43,7 @@ class IpIntelligenceTest < ActiveSupport::TestCase
 
     context "the inspect method" do
       should "hide the API key, and show the response once it's been fetched" do
-        mock_request("https://api.ipapi.is", method: :post, json: { q: "1.1.1.1", key: "secret-key" }, body: { ip: "1.1.1.1", is_vpn: true }.to_json)
+        stub_request(:post, "https://api.ipapi.is").with(body: { q: "1.1.1.1", key: "secret-key" }).to_return_json(body: { ip: "1.1.1.1", is_vpn: true })
         ip = IpIntelligence.for("1.1.1.1", provider: "ipapi.is://secret-key")
 
         assert_no_match(/secret-key/, ip.inspect)
