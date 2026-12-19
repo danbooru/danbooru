@@ -239,6 +239,11 @@ module Danbooru
       true
     end
 
+    # If false, nobody can sign up for a new account. Accounts can still be created with `bin/booructl user create`.
+    def signups_enabled?
+      true
+    end
+
     # An array of regexes containing disallowed usernames.
     def user_name_blacklist
       []
