@@ -50,8 +50,8 @@ class ImageCommand
   # The format of the numbers in the arguments.
   NUMBER = /\A\d+\z/
 
-  # @param args [Array<String>] The command line arguments.
-  # @return [Hash, nil] The result to print as JSON, or nil if the arguments are invalid.
+  # @rbs *args: String -- The command line arguments.
+  # @rbs return: Hash[untyped, untyped]? -- The result to print as JSON, or nil if the arguments are invalid.
   def self.run(*args)
     case args
     in ["read", limits, *images] if images.size.even? && images.each_slice(2).all? { |ext, _| EXTENSIONS.include?(ext) }
@@ -68,8 +68,9 @@ class ImageCommand
     end
   end
 
-  # @param json [String] The limits, like the example at the top of this file.
-  # @return [Hash, nil] The limits, or nil if they aren't a JSON object with exactly these keys and integer values.
+  # @rbs json: String -- The limits, like the example at the top of this file.
+  # @rbs return: Hash[untyped, untyped]? -- The limits, or nil if they aren't a JSON object with exactly these keys and
+  #   integer values.
   def self.parse_limits(json)
     limits = JSON.parse(json, symbolize_names: true)
     limits if limits in { max_resolution: Integer, max_width: Integer, max_height: Integer, max_in_memory_size: Integer, max_webp_resolution: Integer, **nil }
@@ -79,9 +80,9 @@ class ImageCommand
 
   # Read the images' headers, and decode them if they're within the limits and all the same size.
   #
-  # @param limits [Hash] The upload limits (see `parse_limits`).
-  # @param images [Array<(String, String)>] The extension and path of each image.
-  # @return [Hash] The result for each image.
+  # @rbs limits: Hash[untyped, untyped] -- The upload limits (see `parse_limits`).
+  # @rbs images: Array[[String, String]] -- The extension and path of each image.
+  # @rbs return: Hash[untyped, untyped] -- The result for each image.
   def self.read(limits, images)
     infos = images.map do |ext, file|
       info(ext, file)
@@ -131,7 +132,7 @@ class ImageCommand
   # "/tmp/danbooru-upload-1234.jpg" is not a known file format`, so it's replaced with the file's name, to keep the
   # server's directories out of the error.
   #
-  # @return [String] libvips' error message, as valid UTF-8 so it can be printed as JSON.
+  # @rbs return: String -- libvips' error message, as valid UTF-8 so it can be printed as JSON.
   def self.error_message(error, file)
     # ruby-vips uses the class name as the message when libvips doesn't give one.
     return "libvips failed without an error message" if error.message == error.class.name
@@ -141,8 +142,8 @@ class ImageCommand
 
   # Read the image's properties. This only reads the header, so it's safe to call before checking the image's size.
   #
-  # @return [Hash] The width and height (after applying the EXIF orientation), the frame count and frame delays of
-  #   animated images, and its size in memory (see `in_memory_size`).
+  # @rbs return: Hash[untyped, untyped] -- The width and height (after applying the EXIF orientation), the frame count
+  #   and frame delays of animated images, and its size in memory (see `in_memory_size`).
   # @raise [Vips::Error] If the header can't be read.
   def self.info(ext, file)
     if ext == "avif"
@@ -167,8 +168,8 @@ class ImageCommand
   # AVIFs are only read if their primary item is a plain image, not something like a grid built from other images,
   # because the header gives the primary item's declared size, not the size of the images it's built from.
   #
-  # @param boxes [Array<(String, String)>] The AVIF's top-level `meta` boxes, from `read_boxes`.
-  # @return [Boolean] True if the AVIF's primary item is a plain "av01" image.
+  # @rbs boxes: Array[[String, String]] -- The AVIF's top-level `meta` boxes, from `read_boxes`.
+  # @rbs return: bool -- True if the AVIF's primary item is a plain "av01" image.
   def self.plain_avif?(boxes)
     return false unless boxes in [["meta", meta]]
 
@@ -201,12 +202,12 @@ class ImageCommand
   # Read an ISOBMFF file's boxes (https://en.wikipedia.org/wiki/ISO_base_media_file_format), which are a 4-byte size, a
   # 4-byte type, then the contents. Only the contents of the wanted boxes are read; the others are skipped.
   #
-  # @param io [IO] The file, or the contents of a box.
-  # @param types [Array<String>] The types of the boxes to read.
-  # @param trailing_data [Boolean] Whether to ignore data after the last box that doesn't start with a box header, like
+  # @rbs io: IO -- The file, or the contents of a box.
+  # @rbs types: Array[String] -- The types of the boxes to read.
+  # @rbs trailing_data: bool -- Whether to ignore data after the last box that doesn't start with a box header, like
   #   padding or an appended file. Data that starts with a box header is still read as a box, so truncated boxes are
   #   still malformed.
-  # @return [Array<(String, String)>, nil] The type and contents of each wanted box, or nil if a box is malformed, or
+  # @rbs return: Array[[String, String]]? -- The type and contents of each wanted box, or nil if a box is malformed, or
   #   there are too many boxes.
   def self.read_boxes(io, types, trailing_data: false)
     boxes = []
@@ -243,7 +244,7 @@ class ImageCommand
     io.eof? ? boxes : nil
   end
 
-  # @return [Array<(Integer, Integer)>] The width and height of the image as it's displayed. JPEGs and PNGs are rotated
+  # @rbs return: [Integer, Integer] -- The width and height of the image as it's displayed. JPEGs and PNGs are rotated
   #   after loading, which swaps the width and height for orientations 5-8 (rotations by 90 or 270 degrees).
   def self.displayed_size(ext, image)
     if %w[jpg png].include?(ext) && orientation(image).to_i.between?(5, 8)
@@ -253,21 +254,21 @@ class ImageCommand
     end
   end
 
-  # @return [Integer, nil] The JPEG or PNG's EXIF orientation, or nil if it doesn't have one. The image must be opened
+  # @rbs return: Integer? -- The JPEG or PNG's EXIF orientation, or nil if it doesn't have one. The image must be opened
   #   without rotating it, because rotating it removes the orientation.
   def self.orientation(image)
     image.get("orientation") if image.get_typeof("orientation") != 0
   end
 
-  # @return [Boolean] True if the JPEG or PNG has to be rotated or flipped. Orientation 1 is upright, and 2-8 are rotated
-  #   or flipped.
+  # @rbs return: bool -- True if the JPEG or PNG has to be rotated or flipped. Orientation 1 is upright, and 2-8 are
+  #   rotated or flipped.
   def self.rotated?(image)
     orientation(image).to_i > 1
   end
 
   # The same limits are checked by `MediaAsset.validate_media_file!`, which gives the error messages. Change both together.
   #
-  # @return [Boolean] True if the image is within the limits for decoding it.
+  # @rbs return: bool -- True if the image is within the limits for decoding it.
   def self.within_limits?(info, ext, limits)
     if ext == "webp"
       max_resolution = [limits[:max_resolution], limits[:max_webp_resolution]].min
@@ -283,7 +284,7 @@ class ImageCommand
   # JPEGs and PNGs, GIFs, WebPs, and AVIFs all at once, so Rails limits their size (see `MediaAsset::MAX_IN_MEMORY_SIZE`).
   # This only reads the header.
   #
-  # @return [Integer] The size in bytes of the decoded image if it's decoded all at once, or 0 if it isn't.
+  # @rbs return: Integer -- The size in bytes of the decoded image if it's decoded all at once, or 0 if it isn't.
   def self.in_memory_size(ext, image)
     interlaced = image.get_typeof("interlaced") != 0 && image.get("interlaced") != 0
 
@@ -299,8 +300,8 @@ class ImageCommand
   # Decode the whole image once to hash its pixels, which also checks that it isn't corrupt. If hashing fails, the image
   # is decoded again without converting its colors, because a bad color profile doesn't make the image corrupt.
   #
-  # @return [Hash] The status ("corrupt" if the image can't be decoded), and the pixel hash, or nil if the pixels
-  #   couldn't be hashed.
+  # @rbs return: Hash[untyped, untyped] -- The status ("corrupt" if the image can't be decoded), and the pixel hash, or
+  #   nil if the pixels couldn't be hashed.
   def self.analyze(ext, file)
     { status: "ok", pixel_hash: pixel_hash(ext, file) }
   rescue Vips::Error
@@ -314,7 +315,7 @@ class ImageCommand
     end
   end
 
-  # @return [Boolean] True if libvips can decode the whole image.
+  # @rbs return: bool -- True if libvips can decode the whole image.
   def self.decodes?(ext, file)
     # Don't rotate the image, because the orientation doesn't matter for checking if it's corrupt.
     open_image(ext, file, fail: true, rotate: false).stats
@@ -323,9 +324,10 @@ class ImageCommand
     false
   end
 
-  # @return [String] The MD5 hash of the image's pixels, as a PAM file (https://netpbm.sourceforge.net/doc/pam.html). A
-  #   PAM file is a header followed by the raw pixels, so the hash only depends on the pixels, not the file format or
-  #   metadata. The pixels are hashed as they're decoded, without writing the PAM file to disk.
+  # @rbs return: String -- The MD5 hash of the image's pixels, as a PAM file
+  #   (https://netpbm.sourceforge.net/doc/pam.html). A PAM file is a header followed by the raw pixels, so the hash only
+  #   depends on the pixels, not the file format or metadata. The pixels are hashed as they're decoded, without writing
+  #   the PAM file to disk.
   # @raise [Vips::Error] If the image can't be decoded, or its colors can't be converted.
   def self.pixel_hash(ext, file)
     img = open_image(ext, file, fail: true)
@@ -387,7 +389,7 @@ class ImageCommand
   #
   # @see https://www.libvips.org/API/current/Using-vipsthumbnail.md.html
   # @see https://www.libvips.org/API/current/libvips-resample.html#vips-thumbnail
-  # @return [Hash] An empty result, or the error if the colorspace isn't supported.
+  # @rbs return: Hash[untyped, untyped] -- An empty result, or the error if the colorspace isn't supported.
   def self.resize(ext, file, width, height, format, quality, output) # rubocop:disable Metrics/ParameterLists
     # PNGs aren't rotated here, because rotating them decodes the whole image. They're rotated by `thumbnail_image`, and
     # PNGs can't be CMYK, so they never need the rotated image. JPEGs can be CMYK, so they're rotated first.
@@ -434,9 +436,9 @@ class ImageCommand
   # `MediaFile::Image#is_supported?`). Only PNG rotation specified before the IDAT chunk (the image data) is valid. Other
   # rotation metadata is ignored by most browsers, so we ignore it too.
   #
-  # @param rotate [Boolean] If true, rotate JPEGs and PNGs that have an EXIF orientation flag. This loads the full image
+  # @rbs rotate: bool -- If true, rotate JPEGs and PNGs that have an EXIF orientation flag. This loads the full image
   #   into memory.
-  # @return [Vips::Image] The image.
+  # @rbs return: Vips::Image -- The image.
   def self.open_image(ext, file, rotate: true, fail: false)
     image = Vips::Image.new_from_file(file, access: :sequential, fail:)
     return image unless rotate && %w[jpg png].include?(ext) && rotated?(image)

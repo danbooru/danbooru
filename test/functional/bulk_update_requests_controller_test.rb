@@ -3,7 +3,7 @@ require "test_helper"
 class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
   # Approve the BUR through the controller, and assert that it was approved and processed.
   #
-  # @param bur [BulkUpdateRequest, String] the BUR, or a script to create a new BUR from
+  # @rbs bur: BulkUpdateRequest | String -- the BUR, or a script to create a new BUR from
   def assert_approve_succeeds(bur, approver)
     bur = create(:bulk_update_request, script: bur) if bur.is_a?(String)
     perform_enqueued_jobs { post_auth approve_bulk_update_request_path(bur), approver }
@@ -16,8 +16,8 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
 
   # Try to approve the BUR through the controller, and assert that it was refused and left pending.
   #
-  # @param bur [BulkUpdateRequest, String] the BUR, or a script to create a new BUR from
-  # @param error [String, nil] the expected error notice. If given, the request is made as JS so the notice can be checked.
+  # @rbs bur: BulkUpdateRequest | String -- the BUR, or a script to create a new BUR from
+  # @rbs error: String? -- the expected error notice. If given, the request is made as JS so the notice can be checked.
   def assert_approve_fails(bur, approver, error = nil)
     bur = create(:bulk_update_request, script: bur) if bur.is_a?(String)
     format = error.present? ? :js : nil

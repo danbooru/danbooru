@@ -15,6 +15,7 @@ module NormalizeAttributeHelper
   class NormalizeAttributeMatcher
     attr_reader :attribute, :from_value, :to_value
 
+    #: (Symbol attribute) -> void
     def initialize(attribute)
       @attribute = attribute
     end

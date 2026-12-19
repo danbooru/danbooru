@@ -10,7 +10,7 @@ module BulkUpdateRequestTestHelper
     bur
   end
 
-  # @param bur [BulkUpdateRequest, String] the BUR, or a script to create a new BUR from
+  # @rbs bur: BulkUpdateRequest | String -- the BUR, or a script to create a new BUR from
   def assert_can_approve_bur(bur, approver)
     bur = create(:bulk_update_request, script: bur) if bur.is_a?(String)
     bur.approve!(approver)
@@ -24,8 +24,8 @@ module BulkUpdateRequestTestHelper
 
   # Assert that approving the BUR fails and leaves it pending.
   #
-  # @param bur [BulkUpdateRequest, String] the BUR, or a script to create a new BUR from
-  # @param error [String, Regexp, nil] the exact error message, or a pattern one of the error messages should match
+  # @rbs bur: BulkUpdateRequest | String -- the BUR, or a script to create a new BUR from
+  # @rbs error: (String | Regexp)? -- the exact error message, or a pattern one of the error messages should match
   def assert_cannot_approve_bur(bur, approver, error = nil)
     bur = create(:bulk_update_request, script: bur) if bur.is_a?(String)
     bur.approve!(approver)

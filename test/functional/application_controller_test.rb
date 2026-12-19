@@ -1313,8 +1313,8 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # @param fields [Hash<String, (String, String)>] A hash of field names to [content type, value] pairs.
-  # @return [String] A multipart/form-data body with the boundary "xyz".
+  # @rbs fields: Hash[String, [String, String]] -- A hash of field names to [content type, value] pairs.
+  # @rbs return: String -- A multipart/form-data body with the boundary "xyz".
   def multipart_body(fields)
     parts = fields.map do |name, (content_type, value)|
       "--xyz\r\nContent-Disposition: form-data; name=\"#{name}\"\r\nContent-Type: #{content_type}\r\n\r\n".b + value.b + "\r\n".b

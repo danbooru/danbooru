@@ -27,8 +27,9 @@ module UrlTestHelper
   extend ActiveSupport::Concern
 
   class_methods do
-    # @param urls [Array<String>] The URL(s) to test.
-    # @return [ParseUrlMatcher] A matcher that is used with `should` to test that the given URL(s) have the expected attributes.
+    # @rbs *urls: String -- The URL(s) to test.
+    # @rbs return: ParseUrlMatcher -- A matcher that is used with `should` to test that the given URL(s) have the
+    #   expected attributes.
     def parse_url(*urls)
       subject { urls }
 
@@ -37,33 +38,33 @@ module UrlTestHelper
       ParseUrlMatcher.new(urls, source_location:)
     end
 
-    # @return [ParseUrlMatcher] A matcher that asserts that all the given URLs are image URLs.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that all the given URLs are image URLs.
     def be_image_url(*urls) = parse_url(*urls).as(:image_url?)
 
-    # @return [ParseUrlMatcher] A matcher that asserts that all the given URLs are page URLs.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that all the given URLs are page URLs.
     def be_page_url(*urls) = parse_url(*urls).as(:page_url?)
 
-    # @return [ParseUrlMatcher] A matcher that asserts that all the given URLs are profile URLs.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that all the given URLs are profile URLs.
     def be_profile_url(*urls) = parse_url(*urls).as(:profile_url?)
 
-    # @return [ParseUrlMatcher] A matcher that asserts that all the given URLs are image sample URLs.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that all the given URLs are image sample URLs.
     def be_image_sample(*urls) = parse_url(*urls).as(:image_sample?)
 
-    # @return [ParseUrlMatcher] A matcher that asserts that all the given URLs are bad source URLs.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that all the given URLs are bad source URLs.
     def be_bad_source(*urls) = parse_url(*urls).as(:bad_source?)
 
-    # @return [ParseUrlMatcher] A matcher that asserts that all the given URLs are bad links.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that all the given URLs are bad links.
     def be_bad_link(*urls) = parse_url(*urls).as(:bad_link?)
 
-    # @return [ParseUrlMatcher] A matcher that asserts that all the given URLs are secondary profile URLs.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that all the given URLs are secondary profile URLs.
     def be_secondary_url(*urls) = parse_url(*urls).as(:secondary_url?)
   end
 
   class ParseUrlMatcher
     attr_reader :urls, :parsed_urls, :expected_attributes, :errors, :source_location
 
-    # @param urls [Array<String>] The URL(s) under test.
-    # @param source_location [String] The file name and line number of the test.
+    # @rbs urls: Array[String] -- The URL(s) under test.
+    # @rbs source_location: String? -- The file name and line number of the test.
     def initialize(urls, source_location: nil)
       @urls = urls
       @source_location = source_location
@@ -72,14 +73,15 @@ module UrlTestHelper
       @errors = []
     end
 
-    # @param predicate [Symbol] The name of a method on the URL that is expected to return true (e.g. `:image_url?`, `:profile_url?`, etc)
-    # @return [ParseUrlMatcher] A matcher that asserts that the predicate returns true for the tested URLs.
+    # @rbs predicate: Symbol -- The name of a method on the URL that is expected to return true (e.g. `:image_url?`,
+    #   `:profile_url?`, etc)
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that the predicate returns true for the tested URLs.
     def as(predicate)
       into(predicate => true)
     end
 
-    # @param expected_attributes [Hash<Symbol, String>] The attributes the parsed URL(s) are expected to have.
-    # @return [ParseUrlMatcher] A matcher that asserts that the tested URLs have the expected attributes.
+    # @rbs expected_attributes: Hash[Symbol, untyped] -- The attributes the parsed URL(s) are expected to have.
+    # @rbs return: ParseUrlMatcher -- A matcher that asserts that the tested URLs have the expected attributes.
     def into(expected_attributes)
       @expected_attributes = expected_attributes.deep_merge(expected_attributes)
       self
@@ -87,7 +89,7 @@ module UrlTestHelper
 
     # Called by Shoulda to perform the test.
     # @param _subject [Class] The value of the `subject` block.
-    # @return [Boolean] Whether the test passed.
+    # @rbs return: bool -- Whether the test passed.
     def matches?(_subject)
       urls.zip(parsed_urls).each do |url, parsed_url|
         if parsed_url.nil?
@@ -110,7 +112,7 @@ module UrlTestHelper
     # attributes, so that `should_not be_image_sample(a, b)` means neither `a` nor `b` is a sample. Negated booleans must
     # be the opposite boolean, not nil, since nil means "don't know". Test nil with `into(image_sample?: nil)` instead.
     # @param _subject [Class] The value of the `subject` block.
-    # @return [Boolean] Whether the test passed.
+    # @rbs return: bool -- Whether the test passed.
     def does_not_match?(_subject)
       urls.zip(parsed_urls).each do |url, parsed_url|
         if parsed_url.nil?
@@ -129,13 +131,13 @@ module UrlTestHelper
       @errors.blank?
     end
 
-    # @return [Class] The class of the URLs under test.
-    def described_type
+    # The class of the URLs under test.
+    def described_type #: Class
       parsed_urls.map(&:class).uniq.sole
     end
 
-    # @return [String] The name of the test case. Must be unique.
-    def description
+    # The name of the test case. Must be unique.
+    def description #: String
       description = "parse `#{urls.to_sentence}`"
       description += " into #{expected_attributes.map { |k, v| "#{k} = #{v}" }.to_sentence}" if expected_attributes.present?
       return description if description.size <= 500
@@ -145,13 +147,13 @@ module UrlTestHelper
       description.truncate(500 - location.size) + location
     end
 
-    # @return [String] The error message if the tests fail in a `should` call
-    def failure_message
+    # The error message if the tests fail in a `should` call.
+    def failure_message #: String
       errors.map { "expected #{it}" }.join("\n")
     end
 
-    # @return [String] The error message if the tests fail in a `should_not` call.
-    def failure_message_when_negated
+    # The error message if the tests fail in a `should_not` call.
+    def failure_message_when_negated #: String
       errors.map { "didn't expect #{it}" }.join("\n")
     end
   end
