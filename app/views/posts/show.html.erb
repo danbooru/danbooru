@@ -125,7 +125,7 @@
 
         <% if @post.can_have_notes? %>
           <li id="post-option-add-note">
-            <%= link_to "Add note", "#", id: "translate", "data-shortcut": "n" %>
+            <%= link_to "Add note", new_note_path(note: { post_id: @post.id }), id: "translate", "data-shortcut": "n" %>
           </li>
         <% end %>
 

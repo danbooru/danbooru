@@ -157,11 +157,10 @@ Rails.application.routes.draw do
   resources :moderation_reports, only: [:new, :create, :index, :show, :update]
   resources :modqueue, only: [:index]
   resources :news_updates
-  resources :notes, except: [:new, :edit] do
+  resources :notes do
     put :revert, on: :member
     get :preview, on: :collection
     post :preview, on: :collection
-    get :edit, on: :collection
   end
   resources :note_versions, only: [:index, :show]
   resource :password_reset, only: [:create, :show, :edit, :update]

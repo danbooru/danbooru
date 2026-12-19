@@ -21,6 +21,33 @@ class NoteVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "link to the edit page when showing a single note" do
+        get_auth note_versions_path(search: { note_id: @note.id }), @user
+        assert_response :success
+        assert_select "a#subnav-edit[href='#{edit_note_path(@note)}']"
+        assert_select "a#subnav-post[href='#{post_path(@note.post, anchor: "note-#{@note.id}")}']"
+      end
+
+      should "not link to the edit page when showing all notes" do
+        get_auth note_versions_path, @user
+        assert_response :success
+        assert_select "a[href='#{edit_note_path(@note)}']", count: 0
+      end
+
+      should "not link to the edit page for anonymous users" do
+        get note_versions_path(search: { note_id: @note.id })
+        assert_response :success
+        assert_select "a[href='#{edit_note_path(@note)}']", count: 0
+      end
+
+      should "not fail for a note that doesn't exist" do
+        get_auth note_versions_path(search: { note_id: 0 }), @user
+        assert_response :success
+
+        get_auth note_versions_path(search: { note_id: "9" * 30 }), @user
+        assert_response :success
+      end
+
       should "not return more than 200 versions per page in HTML, or 1000 in the API" do
         NoteVersion.insert_all(Array.new(200) { { note_id: @note.id, post_id: @note.post_id, updater_id: @user.id, x: 0, y: 0, width: 1, height: 1, body: "foo", created_at: Time.zone.now, updated_at: Time.zone.now } }) # rubocop:disable Rails/SkipsModelValidations
 

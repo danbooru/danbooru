@@ -7,35 +7,138 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       @note = as(@user) { create(:note, body: "000") }
     end
 
-    context "edit action" do
+    context "new action" do
       should "render for a logged-in user" do
-        get_auth edit_notes_path(post_id: @note.post_id, format: :js), @user, xhr: true
+        get_auth new_note_path(note: { post_id: @note.post_id }, format: :js), @user, xhr: true
         assert_response :success
       end
 
       should "not allow anonymous users" do
-        get edit_notes_path(post_id: @note.post_id, format: :js), xhr: true
+        get new_note_path(note: { post_id: @note.post_id }, format: :js), xhr: true
+        assert_response 403
+      end
+
+      should "not allow creating notes on a banned post" do
+        banned_post = create(:post, is_banned: true)
+        get_auth new_note_path(note: { post_id: banned_post.id }, format: :js), @user, xhr: true
+        assert_response 403
+      end
+
+      should "render the HTML form" do
+        get_auth new_note_path(note: { post_id: @note.post_id }), @user
+        assert_response :success
+        assert_select "form#new_note"
+        assert_select "svg.note-position-preview image[href='#{@note.post.large_file_url}']"
+        assert_select "svg.note-position-preview rect", count: 0
+      end
+
+      should "render the HTML form without a post id" do
+        get_auth new_note_path, @user
+        assert_response :success
+        assert_select "form#new_note"
+        assert_select "input[name='note[is_active]']", count: 0
+        assert_select "#subnav-history", count: 0
+        assert_select "svg.note-position-preview", count: 0
+      end
+
+      should "not render the HTML form for anonymous users" do
+        get new_note_path(note: { post_id: @note.post_id })
+        assert_response 403
+      end
+
+      should "not render the HTML form for banned users" do
+        get_auth new_note_path(note: { post_id: @note.post_id }), create(:banned_user)
+        assert_response 403
+      end
+
+      should "not allow an array post id" do
+        get_auth new_note_path(note: { post_id: [@note.post_id] }), @user
+        assert_response 403
+      end
+
+      should "return an error for a malformed note param" do
+        get_auth new_note_path(note: "abc"), @user
+        assert_response 400
+      end
+    end
+
+    context "edit action" do
+      should "render" do
+        get_auth edit_note_path(@note), @user
+        assert_response :success
+        assert_select "form#edit_note_#{@note.id} textarea", text: "000"
+      end
+
+      should "show the note's box over the post's image" do
+        as(@user) { @note.update!(x: 10, y: 20, width: 30, height: 40) }
+        get_auth edit_note_path(@note), @user
+
+        assert_select "svg.note-position-preview[viewBox='0 0 #{@note.post.image_width} #{@note.post.image_height}']" do
+          assert_select "image[href='#{@note.post.large_file_url}']"
+          assert_select "rect[x='10'][y='20'][width='30'][height='40']"
+        end
+      end
+
+      should "not show the post's image to users who can't see the post" do
+        @note.post.update!(rating: "e")
+        get_auth edit_note_path(@note), create(:user, enable_safe_mode: true)
+
+        assert_response :success
+        assert_select "svg.note-position-preview", count: 0
+      end
+
+      should "not show the post's image to users below the post's level" do
+        Post.any_instance.stubs(:levelblocked?).returns(true)
+        get_auth edit_note_path(@note), @user
+
+        assert_response :success
+        assert_select "svg.note-position-preview", count: 0
+      end
+
+      should "link to the note's post and history in the subnav" do
+        get_auth edit_note_path(@note), @user
+        assert_select "a#subnav-post[href='#{post_path(@note.post, anchor: "note-#{@note.id}")}']"
+        assert_select "a#subnav-history[href='#{note_versions_path(search: { note_id: @note.id })}']"
+      end
+
+      should "show the deleted toggle switched off for an active note" do
+        get_auth edit_note_path(@note), @user
+        assert_select "form#edit_note_#{@note.id} input[type=hidden][name='note[is_active]'][value=true]"
+        assert_select "form#edit_note_#{@note.id} input[type=checkbox][name='note[is_active]'][value=false]"
+        assert_select "input[type=checkbox][name='note[is_active]'][checked]", count: 0
+      end
+
+      should "show the deleted toggle switched on for a deleted note" do
+        as(@user) { @note.update!(is_active: false) }
+        get_auth edit_note_path(@note), @user
+        assert_response :success
+        assert_select "input[type=checkbox][name='note[is_active]'][checked]"
+      end
+
+      should "render for HEAD and JSON requests" do
+        method_authenticated(:head, edit_note_path(@note), @user)
+        assert_response :success
+
+        get_auth edit_note_path(@note, format: :json), @user
+        assert_response :success
+        assert_equal(@note.id, response.parsed_body["id"])
+      end
+
+      should "not allow anonymous users" do
+        get edit_note_path(@note)
+        assert_response 403
+      end
+
+      should "not allow banned users" do
+        get_auth edit_note_path(@note), create(:banned_user)
         assert_response 403
       end
 
       should "not allow editing notes on a banned post" do
-        banned_post = create(:post, is_banned: true)
-        get_auth edit_notes_path(post_id: banned_post.id, format: :js), @user, xhr: true
+        @note.post.update!(is_banned: true)
+        get_auth edit_note_path(@note), @user
         assert_response 403
       end
-
-      should "reject non-JS formats" do
-        get_auth edit_notes_path(post_id: @note.post_id), @user
-        assert_response 406
-      end
-    end
-
-    should "return 404 for actions that don't exist" do
-      get_auth "/notes/new", @user
-      assert_response 404
-
-      get_auth "/notes/#{@note.id}/edit", @user
-      assert_response 404
     end
 
     context "index action" do
@@ -49,6 +152,19 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get notes_path
         assert_response :success
+      end
+
+      should "show edit links to members" do
+        get_auth notes_path, @user
+        assert_response :success
+        assert_select "a[href='#{edit_note_path(@note)}']", text: "Edit"
+        assert_select "a[href='#{edit_note_path(@deleted_note)}']", text: "Edit"
+      end
+
+      should "not show edit links to anonymous users" do
+        get notes_path
+        assert_response :success
+        assert_select "a[href='#{edit_note_path(@note)}']", count: 0
       end
 
       should "not return more than 200 notes per page in HTML, or 1000 in the API" do
@@ -97,6 +213,37 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "create a note from the HTML form" do
+        post = create(:post)
+        post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id }}
+
+        note = post.notes.last
+        assert_redirected_to note
+        assert_equal("abc", note.body)
+      end
+
+      should "rerender the HTML form for an invalid note" do
+        post = create(:post)
+        post_auth notes_path, @user, params: { note: { x: 5, y: 6, width: 10, height: 10, body: "", post_id: post.id }}
+
+        assert_response :success
+        assert_select "form#new_note" do
+          assert_select "input[name='note[post_id]'][value='#{post.id}']"
+          assert_select "input[name='note[x]'][value='5']"
+          assert_select "input[name='note[y]'][value='6']"
+        end
+        assert_match(/Body can't be blank/, response.body)
+        assert_equal(0, post.notes.count)
+      end
+
+      should "return an error for a missing position" do
+        post = create(:post)
+        post_auth notes_path, @user, params: { note: { x: "", y: "", width: "", height: "", body: "abc", post_id: post.id }, format: :json }
+
+        assert_response 422
+        assert_equal(0, post.notes.count)
+      end
+
       should "not create a note on a banned post" do
         post = create(:post, is_banned: true)
         post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id }, format: :json }
@@ -125,8 +272,30 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
     context "update action" do
       should "update a note" do
         put_auth note_path(@note), @user, params: { note: { body: "xyz" }}
-        assert_redirected_to @note
+        assert_redirected_to edit_note_path(@note)
         assert_equal("xyz", @note.reload.body)
+      end
+
+      should "delete a note when the deleted toggle is switched on" do
+        put_auth note_path(@note), @user, params: { note: { body: "000", is_active: "false" }}
+        assert_redirected_to edit_note_path(@note)
+        assert_equal(false, @note.reload.is_active?)
+      end
+
+      should "undelete a note when the deleted toggle is switched off" do
+        as(@user) { @note.update!(is_active: false) }
+        put_auth note_path(@note), @user, params: { note: { body: "000", is_active: "true" }}
+        assert_redirected_to edit_note_path(@note)
+        assert_equal(true, @note.reload.is_active?)
+      end
+
+      should "rerender the HTML form for an invalid note" do
+        put_auth note_path(@note), @user, params: { note: { body: "", x: 7 }}
+
+        assert_response :success
+        assert_select "form#edit_note_#{@note.id} input[name='note[x]'][value='7']"
+        assert_match(/Body can't be blank/, response.body)
+        assert_equal("000", @note.reload.body)
       end
 
       should "not update a note on a banned post" do
@@ -153,14 +322,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
 
       should "delete a note" do
         put_auth note_path(@note), @user, params: { note: { is_active: false }}
-        assert_redirected_to @note
+        assert_redirected_to edit_note_path(@note)
         assert_equal(false, @note.reload.is_active?)
       end
 
       should "undelete a note" do
         as(@user) { @note.update!(is_active: false) }
         put_auth note_path(@note), @user, params: { note: { is_active: true }}
-        assert_redirected_to @note
+        assert_redirected_to edit_note_path(@note)
         assert_equal(true, @note.reload.is_active?)
       end
 

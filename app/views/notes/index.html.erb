@@ -27,6 +27,11 @@
       <% t.column "Created" do |note| %>
         <div><%= time_ago_in_words_tagged(note.created_at) %></div>
       <% end %>
+      <% t.column column: "control" do |note| %>
+        <% if policy(note).update? %>
+          <%= link_to "Edit", edit_note_path(note) %>
+        <% end %>
+      <% end %>
     <% end %>
 
     <%= numbered_paginator(@notes) %>

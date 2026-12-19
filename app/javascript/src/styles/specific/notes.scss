@@ -240,3 +240,11 @@ div#note-preview {
     margin-right: 1.25rem;
   }
 }
+
+svg.note-position-preview rect {
+  fill: var(--note-body-background);
+  fill-opacity: 0.5;
+  stroke: var(--note-box-border-color);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
