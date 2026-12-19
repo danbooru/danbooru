@@ -103,7 +103,8 @@ class Source::Extractor::Boosty < Source::Extractor
   # Ranges are [style code, offset, length] in UTF-16 code units, so an emoji takes up two cells.
   #: (String? content) -> String
   def content_to_html(content)
-    text, _style, ranges = JSON.parse(content.presence || '[""]')
+    text, _style, ranges = content.to_s.parse_json
+    text = "" unless text.is_a?(String)
     cells = text.each_char.flat_map { |char| [CGI.escapeHTML(char).gsub("\n", "<br>"), *("" if char.ord > 0xFFFF)] }
 
     # Wrap the first and last cell of each range in its tag.
