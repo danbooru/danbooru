@@ -110,5 +110,22 @@ class ApplicationMetricsTest < ActiveSupport::TestCase
         assert_no_match(/^rails_http_request_queue_duration_seconds/, worker_prom)
       end
     end
+
+    context "#application_metrics" do
+      should "count the posts with each status" do
+        create(:post)
+        create_list(:pending_post, 2)
+        create(:deleted_post)
+        create(:post_appeal)
+
+        prom = ApplicationMetrics.new.application_metrics.to_prom
+
+        assert_includes(prom, %{danbooru_posts_total{status="active"} 1})
+        assert_includes(prom, %{danbooru_posts_total{status="pending"} 2})
+        assert_includes(prom, %{danbooru_posts_total{status="flagged"} 0})
+        assert_includes(prom, %{danbooru_posts_total{status="appealed"} 1})
+        assert_includes(prom, %{danbooru_posts_total{status="deleted"} 1})
+      end
+    end
   end
 end

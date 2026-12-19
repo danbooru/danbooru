@@ -23,7 +23,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
       should "work for every report and group" do
         {
-          "posts" => %w[uploader uploader.level approver rating is_deleted],
+          "posts" => %w[uploader uploader.level approver rating status],
           "post_approvals" => %w[user],
           "post_appeals" => %w[creator status],
           "post_flags" => %w[status],
