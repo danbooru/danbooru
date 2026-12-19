@@ -22,7 +22,6 @@ class MediaFile::Image < MediaFile
 
   # Run a bin/image command in the sandbox, with the default memory limit (`ExternalCommand::MEMORY_LIMIT`).
   #
-  # @return [Hash, nil] The JSON output of the command, with symbol keys, or nil if it crashed or printed too much.
   # @raise [TimeoutError] If the command timed out.
   # @raise [ExternalCommand::SyscallError] If the command was killed by the sandbox. It isn't wrapped, so the file can
   #   be quarantined.
@@ -39,7 +38,7 @@ class MediaFile::Image < MediaFile
   # Read and decode several images with one call to bin/image, like the frames of a ugoira. Images over the upload
   # limits aren't decoded.
   #
-  # @return [void]
+  # @rbs return: void
   def self.read!(images, timeout: ExternalCommand::TIMEOUT)
     images = images.grep(MediaFile::Image)
     return if images.empty?
@@ -56,7 +55,7 @@ class MediaFile::Image < MediaFile
 
     unless results.is_a?(Array) && results.size == images.size
       DanbooruLogger.info("bin/image returned an invalid result: #{output.inspect.truncate(1000)}") unless output.nil?
-      results = []
+      results = [] #: Array[untyped]
     end
 
     images.each_with_index { |image, i| image.info = parse_info(results[i]) }
@@ -66,8 +65,9 @@ class MediaFile::Image < MediaFile
   # treated as 0, any unknown status is treated as corrupt, and anything that isn't an MD5 hash isn't used as the pixel
   # hash.
   #
-  # @param result [Hash, nil] The result for one image from `bin/image read`, or nil if bin/image crashed.
-  # @return [Hash] The image's properties, with the width and height set to 0 if its header couldn't be read.
+  # @rbs result: Hash[untyped, untyped]? -- The result for one image from `bin/image read`, or nil if bin/image crashed.
+  # @rbs return: Hash[untyped, untyped] -- The image's properties, with the width and height set to 0 if its header
+  #   couldn't be read.
   def self.parse_info(result)
     result = {} unless result.is_a?(Hash)
     width = Integer(result[:width], exception: false).to_i
@@ -119,15 +119,15 @@ class MediaFile::Image < MediaFile
     error.present?
   end
 
-  # @return [String, nil] The error to show users if the image is corrupt.
-  def error
+  # The error to show users if the image is corrupt.
+  def error #: String?
     # libvips' own error isn't shown to users.
     "libvips error" if info[:status] == "corrupt"
   end
 
-  # @return [Integer] The size in bytes of the decoded image if it's decoded all at once, or 0 if it's decoded a few rows
-  #   at a time (see `MediaAsset::MAX_IN_MEMORY_SIZE`).
-  def in_memory_size
+  # The size in bytes of the decoded image if it's decoded all at once, or 0 if it's decoded a few rows at a time (see
+  # `MediaAsset::MAX_IN_MEMORY_SIZE`).
+  def in_memory_size #: Integer
     info[:in_memory_size]
   end
 
@@ -160,18 +160,18 @@ class MediaFile::Image < MediaFile
     end
   end
 
-  # @return [Integer, nil] The duration of the animation as calculated by libvips, or possibly nil if the file
-  #   isn't animated or is corrupt. Note that libvips and ffmpeg may disagree on the duration.
-  def vips_duration
+  # The duration of the animation as calculated by libvips, or possibly nil if the file isn't animated or is corrupt.
+  # Note that libvips and ffmpeg may disagree on the duration.
+  def vips_duration #: Float?
     # XXX Browsers typically raise the frame time to 0.1s if it's less than or equal to 0.01s.
     return nil if info[:delay].empty?
 
     info[:delay].sum { |delay| (delay <= 10) ? 100 : delay } / 1000.0
   end
 
-  # @return [Integer, nil] The duration of the animation as calculated by ffmpeg, or possibly nil if the file
-  #   isn't animated or is corrupt. Note that libvips and ffmpeg may disagree on the duration.
-  def ffmpeg_duration
+  # The duration of the animation as calculated by ffmpeg, or possibly nil if the file isn't animated or is corrupt.
+  # Note that libvips and ffmpeg may disagree on the duration.
+  def ffmpeg_duration #: Float?
     video.duration
   end
 
@@ -180,7 +180,7 @@ class MediaFile::Image < MediaFile
     frame_count / duration
   end
 
-  # @return [MediaFile::Image] The image resized to the exact width and height.
+  # @rbs return: MediaFile::Image -- The image resized to the exact width and height.
   # @raise [Error] If the image couldn't be resized.
   def resize!(width, height, format: :jpeg, quality: 85)
     output_file = Danbooru::Tempfile.new(["danbooru-image-preview-#{md5}-", ".#{format}"])
@@ -224,10 +224,10 @@ class MediaFile::Image < MediaFile
     file_ext == :avif && is_animated?
   end
 
-  # @return [String] The MD5 hash of the image's pixels, as a PAM file (https://netpbm.sourceforge.net/doc/pam.html), or
-  #   the file's MD5 if the image is animated or can't be decoded. A PAM file is a header followed by the raw pixels, so
-  #   the hash only depends on the pixels, not the file format or metadata. See `bin/image`.
-  def pixel_hash
+  # The MD5 hash of the image's pixels, as a PAM file (https://netpbm.sourceforge.net/doc/pam.html), or the file's MD5
+  # if the image is animated or can't be decoded. A PAM file is a header followed by the raw pixels, so the hash only
+  # depends on the pixels, not the file format or metadata. See `bin/image`.
+  def pixel_hash #: String
     return md5 if is_animated?
 
     info[:pixel_hash] || md5
@@ -235,9 +235,9 @@ class MediaFile::Image < MediaFile
 
   private
 
-  # @return [Hash] The image's properties, read by bin/image (see `.parse_info`). It's locked so that bin/image only
-  #   runs once when it's read from several threads, like when generating previews in parallel.
-  def info
+  # The image's properties, read by bin/image (see `.parse_info`). It's locked so that bin/image only runs once when
+  # it's read from several threads, like when generating previews in parallel.
+  def info #: Hash[untyped, untyped]
     @info_lock.synchronize do
       MediaFile::Image.read!([self]) if @info.nil?
       @info

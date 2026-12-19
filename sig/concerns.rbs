@@ -1,0 +1,33 @@
+# Self types for concerns and helpers, so Steep knows what `self` is in their methods. Inline RBS can't declare them.
+# Concerns that models `extend`, or whose methods all live in `class_methods do` blocks (which inline RBS reads as
+# instance methods), get the model class's methods. Concerns with instance methods get a model's.
+
+module Aggregatable : ActiveRecord::Base::ClassMethods[untyped, untyped, untyped], ActiveRecord::Core::ClassMethods, ActiveRecord::ConnectionHandling, ActiveRecord::ModelSchema::ClassMethods, ActiveRecord::AttributeMethods::ClassMethods
+end
+
+module ArrayAttribute : ActiveRecord::Base
+end
+
+module DTextAttribute : ActiveRecord::Base
+end
+
+module Deletable : ActiveRecord::Base
+end
+
+module HasBitFlags : ActiveRecord::Base::ClassMethods[untyped, untyped, untyped], ActiveRecord::Core::ClassMethods, ActiveRecord::ConnectionHandling, ActiveRecord::ModelSchema::ClassMethods, ActiveRecord::AttributeMethods::ClassMethods
+end
+
+module HasDtextLinks : ActiveRecord::Base
+end
+
+module Searchable : ActiveRecord::Base::ClassMethods[untyped, untyped, untyped], ActiveRecord::Core::ClassMethods, ActiveRecord::ConnectionHandling, ActiveRecord::ModelSchema::ClassMethods, ActiveRecord::AttributeMethods::ClassMethods
+end
+
+module Mentionable : ActiveRecord::Base
+end
+
+module VersionFor : ApplicationRecord
+end
+
+module Versionable : ApplicationRecord
+end

@@ -1,0 +1,5 @@
+# rbs_rails generates no signature for the abstract ApplicationRecord, so declare the query methods that the concerns it
+# extends rely on (see concerns.rbs).
+class ApplicationRecord
+  extend ::ActiveRecord::Base::ClassMethods[ApplicationRecord, ActiveRecord::Relation, Integer]
+end

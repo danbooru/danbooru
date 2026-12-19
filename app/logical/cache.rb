@@ -12,12 +12,12 @@
 class Cache
   # Get multiple values from the cache at once. The block is called once with all the keys that aren't cached, so they
   # can be generated in one batch.
-  # @param keys [Array<String>] the list of keys to fetch
-  # @param prefix [String] a prefix for each cache key
-  # @param expiry_in_seconds [Integer] the lifetime of the cached values
-  # @yieldparam missing_keys [Array<String>] the keys that weren't in the cache
-  # @yieldreturn [Hash<String, Object>] a map from each missing key to its value
-  # @return [Hash<String, Object>] a map from cache keys to cache values
+  # @rbs keys: Array[String] -- the list of keys to fetch
+  # @rbs prefix: String -- a prefix for each cache key
+  # @rbs expiry_in_seconds: ActiveSupport::Duration | Integer -- the lifetime of the cached values
+  # @rbs return: Hash[String, untyped] -- a map from cache keys to cache values
+  # @rbs &: (Array[String] missing_keys) -> Hash[String, untyped] -- Given the keys that weren't in the cache, returns
+  #   a map from each missing key to its value.
   def self.get_multi(keys, prefix, expiry_in_seconds)
     raise ArgumentError, "Cache entries must have an expiry" if expiry_in_seconds.nil?
 
@@ -34,18 +34,19 @@ class Cache
   end
 
   # Get a value from the cache, without writing anything.
-  # @param key [String] the key to read
-  # @return the cached value, or nil if it isn't cached
+  # @rbs key: String -- the key to read
+  # @rbs return: untyped -- the cached value, or nil if it isn't cached
   def self.read(key)
     Rails.cache.read(key)
   end
 
   # Get a value from the cache. If the value isn't in the cache, use the block
   # to generate the value and cache it.
-  # @param key [String] the key to fetch
-  # @param expiry_in_seconds [Integer] the lifetime of the cached value
-  # @param options [Hash] options to pass to Rails.cache.fetch
-  # @return the cached value
+  # @rbs key: String -- the key to fetch
+  # @rbs expiry_in_seconds: ActiveSupport::Duration | Integer -- the lifetime of the cached value
+  # @rbs **options: untyped -- options to pass to Rails.cache.fetch
+  # @rbs &block: () -> untyped -- generates the value if it isn't cached
+  # @rbs return: untyped -- the cached value
   def self.get(key, expiry_in_seconds, **options, &block)
     raise ArgumentError, "Cache.get needs a block; use Cache.read to read without writing" if block.nil?
     raise ArgumentError, "Cache entries must have an expiry" if expiry_in_seconds.nil?
@@ -54,10 +55,10 @@ class Cache
   end
 
   # Write a value to the cache.
-  # @param key [String] the key to cache
-  # @param value [Object] the value to cache
-  # @param expiry_in_seconds [Integer] the lifetime of the cached value
-  # @return the cached value
+  # @rbs key: String -- the key to cache
+  # @rbs value: untyped -- the value to cache
+  # @rbs expiry_in_seconds: ActiveSupport::Duration | Integer -- the lifetime of the cached value
+  # @rbs return: untyped -- the cached value
   def self.put(key, value, expiry_in_seconds)
     raise ArgumentError, "Cache entries must have an expiry" if expiry_in_seconds.nil?
 
@@ -66,7 +67,7 @@ class Cache
   end
 
   # Remove a value from the cache.
-  # @param key [String] the key to remove
+  # @rbs key: String
   def self.delete(key)
     Rails.cache.delete(key)
     nil
@@ -78,8 +79,7 @@ class Cache
   end
 
   # Hash a cache key.
-  # @param string [String] the cache key to hash
-  # @return [String] the hashed key
+  #: (String string) -> String
   def self.hash(string)
     Digest::SHA256.base64digest(string)
   end

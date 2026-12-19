@@ -19,7 +19,8 @@ class ExternalCommand
   class OutputLimitError < Error; end
 
   class SyscallError < Error
-    # @return [SyscallError, nil] The error if it's a SyscallError or wraps one, like the errors raised by `parallel_each`.
+    # @rbs return: SyscallError? -- The error if it's a SyscallError or wraps one, like the errors raised by
+    #   `parallel_each`.
     def self.find_in(error)
       [error, *(error.errors if error.is_a?(Concurrent::MultipleErrors))].find { it.is_a?(SyscallError) }
     end
@@ -104,15 +105,9 @@ class ExternalCommand
   # The command isn't run through a shell, and it only gets the variables in ENVIRONMENT, so it can't see secrets like
   # database passwords or API keys.
   #
-  # @param command [String] The command to run. Arguments must already be shell-escaped.
-  # @param read [Array<String>] The files and directories the command can read, besides the system directories.
-  # @param write [Array<String>] The files and directories the command can read and write.
-  # @param timeout [Integer] The maximum number of seconds the command can run.
-  # @param memory_limit [Integer] The maximum number of bytes of memory the command can use.
-  # @param output_limit [Integer] The maximum number of bytes the command can print to stdout and stderr.
-  # @param file_size_limit [Integer, nil] The maximum size in bytes of any file the command writes, or nil for no limit.
-  # @param profile_name [String, nil] The name of the sandbox profile in PROFILES to use, if it isn't the program's name.
-  # @return [Array<(String, Process::Status)>] The combined stdout and stderr of the command, and its exit status.
+  # Takes the same arguments as `new`.
+  #
+  # @rbs return: [String, Process::Status] -- The combined stdout and stderr of the command, and its exit status.
   # @raise [TimeoutError] If the command ran longer than the timeout.
   # @raise [OutputLimitError] If the command printed more than the output limit.
   # @raise [SyscallError] If the command was killed for using a blocked system call.
@@ -124,13 +119,13 @@ class ExternalCommand
   # Run one of our Ruby helper scripts, like bin/archive or bin/image, with the sandbox profile of the same name. It's
   # run with this exact Ruby, without Bundler, so it starts quickly. The gems it uses are passed with `-I`.
   #
-  # @param script [String] The script, relative to the Rails root, like "bin/image".
-  # @param args [Array] The arguments to the script.
-  # @param gems [Array<String>] The names of the bundled gems the script uses.
-  # @param read [Array<String>] The files and directories the script can read.
-  # @param options [Hash] The other options for `ExternalCommand.run`.
-  # @return [Hash, nil] The JSON object the script printed on the last line of its output, or nil if it crashed. The
-  #   script parses untrusted files, so the caller must check the result.
+  # @rbs script: String -- The script, relative to the Rails root, like "bin/image".
+  # @rbs *args: untyped -- The arguments to the script.
+  # @rbs gems: Array[String] -- The names of the bundled gems the script uses.
+  # @rbs read: Array[String] -- The files and directories the script can read.
+  # @rbs **options: untyped -- The other options for `ExternalCommand.run`.
+  # @rbs return: Hash[String, untyped]? -- The JSON object the script printed on the last line of its output, or nil if
+  #   it crashed. The script parses untrusted files, so the caller must check the result.
   # @raise (see ExternalCommand.run)
   def self.run_script(script, *args, gems:, read: [], **options)
     path = Rails.root.join(script).to_s
@@ -147,7 +142,14 @@ class ExternalCommand
     nil
   end
 
-  # @see ExternalCommand.run
+  # @rbs command: String -- The command to run. Arguments must already be shell-escaped.
+  # @rbs read: Array[String] -- The files and directories the command can read, besides the system directories.
+  # @rbs write: Array[String] -- The files and directories the command can read and write.
+  # @rbs timeout: Integer -- The maximum number of seconds the command can run.
+  # @rbs memory_limit: Integer -- The maximum number of bytes of memory the command can use.
+  # @rbs output_limit: Integer -- The maximum number of bytes the command can print to stdout and stderr.
+  # @rbs file_size_limit: Integer? -- The maximum size in bytes of any file the command writes, or nil for no limit.
+  # @rbs profile_name: String? -- The name of the sandbox profile in PROFILES to use, if it isn't the program's name.
   def initialize(command, read: [], write: [], timeout: TIMEOUT, memory_limit: MEMORY_LIMIT, output_limit: OUTPUT_LIMIT, file_size_limit: nil, profile_name: nil) # rubocop:disable Metrics/ParameterLists
     @argv = command.shellsplit
     @program = argv.first
@@ -237,18 +239,19 @@ class ExternalCommand
 
   private
 
-  # @return [Boolean] True if the command should be run with Landlock and seccomp.
+  # True if the command should be run with Landlock and seccomp.
+  #
   # @raise [Error] If Landlock isn't supported. Running without it must be explicitly allowed, so that a kernel without
   #   Landlock doesn't silently turn it off.
-  def sandbox?
+  def sandbox? #: bool
     return false if Danbooru.config.disable_upload_sandbox?.to_s.truthy?
     raise Error, "can't run #{program}: Landlock isn't supported by this kernel (set DANBOORU_DISABLE_UPLOAD_SANDBOX=true to disable sandboxing)" unless Landlock.supported?
 
     true
   end
 
-  # @param pid [Integer] The command's pid.
-  # @return [String] The seccomp filter for the command, as BPF for setpriv.
+  # @rbs pid: Integer -- The command's pid.
+  # @rbs return: String -- The seccomp filter for the command, as BPF for setpriv.
   def seccomp_filter(pid)
     # Commands can signal their own threads, like Ruby waking its threads or abort() killing itself. setpriv keeps its pid
     # when it runs the command.
@@ -257,8 +260,8 @@ class ExternalCommand
     Seccomp.allow(BASE_PROFILE[:syscalls] + profile.fetch(:syscalls, []) + [own_signals]).to_bpf
   end
 
-  # @return [Array<String>] The setpriv options for running the command with Landlock and the seccomp filter from stdin.
-  def sandbox_args
+  # The setpriv options for running the command with Landlock and the seccomp filter from stdin.
+  def sandbox_args #: Array[String]
     # setpriv doesn't support ioctl_dev. Seccomp only allows ioctls that check for a terminal anyway.
     supported_access = Landlock::ACCESS_FS.filter_map { |name, abi| name if abi <= Landlock.abi_version } - [:ioctl_dev]
     setpriv_access = ->(access) { (access & supported_access).map { it.to_s.tr("_", "-") }.join(",") }
@@ -285,7 +288,7 @@ class ExternalCommand
 
   # Read the command's output until it closes it.
   #
-  # @return [String] The output, as binary.
+  # @rbs return: String -- The output, as binary.
   # @raise [TimeoutError] If the command runs past the deadline.
   # @raise [OutputLimitError] If the command prints too much.
   def read_output!(output, deadline)
@@ -307,7 +310,7 @@ class ExternalCommand
     raise TimeoutError, "#{program} timed out after #{timeout.to_i} seconds"
   end
 
-  # @return [Float] The number of seconds left until the deadline, or 0 if it has passed.
+  # @rbs return: Float -- The number of seconds left until the deadline, or 0 if it has passed.
   def remaining(deadline)
     [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max
   end
@@ -322,7 +325,7 @@ class ExternalCommand
 
     attach_function :syscall, [:long, :varargs], :long
 
-    # @return [Integer] A file descriptor that becomes readable when the process exits.
+    # @rbs return: Integer -- A file descriptor that becomes readable when the process exits.
     def self.pidfd_open!(pid)
       ret = syscall(SYS_PIDFD_OPEN, :int, pid, :uint, 0)
       raise SystemCallError.new("pidfd_open", FFI.errno) if ret < 0

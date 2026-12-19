@@ -27,14 +27,15 @@ class TableBuilder
     #     <%= tag.pretty_name %>
     #   <% end %>
     #
-    # @param attribute [Symbol] The attribute in the model the column is for.
+    # @rbs attribute: Symbol? -- The attribute in the model the column is for.
     #   The column's name and value will come from this attribute by default.
-    # @param name [String] the column's name, if different from the attribute name.
-    # @param column [String] the column name
-    # @param th [Hash] the HTML attributes for the column's <th> tag.
-    # @param td [Hash] the HTML attributes for the column's <td> tag.
-    # @param width [String] the HTML width value for the <th> tag.
-    # @yieldparam item a block that returns the column value based on the item.
+    # @rbs name: String? -- the column's name, if different from the attribute name.
+    # @rbs column: String? -- the column name
+    # @rbs th: Hash[untyped, untyped] -- the HTML attributes for the column's <th> tag.
+    # @rbs td: Hash[untyped, untyped] -- the HTML attributes for the column's <td> tag.
+    # @rbs width: String? -- the HTML width value for the <th> tag.
+    # @rbs &block: ? (ApplicationRecord item, Integer row, Integer column, Column self) -> untyped -- a block that
+    #   returns the column value based on the item.
     def initialize(attribute = nil, column: nil, th: {}, td: {}, width: nil, name: nil, &block)
       @attribute = attribute
       @column = column
@@ -57,10 +58,10 @@ class TableBuilder
     end
 
     # Returns the value of the table cell.
-    # @param item [ApplicationRecord] the table cell item
-    # @param i [Integer] the table row number
-    # @param j [Integer] the table column number
-    # @return [#to_s] the value of the table cell
+    # @rbs item: ApplicationRecord -- the table cell item
+    # @rbs i: Integer -- the table row number
+    # @rbs j: Integer -- the table column number
+    # @rbs return: _ToS -- the value of the table cell
     def value(item, i, j)
       if block.present?
         block.call(item, i, j, self)
@@ -84,11 +85,11 @@ class TableBuilder
   # For example, `post-1234`, `tag-4567`, etc. Each <tr> tag also gets a set of
   # data attributes for each model; see #html_data_attributes in app/policies.
   #
-  # @param items [Array<ApplicationRecord>] The list of ActiveRecord objects to
+  # @rbs items: Array[ApplicationRecord] -- The list of ActiveRecord objects to
   #   build the table for. One item per table row.
-  # @param tr [Hash] optional HTML attributes for the <tr> tag for each row
-  # @param table_attributes [Hash] optional HTML attributes for the <table> tag
-  # @yieldparam table [self] the table being built
+  # @rbs tr: Hash[untyped, untyped] -- optional HTML attributes for the <tr> tag for each row
+  # @rbs **table_attributes: untyped -- optional HTML attributes for the <table> tag
+  # @rbs &: ? (TableBuilder table) -> void -- given the table being built
   def initialize(items, tr: {}, **table_attributes)
     @items = items
     @columns = []
@@ -110,9 +111,9 @@ class TableBuilder
   end
 
   # Return the HTML attributes for each <tr> tag.
-  # @param item [ApplicationRecord] the item for this row
-  # @param i [Integer] the row number (unused)
-  # @return [Hash] the <tr> attributes
+  # @rbs item: ApplicationRecord -- the item for this row
+  # @rbs i: Integer -- the row number (unused)
+  # @rbs return: Hash[untyped, untyped] -- the <tr> attributes
   def all_row_attributes(item, i)
     return {} if !item.is_a?(ApplicationRecord)
 

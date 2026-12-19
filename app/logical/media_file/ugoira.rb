@@ -19,15 +19,15 @@ class MediaFile::Ugoira < MediaFile
   MIN_DELAY = 10 # The minimum delay allowed for a single frame in a ugoira. 10ms is the minimum on Pixiv.
   MAX_DELAY = 30_000 # The maximum delay allowed for a single frame in a ugoira. 30s is the max on Pixiv.
 
-  # @return [Concurrent::ReentrantReadWriteLock] A lock to make sure we don't extract the .zip file more than once when
-  #   called from multiple threads (such as during upload when generating samples in parallel).
-  attr_reader :lock
+  # A lock to make sure we don't extract the .zip file more than once when called from multiple threads (such as during
+  # upload when generating samples in parallel).
+  attr_reader :lock #: Concurrent::ReentrantReadWriteLock
 
   # Open a ugoira. The ugoira can be a .zip file or an unpacked array of files. One of the files may be an
   # animation.json file containing the frame delays, or the delays can be passed in separately.
   #
-  # @param file_or_files [File, Array<File>, Array<String>] The .zip file, or an array of files or filenames.
-  # @param frame_delays [Array<Integer>] The frame delays in milliseconds.
+  # @rbs file_or_files: File | Array[File | MediaFile | String] -- The .zip file, or an array of files or filenames.
+  # @rbs frame_delays: Array[Integer]? -- The frame delays in milliseconds.
   def initialize(file_or_files, frame_delays: nil, **options)
     @lock = Concurrent::ReentrantReadWriteLock.new
     @frame_delays = frame_delays
@@ -62,8 +62,8 @@ class MediaFile::Ugoira < MediaFile
     end
   end
 
-  # @return [String, nil] Return the error message if the ugoira is invalid, or nil if it is valid.
-  memoize def error
+  # Return the error message if the ugoira is invalid, or nil if it is valid.
+  memoize def error #: String?
     return zip_error if zip_error.present?
     return "number of files is inconsistent with animation.json" if animation_json.present? && files.size != animation_json_frames.size + 1
     return "unrecognized animation.json format" if animation_json_format == "unknown"
@@ -97,12 +97,12 @@ class MediaFile::Ugoira < MediaFile
   # Check the structure of the .zip file, and extract it if it's valid. This is done in one call to bin/archive in the
   # sandbox. See `ArchiveCommand.ugoira` in bin/archive for the checks.
   #
-  # @return [Hash] The error if the ugoira is invalid, or the names of the files in the .zip, the frame offsets, and the
-  #   paths of the extracted files. Empty if the ugoira isn't a .zip file.
+  # @rbs return: Hash[untyped, untyped] -- The error if the ugoira is invalid, or the names of the files in the .zip,
+  #   the frame offsets, and the paths of the extracted files. Empty if the ugoira isn't a .zip file.
   def zip_info
     synchronize do
       @zip_info ||= if file.nil?
-        {}
+        {} #: Hash[untyped, untyped]
       else
         result = Danbooru::Archive.run!("ugoira", file.path, tmpdir.path, read: [file.path], write: [tmpdir.path])
         verify_zip_info!(result) if result["error"].nil?
@@ -126,8 +126,8 @@ class MediaFile::Ugoira < MediaFile
     raise Danbooru::Archive::Error unless frame_offsets.is_a?(Array) && frame_offsets.all? { it.is_a?(Integer) && it.between?(0, file.size) } && frame_offsets.size == (names - ["animation.json"]).size
   end
 
-  # @return [String, nil] Return the error message if the .zip file is invalid, or nil if it is valid.
-  def zip_error
+  # Return the error message if the .zip file is invalid, or nil if it is valid.
+  def zip_error #: String?
     zip_info["error"]
   end
 
@@ -135,18 +135,18 @@ class MediaFile::Ugoira < MediaFile
     :zip # XXX Should return :ugoira in the future.
   end
 
-  # @return [Mime::Type] The MIME type of the ugoira.
-  def mime_type
+  # The MIME type of the ugoira.
+  def mime_type #: Mime::Type
     Mime::Type.lookup("video/x-ugoira")
   end
 
-  # @return [Mime::Type, nil] The MIME type of the frames in the ugoira (image/jpeg, image/png, or image/gif).
-  memoize def frame_mime_type
+  # The MIME type of the frames in the ugoira (image/jpeg, image/png, or image/gif).
+  memoize def frame_mime_type #: Mime::Type?
     frames.first&.mime_type
   end
 
-  # @return [ExifTool::Metadata] The metadata for the file.
-  memoize def metadata
+  # The metadata for the file.
+  memoize def metadata #: ExifTool::Metadata
     data = super.reject { |key, _value| key.starts_with?("ZIP:") }
 
     data.merge(
@@ -159,9 +159,9 @@ class MediaFile::Ugoira < MediaFile
     )
   end
 
-  # @return [Array<Integer>] The list of offsets to each frame in the .zip file. Used by the ugoira player to locate
-  #   frames without needing to parse the zip file first.
-  def frame_offsets
+  # The list of offsets to each frame in the .zip file. Used by the ugoira player to locate frames without needing to
+  # parse the zip file first.
+  def frame_offsets #: Array[Integer]
     zip_info["frame_offsets"]
   end
 
@@ -169,9 +169,9 @@ class MediaFile::Ugoira < MediaFile
     frames.first&.dimensions || [0, 0]
   end
 
-  # @return [Integer] The largest size in memory of any frame (see `MediaFile::Image#in_memory_size`). Frames can have
-  #   different sizes in memory even though they have the same dimensions, e.g. if only some are progressive JPEGs.
-  memoize def in_memory_size
+  # The largest size in memory of any frame (see `MediaFile::Image#in_memory_size`). Frames can have different sizes in
+  # memory even though they have the same dimensions, e.g. if only some are progressive JPEGs.
+  memoize def in_memory_size #: Integer
     frames.map(&:in_memory_size).max.to_i
   end
 
@@ -183,18 +183,18 @@ class MediaFile::Ugoira < MediaFile
     frame_delays.count
   end
 
-  # @return [Float] The frame rate of the ugoira. If the ugoira has a variable framerate, this will be the average framerate.
-  def frame_rate
+  # The frame rate of the ugoira. If the ugoira has a variable framerate, this will be the average framerate.
+  def frame_rate #: Float
     frame_count / duration
   end
 
-  # @return [Array<Integer>] The list of frame delays in milliseconds.
-  def frame_delays
+  # The list of frame delays in milliseconds.
+  def frame_delays #: Array[Integer]
     @frame_delays ||= animation_json_frames.pluck("delay")
   end
 
-  # @return [String] The pixel hash of the ugoira.
-  memoize def pixel_hash
+  # The pixel hash of the ugoira.
+  memoize def pixel_hash #: String
     data = {
       frames: frames.map.with_index do |frame, i|
         { pixel_hash: frame.pixel_hash, duration: frame_delays[i] }
@@ -204,8 +204,8 @@ class MediaFile::Ugoira < MediaFile
     Digest::MD5.hexdigest(data.to_json)
   end
 
-  # @return [Array<Hash>, nil] The 'frames' array from the animation.json file, if present.
-  memoize def animation_json_frames
+  # The 'frames' array from the animation.json file, or an empty array if there isn't one.
+  memoize def animation_json_frames #: Array[Hash[untyped, untyped]]
     # Frames that aren't objects are replaced with empty hashes, so they fail the format check in `animation_json_format`.
     case animation_json
     in Array => frames
@@ -219,8 +219,8 @@ class MediaFile::Ugoira < MediaFile
     end.map { |frame| frame.is_a?(Hash) ? frame.with_indifferent_access : {}.with_indifferent_access }
   end
 
-  # @return [String] The format of the animation.json file.
-  def animation_json_format
+  # The format of the animation.json file.
+  def animation_json_format #: String
     case animation_json
     # [{ "file": "000001.jpg", "delay": 100 }]
     in Array if animation_json_frames.all? { |frame| frame in { file: String, delay: Integer, **nil } }
@@ -242,16 +242,15 @@ class MediaFile::Ugoira < MediaFile
     end
   end
 
-  # @return [Hash, Array, nil] The contents of the animation.json file, if present. May be in gallery-dl, PixivUtil2, or PixivTookit format.
-  def animation_json
+  # The contents of the animation.json file, if present. May be in gallery-dl, PixivUtil2, or PixivTookit format.
+  def animation_json #: (Hash[untyped, untyped] | Array[untyped])?
     synchronize do
       @animation_json ||= files.find { |file| file.path.ends_with?(".json") }&.read&.parse_json
     end
   end
 
-  # @return [Array<MediaFile>] The list of images in the ugoira. They're all read with one call to bin/image, instead
-  #   of one call per frame.
-  def frames
+  # The list of images in the ugoira. They're all read with one call to bin/image, instead of one call per frame.
+  def frames #: Array[MediaFile]
     synchronize do
       # Reading many frames can take as long as encoding them, so it gets the same timeout. 500 noisy 1920x1080 frames
       # take about a minute to read.
@@ -261,9 +260,9 @@ class MediaFile::Ugoira < MediaFile
     end
   end
 
-  # @return [Array<File>] The list of all files in the ugoira, including the animation.json file containing the frame
-  #   delays and metadata (if present).
-  def files
+  # The list of all files in the ugoira, including the animation.json file containing the frame delays and metadata (if
+  # present).
+  def files #: Array[File]
     synchronize do
       raise Error, zip_error if zip_error.present?
 
@@ -271,8 +270,8 @@ class MediaFile::Ugoira < MediaFile
     end
   end
 
-  # @return [String] The path to the temporary directory where the ugoira was extracted.
-  def tmpdir
+  # The temporary directory where the ugoira was extracted.
+  def tmpdir #: Danbooru::Tempdir
     synchronize do
       @tmpdir ||= Danbooru::Tempdir.create(["danbooru-ugoira-", "-#{File.basename(file&.path.to_s)}"])
     end
@@ -280,21 +279,21 @@ class MediaFile::Ugoira < MediaFile
 
   # Create a new ugoira from the given images and frame delays.
   #
-  # @param frames [Array<MediaFile>] The list of images to include in the ugoira, in the order they should be displayed.
-  # @param frame_delays [Array<Integer>] The frame delays in milliseconds.
-  # @param mtime [Time] The timestamp to set on the files in the zip file.
-  # @param data [Hash] Extra data to include in the animation.json file.
-  # @return [MediaFile] The new ugoira.
+  # @rbs frames: Array[MediaFile] -- The list of images to include in the ugoira, in the order they should be displayed.
+  # @rbs frame_delays: Array[Integer] -- The frame delays in milliseconds.
+  # @rbs mtime: Time -- The timestamp to set on the files in the zip file.
+  # @rbs data: Hash[untyped, untyped] -- Extra data to include in the animation.json file.
+  # @rbs return: MediaFile -- The new ugoira.
   def self.create(frames, frame_delays:, mtime: Time.utc(1980, 1, 1), data: {})
     new(frames, frame_delays:).create_copy(data:, mtime:)
   end
 
   # Create a copy of the current ugoira, with a new animation.json file added to it.
   #
-  # @param file [File] The output file to write the new ugoira to.
-  # @param mtime [Time] The timestamp to set on the files in the zip file.
-  # @param data [Hash] Extra data to include in the animation.json file.
-  # @return [MediaFile] The new ugoira.
+  # @rbs file: File -- The output file to write the new ugoira to.
+  # @rbs mtime: Time -- The timestamp to set on the files in the zip file.
+  # @rbs data: Hash[untyped, untyped] -- Extra data to include in the animation.json file.
+  # @rbs return: MediaFile -- The new ugoira.
   def create_copy(file: Danbooru::Tempfile.new(%w[danbooru-ugoira- .zip]), mtime: Time.utc(1980, 1, 1), data: {})
     animation_meta = {
       **data,
@@ -325,9 +324,9 @@ class MediaFile::Ugoira < MediaFile
 
   # Convert a ugoira to a video. See `FFmpeg.encode_images!` for the encoding options.
   #
-  # @param format [Symbol] The video container format (:webm, :mkv, or :mp4). Default: :webm.
-  # @param output_file [File] The file to write the video to.
-  # @return [MediaFile] The video.
+  # @rbs format: Symbol -- The video container format (:webm, :mkv, or :mp4). Default: :webm.
+  # @rbs output_file: File -- The file to write the video to.
+  # @rbs return: MediaFile -- The video.
   def convert(format: :webm, output_file: Danbooru::Tempfile.new(["danbooru-ugoira-conversion-#{File.basename(file&.path.to_s)}", ".#{format}"], binmode: true), **options)
     synchronize do
       raise NotImplementedError, "can't convert ugoira to video: ffmpeg or mkvmerge not installed" unless self.class.videos_enabled?
@@ -341,9 +340,9 @@ class MediaFile::Ugoira < MediaFile
     raise
   end
 
-  # @return [MediaFile] The ugoira converted to a webm, for its sample and its preview frame. Converting is slow, so it's
-  #   only done once. It's closed when the ugoira is closed.
-  def webm
+  # The ugoira converted to a webm, for its sample and its preview frame. Converting is slow, so it's only done once.
+  # It's closed when the ugoira is closed.
+  def webm #: MediaFile
     synchronize do
       @webm ||= convert
     end

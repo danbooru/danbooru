@@ -24,8 +24,7 @@ module Searchable
     #   stopwords_only?("don't") # => true
     #   stopwords_only?("the 2") # => false
     #
-    # @param query [String]
-    # @return [Boolean]
+    #: (String query) -> bool
     def self.stopwords_only?(query)
       tokens = tokenize(query)
       tokens.present? && tokens.all? { |token| stopword?(token) }
@@ -36,14 +35,12 @@ module Searchable
     # @example
     #   tokenize(%q{I don't "a-the" 3rd}) # => ["I", "don", "t", "a-the", "3rd"]
     #
-    # @param query [String]
-    # @return [Array<String>]
+    #: (String query) -> Array[String]
     def self.tokenize(query)
       query.to_s.split(/['’"[:space:]]+/).compact_blank
     end
 
-    # @param word [String]
-    # @return [Boolean]
+    #: (String word) -> bool
     def self.stopword?(word)
       STOPWORDS.include?(word.downcase(:ascii))
     end
@@ -55,9 +52,9 @@ module Searchable
 
   # Raise an error if a list search param has too many items.
   #
-  # @param name [String, Symbol] The name of the param, for the error message.
-  # @param items [Array] The items in the list.
-  # @return [Array] The items.
+  # @rbs name: String | Symbol -- The name of the param, for the error message.
+  # @rbs items: Array[untyped] -- The items in the list.
+  # @rbs return: Array[untyped] -- The items.
   # @raise [SearchError] If there are more than MAX_SEARCH_LIST_ITEMS items.
   def limit_search_list!(name, items)
     raise SearchError, "#{name} can't have more than #{MAX_SEARCH_LIST_ITEMS} items" if items.size > MAX_SEARCH_LIST_ITEMS
@@ -95,11 +92,11 @@ module Searchable
   # @example SELECT * FROM posts WHERE id <= 42
   #   Post.where_operator(:id, :lteq, 42)
   #
-  # @param field [Symbol, String, Arel::Nodes::Node] the name of a table column, an
+  # @rbs field: Symbol | String | Arel::Nodes::Node -- the name of a table column, an
   #   Arel node, or an `Arel.sql` fragment (see #arel_node)
-  # @param operator [Symbol] the name of an Arel::Predications method (:eq,
+  # @rbs operator: Symbol -- the name of an Arel::Predications method (:eq,
   #   :gt, :lt, :between, :in, :matches (LIKE), etc).
-  # @return ActiveRecord::Relation
+  # @rbs return: ActiveRecord::Relation
   def where_operator(field, operator, *args, **options)
     arel = arel_node(field).send(operator, *args, **options)
     where(arel)
@@ -219,7 +216,7 @@ module Searchable
   # and scans the whole table. Each value is quoted by `to_escaped_for_tsquery`, so tsquery operators inside values
   # are matched literally.
   #
-  # @param values [String, Array<String>] The values to match.
+  # @rbs values: String | Array[String]
   def where_any_in_array_iequals(attr, values)
     # Empty strings are invalid inside a tsquery like `'a' | ''`.
     values = Array.wrap(values).compact_blank
@@ -254,8 +251,7 @@ module Searchable
     where(arel_table[primary_key].in(union))
   end
 
-  # @param attr [String] the name of the JSON field
-  # @param hash [Hash] the hash of values it should contain
+  #: (String attr, Hash[untyped, untyped] hash) -> untyped
   def where_json_contains(attr, hash)
     # XXX Hack to transform strings to numbers. Needed to match numeric JSON
     # values when given string input values from an URL.
@@ -272,8 +268,7 @@ module Searchable
     where("#{qualified_column_for(attr)} @> :hash", hash: hash.to_json)
   end
 
-  # @param attr [String] the name of the JSON field
-  # @param hash [String] the key it should contain
+  #: (String attr, String key) -> untyped
   def where_json_has_key(attr, key)
     where("#{qualified_column_for(attr)} ? :key", key: key)
   end
@@ -323,7 +318,7 @@ module Searchable
     end
   end
 
-  # @param exact [Boolean] If true, only allow exact matches, not ranges. Used for hashes, so they can't be guessed one
+  # @rbs exact: bool -- If true, only allow exact matches, not ranges. Used for hashes, so they can't be guessed one
   #   character at a time with range searches.
   def attribute_matches(value, field, type = :integer, exact: false)
     operator, arg = RangeParser.parse(value, type)
@@ -381,11 +376,12 @@ module Searchable
 
   # Parse search params that aren't handled by `search_attributes`, like `search[min_level]=20`.
   #
-  # @param params [Hash] The search params.
-  # @param types [Hash{Symbol => Symbol, Array<Symbol>}] The type of each param: `:string`, `:integer`, or a list like
+  # @rbs params: Hash[untyped, untyped] -- The search params.
+  # @rbs **types: Symbol | Array[Symbol] -- The type of each param: `:string`, `:integer`, or a list like
   #   `[:integer]`, which can be an array (`search[category][]=1`) or a space-separated string (`search[category]=1 4`).
-  # @return [Hash{Symbol => Object}] The parsed value of each param, or nil if the param is missing or blank. Integers are
-  #   clamped to the 64-bit range, so that numbers that are too large match nothing instead of raising a database error.
+  # @rbs return: Hash[Symbol, untyped] -- The parsed value of each param, or nil if the param is missing or blank.
+  #   Integers are clamped to the 64-bit range, so that numbers that are too large match nothing instead of raising a
+  #   database error.
   # @raise [SearchError] If a param doesn't have the right type, like `search[min_level][]=20` or `search[min_level]=abc`.
   def parse_search_params!(params, **types)
     parse = lambda do |value, type|
@@ -445,13 +441,15 @@ module Searchable
   class SearchContext
     attr_reader :relation, :params, :current_user
 
+    #: (ActiveRecord::Relation relation, untyped params, User current_user) -> void
     def initialize(relation, params, current_user)
       @relation = relation
       @params = params.try(:with_indifferent_access) || params.try(:to_unsafe_h)
       @current_user = current_user
     end
 
-    # @param search_modes [Hash<Symbol, Symbol>] The attributes to search and their search modes (see ApplicationPolicy#search_modes).
+    # @rbs search_modes: Hash[Symbol, Symbol] -- The attributes to search and their search modes (see
+    #   ApplicationPolicy#search_modes).
     def search_attributes(search_modes)
       raise ArgumentError, "max parameter depth of 10 exceeded" if parameter_depth(params) > 10
       validate_array_sizes!(params)
@@ -954,7 +952,8 @@ module Searchable
     # Turn a search on a `through` association into a search on the direct association it starts from. Handles ones that
     # go through another `through` association, like Upload -> upload_media_assets -> media_assets -> posts.
     #
-    # @return [Array(ActiveRecord::Reflection, ActiveRecord::Relation)] The direct association, and the records to find in it.
+    # @rbs return: [ActiveRecord::Reflection, ActiveRecord::Relation] -- The direct association, and the records to find
+    #   in it.
     def resolve_through_association(association, subquery)
       return [association, subquery] unless association.through_reflection?
 
@@ -1035,9 +1034,10 @@ module Searchable
     end
   end
 
-  # @param attr [Symbol, String, Arel::Attributes::Attribute, Arel::Nodes::SqlLiteral] The name of a column, an Arel
+  # @rbs attr: Symbol | String | Arel::Attributes::Attribute | Arel::Nodes::SqlLiteral -- The name of a column, an Arel
   #   attribute like `Tag.arel_table[:words]`, or an `Arel.sql` fragment.
-  # @return [String] The column name qualified with the table name, like `"posts"."id"`, or the SQL fragment as is.
+  # @rbs return: String -- The column name qualified with the table name, like `"posts"."id"`, or the SQL fragment as
+  #   is.
   # @raise [ArgumentError] If `attr` is a string that isn't the name of a column.
   def qualified_column_for(attr)
     case attr
@@ -1052,7 +1052,7 @@ module Searchable
     end
   end
 
-  # @param patterns [Array<String>] An array of wildcard patterns to escape for a tsquery search.
+  # @rbs patterns: Array[String] -- An array of wildcard patterns to escape for a tsquery search.
   def escape_patterns_for_tsquery(patterns)
     patterns.map do |pattern|
       if pattern.ends_with?("*")
@@ -1065,9 +1065,9 @@ module Searchable
 
   # Convert a column name to an Arel node.
   #
-  # @param field [Symbol, String, Arel::Nodes::Node, Arel::Attributes::Attribute, Arel::Nodes::SqlLiteral] The name of a
-  #   column, an Arel node, or an `Arel.sql` fragment.
-  # @return [Arel::Expressions] The Arel node.
+  # @rbs field: Symbol | String | Arel::Nodes::Node | Arel::Attributes::Attribute | Arel::Nodes::SqlLiteral -- The name
+  #   of a column, an Arel node, or an `Arel.sql` fragment.
+  # @rbs return: Arel::Expressions -- The Arel node.
   # @raise [ArgumentError] If `field` is a string that isn't the name of a column.
   def arel_node(field)
     if Arel.arel_node?(field)
@@ -1097,8 +1097,7 @@ module Searchable
   #
   # @example Post.sql_array([1, 2]).to_s == "ARRAY[1,2]"
   # @example Post.sql_array([]).to_s == "'{}'"
-  # @param array [Array]
-  # @return Arel::Nodes::SqlLiteral
+  #: (Array[untyped] array) -> Arel::Nodes::SqlLiteral
   def sql_array(array)
     return Arel.sql("'{}'") if array.empty?
 

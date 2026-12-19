@@ -21,8 +21,8 @@ class MediaEmbedValidator < ActiveModel::EachValidator
     @sfw_only = options[:sfw_only]
   end
 
-  # @param model [ApplicationRecord] The comment, forum post, or other model being validated.
-  # @param attribute [Symbol] The name of the attribute being validated (e.g., :body).
+  # @rbs model: ApplicationRecord -- The comment, forum post, or other model being validated.
+  # @rbs attribute: Symbol -- The name of the attribute being validated (e.g., :body).
   # @param _value [String] The value of the attribute being validated.
   def validate_each(model, attribute, _value)
     dtext = model.send("dtext_#{attribute}")

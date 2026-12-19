@@ -21,7 +21,7 @@ module Source
           final = [Source::URL.parse(sample)&.full_image_url, sample].compact.find { |u| http_exists?(u) }
           [final].compact
         else
-          urls = []
+          urls = [] #: Array[String]
 
           if page&.css(".art-view-gallery").present?
             urls += image_urls_from_gallery

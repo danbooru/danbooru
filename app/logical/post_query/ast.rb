@@ -38,7 +38,7 @@ class PostQuery
   class AST
     extend Memoist
     include Comparable
-    include Enumerable
+    include Enumerable #[AST]
 
     attr_reader :type, :args, :parent
     protected attr_writer :parent
@@ -46,8 +46,8 @@ class PostQuery
 
     # Create an AST node.
     #
-    # @param type [Symbol] The type of the AST node.
-    # @param args [Array] The arguments for the node (either a list of child nodes for
+    # @rbs type: Symbol -- The type of the AST node.
+    # @rbs args: Array[untyped] -- The arguments for the node (either a list of child nodes for
     #   AND/OR/NOT/OPT nodes, or the name and/or value for tag, metatag, or wildcard nodes).
     def initialize(type, args)
       @type = type
@@ -133,14 +133,14 @@ class PostQuery
       # This doesn't distribute `or` over `and` (that is, it doesn't convert to conjunctive normal form), because that
       # can take exponential time and space: an OR of N ANDs expands into 2^N clauses.
       #
-      # @return [AST] A new AST in negation normal form.
+      # @rbs return: AST -- A new AST in negation normal form.
       def to_nnf
         rewrite_opts.simplify.sort
       end
 
       # Rewrite the `~` operator to `or` clauses.
       #
-      # @return [AST] A new AST with `:opt` nodes replaced with `:or` nodes.
+      # @rbs return: AST -- A new AST with `:opt` nodes replaced with `:or` nodes.
       def rewrite_opts
         rewrite do |ast|
           # ... ~A ~B ... = ... (or A B) ...
@@ -157,7 +157,7 @@ class PostQuery
 
       # Simplify the AST by eliminating unnecessary AND and OR nodes, removing double negations, and pushing negations down to the leaves.
       #
-      # @return [AST] A new simplified AST.
+      # @rbs return: AST -- A new simplified AST.
       def simplify
         repeat_until_unchanged do |ast|
           ast.trim_once.simplify_once
@@ -166,7 +166,7 @@ class PostQuery
 
       # Simplify the AST once in a single top-down pass by applying the double negation law and DeMorgan's law.
       #
-      # @return [AST] A new simplified AST
+      # @rbs return: AST -- A new simplified AST
       def simplify_once
         rewrite do |ast|
           case ast
@@ -329,6 +329,8 @@ class PostQuery
       end
 
       # Traverse the AST in depth-first left-to-right order, calling the block on each node.
+      #
+      #: () ?{ (AST) -> void } -> (self | Enumerator[AST, self])
       def each(&block)
         return enum_for(:each) unless block_given?
         visit { |node| yield node }
@@ -348,8 +350,8 @@ class PostQuery
 
       # Replace tags according to a hash mapping old tag names to new tag names.
       #
-      # @param replacements [Hash<String, String>] A hash mapping old tag names to new tag names.
-      # @return [AST] A new AST with the tags replaced.
+      # @rbs replacements: Hash[String, String] -- A hash mapping old tag names to new tag names.
+      # @rbs return: AST -- A new AST with the tags replaced.
       def replace_tags(replacements)
         rewrite do |node|
           if node.tag? && replacements.key?(node.name)
@@ -378,39 +380,39 @@ class PostQuery
     end
 
     concerning :UtilityMethods do
-      # @return [Array<AST>] A flat list of all the nodes in the AST, in depth-first left-to-right order.
-      def nodes
+      # A flat list of all the nodes in the AST, in depth-first left-to-right order.
+      def nodes #: Array[AST]
         each.map
       end
 
-      # @return [Array<AST>] A list of all unique tag nodes in the AST.
-      def tags
+      # A list of all unique tag nodes in the AST.
+      def tags #: Array[AST]
         nodes.select(&:tag?).uniq.sort
       end
 
-      # @return [Array<AST>] A list of all unique metatag nodes in the AST.
-      def metatags
+      # A list of all unique metatag nodes in the AST.
+      def metatags #: Array[AST]
         nodes.select(&:metatag?).uniq.sort
       end
 
-      # @return [Array<AST>] A list of all unique wildcard nodes in the AST.
-      def wildcards
+      # A list of all unique wildcard nodes in the AST.
+      def wildcards #: Array[AST]
         nodes.select(&:wildcard?).uniq.sort
       end
 
-      # @return [Array<String>] The names of all unique tags in the AST.
-      def tag_names
+      # The names of all unique tags in the AST.
+      def tag_names #: Array[String]
         tags.map(&:name)
       end
 
-      # @return [Array<String>] The names of all tags that are explicitly searched for.
-      def searched_tag_names
+      # The names of all tags that are explicitly searched for.
+      def searched_tag_names #: Array[String]
         tags.reject { |tag| tag.parent&.not? }.map(&:name)
       end
 
-      # @return [Array<AST>] The list of all parent nodes of this node.
-      def parents
-        parents = []
+      # The list of all parent nodes of this node.
+      def parents #: Array[AST]
+        parents = [] #: Array[AST]
 
         node = self
         until node.parent.nil?
@@ -426,23 +428,23 @@ class PostQuery
         type.in?(%i[tag metatag wildcard all none])
       end
 
-      # @return [String, nil] The name of the tag, metatag, or wildcard, if one of these nodes.
-      def name
+      # The name of the tag, metatag, or wildcard, if one of these nodes.
+      def name #: String?
         args.first if tag? || metatag? || wildcard?
       end
 
-      # @return [String, nil] The value of the metatag, if a metatag node.
-      def value
+      # The value of the metatag, if a metatag node.
+      def value #: String?
         args.second if metatag?
       end
 
-      # @return [String, nil] True if the metatag's value was enclosed in quotes.
-      def quoted?
+      # True if the metatag's value was enclosed in quotes.
+      def quoted? #: bool?
         args.third if metatag?
       end
 
-      # @return [String, nil] The value of the metatag as a quoted string, if a metatag node.
-      def quoted_value
+      # The value of the metatag as a quoted string, if a metatag node.
+      def quoted_value #: String?
         return nil unless metatag?
 
         if quoted? || value.match?(/[[:space:]]/)
@@ -467,8 +469,8 @@ class PostQuery
         end
       end
 
-      # @return [Array<AST>] The child nodes, if the node has children.
-      def children
+      # The child nodes, if the node has children.
+      def children #: Array[AST]
         term? ? [] : args
       end
 

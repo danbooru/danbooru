@@ -19,16 +19,17 @@ class IpIntelligence
 
   attr_reader :ip_addr, :api_key
 
-  # @param ip_addr [String, Danbooru::IpAddress] The IP address to look up.
-  # @param provider [String, nil] The provider's URL. Defaults to the configured provider.
-  # @return [IpIntelligence] The provider, or IpIntelligence::Null if the URL isn't a valid provider URL with a key.
+  # @rbs ip_addr: String | Danbooru::IpAddress -- The IP address to look up.
+  # @rbs provider: String? -- The provider's URL. Defaults to the configured provider.
+  # @rbs return: IpIntelligence -- The provider, or IpIntelligence::Null if the URL isn't a valid provider URL with a
+  #   key.
   def self.for(ip_addr, provider: Danbooru.config.ip_intelligence_provider)
     klass, api_key = find_provider(provider)
     klass.new(ip_addr, api_key: api_key)
   end
 
-  # @param provider [String, nil] The provider's URL, e.g. "ipregistry://<key>".
-  # @return [Array(Class, String)] The provider's class and API key, or [IpIntelligence::Null, nil].
+  # @rbs provider: String? -- The provider's URL, e.g. "ipregistry://<key>".
+  # @rbs return: [Class, String?] -- The provider's class and API key, or [IpIntelligence::Null, nil].
   def self.find_provider(provider)
     uri = URI.parse(provider.to_s)
     klass = PROVIDERS[uri.scheme]
@@ -39,8 +40,7 @@ class IpIntelligence
     [Null, nil]
   end
 
-  # @param ip_addr [String, Danbooru::IpAddress] The IP address to look up.
-  # @param api_key [String, nil] The provider's API key.
+  #: ((String | Danbooru::IpAddress) ip_addr, ?api_key: String?) -> void
   def initialize(ip_addr, api_key: nil)
     @ip_addr = Danbooru::IpAddress.new(ip_addr)
     @api_key = api_key
@@ -52,28 +52,28 @@ class IpIntelligence
     "#<#{self.class.name} #{ivars.join(" ")}>"
   end
 
-  # @return [Hash] The response, normalized to the `ip_geolocations` columns (except `is_proxy`).
-  def attributes
+  # The response, normalized to the `ip_geolocations` columns (except `is_proxy`).
+  def attributes #: Hash[untyped, untyped]
     {}
   end
 
-  # @return [Hash] The provider's raw API response, or an empty hash if the lookup failed or the IP is local.
-  def response
+  # The provider's raw API response, or an empty hash if the lookup failed or the IP is local.
+  def response #: Hash[untyped, untyped]
     {}
   end
 
-  # @return [Hash] An allowlist of the response's fields to save in `ip_geolocations`.
-  def saved_response
+  # An allowlist of the response's fields to save in `ip_geolocations`.
+  def saved_response #: Hash[untyped, untyped]
     {}
   end
 
-  # @return [String, nil] One of IpGeolocation's `ip_type` values, e.g. "isp" or "vpn", or nil if unknown.
-  def ip_type
+  # One of IpGeolocation's `ip_type` values, e.g. "isp" or "vpn", or nil if unknown.
+  def ip_type #: String?
     nil
   end
 
-  # @return [Boolean] True for hosting, proxy, VPN, relay, and Tor IPs. False if the type is unknown.
-  def proxy?
+  # True for hosting, proxy, VPN, relay, and Tor IPs. False if the type is unknown.
+  def proxy? #: bool
     ip_type.in?(%w[hosting proxy residential_proxy vpn relay tor])
   end
 
@@ -82,9 +82,10 @@ class IpIntelligence
   # Keep only the given fields, so new fields from the provider aren't saved without us deciding to. Fields are given
   # like strong params: `["ip", { "location" => ["city", "country"] }]`.
   #
-  # @param hash [Hash] The response, or part of it.
-  # @param fields [Array<String, Array, Hash>] The fields to keep. Nested arrays are flattened.
-  # @return [Hash] The response with only the given fields.
+  # @rbs hash: Hash[untyped, untyped] -- The response, or part of it.
+  # @rbs fields: Array[String | Array[untyped] | Hash[untyped, untyped]] -- The fields to keep. Nested arrays are
+  #   flattened.
+  # @rbs return: Hash[untyped, untyped] -- The response with only the given fields.
   def slice_fields(hash, fields)
     fields.flatten.flat_map { |field| field.is_a?(Hash) ? field.to_a : [[field, nil]] }.filter_map do |key, subfields|
       next unless hash.key?(key)

@@ -70,8 +70,8 @@ module Seccomp
 
   # The action that makes a syscall fail with the given errno, without running it.
   #
-  # @param errno [Integer] The error number (e.g. `Errno::ENOSYS::Errno`)
-  # @return [Integer] The action
+  # @rbs errno: Integer -- The error number (e.g. `Errno::ENOSYS::Errno`)
+  # @rbs return: Integer -- The action
   def self.errno(errno)
     0x00050000 | (errno & 0xffff)
   end
@@ -311,7 +311,7 @@ module Seccomp
     ]
 
     # struct scmp_arg_cmp
-    class ArgCmp < FFI::Struct
+    class ArgCmp < FFI::Struct #[untyped, untyped]
       layout :arg, :uint, :op, :compare, :datum_a, :uint64, :datum_b, :uint64
     end
 
@@ -366,7 +366,7 @@ module Seccomp
     #
     # If a block is given, run the block with the new filter.
     #
-    # @param default_action [Symbol] The default action to take when a syscall
+    # @rbs default_action: Symbol -- The default action to take when a syscall
     #   doesn't match a rule.
     def initialize(default_action = :kill)
       @context = init!(default_action)
@@ -391,11 +391,12 @@ module Seccomp
     #   # Make clone3(2) fail with ENOSYS.
     #   filter.add_rule("clone3", Seccomp.errno(Errno::ENOSYS::Errno))
     #
-    # @param syscall_name [String] The name of the syscall
-    # @param action [Symbol, Integer] The action to take when the syscall is called (:allow, :log, :kill, or `Seccomp.errno`)
-    # @param comparisons [Array<Array>] The conditions the syscall's arguments must match for the rule to apply, as
-    #   `[arg_index, op, value]`, or `[arg_index, :masked_eq, mask, value]`. All conditions must match.
-    # @return [self]
+    # @rbs syscall_name: String -- The name of the syscall
+    # @rbs action: Symbol | Integer -- The action to take when the syscall is called (:allow, :log, :kill, or
+    #   `Seccomp.errno`)
+    # @rbs comparisons: Array[Array[untyped]] -- The conditions the syscall's arguments must match for the rule to
+    #   apply, as `[arg_index, op, value]`, or `[arg_index, :masked_eq, mask, value]`. All conditions must match.
+    # @rbs return: self
     # @raise [SystemCallError] If the rule couldn't be added
     def add_rule(syscall_name, action, comparisons = [])
       syscall_number = Seccomp.resolve_syscall_name(syscall_name)
@@ -415,9 +416,7 @@ module Seccomp
     end
 
     # Return a string representing the filter in BPF (Berkeley Packet Filter) format.
-    #
-    # @return [String]
-    def to_bpf
+    def to_bpf #: String
       IO.pipe do |reader, writer|
         ret = LibSeccomp.seccomp_export_bpf(context, writer.fileno)
         raise SystemCallError.new("seccomp_export_bpf() failed", -ret) if ret < 0
@@ -427,9 +426,7 @@ module Seccomp
     end
 
     # Return a string representing the filter in PFC (Pseudo Filter Code) format.
-    #
-    # @return [String]
-    def to_pfc
+    def to_pfc #: String
       IO.pipe do |reader, writer|
         ret = LibSeccomp.seccomp_export_pfc(context, writer.fileno)
         raise SystemCallError.new("seccomp_export_pfc() failed", -ret) if ret < 0
@@ -442,8 +439,7 @@ module Seccomp
 
     # Create a new libseccomp context.
     #
-    # @param default_action [Symbol] The default_action for the context
-    # @return [FFI::AutoPointer] The libseccomp context
+    #: (Symbol default_action) -> FFI::AutoPointer
     def init!(default_action)
       context = LibSeccomp.seccomp_init(default_action)
       raise Errno::ENOMEM, "seccomp_init(#{default_action}) failed" if context.nil?
@@ -461,11 +457,11 @@ module Seccomp
   # Create a syscall filter that performs `action` when any of the given syscalls
   # are called, or `default_action` when any other syscall is called.
   #
-  # @param syscalls [Array<String>] The set of syscalls. May include syscall groups (e.g `@stdio`). Rules in groups
+  # @rbs syscalls: Array[String] -- The set of syscalls. May include syscall groups (e.g `@stdio`). Rules in groups
   #   that only match certain arguments keep their own action.
-  # @param action [Symbol] The action to take when any of the given syscalls are called (:allow, :log, :kill)
-  # @param default_action [Symbol] The action to take when any other syscall is called (:allow, :log, :kill)
-  # @return [Seccomp::Filter] the seccomp filter
+  # @rbs action: Symbol -- The action to take when any of the given syscalls are called (:allow, :log, :kill)
+  # @rbs default_action: Symbol -- The action to take when any other syscall is called (:allow, :log, :kill)
+  # @rbs return: Seccomp::Filter -- the seccomp filter
   def self.filter(syscalls, action, default_action: :kill)
     Filter.new(default_action) do |filter|
       expand_rules(syscalls, action).each do |syscall, rule_action, comparisons|
@@ -474,7 +470,7 @@ module Seccomp
     end
   end
 
-  # @return [Boolean] True if the process was killed for calling a blocked syscall.
+  # @rbs return: bool -- True if the process was killed for calling a blocked syscall.
   def self.killed?(status)
     status.termsig == Signal.list["SYS"]
   end
@@ -482,7 +478,7 @@ module Seccomp
   # Return the list of syscalls available on the current system. This list may
   # vary depending on the CPU architecture and kernel version.
   #
-  # @return [Hash<Integer, String>] a hash of syscall numbers to syscall names
+  # @rbs return: Hash[Integer, String] -- a hash of syscall numbers to syscall names
   def self.syscalls
     @syscalls ||= 0.upto(8192).index_with do |n|
       resolve_syscall_number(n)
@@ -491,8 +487,8 @@ module Seccomp
 
   # Recursively expand a list of syscall names and syscall groups (e.g. `@stdio`) to a flat list of syscall names.
   #
-  # @param syscalls [String, Array<String>] A list of syscalls and groups, or a space-separated string.
-  # @return [Array<String>] A list of syscall names
+  # @rbs syscalls: String | Array[String] -- A list of syscalls and groups, or a space-separated string.
+  # @rbs return: Array[String] -- A list of syscall names
   def self.expand_syscall_names(syscalls)
     expand_rules(syscalls, :allow).map(&:first).sort.uniq
   end
@@ -500,9 +496,10 @@ module Seccomp
   # Recursively expand a list of syscall names and syscall groups to a list of `[syscall_name, action, comparisons]`
   # rules. Plain syscall names get the given action.
   #
-  # @param syscalls [String, Array<String, Array>] A list of syscalls, groups, and rules, or a space-separated string.
-  # @param action [Symbol, Integer] The action for plain syscall names.
-  # @return [Array<Array>] The rules
+  # @rbs syscalls: String | Array[String | Array[untyped]] -- A list of syscalls, groups, and rules, or a
+  #   space-separated string.
+  # @rbs action: Symbol | Integer -- The action for plain syscall names.
+  # @rbs return: Array[Array[untyped]] -- The rules
   def self.expand_rules(syscalls, action)
     Array(syscalls).flat_map { it.is_a?(String) ? it.split : [it] }.flat_map do |entry|
       case entry
@@ -521,8 +518,7 @@ module Seccomp
   #
   # Raises an error if the syscall doesn't exist on any architecture.
   #
-  # @param [String] the syscall name
-  # @return [Integer] the syscall number
+  #: (String syscall_name) -> Integer
   # @raise [Errno::EINVAL] if the syscall doesn't exist
   def self.resolve_syscall_name(syscall_name)
     syscall_number = LibSeccomp.seccomp_syscall_resolve_name(syscall_name.to_s)
@@ -532,9 +528,9 @@ module Seccomp
 
   # Resolve a syscall number to a syscall name.
   #
-  # @param syscall_number [Integer] The syscall number
-  # @param arch [Symbol] The CPU architecture (x86_64, aarch64, etc)
-  # @return [String, nil] The syscall name, or nil if a syscall by that number doesn't exist
+  # @rbs syscall_number: Integer -- The syscall number
+  # @rbs arch: Symbol -- The CPU architecture (x86_64, aarch64, etc)
+  # @rbs return: String? -- The syscall name, or nil if a syscall by that number doesn't exist
   def self.resolve_syscall_number(syscall_number, arch = :native)
     name, ptr = LibSeccomp.seccomp_syscall_resolve_num_arch(arch, syscall_number)
     name

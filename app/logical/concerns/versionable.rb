@@ -18,10 +18,11 @@ module Versionable
   class_methods do
     # Declare a model is versioned. Changes to the given `columns` will be saved in a versions table.
     #
-    # @param columns [Array<Symbol>] The columns to track as versioned. Changes to these columns will be saved to
+    # @rbs *columns: Symbol -- The columns to track as versioned. Changes to these columns will be saved to
     #   the versions table; changes to other columns will be ignored.
-    # @param merge_window [Duration] Merge multiple edits made by the same user within this time frame into one version.
-    # @param delay_first_version [Boolean] If true, don't create the first version until after the object is edited
+    # @rbs merge_window: ActiveSupport::Duration -- Merge multiple edits made by the same user within this time frame
+    #   into one version.
+    # @rbs delay_first_version: bool -- If true, don't create the first version until after the object is edited
     #   for the first time. If false, create the first version immediately when the object is first created.
     def versionable(*columns, merge_window: 1.hour, delay_first_version: false)
       raise "#{name} must have `updater` attribute" if !method_defined?(:updater)

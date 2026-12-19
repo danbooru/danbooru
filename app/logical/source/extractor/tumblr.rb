@@ -18,7 +18,7 @@ class Source::Extractor
       elsif parsed_url.image_url?
         [parsed_url.to_s]
       else
-        assets = []
+        assets = [] #: Array[String]
 
         case post[:type]
         when "photo"

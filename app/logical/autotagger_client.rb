@@ -17,10 +17,11 @@ class AutotaggerClient
   # Get the AI tags for an image as a hash of (tag name, confidence) pairs. Returns nothing if the autotagger isn't
   # configured or if the API call fails.
   #
-  # @param file [File] The image file.
-  # @param limit [Integer] The maximum number of tags to return.
-  # @param confidence [Float] The minimum confidence level for each tag.
-  # @return [Hash<String, Float>] A hash of (tag name, confidence) pairs for this image. The confidence is a value from 0.0 to 1.0.
+  # @rbs file: File -- The image file.
+  # @rbs limit: Integer -- The maximum number of tags to return.
+  # @rbs confidence: Float -- The minimum confidence level for each tag.
+  # @rbs return: Hash[String, Float] -- A hash of (tag name, confidence) pairs for this image. The confidence is a value
+  #   from 0.0 to 1.0.
   def evaluate(file, limit: 50, confidence: 0.01)
     return {} if autotagger_url.blank?
 
@@ -33,10 +34,10 @@ class AutotaggerClient
   # Get the AI tags for an image as an array of AITags. Creates new tags if they don't already exist. Raises an error
   # if the API call fails.
   #
-  # @param file [File] The image file.
-  # @param limit [Integer] The maximum number of tags to return.
-  # @param confidence [Float] The minimum confidence level for each tag.
-  # @return [Array<AITag>] A list of new AI tags for this image. The `media_asset` field will be nil.
+  # @rbs file: File -- The image file.
+  # @rbs limit: Integer -- The maximum number of tags to return.
+  # @rbs confidence: Float -- The minimum confidence level for each tag.
+  # @rbs return: Array[AITag] -- A list of new AI tags for this image. The `media_asset` field will be nil.
   def evaluate!(file, limit: 50, confidence: 0.01)
     return [] if autotagger_url.blank?
 

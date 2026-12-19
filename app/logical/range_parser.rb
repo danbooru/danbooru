@@ -36,9 +36,10 @@ class RangeParser
     new(...).parse
   end
 
-  # @param string [String] The expression to parse
-  # @param type [Symbol] The type of the expression (:enum, :integer, :float, :md5, :date, :datetime, :age, :interval, :ratio, or :filesize)
-  # @param max_items [Integer] The maximum number of items in a list
+  # @rbs string: String -- The expression to parse
+  # @rbs type: Symbol -- The type of the expression (:enum, :integer, :float, :md5, :date, :datetime, :age, :interval,
+  #   :ratio, or :filesize)
+  # @rbs max_items: Integer -- The maximum number of items in a list
   def initialize(string, type = :integer, max_items: MAX_ITEMS)
     @string = string.to_s
     @type = type
@@ -47,7 +48,7 @@ class RangeParser
   end
 
   # Parse a string expression into an operator and value.
-  # @return [(Symbol, Object)] The operator name and the value
+  # @rbs return: [Symbol, untyped] -- The operator name and the value
   def parse
     range = case string
     in _ if type == :enum
@@ -121,16 +122,15 @@ class RangeParser
   # Whether the value is a date without a time, which means the whole day in ranges. `..2026-11-21` ends at the end of
   # Nov 21, while `..2026-11-21T12:00` ends at noon.
   #
-  # @param string [String] A value that has already been parsed successfully with `parse_value`.
-  # @return [Boolean]
+  # @rbs string: String -- A value that has already been parsed successfully with `parse_value`.
+  # @rbs return: bool
   def whole_day?(string)
     type.in?([:date, :datetime]) && !Date._parse(string).key?(:hour)
   end
 
   # The end of a value: the next midnight for a date without a time, or the value itself otherwise.
   #
-  # @param string [String] the value to parse
-  # @return [Object] the parsed value
+  #: (String string) -> untyped
   def end_value(string)
     value = parse_value(string)
     whole_day?(string) ? value.tomorrow.beginning_of_day : value
@@ -138,8 +138,7 @@ class RangeParser
 
   # Parse a simple string value into a Ruby type.
   #
-  # @param string [String] the value to parse
-  # @return [Object] the parsed value
+  #: (String string) -> untyped
   def parse_value(string)
     case type
     when :enum
@@ -203,8 +202,7 @@ class RangeParser
   # Clamp a time to the years Postgres supports (4713 BC to 294276 AD), so that dates that are too far away don't raise an
   # error. The limits are a year inside that range, to leave room for time zones and for ranges that end the next day.
   #
-  # @param time [ActiveSupport::TimeWithZone] The time to clamp.
-  # @return [ActiveSupport::TimeWithZone]
+  #: (ActiveSupport::TimeWithZone time) -> ActiveSupport::TimeWithZone
   def clamp_time(time)
     time.clamp(Time.zone.local(-4711), Time.zone.local(294_275))
   end

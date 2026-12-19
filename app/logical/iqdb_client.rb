@@ -9,8 +9,7 @@ class IqdbClient
   attr_reader :iqdb_url, :http
 
   # Create a new IQDB API client.
-  # @param iqdb_url [String] the base URL of the IQDB server
-  # @param http [Danbooru::Http] the HTTP client to use
+  #: (?iqdb_url: String, ?http: Danbooru::Http) -> void
   def initialize(iqdb_url: Danbooru.config.iqdb_url.to_s, http: Danbooru::Http.internal)
     @iqdb_url = iqdb_url.chomp("/")
     @http = http
@@ -45,7 +44,7 @@ class IqdbClient
       elsif file.present?
         results = query_file(file, limit: limit)
       else
-        results = []
+        results = [] #: Array[untyped]
       end
 
       process_results(results)
@@ -76,8 +75,8 @@ class IqdbClient
 
     # Transform the JSON returned by IQDB to add the full post data for each match.
     #
-    # @param matches [Array<Hash>] the array of IQDB matches
-    # @return [Array<Hash>] the array of IQDB matches with `post:` keys added
+    # @rbs matches: Array[Hash[untyped, untyped]] -- the array of IQDB matches
+    # @rbs return: Array[Hash[untyped, untyped]] -- the array of IQDB matches with `post:` keys added
     def process_results(matches)
       posts = Post.includes(:media_asset).where(id: matches.pluck("post_id")).index_by(&:id)
 
@@ -97,7 +96,7 @@ class IqdbClient
   end
 
   # Add a post to IQDB.
-  # @param post [Post] the post to add
+  # @rbs post: Post
   def add_post(post)
     return unless enabled? && post.has_preview?
 
@@ -108,13 +107,13 @@ class IqdbClient
 
   concerning :HttpMethods do
     # Search for an image in IQDB by hash.
-    # @param hash [String] the IQDB hash to search
+    # @rbs hash: String
     def query_hash(hash, limit: 20)
       request(:post, "query", params: { hash: hash, limit: limit })
     end
 
     # Search for an image file in IQDB.
-    # @param file [File] the image to search
+    # @rbs file: File
     def query_file(file, limit: 20)
       media_file = MediaFile.open(file)
       MediaAsset.validate_media_file!(media_file, CurrentUser.user)
@@ -131,23 +130,22 @@ class IqdbClient
     end
 
     # Add a post to IQDB.
-    # @param post_id [Integer] the post to add
-    # @param file [File] the image to add
+    #: (Integer post_id, File file) -> untyped
     def add(post_id, file)
       file = HTTP::FormData::File.new(file)
       request(:post, "images/#{post_id}", form: { file: file })
     end
 
     # Remove an image from IQDB.
-    # @param post_id [Integer] the post to remove
+    # @rbs post_id: Integer
     def remove(post_id)
       request(:delete, "images/#{post_id}")
     end
 
     # Send a request to IQDB.
-    # @param method [String] the HTTP method
-    # @param url [String] the IQDB url
-    # @param options [Hash] the URL params to send
+    # @rbs method: Symbol -- the HTTP method
+    # @rbs url: String -- the IQDB url
+    # @rbs **options: untyped -- the URL params to send
     def request(method, url, **options)
       return [] if !enabled?
       response = http.timeout(30).send(method, "#{iqdb_url}/#{url}", **options)
