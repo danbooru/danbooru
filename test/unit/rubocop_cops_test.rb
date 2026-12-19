@@ -53,6 +53,26 @@ class RubocopCopsTest < ActiveSupport::TestCase
     end
   end
 
+  context "The Danbooru/SafeNavigationOperatorCall cop" do
+    setup do
+      @cop = RuboCop::Cop::Danbooru::SafeNavigationOperatorCall
+    end
+
+    should "flag operator methods called with &." do
+      assert_equal(["Don't call `[]` with `&.`. Call a named method like `dig` or `attr` instead, or check for nil first."], offenses(@cop, "element&.[](:class)"))
+      assert_equal(["Don't call `[]=` with `&.`. Call a named method like `dig` or `attr` instead, or check for nil first."], offenses(@cop, "hash&.[]=(:key, 1)"))
+      assert_equal(["Don't call `+` with `&.`. Call a named method like `dig` or `attr` instead, or check for nil first."], offenses(@cop, "x&.+(1)"))
+      assert_equal(2, offenses(@cop, "a&.[](:b)&.[](:c)").size)
+    end
+
+    should "not flag named methods or operators called without &." do
+      assert_equal([], offenses(@cop, "element&.attr(:class)"))
+      assert_equal([], offenses(@cop, "hash&.dig(:key)"))
+      assert_equal([], offenses(@cop, "hash[:key]"))
+      assert_equal([], offenses(@cop, "x + 1"))
+    end
+  end
+
   def rubocop_offenses(path, source)
     args = [Rails.root.join("bin/rubocop").to_s, "--only", "Danbooru/ExtractorHelpers", "--format", "json", "--stdin", path]
     output, _status = Open3.capture2(*args, stdin_data: source, chdir: Rails.root.join("app/logical/source"))

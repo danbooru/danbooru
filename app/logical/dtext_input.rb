@@ -38,6 +38,6 @@ class DtextInput < SimpleForm::Inputs::Base
 
   # @return [Integer, nil] The attribute's max length, taken from its `length` validator, if any.
   def maximum_length
-    object.class.validators_on(attribute_name).find { |validator| validator.kind == :length }&.options&.[](:maximum)
+    object.class.validators_on(attribute_name).find { |validator| validator.kind == :length }&.options&.dig(:maximum)
   end
 end

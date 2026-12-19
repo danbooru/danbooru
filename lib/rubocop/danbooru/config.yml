@@ -6,3 +6,7 @@ Danbooru/ExtractorHelpers:
   # A regexp, because RuboCop resolves string Excludes in plugin configs against the current directory.
   Exclude:
     - !ruby/regexp /(\A|\/)app\/logical\/source\/extractor\.rb\z/
+
+Danbooru/SafeNavigationOperatorCall:
+  Description: "Call a named method like `dig` or `attr` instead of an operator method like `&.[]`."
+  Enabled: true

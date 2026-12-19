@@ -13,7 +13,7 @@ class Source::Extractor
         [parsed_url.to_s]
       else
         download_button = html_response&.css("#submission-options .button").to_a.find { |el| el.text == "Download" }
-        partial_image = download_button&.[]("href")
+        partial_image = download_button&.attr("href")
         return [] unless partial_image.present?
         [Addressable::URI.join("https://d.furaffinity.net", partial_image).to_s].compact
       end
@@ -37,7 +37,7 @@ class Source::Extractor
     end
 
     def profile_url_from_page #: String?
-      slug = html_response&.at(".submission-user-icon")&.parent&.[](:href)
+      slug = html_response&.at(".submission-user-icon")&.parent&.attr(:href)
       return unless slug.present?
       Source::URL.parse(URI.join("https://www.furaffinity.net/", slug)).profile_url
     end
