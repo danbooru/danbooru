@@ -74,7 +74,8 @@ class UserEvent < ApplicationRecord
 
   concerning :SockpuppetMethods do
     class_methods do
-      # @return [ActiveRecord::Relation<UserEvent>] A list of user events that share a session ID with the given user.
+      # @rbs return: UserEvent::ActiveRecord_Relation -- A list of user events that share a session ID with the given
+      #   user.
       def shared_session_ids_for(user)
         session_ids = authorized.where(user: user).where.not(session_id: nil).distinct.pluck(:session_id)
         return none if session_ids.empty?
@@ -86,7 +87,8 @@ class UserEvent < ApplicationRecord
           .select(:session_id, :user_id)
       end
 
-      # @return [ActiveRecord::Relation<UserEvent>] A list of user events that share an IP /24 or /64 subnet with the given user.
+      # @rbs return: UserEvent::ActiveRecord_Relation -- A list of user events that share an IP /24 or /64 subnet with
+      #   the given user.
       def shared_ip_addresses_for(user)
         subnet = "network(set_masklen(user_events.ip_addr, CASE WHEN family(user_events.ip_addr) = 4 THEN 24 ELSE 64 END))"
         subnets = authorized.where(user: user).joins(:ip_geolocation).where(ip_geolocation: { is_proxy: false }).distinct.pluck(Arel.sql(subnet)).map(&:to_s)
@@ -112,10 +114,11 @@ class UserEvent < ApplicationRecord
 
   concerning :ConstructorMethods do
     class_methods do
-      # @param user [User] The user who performed the event, or the user whose account was affected by the event.
-      # @param category [Symbol] The event category, e.g. :login, :logout, :user_creation, etc.
-      # @param request [ActionDispatch::Request] The HTTP request that triggered the event.
-      # @param login_session [LoginSession, nil] The login session associated with the event. If not provided, it will be taken from the `login_id` session cookie.
+      # @rbs user: User -- The user who performed the event, or the user whose account was affected by the event.
+      # @rbs category: Symbol -- The event category, e.g. :login, :logout, :user_creation, etc.
+      # @rbs request: ActionDispatch::Request -- The HTTP request that triggered the event.
+      # @rbs login_session: LoginSession? -- The login session associated with the event. If not provided, it will be
+      #   taken from the `login_id` session cookie.
       def create_from_request!(user, category, request, login_session: nil)
         login_session_id = login_session&.login_id || request.session[:login_id]
         ip_addr = request.remote_ip

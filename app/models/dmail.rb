@@ -129,8 +129,8 @@ class Dmail < ApplicationRecord
   include FactoryMethods
   extend SearchMethods
 
-  # @param owner [User] The user whose dmails to mark as read.
-  # @return [ActiveRecord::Relation<Dmail>] The owner's dmails.
+  # @rbs owner: User -- The user whose dmails to mark as read.
+  # @rbs return: Dmail::ActiveRecord_Relation -- The owner's dmails.
   def self.mark_all_as_read(owner)
     owner.with_lock do
       owner.dmails.unread.update_all(is_read: true, updated_at: Time.zone.now)

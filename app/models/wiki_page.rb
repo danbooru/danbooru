@@ -162,9 +162,9 @@ class WikiPage < ApplicationRecord
 
   # Revert to a previous version.
   #
-  # @param version [WikiPageVersion] The version to revert to.
-  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
-  # @return [Boolean] False if the old version is no longer valid.
+  # @rbs version: WikiPageVersion -- The version to revert to.
+  # @rbs attributes: Array[Symbol] -- The attributes the user is allowed to change. The others are left as they are.
+  # @rbs return: bool -- False if the old version is no longer valid.
   def revert_to(version, attributes:)
     update({
       title: version.title,
@@ -186,8 +186,9 @@ class WikiPage < ApplicationRecord
     name.to_s.unicode_normalize(:nfkc).normalize_whitespace.gsub(/[[:space:]]+/, "_").squeeze("_").gsub(/\A_|_\z/, "")
   end
 
-  # @param names [Array<String>] A list of other names.
-  # @return [Hash<String, Array<String>>] A hash mapping each name to the titles of the active wikis with that other name, ignoring case.
+  # @rbs names: Array[String] -- A list of other names.
+  # @rbs return: Hash[String, Array[String]] -- A hash mapping each name to the titles of the active wikis with that
+  #   other name, ignoring case.
   def self.titles_for_other_names(names)
     other_names = names.index_with { normalize_other_name(it).downcase }
 

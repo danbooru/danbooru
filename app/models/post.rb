@@ -308,7 +308,7 @@ class Post < ApplicationRecord
     end
 
     def status_flags
-      flags = []
+      flags = [] #: Array[String]
       flags << "pending" if is_pending?
       flags << "flagged" if is_flagged?
       flags << "deleted" if is_deleted?
@@ -684,7 +684,7 @@ class Post < ApplicationRecord
     end
 
     def typed_tags(name)
-      @typed_tags ||= {}
+      @typed_tags ||= {} #: Hash[String, Array[String]]
       @typed_tags[name] ||= begin
         tag_array.select do |tag|
           tag_categories[tag] == TagCategory.mapping[name]
@@ -751,6 +751,7 @@ class Post < ApplicationRecord
   end
 
   concerning :ParentMethods do
+    # @rbs skip
     def parent=(new_parent)
       self.parent_id = new_parent&.id
     end
@@ -764,11 +765,11 @@ class Post < ApplicationRecord
       end
     end
 
-    # @return [Array<Post>] The list of this post's ancestors (its parent, grandparent, great-grandparent, etc). Stops
-    #   after MAX_PARENT_DEPTH posts, since longer chains aren't allowed. If the chain loops, the posts in the loop
-    #   repeat until the limit, so the chain counts as too deep.
-    def ancestors
-      ancestors = []
+    # The list of this post's ancestors (its parent, grandparent, great-grandparent, etc). Stops after MAX_PARENT_DEPTH
+    # posts, since longer chains aren't allowed. If the chain loops, the posts in the loop repeat until the limit, so
+    # the chain counts as too deep.
+    def ancestors #: Array[Post]
+      ancestors = [] #: Array[Post]
       parent = self.parent
 
       while parent.present? && ancestors.size < MAX_PARENT_DEPTH
@@ -779,16 +780,17 @@ class Post < ApplicationRecord
       ancestors
     end
 
-    # @return [Integer] The total number of levels in the entire parent-child tree. A post with no parent or
-    # children has depth 1; a post with a parent but no children has depth 2; a post with a parent and one level of
-    # children has depth 3; etc.
+    # @rbs return: Integer -- The total number of levels in the entire parent-child tree. A post with no parent or
+    #   children has depth 1; a post with a parent but no children has depth 2; a post with a parent and one level of
+    #   children has depth 3; etc.
     def parent_hierarchy_depth
       ancestors.size + child_height(ancestors) + 1
     end
 
-    # @return [Integer] The number of levels of child posts this post has. A post with no children has height 0; a post
-    # with children but no grandchildren has height 1; a post with grandchildren but no great-grandchildren has height 2; etc.
-    # The given ancestors aren't counted as children, so a child that's becoming this post's parent isn't counted twice.
+    # @rbs return: Integer -- The number of levels of child posts this post has. A post with no children has height 0; a
+    #   post with children but no grandchildren has height 1; a post with grandchildren but no great-grandchildren has
+    #   height 2; etc. The given ancestors aren't counted as children, so a child that's becoming this post's parent
+    #   isn't counted twice.
     def child_height(ancestors = [])
       ancestors += [self]
       (children - ancestors).map { |child| child.child_height(ancestors) + 1 }.max || 0
@@ -951,9 +953,9 @@ class Post < ApplicationRecord
 
     # Revert to a previous version.
     #
-    # @param version [PostVersion] The version to revert to.
-    # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
-    # @return [Boolean] False if the old version is no longer valid.
+    # @rbs version: PostVersion -- The version to revert to.
+    # @rbs attributes: Array[Symbol] -- The attributes the user is allowed to change. The others are left as they are.
+    # @rbs return: bool -- False if the old version is no longer valid.
     def revert_to(version, attributes:)
       update({
         tag_string: version.tags,
@@ -1033,8 +1035,7 @@ class Post < ApplicationRecord
       # some posts may be more likely to be returned than others. This is because MD5s aren't evenly distributed for
       # small searches.
       #
-      # @param limit [Integer] The maximum number of posts to return.
-      # @return [ActiveRecord::Relation<Post>] The set of random posts.
+      #: (?Integer limit) -> Post::ActiveRecord_Relation
       def random(limit = 1)
         md5_below = reselect(:md5).where("posts.md5 < md5((n + r)::text)").reorder(md5: :desc).limit(1)
         md5_above = reselect(:md5).where("posts.md5 >= md5((n + r)::text)").reorder(md5: :asc).limit(1)
@@ -1776,12 +1777,12 @@ class Post < ApplicationRecord
 
       # Perform a tag search as the current user, or as another user.
       #
-      # @param query [String] the tag search to perform
-      # @param user [User] the user to perform the search as
-      # @param tag_limit [Integer] the maximum number of tags allowed per search.
+      # @rbs query: String -- the tag search to perform
+      # @rbs user: User -- the user to perform the search as
+      # @rbs tag_limit: Integer -- the maximum number of tags allowed per search.
       #   An exception will be raised if the search has too many tags.
-      # @param safe_mode [Boolean] if true, automatically add rating:s to the search
-      # @return [ActiveRecord::Relation<Post>] the set of resulting posts
+      # @rbs safe_mode: bool -- if true, automatically add rating:s to the search
+      # @rbs return: Post::ActiveRecord_Relation -- the set of resulting posts
       def user_tag_match(query, user = CurrentUser.user, tag_limit: user.tag_query_limit, safe_mode: CurrentUser.safe_mode?)
         post_query = PostQuery.normalize(query, current_user: user, tag_limit: tag_limit, safe_mode: safe_mode)
         post_query.validate_tag_limit!
@@ -2000,7 +2001,7 @@ class Post < ApplicationRecord
     end
   end
 
-  # @param tags [String] The AI tag query.
+  # @rbs tags: String
   def ai_tags_match?(tags)
     media_asset.ai_tags_match?(tags)
   end

@@ -2,15 +2,15 @@
 
 # Stores credentials used by extractors (usernames, passwords, cookies, API keys, etc) in the database.
 class SiteCredential < ApplicationRecord
-  # @return [Array<Source::Site>] The list of sites that have credentials defined.
-  SITES = Source::Site.sites.select { |site| site.credentials.present? }.sort_by(&:name).freeze
+  # The list of sites that have credentials defined.
+  SITES = Source::Site.sites.select { |site| site.credentials.present? }.sort_by(&:name).freeze #: Array[Source::Site]
 
-  # @return [Hash<String, Hash<String, String>>] The set of default credentials for each site. Default credentials come
-  #   from the environment or from the danbooru_local_config.rb file.
+  # The set of default credentials for each site, by site name and credential name. Default credentials come from the
+  # environment or from the danbooru_local_config.rb file.
   DEFAULT_CREDENTIALS = SITES.filter_map do |site|
     next if site.credentials.any? { |credential| credential.default.blank? }
     [site.name, site.credentials.to_h { |credential| [credential.name.to_s, credential.default] }]
-  end.to_h.with_indifferent_access
+  end.to_h.with_indifferent_access #: Hash[String, Hash[String, String]]
 
   attr_accessor :updater
 
@@ -48,10 +48,12 @@ class SiteCredential < ApplicationRecord
   # Get all the credentials available for a given site. Credentials are taken from the environment, the danbooru_local_config.rb
   # file, and the database, in that order.
   #
-  # @param site [String] The site to get credentials for.
-  # @param default_credentials [Hash<String, String>] If present, these credentials are used instead of ones from the database.
-  # @return [Array<SiteCredential>] The credentials for the given site. May be an empty array if none are configured or enabled.
-  #   If default credentials are returned, they're read only so they can't be modified or saved to the database.
+  # @rbs site: String -- The site to get credentials for.
+  # @rbs default_credentials: Hash[String, String]? -- If present, these credentials are used instead of ones from the
+  #   database.
+  # @rbs return: Array[SiteCredential] | SiteCredential::ActiveRecord_Relation -- The credentials for the given site.
+  #   May be empty if none are configured or enabled. If default credentials are returned, they're read only so they
+  #   can't be modified or saved to the database.
   def self.for_site(site, default_credentials: DEFAULT_CREDENTIALS[site])
     if default_credentials.present?
       credential = SiteCredential.new(site: site, credential: default_credentials).freeze.tap(&:readonly!)
@@ -81,7 +83,8 @@ class SiteCredential < ApplicationRecord
   # working (such as being banned or rate limited), not for errors caused by posts being deleted or inaccessible to the
   # user (such as being followers-only, etc).
   #
-  # @param status [Symbol] The reason the credential failed. Can be :invalid, :expired, :banned, :rate_limited, or :unknown.
+  # @rbs status: Symbol -- The reason the credential failed. Can be :invalid, :expired, :banned, :rate_limited, or
+  #   :unknown.
   def error!(status = :unknown, **metadata)
     return if readonly?
 
@@ -113,8 +116,8 @@ class SiteCredential < ApplicationRecord
     end
   end
 
-  # @return [String] The site's name, or "unknown site #<id>" if the site no longer exists.
-  def site_name
+  # The site's name, or "unknown site #<id>" if the site no longer exists.
+  def site_name #: String
     site || "unknown site ##{site_before_type_cast}"
   end
 

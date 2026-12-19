@@ -69,10 +69,7 @@ class Note < ApplicationRecord
 
   # Scale the note by the given ratios, keeping it at least the minimum size and inside an image of the given size.
   #
-  # @param x_scale [Float] The horizontal scaling ratio.
-  # @param y_scale [Float] The vertical scaling ratio.
-  # @param image_width [Integer] The width of the image the note will be on.
-  # @param image_height [Integer] The height of the image the note will be on.
+  #: (Float x_scale, Float y_scale, Integer image_width, Integer image_height) -> untyped
   def scale(x_scale, y_scale, image_width, image_height)
     self.width = (width * x_scale).round.clamp([MIN_NOTE_SIZE, image_width].min, image_width)
     self.height = (height * y_scale).round.clamp([MIN_NOTE_SIZE, image_height].min, image_height)
@@ -132,9 +129,9 @@ class Note < ApplicationRecord
 
   # Revert to a previous version.
   #
-  # @param version [NoteVersion] The version to revert to.
-  # @param attributes [Array<Symbol>] The attributes the user is allowed to change. The others are left as they are.
-  # @return [Boolean] False if the old version is no longer valid.
+  # @rbs version: NoteVersion -- The version to revert to.
+  # @rbs attributes: Array[Symbol] -- The attributes the user is allowed to change. The others are left as they are.
+  # @rbs return: bool -- False if the old version is no longer valid.
   def revert_to(version, attributes:)
     update({
       x: version.x,
