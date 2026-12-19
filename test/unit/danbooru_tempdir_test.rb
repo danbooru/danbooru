@@ -9,6 +9,17 @@ class DanbooruTempdirTest < ActiveSupport::TestCase
       assert_equal(false, File.exist?(dir.path))
     end
 
+    should "delete the directory when the block is exited" do
+      path = nil
+
+      Danbooru::Tempdir.create(["danbooru-", ".zip"]) do |tempdir|
+        path = tempdir.path
+        assert(File.exist?(path))
+      end
+
+      assert_not(File.exist?(path))
+    end
+
     should "only be deleted by the finalizer in the process that created it" do
       dir = Danbooru::Tempdir.create
       finalizer = Danbooru::Tempdir.finalizer(dir.path)
