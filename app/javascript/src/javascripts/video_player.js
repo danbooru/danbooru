@@ -25,6 +25,7 @@ export default class VideoPlayer {
 
     this._error = null;
     this.loadProgress = "0%";
+    this.loaded = false;
     this._playbackRate = 1.0;
     this._showPlaybackRate = false;
     this._volume = JSON.parse(localStorage.getItem("video.volume")) ?? 1.0;
@@ -102,7 +103,7 @@ export default class VideoPlayer {
   get state() {
     if (this._error) {
       return "error";
-    } else if (this.loadProgress === "0%") {
+    } else if (!this.loaded) {
       return "loading";
     } else {
       return "ready";
@@ -380,25 +381,19 @@ export default class VideoPlayer {
     return this.formatPercentage(this.currentTime, this.duration);
   }
 
-  // Updates the percentage of the video that has been downloaded. It's updated on load events instead of computed in a
-  // getter, because Alpine can't tell when the video's buffered ranges change.
+  // Updates how much of the video has been downloaded. It's updated on load events instead of computed in a getter,
+  // because Alpine can't tell when the video's buffered ranges change.
   updateLoadProgress() {
     let buffered = this.video.buffered;
     let bufferedDuration = buffered.length > 0 ? buffered.end(buffered.length - 1) : 0;
 
-    // Sometimes the browser has buffered part of the video and started playback, but it hasn't finished downloading
-    // the metadata and so doesn't know the duration yet. Just say we've loaded something in that case.
-    if (bufferedDuration > 0 && this.duration === 0) {
-      this.loadProgress = "1%";
-    // Sometimes the browser says it hasn't buffered anything yet, but it says the video is ready and has already
-    // started playback, so it's at least downloaded something.
-    } else if (bufferedDuration === 0 && this.video.readyState > 1) {
-      this.loadProgress = "1%";
-    } else {
-      // XXX Some webm samples have an incorrect duration, which causes the load progress to be wrong.
-      // Ex: https://danbooru.donmai.us/posts/3448662
-      this.loadProgress = this.formatPercentage(bufferedDuration, this.duration);
-    }
+    // The browser sometimes says the video is ready before it says it has buffered anything. Don't go by readyState
+    // alone, because it drops during seeks and stalls, which would show the spinner in the middle of playback.
+    this.loaded = bufferedDuration > 0 || this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+
+    // XXX Some webm samples have an incorrect duration, which causes the load progress to be wrong.
+    // Ex: https://danbooru.donmai.us/posts/3448662
+    this.loadProgress = this.formatPercentage(bufferedDuration, this.duration);
   }
 
   // Format a time in seconds as "0:00".
