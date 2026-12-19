@@ -119,10 +119,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     @media_temp_dir = Dir.mktmpdir("danbooru-uploads-", data_dir)
     base_url = "#{Capybara.app_host}:#{Capybara.current_session.server.port}/data/#{File.basename(@media_temp_dir)}"
     Danbooru.config.stubs(:storage_manager).returns(StorageManager::Local.new(base_url: base_url, base_dir: @media_temp_dir))
-  end
 
-  teardown do
-    FileUtils.rm_rf(@media_temp_dir)
+    # Not deleted in teardown, because the browser can still be fetching a video after the test ends, and deleting the
+    # file while the server is sending it raises an error that fails the next test.
+    at_exit { FileUtils.rm_rf(@media_temp_dir) }
   end
 
   class_attribute :secure_context_drivers, default: Set.new
