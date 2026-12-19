@@ -618,6 +618,14 @@ class NotesSystemTest < ApplicationSystemTestCase
         assert_no_navigation { click_link "Turn translation mode off" }
         assert_no_selector "body.mode-translation"
       end
+
+      should "open the new note page in a new tab when Add note is ctrl+clicked" do
+        visit post_path(@post)
+        new_window = window_opened_by { find_link("Add note").click(:control) }
+
+        assert_no_selector "body.mode-translation"
+        within_window(new_window) { assert_selector "h1", text: "New Note" }
+      end
     end
   end
 end

@@ -5,7 +5,6 @@
     <p>
       Editing <%= link_to "note ##{@note.id}", post_path(@note.post, anchor: "note-#{@note.id}") %>
       on <%= link_to "post ##{@note.post_id}", @note.post %>.
-      <%= link_to "History", note_versions_path(search: { note_id: @note.id }) %>
     </p>
 
     <%= render "form", note: @note %>

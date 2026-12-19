@@ -5,4 +5,12 @@
   <%= subnav_link_to "Changes", note_versions_path %>
   <%= subnav_link_to "Requests", posts_path(:tags => "translation_request") %>
   <%= subnav_link_to "Help", wiki_page_path("help:notes") %>
+  <% if @note&.persisted? %>
+    <%= subnav_divider %>
+    <%= subnav_link_to "Post", post_path(@note.post_id, anchor: "note-#{@note.id}") %>
+    <% if policy(@note).update? %>
+      <%= subnav_link_to "Edit", edit_note_path(@note), "data-shortcut": "e" %>
+    <% end %>
+    <%= subnav_link_to "History", note_versions_path(search: { note_id: @note.id }) %>
+  <% end %>
 <% end %>
