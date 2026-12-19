@@ -24,6 +24,7 @@ export default class VideoPlayer {
     this.currentTime = this.$container.data("start-time");
 
     this._error = null;
+    this.loadProgress = "0%";
     this._playbackRate = 1.0;
     this._showPlaybackRate = false;
     this._volume = JSON.parse(localStorage.getItem("video.volume")) ?? 1.0;
@@ -62,6 +63,9 @@ export default class VideoPlayer {
     this.$container.find("canvas, video").on("progress", event => this.currentTime = this.video.currentTime);
     this.$container.find("canvas, video").on("timeupdate", event => this.currentTime = this.video.currentTime);
     this.$container.find("canvas, video").on("durationchange", event => this.duration = this.video.duration);
+    // Also update on timeupdate, because browsers don't always send the final progress event when the video finishes
+    // loading, which would leave the loading bar stuck below 100%.
+    this.$container.find("canvas, video").on("loadedmetadata loadeddata canplay canplaythrough progress durationchange timeupdate", event => this.updateLoadProgress());
     this.$container.find("canvas, video").on("ratechange", event => this.playbackRate = this.video.playbackRate);
     this.$container.find("canvas, video").on("ratechange", event => this._showPlaybackRate = true);
     this.$container.find("canvas, video").on("ratechange", debounce(event => this._showPlaybackRate = false, 1000)); // hide after 1 second of no changes to the playback rate
@@ -279,6 +283,7 @@ export default class VideoPlayer {
 
     this.duration = this.video.duration || 0;
     this._error = this.video.error?.message;
+    this.updateLoadProgress();
 
     this.video.currentTime = this.currentTime;
     this.video.playbackRate = this.playbackRate;
@@ -375,31 +380,24 @@ export default class VideoPlayer {
     return this.formatPercentage(this.currentTime, this.duration);
   }
 
-  // The percentage of the video that has been downloaded.
-  get loadProgress() {
-    // XXX Hack to force Alpine to update the progress bar every time the time is updated, because browsers don't always
-    // send the final progress event when the video finishes loading, which causes the loading bar to get stuck below 100%.
-    this.currentTime;
-
-    if (!this.video) {
-      return "0%";
-    }
-
+  // Updates the percentage of the video that has been downloaded. It's updated on load events instead of computed in a
+  // getter, because Alpine can't tell when the video's buffered ranges change.
+  updateLoadProgress() {
     let buffered = this.video.buffered;
     let bufferedDuration = buffered.length > 0 ? buffered.end(buffered.length - 1) : 0;
 
     // Sometimes the browser has buffered part of the video and started playback, but it hasn't finished downloading
     // the metadata and so doesn't know the duration yet. Just say we've loaded something in that case.
     if (bufferedDuration > 0 && this.duration === 0) {
-      return "1%";
+      this.loadProgress = "1%";
     // Sometimes the browser says it hasn't buffered anything yet, but it says the video is ready and has already
     // started playback, so it's at least downloaded something.
     } else if (bufferedDuration === 0 && this.video.readyState > 1) {
-      return "1%"
+      this.loadProgress = "1%";
     } else {
       // XXX Some webm samples have an incorrect duration, which causes the load progress to be wrong.
       // Ex: https://danbooru.donmai.us/posts/3448662
-      return this.formatPercentage(bufferedDuration, this.duration);
+      this.loadProgress = this.formatPercentage(bufferedDuration, this.duration);
     }
   }
 
