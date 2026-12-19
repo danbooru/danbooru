@@ -1,0 +1,8 @@
+Danbooru/ExtractorHelpers:
+  Description: "Use the source extractor helpers instead of JSON.parse, CGI.escape, or a new HTTP client."
+  Enabled: true
+  Include:
+    - "**/app/logical/source/**/*.rb"
+  # A regexp, because RuboCop resolves string Excludes in plugin configs against the current directory.
+  Exclude:
+    - !ruby/regexp /(\A|\/)app\/logical\/source\/extractor\.rb\z/

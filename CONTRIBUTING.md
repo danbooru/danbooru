@@ -136,6 +136,7 @@ range at the start of the next day instead, so the whole end date is included.
 - Don't name attributes or methods after Ruby or Rails methods, like `hash`, `*_changed?`, or `*_was`. They silently override the built-in method, and code that relies on it breaks ([e916aa811], [571f35de4]).
 - Use parentheses around method call arguments (`foo(bar, baz)`), but leave them off macro-style calls like `validates :name`, `has_many :posts`, `before_action :foo`, or `assert_equal`.
 - Lint the files you changed with `bin/rubocop`, `npx eslint`, or `npx stylelint`. Fix the errors you introduced, but not unrelated errors that were already there.
+  - Some rules on this page are checked by custom cops in `lib/rubocop/cop/danbooru`. Don't add files to their `Exclude` lists in `lib/rubocop/danbooru/config.yml` to get around them.
 
 ## General
 
