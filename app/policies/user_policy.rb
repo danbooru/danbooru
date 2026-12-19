@@ -2,7 +2,7 @@
 
 class UserPolicy < ApplicationPolicy
   def create?
-    user.is_anonymous?
+    user.is_anonymous? && Danbooru.config.signups_enabled?.to_s.truthy?
   end
 
   def new?

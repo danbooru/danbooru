@@ -737,6 +737,16 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show a message instead of the signup form when signups are disabled" do
+        Danbooru.config.stubs(:signups_enabled?).returns(false)
+
+        get new_user_path
+
+        assert_response :success
+        assert_select "#signup-form", count: 0
+        assert_select "#a-new p", text: "Signups are currently disabled."
+      end
+
       should "return 400 for a user param that isn't a hash" do
         get new_user_path, params: { user: ["x"] }
         assert_response 400
@@ -772,6 +782,15 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "not create a user when signups are disabled" do
+        Danbooru.config.stubs(:signups_enabled?).returns(false)
+
+        assert_no_difference("User.count") do
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
+          assert_response 403
+        end
+      end
+
       should "return an error instead of 500 for missing or invalid user params" do
         assert_no_difference("User.count") do
           post users_path, as: :json
