@@ -43,30 +43,12 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "authorize a valid login event" do
-        login_event = create(:user_event, user: @user, category: :login_pending_verification)
-        signed_login_event = login_event.signed_id(purpose: :login_verification, expires_in: 15.minutes)
+      should "redirect links from login verification emails to the login verification page" do
+        get new_session_path, params: { signed_login_event: "abc" }
+        assert_redirected_to new_login_verification_path(signed_login_event: "abc")
 
-        assert_difference(-> { @user.user_events.login_verification.count }, 1) do
-          get new_session_path, params: { signed_login_event: signed_login_event }
-        end
-
-        assert_response :success
-        assert_equal(true, @user.user_events.login_verification.exists?(login_session_id: nil))
-        assert_equal("New location verified. Login again to continue", flash[:notice])
-      end
-
-      should "not authorize an expired login event" do
-        login_event = create(:user_event, user: @user, category: :login_pending_verification)
-        signed_login_event = login_event.signed_id(purpose: :login_verification, expires_at: 1.minute.ago)
-
-        assert_no_difference(-> { @user.user_events.login_verification.count }) do
-          get new_session_path, params: { signed_login_event: signed_login_event }
-        end
-
-        assert_response :success
-        assert_equal(false, @user.user_events.login_verification.exists?)
-        assert_equal("Expired link. Please login again", flash[:notice])
+        get_auth new_session_path, @user, params: { signed_login_event: "abc" }
+        assert_redirected_to new_login_verification_path(signed_login_event: "abc")
       end
 
       should "ignore a blank login event" do
@@ -74,19 +56,6 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_nil(flash[:notice])
-      end
-
-      should "not authorize an invalid login event" do
-        login_event = create(:user_event, user: @user, category: :login_pending_verification)
-        signed_login_event = login_event.signed_id(purpose: :login_verification, expires_at: 1.minute.ago)
-
-        assert_no_difference(-> { @user.user_events.login_verification.count }) do
-          get new_session_path, params: { signed_login_event: signed_login_event.chop }
-        end
-
-        assert_response :success
-        assert_equal(false, @user.user_events.login_verification.exists?)
-        assert_equal("Expired link. Please login again", flash[:notice])
       end
     end
 
