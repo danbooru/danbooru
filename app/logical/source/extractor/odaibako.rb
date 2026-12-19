@@ -43,7 +43,7 @@ class Source::Extractor::Odaibako < Source::Extractor
   end
 
   def odai_id #: String?
-    href = page&.at_css("main > section:nth-child(1) > div > div a[href^='/odais/']")&.[](:href)
+    href = page&.at_css("main > section:nth-child(1) > div > div a[href^='/odais/']")&.attr(:href)
     Source::URL.parse(URI.join("https://odaibako.net/", href)).odai_id if href.present?
   end
 
