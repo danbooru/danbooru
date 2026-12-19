@@ -1117,6 +1117,16 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "not show the Beta tab when a superadmin views another user's settings" do
+        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+          get_auth edit_user_path(@user), create(:superadmin_user)
+
+          assert_response :success
+          assert_select ".beta-tab", count: 0
+          assert_select "input[data-beta-feature]", count: 0
+        end
+      end
+
       should "not show the Beta tab when there aren't any beta features" do
         stub_const(BetaFeature, :FEATURES, []) do
           get_auth edit_user_path(@user), @user
