@@ -261,7 +261,7 @@ module Source
       # leaving URLs untouched.
       #: (String text) -> String
       def linkify_video_ids(text)
-        url = %r{https?://\S+}
+        url = %r{https?://[^[:space:]]+}
         id = %r{(?<![\w/])(?:BV[0-9a-zA-Z]{10}|av\d+|cv\d+|sm\d+)(?!\w)}
 
         text.gsub(Regexp.union(url, id)) do |match|

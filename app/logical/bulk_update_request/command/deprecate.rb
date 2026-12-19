@@ -5,7 +5,7 @@
 # The tag must have a valid wiki page.
 class BulkUpdateRequest::Command::Deprecate < BulkUpdateRequest::Command
   def self.regex
-    /\Adeprecate (?<tag_name>\S+)\z/i
+    /\Adeprecate (?<tag_name>[^[:space:]]+)\z/i
   end
 
   def initialize(params)

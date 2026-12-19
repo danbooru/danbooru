@@ -3,7 +3,7 @@
 # Makes adding the subtag to a post automatically add the main tag as well.
 class BulkUpdateRequest::Command::CreateImplication < BulkUpdateRequest::Command
   def self.regex
-    /\A(?:create implication|imply) (?<antecedent>\S+) -> (?<consequent>\S+)\z/i
+    /\A(?:create implication|imply) (?<antecedent>[^[:space:]]+) -> (?<consequent>[^[:space:]]+)\z/i
   end
 
   def initialize(params)

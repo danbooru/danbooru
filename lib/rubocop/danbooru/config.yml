@@ -10,3 +10,10 @@ Danbooru/ExtractorHelpers:
 Danbooru/SafeNavigationOperatorCall:
   Description: "Call a named method like `dig` or `attr` instead of an operator method like `&.[]`."
   Enabled: true
+
+Danbooru/RegexpSpace:
+  Description: "Use `[[:space:]]` instead of `\\s` in regexes, so they match Unicode spaces."
+  Enabled: true
+  Include:
+    - "**/app/**/*.rb"
+    - "**/lib/**/*.rb"

@@ -41,7 +41,7 @@ class TagSetPresenter
     artists = tags_for_category("artist").map(&:name).to_sentence
     artists = "drawn by #{artists}" if artists.present?
 
-    "#{characters} #{copyrights} #{artists}".gsub(/\s+/, " ").strip
+    "#{characters} #{copyrights} #{artists}".gsub(/[[:space:]]+/, " ").strip
   end
 
   private

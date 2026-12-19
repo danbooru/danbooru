@@ -78,7 +78,7 @@ module Source
         scripts = document&.css("script")&.grep(/urql_transport/).to_a
 
         scripts.flat_map do |script|
-          json = script.text[/\.push\((\{.*\})\)\s*\z/m, 1]&.parse_json
+          json = script.text[/\.push\((\{.*\})\)[[:space:]]*\z/m, 1]&.parse_json
           json&.dig("rehydrate")&.values&.filter_map { |result| result["data"] }.to_a
         end
       end

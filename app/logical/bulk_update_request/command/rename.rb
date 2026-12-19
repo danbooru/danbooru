@@ -8,7 +8,7 @@ class BulkUpdateRequest::Command::Rename < BulkUpdateRequest::Command::CreateAli
   MAXIMUM_RENAME_COUNT = 200
 
   def self.regex
-    /\Arename (?<old_name>\S+) -> (?<new_name>\S+)\z/i
+    /\Arename (?<old_name>[^[:space:]]+) -> (?<new_name>[^[:space:]]+)\z/i
   end
 
   def process!(**)
