@@ -91,7 +91,8 @@ class PostFlag < ApplicationRecord
 
   def validate_post
     errors.add(:post, "is pending and cannot be flagged") if post.is_pending? && !is_deletion
-    errors.add(:post, "is deleted and cannot be flagged") if post.is_deleted? && creator != User.system # DanbooruBot is allowed to prune expired appeals
+    errors.add(:post, "is deleted and cannot be flagged") if post.status == "deleted"
+    errors.add(:post, "is appealed and cannot be flagged") if post.is_appealed? && !is_deletion
     errors.add(:post, "is already flagged") if post.is_flagged? && !is_deletion
     errors.add(:post, "cannot be flagged") if !post.visible?(creator)
 
