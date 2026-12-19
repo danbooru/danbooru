@@ -41,10 +41,11 @@ class PostQuery
 
     delegate :error, :rest, :eos?, :accept, :expect, :rewind, :zero_or_more, :one_or_more, :one_of, to: :parser
 
-    # @param input [String] The search string to parse.
-    # @param max_terms [Integer] The maximum number of terms (tags, metatags, wildcards) allowed in the search.
-    # @param max_nesting_depth [Integer] The maximum number of nested parentheses allowed (e.g. "(((((a)))))" has a depth of 5)
-    # @param metatags [Array<String>] The list of metatags supported by the query.
+    # @rbs input: String -- The search string to parse.
+    # @rbs max_terms: Integer -- The maximum number of terms (tags, metatags, wildcards) allowed in the search.
+    # @rbs max_nesting_depth: Integer -- The maximum number of nested parentheses allowed (e.g. "(((((a)))))" has a
+    #   depth of 5)
+    # @rbs metatags: Array[String] -- The list of metatags supported by the query.
     def initialize(input, max_terms: MAX_TERMS, max_nesting_depth: MAX_NESTING_DEPTH, metatags: [])
       @parser = StringParser.new(input, state: 0) # 0 is the initial number of unclosed parens.
       @term_count = 0
@@ -55,8 +56,8 @@ class PostQuery
 
     # Parse a search and return the AST.
     #
-    # @param string [String] The search string to parse.
-    # @returns [PostQuery::AST] The AST of the parsed search.
+    # @rbs string: String -- The search string to parse.
+    # @rbs return: PostQuery::AST -- The AST of the parsed search.
     def self.parse(string, **options)
       new(string, **options).parse
     end
@@ -64,7 +65,7 @@ class PostQuery
     concerning :ParserMethods do
       # Parse the search and return the AST, or return a search that matches nothing if the parse failed.
       #
-      # @return [PostQuery::AST] The AST of the parsed search.
+      # @rbs return: PostQuery::AST -- The AST of the parsed search.
       def parse(**options)
         parse!(**options)
       rescue StringParser::Error
@@ -73,7 +74,7 @@ class PostQuery
 
       # Parse the search and return the AST, or raise an error if the parse failed.
       #
-      # @return [PostQuery::AST] The AST of the parsed search.
+      # @rbs return: PostQuery::AST -- The AST of the parsed search.
       def parse!
         ast = root
         error("Unexpected EOS (rest: '#{rest}')") unless eos?

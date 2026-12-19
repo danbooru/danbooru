@@ -58,10 +58,11 @@ class RelatedTagCalculator
     end
   end
 
-  # @param post_query [PostQuery] The search to calculate related tags for. Usually a single tag, but may be an arbitrary search.
-  # @param search_sample_size [Integer] The number of posts to sample from the search.
-  # @param tag_sample_size [Integer] The maximum number of tags to return.
-  # @param categories [Array<Integer>] An optional list of tag categories, to restrict the tags to a given category.
+  # @rbs post_query: PostQuery? -- The search to calculate related tags for. Usually a single tag, but may be an
+  #   arbitrary search.
+  # @rbs search_sample_size: Integer -- The number of posts to sample from the search.
+  # @rbs tag_sample_size: Integer -- The maximum number of tags to return.
+  # @rbs categories: Array[Integer]? -- An optional list of tag categories, to restrict the tags to a given category.
   def initialize(post_query = nil, search_sample_size: 5000, tag_sample_size: 500, categories: nil)
     @post_query = post_query
     @search_sample_size = search_sample_size
@@ -71,29 +72,29 @@ class RelatedTagCalculator
 
   # Return the set of tags similar to the given search.
   #
-  # @return [Array<RelatedTag>] The set of similar tags, ordered by highest cosine similarity first.
+  # @rbs return: Array[RelatedTag] -- The set of similar tags, ordered by highest cosine similarity first.
   memoize def similar_tags_for_search
     frequent_tags_for_search.sort_by(&:cosine_similarity).reverse
   end
 
   # Return the set of tags most frequently appearing in the given search.
   #
-  # @return [Array<RelatedTag>] The set of frequent tags, ordered by most frequent first.
+  # @rbs return: Array[RelatedTag] -- The set of frequent tags, ordered by most frequent first.
   memoize def frequent_tags_for_search
     sample_posts = post_query.posts.reorder(:md5).limit(search_sample_size)
     frequent_tags_for_post_relation(sample_posts, search_count)
   end
 
-  # @return [Integer, nil] The number of posts in the search, or nil if counting timed out.
-  memoize def search_count
+  # The number of posts in the search, or nil if counting timed out.
+  memoize def search_count #: Integer?
     post_query.fast_count(timeout: post_query.current_user.statement_timeout)
   end
 
   # Return the set of tags most frequently appearing in the given set of posts.
   #
-  # @param posts [ActiveRecord::Relation<Post>] the set of posts
-  # @param search_count [Integer] The total number of posts in the search
-  # @return [Array<RelatedTag>] The set of related tags, ordered by most frequent first.
+  # @rbs posts: Post::ActiveRecord_Relation -- the set of posts
+  # @rbs search_count: Integer -- The total number of posts in the search
+  # @rbs return: Array[RelatedTag] -- The set of related tags, ordered by most frequent first.
   def frequent_tags_for_post_relation(posts, search_count)
     return [] if search_count.nil?
 
@@ -115,10 +116,10 @@ class RelatedTagCalculator
 
   # Return the set of tags most frequently appearing in the given array of posts.
   #
-  # @param posts [Array<Post>] the array of posts
-  # @param categories [Array<Integer>] the list of tag categories to include
-  # @param max_tags [Integer} the maxmimum number of tags to return
-  # @return [Array<Tag>] the set of frequent tags, ordered by most frequent
+  # @rbs posts: Array[Post] -- the array of posts
+  # @rbs categories: Array[Integer] -- the list of tag categories to include
+  # @rbs max_tags: Integer -- the maximum number of tags to return
+  # @rbs return: Array[Tag] -- the set of frequent tags, ordered by most frequent
   def self.frequent_tags_for_post_array(posts, categories: TagCategory.category_ids, max_tags: 10)
     tags_with_counts = posts.flat_map(&:tag_array).tally
     tag_names = tags_with_counts.min_by(max_tags * 2) { |tag_name, count| [-count, tag_name] }.map(&:first)
@@ -127,11 +128,11 @@ class RelatedTagCalculator
 
   # Return a cached set of tags similar to the given search.
   #
-  # @param max_tags [Integer] the maximum number of tags to return
-  # @param categories [Array<Integer>] the list of tag categories to include
-  # @param search_timeout [Integer] the database timeout for the search
-  # @param cache_timeout [Integer] the length of time to cache the results
-  # @return [Array<Tag>] the set of similar tags, ordered by most similar
+  # @rbs max_tags: Integer -- the maximum number of tags to return
+  # @rbs categories: Array[Integer] -- the list of tag categories to include
+  # @rbs search_timeout: Integer -- the database timeout for the search
+  # @rbs cache_timeout: Integer -- the length of time to cache the results
+  # @rbs return: Array[Tag] -- the set of similar tags, ordered by most similar
   def cached_similar_tags_for_search(max_tags, categories: TagCategory.category_ids, search_timeout: 2000, cache_timeout: 8.hours)
     # Some searches are cached on a per-user basis because they depend on the current user (for example, searches for
     # private favorites, favgroups, or saved searches).

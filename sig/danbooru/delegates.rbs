@@ -2,7 +2,6 @@
 module Danbooru
   class Archive
     def path: () -> String
-
   end
 
   class DataFrame
@@ -35,5 +34,10 @@ module Danbooru
   class Metric
     def increment: (?Numeric val) -> untyped
     def set: ((Integer | Float | bool)? val) -> untyped
+
+    class Set
+      # Declared as non-nil, though it is nil for a name that isn't registered, because the names are fixed.
+      def []: (Symbol name) -> Metric
+    end
   end
 end

@@ -5,6 +5,7 @@ class PostReplacementProcessor
 
   attr_reader :post, :replacement
 
+  #: (post: Post, replacement: PostReplacement) -> void
   def initialize(post:, replacement:)
     @post = post
     @replacement = replacement

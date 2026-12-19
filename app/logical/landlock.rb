@@ -55,13 +55,13 @@ module Landlock
     attach_function :syscall, [:long, :varargs], :long
   end
 
-  # @return [Integer] The Landlock ABI version supported by the kernel, or 0 if Landlock isn't available.
-  def self.abi_version
+  # The Landlock ABI version supported by the kernel, or 0 if Landlock isn't available.
+  def self.abi_version #: Integer
     @abi_version ||= [LibC.syscall(LibC::SYS_LANDLOCK_CREATE_RULESET, :pointer, nil, :size_t, 0, :uint32, LibC::LANDLOCK_CREATE_RULESET_VERSION), 0].max
   end
 
-  # @return [Boolean] True if the kernel supports Landlock.
-  def self.supported?
+  # True if the kernel supports Landlock.
+  def self.supported? #: bool
     abi_version >= 1
   end
 end

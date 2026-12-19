@@ -17,6 +17,7 @@ module PostSets
     delegate :tag, to: :post_query
     alias_method :show_votes?, :show_votes
 
+    #: (String? tags, ?untyped page, ?String? per_page, ?user: User, ?format: _ToS, ?show_votes: bool) -> void
     def initialize(tags, page = 1, per_page = nil, user: CurrentUser.user, format: "html", show_votes: false)
       @current_user = user
       @post_query = PostQuery.normalize(tags, current_user: user, tag_limit: user.tag_query_limit, safe_mode: CurrentUser.safe_mode?)
@@ -61,13 +62,13 @@ module PostSets
       tag.artist
     end
 
-    # @return [Artist, nil] The tag's artist entry, if it was deleted.
-    def deleted_artist
+    # The tag's artist entry, if it was deleted.
+    def deleted_artist #: Artist?
       tag.artist if tag.present? && tag.artist? && tag.artist&.is_deleted?
     end
 
-    # @return [WikiPage, nil] The tag's wiki page, if it was deleted.
-    memoize def deleted_wiki_page
+    # The tag's wiki page, if it was deleted.
+    memoize def deleted_wiki_page #: WikiPage?
       WikiPage.deleted.find_by(title: tag.name) if has_blank_wiki?
     end
 
@@ -120,8 +121,8 @@ module PostSets
       normalized_query.paginated_posts(page, includes: includes, count: post_count, search_count: !post_count.nil?, limit: per_page, max_limit: max_per_page).load
     end
 
-    # @return [Integer, nil] The number of posts returned by the search, or nil if unknown.
-    def post_count
+    # The number of posts returned by the search, or nil if unknown.
+    def post_count #: Integer?
       return 0 if banned_artist?
       normalized_query.post_count
     end
@@ -152,21 +153,21 @@ module PostSets
       end
     end
 
-    # @return [Boolean] True if the search already includes a `status:deleted` or `is:deleted` metatag.
-    def has_deleted_metatag?
+    # True if the search already includes a `status:deleted` or `is:deleted` metatag.
+    def has_deleted_metatag? #: bool
       post_query.select_metatags("is", "status").any? do |metatag|
         metatag.value.downcase == "deleted"
       end
     end
 
-    # @return [Boolean] True if the search is for a banned artist that the user isn't allowed to search for.
-    def banned_artist?
+    # True if the search is for a banned artist that the user isn't allowed to search for.
+    def banned_artist? #: bool
       artist.present? && artist.is_banned? && !Pundit.policy!(current_user, artist).can_search_banned?
     end
 
-    # @return [Boolean] True if every post on the page is banned and the search includes an artist
-    #   tag, so it's not shown for e.g. a character search where the posts are by a banned artist.
-    def show_takedown_notice?
+    # True if every post on the page is banned and the search includes an artist tag, so it's not shown for e.g. a
+    # character search where the posts are by a banned artist.
+    def show_takedown_notice? #: bool
       banned_posts.size == posts.size && Tag.where(name: post_query.searched_tag_names).any?(&:artist?)
     end
 
@@ -175,8 +176,8 @@ module PostSets
     end
 
     concerning :TagListMethods do
-      # @return [Array<Tag>] The list of tags for the sidebar on the post index page.
-      def sidebar_tags
+      # The list of tags for the sidebar on the post index page.
+      def sidebar_tags #: Array[Tag]
         if banned_artist?
           []
         elsif normalized_query.wildcards.one? && normalized_query.tags.none?
@@ -201,28 +202,28 @@ module PostSets
       # Sort the list of tags by category. For artist, character, and copyright tags, subsort them by post count. For
       # general and meta tags, leave them in the same order they were given in (similarity or frequency order).
       #
-      # @param tags [Array<Tag>] the list of tags to sort
-      # @param categories [Array<Integer>] the category order in which tags should be sorted by
+      # @rbs tags: Array[Tag] -- the list of tags to sort
+      # @rbs categories: Array[Integer] -- the category order in which tags should be sorted by
       def sort_sidebar_tags(tags, categories = TagCategory.category_ids)
         tags.sort_by.with_index do |tag, i|
           [categories.index(tag.category) || -1, ((tag.category == TagCategory::GENERAL || tag.category == TagCategory::META) ? i : -tag.post_count)]
         end
       end
 
-      # @return [Array<Tag>] the list of most frequently searched tags for the day. Uses yesterday's searches until an
-      #   hour after midnight, when today's have too few searches to be meaningful.
-      def popular_tags
+      # The list of most frequently searched tags for the day. Uses yesterday's searches until an hour after midnight,
+      # when today's have too few searches to be meaningful.
+      def popular_tags #: Array[Tag]
         date = (Time.zone_default.now - 1.hour).to_date
         tag_names = ReportbooruService.new.popular_searches(date, limit: MAX_SIDEBAR_TAGS)
         Tag.where(name: tag_names).to_a.in_order_of(:name, tag_names)
       end
 
-      # @return [Array<Tag>] the list of tags most related to the current search.
+      # @rbs return: Array[Tag] -- the list of tags most related to the current search.
       def similar_tags(categories = TagCategory.category_ids)
         RelatedTagCalculator.new(post_query).cached_similar_tags_for_search(MAX_SIDEBAR_TAGS, categories: categories)
       end
 
-      # @return [Array<Tag>] the list of tags most frequently appearing in the current page of search results.
+      # @rbs return: Array[Tag] -- the list of tags most frequently appearing in the current page of search results.
       def frequent_tags(categories = TagCategory.category_ids)
         RelatedTagCalculator.frequent_tags_for_post_array(posts, categories: categories, max_tags: MAX_SIDEBAR_TAGS)
       end

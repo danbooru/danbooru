@@ -1,0 +1,6 @@
+# The URL helpers that `Rails.application.routes.url_helpers` adds, which inline RBS can't see. Class
+# methods are forwarded to the instance by `delegate_missing_to`.
+class Routes
+  include _RbsRailsPathHelpers
+  extend _RbsRailsPathHelpers
+end

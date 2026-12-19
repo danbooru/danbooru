@@ -16,6 +16,14 @@ class RateLimiter
   attr_reader :action, :keys, :cost, :rate, :burst, :minimum_points, :enabled
   alias_method :enabled?, :enabled
 
+  # @rbs action: String
+  # @rbs keys: Array[String]
+  # @rbs cost: Integer
+  # @rbs rate: Numeric
+  # @rbs burst: Integer
+  # @rbs minimum_points: Integer
+  # @rbs enabled: bool
+  # @rbs return: void
   def initialize(action, keys = ["*"], cost: 1, rate: 1, burst: 1, minimum_points: -30, enabled: Danbooru.config.rate_limits_enabled?.to_s.truthy?)
     @action = action
     @keys = keys
@@ -30,17 +38,16 @@ class RateLimiter
   # two RateLimits, one for the user and one for their IP. The action is
   # limited if either the user or their IP are limited.
   #
-  # @param action [String] An identifier for the action being rate limited.
-  # @param rate [Float] The rate limit, in actions per second.
-  # @param burst [Float] The burst limit (the maximum number of actions you can
-  #   perform in one burst before being rate limited).
-  # @param user [User] The current user.
-  # @param request [ActionDispatch::Request] The HTTP request.
-  # @return [RateLimit] The rate limit for the action.
+  # @rbs action: String -- An identifier for the action being rate limited.
+  # @rbs user: User -- The current user.
+  # @rbs request: ActionDispatch::Request? -- The HTTP request.
+  # @rbs **options: untyped -- The `rate:` limit, in actions per second, and the `burst:` limit (the maximum number of
+  #   actions you can perform in one burst before being rate limited).
+  # @rbs return: RateLimiter -- The rate limit for the action.
   def self.build(action:, user:, request: nil, **options)
     ip_addr = Danbooru::IpAddress.parse(request.remote_ip) if request&.remote_ip.present?
 
-    keys = []
+    keys = [] #: Array[String]
     keys << user.cache_key unless user.is_anonymous?
     keys << "ip/#{ip_addr.subnet.to_s}" if ip_addr.present?
     keys << "session/#{request.session.id}" if request.present? && request.cookie_jar.signed_or_encrypted[Danbooru.config.session_cookie_name].present? && request.session.present?
@@ -57,8 +64,8 @@ class RateLimiter
     raise RateLimitError if limited?
   end
 
-  # @return [Boolean] true if the action is limited for the user or their IP
-  def limited?
+  # True if the action is limited for the user or their IP.
+  def limited? #: bool
     enabled? && rate_limits.any?(&:limited?)
   end
 

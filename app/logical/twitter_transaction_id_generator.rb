@@ -29,10 +29,10 @@ class TwitterTransactionIdGenerator
 
   attr_reader :time, :xor_key, :http
 
-  # @param time [Integer] The current time (in seconds since the epoch).
-  # @param twitter_site_verification_key [String] The value of the `<meta name="twitter-site-verification">` element.
-  # @param xor_key [Integer] A random integer from 0-255 used to XOR encrypt the transaction ID.
-  # @param http [Danbooru::Http] The HTTP client to use for scraping the Twitter home page.
+  # @rbs time: Integer -- The current time (in seconds since the epoch).
+  # @rbs twitter_site_verification_key: String? -- The value of the `<meta name="twitter-site-verification">` element.
+  # @rbs xor_key: Integer -- A random integer from 0-255 used to XOR encrypt the transaction ID.
+  # @rbs http: Danbooru::Http -- The HTTP client to use for scraping the Twitter home page.
   def initialize(twitter_site_verification_key: nil, time: Time.zone.now, xor_key: rand(255), http: Danbooru::Http.external)
     @twitter_site_verification_key = twitter_site_verification_key
     @time = time.to_i
@@ -42,8 +42,7 @@ class TwitterTransactionIdGenerator
 
   # Parse a transaction ID and return a new generator based on the same input params.
   #
-  # @param tid [String] The transaction ID.
-  # @return [TwitterTransactionIdGenerator] The transaction ID generator.
+  #: (String tid) -> TwitterTransactionIdGenerator
   def self.from(tid)
     xor_key, *rest = Base64.decode64(tid).unpack("C*")
     decoded_bytes = rest.map { |byte| byte ^ xor_key }
@@ -64,9 +63,7 @@ class TwitterTransactionIdGenerator
 
   # Generate a transaction ID for the given API endpoint.
   #
-  # @param path [String] The URL path of the API endpoint.
-  # @param method [String] The HTTP method for the API endpoint.
-  # @return [String, nil] The transaction ID.
+  #: (String path, ?method: String) -> String?
   def transaction_id(path, method: "GET")
     return nil unless animation_key.present?
 
@@ -85,8 +82,8 @@ class TwitterTransactionIdGenerator
 
   # Below are internal methods used to calculate the transaction ID.
 
-  # @return [Nokogiri::HTML5::DocumentFragment, nil] The Twitter homepage (used to extract the verification key, Twitter logo, and ondemand.s.js file).
-  memoize def homepage
+  # The Twitter homepage (used to extract the verification key, Twitter logo, and ondemand.s.js file).
+  memoize def homepage #: Nokogiri::HTML5::DocumentFragment?
     headers = {
       "Authority": "x.com",
       "Accept-Language": "en-US,en;q=0.9",
@@ -100,35 +97,35 @@ class TwitterTransactionIdGenerator
     http.cache(1.minute).headers(headers).parsed_get("https://x.com")
   end
 
-  # @return [String] The Javascript file for the transaction ID generator (used to extract some magic values).
-  memoize def on_demand_js
+  # The Javascript file for the transaction ID generator (used to extract some magic values).
+  memoize def on_demand_js #: String?
     id = homepage&.at('script[text()*="__SCRIPTS_LOADED__"]')&.text&.slice(/"ondemand\.s":"(\h*)"/, 1)
     url = "https://abs.twimg.com/responsive-web/client-web/ondemand.s.#{id}a.js"
 
     http.cache(1.minute).get(url)&.to_s
   end
 
-  # @return [Array<Integer>] Four magic numbers extracted from the ondemand.s.js file.
-  memoize def indices
+  # Four magic numbers extracted from the ondemand.s.js file.
+  memoize def indices #: Array[Integer]
     # ... (n[38],16) ... (n[22],16) ... (n[8],16) ... (n[14],16)) ...
     on_demand_js&.scan(/\(\w\[(\d{1,2})\],16\)/)&.flatten.to_a.map(&:to_i)
   end
 
-  # @return [String, nil] The value of the <meta name="twitter-site-verification"> element.
-  def twitter_site_verification_key
+  # The value of the <meta name="twitter-site-verification"> element.
+  def twitter_site_verification_key #: String?
     @twitter_site_verification_key ||= homepage&.at("meta[name='twitter-site-verification']")&.attr("content")
   end
 
-  # @return [Array<Integer>] The decoded bytes of the site verification key.
-  memoize def key_bytes
+  # The decoded bytes of the site verification key.
+  memoize def key_bytes #: Array[Integer]
     return [] unless twitter_site_verification_key.present?
 
     Base64.decode64(twitter_site_verification_key).bytes
   end
 
-  # @return [Array<Array<Integer>>] A 11x16 2D array of integers taken from the coordinates of one of the frames of the
-  #   X logo (chosen by a byte from the verification key).
-  memoize def frame_data
+  # A 11x16 2D array of integers taken from the coordinates of one of the frames of the X logo (chosen by a byte from
+  # the verification key).
+  memoize def frame_data #: Array[Array[Integer]]
     logo_frames = homepage&.css("svg[id^='loading-x-anim']").to_a
     return [] unless logo_frames.present? && key_bytes.present?
 
@@ -138,16 +135,16 @@ class TwitterTransactionIdGenerator
     logo_frame&.at("path:nth-child(2)")&.attr("d")&.slice(/C .*/)&.split("C").to_a.compact_blank.map { |item| item.scan(/\d+/).map(&:to_i) }
   end
 
-  # @return [Array<Integer>] A row taken from one of the frames of the X logo (chosen by a byte from the verification
-  #   key, itself chosen by an index extracted from the ondemand.s.js file).
-  memoize def frame_row
+  # A row taken from one of the frames of the X logo (chosen by a byte from the verification key, itself chosen by an
+  # index extracted from the ondemand.s.js file).
+  memoize def frame_row #: Array[Integer]
     return [] unless indices.present? && frame_data.present?
 
     frame_data[key_bytes[indices[0].to_i].to_i % frame_data.size].to_a
   end
 
-  # @return [Array<Float>] An array of four floats, based on the frame row.
-  memoize def curves
+  # An array of four floats, based on the frame row.
+  memoize def curves #: Array[Float]
     return [] unless frame_row.present?
 
     frame_row[7..].map.with_index do |item, i|
@@ -160,9 +157,9 @@ class TwitterTransactionIdGenerator
     (value * (max - min) / 255) + min
   end
 
-  # @return [Float, nil] A percentage from 0.0-1.0, determining how long to run the animation, based on a product of
-  #   bytes from the verification key.
-  memoize def frame_time
+  # A percentage from 0.0-1.0, determining how long to run the animation, based on a product of bytes from the
+  # verification key.
+  memoize def frame_time #: Float?
     return nil unless indices.present? && key_bytes.present?
 
     target_time = indices[1..].map { |i| key_bytes[i].to_i % 16 }.reduce(:*)
@@ -170,8 +167,8 @@ class TwitterTransactionIdGenerator
     target_time / 4096.0
   end
 
-  # @return [Float] A cubic-bezier interpolation of 3 bytes taken from the verification key.
-  memoize def cubic
+  # A cubic-bezier interpolation of 3 bytes taken from the verification key.
+  memoize def cubic #: Float | Array[untyped]
     return [] unless frame_time.present? && curves.present?
 
     if frame_time <= 0.0
@@ -219,8 +216,8 @@ class TwitterTransactionIdGenerator
     (3.0 * a * (1 - m) * (1 - m) * m) + (3.0 * b * (1 - m) * m * m) + (m * m * m)
   end
 
-  # @return [Array<Float>, nil] An array of four floats (a RGBA color), based on a color transformation of the Twitter logo.
-  def color
+  # An array of four floats (a RGBA color), based on a color transformation of the Twitter logo.
+  def color #: Array[Float]
     return [] unless frame_row.present? && cubic.present?
 
     from_color = frame_row[0..2].map(&:to_f) + [1.0]
@@ -228,8 +225,8 @@ class TwitterTransactionIdGenerator
     interpolate(from_color, to_color, cubic).map { |c| c.clamp(0..255.0) }
   end
 
-  # @return [Float, nil] An angle (in degrees), based on a rotation of the Twitter logo.
-  def rotation
+  # An angle (in degrees), based on a rotation of the Twitter logo.
+  def rotation #: Float?
     return nil unless frame_row.present?
 
     from_rotation = [0.0]
@@ -243,16 +240,16 @@ class TwitterTransactionIdGenerator
     end
   end
 
-  # @return [Array<Float>] The logo rotation expressed as a matrix.
-  def matrix
+  # The logo rotation expressed as a matrix.
+  def matrix #: Array[Float]
     return [] unless rotation.present?
 
     rad = (rotation / 180.0) * Math::PI
     [Math.cos(rad), -Math.sin(rad), Math.sin(rad), Math.cos(rad)]
   end
 
-  # @return [String, nil] The color and rotation transformations, concatenated together into a string.
-  def animation_key
+  # The color and rotation transformations, concatenated together into a string.
+  def animation_key #: String?
     return nil unless color.present? && matrix.present?
 
     array = color[..-2].map { |c| c.round.to_s(16) }

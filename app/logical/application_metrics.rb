@@ -22,17 +22,17 @@ class ApplicationMetrics
 
   def initialize
     @counters_mutex = Mutex.new
-    @last_counter_snapshots = {}
+    @last_counter_snapshots = {} #: Hash[Integer, Hash[Symbol, Hash[Hash[untyped, untyped], Numeric]]]
   end
 
-  # @param [ApplicationMetrics] The singleton instance. Class methods are delegated to this.
-  def self.instance
+  # The singleton instance. Class methods are delegated to this.
+  def self.instance #: ApplicationMetrics
     @instance ||= new
   end
 
   # Returns metrics related to the site as a whole. This mostly consists of the sizes of various database tables.
   #
-  # @return [Danbooru::Metric::Set] The set of application metrics.
+  # @rbs return: Danbooru::Metric::Set -- The set of application metrics.
   def application_metrics
     metrics = Danbooru::Metric::Set.new([
       { name: :danbooru_info,                                type: :gauge,   help: "Information about the current application build." },
@@ -320,7 +320,7 @@ class ApplicationMetrics
   # Returns metrics related to the current Ruby process. A Danbooru instance normally consists of a Puma server running
   # several worker processes. Metrics from each process are combined together below in `#instance_metrics`.
   #
-  # @return [Danbooru::Metric::Set] The set of metrics for this process.
+  # @rbs return: Danbooru::Metric::Set -- The set of metrics for this process.
   memoize def process_metrics
     metrics = Danbooru::Metric::Set.new([
       { name: :target_info, type: :gauge, help: "Information about the current application instance." },
@@ -454,7 +454,7 @@ class ApplicationMetrics
 
   # Updates metrics related to the current running Ruby process.
   #
-  # @return [Danbooru::Metric::Set] The set of metrics for this process.
+  # @rbs return: Danbooru::Metric::Set -- The set of metrics for this process.
   def update_process_metrics
     metrics = process_metrics
 
@@ -729,7 +729,8 @@ class ApplicationMetrics
 
   # Used by the master to get the worker's current counter values. See `#poll_worker_counters`.
   #
-  # @return [Array(Integer, Hash{Symbol => Hash{Hash => Numeric}})] This process's PID and its counter values.
+  # @rbs return: [Integer, Hash[Symbol, Hash[Hash[untyped, untyped], Numeric]]] -- This process's PID and its counter
+  #   values.
   def counter_snapshot
     snapshot = aggregated_counters.to_h do |metric|
       [metric.name, metric.values.to_h { |value| [value.labels.except(:worker), value.value] }]
@@ -740,8 +741,9 @@ class ApplicationMetrics
 
   # Used by the master process to add a worker's counter values to the totals in the master.
   #
-  # @param pid [Integer] The worker's PID.
-  # @param snapshot [Hash{Symbol => Hash{Hash => Numeric}}] The worker's counter values, keyed by metric name and labels.
+  # @rbs pid: Integer -- The worker's PID.
+  # @rbs snapshot: Hash[Symbol, Hash[Hash[untyped, untyped], Numeric]] -- The worker's counter values, keyed by metric
+  #   name and labels.
   def absorb_counter_snapshot(pid, snapshot)
     @counters_mutex.synchronize do
       last_snapshot = @last_counter_snapshots.fetch(pid, {})
@@ -800,7 +802,7 @@ class ApplicationMetrics
   # Returns the metrics this process contributes to /metrics/instance. The master reports the aggregated counters for
   # the whole instance, so the workers leave them out.
   #
-  # @return [Danbooru::Metric::Set] The set of metrics for this process.
+  # @rbs return: Danbooru::Metric::Set -- The set of metrics for this process.
   def instance_process_metrics
     metrics = update_process_metrics
 
@@ -815,7 +817,7 @@ class ApplicationMetrics
 
   # Collects metrics from each Puma worker process and combines them into a single set of metrics for /metrics/instance.
   #
-  # @return [Danbooru::Metric::Set] The combined set of metrics from each Puma worker process.
+  # @rbs return: Danbooru::Metric::Set -- The combined set of metrics from each Puma worker process.
   def instance_metrics
     metrics = Dir.glob(metrics_socket_path("*")).map do |filename|
       application_metrics = DRbObject.new_with_uri("drbunix:#{filename}")
@@ -830,8 +832,8 @@ class ApplicationMetrics
 
   # The path of the Unix domain socket that a Puma process serves its metrics on.
   #
-  # @param worker_id [String] The Puma worker ID ("master", "0", "1", etc), or "*" for a glob matching every process.
-  # @return [String] The socket path, e.g. "tmp/drb-process-metrics-1234-master.sock".
+  # @rbs worker_id: String -- The Puma worker ID ("master", "0", "1", etc), or "*" for a glob matching every process.
+  # @rbs return: String -- The socket path, e.g. "tmp/drb-process-metrics-1234-master.sock".
   def metrics_socket_path(worker_id)
     master_pid = puma_worker_id.in?([nil, "master"]) ? Process.pid : Process.ppid
     "tmp/drb-process-metrics-#{master_pid}-#{worker_id}.sock"

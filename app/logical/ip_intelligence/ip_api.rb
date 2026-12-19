@@ -67,8 +67,8 @@ class IpIntelligence::IpApi < IpIntelligence
 
   private
 
-  # @return [String, nil] The VPN service for VPN IPs, e.g. "NordVPN". Hosting companies are already in `organization`.
-  def operator
+  # The VPN service for VPN IPs, e.g. "NordVPN". Hosting companies are already in `organization`.
+  def operator #: String?
     name = response.dig(:vpn, :service) if ip_type == "vpn"
     name.presence if name.is_a?(String)
   end

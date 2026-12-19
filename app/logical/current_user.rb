@@ -20,9 +20,7 @@ class CurrentUser < ActiveSupport::CurrentAttributes
   delegate_missing_to :user
 
   # Run a block of code as another user.
-  # @param user [User] the user to run as
-  # @param ip_addr [String] the IP address to run as
-  # @yield the block
+  #: (User user, ?String ip_addr) { () -> untyped } -> untyped
   def self.scoped(user, ip_addr = "127.0.0.1", &block)
     set(user: user) do
       yield user

@@ -28,25 +28,25 @@ class ExplainParser
 
   attr_reader :relation
 
-  # @param the ActiveRecord relation
+  # @rbs relation: ActiveRecord::Relation
   def initialize(relation)
     @relation = relation
   end
 
-  # @return [Hash] the Postgres query plan
-  def query_plan
+  # The Postgres query plan.
+  def query_plan #: Hash[untyped, untyped]
     result = ApplicationRecord.connection.select_one("EXPLAIN (FORMAT JSON) #{sql}")
     json = JSON.parse(result["QUERY PLAN"])
     json.first["Plan"]
   end
 
-  # @return [Integer] the number of rows Postgres *thinks* the query will return
-  def row_count
+  # The number of rows Postgres *thinks* the query will return.
+  def row_count #: Integer
     query_plan["Plan Rows"]
   end
 
-  # @return [String] the query's SQL
-  def sql
+  # The query's SQL.
+  def sql #: String
     relation.reorder(nil).to_sql
   end
 

@@ -6,7 +6,7 @@ class StorageManager::Local < StorageManager
 
   attr_reader :base_dir
 
-  # @param base_url [String] the base directory where files are stored (ex: "/home/danbooru/public/data")
+  # @rbs base_dir: String? -- the base directory where files are stored (ex: "/home/danbooru/public/data")
   def initialize(base_dir: nil, **options)
     @base_dir = base_dir.to_s
     super(**options)

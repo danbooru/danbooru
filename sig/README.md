@@ -14,10 +14,12 @@ Run `steep check` without file arguments. Steep only reads inline types from the
 
 ## Files
 
-- [stubs.rbs](stubs.rbs): stand-ins for app code that isn't type checked yet. Constants declared as `untyped` accept any method call. Replace a stub with inline types when its file is added to the Steepfile.
+- [stubs.rbs](stubs.rbs): signatures for code outside the checked files, like `Danbooru.config`, for methods defined by metaprogramming in `Source::URL` and `Source::Extractor`, and for gems whose signatures are missing or incomplete.
 - [core_extensions.rbs](core_extensions.rbs): the methods that `config/initializers/core_extensions.rb` adds to `String` and `Array`. RBS can't include `Danbooru::Extensions::String` into `String`, because the module's self type is `String`, so the `String` methods are copied here. Keep them in sync with the module.
 - [danbooru/url.rbs](danbooru/url.rbs): the methods `Danbooru::URL` defines with `delegate`.
 - [danbooru/delegates.rbs](danbooru/delegates.rbs): the methods the other classes in `app/logical/danbooru` define with `delegate`.
+- [application_metrics.rbs](application_metrics.rbs), [current_user.rbs](current_user.rbs), [routes.rbs](routes.rbs), [tag_category.rbs](tag_category.rbs): methods defined by `delegate`, `attribute`, `module_function`, and `include` of a method call.
+- [concerns.rbs](concerns.rbs), [application_record.rbs](application_record.rbs): self types for the concerns in `app/logical/concerns`, so Steep knows they run inside a model or its class. Inline RBS can't declare a module's self type.
 - [source/extractors.rbs](source/extractors.rbs): each extractor's `parsed_url` and `parsed_referer`, typed as the URL classes it handles. Inline RBS can't narrow an attribute in a subclass, so without these an extractor could only call the methods of the base `Source::URL` class.
 
 ## What can't be written inline

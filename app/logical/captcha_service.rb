@@ -25,9 +25,9 @@ class CaptchaService
   # Render the captcha widget. This should be used inside a form. The <div> will be replaced by a captcha widget that,
   # when solved, will insert a hidden `cf-turnstile-response` field inside the form. This field is then verified server-side.
   #
-  # @param class [String] The CSS class(es) to add to the widget.
-  # @param current_user [User] The current user.
-  # @param options [Hash] A hash of data-* attribute options to pass to the captcha widget.
+  # @rbs class: String -- The CSS class(es) to add to the widget.
+  # @rbs current_user: User -- The current user.
+  # @rbs **options: untyped -- A hash of data-* attribute options to pass to the captcha widget.
   # @see https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/#configurations
   def captcha_tag(class: "", current_user: CurrentUser.user, **options)
     return nil if !enabled?
@@ -42,7 +42,7 @@ class CaptchaService
   # the same site, or raises an error if not. If the captcha service isn't enabled, or if the API call fails with an
   # unexpected error, then always returns true to allow all requests through.
   #
-  # @param request [ActionDispatch::Request] The HTTP request to verify.
+  # @rbs request: ActionDispatch::Request
   def verify_request!(request)
     return true if !enabled?
 

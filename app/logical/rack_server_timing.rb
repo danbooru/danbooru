@@ -2,6 +2,7 @@
 
 # Adds the Server-Timing and X-Runtime HTTP response headers.
 class RackServerTiming
+  #: (untyped app) -> void
   def initialize(app)
     @app = app
     @subscribers = initialize_subscribers
@@ -65,7 +66,7 @@ class RackServerTiming
   end
 
   def initialize_subscribers
-    subscribers = []
+    subscribers = [] #: Array[untyped]
 
     subscribers << ActiveSupport::Notifications.monotonic_subscribe("process_action.action_controller") do |event|
       payload = event.payload

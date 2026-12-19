@@ -8,13 +8,13 @@ class FileTypeDetector
 
   attr_reader :file
 
-  # @param [File] The file to detect.
+  # @rbs file: File
   def initialize(file)
     @file = file
   end
 
-  # @return [Symbol] The file's extension (e.g. :jpg, :png, etc). Returns `:bin` if the file type is unknown.
-  memoize def file_ext
+  # The file's extension (e.g. :jpg, :png, etc). Returns `:bin` if the file type is unknown.
+  memoize def file_ext #: Symbol
     header = file.pread(16, 0)
 
     case header
@@ -93,16 +93,16 @@ class FileTypeDetector
     :bin
   end
 
-  # @return [Boolean] True if animation.json is the first or last file of the .zip. MediaFile::Ugoira#is_corrupted? will validate this further later.
-  def is_ugoira?
+  # True if animation.json is the first or last file of the .zip. MediaFile::Ugoira#is_corrupted? will validate this further later.
+  def is_ugoira? #: bool
     # 14 bytes for "animation.json", 22 bytes for the end of central directory record, 30 bytes for the file header.
     return false if file.size < 22 + 14
 
     file.pread(14, file.size - 22 - 14) == "animation.json" || file.pread(14, 30) == "animation.json"
   end
 
-  # @return [String] The file's MIME type, or "application/octet-stream" if unknown.
-  def mime_type
+  # The file's MIME type, or "application/octet-stream" if unknown.
+  def mime_type #: String
     Mime::Type.lookup_by_extension(file_ext).to_s.presence || "application/octet-stream"
   end
 end

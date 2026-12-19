@@ -7,8 +7,8 @@
 # Types that can't be written inline are in sig/ (see sig/README.md).
 
 target :app do
-  check "app/logical/danbooru", inline: true
-  check "app/logical/source", inline: true
+  check "app/logical", inline: true
+
   check "config/initializers/core_extensions.rb", inline: true
 
   signature "sig"

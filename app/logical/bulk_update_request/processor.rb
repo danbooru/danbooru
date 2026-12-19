@@ -18,7 +18,7 @@ class BulkUpdateRequest::Processor
   validate :validate_edited_pools
   validate :validate_script
 
-  # @param bulk_update_request [BulkUpdateRequest] the BUR
+  # @rbs bulk_update_request: BulkUpdateRequest
   def initialize(bulk_update_request)
     @bulk_update_request = bulk_update_request
   end
@@ -73,7 +73,7 @@ class BulkUpdateRequest::Processor
   # `update tag -> pool:123` followed by `update pool:123 -> foo` would add `foo` to every post with `tag`, not just the
   # posts the approver saw in the pool. Searching a pool in several lines, or before the line that changes it, is fine.
   def validate_edited_pools
-    edited_pools = []
+    edited_pools = [] #: Array[Pool]
 
     commands.each do |command|
       (command.searched_pools & edited_pools).each do |pool|
@@ -118,25 +118,25 @@ class BulkUpdateRequest::Processor
   end
 
   # The list of tags in the script. Used to search BURs by tag.
-  # @return [Array<String>] the list of tags
+  # @rbs return: Array[String] -- the list of tags
   def affected_tags
     commands.flat_map(&:affected_tags).sort.uniq
   end
 
   # The pools searched or changed by the script. Used to avoid approving BURs that touch the same pool at the same time.
-  # @return [Array<Pool>] the list of pools
+  # @rbs return: Array[Pool] -- the list of pools
   def affected_pools
     commands.flat_map { |command| command.searched_pools + command.edited_pools }.uniq
   end
 
   # Convert the BUR to DText format.
-  # @return [String]
-  def to_dtext
+  def to_dtext #: String
     commands.map(&:to_dtext).join("\n")
   end
 
-  # @param tags [Array<Tag>, nil] preloaded tags to look up instead of querying individually. Used to filter for approvable BURs by the controller without hitting n+1 issues.
-  # @return [Integer] the minimum level required to approve this BUR.
+  # @rbs tags: Array[Tag]? -- preloaded tags to look up instead of querying individually. Used to filter for approvable
+  #   BURs by the controller without hitting n+1 issues.
+  # @rbs return: Integer -- the minimum level required to approve this BUR.
   # @see User::Levels
   def approval_level(tags: nil)
     commands.map { |command| command.approval_level(tags:) }.max

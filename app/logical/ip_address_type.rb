@@ -13,8 +13,8 @@ require "active_record/connection_adapters/postgresql_adapter"
 class IpAddressType < ActiveRecord::ConnectionAdapters::PostgreSQL::OID::Inet
   # Cast a String (or nil) value from the database to a Danbooru::IpAddress object.
   #
-  # @param value [String] the IP address from the database
-  # @return [Danbooru::IpAddress]
+  # @rbs value: String? -- the IP address from the database
+  # @rbs return: Danbooru::IpAddress?
   def cast(value)
     return nil if value.blank?
     super(Danbooru::IpAddress.new(value))
@@ -25,8 +25,7 @@ class IpAddressType < ActiveRecord::ConnectionAdapters::PostgreSQL::OID::Inet
   # Serialize a Danbooru::IpAddress to a String for the database.
   # XXX May be passed a string in some situations?
   #
-  # @param value [Danbooru::IpAddress] the IP address object
-  # @return [String]
+  #: (Danbooru::IpAddress value) -> String
   def serialize(value)
     return value.to_s if value.is_a?(Danbooru::IpAddress)
     super value

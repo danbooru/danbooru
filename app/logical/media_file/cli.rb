@@ -25,7 +25,7 @@ class MediaFile::CLI
     @env = env
     @stdout = stdout
     @stderr = stderr
-    @paths = []
+    @paths = [] #: Array[String]
     @columns = []
     @format = "table"
     @groups = []
@@ -51,8 +51,8 @@ class MediaFile::CLI
     new(...).run!
   end
 
-  # @return [Boolean] Runs the CLI and returns true if the command succeeded, false if it failed with an error.
-  def run!
+  # Runs the CLI and returns true if the command succeeded, false if it failed with an error.
+  def run! #: bool
     parse_options!
 
     case @format
@@ -153,20 +153,20 @@ class MediaFile::CLI
     end
   end
 
-  # @return [Array<Entry>] The list of file Entry objects representing the files to be listed.
-  def entries
+  # The list of file Entry objects representing the files to be listed.
+  def entries #: Array[Entry]
     @entries ||= expanded_paths.map do |path|
       Entry.new(path: path, cli: self)
     end
   end
 
-  # @return [Hash<String, Array<Entry>>] The file entries after being grouped and sorted.
-  def grouped_entries
+  # The file entries after being grouped and sorted.
+  def grouped_entries #: Hash[String, Array[Entry]]
     @grouped_entries ||= entries.group_by { |entry| entry.attributes.values_at(*groups) }.transform_values(&:sort).sort_by(&:first).to_h
   end
 
-  # @return [Array<String>] The list of file paths to process, after expanding directories if necessary.
-  def expanded_paths
+  # The list of file paths to process, after expanding directories if necessary.
+  def expanded_paths #: Array[String]
     @expanded_paths ||= @paths.flat_map do |path|
       if !File.exist?(path)
         raise "#{path.inspect}: no such file or directory"
@@ -180,8 +180,8 @@ class MediaFile::CLI
     end
   end
 
-  # @return [Array<String>] The default columns to display when no --columns option is given.
-  def default_columns
+  # The default columns to display when no --columns option is given.
+  def default_columns #: Array[String]
     if @options[:long]
       %w[permissions user group size mtime name]
     elsif @options[:detailed]
@@ -256,8 +256,8 @@ class MediaFile::CLI
     @stdout.puts JSON.pretty_generate(json)
   end
 
-  # @return [Hash<String, String>] The mapping of file patterns to ANSI color codes
-  def ls_colors
+  # The mapping of file patterns to ANSI color codes.
+  def ls_colors #: Hash[String, String]
     # LS_COLORS="*.mkv=01;35:*.webm=01;35"
     @ls_colors ||= @env["LS_COLORS"].to_s.scan(/([^:=]*)=([^:=]*)/).to_h
   end
@@ -267,8 +267,8 @@ class MediaFile::CLI
   class Entry
     attr_reader :path, :attributes
 
-    # @param path [String] File or directory path to inspect.
-    # @param cli [MediaFile::CLI] The CLI instance, used to access options and column specifications.
+    # @rbs path: String -- File or directory path to inspect.
+    # @rbs cli: MediaFile::CLI -- The CLI instance, used to access options and column specifications.
     def initialize(path:, cli:)
       @path = path
       @media = nil
@@ -289,12 +289,12 @@ class MediaFile::CLI
       @media&.close
     end
 
-    # @return [MediaFile, nil] The MediaFile object for this entry, or nil if it's a not a regular file (a directory, device file, etc).
-    def media
+    # The MediaFile object for this entry, or nil if it's a not a regular file (a directory, device file, etc).
+    def media #: MediaFile?
       @media ||= MediaFile.open(@path) if File.file?(@path)
     end
 
-    # @return [Object] The value of the named output column.
+    # @rbs return: untyped -- The value of the named output column.
     def value_for_column(column)
       case column
       when "path"
@@ -336,7 +336,7 @@ class MediaFile::CLI
       end
     end
 
-    # @return [String] The formatted and colorized value of the column.
+    # @rbs return: String -- The formatted and colorized value of the column.
     def colorize_value(column)
       text = format_value(column)
       return text unless @colors.present? && column.in?(%w[name path])
@@ -354,7 +354,7 @@ class MediaFile::CLI
       "\e[#{color_code || "0"}m#{text}\e[0m"
     end
 
-    # @return [String] The formatted value of the column.
+    # @rbs return: String -- The formatted value of the column.
     def format_value(column)
       value = @attributes[column]
 
@@ -373,8 +373,8 @@ class MediaFile::CLI
       end
     end
 
-    # @return [String] The file permissions formatted like "drwxr-xr-x".
-    def format_permissions
+    # The file permissions formatted like "drwxr-xr-x".
+    def format_permissions #: String
       type = { file: "-", directory: "d", link: "l", characterSpecial: "c", blockSpecial: "b", socket: "s", fifo: "p" }[stat.ftype.to_sym]
 
       perms = [0o400, 0o200, 0o100, 0o040, 0o020, 0o010, 0o004, 0o002, 0o001].zip("rwxrwxrwx".chars).map do |bit, char|
@@ -384,7 +384,7 @@ class MediaFile::CLI
       "#{type}#{perms.join}"
     end
 
-    # @return [String] The file size formatted like "1.5 MiB" or "1.5 MB"
+    # @rbs return: String -- The file size formatted like "1.5 MiB" or "1.5 MB"
     def format_human_size(value)
       if @units == "si"
         base, labels = 1000.0, %w[KB MB GB TB PB]
@@ -400,7 +400,7 @@ class MediaFile::CLI
       "#{format("%.#{@precision}f", value)} #{unit}"
     end
 
-    # @return [String] The duration formatted like "0:12" or "0:12.34".
+    # @rbs return: String -- The duration formatted like "0:12" or "0:12.34".
     def format_duration(seconds)
       minutes, remaining_seconds = seconds.to_f.round(@precision).divmod(60)
 
@@ -414,26 +414,27 @@ class MediaFile::CLI
     end
 
     # Compare entries for sorting based on the columns selected by the --sort option.
-    # @return [Integer] -1 if this entry comes before the other entry, 1 if it comes after, or 0 if they are equal.
+    # @rbs return: Integer -- -1 if this entry comes before the other entry, 1 if it comes after, or 0 if they are
+    #   equal.
     def <=>(other)
       @sort_specs.map do |column, direction|
         (sort_key(column) <=> other.sort_key(column)) * direction
       end.find(&:nonzero?) || 0
     end
 
-    # @return [Object] The value of the column, normalized for sorting (e.g. booleans converted to integers).
+    # @rbs return: untyped -- The value of the column, normalized for sorting (e.g. booleans converted to integers).
     def sort_key(column)
       value = @attributes[column]
       case value when true then 1 when false then 0 else value end
     end
 
-    # @return [File::Stat] The permissions/size/ownership/etc information for the file.
-    def stat
+    # The permissions/size/ownership/etc information for the file.
+    def stat #: File::Stat
       @stat ||= File.stat(@path)
     end
 
-    # @return [Hash<String, Object>] The (column, value) hash for JSON output.
-    def as_json
+    # The (column, value) hash for JSON output.
+    def as_json #: Hash[String, untyped]
       @attributes.slice(*@columns)
     end
   end
