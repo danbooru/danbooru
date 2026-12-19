@@ -442,6 +442,10 @@ GEM
       logger
       prism (>= 1.6.0)
       tsort
+    rbs_rails (0.13.1)
+      parser
+      prism
+      rbs (>= 1)
     rbtrace (0.5.5)
       ffi (>= 1.0.6)
       msgpack (>= 0.4.3)
@@ -658,6 +662,7 @@ DEPENDENCIES
   rails (~> 8)
   rake (~> 13)
   rbnacl (~> 7)
+  rbs_rails (~> 0.13)
   rbtrace (~> 0.5)
   redis (~> 6)
   resolv (~> 0.7)
@@ -856,6 +861,7 @@ CHECKSUMS
   rb-inotify (0.11.1) sha256=a0a700441239b0ff18eb65e3866236cd78613d6b9f78fea1f9ac47a85e47be6e
   rbnacl (7.1.2) sha256=c58433e93b390a7b8c03a9da9e54f2de67e6cc3d6731553265299c6aac889a60
   rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
+  rbs_rails (0.13.1) sha256=fc83e1f194a4e7fe46e8655e2771c3a00dd829124ae71f9b696cc151b085507e
   rbtrace (0.5.5) sha256=ed0200ffeac4251f3464412e52f36cd64c473673c2739129e0b48c568672fe68
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   redis (6.1.1) sha256=dd9c591a518c21ba42aa8d275dc7068d25dc4a352911280a644ec2abd0ebe573

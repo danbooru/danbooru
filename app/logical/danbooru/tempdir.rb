@@ -15,6 +15,7 @@ module Danbooru
       tmpdir&.close
     end
 
+    # @rbs *args: untyped -- The arguments to `Dir.mktmpdir`.
     def initialize(*args, &block)
       @path = Dir.mktmpdir(*args, &block)
       ObjectSpace.define_finalizer(self, self.class.finalizer(@path))

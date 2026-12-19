@@ -235,11 +235,11 @@ module Danbooru
       relay.firefox.com
     ]
 
-    # @return [String] The original email address as a string.
-    attr_reader :address
+    # The original email address as a string.
+    attr_reader :address #: String
 
-    # @return [Mail::Address] The parsed email address.
-    attr_reader :parsed_address
+    # The parsed email address.
+    attr_reader :parsed_address #: Mail::Address
 
     delegate :local, :domain, to: :parsed_address
     alias_method :name, :local
@@ -247,7 +247,7 @@ module Danbooru
 
     # Parse a string into an email address, or raise an exception if the string is not a syntactically valid address.
     #
-    # @param string [String, Danbooru::EmailAddress]
+    # @rbs string: String | Danbooru::EmailAddress
     def initialize(string)
       raise Error, "#{string} is not a valid email address" if !self.class.is_valid?(string)
 
@@ -257,8 +257,7 @@ module Danbooru
 
     # Parse a string into an email address, or return nil if the string is not a syntactically valid email address.
     #
-    # @param url [String, Danbooru::EmailAddress]
-    # @return [Danbooru::EmailAddress]
+    #: ((String | Danbooru::EmailAddress) address) -> Danbooru::EmailAddress?
     def self.parse(address)
       new(address)
     rescue Error
@@ -268,8 +267,7 @@ module Danbooru
     # Parse a string into an email address while attempting to fix common typos and mistakes, or return
     # nil if the string can't be corrected into a valid email address.
     #
-    # @param address [String]
-    # @return [Danbooru::EmailAddress]
+    #: (String address) -> Danbooru::EmailAddress?
     def self.correct(address)
       address = address.to_s
       return nil if address.length > MAX_LENGTH
@@ -326,16 +324,16 @@ module Danbooru
       parse(address)
     end
 
-    # @param address [String, Danbooru::EmailAddress] The address to canonicalize.
-    # @return [Danbooru::EmailAddress, nil] The email address converted to canonical form, e.g. "Foo.Bar+nospam@googlemail.com" => "foobar@gmail.com".
+    # @rbs address: String | Danbooru::EmailAddress -- The address to canonicalize.
+    # @rbs return: Danbooru::EmailAddress? -- The email address converted to canonical form, e.g.
+    #   "Foo.Bar+nospam@googlemail.com" => "foobar@gmail.com".
     def self.canonicalize(address)
       parse(address.to_s)&.canonicalized_address
     end
 
     # Returns true if the string is a syntactically valid email address.
     #
-    # @param address [String] The email address.
-    # @return [Boolean] True if the email address is syntactically valid.
+    #: ((String | Danbooru::EmailAddress) address) -> bool
     def self.is_valid?(address)
       address = address.to_s
       address.length <= MAX_LENGTH && address.match?(EMAIL_REGEX)
@@ -345,10 +343,10 @@ module Danbooru
       # Returns true if the email address can't receive mail. Checks that the domain exists, that it has a valid MX record,
       # that the mail server exists, and that it responds successfully to the RCPT TO command for the given address.
       #
-      # @param from_address [String] The from address to use when connecting to the mail server.
-      # @param timeout [Integer] The network timeout when connecting to the mail server.
-      # @return [Boolean] True if the email address is definitely undeliverable. False if the address is eligible for delivery. Delivery could
-      #   still fail if the mailbox doesn't exist and the server lied to the RCPT TO command.
+      # @rbs from_address: String -- The from address to use when connecting to the mail server.
+      # @rbs timeout: Integer -- The network timeout when connecting to the mail server.
+      # @rbs return: bool -- True if the email address is definitely undeliverable. False if the address is eligible for
+      #   delivery. Delivery could still fail if the mailbox doesn't exist and the server lied to the RCPT TO command.
       def undeliverable?(from_address: Danbooru.config.contact_email, timeout: 3)
         mail_server = mx_domain(timeout: timeout)
         return true if mail_server.blank?
@@ -382,8 +380,7 @@ module Danbooru
 
       # Perform a DNS MX record lookup of the domain and return the name of the mail server, if it exists.
       #
-      # @param timeout [Integer] The network timeout when resolving the domain.
-      # @return [String] The DNS name of the mail server.
+      #: (?timeout: Integer?) -> String?
       def mx_domain(timeout: nil)
         dns = Resolv::DNS.new
         dns.timeouts = timeout
@@ -407,32 +404,32 @@ module Danbooru
       domain.to_s.in?(NONDISPOSABLE_DOMAINS)
     end
 
-    # @return [Danbooru::EmailAddress] The email address with typos corrected, e.g. "foo@gamil.com" => "foo@gmail.com".
-    def corrected_address
+    # The email address with typos corrected, e.g. "foo@gamil.com" => "foo@gmail.com".
+    def corrected_address #: Danbooru::EmailAddress?
       Danbooru::EmailAddress.correct(address)
     end
 
-    # @return [Danbooru::EmailAddress] The email address converted into canonical form, e.g. "Foo.Bar+nospam@googlemail.com" => "foobar@gmail.com".
-    def canonicalized_address
+    # The email address converted into canonical form, e.g. "Foo.Bar+nospam@googlemail.com" => "foobar@gmail.com".
+    def canonicalized_address #: Danbooru::EmailAddress
       Danbooru::EmailAddress.new("#{canonical_name}@#{canonical_domain}")
     end
 
-    # @return [String] The name with the subaddress and periods removed, e.g. "Foo.Bar+nospam@gmail.com" => "foobar".
-    #   If that would leave nothing, e.g. "+x@gmail.com", the whole name is kept.
-    def canonical_name
+    # The name with the subaddress and periods removed, e.g. "Foo.Bar+nospam@gmail.com" => "foobar". If that would leave
+    # nothing, e.g. "+x@gmail.com", the whole name is kept.
+    def canonical_name #: String
       canonical_name = name_and_subaddress.first.to_s
       canonical_name = canonical_name.delete(".") if canonical_domain.in?(IGNORE_DOTS)
       canonical_name = name if canonical_name.empty?
       canonical_name.downcase
     end
 
-    # @return [String, nil] The part of the name after the `+` or `-`, e.g. "foo+nospam@gmail.com" => "nospam".
-    def subaddress
+    # The part of the name after the `+` or `-`, e.g. "foo+nospam@gmail.com" => "nospam".
+    def subaddress #: String?
       name_and_subaddress.second
     end
 
-    # @return [Array<String, String>] The address split into the name and the subaddress, e.g. "foo+nospam@gmail.com" => ["foo", "nospam"]
-    def name_and_subaddress
+    # The address split into the name and the subaddress, e.g. "foo+nospam@gmail.com" => ["foo", "nospam"].
+    def name_and_subaddress #: Array[String?]
       if canonical_domain.in?(PLUS_ADDRESSING)
         name.split("+")
       elsif canonical_domain.in?(MINUS_ADDRESSING)
@@ -442,8 +439,8 @@ module Danbooru
       end
     end
 
-    # @return [String] The primary domain for the site, if the site has multiple domains, e.g. "googlemail.com" => "gmail.com".
-    def canonical_domain
+    # The primary domain for the site, if the site has multiple domains, e.g. "googlemail.com" => "gmail.com".
+    def canonical_domain #: String
       @canonical_domain ||= CANONICAL_DOMAINS.fetch(domain.to_s.downcase, domain.to_s.downcase)
     end
 

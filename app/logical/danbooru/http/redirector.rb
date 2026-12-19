@@ -17,8 +17,8 @@ module Danbooru
 
       attr_reader :max_redirects, :allow
 
-      # @param max_redirects [Integer] The maximum number of redirects to follow.
-      # @param allow [Proc, nil] Called with the old and new URL of each redirect. Returns false to not follow it.
+      # @rbs max_redirects: Integer -- The maximum number of redirects to follow.
+      # @rbs allow: Proc? -- Called with the old and new URL of each redirect. Returns false to not follow it.
       def initialize(max_redirects: 5, allow: nil)
         super()
         @max_redirects = max_redirects

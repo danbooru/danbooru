@@ -47,8 +47,8 @@ class Danbooru::CLI::MediaCommand < Danbooru::CLI::Command
 
   private
 
-  # @param name [Symbol] The name of the option, like :before_commit_date.
-  # @return [Time] The parsed UTC timestamp (midnight UTC if only a date is given).
+  # @rbs name: Symbol -- The name of the option, like :before_commit_date.
+  # @rbs return: Time -- The parsed UTC timestamp (midnight UTC if only a date is given).
   # @raise [Thor::Error] If the option isn't a valid date or ISO 8601 timestamp.
   def parse_date_option(name)
     DateTime.iso8601(options[name]).to_time.utc

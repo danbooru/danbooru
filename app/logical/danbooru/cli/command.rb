@@ -27,11 +27,12 @@ class Danbooru::CLI::Command < Thor
 
   # Print a shell command (or a pipeline of commands) to stderr, then run it unless --dry-run is given.
   #
-  # @param commands [Array<Array<String>>] The commands to run. Multiple commands are run as a pipeline.
-  # @param env [Hash] Environment variables for the commands. These aren't printed, so they can contain secrets.
-  # @param error [String] The error message to show if the command fails.
-  # @yieldparam output [IO] If a block is given, the command's stdout is passed to it instead of printed.
-  # @return [Object, nil] The block's result, or nil if --dry-run is given.
+  # @rbs *commands: Array[String] -- The commands to run. Multiple commands are run as a pipeline.
+  # @rbs env: Hash[untyped, untyped] -- Environment variables for the commands. These aren't printed, so they can
+  #   contain secrets.
+  # @rbs error: String -- The error message to show if the command fails.
+  # @rbs &: ? (IO output) -> untyped -- If given, the command's stdout is passed to it instead of printed.
+  # @rbs return: untyped -- The block's result, or nil if --dry-run is given.
   def run_command(*commands, env: {}, error: "Command failed")
     # Quote arguments with single quotes, unless they only contain safe characters. Shellwords works too, but the result is harder to read.
     quoted = commands.map { |command| command.map { |arg| arg.match?(%r{\A[\w@%+=:,./-]+\z}) ? arg : "'#{arg.gsub("'") { "'\\''" }}'" }.join(" ") }

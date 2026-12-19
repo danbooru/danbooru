@@ -301,9 +301,9 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
   # Look up a user by name ("alice"), ID ("#123" or "id:123"), or email address ("alice@example.com"). Names can't
   # start with "#" or contain ":" or "@", so these can't be confused with each other.
   #
-  # @param identifier [String] The name, ID, or email address.
-  # @param modify [Boolean] If true, refuse to return the system user, so commands can't change it.
-  # @return [User] The user.
+  # @rbs identifier: String -- The name, ID, or email address.
+  # @rbs modify: bool -- If true, refuse to return the system user, so commands can't change it.
+  # @rbs return: User -- The user.
   def find_user!(identifier, modify: true)
     case identifier
     when /\A(?:#|id:)([0-9]+)\z/
@@ -330,7 +330,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
     say "Logged #{user.name} out of #{sessions.size} #{"session".pluralize(sessions.size)}"
   end
 
-  # @return [Integer] The level number for a level name like "admin".
+  # @rbs return: Integer -- The level number for a level name like "admin".
   def parse_level(level)
     User.level_hash.except("Anonymous").transform_keys(&:downcase).fetch(level.downcase) do
       raise Thor::Error, "Invalid level '#{level}'. Valid levels: #{User.level_hash.keys.without("Anonymous").join(", ")}"

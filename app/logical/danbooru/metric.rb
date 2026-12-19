@@ -46,15 +46,15 @@ module Danbooru
     include ActiveModel::Serializers::JSON
     include ActiveModel::Serializers::Xml
 
-    attr_reader :name, :type, :help, :labels, :buckets, :default_value, :value_hash
+    attr_reader :name, :type, :help, :labels, :buckets, :value_hash
     protected attr_writer :labels, :value_hash
     delegate :increment, :set, to: :default_value
 
-    # @param name [Symbol] The name of the metric.
-    # @param type [Symbol] The type of the metric (:counter, :gauge, or :histogram).
-    # @param help [String] The help text for the metric.
-    # @param labels [Hash<Symbol, String>] An optional set of labels for the metric.
-    # @param buckets [Array<Numeric>] The upper bounds of the buckets, in increasing order, for histograms.
+    # @rbs name: Symbol -- The name of the metric.
+    # @rbs type: Symbol -- The type of the metric (:counter, :gauge, or :histogram).
+    # @rbs help: String? -- The help text for the metric.
+    # @rbs labels: Hash[Symbol, untyped] -- An optional set of labels for the metric.
+    # @rbs buckets: Array[Numeric]? -- The upper bounds of the buckets, in increasing order, for histograms.
     def initialize(name, type: :counter, help: nil, labels: {}, buckets: nil)
       @name = name.to_sym
       @type = type
@@ -69,8 +69,7 @@ module Danbooru
     #
     # A new metric value with be created if one with the given labels doesn't exist.
     #
-    # @param labels [Hash<Symbol, String>] The set of labels for the metric.
-    # @return [Metric::Value] The metric value with the given labels.
+    #: (?Hash[Symbol, untyped] labels) -> Metric::Value
     def [](labels = {})
       value_labels = self.labels.merge(labels)
       value_hash[value_labels] ||= Value.new(self, labels: value_labels)
@@ -85,8 +84,7 @@ module Danbooru
     # Each observation is only counted in the first bucket it fits in, and `#to_prom` adds them up into cumulative
     # buckets. That way a scrape that happens in the middle of an observation can't see the buckets out of order.
     #
-    # @param value [Numeric] The observed value.
-    # @param labels [Hash<Symbol, String>] The set of labels for the observation.
+    #: (Numeric value, ?Hash[Symbol, untyped] labels) -> untyped
     def observe(value, labels = {})
       raise ArgumentError, "#{name} is not a histogram" unless type == :histogram
 
@@ -95,15 +93,14 @@ module Danbooru
       self[**labels, le: "sum"].increment(value)
     end
 
-    # @return [Array<Metric::Value>] The set of values for this metric.
-    def values
+    # The set of values for this metric.
+    def values #: Array[Metric::Value]
       value_hash.values
     end
 
     # Return a new Metric formed by merging the other metrics into a copy of this metric.
     #
-    # @param metrics [Array<Metric>] The other metrics to merge into this metric.
-    # @return [Metric] The merged metric.
+    #: (*Metric metrics) -> Metric
     def merge(*metrics)
       new_metric = dup
 
@@ -113,13 +110,13 @@ module Danbooru
       new_metric
     end
 
-    # @return [String] The metric's name, in a human-readable format (e.g. danbooru_posts_total becomes "Posts").
-    def pretty_name
+    # The metric's name, in a human-readable format (e.g. danbooru_posts_total becomes "Posts").
+    def pretty_name #: String
       name.to_s.delete_prefix("danbooru_").gsub(/_(bytes|seconds|total)/, "").humanize
     end
 
-    # @return [String] The metric in Prometheus format.
-    def to_prom
+    # The metric in Prometheus format.
+    def to_prom #: String
       str = +""
       str << "# HELP #{name} #{help}\n" if help
       str << "# TYPE #{name} #{type}\n"
@@ -133,9 +130,9 @@ module Danbooru
       str
     end
 
-    # @return [Array<String>] The histogram's `_bucket`, `_sum`, and `_count` lines in Prometheus format, with the
-    #   buckets of each set of labels in increasing order.
-    def histogram_lines
+    # The histogram's `_bucket`, `_sum`, and `_count` lines in Prometheus format, with the buckets of each set of labels
+    # in increasing order.
+    def histogram_lines #: Array[String]
       values.group_by { |value| value.labels.except(:le) }.sort_by { |labels, _| labels.to_a }.flat_map do |labels, group|
         counts = group.to_h { |value| [value.labels[:le], value.value] }
         total = 0
@@ -152,8 +149,8 @@ module Danbooru
       end
     end
 
-    # @return [Danbooru::DataFrame] A DataFrame containing the metric's labels and values.
-    def to_dataframe
+    # A DataFrame containing the metric's labels and values.
+    def to_dataframe #: Danbooru::DataFrame
       data = values.map { |metric_value| { **labels, **metric_value.labels, value: metric_value.value } }
       Danbooru::DataFrame.new(data)
     end
@@ -161,12 +158,12 @@ module Danbooru
     # The default value for metrics without any labels. For example, `metrics[:http_requests_total].increment`
     # increments the `http_request_total` counter without giving it any labels.
     #
-    # @return [Metric::Value] The default label-less value.
+    # @rbs return: Metric::Value -- The default label-less value.
     def default_value
       @default_value ||= (value_hash[{}] ||= Value.new(self, labels: labels))
     end
 
-    # @return [Hash] The metric's data (used by #to_json and #to_xml).
+    # @rbs return: Hash[untyped, untyped] -- The metric's data (used by #to_json and #to_xml).
     def serializable_hash(*options)
       {
         name: name,
@@ -181,11 +178,11 @@ module Danbooru
   # A Metric::Set represents a collection of related metrics.
   class Metric
     class Set
-      # @return metrics [Hash<Symbol, Metric>] The metrics in the set, keyed by metric name.
-      attr_reader :metrics
+      # The metrics in the set, keyed by metric name.
+      attr_reader :metrics #: Hash[Symbol, Metric]
 
-      # @return [Time] The time when the metrics were last updated. Manually updated by the caller.
-      attr_accessor :updated_at
+      # The time when the metrics were last updated. Manually updated by the caller.
+      attr_accessor :updated_at #: Time?
 
       protected attr_writer :metrics
 
@@ -200,9 +197,9 @@ module Danbooru
 
       # Add a new group of metrics to the set.
       #
-      # @param definitions [Array<Hash>] The array of metric definitions.
-      # @param labels [Hash<Symbol, String>] An optional set of labels to apply to each metric.
-      # @return [Metric::Set] The metric set.
+      # @rbs definitions: Array[Hash[untyped, untyped]] -- The array of metric definitions.
+      # @rbs labels: Hash[Symbol, untyped] -- An optional set of labels to apply to each metric.
+      # @rbs return: Metric::Set -- The metric set.
       def register(definitions = [], labels: {})
         definitions.each do |definition|
           metrics[definition[:name]] = Metric.new(definition[:name], type: definition[:type], help: definition[:help], labels: labels, buckets: definition[:buckets])
@@ -213,8 +210,8 @@ module Danbooru
 
       # Set a group of metrics to the given values.
       #
-      # @param values [Hash<Symbol, Float>] A hash of (metric name, value) pairs.
-      # @param labels [Hash<Symbol, String>] An optional list of labels to apply to all metrics.
+      # @rbs values: Hash[Symbol, (Integer | Float | bool)?] -- A hash of (metric name, value) pairs.
+      # @rbs labels: Hash[Symbol, untyped] -- An optional list of labels to apply to all metrics.
       def set(values, labels = {})
         values.each do |name, value|
           metrics[name][labels].set(value)
@@ -223,8 +220,7 @@ module Danbooru
 
       # Return a new Metric::Set formed by merging the other metric sets into a copy of this metric set.
       #
-      # @param other_metric_sets [Array<Metric::Set>] The other metric sets to merge into this set.
-      # @return [Metric::Set] The merged metric set.
+      #: (*Metric::Set other_metric_sets) -> Metric::Set
       def merge(*other_metric_sets)
         new_metric_set = dup
 
@@ -235,16 +231,16 @@ module Danbooru
         new_metric_set
       end
 
-      # @param names [Array<Symbol>] The names of the metrics to leave out.
-      # @return [Metric::Set] A copy of this metric set without the given metrics.
+      # @rbs *names: Symbol -- The names of the metrics to leave out.
+      # @rbs return: Metric::Set -- A copy of this metric set without the given metrics.
       def except(*names)
         new_metric_set = dup
         new_metric_set.metrics = metrics.except(*names)
         new_metric_set
       end
 
-      # @return [String] The set of metrics in Prometheus format.
-      def to_prom
+      # The set of metrics in Prometheus format.
+      def to_prom #: String
         metrics.values.map(&:to_prom).join("\n\n")
       end
     end
@@ -259,16 +255,16 @@ module Danbooru
 
       attr_reader :name, :labels, :value
 
-      # @param metric [Metric] The Metric this value belongs to.
-      # @param value [Integer, Float] The initial value of the metric.
-      # @param labels [Hash<Symbol, String>] An optional set of labels for the metric value.
+      # @rbs metric: Metric -- The Metric this value belongs to.
+      # @rbs value: Integer | Float -- The initial value of the metric.
+      # @rbs labels: Hash[Symbol, untyped] -- An optional set of labels for the metric value.
       def initialize(metric, value = 0, labels: {})
         @name = metric.name
         @value = value
         @labels = labels.transform_values(&:to_s).compact_blank
       end
 
-      # @param val [Integer, Float, Boolean, nil] The new value of the metric.
+      # @rbs val: (Integer | Float | bool)?
       def set(val)
         case val
         when Integer, Float
@@ -286,7 +282,7 @@ module Danbooru
         self
       end
 
-      # @param val [Integer, Float] The amount to increment the metric by.
+      # @rbs val: Numeric
       def increment(val = 1)
         @value += val
         self
@@ -301,8 +297,8 @@ module Danbooru
         increment(finish - start)
       end
 
-      # @return [String] The metric labels, in `{name="value"}` format. Quotes, newlines, and backslashes are backslash-escaped.
-      def label_string
+      # The metric labels, in `{name="value"}` format. Quotes, newlines, and backslashes are backslash-escaped.
+      def label_string #: String
         @label_string ||=
           if labels.blank?
             ""
@@ -313,18 +309,18 @@ module Danbooru
           end
       end
 
-      # @param other [Metric::Value] The other metric value to compare to.
-      # @return [Integer] 1, 0, or -1.
+      # @rbs other: Metric::Value -- The other metric value to compare to.
+      # @rbs return: Integer? -- 1, 0, or -1, or nil if `other` isn't a Metric::Value.
       def <=>(other)
         [name, labels.to_a, value] <=> [other.name, other.labels.to_a, other.value] if other.is_a?(Value)
       end
 
-      # @return [String] The metric in Prometheus format (e.g. `http_requests_total{env="production", method="GET"} 42`).
-      def to_prom
+      # The metric in Prometheus format (e.g. `http_requests_total{env="production", method="GET"} 42`).
+      def to_prom #: String
         "#{name}#{label_string} #{value}"
       end
 
-      # @return [Hash] The metric value's data (used by #to_json and #to_xml).
+      # @rbs return: Hash[untyped, untyped] -- The metric value's data (used by #to_json and #to_xml).
       def serializable_hash(*options)
         { labels: labels, value: value }
       end

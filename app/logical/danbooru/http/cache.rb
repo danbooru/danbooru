@@ -5,6 +5,10 @@ module Danbooru
     class Cache < HTTP::Feature
       attr_reader :expires_in, :key, :cache_if, :race_condition_ttl
 
+      # @rbs expires_in: ActiveSupport::Duration | Integer
+      # @rbs key: (String | Proc)?
+      # @rbs if: Proc?
+      # @rbs race_condition_ttl: (ActiveSupport::Duration | Integer)?
       def initialize(expires_in:, key: nil, if: nil, race_condition_ttl: nil)
         super()
         @expires_in = expires_in
@@ -47,8 +51,8 @@ module Danbooru
         end
       end
 
-      # @return [String, nil] The cache key, or nil if the request can't be cached because its body isn't a string or a
-      #   urlencoded form, like a multipart file upload.
+      # @rbs return: String? -- The cache key, or nil if the request can't be cached because its body isn't a string or
+      #   a urlencoded form, like a multipart file upload.
       def cache_key(request)
         body = request.body.source
         body = body.to_s if body.is_a?(HTTP::FormData::Urlencoded)
