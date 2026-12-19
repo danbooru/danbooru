@@ -322,6 +322,16 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           assert_equal([{ post_id: @post.id, score: 81.0, post: as(@user) { @post.as_json }}.with_indifferent_access], response.parsed_body)
         end
 
+        should "show an error when IQDB can't be reached" do
+          stub_request(:post, %r{localhost:5588/query}).to_raise(HTTP::ConnectionError)
+
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+          post_auth iqdb_queries_path, @user, params: { search: { file: file }}
+
+          assert_response :success
+          assert_select "#notice", "IQDB is unavailable. Try again later."
+        end
+
         should "fail for an image that is too large before decoding it" do
           MediaFile::Image.any_instance.stubs(:dimensions).returns([50_000, 50_000])
           MediaFile::Image.any_instance.expects(:preview!).never

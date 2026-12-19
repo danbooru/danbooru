@@ -6,6 +6,7 @@
 # @see https://github.com/danbooru/iqdb
 class IqdbClient
   class Error < StandardError; end
+  class UnavailableError < Error; end
   attr_reader :iqdb_url, :http
 
   # Create a new IQDB API client.
@@ -149,7 +150,13 @@ class IqdbClient
     def request(method, url, **options)
       return [] if !enabled?
       response = http.timeout(30).send(method, "#{iqdb_url}/#{url}", **options)
-      raise Error, "IQDB error: #{response.parse[:message]}" if response.status != 200
+
+      if response.status != 200
+        # Errors from IQDB itself are JSON, but connection errors and timeouts have no body.
+        raise UnavailableError, "IQDB is unavailable. Try again later." if response.mime_type != "application/json"
+        raise Error, "IQDB error: #{response.parse[:message]}"
+      end
+
       response.parse
     end
   end

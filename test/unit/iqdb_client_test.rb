@@ -65,6 +65,13 @@ class IqdbClientTest < ActiveSupport::TestCase
         error = assert_raises(IqdbClient::Error) { @iqdb.search(hash: "abc") }
         assert_equal("IQDB error: Invalid hash (hash=abc)", error.message)
       end
+
+      should "raise an error when IQDB can't be reached" do
+        stub_request(:post, %r{localhost:5588/query}).to_raise(HTTP::ConnectionError)
+
+        error = assert_raises(IqdbClient::Error) { @iqdb.search(hash: "abc") }
+        assert_equal("IQDB is unavailable. Try again later.", error.message)
+      end
     end
 
     context "#add_post" do
