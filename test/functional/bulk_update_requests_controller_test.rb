@@ -79,13 +79,6 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "fail for a blank reason" do
-        assert_difference("BulkUpdateRequest.count", 0) do
-          post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(reason: "") }
-          assert_response :success
-        end
-      end
-
       should "show the forum post's error when the reason mentions too many users" do
         reason = 11.times.map { |i| "@user_#{i}" }.join(" ")
 

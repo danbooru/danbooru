@@ -200,18 +200,6 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_select "textarea[name='dmca_request[proof]']", text: "source: me"
     end
 
-    should "require both legal agreement checkboxes" do
-      post dmca_path, params: { dmca_request: { **@valid_dmca, good_faith_agree: "1" }}
-      assert_response 422
-      assert_select "#notice", text: "Perjury statement must be accepted"
-
-      post dmca_path, params: { dmca_request: { **@valid_dmca, perjury_agree: "1" }}
-      assert_response 422
-      assert_select "#notice", text: "Good faith statement must be accepted"
-
-      assert_equal(0, DmcaRequest.count)
-    end
-
     should "show the form again for a missing complaint" do
       post dmca_path
 

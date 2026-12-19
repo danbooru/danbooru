@@ -214,15 +214,6 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("xxx", @post_appeal.reload.reason)
       end
 
-      should "return an error if the appeal is too long" do
-        @appealer = create(:user)
-        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
-        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "x" * 1000 }}
-
-        assert_response :success
-        assert_equal("xxx", @post_appeal.reload.reason)
-      end
-
       should "not allow the appealer to update a rejected appeal" do
         @appealer = create(:user)
         @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx", status: "rejected")

@@ -11,6 +11,9 @@ class CommentVoteTest < ActiveSupport::TestCase
       subject { build(:comment_vote, comment: as(@user) { create(:comment) }) }
 
       should validate_inclusion_of(:score).in_array([-1, 1]).with_message("must be 1 or -1")
+      should_not allow_value("1abc").for(:score).with_message("must be 1 or -1")
+      should_not allow_value("1.9").for(:score).with_message("must be 1 or -1")
+      should_not allow_value(true).for(:score).with_message("must be 1 or -1")
     end
 
     should "not allow duplicate active votes" do

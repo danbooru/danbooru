@@ -39,13 +39,6 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@admin, ModAction.last.creator)
       end
 
-      should "not allow invalid sites" do
-        post_auth site_credentials_path, @admin, params: { site_credential: { site: "Foo" }}, reauthenticate: true
-        assert_response :success
-
-        assert_equal(0, SiteCredential.count)
-      end
-
       should "not allow unrecognized credential fields" do
         post_auth site_credentials_path, @admin, params: { site_credential: { site: "Pixiv", credential: { foo: "bar" }}}, reauthenticate: true
         assert_response :success

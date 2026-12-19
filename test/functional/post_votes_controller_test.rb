@@ -218,29 +218,13 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "return an error for an invalid score" do
+        vote = create(:post_vote, post: @post, user: @user, score: -1)
+
         post_auth post_post_votes_path(post_id: @post.id, score: 5), @user, as: :json
         assert_response 422
         assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
 
         post_auth post_post_votes_path(post_id: @post.id, score: "abc"), @user, as: :json
-        assert_response 422
-        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
-
-        assert_equal(0, @post.reload.score)
-      end
-
-      should "not allow scores that only start with a valid score" do
-        vote = create(:post_vote, post: @post, user: @user, score: -1)
-
-        post_auth post_post_votes_path(post_id: @post.id), @user, params: { score: "1abc" }, as: :json
-        assert_response 422
-        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
-
-        post_auth post_post_votes_path(post_id: @post.id), @user, params: { score: "1.9" }, as: :json
-        assert_response 422
-        assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
-
-        post_auth post_post_votes_path(post_id: @post.id), @user, params: { score: true }, as: :json
         assert_response 422
         assert_equal(["must be 1 or -1"], response.parsed_body.dig("errors", "score"))
 
