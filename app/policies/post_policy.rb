@@ -145,6 +145,7 @@ class PostPolicy < ApplicationPolicy
     attributes += TagCategory.categories.map { |x| :"tag_string_#{x}" }
     attributes += [:file_url, :large_file_url, :preview_file_url] if visible?
     attributes -= [:md5] if !visible?
+    attributes -= [:status] # XXX Not backfilled yet.
     attributes
   end
 
