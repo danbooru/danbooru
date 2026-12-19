@@ -5,7 +5,7 @@
   <div id="a-edit">
     <h1 class="mb-4">Settings</h1>
 
-    <%= render(TabPanelComponent.new(classes: "horizontal-tab-panel fixed-width-container") do |t| %>
+    <%= render(TabPanelComponent.new(classes: "horizontal-tab-panel fixed-width-container", param: :tab, active: params[:tab]) do |t| %>
       <% t.panel("Basic", active: true) do %>
         <%= edit_form_for @user, formatted_errors: true do |f| %>
           <div id="basic-settings-section">

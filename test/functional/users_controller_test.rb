@@ -1151,6 +1151,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get settings_path
         assert_redirected_to login_path(url: "/settings")
       end
+
+      should "keep the tab when redirecting anonymous users to the sign in page" do
+        get settings_path(tab: "advanced")
+        assert_redirected_to login_path(url: "/settings?tab=advanced")
+
+        get settings_path(tab: ["advanced"])
+        assert_redirected_to login_path(url: "/settings")
+      end
     end
 
     context "update action" do
