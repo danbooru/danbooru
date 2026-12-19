@@ -313,7 +313,7 @@ export default class UgoiraRenderer {
   set currentTime(seconds) {
     this._currentTime = clamp(seconds, 0, this._frames.at(-1).frameEnd);
 
-    if (this.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA && this._currentTime > this.buffered.end(0)) {
+    if (this.readyState < HTMLMediaElement.HAVE_ENOUGH_DATA && this._loadedFrame !== this._frames.length - 1 && this._currentTime >= this.buffered.end(0)) {
       this.readyState = HTMLMediaElement.HAVE_METADATA;
     }
 
