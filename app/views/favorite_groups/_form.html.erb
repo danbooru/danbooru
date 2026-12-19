@@ -1,6 +1,6 @@
 <%= edit_form_for(@favorite_group) do |f| %>
   <%= f.input :name, as: :string, required: true, input_html: { value: @favorite_group.pretty_name } %>
-  <%= f.input :post_ids_string, label: "Posts", as: :text %>
+  <%= f.input :post_ids_string, label: "Posts", as: :text, hint: ("You can also #{link_to "reorder posts visually", edit_favorite_group_order_path(@favorite_group)}.".html_safe if @favorite_group.persisted?) %>
   <% if policy(@favorite_group).can_enable_privacy? %>
     <%= f.input :is_private, label: "Private", as: :boolean, hint: "Don't allow others to view this favgroup." %>
   <% elsif @favorite_group.is_private? %>

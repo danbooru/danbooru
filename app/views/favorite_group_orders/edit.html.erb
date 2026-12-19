@@ -1,19 +1,21 @@
 <div id="c-favorite-group-orders">
   <div id="a-edit">
     <h1>Order Favorite Group: <%= @favorite_group.pretty_name %></h1>
-    <p>Drag and drop the list below to determine ordering.</p>
+    <p class="sortable-hint-mouse">Drag and drop the list below to determine ordering.</p>
+    <p class="sortable-hint-touch">Press and hold a post, then drag to reorder.</p>
 
     <%= render BlacklistComponent.new(user: CurrentUser.user, inline: true) %>
 
-    <ul id="sortable">
-      <% @favorite_group.posts.includes(:media_asset).limit(1_000).each do |post| %>
-        <%= tag.li id: "favorite_group[post_ids]_#{post.id}" do -%>
-          <%= post_preview(post, show_deleted: true).presence || "Hidden: Post ##{post.id}" -%>
-        <% end -%>
+    <%= edit_form_for(@favorite_group, remote: true, html: { id: "ordering-form" }) do |f| %>
+      <%= render SortableComponent.new do |sortable| %>
+        <% @favorite_group.posts.includes(:media_asset).limit(1_000).each do |post| %>
+          <% sortable.with_item do %>
+            <%= hidden_field_tag "favorite_group[post_ids][]", post.id, id: nil %>
+            <%= post_preview(post, show_deleted: true).presence || "Hidden: Post ##{post.id}" %>
+          <% end %>
+        <% end %>
       <% end %>
-    </ul>
 
-    <%= edit_form_for(@favorite_group, :format => :js, :html => {:id => "ordering-form"}) do |f| %>
       <%= f.submit_button %>
     <% end %>
   </div>

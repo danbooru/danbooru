@@ -5,19 +5,21 @@
   <div id="a-edit">
     <h1>Order Pool: <%= @pool.pretty_name %></h1>
 
-    <%= edit_form_for(@pool, format: :js, html: { id: "ordering-form" }) do |f| %>
+    <%= edit_form_for(@pool, remote: true, html: { id: "ordering-form" }) do |f| %>
       <% if @pool.post_count <= Pool::POOL_ORDER_LIMIT %>
-        <p>Drag and drop the list below to determine ordering.</p>
+        <p class="sortable-hint-mouse">Drag and drop the list below to determine ordering.</p>
+        <p class="sortable-hint-touch">Press and hold a post, then drag to reorder.</p>
 
         <%= render BlacklistComponent.new(user: CurrentUser.user, inline: true) %>
 
-        <ul id="sortable">
+        <%= render SortableComponent.new do |sortable| %>
           <% @pool.posts.includes(:media_asset).each do |post| %>
-            <%= tag.li id: "pool[post_ids]_#{post.id}" do -%>
-              <%= post_preview(post, show_deleted: true).presence || "Hidden: Post ##{post.id}" -%>
-            <% end -%>
+            <% sortable.with_item do %>
+              <%= hidden_field_tag "pool[post_ids][]", post.id, id: nil %>
+              <%= post_preview(post, show_deleted: true).presence || "Hidden: Post ##{post.id}" %>
+            <% end %>
           <% end %>
-        </ul>
+        <% end %>
       <% else %>
         <p>Reorder the post IDs in the text box below to reorder the pool.</p>
 
