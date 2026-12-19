@@ -1576,9 +1576,6 @@ CREATE TABLE public.posts (
     source character varying DEFAULT ''::character varying NOT NULL,
     md5 character varying NOT NULL,
     rating character(1) DEFAULT 'q'::bpchar NOT NULL,
-    is_pending boolean DEFAULT false NOT NULL,
-    is_flagged boolean DEFAULT false NOT NULL,
-    is_deleted boolean DEFAULT false NOT NULL,
     uploader_id integer NOT NULL,
     approver_id integer,
     last_noted_at timestamp without time zone,
@@ -5436,27 +5433,6 @@ CREATE INDEX index_posts_on_created_at ON public.posts USING btree (created_at);
 
 
 --
--- Name: index_posts_on_is_deleted; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posts_on_is_deleted ON public.posts USING btree (is_deleted) WHERE (is_deleted = true);
-
-
---
--- Name: index_posts_on_is_flagged; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posts_on_is_flagged ON public.posts USING btree (is_flagged) WHERE (is_flagged = true);
-
-
---
--- Name: index_posts_on_is_pending; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posts_on_is_pending ON public.posts USING btree (is_pending) WHERE (is_pending = true);
-
-
---
 -- Name: index_posts_on_last_comment_bumped_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7077,6 +7053,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261204190000'),
 ('20261204180000'),
 ('20261204000000'),
+('20261129170000'),
 ('20261128103000'),
 ('20261127000000'),
 ('20261125052017'),
