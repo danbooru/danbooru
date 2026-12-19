@@ -46,7 +46,7 @@ class UsersController < ApplicationController
     @user = authorize CurrentUser.user
 
     if @user.is_anonymous?
-      redirect_to login_path(url: settings_path)
+      redirect_to login_path(url: helpers.current_path_with(tab: params[:tab]))
     else
       params[:action] = "edit"
       respond_with(@user, template: "users/edit")
