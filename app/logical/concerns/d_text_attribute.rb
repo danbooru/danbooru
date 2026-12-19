@@ -61,12 +61,9 @@ module DTextAttribute
           # normalizes :body, with: ->(value) { value.to_s.unicode_normalize(:nfc).normalize_whitespace.strip }
           normalizes name, with: ->(value) { value.to_s.unicode_normalize(:nfc).normalize_whitespace(eol: "\r\n").strip }
 
-          if media_embeds.present? && method_defined?(:"#{name}_changed?")
+          if media_embeds.present?
             # validates :body, media_embed: { ... }, if: :body_changed?
             validates name, media_embed: media_embeds, if: :"#{name}_changed?"
-          elsif media_embeds.present?
-            # validates :body, media_embed: { ... }, if: ->(model) { model.dtext_body.present? }
-            validates name, media_embed: media_embeds, if: ->(model) { model.send("dtext_#{name}").present? }
           end
         end
       end

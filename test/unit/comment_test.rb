@@ -347,6 +347,14 @@ class CommentTest < ActiveSupport::TestCase
         assert_includes(invalid_comment.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
       end
 
+      should "allow deleting old comments that are over the embed and line limits" do
+        comment = create(:comment)
+        comment.update_columns(body: "!post #1\n!post #2\n#{"a\n" * 501}")
+        comment.reload
+
+        assert_equal(true, comment.update(is_deleted: true, updater: create(:moderator_user)))
+      end
+
       should "not allow comments with more than 500 lines" do
         comment = build(:comment, body: "a\n" * 501).tap(&:validate)
 
