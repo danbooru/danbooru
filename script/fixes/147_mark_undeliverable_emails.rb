@@ -49,7 +49,7 @@ def edit_distance(a, b)
   d[a.size][b.size]
 end
 
-# @return [String, nil] The provider's domain if the domain is a typo of it, or nil if it isn't a typo.
+# Returns the provider's domain if the domain is a typo of it, or nil if it isn't a typo.
 def typo_of(domain)
   return nil if domain.in?(KNOWN_DOMAINS) || domain.in?(REAL_DOMAINS)
 
@@ -68,9 +68,9 @@ def typo_of(domain)
   provider
 end
 
-# @return [Symbol] :ok if the domain has a mail server, :none if it doesn't (it doesn't exist, its DNS is broken, it has
-#   no MX record, or its MX record is the null MX), or :unknown if the lookup timed out. Like signups, a domain with only
-#   an A record counts as having no mail server.
+# Returns :ok if the domain has a mail server, :none if it doesn't (it doesn't exist, its DNS is broken, it has no MX
+# record, or its MX record is the null MX), or :unknown if the lookup timed out. Like signups, a domain with only an A
+# record counts as having no mail server.
 def mail_server(domain)
   dns = Resolv::DNS.new
   dns.timeouts = [3, 6]
@@ -82,7 +82,7 @@ rescue Resolv::ResolvError, Resolv::ResolvTimeout
   :unknown
 end
 
-# @return [String, nil] Why mail to the domain can't be delivered, or nil if it can.
+# Returns why mail to the domain can't be delivered, or nil if it can.
 def domain_problem(domain)
   return nil if domain.in?(KNOWN_DOMAINS)
   return "placeholder" if domain.in?(PLACEHOLDER_DOMAINS)

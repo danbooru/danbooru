@@ -22,9 +22,9 @@ class GithubReporter < Minitest::Reporters::BaseReporter
     end
   end
 
-  # @param summary_path [String] The file to write the summary to.
-  # @param repo [String] The Github repository, for linking to test files.
-  # @param commit [String] The commit that was tested, for linking to test files.
+  # @rbs summary_path: String -- The file to write the summary to.
+  # @rbs repo: String? -- The Github repository, for linking to test files.
+  # @rbs commit: String? -- The commit that was tested, for linking to test files.
   def initialize(summary_path:, repo: ENV.fetch("GITHUB_REPOSITORY", nil), commit: ENV.fetch("GITHUB_SHA", nil), **options)
     super(options)
     @summary_path = summary_path
@@ -208,7 +208,7 @@ class GithubReporter < Minitest::Reporters::BaseReporter
   # Returns the file's lines, and where each method definition or call in it ends, by the line it starts on. Like
   # `bin/rails test file:line`, this uses the parse tree to find where each test ends.
   def parse(file)
-    @parsed ||= {}
+    @parsed ||= {} #: Hash[String, Hash[Symbol, untyped]]
     @parsed[file] ||= begin
       path = Rails.root.join(file).to_s
       nodes = Prism.parse_file(path).value.breadth_first_search_all { it.is_a?(Prism::CallNode) || it.is_a?(Prism::DefNode) }

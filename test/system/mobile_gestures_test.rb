@@ -8,10 +8,10 @@ class MobileGesturesSystemTest < ApplicationSystemTestCase
   # The events are timestamped as if the swipe took exactly `duration` seconds, so a slow test machine doesn't make a
   # fast swipe look like a slow drag.
   #
-  # @param from [Array<Integer>] the [x, y] point where the swipe starts.
-  # @param fingers [Integer] how many fingers to swipe with. Extra fingers are placed 40px below the first one.
-  # @param steps [Integer] how many touch moves to send. Each one takes the browser about 30ms to process.
-  # @param start_dy [Integer] how far the finger first moves up or down before it starts moving sideways.
+  # @rbs from: Array[Integer] -- the [x, y] point where the swipe starts.
+  # @rbs fingers: Integer -- how many fingers to swipe with. Extra fingers are placed 40px below the first one.
+  # @rbs steps: Integer -- how many touch moves to send. Each one takes the browser about 30ms to process.
+  # @rbs start_dy: Integer -- how far the finger first moves up or down before it starts moving sideways.
   def swipe(dx: 0, dy: 0, duration: 0.1, from: [200, 400], fingers: 1, steps: 5, start_dy: 0) # rubocop:disable Metrics/ParameterLists
     page.driver.with_playwright_page do |playwright_page|
       cdp = playwright_page.context.new_cdp_session(playwright_page)
@@ -36,7 +36,7 @@ class MobileGesturesSystemTest < ApplicationSystemTestCase
     end
   end
 
-  # @return [Array<Integer>] the [x, y] point in the middle of the element matching the CSS selector.
+  # @rbs return: Array[Integer] -- the [x, y] point in the middle of the element matching the CSS selector.
   def center_of(selector)
     page.evaluate_script(<<~JS)
       (() => {

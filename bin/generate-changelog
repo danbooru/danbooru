@@ -17,16 +17,16 @@ class ChangelogGenerator
     }
   end
 
-  # @return [String] The remote that master is pushed to, e.g. "origin".
-  def default_remote
+  # The remote that master is pushed to, e.g. "origin".
+  def default_remote #: String
     remote = `git config --get branch.master.remote`.strip
     return "origin" if remote.empty?
 
     remote
   end
 
-  # @return [String] The name of the Github repo that the default remote points to.
-  def default_repo
+  # The name of the Github repo that the default remote points to.
+  def default_repo #: String
     # "git@github.com:danbooru/danbooru.git" or "https://github.com/danbooru/danbooru.git"
     url = `git config --get remote.#{default_remote}.url`.strip
     return "danbooru/danbooru" if url.empty?
@@ -34,7 +34,7 @@ class ChangelogGenerator
     url.delete_prefix("git@github.com:").delete_prefix("https://github.com/").delete_suffix(".git")
   end
 
-  # @param argv [Array<String>] The command-line arguments.
+  # @rbs argv: Array[String]
   def run(argv = ARGV)
     OptionParser.new do |parser|
       parser.banner = <<~EOS
@@ -65,8 +65,8 @@ class ChangelogGenerator
     abort "Error: #{e.message}"
   end
 
-  # @return [String] The changelog in DText format.
-  def render_changelog
+  # The changelog in DText format.
+  def render_changelog #: String
     commit_url = "https://github.com/#{@options[:repo]}/commit"
     # "origin/production..master" => "<production sha>...<master sha>", since GitHub doesn't know local refs. An empty
     # side means HEAD, as in git ("..master").
@@ -114,8 +114,8 @@ class ChangelogGenerator
     EOS
   end
 
-  # @param dtext [String] The changelog in DText format.
-  # @return [String] The changelog in the specified output format.
+  # @rbs dtext: String -- The changelog in DText format.
+  # @rbs return: String -- The changelog in the specified output format.
   def format_output(dtext)
     case @options[:format].downcase
     in "dtext"
@@ -129,9 +129,9 @@ class ChangelogGenerator
     end
   end
 
-  # @return [Array<Hash>] The list of commits, with keys :sha, :title, and :author. Commits reverted within the range
-  #   are left out, along with their reverts.
-  def commits
+  # The list of commits, with keys :sha, :title, and :author. Commits reverted within the range are left out, along with
+  # their reverts.
+  def commits #: Array[Hash[untyped, untyped]]
     # Oldest first, so reverting a revert keeps the reapply instead of dropping the original commit.
     @commits ||= all_commits.reverse.each_with_object([]) do |commit, kept|
       reverted = commit[:reverts] && kept.find { |c| c[:sha].start_with?(commit[:reverts]) }
@@ -139,9 +139,8 @@ class ChangelogGenerator
     end.reverse
   end
 
-  # @return [Array<Hash>] Every commit in the range, with keys :sha, :title, :author, and :reverts (the sha of the
-  #   commit it reverts, if any).
-  def all_commits
+  # Every commit in the range, with keys :sha, :title, :author, and :reverts (the sha of the commit it reverts, if any).
+  def all_commits #: Array[Hash[untyped, untyped]]
     shell(%W[git log --topo-order --first-parent --pretty=format:%H%x1f%P%x1f%an%x1f%s%x1f%b%x1e #{@options[:commits]}]).split("\x1e").map do |record|
       sha, parents, author, message, body = record.split("\x1f", 5)
       pr_number = message[/\AMerge pull request #(\d+)/, 1]
@@ -164,8 +163,8 @@ class ChangelogGenerator
     end
   end
 
-  # @param args [Array<String>] The command and its arguments.
-  # @return [String] The combined standard output and standard error of the command.
+  # @rbs args: Array[String] -- The command and its arguments.
+  # @rbs return: String -- The combined standard output and standard error of the command.
   def shell(args)
     command = args.join(" ")
 

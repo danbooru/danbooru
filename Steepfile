@@ -17,6 +17,7 @@ target :app do
   check "app/policies", inline: true
   check "app/jobs", inline: true
   check "app/mailers", inline: true
+  check "test/application_system_test_case.rb", "test/test_helpers", inline: true
   check "config/initializers/core_extensions.rb", inline: true
 
   signature "sig"

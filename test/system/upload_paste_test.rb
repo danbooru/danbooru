@@ -9,7 +9,7 @@ class UploadPasteSystemTest < ApplicationSystemTestCase
   # Fire a paste event on the upload page with the given clipboard contents, and return the source field's value afterwards.
   # Browsers don't let tests write to the real clipboard, so we build the paste event ourselves.
   #
-  # @param data [Hash{String => String}] clipboard contents, as a hash of MIME type to value.
+  # @rbs data: Hash[String, String] -- clipboard contents, as a hash of MIME type to value.
   def paste(data)
     page.evaluate_script(<<~JS)
       (() => {
