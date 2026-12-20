@@ -525,7 +525,8 @@ class ApplicationMetrics
       metrics[:ruby_objects_size_bytes][type: type.to_s.delete_prefix("T_").downcase].set(size)
     end
 
-    ruby_yjit_stats = defined?(RubyVM::YJIT) ? RubyVM::YJIT.runtime_stats : Hash.new { 0 }
+    # runtime_stats is nil when Ruby has YJIT but it isn't enabled.
+    ruby_yjit_stats = (RubyVM::YJIT.runtime_stats if defined?(RubyVM::YJIT)) || Hash.new { 0 }
     metrics.set({
       ruby_yjit_enabled:            ruby_yjit_stats.present?,
       ruby_yjit_inline_code_size:   ruby_yjit_stats[:inline_code_size],
