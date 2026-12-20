@@ -274,7 +274,6 @@ Rails.application.routes.draw do
       get :confirm_recover, on: :collection
       post :recover, on: :collection
     end
-    resources :api_keys, only: [:new, :create, :edit, :update, :index, :destroy]
     resources :uploads, only: [:index]
     resources :user_events, only: [:index], path: "events"
 
@@ -337,6 +336,8 @@ Rails.application.routes.draw do
   get "/tag/index" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}" }, format: false
 
   get "/user/show/:id" => redirect("/users/%{id}")
+  get "/users/:user_id/api_keys" => redirect(path: "/api_keys")
+  get "/users/:user_id/api_keys/new" => redirect(path: "/api_keys/new")
 
   get "/wiki/show" => redirect { |_params, req| "/wiki_pages?title=#{CGI.escape(req.params[:title].to_s)}" }
   get "/help/:title" => redirect { |_params, req| "/wiki_pages?title=#{CGI.escape("help:#{req.params[:title]}")}" }

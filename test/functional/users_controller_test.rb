@@ -1099,7 +1099,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get_auth edit_user_path(@user), @user
         assert_response :success
-        assert_select "a[href='#{user_api_keys_path(@user)}']", text: "View"
+        assert_select "a[href='#{api_keys_path}']", text: "View"
       end
 
       should "show the configured sample width in the default image size option" do

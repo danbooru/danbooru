@@ -191,7 +191,7 @@ class ApiKeyTest < ActiveSupport::TestCase
 
           If this was you, you can safely ignore this message.
 
-          If this wasn't you, someone else may have access to your account. Delete the key from "your API keys":/users/#{@user.id}/api_keys, "change your password":/users/#{@user.id}/password/edit, and check "your account history":/users/#{@user.id}/events for other activity.
+          If this wasn't you, someone else may have access to your account. Delete the key from "your API keys":/api_keys, "change your password":/users/#{@user.id}/password/edit, and check "your account history":/users/#{@user.id}/events for other activity.
         EOS
       end
 
