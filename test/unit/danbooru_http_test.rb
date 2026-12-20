@@ -309,6 +309,12 @@ class DanbooruHttpTest < ActiveSupport::TestCase
     end
 
     context "redirector feature" do
+      should "return 3xx responses without a Location header as they are" do
+        with_scripted_server([300, {}, ""]) do |url|
+          assert_equal(300, Danbooru::Http.get(url).status)
+        end
+      end
+
       should "remove custom headers when redirecting to a different host" do
         with_redirect_server do |port|
           to = Danbooru::URL.escape("http://localhost:#{port}/headers")

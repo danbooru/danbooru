@@ -33,7 +33,7 @@ module Danbooru
         response = yield request
 
         redirects = max_redirects
-        while response.status.redirect?
+        while response.status.redirect? && response.headers["Location"].present?
           raise HTTP::Redirector::TooManyRedirectsError if redirects <= 0
 
           request = build_redirect(request, response)
