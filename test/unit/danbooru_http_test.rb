@@ -287,6 +287,12 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(598, resp.status)
       end
 
+      should "return a 599 error if a gzipped response can't be decompressed" do
+        with_scripted_server([200, { "Content-Encoding" => "gzip" }, "not gzip"]) do |url|
+          assert_equal(599, Danbooru::Http.get(url).status)
+        end
+      end
+
       should "include the response in the error for a failed get! request" do
         error = assert_raises(Danbooru::Http::Error) do
           Danbooru::Http.new.get!(httpbin_url("status/404"))
@@ -802,6 +808,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
 
         assert_equal(false, File.exist?(path))
+      end
+
+      should "fail if a gzipped download can't be decompressed" do
+        with_scripted_server([200, { "Content-Encoding" => "gzip", "Content-Type" => "image/png" }, "not gzip"]) do |url|
+          assert_raises(Danbooru::Http::DecompressionError) do
+            Danbooru::Http.download_media(url)
+          end
+        end
       end
 
       should "fail if a gzipped download is too large after decompression" do

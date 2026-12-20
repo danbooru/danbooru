@@ -30,6 +30,7 @@ module Danbooru
 
     class DownloadError < Error; end
     class FileTooLargeError < Error; end
+    class DecompressionError < Error; end
 
     Danbooru::Http::HtmlAdapter.register
     Danbooru::Http::JSONAdapter.register
@@ -54,6 +55,7 @@ module Danbooru
       OpenSSL::SSL::SSLError => 590,
       ValidatingSocket::ProhibitedIpError => 591,
       FileTooLargeError => 595,
+      DecompressionError => 599,
       HTTP::Redirector::TooManyRedirectsError => 596,
       Danbooru::Http::Redirector::CrossOriginRedirectError => 596,
       Danbooru::Http::Redirector::ProhibitedRedirectError => 596,

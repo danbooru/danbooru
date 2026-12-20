@@ -76,6 +76,8 @@ module Danbooru
         rescue EOFError
           inflater.close if inflater && !inflater.closed?
           raise
+        rescue Zlib::Error => e
+          raise DecompressionError, "Couldn't decompress the response (#{e.message})"
         end
 
         private
