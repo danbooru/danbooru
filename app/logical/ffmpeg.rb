@@ -276,8 +276,8 @@ class FFmpeg
     if audio_stream.key?(:bit_rate)
       audio_stream[:bit_rate].to_i
     # .webm doesn't have the bit rate in the metadata, so we have to calculate it from the audio stream size and duration.
-    elsif audio_size > 0 && duration > 0
-      ((8.0 * audio_size) / duration).to_i
+    elsif audio_size > 0 && duration.to_f > 0
+      ((8.0 * audio_size) / duration.to_f).to_i
     else
       nil
     end
