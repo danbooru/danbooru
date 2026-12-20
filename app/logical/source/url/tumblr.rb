@@ -79,7 +79,7 @@ class Source::URL::Tumblr < Source::URL
       @blog_name = blog_name
 
     # https://www.tumblr.com/blog/view/t:0COK151uIXGkmk2AhdVXJA
-    in (nil | "www"), "tumblr.com", "blog", "view", /^t:[A-Za-z0-9_-]+/ => blog_id, *rest
+    in (nil | "www"), "tumblr.com", "blog", "view", /\At:[A-Za-z0-9_-]+\z/ => blog_id, *rest
       @blog_id = blog_id.sub("t:", "")
 
     # https://www.tumblr.com/blog/view/artofelaineho/187614935612  # old dashboard links

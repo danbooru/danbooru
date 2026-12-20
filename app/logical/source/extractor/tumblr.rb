@@ -46,6 +46,20 @@ class Source::Extractor
       "https://#{username}.tumblr.com" if username.present?
     end
 
+    def profile_urls
+      [profile_url, blog_id_url].compact
+    end
+
+    # The blog's permanent URL, which doesn't change when the blog is renamed.
+    def blog_id_url #: String?
+      "https://www.tumblr.com/blog/view/t:#{blog_id}" if blog_id.present?
+    end
+
+    # "blog": { "name": "noizave", "uuid": "t:0aY0xL2Fi1OFJg4YxpmegQ", ... }
+    def blog_id #: String?
+      parsed_url.blog_id || api_response.dig(:response, :blog, :uuid).to_s[/\At:([A-Za-z0-9_-]+)\z/, 1]
+    end
+
     def published_at
       if parsed_url.image_url?
         nil
@@ -227,7 +241,18 @@ class Source::Extractor
     end
 
     def username
-      parsed_url.blog_name || parsed_referer&.blog_name || post_url_from_image_html&.try(:blog_name) # Don't crash with custom domains
+      parsed_url.blog_name || parsed_referer&.blog_name || blog_name_from_blog_id || post_url_from_image_html&.try(:blog_name) # Don't crash with custom domains
+    end
+
+    # curl -I https://www.tumblr.com/blog/view/t:7I5Cq_DolqS08wVfIm7Asg
+    # Location: /thisismygirlfriendatkaguya
+    # Unknown IDs redirect to the same URL in lowercase, which has no blog name.
+    memoize def blog_name_from_blog_id #: String?
+      return nil if parsed_url.blog_id.blank?
+
+      response = http.no_follow.head(parsed_url.profile_url)
+      location = Danbooru::URL.normalize(response.headers["Location"].to_s, base_url: "https://www.tumblr.com")
+      Source::URL.parse(location)&.try(:blog_name)
     end
 
     memoize def work_id #: String?

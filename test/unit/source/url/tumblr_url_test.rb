@@ -90,6 +90,11 @@ module Source::Tests::URL
         blog_id: "0COK151uIXGkmk2AhdVXJA",
       )
 
+      should parse_url("https://www.tumblr.com/blog/view/t:0COK151uIXGkmk2AhdVXJA%2F..%2Flogin").into(
+        blog_id: nil,
+        profile_url: nil,
+      )
+
       should parse_url("https://tmblr.co/MFo4GElpBhEYyhSYxUuPqRA").into(
         redirect_id: "MFo4GElpBhEYyhSYxUuPqRA",
         profile_url: nil,
