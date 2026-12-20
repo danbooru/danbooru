@@ -154,29 +154,40 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
-      should "create a new flag" do
+      should "create a new flag over HTML" do
         @post = create(:post)
-        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
+        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}
 
         assert_redirected_to PostFlag.last
+        assert_equal(true, @post.reload.is_flagged?)
+      end
+
+      should "create a new flag" do
+        @post = create(:post)
+        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
+
+        assert_response :success
+        assert_match(/location\.reload/, response.body)
         assert_equal(true, @post.reload.is_flagged?)
         assert_equal(1, @post.flags.count)
       end
 
       should "not allow flagging a flagged post" do
         @post = create(:flagged_post)
-        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
+        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
 
         assert_response :success
+        assert_match(/Danbooru\.Utility\.error/, response.body)
         assert_equal(true, @post.reload.is_flagged?)
         assert_equal(0, @post.flags.count)
       end
 
       should "not allow flagging a deleted post" do
         @post = create(:deleted_post)
-        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
+        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
 
         assert_response :success
+        assert_match(/Danbooru\.Utility\.error/, response.body)
         assert_equal(false, @post.reload.is_flagged?)
         assert_equal(true, @post.reload.is_deleted?)
         assert_equal(0, @post.flags.count)
@@ -184,16 +195,17 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
 
       should "not allow flagging a post that is not visible to the user" do
         @post = create(:post, is_banned: true)
-        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
+        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
 
         assert_response :success
+        assert_match(/Danbooru\.Utility\.error/, response.body)
         assert_equal(false, @post.reload.is_flagged?)
         assert_equal(0, @post.flags.count)
       end
 
       should "not allow banned users to flag posts" do
         @post = create(:post)
-        post_auth post_flags_path, create(:banned_user), params: { post_flag: { post_id: @post.id, reason: "xxx" }}, as: :javascript
+        post_auth post_flags_path, create(:banned_user), params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
 
         assert_response 403
         assert_equal(false, @post.reload.is_flagged?)
@@ -209,9 +221,10 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "render as a dialog for the javascript format" do
-        get_auth edit_post_flag_path(@post_flag), @flagger, as: :javascript
+        get_auth edit_post_flag_path(@post_flag), @flagger, xhr: true
 
         assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
       end
 
       should "not allow the flagger to edit a resolved flag" do
@@ -237,16 +250,26 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "allow the flagger to update the flag over ajax" do
-        put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "no" }}, as: :javascript
+        put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "no" }}, xhr: true
 
-        assert_redirected_to @post_flag.post
+        assert_response :success
+        assert_match(/location\.reload/, response.body)
         assert_equal("no", @post_flag.reload.reason)
       end
 
-      should "return an error over ajax if the flag is too long" do
-        put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "x" * 1000 }}, as: :javascript
+      should "return an error if the flag is too long" do
+        put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "x" * 1000 }}
 
         assert_response :success
+        assert_select "#notice", text: /Reason is too long/
+        assert_equal("xxx", @post_flag.reload.reason)
+      end
+
+      should "return an error over ajax if the flag is too long" do
+        put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "x" * 1000 }}, xhr: true
+
+        assert_response :success
+        assert_match(/Danbooru\.Utility\.error\(.*Reason is too long/, response.body)
         assert_equal("xxx", @post_flag.reload.reason)
       end
 

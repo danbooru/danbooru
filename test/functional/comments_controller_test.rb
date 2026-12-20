@@ -473,8 +473,9 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
       should "work when quoting a post" do
         @comment = create(:comment)
-        get_auth new_comment_path(id: @comment.id), @user, as: :javascript
+        get_auth new_comment_path(id: @comment.id), @user, xhr: true
         assert_response :success
+        assert_equal("text/javascript", response.media_type)
       end
 
       should "not allow quoting a deleted comment" do

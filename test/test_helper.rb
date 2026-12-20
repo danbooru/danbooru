@@ -236,7 +236,7 @@ class ActionDispatch::IntegrationTest
     method_authenticated(:delete, url, user, **options)
   end
 
-  # Assert that a .js response consists of a single notice with the given DText message.
+  # Assert that a .js response shows a notice with the given DText message.
   #
   # @example
   #   assert_js_notice(:error, "[[foo]] must have a wiki page")
@@ -245,7 +245,7 @@ class ActionDispatch::IntegrationTest
   # @rbs type: Symbol -- The type of notice (`:error` or `:info`).
   # @rbs dtext: String -- The expected notice message, as DText.
   def assert_js_notice(type, dtext)
-    match = response.body.strip.match(/\ADanbooru\.Notice\.(error|info)\("(.*)"\);\z/m)
+    match = response.body.match(/^[[:blank:]]*Danbooru\.Notice\.(error|info)\("(.*)"\);$/)
     assert_not_nil(match, "Expected a Danbooru.Notice call, got: #{response.body}")
 
     # Undo `escape_javascript`, which turns newlines into `\n` and puts a backslash in front of `\ " ' ` $` and `</`.

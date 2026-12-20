@@ -180,9 +180,10 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
       should "render as a dialog for the javascript format" do
         @appealer = create(:user)
         @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
-        get_auth edit_post_appeal_path(@post_appeal), @appealer, as: :javascript
+        get_auth edit_post_appeal_path(@post_appeal), @appealer, xhr: true
 
         assert_response :success
+        assert_includes response.body, "Danbooru.Dialog.open("
       end
     end
 
@@ -199,18 +200,30 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
       should "allow the appealer to update the appeal over ajax" do
         @appealer = create(:user)
         @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
-        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "yes" }}, as: :javascript
+        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "yes" }}, xhr: true
 
-        assert_redirected_to @post_appeal.post
+        assert_response :success
+        assert_match(/location\.reload/, response.body)
         assert_equal("yes", @post_appeal.reload.reason)
+      end
+
+      should "return an error if the appeal is too long" do
+        @appealer = create(:user)
+        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
+        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "x" * 1000 }}
+
+        assert_response :success
+        assert_select "#notice", text: /Reason is too long/
+        assert_equal("xxx", @post_appeal.reload.reason)
       end
 
       should "return an error over ajax if the appeal is too long" do
         @appealer = create(:user)
         @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
-        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "x" * 1000 }}, as: :javascript
+        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "x" * 1000 }}, xhr: true
 
         assert_response :success
+        assert_match(/Danbooru\.Utility\.error\(.*Reason is too long/, response.body)
         assert_equal("xxx", @post_appeal.reload.reason)
       end
 

@@ -173,7 +173,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         should "use the URL as-is for an image URL" do
           stub_request(:post, %r{localhost:5588/query}).to_return_json(body: [{ post_id: @post.id, score: 95.0 }])
 
-          get_auth iqdb_queries_path, @user, as: :javascript, params: { url: "https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:3jogsxcisdcdzwjobhxbav2w&cid=bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4" }
+          get_auth iqdb_queries_path, @user, params: { url: "https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:3jogsxcisdcdzwjobhxbav2w&cid=bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4" }
 
           assert_response :success
           assert_select("#post_#{@post.id}")
@@ -183,7 +183,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           should "download the image from the page" do
             stub_request(:post, %r{localhost:5588/query}).to_return_json(body: [{ post_id: @post.id, score: 95.0 }])
 
-            get_auth iqdb_queries_path, @user, as: :javascript, params: { url: "https://bsky.app/profile/ixy.bsky.social/post/3kkvo4d4jd32g" }
+            get_auth iqdb_queries_path, @user, params: { url: "https://bsky.app/profile/ixy.bsky.social/post/3kkvo4d4jd32g" }
 
             assert_response :success
             assert_select("#post_#{@post.id}")
@@ -192,7 +192,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           should "download the image from the page for a URL without a scheme" do
             stub_request(:post, %r{localhost:5588/query}).to_return_json(body: [{ post_id: @post.id, score: 95.0 }])
 
-            get_auth iqdb_queries_path, @user, as: :javascript, params: { url: "bsky.app/profile/ixy.bsky.social/post/3kkvo4d4jd32g" }
+            get_auth iqdb_queries_path, @user, params: { url: "bsky.app/profile/ixy.bsky.social/post/3kkvo4d4jd32g" }
 
             assert_response :success
             assert_select("#post_#{@post.id}")
@@ -222,7 +222,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "return an error if the url points to a prohibited IP" do
-          get_auth iqdb_queries_path, @user, as: :javascript, params: { url: "http://0.0.0.0/test.jpg" }
+          get_auth iqdb_queries_path, @user, params: { url: "http://0.0.0.0/test.jpg" }
 
           assert_response :success
           assert_select ".post-gallery", /No posts found/
@@ -230,7 +230,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "return an error if the url is a webpage from an unsupported site" do
-          get_auth iqdb_queries_path, @user, as: :javascript, params: { url: "https://example.com" }
+          get_auth iqdb_queries_path, @user, params: { url: "https://example.com" }
 
           assert_response :success
           assert_select ".post-gallery", /No posts found/
@@ -238,7 +238,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "return an error if the url without a scheme is a webpage from an unsupported site" do
-          get_auth iqdb_queries_path, @user, as: :javascript, params: { url: "example.com" }
+          get_auth iqdb_queries_path, @user, params: { url: "example.com" }
 
           assert_response :success
           assert_select ".post-gallery", /No posts found/
@@ -246,7 +246,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "return an error if the url is not a valid absolute url" do
-          get_auth iqdb_queries_path, @user, as: :javascript, params: { url: "/test.jpg" }
+          get_auth iqdb_queries_path, @user, params: { url: "/test.jpg" }
 
           assert_response :success
           assert_select ".post-gallery", /No posts found/
