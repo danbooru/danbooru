@@ -940,51 +940,30 @@ class DText
     ""
   end
 
-  # Check whether the DText takes up more than the given number of lines when rendered. Stops counting once the
-  # limit is passed. Table rows count as their tallest cell.
+  # Check whether the DText takes up more than the given number of lines when rendered with [expand] blocks open.
+  # Table rows count as their tallest cell.
   #
   # @rbs limit: Integer -- the max number of lines
-  # @rbs expanded: bool -- if true, count the contents of [expand] blocks, otherwise count them as one line
   # @rbs return: bool -- true if the DText has more lines than the limit
-  def more_lines_than?(limit, expanded: false)
-    DText.count_lines(parsed_html, limit + 1, expanded:) > limit
+  def more_lines_than?(limit)
+    DText.count_lines(parsed_html) > limit
   end
 
-  # Count the lines in an HTML node, stopping once `limit` is reached.
-  def self.count_lines(node, limit, expanded:)
-    count = 0
-    catch(:limit) { each_line(node, expanded:) { throw :limit if (count += 1) >= limit } }
-    count
-  end
-
-  # Yield once for each rendered line in the HTML node.
-  def self.each_line(node, expanded:, &block)
+  # Count the rendered lines in an HTML node.
+  #
+  #: (Nokogiri::XML::Node node) -> Integer
+  def self.count_lines(node)
     case node.name
-    when "details"
-      yield
-      each_element_child(node) { |child| each_line(child, expanded:, &block) } if expanded
     when "hr", "br"
-      yield
+      1
     when "pre"
-      (node.text.count("\n") + 1).times(&block)
-    when "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "td", "th"
-      yield
-      each_element_child(node) { |child| each_line(child, expanded:, &block) }
+      node.text.count("\n") + 1
     when "tr"
-      height = node.element_children.map { |cell| count_lines(cell, Float::INFINITY, expanded:) }.max || 1
-      height.times(&block)
+      node.element_children.map { count_lines(it) }.max || 1
+    when "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "td", "th", "details"
+      1 + node.element_children.sum { count_lines(it) }
     else
-      each_element_child(node) { |child| each_line(child, expanded:, &block) }
-    end
-  end
-
-  # Like `node.element_children.each`, but without building the whole list first, so counting can stop early in
-  # nodes with thousands of children.
-  def self.each_element_child(node)
-    child = node.first_element_child
-    while child
-      yield child
-      child = child.next_element
+      node.element_children.sum { count_lines(it) }
     end
   end
 

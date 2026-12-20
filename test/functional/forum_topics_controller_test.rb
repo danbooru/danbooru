@@ -112,11 +112,11 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
       should "show old posts that are over the line limit in full" do
         forum_post = as(@user) { create(:forum_post, creator: @user, topic: @forum_topic) }
-        forum_post.update_columns(body: "#{"a\n\n" * 500}too long")
+        forum_post.update_columns(body: "#{"a\n\n" * 1000}too long")
         get forum_topic_path(@forum_topic)
 
         assert_response :success
-        assert_select "#forum_post_#{forum_post.id} .prose p", count: 501
+        assert_select "#forum_post_#{forum_post.id} .prose p", count: 1001
         assert_select "#forum_post_#{forum_post.id} .prose p", text: "too long", count: 1
       end
 
@@ -631,10 +631,10 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
       should "apply the line limits when a mod edits the original post of a topic created by the system user" do
         topic = create(:forum_topic, creator: User.system, original_post: build(:forum_post, creator: User.system, body: "abc"))
-        put_auth forum_topic_path(topic), @mod, params: { forum_topic: { original_post_attributes: { id: topic.original_post.id, body: "a\n" * 501 }}}
+        put_auth forum_topic_path(topic), @mod, params: { forum_topic: { original_post_attributes: { id: topic.original_post.id, body: "a\n" * 1001 }}}
 
         assert_response :success
-        assert_select "#notice", text: /can't be more than 500 lines long/
+        assert_select "#notice", text: /can't be more than 1000 lines long/
         assert_equal("abc", topic.original_post.reload.body)
       end
 

@@ -4,10 +4,6 @@ class ForumPost < ApplicationRecord
   # Also used to cap the length of DText previews.
   MAX_BODY_LENGTH = 200_000
 
-  # Max lines when rendered, with [expand] blocks collapsed, and in total with them expanded.
-  MAX_VISIBLE_LINES = 500
-  MAX_TOTAL_LINES = 1_000
-
   # Max wiki, external, forum, and embed links in a single post.
   MAX_LINKS = 1_000
 
@@ -16,7 +12,7 @@ class ForumPost < ApplicationRecord
 
   # attr_readonly :topic_id # XXX broken by accepts_nested_attributes_for in ForumTopic
   # defines :dtext_body
-  dtext_attribute :body, media_embeds: { max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
+  dtext_attribute :body, media_embeds: { max_lines: 1000, max_embeds: 5, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte, sfw_only: true }
 
   belongs_to :creator, class_name: "User"
   belongs_to :updater, class_name: "User", default: -> { creator }
@@ -99,13 +95,7 @@ class ForumPost < ApplicationRecord
   extend SearchMethods
 
   def validate_body
-    return if updater&.name == Danbooru.config.system_user
-
-    if dtext_body.more_lines_than?(MAX_VISIBLE_LINES)
-      errors.add(:body, "can't be more than #{MAX_VISIBLE_LINES} lines long (put long text inside an [expand] block)")
-    elsif dtext_body.more_lines_than?(MAX_TOTAL_LINES, expanded: true)
-      errors.add(:body, "can't be more than #{MAX_TOTAL_LINES} lines long.")
-    end
+    return if updater&.is_system?
 
     if DtextLink.new_from_dtext(dtext_body).size > MAX_LINKS
       errors.add(:body, "can't include more than #{MAX_LINKS} links")

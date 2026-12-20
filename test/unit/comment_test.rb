@@ -336,8 +336,8 @@ class CommentTest < ActiveSupport::TestCase
       should_not allow_value("").for(:body)
       should validate_length_of(:body).is_at_most(15_000)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
-      should allow_value("a\n" * 500).for(:body)
-      should_not allow_value("[expand]#{"a\n" * 1001}[/expand]").for(:body)
+      should allow_value("a\n" * 1000).for(:body)
+      should_not allow_value("[expand]#{"a\n" * 1000}[/expand]").for(:body)
 
       should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
         valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
@@ -349,16 +349,16 @@ class CommentTest < ActiveSupport::TestCase
 
       should "allow deleting old comments that are over the embed and line limits" do
         comment = create(:comment)
-        comment.update_columns(body: "!post #1\n!post #2\n#{"a\n" * 501}")
+        comment.update_columns(body: "!post #1\n!post #2\n#{"a\n" * 1001}")
         comment.reload
 
         assert_equal(true, comment.update(is_deleted: true, updater: create(:moderator_user)))
       end
 
-      should "not allow comments with more than 500 lines" do
-        comment = build(:comment, body: "a\n" * 501).tap(&:validate)
+      should "not allow comments with more than 1000 lines" do
+        comment = build(:comment, body: "a\n" * 1001).tap(&:validate)
 
-        assert_includes(comment.errors[:body], "can't be more than 500 lines long (put long text inside an [expand] block)")
+        assert_includes(comment.errors[:body], "can't be more than 1000 lines long")
       end
 
       should "not apply the line limits to the system user" do
@@ -371,9 +371,9 @@ class CommentTest < ActiveSupport::TestCase
 
       should "apply the line limits to other users editing a comment created by the system user" do
         comment = create(:comment, creator: User.system, body: "abc")
-        comment.update(body: "a\n" * 501, updater: create(:moderator_user))
+        comment.update(body: "a\n" * 1001, updater: create(:moderator_user))
 
-        assert_includes(comment.errors[:body], "can't be more than 500 lines long (put long text inside an [expand] block)")
+        assert_includes(comment.errors[:body], "can't be more than 1000 lines long")
       end
 
       should "not allow NSFW media embeds" do

@@ -5,9 +5,9 @@ class DTextTest < ActiveSupport::TestCase
     assert_equal(expected, DText.new(dtext).excerpt(**options))
   end
 
-  def assert_line_count(expected, dtext, **options)
-    assert_equal(false, DText.new(dtext).more_lines_than?(expected, **options))
-    assert_equal(true, DText.new(dtext).more_lines_than?(expected - 1, **options)) if expected > 0
+  def assert_line_count(expected, dtext)
+    assert_equal(false, DText.new(dtext).more_lines_than?(expected))
+    assert_equal(true, DText.new(dtext).more_lines_than?(expected - 1)) if expected > 0
   end
 
   def assert_rewrite_wiki_links(expected, dtext, old, new)
@@ -78,14 +78,9 @@ class DTextTest < ActiveSupport::TestCase
         assert_line_count(2, "[table][tr][td][/td][/tr][tr][td]a[/td][/tr][/table]")
       end
 
-      should "count collapsed [expand] blocks as a single line" do
-        assert_line_count(1, "[expand]#{"a\n\n" * 1000}[/expand]")
-        assert_line_count(2, "a\n\n[expand=title][code]#{"a\n" * 1000}[/code][/expand]")
-      end
-
-      should "count the contents of [expand] blocks when expanded is true" do
-        assert_line_count(3, "[expand]a\n\nb[/expand]", expanded: true)
-        assert_line_count(12, "[expand][expand][code]#{"a\n" * 9}a[/code][/expand][/expand]", expanded: true)
+      should "count the lines inside [expand] blocks" do
+        assert_line_count(3, "[expand]a\n\nb[/expand]")
+        assert_line_count(5, "a\n\n[expand=title][code]a\nb\nc[/code][/expand]")
       end
     end
 

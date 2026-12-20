@@ -18,7 +18,7 @@ module DTextAttribute
     # Declare an attribute as being a DText attribute.
     #
     # @rbs name: Symbol -- The name of the attribute to define as a DText attribute.
-    # @rbs media_embeds: Hash[untyped, untyped] -- Options for MediaEmbedValidator, including `max_embeds`,
+    # @rbs media_embeds: Hash[untyped, untyped] -- Options for MediaEmbedValidator, including `max_lines`, `max_embeds`,
     #   `max_large_emojis`, `max_small_emojis`, `max_video_size`, and `sfw_only`. If blank, media embeds will be
     #   disabled.
     # @rbs **options: untyped -- Options to pass to DText.new.
