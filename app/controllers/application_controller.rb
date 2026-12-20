@@ -369,6 +369,13 @@ class ApplicationController < ActionController::Base
     end
   end
 
+  # Render publicly cached responses in the default time zone. Otherwise their timestamps would use the time zone of
+  # whichever user happened to load the page first.
+  def expires_in(seconds, options = {})
+    Time.zone = Time.zone_default if options[:public]
+    super
+  end
+
   # Skip setting the session cookie if the response is being publicly cached to
   # prevent the user's session cookie from being leaked to other users. Also drop
   # the rate limit header, which contains the user's ID, IP subnet, and session ID.

@@ -80,6 +80,21 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "sort users with the same count by id" do
+        users = [create(:user, name: "ordertemp"), create(:user, name: "orderzeta"), create(:user, name: "orderalpha")]
+        users.first.update!(name: "orderbeta")
+        ids = users.map(&:id).reverse
+
+        get users_path, params: { search: { name_matches: "order*", order: "post_upload_count" }}, as: :json
+        assert_equal(ids, response.parsed_body.pluck("id"))
+
+        get users_path, params: { search: { name_matches: "order*", order: "note_count" }}, as: :json
+        assert_equal(ids, response.parsed_body.pluck("id"))
+
+        get users_path, params: { search: { name_matches: "order*", order: "post_update_count" }}, as: :json
+        assert_equal(ids, response.parsed_body.pluck("id"))
+      end
+
       context "searching by favorite_count" do
         setup do
           @private_user = create(:gold_user, enable_private_favorites: true, favorite_count: 42)

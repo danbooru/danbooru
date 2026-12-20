@@ -92,6 +92,20 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(title: "tagme", order: "post_count").with { @tagme }
       should respond_to_search(title_normalize: "TAGME  ").with { @tagme }
 
+      should "sort wiki pages with the same post count by title" do
+        as(@user) do
+          create(:wiki_page, title: "tie_delta")
+          create(:wiki_page, title: "tie_zeta")
+          create(:wiki_page, title: "tie_alpha")
+          create(:wiki_page, title: "tie_echo")
+          create(:wiki_page, title: "tie_beta")
+        end
+
+        get wiki_pages_path, params: { search: { title_ilike: "tie_*", order: "post_count" }}, as: :json
+        assert_response :success
+        assert_equal(%w[tie_alpha tie_beta tie_delta tie_echo tie_zeta], response.parsed_body.pluck("title"))
+      end
+
       should respond_to_search(hide_deleted: "true").with { [@picasso, @miku, @vocaloid, @tagme] }
       should respond_to_search(linked_to: "vocaloid").with { @miku }
 

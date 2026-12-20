@@ -474,24 +474,21 @@ class Tag < ApplicationRecord
   end
 
   def tag_alias_for_pattern(pattern)
-    return nil if pattern.blank?
+    return nil if pattern.blank? || name.ilike?(pattern)
 
-    consequent_aliases.find do |tag_alias|
-      !name.ilike?(pattern) && tag_alias.antecedent_name.ilike?(pattern)
-    end
+    aliases = consequent_aliases.select { |tag_alias| tag_alias.antecedent_name.ilike?(pattern) }
+    aliases.min_by { |tag_alias| [tag_alias.antecedent_name.size, tag_alias.antecedent_name] }
   end
 
-  # If this tag has aliases, find the shortest alias matching the given pattern.
-  def tag_alias_for_word_pattern(query)
-    query = Tag.parse_query(query)
-    aliases = consequent_aliases.sort_by { |ca| [ca.antecedent_name.size, ca.antecedent_name] }
+  # Find the shortest alias matching all the words in the query, if the tag's own name doesn't match.
+  #
+  # @param query [Array<String>] The words to match, from `Tag.parse_query`.
+  # @return [TagAlias, nil] The matching alias, or nil if the tag's name matches or none of its aliases do.
+  def tag_alias_for_words(query)
+    return nil if consequent_aliases.empty? || Tag.includes_all_words?(name, query)
 
-    aliases.find do |tag_alias|
-      name_matches = Tag.includes_all_words?(name, query)
-      antecedent_matches = Tag.includes_all_words?(tag_alias.antecedent_name, query)
-
-      antecedent_matches && !name_matches
-    end
+    aliases = consequent_aliases.select { |tag_alias| Tag.includes_all_words?(tag_alias.antecedent_name, query) }
+    aliases.min_by { |tag_alias| [tag_alias.antecedent_name.size, tag_alias.antecedent_name] }
   end
 
   def to_aliased_tag
