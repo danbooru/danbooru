@@ -25,7 +25,7 @@ class VideoComponent < ApplicationComponent
     @default_quality = :original unless @variants.include?(@default_quality)
     @autoplay = autoplay
     @muted = muted
-    @start_time = start_time
+    @start_time = start_time.finite? ? start_time : 0
     @tagged_filenames = tagged_filenames
     @html_options = html
   end

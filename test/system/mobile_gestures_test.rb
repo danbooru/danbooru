@@ -60,6 +60,16 @@ class MobileGesturesSystemTest < ApplicationSystemTestCase
     end
   end
 
+  # Scroll the page with a finger that starts on one of the video player's sliders.
+  def scroll_from(selector)
+    x, y = center_of(selector)
+    assert page.evaluate_script("document.elementFromPoint(#{x}, #{y}).matches(#{selector.to_json})"), "#{selector} should be under the finger"
+
+    page.execute_script("window.pointerEvents = []")
+    swipe(dy: -200, from: [x, y], steps: 8)
+    assert_equal ["pointercancel"], page.evaluate_script("window.pointerEvents"), "the browser should use the touch to scroll"
+  end
+
   context "On the post index page" do
     setup do
       @posts = create_list(:post, 3)
@@ -212,6 +222,54 @@ class MobileGesturesSystemTest < ApplicationSystemTestCase
       visit post_path(@posts[1], q: "pool:#{pool.id}")
       swipe(dx: -200)
       assert_current_path(post_path(@posts[2], q: "pool:#{pool.id}"))
+    end
+  end
+
+  context "On a video post" do
+    setup do
+      @post = create(:post_with_file, filename: "mp4/test-audio.mp4")
+      visit post_path(@post)
+      assert_selector "#image[data-state='ready']", wait: 10
+
+      page.execute_script(<<~JS)
+        document.querySelector("#image").scrollIntoView({ block: "center" });
+        window.pointerEvents = [];
+        for (const type of ["pointerup", "pointercancel"]) {
+          document.addEventListener(type, () => window.pointerEvents.push(type), { capture: true });
+        }
+      JS
+    end
+
+    should "keep playing after scrolling the page from the playback slider" do
+      find("#image").click if find("#image")["data-paused"] == "true"
+      assert_selector "#image[data-paused='false']"
+
+      scroll_from("#image .video-slider")
+
+      assert_selector "#image[data-paused='false']"
+    end
+
+    should "stay paused after scrolling the page from the playback slider of a paused video" do
+      find("#image").click if find("#image")["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+
+      scroll_from("#image .video-slider")
+      assert_no_selector "#image[data-paused='false']", wait: 1
+
+      # The shortcuts are ignored while the slider is being dragged.
+      send_global_key(" ")
+      assert_selector "#image[data-paused='false']"
+    end
+
+    should "respond to the mute shortcut after scrolling the page from the volume slider" do
+      find("#image .volume-controls > div").click
+      assert_selector "#image .volume-slider:not(.pointer-events-none)"
+
+      scroll_from("#image .volume-slider")
+      muted = find("#image")["data-muted"]
+      send_global_key("m")
+
+      assert_no_selector "#image[data-muted='#{muted}']"
     end
   end
 

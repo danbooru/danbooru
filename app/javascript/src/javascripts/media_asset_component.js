@@ -10,7 +10,7 @@ export default class MediaAssetComponent {
   constructor(element) {
     this.$component = $(element);
     this.$container = this.$component.find(".media-asset-container");
-    this.$image = this.$component.find(".media-asset-image");
+    this.$image = this.$component.find("img.media-asset-image");
     this.$zoomLevel = this.$component.find(".media-asset-zoom-level");
     this.scrollOnZoom = this.$component.attr("data-scroll-on-zoom") === "true";
     this.dynamicHeight = this.$component.attr("data-dynamic-height") === "true";

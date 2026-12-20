@@ -73,13 +73,13 @@ export default class VideoPlayer {
     this.$container.find("canvas, video").on("play", event => this.onPlay());
     this.$container.find("canvas, video").on("pause", event => this.onPause());
     this.$container.find("canvas, video").on("volumechange", event => this.onVolumeChange());
-    this.$container.find("canvas, video").on("error", event => this._error ??= event.target.error?.message ?? "An unknown error occurred while loading the video.");
-    this.$container.find("canvas, video").on("error", event => this.pause());
+    this.$container.find("canvas, video").on("error", event => this.onError(event));
     this.$container.find(".video-slider").on("pointerdown", event => this.onDragStart(event));
-    this.$container.find(".video-slider").on("pointerup", event => this.onDragEnd(event));
+    // The browser sends pointercancel instead of pointerup when it uses the touch to scroll the page.
+    this.$container.find(".video-slider").on("pointerup pointercancel", event => this.onDragEnd(event));
     this.$container.find(".video-slider").on("input", event => this.onDrag(event));
     this.$container.find(".volume-slider").on("pointerdown", event => this.onVolumeDragStart(event));
-    this.$container.find(".volume-slider").on("pointerup", event => this.onVolumeDragEnd(event));
+    this.$container.find(".volume-slider").on("pointerup pointercancel", event => this.onVolumeDragEnd(event));
     this.$container.find(".volume-slider").on("input", event => this.onVolumeDrag(event));
     this.$container.find(".video-slider, .volume-slider").on("keydown", null, this.SHORTCUTS, event => this.onKeypress(event));
 
@@ -120,8 +120,24 @@ export default class VideoPlayer {
     } catch (error) {
       // https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/play#exceptions
       if (error instanceof DOMException && error.name === "NotSupportedError") {
-        this._error = "Your browser doesn't support this video format.";
+        this.showError("Your browser doesn't support this video format.");
       }
+    }
+  }
+
+  // Browsers report a failed download, like a Cloudflare challenge on the CDN, the same way as an unsupported format,
+  // so fetch the first byte of the file to tell them apart.
+  async showError(message) {
+    if (this._error) {
+      return;
+    }
+
+    this._error = message;
+    const response = await fetch(this.video.currentSrc, { headers: { Range: "bytes=0-0" }, cache: "no-store" }).catch(() => null);
+
+    // Don't overwrite a newer error, like one from switching to another quality while waiting.
+    if (!response?.ok && this._error === message) {
+      this._error = "The video couldn't be downloaded.";
     }
   }
 
@@ -140,6 +156,16 @@ export default class VideoPlayer {
 
   onPause() {
     this.paused = true;
+  }
+
+  // Ignores errors in the qualities that aren't selected. `setQuality` shows them if the user switches to that quality.
+  onError(event) {
+    if (event.target.dataset.variant !== this.quality) {
+      return;
+    }
+
+    this.showError(event.target.error?.message || "An unknown error occurred while loading the video.");
+    this.pause();
   }
 
   // Resumes playing if it was previously playing before it was last paused.
@@ -283,7 +309,10 @@ export default class VideoPlayer {
     }
 
     this.duration = this.video.duration || 0;
-    this._error = this.video.error?.message;
+    this._error = null;
+    if (this.video.error?.message) {
+      this.showError(this.video.error.message);
+    }
     this.updateLoadProgress();
 
     this.video.currentTime = this.currentTime;
@@ -337,6 +366,11 @@ export default class VideoPlayer {
   }
 
   onVolumeChange() {
+    // Don't save the volume the player starts with. Embedded videos start muted, and that shouldn't mute other videos.
+    if (this.video.volume === this._volume && this.video.muted === this._muted) {
+      return;
+    }
+
     this._volume = this.video.volume;
     this._muted = this.video.muted;
     localStorage.setItem("video.volume", this._volume);
@@ -388,8 +422,9 @@ export default class VideoPlayer {
     let bufferedDuration = buffered.length > 0 ? buffered.end(buffered.length - 1) : 0;
 
     // The browser sometimes says the video is ready before it says it has buffered anything. Don't go by readyState
-    // alone, because it drops during seeks and stalls, which would show the spinner in the middle of playback.
-    this.loaded = bufferedDuration > 0 || this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    // alone, because it drops during seeks and stalls, which would show the spinner in the middle of playback. Compare
+    // against the current time, so the spinner stays up while a ugoira started partway through waits for that frame.
+    this.loaded = bufferedDuration > this.currentTime || this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
 
     // XXX Some webm samples have an incorrect duration, which causes the load progress to be wrong.
     // Ex: https://danbooru.donmai.us/posts/3448662

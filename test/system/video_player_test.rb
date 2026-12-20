@@ -18,6 +18,35 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     element.assert_matches_selector(:css, ":hover", wait: 5)
   end
 
+  def playback_time
+    page.evaluate_script("parseFloat(document.querySelector('#image .video-slider').value)")
+  end
+
+  # Returns a hash of the frame the ugoira is showing.
+  def canvas_image
+    Digest::MD5.hexdigest(page.evaluate_script("document.querySelector('#image canvas').toDataURL()"))
+  end
+
+  def switch_quality(name)
+    hover_and_wait(main_video)
+    main_video.find(".popup-menu-button").click
+    click_link name
+  end
+
+  # Make ugoira downloads wait until `window.releaseDownloads()` is called.
+  def hold_ugoira_downloads
+    page.driver.with_playwright_page do |playwright_page|
+      playwright_page.add_init_script(script: <<~JS)
+        const originalFetch = window.fetch;
+        const released = new Promise(resolve => window.releaseDownloads = resolve);
+        window.fetch = async (url, ...args) => {
+          if (String(url).includes(".zip")) { await released; }
+          return originalFetch(url, ...args);
+        };
+      JS
+    end
+  end
+
   context "Video Player:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)
@@ -102,6 +131,43 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector("#image") { (it["data-volume"].to_f - 1.0).abs < 0.02 }
     end
 
+    should "not mute other videos after showing an embedded video" do
+      visit post_path(@post)
+
+      assert_selector "#image[data-muted='false']"
+    end
+
+    should "remember when the user mutes an embedded video" do
+      # The other embedded videos have no sound, so they can't be unmuted.
+      embed_post = create(:post_with_file, filename: "mp4/test-audio.mp4")
+      create(:comment, creator: @user, post: @post, body: "!post ##{embed_post.id}")
+      visit post_path(@post)
+
+      embed = find(".dtext-media-embed[data-id='#{embed_post.id}'] .video-component")
+      hover_and_wait(embed)
+      send_global_key("m")
+      embed.assert_matches_selector(:css, "[data-muted='false']")
+      send_global_key("m")
+      embed.assert_matches_selector(:css, "[data-muted='true']")
+
+      visit post_path(@post)
+
+      assert_selector "#image[data-muted='true']"
+    end
+
+    should "say the video couldn't be downloaded when the file returns an HTTP error" do
+      skip "Playwright doesn't intercept Firefox's video requests" if browser_name == "Firefox"
+
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/*.webm", ->(route, _request) { route.fulfill(status: 403, contentType: "text/html", body: "<p>Rate limited</p>") })
+      end
+
+      visit post_path(@post)
+
+      assert_selector "#image[data-state='error']", wait: 10
+      main_video.assert_text "The video couldn't be downloaded."
+    end
+
     should "respond to shortcuts while a video slider is focused" do
       # Pause the video, so the controls are visible and the time only changes when the shortcut seeks.
       send_global_key(" ") if main_video["data-paused"] == "false"
@@ -143,6 +209,8 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     should "add the post to a favorite group with the number keys instead of seeking while the favorite group dialog is open" do
       favgroup = create(:favorite_group, creator: @user)
       fast_signin @user
+      # Start muted, because browsers only autoplay videos with sound when they're muted.
+      page.execute_script("localStorage.setItem('video.muted', 'true')")
       visit post_path(@post)
       assert_selector "#image[data-state='ready']", wait: 10
       # Wait for autoplay to start, so it doesn't start playing again right after the video is paused.
@@ -197,6 +265,133 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
 
       assert_selector "#image[data-paused='#{main_paused_after}']", wait: 5 # the shortcut should apply to the main video once no embed is hovered
       assert_selector "#{embed_selector}[data-paused='true']", wait: 5 # the embed should stay paused
+    end
+  end
+
+  context "A ugoira" do
+    setup do
+      @post = create(:post_with_file, filename: "ugoira/ugoira-95239241-danbooru.zip")
+    end
+
+    should "show the last frame when dragging the playback slider to the end" do
+      visit post_path(@post, size: "original")
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+      send_global_key("0")
+      first_frame = canvas_image
+
+      hover_and_wait(main_video)
+      slider = page.evaluate_script("document.querySelector('#image .video-slider').getBoundingClientRect().toJSON()")
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.mouse.move(slider["left"] + 5, slider["top"] + (slider["height"] / 2))
+        playwright_page.mouse.down
+        playwright_page.mouse.move(slider["right"] + 20, slider["top"] + (slider["height"] / 2))
+        playwright_page.mouse.up
+      end
+      assert_in_delta 1.7, playback_time, 0.001
+      end_frame = canvas_image
+
+      send_global_key("ArrowLeft")
+      assert_in_delta 1.683, playback_time, 0.001
+      assert_equal canvas_image, end_frame
+      assert_not_equal first_frame, end_frame
+    end
+
+    should "say the ugoira couldn't be downloaded when the file returns an HTTP error" do
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/*.zip", ->(route, _request) { route.fulfill(status: 403, contentType: "text/html", body: "<p>Rate limited</p>") })
+      end
+
+      visit post_path(@post, size: "original")
+
+      assert_selector "#image[data-state='error']", wait: 10
+      main_video.assert_text "The video couldn't be downloaded."
+    end
+
+    should "start at the time in the URL after the frames load slowly" do
+      hold_ugoira_downloads
+      visit post_path(@post, size: "original", time: 1.2)
+      assert_selector "#image[data-paused='false']"
+      sleep 0.5
+      assert_in_delta 1.2, playback_time, 0.001
+
+      send_global_key(" ")
+      assert_selector "#image[data-paused='true']"
+      page.execute_script("window.releaseDownloads()")
+      assert_selector "#image[data-state='ready']", wait: 10
+      page.document.synchronize { page.evaluate_script("document.querySelector('#image').videoPlayer.video.readyState") == 4 or raise Capybara::ExpectationNotMet, "The ugoira didn't load" }
+      assert_in_delta 1.2, playback_time, 0.001
+      start_frame = canvas_image
+
+      send_global_key("0")
+      assert_not_equal canvas_image, start_frame
+      send_global_key("7") # 1.19 seconds, in the same frame as 1.2 seconds
+      assert_equal canvas_image, start_frame
+    end
+
+    should "keep the current time when switching from the sample to the original while paused" do
+      visit post_path(@post, size: "large")
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+      send_global_key("5")
+      assert_in_delta 0.85, playback_time, 0.001
+
+      switch_quality("Original")
+      assert_selector "#image canvas"
+      assert_selector "#image[data-state='ready']", wait: 10
+
+      assert_selector "#image[data-paused='true']"
+      assert_in_delta 0.85, playback_time, 0.001
+    end
+
+    should "keep the current time when switching from the sample to the original while playing" do
+      visit post_path(@post, size: "large")
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "true"
+      assert_selector "#image[data-paused='false']"
+      3.times { send_global_key("<") } # Play slowly, so the video doesn't loop before the quality is switched.
+      send_global_key("5")
+
+      page.execute_script(<<~JS)
+        const image = document.querySelector("#image");
+        image.querySelector("video").addEventListener("pause", event => window.sampleTime = event.target.currentTime);
+        image.querySelector("canvas").addEventListener("timeupdate", () => {
+          if (!image.videoPlayer.paused) { window.originalTime ??= image.videoPlayer.video.currentTime; }
+        });
+      JS
+      switch_quality("Original")
+      page.document.synchronize { page.evaluate_script("window.originalTime") or raise Capybara::ExpectationNotMet, "The original didn't play" }
+
+      assert_selector "#image[data-paused='false']"
+      assert_in_delta page.evaluate_script("window.sampleTime"), page.evaluate_script("window.originalTime"), 0.1
+    end
+  end
+
+  context "A ugoira with a missing WebM sample" do
+    setup do
+      @post = create(:post_with_file, filename: "ugoira/ugoira-95239241-danbooru.zip")
+      samples = Dir.glob("#{@media_temp_dir}/**/*.webm")
+      assert_equal 1, samples.size
+      File.delete(samples.first)
+    end
+
+    should "only show the error after switching to the sample" do
+      visit post_path(@post, size: "original")
+      page.document.synchronize { page.evaluate_script("document.querySelector('#image video').error !== null") or raise Capybara::ExpectationNotMet, "The sample didn't fail to load" }
+
+      assert_selector "#image[data-quality='original'][data-state='ready']"
+
+      switch_quality("WebM")
+
+      assert_selector "#image[data-state='error'] .video-component-error-message"
+    end
+
+    should "show the error when the sample is selected" do
+      visit post_path(@post, size: "large")
+
+      assert_selector "#image[data-quality='sample'][data-state='error'] .video-component-error-message"
     end
   end
 end
