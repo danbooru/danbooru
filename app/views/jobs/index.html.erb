@@ -51,6 +51,8 @@
           <%= link_to "Retry", retry_job_path(job), method: :put, remote: true %>
           <%= subnav_divider %>
           <%= link_to "Cancel", cancel_job_path(job), method: :put, remote: true %>
+        <% end %>
+        <% if policy(job).destroy? %>
           <%= subnav_divider %>
           <%= link_to "Delete", job_path(job), method: :delete, remote: true %>
         <% end %>

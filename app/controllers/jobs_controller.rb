@@ -28,7 +28,14 @@ class JobsController < ApplicationController
 
   def destroy
     @job = authorize BackgroundJob.find_by!(active_job_id: params[:id])
-    @job.destroy
+
+    # QueueMissedCronJobsJob would queue a deleted cron job again, because the row is the only record that it was queued.
+    if @job.cron_key.present?
+      @job.discard_job("Deleted")
+    else
+      @job.destroy
+    end
+
     respond_with(@job)
   end
 end

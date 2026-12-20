@@ -9,6 +9,11 @@ class BackgroundJobPolicy < ApplicationPolicy
     user.is_admin?
   end
 
+  # Deleting a cron job only discards it, which can't be done once it's running or finished.
+  def destroy?
+    update? && (record.cron_key.nil? || (!record.finished? && !record.running?))
+  end
+
   def can_see_params?
     user.is_admin?
   end
@@ -19,7 +24,6 @@ class BackgroundJobPolicy < ApplicationPolicy
   end
 
   alias_method :cancel?, :update?
-  alias_method :destroy?, :update?
   alias_method :retry?, :update?
   alias_method :run?, :update?
 

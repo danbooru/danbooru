@@ -147,6 +147,38 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, GoodJob::Job.exists?(@job.id))
       end
 
+      should "discard a queued cron job so that it isn't queued again as a missed run" do
+        cron_job = create(:good_job, cron_key: "prune_bans", cron_at: Time.utc(2026, 1, 15, 12))
+
+        travel_to(Time.utc(2026, 1, 15, 12, 10)) do
+          delete_auth job_path(cron_job), @user, xhr: true
+          assert_response :success
+          assert_equal(true, cron_job.reload.discarded?)
+
+          assert_no_enqueued_jobs(only: PruneBansJob) { QueueMissedCronJobsJob.perform_now }
+        end
+      end
+
+      should "not allow finished cron jobs to be destroyed" do
+        cron_job = create(:good_job, cron_key: "prune_bans", cron_at: 1.minute.ago, finished_at: Time.zone.now)
+
+        get_auth jobs_path, @user
+        assert_select "a[data-method='delete'][href='#{job_path(@job)}']", count: 1
+        assert_select "a[data-method='delete'][href='#{job_path(cron_job)}']", count: 0
+
+        delete_auth job_path(cron_job), @user, xhr: true
+        assert_response 403
+        assert_equal(true, GoodJob::Job.exists?(cron_job.id))
+      end
+
+      should "not allow running cron jobs to be destroyed" do
+        cron_job = create(:good_job, cron_key: "prune_bans", cron_at: 1.minute.ago, performed_at: Time.zone.now, locked_by_id: SecureRandom.uuid)
+
+        delete_auth job_path(cron_job), @user, xhr: true
+        assert_response 403
+        assert_nil(cron_job.reload.finished_at)
+      end
+
       should "not allow moderators to destroy jobs" do
         delete_auth job_path(@job), create(:moderator_user), xhr: true
 
