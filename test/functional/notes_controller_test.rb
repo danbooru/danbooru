@@ -28,8 +28,16 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         get_auth new_note_path(note: { post_id: @note.post_id }), @user
         assert_response :success
         assert_select "form#new_note"
-        assert_select "svg.note-position-preview image[href='#{@note.post.large_file_url}']"
-        assert_select "svg.note-position-preview rect", count: 0
+        assert_select ".image-container[data-id='#{@note.post_id}'] img[src='#{as(@user) { @note.post.file_url_for(@user) }}']"
+        assert_select "svg.note-position-preview", count: 0
+      end
+
+      should "not show the post on the HTML form for a post that can't have notes" do
+        video_post = create(:post, file_ext: "mp4")
+        get_auth new_note_path(note: { post_id: video_post.id }), @user
+
+        assert_response :success
+        assert_select ".image-container", count: 0
       end
 
       should "render the HTML form without a post id" do
@@ -38,7 +46,7 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_select "form#new_note"
         assert_select "input[name='note[is_active]']", count: 0
         assert_select "#subnav-history", count: 0
-        assert_select "svg.note-position-preview", count: 0
+        assert_select ".image-container", count: 0
       end
 
       should "not render the HTML form for anonymous users" do
@@ -73,10 +81,11 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         as(@user) { @note.update!(x: 10, y: 20, width: 30, height: 40) }
         get_auth edit_note_path(@note), @user
 
-        assert_select "svg.note-position-preview[viewBox='0 0 #{@note.post.image_width} #{@note.post.image_height}']" do
-          assert_select "image[href='#{@note.post.large_file_url}']"
-          assert_select "rect[x='10'][y='20'][width='30'][height='40']"
+        assert_select ".image-container[data-tags='#{@note.post.tag_string}']" do
+          assert_select "img[src='#{as(@user) { @note.post.file_url_for(@user) }}']"
+          assert_select "svg.note-position-preview[viewBox='0 0 #{@note.post.image_width} #{@note.post.image_height}'] rect[x='10'][y='20'][width='30'][height='40']"
         end
+        assert_select "#blacklist-box"
       end
 
       should "not show the post's image to users who can't see the post" do
@@ -84,6 +93,8 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_note_path(@note), create(:user, enable_safe_mode: true)
 
         assert_response :success
+        assert_select ".image-container", text: /Disable safe mode to view it/
+        assert_select ".image-container img", count: 0
         assert_select "svg.note-position-preview", count: 0
       end
 
@@ -92,6 +103,8 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_note_path(@note), @user
 
         assert_response :success
+        assert_select ".image-container", text: /You need a gold account to see this image/
+        assert_select ".image-container img", count: 0
         assert_select "svg.note-position-preview", count: 0
       end
 
