@@ -105,12 +105,9 @@ class ActiveSupport::TestCase
   include FactoryBot::Syntax::Methods
   extend PostArchiveTestHelper
   extend PoolArchiveTestHelper
-  include AutotaggerHelper
   include BulkUpdateRequestTestHelper
   include DatabaseTestHelper
-  include IqdbTestHelper
   include MediaFileTestHelper
-  include ReportbooruHelper
   include UploadTestHelper
   include UrlTestHelper
   include VcrHelper

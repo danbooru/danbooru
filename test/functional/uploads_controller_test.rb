@@ -880,33 +880,39 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(source, upload.upload_media_assets.last.source_url)
       end
 
-      should "save the AI tags" do
-        mock_autotagger_evaluate({ "1girl": 0.5 })
-        upload = assert_successful_upload("test/files/jpg/test.jpg")
+      context "with the autotagger enabled" do
+        setup do
+          Danbooru.config.stubs(:autotagger_url).returns("http://localhost:5000")
+        end
 
-        assert_equal(1, upload.media_assets.first.ai_tags.count)
-      end
+        should "save the AI tags" do
+          stub_request(:post, "http://localhost:5000/evaluate").to_return_json(body: [{ filename: "test.jpg", tags: { "1girl": 0.5 }}])
+          upload = assert_successful_upload("test/files/jpg/test.jpg")
 
-      should "create AI tags if they don't exist" do
-        assert_equal(false, Tag.exists?(name: "new_tag"))
-        assert_equal(false, Tag.exists?(name: "rating:g"))
+          assert_equal(1, upload.media_assets.first.ai_tags.count)
+        end
 
-        mock_autotagger_evaluate({ "new_tag": 0.542, "rating:g": 0.249 })
-        upload = assert_successful_upload("test/files/jpg/test.jpg")
-        asset = upload.media_assets.first
+        should "create AI tags if they don't exist" do
+          assert_equal(false, Tag.exists?(name: "new_tag"))
+          assert_equal(false, Tag.exists?(name: "rating:g"))
 
-        assert_equal(2, asset.ai_tags.count)
-        assert_equal(true, Tag.exists?(name: "new_tag"))
-        assert_equal(true, Tag.exists?(name: "rating:g"))
-        assert_equal([["new_tag", 54], ["rating:g", 25]], asset.ai_tags.map { |ai| [ai.tag.name, ai.score] }.sort)
-      end
+          stub_request(:post, "http://localhost:5000/evaluate").to_return_json(body: [{ filename: "test.jpg", tags: { "new_tag": 0.542, "rating:g": 0.249 }}])
+          upload = assert_successful_upload("test/files/jpg/test.jpg")
+          asset = upload.media_assets.first
 
-      should "fail the upload if the autotagger is enabled but isn't functioning" do
-        mock_autotagger_failure
-        create_upload!("test/files/jpg/test.jpg", user: @user)
+          assert_equal(2, asset.ai_tags.count)
+          assert_equal(true, Tag.exists?(name: "new_tag"))
+          assert_equal(true, Tag.exists?(name: "rating:g"))
+          assert_equal([["new_tag", 54], ["rating:g", 25]], asset.ai_tags.map { |ai| [ai.tag.name, ai.score] }.sort)
+        end
 
-        assert_response 201
-        assert_match("Autotagger failed", Upload.last.error)
+        should "fail the upload if the autotagger isn't functioning" do
+          stub_request(:post, "http://localhost:5000/evaluate").to_return(status: 500)
+          create_upload!("test/files/jpg/test.jpg", user: @user)
+
+          assert_response 201
+          assert_match("Autotagger failed", Upload.last.error)
+        end
       end
 
       should "save the EXIF metadata and the Danbooru commit that read it" do

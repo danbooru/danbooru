@@ -1,8 +1,6 @@
 require "test_helper"
 
 class DanbooruCLITest < ActiveSupport::TestCase
-  include IqdbTestHelper
-
   # Run a booructl command and return its stdout, stderr, and whether it succeeded.
   def booructl(*argv, stdin: "")
     success = true
@@ -1158,9 +1156,12 @@ class DanbooruCLITest < ActiveSupport::TestCase
       setup do
         @post = create(:post_with_file)
         @deleted_post = create(:post_with_file, filename: "png/test.png", is_deleted: true)
+        Danbooru.config.stubs(:iqdb_url).returns("http://localhost:5588")
       end
 
       should "fail if IQDB isn't enabled" do
+        Danbooru.config.stubs(:iqdb_url).returns(nil)
+
         _, stderr, success = booructl("iqdb", "reindex")
 
         assert_equal(false, success)
@@ -1168,30 +1169,30 @@ class DanbooruCLITest < ActiveSupport::TestCase
       end
 
       should "add all posts to IQDB, including deleted posts" do
-        mock_iqdb_enable!
-        IqdbClient.any_instance.expects(:add_post).with(@post)
-        IqdbClient.any_instance.expects(:add_post).with(@deleted_post)
+        stub_request(:post, %r{localhost:5588/}).to_return_json(body: {})
 
         stdout, _, success = booructl("iqdb", "reindex")
 
         assert_equal(true, success)
         assert_match(/post ##{@post.id}/, stdout)
         assert_match(/post ##{@deleted_post.id}/, stdout)
+        assert_requested(:post, "http://localhost:5588/images/#{@post.id}")
+        assert_requested(:post, "http://localhost:5588/images/#{@deleted_post.id}")
       end
 
       should "only add posts matching the search" do
-        mock_iqdb_enable!
-        IqdbClient.any_instance.expects(:add_post).with(@post).once
-        IqdbClient.any_instance.expects(:add_post).with(@deleted_post).never
+        stub_request(:post, %r{localhost:5588/}).to_return_json(body: {})
 
         _, _, success = booructl("iqdb", "reindex", "id:#{@post.id}")
+
         assert_equal(true, success)
+        assert_requested(:post, "http://localhost:5588/images/#{@post.id}")
+        assert_not_requested(:post, "http://localhost:5588/images/#{@deleted_post.id}")
       end
 
       should "work when processing posts in parallel" do
         # Outside of tests, parallel_find_each processes records in parallel instead of falling back to find_each.
         ApplicationRecord.connection.stubs(:transaction_open?).returns(false)
-        mock_iqdb_enable!
 
         stdout, _, success = booructl("iqdb", "reindex", "--dry-run")
 
@@ -1201,13 +1202,11 @@ class DanbooruCLITest < ActiveSupport::TestCase
       end
 
       should "not change anything in dry run mode" do
-        mock_iqdb_enable!
-        IqdbClient.any_instance.expects(:add_post).never
-
         stdout, _, success = booructl("iqdb", "reindex", "--dry-run")
 
         assert_equal(true, success)
         assert_match(/post ##{@post.id}/, stdout)
+        assert_not_requested(:any, %r{localhost:5588/})
       end
     end
   end

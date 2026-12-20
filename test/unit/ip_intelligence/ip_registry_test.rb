@@ -1,20 +1,15 @@
 require "test_helper"
 
 class IpIntelligence::IpRegistryTest < ActiveSupport::TestCase
-  def mock_ipregistry(ip_addr, status: 200, **response)
-    mock_request("https://api.ipregistry.co/#{ip_addr}", status: status, body: response.to_json)
-  end
-
   def ip_type(**response)
-    mock_ipregistry("45.83.91.1", **response)
+    stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: response)
     IpIntelligence.for("45.83.91.1", provider: "ipregistry://ipregistry-key").ip_type
   end
 
   context "IpIntelligence::IpRegistry:" do
     context "for a mobile IP" do
       setup do
-        mock_ipregistry(
-          "2a01:e35:2f22:e3d0::1",
+        stub_request(:get, "https://api.ipregistry.co/2a01:e35:2f22:e3d0::1").to_return_json(body: {
           connection: { asn: 12_322, organization: "Free SAS", route: "2a01:e30::/28", type: "isp" },
           location: {
             continent: { code: "EU" }, country: { code: "FR" }, region: { code: "FR-IDF", name: "Ile-de-France" },
@@ -23,7 +18,7 @@ class IpIntelligence::IpRegistryTest < ActiveSupport::TestCase
           time_zone: { id: "Europe/Paris" },
           carrier: { name: "Free" },
           security: { is_vpn: false, is_proxy: false, is_cloud_provider: false },
-        )
+        })
         @ip = IpIntelligence.for("2a01:e35:2f22:e3d0::1", provider: "ipregistry://ipregistry-key")
       end
 
@@ -48,7 +43,7 @@ class IpIntelligence::IpRegistryTest < ActiveSupport::TestCase
     end
 
     should "use the carrier as the operator only for mobile IPs" do
-      mock_ipregistry("45.83.91.1", connection: { type: "hosting" }, carrier: { name: "Free" })
+      stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { connection: { type: "hosting" }, carrier: { name: "Free" }})
 
       assert_nil(IpIntelligence.for("45.83.91.1", provider: "ipregistry://ipregistry-key").attributes[:operator])
     end
@@ -81,8 +76,7 @@ class IpIntelligence::IpRegistryTest < ActiveSupport::TestCase
     end
 
     should "save only information about the IP itself" do
-      mock_ipregistry(
-        "157.230.244.215",
+      stub_request(:get, "https://api.ipregistry.co/157.230.244.215").to_return_json(body: {
         ip: "157.230.244.215",
         connection: { asn: 14_061, type: "hosting" },
         currency: { code: "USD", name: "US Dollar", format: { decimal_separator: "." }},
@@ -96,7 +90,7 @@ class IpIntelligence::IpRegistryTest < ActiveSupport::TestCase
         time_zone: { id: "America/New_York", name: "Eastern Standard Time", current_time: "2026-11-21T12:00:00-05:00", offset: -18_000 },
         security: { is_vpn: false, is_cloud_provider: true, is_new_flag: true },
         new_field: "value",
-      )
+      })
       ip = IpIntelligence.for("157.230.244.215", provider: "ipregistry://ipregistry-key")
       response = ip.saved_response
 
@@ -109,7 +103,7 @@ class IpIntelligence::IpRegistryTest < ActiveSupport::TestCase
     end
 
     should "return no information when the request fails" do
-      mock_ipregistry("1.1.1.1", status: 429, code: "TOO_MANY_REQUESTS")
+      stub_request(:get, "https://api.ipregistry.co/1.1.1.1").to_return_json(status: 429, body: { code: "TOO_MANY_REQUESTS" })
       ip = IpIntelligence.for("1.1.1.1", provider: "ipregistry://ipregistry-key")
 
       assert_equal({}, ip.response)

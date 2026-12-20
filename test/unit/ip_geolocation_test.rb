@@ -1,10 +1,6 @@
 require "test_helper"
 
 class IpGeolocationTest < ActiveSupport::TestCase
-  def mock_ipregistry(ip_addr, status: 200, **response)
-    mock_request("https://api.ipregistry.co/#{ip_addr}", status: status, body: response.to_json)
-  end
-
   context "IpGeolocation: " do
     should "have a name for every IP type" do
       assert_equal(IpGeolocation.ip_types.keys, IpGeolocation::IP_TYPE_NAMES.keys)
@@ -16,15 +12,14 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "look up and save the IP if it hasn't been seen before" do
-        mock_ipregistry(
-          "45.83.91.1",
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: {
           connection: { asn: 9009, organization: "M247 Europe SRL", route: "45.83.91.0/24", type: "hosting" },
           location: { country: { code: "US" }, city: "Ashburn" },
           carrier: { name: nil },
           security: { is_vpn: true, is_cloud_provider: true },
           time_zone: { id: "America/New_York" },
           currency: { code: "USD" },
-        )
+        })
 
         ip = assert_difference("IpGeolocation.count", 1) { IpGeolocation.find_or_lookup!("45.83.91.1") }
 
@@ -40,20 +35,20 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "mark ISP and mobile IPs as not proxies" do
-        mock_ipregistry("37.173.153.166", connection: { type: "isp" }, carrier: { name: "Free Mobile" }, security: { is_vpn: false })
-        mock_ipregistry("73.1.2.3", connection: { type: "isp" }, security: { is_vpn: false })
+        stub_request(:get, "https://api.ipregistry.co/37.173.153.166").to_return_json(body: { connection: { type: "isp" }, carrier: { name: "Free Mobile" }, security: { is_vpn: false }})
+        stub_request(:get, "https://api.ipregistry.co/73.1.2.3").to_return_json(body: { connection: { type: "isp" }, security: { is_vpn: false }})
 
         assert_equal(["mobile", false], IpGeolocation.find_or_lookup!("37.173.153.166").slice(:ip_type, :is_proxy).values)
         assert_equal(["isp", false], IpGeolocation.find_or_lookup!("73.1.2.3").slice(:ip_type, :is_proxy).values)
       end
 
       should "mark hosting, proxy, VPN, relay, and Tor IPs as proxies" do
-        mock_ipregistry("45.83.91.1", connection: { type: "hosting" })
-        mock_ipregistry("45.83.91.2", connection: { type: "isp" }, security: { is_proxy: true })
-        mock_ipregistry("45.83.91.3", connection: { type: "isp" }, security: { is_residential_proxy: true })
-        mock_ipregistry("45.83.91.4", connection: { type: "isp" }, security: { is_vpn: true })
-        mock_ipregistry("45.83.91.5", connection: { type: "isp" }, security: { is_relay: true })
-        mock_ipregistry("45.83.91.6", connection: { type: "isp" }, security: { is_tor: true })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { connection: { type: "hosting" }})
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.2").to_return_json(body: { connection: { type: "isp" }, security: { is_proxy: true }})
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.3").to_return_json(body: { connection: { type: "isp" }, security: { is_residential_proxy: true }})
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.4").to_return_json(body: { connection: { type: "isp" }, security: { is_vpn: true }})
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.5").to_return_json(body: { connection: { type: "isp" }, security: { is_relay: true }})
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.6").to_return_json(body: { connection: { type: "isp" }, security: { is_tor: true }})
 
         assert_equal(["hosting", true], IpGeolocation.find_or_lookup!("45.83.91.1").slice(:ip_type, :is_proxy).values)
         assert_equal(["proxy", true], IpGeolocation.find_or_lookup!("45.83.91.2").slice(:ip_type, :is_proxy).values)
@@ -64,8 +59,8 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "not mark IPs as proxies only because they're flagged as abusers or the type is unknown" do
-        mock_ipregistry("45.83.91.1", connection: { type: "isp" }, security: { is_abuser: true, is_threat: true })
-        mock_ipregistry("45.83.91.2", location: { city: "Ashburn" })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { connection: { type: "isp" }, security: { is_abuser: true, is_threat: true }})
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.2").to_return_json(body: { location: { city: "Ashburn" }})
 
         assert_equal(["isp", false], IpGeolocation.find_or_lookup!("45.83.91.1").slice(:ip_type, :is_proxy).values)
         assert_equal([nil, false], IpGeolocation.find_or_lookup!("45.83.91.2").slice(:ip_type, :is_proxy).values)
@@ -73,15 +68,15 @@ class IpGeolocationTest < ActiveSupport::TestCase
 
       should "return the saved IP without looking it up again if it was checked recently" do
         ip = create(:ip_geolocation, ip_addr: "45.83.91.1", city: "Saved", checked_at: 1.day.ago)
-        Danbooru::Http.any_instance.expects(:get).never
 
         assert_equal(ip, IpGeolocation.find_or_lookup!("45.83.91.1"))
         assert_equal("Saved", ip.reload.city)
+        assert_not_requested(:any, %r{\Ahttps://api\.ipregistry\.co/})
       end
 
       should "look up the IP again if it was last checked too long ago" do
         ip = create(:ip_geolocation, ip_addr: "45.83.91.1", city: "Old", checked_at: 30.days.ago)
-        mock_ipregistry("45.83.91.1", location: { city: "New" })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { location: { city: "New" }})
 
         assert_equal(ip, IpGeolocation.find_or_lookup!("45.83.91.1", max_age: 7.days))
         assert_equal("New", ip.reload.city)
@@ -90,7 +85,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
 
       should "look up the IP again if it has never been checked" do
         ip = create(:ip_geolocation, ip_addr: "45.83.91.1", city: "Old", checked_at: nil)
-        mock_ipregistry("45.83.91.1", location: { city: "New" })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { location: { city: "New" }})
 
         IpGeolocation.find_or_lookup!("45.83.91.1")
 
@@ -99,7 +94,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
 
       should "return the old record when looking up the IP again fails" do
         ip = create(:ip_geolocation, ip_addr: "45.83.91.1", city: "Old", checked_at: 30.days.ago)
-        mock_ipregistry("45.83.91.1", status: 429, code: "TOO_MANY_REQUESTS")
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(status: 429, body: { code: "TOO_MANY_REQUESTS" })
 
         assert_equal(ip, IpGeolocation.find_or_lookup!("45.83.91.1"))
         assert_equal("Old", ip.reload.city)
@@ -107,7 +102,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "return nothing when the lookup fails and the IP hasn't been seen before" do
-        mock_ipregistry("45.83.91.1", status: 429, code: "TOO_MANY_REQUESTS")
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(status: 429, body: { code: "TOO_MANY_REQUESTS" })
 
         assert_no_difference("IpGeolocation.count") do
           assert_nil(IpGeolocation.find_or_lookup!("45.83.91.1"))
@@ -116,7 +111,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
 
       should "return the old record and log the error when saving the looked up IP fails" do
         ip = create(:ip_geolocation, ip_addr: "45.83.91.1", city: "Old", checked_at: 30.days.ago)
-        mock_ipregistry("45.83.91.1", location: { city: "New\u0000" })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { location: { city: "New\u0000" }})
         DanbooruLogger.expects(:log).once
 
         assert_equal(ip, IpGeolocation.find_or_lookup!("45.83.91.1"))
@@ -126,7 +121,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
 
       should "not break the surrounding transaction when the database rejects the response" do
         ip = create(:ip_geolocation, ip_addr: "45.83.91.1", city: "Old", checked_at: 30.days.ago)
-        mock_ipregistry("45.83.91.1", hostname: "bad\u0000host", location: { city: "New" })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { hostname: "bad\u0000host", location: { city: "New" }})
         DanbooruLogger.expects(:log).once
 
         assert_equal(ip, IpGeolocation.find_or_lookup!("45.83.91.1"))
@@ -134,7 +129,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "return nothing and log the error when the provider's response is malformed" do
-        mock_ipregistry("45.83.91.1", location: "Paris")
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { location: "Paris" })
         DanbooruLogger.expects(:log).once
 
         assert_no_difference("IpGeolocation.count") do
@@ -164,7 +159,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
       # This happens when two requests look up the same new IP at the same time, and the other request saves it first.
       should "update the existing record instead of creating a duplicate if the IP was already saved" do
         ip = create(:ip_geolocation, ip_addr: "45.83.91.1", city: "Old", ip_type: "isp", created_at: 30.days.ago, checked_at: 30.days.ago)
-        mock_ipregistry("45.83.91.1", location: { city: "New" }, security: { is_vpn: true })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { location: { city: "New" }, security: { is_vpn: true }})
 
         new_ip = assert_no_difference("IpGeolocation.count") { IpGeolocation.lookup!("45.83.91.1") }
 
@@ -177,7 +172,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "save the provider's attributes for a new IP" do
-        mock_ipregistry("45.83.91.1", connection: { route: "45.83.91.0/24", type: "hosting" }, location: { city: "Ashburn" })
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { connection: { route: "45.83.91.0/24", type: "hosting" }, location: { city: "Ashburn" }})
 
         ip = assert_difference("IpGeolocation.count", 1) { IpGeolocation.lookup!("45.83.91.1") }
 
@@ -190,7 +185,7 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "return nothing when the lookup fails" do
-        mock_ipregistry("45.83.91.1", status: 429, code: "TOO_MANY_REQUESTS")
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(status: 429, body: { code: "TOO_MANY_REQUESTS" })
 
         assert_no_difference("IpGeolocation.count") do
           assert_nil(IpGeolocation.lookup!("45.83.91.1"))
@@ -214,10 +209,10 @@ class IpGeolocationTest < ActiveSupport::TestCase
       should "use the saved IP information" do
         create(:ip_geolocation, ip_addr: "45.83.91.1", is_proxy: true, checked_at: 1.day.ago)
         create(:ip_geolocation, ip_addr: "45.83.91.2", is_proxy: false, checked_at: 1.day.ago)
-        Danbooru::Http.any_instance.expects(:get).never
 
         assert_equal(true, Danbooru::IpAddress.new("45.83.91.1").is_proxy?)
         assert_equal(false, Danbooru::IpAddress.new("45.83.91.2").is_proxy?)
+        assert_not_requested(:any, %r{\Ahttps://api\.ipregistry\.co/})
       end
 
       should "be true for Tor IPs and false for local IPs" do
@@ -228,14 +223,14 @@ class IpGeolocationTest < ActiveSupport::TestCase
       end
 
       should "be false when the IP can't be looked up" do
-        mock_ipregistry("45.83.91.1", status: 500)
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(status: 500, body: {})
 
         assert_equal(false, Danbooru::IpAddress.new("45.83.91.1").is_proxy?)
       end
 
       should "use the old saved information when looking up the IP again raises an error" do
         create(:ip_geolocation, ip_addr: "45.83.91.1", is_proxy: true, checked_at: 30.days.ago)
-        mock_ipregistry("45.83.91.1", location: "Paris")
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { location: "Paris" })
 
         assert_equal(true, Danbooru::IpAddress.new("45.83.91.1").is_proxy?)
       end

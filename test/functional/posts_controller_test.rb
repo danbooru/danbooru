@@ -36,8 +36,9 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
     context "index action" do
       setup do
-        mock_post_search_rankings(Time.zone_default.today, [["1girl", 100], ["original", 50]])
-        mock_post_search_rankings(Time.zone_default.yesterday, [["1girl", 100], ["original", 50]])
+        Danbooru.config.stubs(:reportbooru_server).returns("http://localhost:1234")
+        stub_request(:get, "http://localhost:1234/post_searches/rank?date=#{Time.zone_default.today}").to_return_json(body: [["1girl", 100], ["original", 50]])
+        stub_request(:get, "http://localhost:1234/post_searches/rank?date=#{Time.zone_default.yesterday}").to_return_json(body: [["1girl", 100], ["original", 50]])
         create_list(:post, 2)
       end
 

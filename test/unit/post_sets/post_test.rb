@@ -17,9 +17,13 @@ module PostSets
       end
 
       context "the popular tags" do
+        setup do
+          Danbooru.config.stubs(:reportbooru_server).returns("http://localhost:1234")
+        end
+
         should "use the date in the site's time zone, not the server's or the user's" do
           travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
-            mock_post_search_rankings("2026-11-07", [["a", 100]])
+            stub_request(:get, "http://localhost:1234/post_searches/rank?date=2026-11-07").to_return_json(body: [["a", 100]])
 
             assert_equal(["a"], PostSets::Post.new("").popular_tags.map(&:name))
             assert_equal(["a"], Time.use_zone("Tokyo") { PostSets::Post.new("").popular_tags.map(&:name) })
@@ -27,8 +31,8 @@ module PostSets
         end
 
         should "use yesterday's searches until an hour after midnight" do
-          mock_post_search_rankings("2026-11-07", [["a", 100]])
-          mock_post_search_rankings("2026-11-08", [["b", 1]])
+          stub_request(:get, "http://localhost:1234/post_searches/rank?date=2026-11-07").to_return_json(body: [["a", 100]])
+          stub_request(:get, "http://localhost:1234/post_searches/rank?date=2026-11-08").to_return_json(body: [["b", 1]])
 
           travel_to(Time.zone.local(2026, 11, 8, 0, 59)) do
             assert_equal(["a"], PostSets::Post.new("").popular_tags.map(&:name))
