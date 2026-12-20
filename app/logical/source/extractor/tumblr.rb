@@ -210,7 +210,7 @@ class Source::Extractor
         response = http.get(parsed_url)
         return nil if response.status != 200
 
-        url = Source::URL.parse(response.request.uri)
+        url = Source::URL.parse(response.uri)
         url if url.page_url?
       elsif parsed_url.image_url? && parsed_url.file_ext&.in?(%w[jpg png pnj gif])
         # https://compllege.tumblr.com/post/179415753146/codl-0001-c-experiment-2018%E5%B9%B410%E6%9C%8828%E6%97%A5-m3

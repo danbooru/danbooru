@@ -33,9 +33,6 @@ module Danbooru
     class DecompressionError < Error; end
     class ParseError < StandardError; end
 
-    Danbooru::Http::HtmlAdapter.register
-    Danbooru::Http::JSONAdapter.register
-    Danbooru::Http::XmlAdapter.register
     Danbooru::Http::Cache.register
     Danbooru::Http::Logger.register
     Danbooru::Http::MaxSize.register
@@ -263,7 +260,7 @@ module Danbooru
       Danbooru::URL.parse(response.headers["Location"])
     end
 
-    # Convert an exception raised by a request into a fake 5xx response.
+    # Convert an exception raised by a request into a fake 5xx response. Used by the HTTP features in {ApplicationClient}.
     #
     # @rbs error: Exception -- the exception, one of the keys of {ERROR_STATUSES}
     # @rbs return: HTTP::Response -- a fake response with an empty body
@@ -277,14 +274,14 @@ module Danbooru
       #
       # @rbs url: String -- the URL to download
       # @rbs file: Danbooru::Tempfile -- the file to download the URL to
-      # @rbs return: [HTTP::Response, MediaFile] -- the HTTP response and the downloaded file
+      # @rbs return: [Danbooru::Http::Response, MediaFile] -- the HTTP response and the downloaded file
       # @raise [DownloadError] if the server returns a non-200 OK response
       # @raise [FileTooLargeError] if the file exceeds Danbooru's maximum download size.
       def download_media(url, file: Danbooru::Tempfile.new("danbooru-download-#{url.parameterize.truncate(96)}-", binmode: true))
         response = request(:get, url, buffer: false)
         raise DownloadError.new("#{url} failed with code #{response.status}", response: response) if response.status != 200
 
-        response.body.each { |chunk| file.write(chunk) }
+        response.each_chunk { |chunk| file.write(chunk) }
 
         file.rewind
         [response, MediaFile.open(file)]
@@ -305,21 +302,20 @@ module Danbooru
     # @rbs buffer: bool -- if true, read the full response body upfront so that errors while reading it
     #   (including the body being too large) occur now instead of later. If false, the body can be streamed.
     # @rbs **options: untyped -- the URL parameters
-    # @rbs return: HTTP::Response -- the HTTP response
+    # @rbs return: Danbooru::Http::Response -- the HTTP response
     def request(method, url, format: nil, buffer: true, **options)
       url = url.to_s
       response = http.send(method, url, **options)
-      response.flush if buffer
 
-      if format
-        mime_type = Mime::Type.lookup_by_extension(format).to_s
-        content_type = HTTP::ContentType.parse(mime_type)
-        response.instance_eval { @content_type = content_type }
-      end
-
-      response
+      Response.new(
+        status: response.code,
+        headers: response.headers.to_h,
+        body: buffer ? response.to_s : response.body,
+        uri: response.uri,
+        mime_type: (Mime::Type.lookup_by_extension(format).to_s if format),
+      )
     rescue *ERROR_STATUSES.keys => e
-      Danbooru::Http.error_response(e, method, url)
+      Response.new(status: ERROR_STATUSES.find { |klass, _| e.is_a?(klass) }.last, uri: url)
     end
 
     # Perform a HTTP request for the given URL, raising an error on 4xx or 5xx
@@ -328,7 +324,7 @@ module Danbooru
     # @rbs method: Symbol -- the HTTP method
     # @rbs url: String -- the URL to request
     # @rbs **options: untyped -- the URL parameters
-    # @rbs return: HTTP::Response -- the HTTP response
+    # @rbs return: Danbooru::Http::Response -- the HTTP response
     # @raise [Danbooru::Http::Error] if the response was a 4xx or 5xx error
     def request!(method, url, **options)
       response = request(method, url, **options)
@@ -353,7 +349,7 @@ module Danbooru
       response = request(method, url, **options)
       return nil if response.code != 200
       response.parse
-    rescue HTTP::ParseError
+    rescue ParseError
       nil
     end
   end

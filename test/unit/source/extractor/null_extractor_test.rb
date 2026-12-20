@@ -50,7 +50,7 @@ module Source::Tests::Extractor
 
     context "An image with a referer that isn't an HTML page" do
       should "ignore the referer" do
-        response = HTTP::Response.new(status: 200, version: "1.1", headers: { "Content-Type": "application/json" }, body: "{}", request: nil)
+        response = Danbooru::Http::Response.new(status: 200, headers: { "Content-Type" => "application/json" }, body: "{}", uri: "https://example.com/")
         Danbooru::Http.any_instance.stubs(:request).returns(response)
 
         # These look like a Carrd image and a Misskey image on a custom domain.
@@ -237,10 +237,17 @@ module Source::Tests::Extractor
 
     context "An extractor that gets a response it can't parse" do
       should "return nil from parsed_get" do
-        response = HTTP::Response.new(status: 200, version: "1.1", headers: { "Content-Type": "text/xml" }, body: "<foo/>", request: nil)
+        response = Danbooru::Http::Response.new(status: 200, headers: { "Content-Type" => "text/xml" }, body: "<foo/>", uri: "https://example.com/")
         Danbooru::Http.any_instance.stubs(:request).returns(response)
 
         assert_nil(Source::Extractor.find("https://example.com/").parsed_get("https://example.com/"))
+      end
+
+      should "return nil from parsed_get for malformed XML" do
+        response = Danbooru::Http::Response.new(status: 200, headers: { "Content-Type" => "text/html" }, body: "<html><body>error</html>", uri: "https://example.com/")
+        Danbooru::Http.any_instance.stubs(:request).returns(response)
+
+        assert_nil(Source::Extractor.find("https://example.com/").parsed_get("https://example.com/", format: :xml))
       end
     end
 

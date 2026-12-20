@@ -156,7 +156,7 @@ module Source::Tests::Extractor
     end
 
     def download_error(status)
-      response = HTTP::Response.new(status: status, version: "1.1", body: "", request: HTTP::Request.new(verb: :get, uri: "https://www.tiktok.com"))
+      response = Danbooru::Http::Response.new(status:, uri: "https://www.tiktok.com")
       Danbooru::Http::DownloadError.new("failed with code #{status}", response: response)
     end
   end
