@@ -49,7 +49,7 @@ class GithubReporter < Minitest::Reporters::BaseReporter
       io.puts "::error #{properties}::#{escape_data(result.failure.message.truncate(5_000))}"
     end
 
-    sections = [header(failed), failures(failed), slowest_classes, slowest_tests, skip_reasons, footer]
+    sections = [header(failed), failure_details(failed), slowest_classes, slowest_tests, skip_reasons, footer]
     File.write(@summary_path, "#{sections.compact.join("\n\n")}\n\n", mode: "a")
   end
 
@@ -63,7 +63,7 @@ class GithubReporter < Minitest::Reporters::BaseReporter
   # Shows each failure with its message and the code of the failed test. Failures are open when there are only a few,
   # so they can be read without clicking on each one. Only the first 50 are shown, because Github drops the whole summary
   # if it's over 1MB.
-  def failures(failed)
+  def failure_details(failed)
     return if failed.empty?
 
     details = failed.first(50).map do |result|
