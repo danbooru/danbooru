@@ -73,7 +73,7 @@ class StorageManager
   # doesn't have an URL.
   # @rbs return: String? -- the file URL
   def file_url(path)
-    return nil if base_dir.nil?
+    return nil if base_url.nil?
     File.join(base_url, path)
   end
 end
