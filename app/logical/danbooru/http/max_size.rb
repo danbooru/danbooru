@@ -23,6 +23,11 @@ module Danbooru
 
       def wrap_response(response)
         gzipped = response.headers[:content_encoding].to_s.in?(%w[gzip x-gzip deflate])
+        # Ruby can't decode dummy encodings like UTF-7 or UTF-16, so treat them like unknown ones. JSON is UTF-8 by
+        # default (RFC 8259).
+        encoding = response.body.encoding
+        encoding = (response.mime_type == "application/json") ? Encoding::UTF_8 : Encoding::BINARY if encoding.dummy?
+
         stream = Stream.new(response.connection, max_size: max_size, gzipped: gzipped, content_length: (response.content_length unless gzipped))
 
         HTTP::Response.new(
@@ -31,7 +36,7 @@ module Danbooru
           headers: response.headers,
           proxy_headers: response.proxy_headers,
           connection: response.connection,
-          body: HTTP::Response::Body.new(stream, encoding: response.body.encoding),
+          body: HTTP::Response::Body.new(stream, encoding: encoding),
           request: response.request,
         )
       end

@@ -141,6 +141,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "parse JSON responses with a charset that Ruby can't decode" do
+        %w[utf-7 utf-16].each do |charset|
+          with_local_server({ name: "touhou" }.to_json, content_type: "application/json; charset=#{charset}") do |url|
+            assert_equal({ "name" => "touhou" }, Danbooru::Http.parsed_get(url))
+          end
+        end
+      end
+
       should "decompress gzipped responses under the max size" do
         with_local_server("<p>hello</p>", gzip: true) do |url|
           response = Danbooru::Http.max_size(1_000).get(url)
