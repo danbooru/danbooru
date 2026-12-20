@@ -34,59 +34,7 @@
                 <%= link_to_media_asset post.media_asset %>
 
                 <span>
-                  <%= render PopupMenuComponent.new(hide_on_click: false) do |menu| %>
-                    <% menu.with_item(hide_on_click: true) do %>
-                      <%= link_to "#{media_asset.original.file_url}?download=1", download: media_asset.original.file_name do %>
-                        <%= download_icon %> Download
-                      <% end %>
-                    <% end %>
-
-                    <% menu.with_item(hide_on_click: true) do %>
-                      <%= link_to "#", class: "media-asset-copy-id", "x-on:click.prevent": "$copyToClipboard('asset ##{j media_asset.id}')" do %>
-                        <%= hashtag_icon %> Copy ID
-                      <% end %>
-                    <% end %>
-
-                    <% menu.with_item do %>
-                      <hr class="border">
-                    <% end %>
-
-                    <% menu.with_item do %>
-                      <%= external_link_to "https://saucenao.com/search.php?url=#{CGI.escape(media_asset.original.file_url)}", target: "_blank" do %>
-                        <%= search_icon %> SauceNAO
-                      <% end %>
-                    <% end %>
-
-                    <% menu.with_item do %>
-                      <%= external_link_to "https://ascii2d.net/search/url/#{CGI.escape(media_asset.original.file_url)}", target: "_blank" do %>
-                        <%= search_icon %> Ascii2D
-                      <% end %>
-                    <% end %>
-
-                    <% menu.with_item do %>
-                      <%= external_link_to "https://yandex.com/images/search?rpt=imageview&url=#{CGI.escape(media_asset.original.file_url)}", target: "_blank" do %>
-                        <%= search_icon %> Yandex
-                      <% end %>
-                    <% end %>
-
-                    <% menu.with_item do %>
-                      <%= external_link_to "https://lens.google.com/uploadbyurl?url=#{CGI.escape(media_asset.original.file_url)}", target: "_blank" do %>
-                        <%= search_icon %> Google
-                      <% end %>
-                    <% end %>
-
-                    <% menu.with_item do %>
-                      <%= external_link_to "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl=#{CGI.escape(media_asset.original.file_url)}", target: "_blank" do %>
-                        <%= search_icon %> Bing
-                      <% end %>
-                    <% end %>
-
-                    <% menu.with_item do %>
-                      <%= link_to iqdb_queries_path(search: { media_asset_id: media_asset.id }), target: "_blank" do %>
-                        <%= search_icon %> <%= Danbooru.config.app_name %>
-                      <% end %>
-                    <% end %>
-                  <% end %>
+                  <%= render MediaAssetMenuComponent.new(media_asset: media_asset) %>
                 </span>
 
                 <div class="upload-warning-badges inline-block">

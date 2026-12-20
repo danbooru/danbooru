@@ -197,6 +197,14 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show the delete file link at the end of the menu for admins" do
+        @media_asset = create(:media_asset)
+
+        get_auth media_asset_path(@media_asset), create(:admin_user)
+
+        assert_select ".popup-menu-content li:last-child a[data-method=delete][href=?]", media_asset_path(@media_asset), text: /Delete file/
+      end
+
       should "not show the md5 or pixel_hash for assets belonging to posts not visible to the current user" do
         @media_asset = create(:media_asset)
         @post = create(:post, md5: @media_asset.md5, is_banned: true)
