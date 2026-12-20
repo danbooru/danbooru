@@ -1,5 +1,11 @@
-# Helpers run inside views, so their methods can call view and controller helpers. ApplicationHelper and UsersHelper
-# are left out, since they are also mixed into Danbooru::Helpers and ApplicationMailer.
+# Helpers run inside views, so their methods can call view and controller helpers. UsersHelper is
+# left out, since it is also mixed into ApplicationMailer.
+
+module ApplicationHelper : ActionView::Base
+  # Delegated to Danbooru::Helpers.
+  def duration_to_hhmmss: (untyped seconds) -> String
+  def duration_to_hhmmssms: (untyped seconds) -> String
+end
 
 module ArtistVersionsHelper : ActionView::Base
 end

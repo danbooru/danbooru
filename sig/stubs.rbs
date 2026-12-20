@@ -7,6 +7,8 @@ module Danbooru
 
   module Helpers
     def self.time_from_ms_since_epoch: (untyped milliseconds) -> Time?
+    def self.duration_to_hhmmss: (Numeric seconds) -> String
+    def self.duration_to_hhmmssms: (Numeric seconds) -> String
   end
 end
 
