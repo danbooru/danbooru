@@ -6,6 +6,10 @@ class DiscordNotificationJob < ApplicationJob
   # Retry for a little over an hour.
   retry_on DiscordWebhookService::TemporaryError, wait: :polynomially_longer, attempts: 8
 
+  def job_timeout
+    5.minutes
+  end
+
   def perform(forum_post:)
     forum_post.send_discord_notification
   end

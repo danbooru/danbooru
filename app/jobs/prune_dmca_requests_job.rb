@@ -9,6 +9,6 @@ class PruneDmcaRequestsJob < ApplicationJob
   end
 
   def job_timeout
-    1.hour
+    5.minutes
   end
 end

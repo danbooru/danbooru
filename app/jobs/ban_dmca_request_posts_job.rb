@@ -5,7 +5,7 @@ class BanDmcaRequestPostsJob < ApplicationJob
   retry_on StandardError, wait: :polynomially_longer, attempts: 3
 
   def job_timeout
-    1.hour
+    5.minutes
   end
 
   # @rbs dmca_request: DmcaRequest -- The DMCA request.

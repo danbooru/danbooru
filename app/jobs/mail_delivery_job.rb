@@ -11,6 +11,10 @@ class MailDeliveryJob < ApplicationJob
   # Retry for a little over an hour. Don't retry dropped connections, because the email may have already been sent.
   retry_on Net::ReadTimeout, Net::OpenTimeout, Net::SMTPServerBusy, Errno::ECONNREFUSED, SocketError, wait: :polynomially_longer, attempts: 8
 
+  def job_timeout
+    5.minutes
+  end
+
   def perform(mailer, mail_method, delivery_method, args:, kwargs: nil, params: nil)
     mailer_class = mailer.constantize.with(params.to_h)                # mailer_class = UserMailer.with(params)
     mail = mailer_class.public_send(mail_method, *args, **kwargs.to_h) # mail = UserMailer.welcome_user(user)
