@@ -52,10 +52,8 @@ class DeviantArtApiClient
   end
 
   def request(url, **params)
-    params = { access_token: access_token[:access_token], **params }
-
     url = URI.join(BASE_URL, url).to_s
-    response = http.cache(1.minute).get(url, params: params)
+    response = http.headers(Authorization: "Bearer #{access_token[:access_token]}").cache(1.minute).get(url, params: params)
     response.parse.with_indifferent_access
   end
 
