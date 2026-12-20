@@ -613,6 +613,15 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(original_post, ForumTopic.find(@forum_topic.id).original_post)
       end
 
+      should "credit edits of the original post to the user who made them" do
+        other_mod = create(:moderator_user)
+        put_auth forum_topic_path(@forum_topic), other_mod, params: { forum_topic: { original_post_attributes: { body: "first edit" }}}
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { original_post_attributes: { body: "second edit" }}}
+
+        mod_actions = ModAction.where(category: "forum_post_update", subject: @forum_topic.original_post).order(:id)
+        assert_equal([other_mod.id, @mod.id], mod_actions.pluck(:creator_id))
+      end
+
       should "allow mods to lock forum topics" do
         put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { is_locked: true }}
 
