@@ -150,7 +150,7 @@ class Source::URL::Tumblr < Source::URL
       "https://www.tumblr.com/blog/view/t:#{blog_id}"
 
     # https://yra.sixc.me
-    elsif domain != "tumblr.com"
+    elsif !domain.in?(%w[tumblr.com tmblr.co])
       site
     end
   end

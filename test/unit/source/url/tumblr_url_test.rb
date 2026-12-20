@@ -89,6 +89,16 @@ module Source::Tests::URL
       should parse_url("https://www.tumblr.com/blog/view/t:0COK151uIXGkmk2AhdVXJA").into(
         blog_id: "0COK151uIXGkmk2AhdVXJA",
       )
+
+      should parse_url("https://tmblr.co/MFo4GElpBhEYyhSYxUuPqRA").into(
+        redirect_id: "MFo4GElpBhEYyhSYxUuPqRA",
+        profile_url: nil,
+      )
+
+      should parse_url("https://tmblr.co/ZdPV4t2OHwdv5").into(
+        page_url: nil,
+        profile_url: nil,
+      )
     end
 
     should parse_url("http://data.tumblr.com/07e7bba538046b2b586433976290ee1f/tumblr_o3gg44HcOg1r9pi29o1_raw.jpg").into(site_name: "Tumblr")
