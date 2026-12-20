@@ -54,7 +54,11 @@ module Danbooru
         elsif retry_after =~ /\A\d+\z/
           retry_after.to_i.seconds
         else
-          retry_at = Time.zone.parse(retry_after)
+          retry_at = begin
+            Time.zone.parse(retry_after)
+          rescue ArgumentError # Raised for dates that are out of range, like `Mon, 99 Jan 2026`.
+            nil
+          end
           return 0.seconds if retry_at.blank?
 
           [retry_at - current_time, 0].max.seconds

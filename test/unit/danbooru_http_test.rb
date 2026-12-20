@@ -657,6 +657,13 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "retry immediately if the Retry-After header is an invalid date" do
+        with_scripted_server([429, { "Retry-After" => "Mon, 99 Jan 2026 00:00:00 GMT" }, ""], [200, {}, ""]) do |url|
+          response = Danbooru::Http.use(:retriable).get(url)
+          assert_equal(200, response.status)
+        end
+      end
+
       should "retry if the Retry-After header is a date" do
         with_scripted_server([429, { "Retry-After" => 2.seconds.from_now.httpdate }, ""], [200, {}, ""]) do |url|
           response = Danbooru::Http.use(:retriable).get(url)
