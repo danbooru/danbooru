@@ -120,8 +120,24 @@ export default class VideoPlayer {
     } catch (error) {
       // https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/play#exceptions
       if (error instanceof DOMException && error.name === "NotSupportedError") {
-        this._error = "Your browser doesn't support this video format.";
+        this.showError("Your browser doesn't support this video format.");
       }
+    }
+  }
+
+  // Browsers report a failed download, like a Cloudflare challenge on the CDN, the same way as an unsupported format,
+  // so fetch the first byte of the file to tell them apart.
+  async showError(message) {
+    if (this._error) {
+      return;
+    }
+
+    this._error = message;
+    const response = await fetch(this.video.currentSrc, { headers: { Range: "bytes=0-0" }, cache: "no-store" }).catch(() => null);
+
+    // Don't overwrite a newer error, like one from switching to another quality while waiting.
+    if (!response?.ok && this._error === message) {
+      this._error = "The video couldn't be downloaded.";
     }
   }
 
@@ -148,7 +164,7 @@ export default class VideoPlayer {
       return;
     }
 
-    this._error ??= event.target.error?.message ?? "An unknown error occurred while loading the video.";
+    this.showError(event.target.error?.message || "An unknown error occurred while loading the video.");
     this.pause();
   }
 
@@ -293,7 +309,10 @@ export default class VideoPlayer {
     }
 
     this.duration = this.video.duration || 0;
-    this._error = this.video.error?.message;
+    this._error = null;
+    if (this.video.error?.message) {
+      this.showError(this.video.error.message);
+    }
     this.updateLoadProgress();
 
     this.video.currentTime = this.currentTime;

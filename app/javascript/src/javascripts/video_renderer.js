@@ -40,6 +40,10 @@ export default class VideoRenderer {
     this.video.load();
   }
 
+  get currentSrc() {
+    return this.video.currentSrc || this.video.src;
+  }
+
   get duration() {
     return this.video.duration;
   }

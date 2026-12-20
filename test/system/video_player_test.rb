@@ -155,6 +155,19 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector "#image[data-muted='true']"
     end
 
+    should "say the video couldn't be downloaded when the file returns an HTTP error" do
+      skip "Playwright doesn't intercept Firefox's video requests" if browser_name == "Firefox"
+
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/*.webm", ->(route, _request) { route.fulfill(status: 403, contentType: "text/html", body: "<p>Rate limited</p>") })
+      end
+
+      visit post_path(@post)
+
+      assert_selector "#image[data-state='error']", wait: 10
+      main_video.assert_text "The video couldn't be downloaded."
+    end
+
     should "respond to shortcuts while a video slider is focused" do
       # Pause the video, so the controls are visible and the time only changes when the shortcut seeks.
       send_global_key(" ") if main_video["data-paused"] == "false"
@@ -283,6 +296,17 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_in_delta 1.683, playback_time, 0.001
       assert_equal canvas_image, end_frame
       assert_not_equal first_frame, end_frame
+    end
+
+    should "say the ugoira couldn't be downloaded when the file returns an HTTP error" do
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.route("**/*.zip", ->(route, _request) { route.fulfill(status: 403, contentType: "text/html", body: "<p>Rate limited</p>") })
+      end
+
+      visit post_path(@post, size: "original")
+
+      assert_selector "#image[data-state='error']", wait: 10
+      main_video.assert_text "The video couldn't be downloaded."
     end
 
     should "start at the time in the URL after the frames load slowly" do
