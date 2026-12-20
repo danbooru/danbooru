@@ -267,24 +267,7 @@
     </div>
   <% end %>
 
-  <%= tag.section class: ["image-container", "note-container", ("danbirthday" if is_danbirthday?(@post))], **image_container_data_attributes(@post, CurrentUser.user) do -%>
-    <% if @post.banblocked? -%>
-      <p>This page has been removed because of a takedown request or rule violation.</p>
-    <% elsif @post.levelblocked? -%>
-      <p><%= link_to "You need a gold account to see this image", new_user_upgrade_path %>.</p>
-    <% elsif @post.safeblocked? -%>
-      <p>This image is unavailable on <%= Danbooru.config.app_name %>. Disable safe mode to view it (<%= link_to_wiki "learn more", "help:safe_mode" %>).</p>
-    <% elsif @post.is_flash? -%>
-      <%= tag.iframe srcdoc: render("media_assets/flash_player", media_asset: @post.media_asset), sandbox: "allow-scripts", allow: "fullscreen *; autoplay *", width: @post.image_width, height: @post.image_height, class: "flash-player max-w-full h-auto", style: "border: 0; aspect-ratio: #{@post.image_width} / #{@post.image_height}" %>
-    <% elsif @post.is_video? || @post.is_ugoira? -%>
-      <%= render VideoComponent.new(@post.media_asset, default_quality: (params.fetch(:size, CurrentUser.user.default_image_size) == "original" ? "original" : "sample"), start_time: params[:time].to_s.to_f, tagged_filenames: !CurrentUser.user.disable_tagged_filenames?, html: { id: "image" }) %>
-    <% elsif @post.is_image? -%>
-      <picture>
-        <%= tag.source media: "(max-width: 660px)", srcset: @post.tagged_large_file_url %>
-        <%= tag.img width: @post.image_width_for(CurrentUser.user), height: @post.image_height_for(CurrentUser.user), id: "image", class: "fit-width", alt: @post.presenter.humanized_essential_tag_string, src: @post.file_url_for(CurrentUser.user) %>
-      </picture>
-    <% end %>
-
+  <%= render PostMediaComponent.new(post: @post, current_user: CurrentUser.user, size: params.fetch(:size, CurrentUser.user.default_image_size), start_time: params[:time].to_s.to_f, html: { class: ["note-container", ("danbirthday" if is_danbirthday?(@post))] }, media_html: { id: "image" }) do -%>
     <% if @post.has_embedded_notes? %>
       <div class="embedded-notes"></div>
     <% end %>

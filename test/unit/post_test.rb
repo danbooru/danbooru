@@ -2841,6 +2841,13 @@ class PostTest < ActiveSupport::TestCase
       assert_equal("https://www.example.com/data/original/77/d8/77d89bda37ea3af09158ed3282f8334f.gif", @post.large_file_url)
       assert_equal("https://www.example.com/data/original/77/d8/77d89bda37ea3af09158ed3282f8334f.gif", @post.file_url)
     end
+
+    should "use the given user in file_url_for, not the current user" do
+      @post = create(:post_with_file, tag_string: "touhou")
+      CurrentUser.user = nil
+
+      assert_equal(@post.file_url, @post.file_url_for(build(:user)))
+    end
   end
 
   context "Image sizes:" do

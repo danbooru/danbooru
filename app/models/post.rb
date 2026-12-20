@@ -201,9 +201,9 @@ class Post < ApplicationRecord
 
     def file_url_for(user)
       if user.default_image_size == "large" && image_width > Danbooru.config.large_image_width
-        tagged_large_file_url
+        tagged_large_file_url(tagged_filenames: !user.disable_tagged_filenames?)
       else
-        tagged_file_url
+        tagged_file_url(tagged_filenames: !user.disable_tagged_filenames?)
       end
     end
 
