@@ -116,15 +116,6 @@ services:
       <<: [*base-env, *debug-env]
     command: ["bin/rails", "server", "-b", "0.0.0.0"]
 
-  cron:
-    <<: *base-template
-    depends_on:
-      migrations:
-        condition: service_completed_successfully
-    environment:
-      <<: [*base-env, *debug-env]
-    command: ["bin/rails", "danbooru:cron"]
-
   jobs:
     <<: *base-template
     depends_on:

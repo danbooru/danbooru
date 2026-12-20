@@ -33,7 +33,6 @@ gem "tzinfo-data", "~> 1"
 gem "hsluv", "~> 1"
 gem "google-cloud-bigquery", "~> 1", require: false
 gem "google-cloud-storage", "~> 1", require: false
-gem "clockwork", "~> 4"
 gem "puma_worker_killer", "~> 1"
 gem "rack-timeout", "~> 0.7", require: "rack/timeout/base"
 gem "rackup", "~> 2"

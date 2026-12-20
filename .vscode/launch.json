@@ -14,13 +14,6 @@
       "request": "attach",
       "debugPort": "jobs:12345",
       "localfs": true
-    },
-    {
-      "type": "rdbg",
-      "name": "Debug cron worker",
-      "request": "attach",
-      "debugPort": "cron:12345",
-      "localfs": true
     }
   ]
 }

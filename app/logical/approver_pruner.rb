@@ -6,7 +6,7 @@
 # dmail first, and are only actually demoted once they've had at least a week's
 # notice.
 #
-# @see DanbooruMaintenance#monthly
+# @see config/initializers/good_job.rb
 module ApproverPruner
   module_function
 
@@ -68,7 +68,7 @@ module ApproverPruner
     days_until_next_month = (Time.zone.today.next_month.beginning_of_month - Time.zone.today).to_i
 
     inactive_approvers.each do |user|
-      # Don't send the warning again if the job runs twice, like when cron restarts.
+      # Don't send the warning again if the job runs twice, like when it's retried.
       next if user.dmails.received.exists?(from: User.system, title: WARNING_TITLE, created_at: 1.day.ago..)
 
       Dmail.create_automated(

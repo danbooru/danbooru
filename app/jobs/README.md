@@ -19,9 +19,9 @@ must be safe to run twice.
 
 There is a very minimal admin dashboard for jobs at https://danbooru.donmai.us/jobs.
 
-Danbooru also has periodic maintenance tasks that run in the background as cron
-jobs. These are different from the jobs in this directory. See
-[app/logical/danbooru_maintenance.rb](../logical/danbooru_maintenance.rb).
+Periodic maintenance jobs, like pruning expired bans, are queued on a schedule by
+the job workers themselves, using GoodJob's cron. See the schedule in
+[config/initializers/good_job.rb](../../config/initializers/good_job.rb).
 
 # Usage
 
@@ -42,7 +42,6 @@ DeleteUserJob.perform_later(user)
 
 # See also
 
-* [app/logical/danbooru_maintenance.rb](../logical/danbooru_maintenance.rb)
 * [app/controllers/jobs_controller.rb](../controllers/jobs_controller.rb)
 * [config/initializers/good_job.rb](../../config/initializers/good_job.rb)
 * [test/jobs](../../test/jobs)
