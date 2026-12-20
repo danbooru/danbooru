@@ -13,6 +13,7 @@ class MediaAssetMenuComponentTest < ViewComponent::TestCase
       assert_css("li[data-hide-on-click=true] a.media-asset-copy-id", text: "Copy ID")
       assert_css("a[href='https://saucenao.com/search.php?url=#{CGI.escape(file_url)}']", text: "SauceNAO")
       assert_css("a[href='https://ascii2d.net/search/url/#{CGI.escape(file_url)}']", text: "Ascii2D")
+      assert_css("a[href='https://onegai.moe/search?url=#{CGI.escape(file_url)}']", text: "onegai.moe")
       assert_css("a[href='https://yandex.com/images/search?rpt=imageview&url=#{CGI.escape(file_url)}']", text: "Yandex")
       assert_css("a[href='https://lens.google.com/uploadbyurl?url=#{CGI.escape(file_url)}']", text: "Google")
       assert_css("a[href='https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl=#{CGI.escape(file_url)}']", text: "Bing")
