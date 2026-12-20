@@ -23,9 +23,9 @@
     <% end %>
   <% end %>
 
-  <%= spinner_icon class: "absolute h-16 max-h-1/4 text-inverse", "x-show": "player.state === 'loading'", "x-cloak": true %>
+  <%= spinner_icon class: "absolute h-16 pointer-events-none max-h-1/4 text-inverse", "x-show": "player.state === 'loading'", "x-cloak": true %>
 
-  <span class="playback-rate-indicator absolute p-4 rounded text-xl text-inverse select-none" x-text="player.playbackRate.toFixed(2) + 'x'" x-cloak x-show="player._showPlaybackRate"></span>
+  <span class="playback-rate-indicator absolute pointer-events-none p-4 rounded text-xl text-inverse select-none" x-text="player.playbackRate.toFixed(2) + 'x'" x-cloak x-show="player._showPlaybackRate"></span>
 
   <div class="video-component-error-message @container flex flex-col justify-center absolute inset-0 p-4 rounded text-inverse text-center leading-normal" x-cloak x-show="player.state === 'error'">
     <p class="text-xl @max-270px:text-sm">An error occurred while loading the video.</p>

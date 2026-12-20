@@ -309,6 +309,16 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       main_video.assert_text "The video couldn't be downloaded."
     end
 
+    should "pause when clicking the ugoira while it's loading" do
+      hold_ugoira_downloads
+      visit post_path(@post, size: "original")
+      assert_selector "#image[data-state='loading'][data-paused='false']"
+
+      main_video.find("canvas").click
+
+      assert_selector "#image[data-paused='true']"
+    end
+
     should "start at the time in the URL after the frames load slowly" do
       hold_ugoira_downloads
       visit post_path(@post, size: "original", time: 1.2)
