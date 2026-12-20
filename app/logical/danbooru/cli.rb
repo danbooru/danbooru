@@ -62,5 +62,8 @@ module Danbooru
 
     desc "iqdb SUBCOMMAND", "Manage the IQDB reverse image search index"
     subcommand "iqdb", CLI::IqdbCommand
+
+    desc "dtext SUBCOMMAND", "Rebuild the links saved for forum posts, wiki pages, and pools"
+    subcommand "dtext", CLI::DtextCommand
   end
 end

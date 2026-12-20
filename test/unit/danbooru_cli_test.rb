@@ -1209,5 +1209,71 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_not_requested(:any, %r{localhost:5588/})
       end
     end
+
+    context "dtext reindex command" do
+      setup do
+        @forum_post = create(:forum_post, body: "https://alt.example.com/forum_topics/1234")
+        @wiki_page = create(:wiki_page, body: "https://alt.example.com/wiki_pages/touhou [[kantai collection]]")
+        @pool = as(create(:user)) { create(:pool, description: "https://alt.example.com/wiki_pages/azur_lane") }
+        Danbooru.config.stubs(:alternate_domains).returns(["alt.example.com"])
+      end
+
+      should "update the links of forum posts, wiki pages, and pools" do
+        stdout, _, success = booructl("dtext", "reindex")
+
+        assert_equal(true, success)
+        assert_match(/forum post ##{@forum_post.id}/, stdout)
+        assert_match(/wiki page ##{@wiki_page.id}/, stdout)
+        assert_match(/pool ##{@pool.id}/, stdout)
+        assert_equal([%w[forum_topic_link 1234]], @forum_post.dtext_links.reload.pluck(:link_type, :link_target))
+        assert_equal([%w[wiki_link kantai_collection], %w[wiki_link touhou]], @wiki_page.dtext_links.reload.pluck(:link_type, :link_target).sort)
+        assert_equal([%w[wiki_link azur_lane]], @pool.dtext_links.reload.pluck(:link_type, :link_target))
+      end
+
+      should "not recreate links that have not changed" do
+        wiki_page = create(:wiki_page, body: "[[touhou]] https://www.pixiv.net")
+        link_ids = wiki_page.dtext_links.reload.pluck(:id).sort
+
+        _, _, success = booructl("dtext", "reindex")
+
+        assert_equal(true, success)
+        assert_equal(link_ids, wiki_page.dtext_links.reload.pluck(:id).sort)
+      end
+
+      should "only reindex the given type of record" do
+        stdout, _, success = booructl("dtext", "reindex", "--type", "wiki")
+
+        assert_equal(true, success)
+        assert_no_match(/forum post|pool/, stdout)
+        assert_equal([%w[wiki_link kantai_collection], %w[wiki_link touhou]], @wiki_page.dtext_links.reload.pluck(:link_type, :link_target).sort)
+        assert_equal([%w[external_link https://alt.example.com/forum_topics/1234]], @forum_post.dtext_links.reload.pluck(:link_type, :link_target))
+      end
+
+      should "fail for an invalid type" do
+        _, stderr, success = booructl("dtext", "reindex", "--type", "comment")
+
+        assert_equal(false, success)
+        assert_match(/Expected .--type. to be one of all, forum, wiki, pool/, stderr)
+      end
+
+      should "only reindex records containing the text" do
+        other_post = create(:forum_post, body: "https://alt.example.com/forum_topics/5678 100%_done")
+
+        stdout, _, success = booructl("dtext", "reindex", "100%_DONE")
+
+        assert_equal(true, success)
+        assert_equal("forum post ##{other_post.id}\n", stdout)
+        assert_equal([%w[forum_topic_link 5678]], other_post.dtext_links.reload.pluck(:link_type, :link_target))
+        assert_equal([%w[external_link https://alt.example.com/forum_topics/1234]], @forum_post.dtext_links.reload.pluck(:link_type, :link_target))
+      end
+
+      should "not update anything with --dry-run" do
+        stdout, _, success = booructl("dtext", "reindex", "--dry-run")
+
+        assert_equal(true, success)
+        assert_match(/forum post ##{@forum_post.id}/, stdout)
+        assert_equal([%w[external_link https://alt.example.com/forum_topics/1234]], @forum_post.dtext_links.reload.pluck(:link_type, :link_target))
+      end
+    end
   end
 end

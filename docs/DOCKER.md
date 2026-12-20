@@ -358,6 +358,8 @@ booructl instance reset                            # Delete the database and all
 booructl media regenerate "id:1..1000"             # Regenerate thumbnails, metadata, and AI tags
 booructl media regenerate "filetype:mp4" --no-ai-tags
 booructl iqdb reindex                              # Rebuild the IQDB index
+booructl dtext reindex                             # Rebuild the dtext links extracted from forum posts, wikis, and pools
+booructl dtext reindex "example.com" --type forum
 ```
 
 Add `--dry-run` to any backup, check, restore, or reset command to see the commands it would run without running
