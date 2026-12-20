@@ -320,6 +320,7 @@ module Searchable
 
   # @rbs exact: bool -- If true, only allow exact matches, not ranges. Used for hashes, so they can't be guessed one
   #   character at a time with range searches.
+  # @raise [SearchError] If the value can't be parsed, like `abc` for an integer.
   def attribute_matches(value, field, type = :integer, exact: false)
     operator, arg = RangeParser.parse(value, type)
     return none if exact && !(operator in :eq | :in)
@@ -340,8 +341,8 @@ module Searchable
     end
 
     relation
-  rescue RangeParser::ParseError
-    none
+  rescue RangeParser::ParseError => e
+    raise SearchError, e.message
   end
 
   # Clamp integers to the range of the column's type, so that numbers that are too large for the column don't raise an
@@ -414,13 +415,15 @@ module Searchable
   #
   # Post.order_custom("1,2,3") => [post #1, post #2, post #3]
   def order_custom(string)
+    return none if string.blank?
+
     operator, ids = RangeParser.parse(string, :integer)
     return none unless operator in :in | :eq
 
     ids = Array.wrap(ids)
     in_order_of(:id, ids)
-  rescue RangeParser::ParseError
-    none
+  rescue RangeParser::ParseError => e
+    raise SearchError, e.message
   end
 
   def apply_default_order(params)
@@ -598,11 +601,14 @@ module Searchable
 
       if params[key].present?
         if type == :datetime
-          # Try to parse dates as relative (like <1w) first,
-          # and if that fails then try again as date strings.
-          relation = visible(relation, attr).where_numeric_matches(attr, params[key], :age)
-          if relation.none?
-            relation = visible(self.relation, attr).where_numeric_matches(attr, params[key], type)
+          # Only try to parse the value as an age if every part of it has a unit, like `<1w` or `1d..2d`.
+          parts = params[key].to_s.split(/[, <>=]+|\.{2,}/).compact_blank
+          first_type = parts.all?(/[a-zA-Z]/) ? :age : type
+
+          relation = begin
+            visible(relation, attr).where_numeric_matches(attr, params[key], first_type)
+          rescue SearchError
+            visible(relation, attr).where_numeric_matches(attr, params[key], type)
           end
         else
           relation = visible(relation, attr).where_numeric_matches(attr, params[key], type)
@@ -650,24 +656,25 @@ module Searchable
       relation
     end
 
-    # Parse the value of a comparison operator like `search[duration_gt]=1d` or `search[id_gt]=1234`. Intervals and
-    # integers are parsed here because Postgres raises an error for intervals it can't parse, and Rails raises an error
-    # for integers too large for the column, or silently casts things like `1e30` to `1`.
+    # Parse the value of a comparison operator like `search[duration_gt]=1d` or `search[id_gt]=1234`. Values are parsed
+    # here because Postgres raises an error for intervals it can't parse, and Rails silently casts invalid numbers like
+    # `1e30` or `foo` to `1` or `0`, casts invalid dates to NULL, and ignores the current time zone.
     def comparison_value(key, type, attr)
+      string = params[key].to_s.strip
+
       case type
       when :interval
-        DurationParser.parse_duration(params[key].to_s)
+        DurationParser.parse_duration(string)
       when :integer
-        relation.clamp_to_column_range(Integer(params[key].to_s, 10), attr)
-      else
-        params[key]
+        relation.clamp_to_column_range(Integer(string, 10), attr)
+      when :float
+        Float(string)
+      when :datetime
+        RangeParser.new(string, :datetime).parse_value(string)
       end
-    rescue ArgumentError
-      if type == :interval # rubocop:disable Style/GuardClause
-        raise SearchError, "#{key} must be a duration, like 1d or 2 weeks"
-      else
-        raise SearchError, "#{key} must be an integer"
-      end
+    rescue ArgumentError, RangeParser::ParseError
+      expected = { interval: "a duration, like 1d or 2 weeks", integer: "an integer", float: "a number", datetime: "a date, like 2021-11-05" }
+      raise SearchError, "#{key} must be #{expected.fetch(type)}"
     end
 
     def search_string_attribute(attr)

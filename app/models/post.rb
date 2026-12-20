@@ -635,6 +635,9 @@ class Post < ApplicationRecord
           favgroup&.add(self)
 
         end
+      rescue Searchable::SearchError
+        # Skip invalid values, like `-child:foo`, but still apply the rest of the metatags.
+        next
       end
     rescue StandardError
       # XXX Ignore errors, because failing here would leave a new post version for an edit that didn't go through.

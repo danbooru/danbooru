@@ -58,6 +58,24 @@ class RangeParserTest < ActiveSupport::TestCase
     end
   end
 
+  context "RangeParser.parse with an invalid value" do
+    should "raise ParseError with a message saying what's wrong" do
+      assert_equal("'foo' is not a valid integer", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo") }.message)
+      assert_equal("Search value can't be blank", assert_raises(RangeParser::ParseError) { RangeParser.parse("") }.message)
+      assert_equal("Search value can't be blank", assert_raises(RangeParser::ParseError) { RangeParser.parse("", :md5) }.message)
+      assert_equal("'42.0' is not a valid integer", assert_raises(RangeParser::ParseError) { RangeParser.parse(">42.0") }.message)
+      assert_equal("'foo' is not a valid number", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :float) }.message)
+      assert_equal("'1:0' is not a valid ratio", assert_raises(RangeParser::ParseError) { RangeParser.parse("1:0", :ratio) }.message)
+      assert_equal("'foo' is not a valid ratio", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :ratio) }.message)
+      assert_equal("'2021-13-01' is not a valid date", assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-13-01", :date) }.message)
+      assert_equal("'foo' is not a valid date", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :date) }.message)
+      assert_equal("'foo' is not a valid duration", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :age) }.message)
+      assert_equal("'foo' is not a valid duration", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :duration) }.message)
+      assert_equal("'foo' is not a valid MD5", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :md5) }.message)
+      assert_equal("'foo' is not a valid file size", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :filesize) }.message)
+    end
+  end
+
   context "RangeParser.parse with type :duration" do
     should "parse instants with 5% tolerance" do
       assert_equal([:between, (57.0..63.0)], RangeParser.parse("1min", :duration))
@@ -163,6 +181,20 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_equal([:gt, Time.zone.parse("2026-11-21 15:00")], RangeParser.parse(">2026-11-21T15:00", :datetime))
       assert_equal([:between, Time.zone.parse("2026-11-21").all_day], RangeParser.parse("2026-11-21", :datetime))
       assert_equal([:eq, Time.zone.parse("2026-11-21 15:00")], RangeParser.parse("2026-11-21T15:00", :datetime))
+    end
+
+    should "not parse plain numbers for type :datetime" do
+      assert_equal("'20211105' is not a valid date. Use a date like 2021-11-05", assert_raises(RangeParser::ParseError) { RangeParser.parse("20211105", :datetime) }.message)
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("<3600", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(">86400", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("30", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("-30", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("11.05", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-11-05..20211106", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-11-05,20211106", :datetime) }
+
+      assert_equal([:eq, Time.zone.parse("2021-11-05 12:00")], RangeParser.parse("20211105T120000", :datetime))
+      assert_equal([:between, Time.zone.parse("2021-11-05").all_day], RangeParser.parse("20211105", :date))
     end
 
     should "use whole days in the current time zone" do

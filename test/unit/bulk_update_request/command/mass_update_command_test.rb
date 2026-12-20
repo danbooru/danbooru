@@ -19,6 +19,13 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "not allow invalid metatag values in mass update searches" do
+        assert_invalid_bur(
+          script: "mass update -score:foo -> bar",
+          errors: ["Can't mass update {{-score:foo}} -> [[bar]] ('foo' is not a valid integer)"],
+        )
+      end
+
       should "not allow disallowed metatags in mass update destinations" do
         assert_invalid_bur(
           script: "update xyz -> favgroup:xyz",

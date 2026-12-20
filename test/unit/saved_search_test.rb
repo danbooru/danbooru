@@ -265,6 +265,16 @@ class SavedSearchTest < ActiveSupport::TestCase
       end
     end
 
+    should "cache searches with invalid metatag values as having no results" do
+      @saved_search.query = "-score:foo"
+      @saved_search.save!(validate: false)
+      SavedSearch.populate("-score:foo")
+
+      assert_no_enqueued_jobs do
+        assert_equal([], SavedSearch.post_ids_for(@user.id))
+      end
+    end
+
     should "not allow users to perform privileged searches" do
       @flag = create(:post_flag)
       @saved_search = create(:saved_search, query: "flagger:#{@flag.creator.name}", user: @user)
@@ -298,6 +308,13 @@ class SavedSearchTest < ActiveSupport::TestCase
 
       assert_equal(false, saved_search.valid?)
       assert_equal(["Query can't have more than 3 tags"], saved_search.errors.full_messages)
+    end
+
+    should "not allow invalid metatag values" do
+      saved_search = build(:saved_search, user: @user, query: "-score:foo")
+
+      assert_equal(false, saved_search.valid?)
+      assert_equal(["Query 'foo' is not a valid integer"], saved_search.errors.full_messages)
     end
 
     should "allow as many tags as the user can search for" do
