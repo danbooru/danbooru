@@ -180,6 +180,18 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
       context "when a disapprover searches by their own name" do
         should respond_to_search(user_name: -> { @approver.name }).as_user { @approver }.with { @user_disapproval }
       end
+
+      should "search by has_message" do
+        blank_disapproval = create(:post_disapproval, message: "")
+
+        get post_disapprovals_path(search: { has_message: "no" }), as: :json
+        assert_response :success
+        assert_equal([blank_disapproval.id], response.parsed_body.pluck("id"))
+
+        get post_disapprovals_path(search: { has_message: "yes" }), as: :json
+        assert_response :success
+        assert_equal([@unrelated_disapproval.id, @user_disapproval.id, @post_disapproval.id], response.parsed_body.pluck("id"))
+      end
     end
 
     context "show action" do

@@ -382,6 +382,7 @@ class ArtistTest < ActiveSupport::TestCase
       subject { build(:artist) }
 
       should normalize_attribute(:group_name).from("   ").to("")
+      should normalize_attribute(:group_name).from(nil).to("")
       should normalize_attribute(:group_name).from("   foo").to("foo")
       should normalize_attribute(:group_name).from("foo   ").to("foo")
       should normalize_attribute(:group_name).from("___foo").to("___foo")

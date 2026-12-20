@@ -14,7 +14,7 @@ class Pool < ApplicationRecord
   normalizes :post_ids, with: ->(post_ids) { post_ids.uniq }
 
   validates :name, visible_string: true, uniqueness: { case_sensitive: false }, length: { minimum: 3, maximum: 170 }, if: -> { new_record? || name_changed? }
-  validate :validate_name, if: :name_changed?
+  validate :validate_name, if: -> { name.present? && name_changed? }
   validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, if: :description_changed?
   validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
   validates :category, inclusion: { in: %w[series collection] }
@@ -264,8 +264,6 @@ class Pool < ApplicationRecord
       errors.add(:name, "cannot contain consecutive underscores")
     when /[^[:graph:]]/
       errors.add(:name, "cannot contain non-printable characters")
-    when ""
-      errors.add(:name, "cannot be blank")
     when /\A[0-9]+\z/
       errors.add(:name, "cannot contain only digits")
     end

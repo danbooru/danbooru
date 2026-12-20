@@ -296,6 +296,12 @@ class PoolTest < ActiveSupport::TestCase
       should_not allow_value("x" * 171).for(:name)
     end
 
+    context "when validating the name of an existing pool" do
+      subject { create(:pool) }
+
+      should_not allow_value(nil).for(:name).with_message("can't be blank")
+    end
+
     context "when validating post_ids" do
       should_not allow_value(Pool::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
     end
@@ -310,6 +316,7 @@ class PoolTest < ActiveSupport::TestCase
 
     context "when normalizing the description" do
       should normalize_attribute(:description).from(" ").to("")
+      should normalize_attribute(:description).from(nil).to("")
       should normalize_attribute(:description).from("  \u200B  ").to("")
       should normalize_attribute(:description).from(" foo ").to("foo")
       should normalize_attribute(:description).from("foo\tbar").to("foo bar")

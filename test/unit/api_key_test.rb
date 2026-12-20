@@ -92,6 +92,7 @@ class ApiKeyTest < ActiveSupport::TestCase
       context "of name" do
         should normalize_attribute(:name).from(" foo\tbar ").to("foo bar")
         should normalize_attribute(:name).from(" ").to("")
+        should normalize_attribute(:name).from(nil).to("")
         should normalize_attribute(:name).from("\t\n\u200B").to("")
 
         should allow_value("").for(:name)

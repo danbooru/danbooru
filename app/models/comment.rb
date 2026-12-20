@@ -17,7 +17,7 @@ class Comment < ApplicationRecord
   has_many :mod_actions, as: :subject, dependent: :destroy
 
   validates :body, visible_string: true, length: { maximum: 15_000 }, if: -> { new_record? || body_changed? }
-  validate :validate_body, if: :body_changed?
+  validate :validate_body, if: -> { post.present? && body_changed? }
 
   before_save :handle_reports_on_deletion
   after_create :update_last_commented_at_on_create

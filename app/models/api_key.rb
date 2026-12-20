@@ -24,7 +24,7 @@ class ApiKey < ApplicationRecord
 
   normalizes :permissions, with: ->(permissions) { permissions.compact_blank.uniq }
   normalizes :permitted_ip_addresses, with: ->(ips) { ips.compact_blank.sort.uniq }
-  normalizes :name, with: ->(name) { name.unicode_normalize(:nfc).normalize_whitespace.strip }
+  normalizes :name, with: ->(name) { name.to_s.unicode_normalize(:nfc).normalize_whitespace.strip }, apply_to_nil: true
 
   belongs_to :user
 

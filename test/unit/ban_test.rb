@@ -299,6 +299,7 @@ class BanTest < ActiveSupport::TestCase
       should allow_value("x" * 600).for(:reason)
       should_not allow_value("x" * 601).for(:reason)
       should_not allow_value(" ").for(:reason)
+      should_not allow_value(nil).for(:reason).with_message("can't be blank")
     end
   end
 

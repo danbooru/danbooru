@@ -23,10 +23,10 @@ class BulkUpdateRequest < ApplicationRecord
   validates :reason, visible_string: true, length: { maximum: 20_000 }, on: :create
   validates :title, visible_string: true, length: { maximum: 200 }, on: :create, if: ->(bur) { bur.forum_topic_id.blank? }
 
-  validates :script, visible_string: true, length: { maximum: 20_000 }, if: :script_changed?
+  validates :script, visible_string: true, length: { maximum: 20_000 }, if: -> { new_record? || script_changed? }
   validates :forum_topic, presence: true, if: ->(bur) { bur.forum_topic_id.present? }
   validates :forum_post, presence: true, if: ->(bur) { bur.forum_post_id.present? }
-  validate :validate_script, if: :script_changed?
+  validate :validate_script, if: -> { script.present? && script_changed? }
   validate :validate_approval, on: :approval
   validate :validate_forum_topic, if: :forum_topic_changed?
   validate :validate_forum_post, if: :forum_post_changed?

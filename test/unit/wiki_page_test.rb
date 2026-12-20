@@ -76,6 +76,11 @@ class WikiPageTest < ActiveSupport::TestCase
 
       context "normalizing line endings and trim spaces" do
         should normalize_attribute(:body).from(" foo\nbar\n").to("foo\r\nbar")
+        should normalize_attribute(:body).from(nil).to("")
+      end
+
+      should "default to an empty body" do
+        assert_equal("", WikiPage.new.body)
       end
     end
 

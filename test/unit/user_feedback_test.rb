@@ -27,6 +27,7 @@ class UserFeedbackTest < ActiveSupport::TestCase
       should_not allow_value("   ").for(:body)
       should_not allow_value("\u200B").for(:body)
       should_not allow_value("x" * 1501).for(:body)
+      should_not allow_value(nil).for(:body).with_message("can't be blank")
     end
 
     context "when normalizing the body" do

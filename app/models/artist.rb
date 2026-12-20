@@ -8,7 +8,7 @@ class Artist < ApplicationRecord
   deletable
 
   normalizes :name, with: ->(name) { Artist.normalize_name(name) }
-  normalizes :group_name, with: ->(name) { Artist.normalize_other_name(name) }
+  normalizes :group_name, with: ->(name) { Artist.normalize_other_name(name) }, apply_to_nil: true
   normalizes :other_names, with: ->(names) { Artist.normalize_other_names(names) }
   array_attribute :other_names # XXX must come after `normalizes :other_names`
 
