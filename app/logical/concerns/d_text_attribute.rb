@@ -18,7 +18,7 @@ module DTextAttribute
     # Declare an attribute as being a DText attribute.
     #
     # @rbs name: Symbol -- The name of the attribute to define as a DText attribute.
-    # @rbs media_embeds: Hash[untyped, untyped] -- Options for MediaEmbedValidator, including `max_embeds`,
+    # @rbs media_embeds: Hash[untyped, untyped] -- Options for MediaEmbedValidator, including `max_lines`, `max_embeds`,
     #   `max_large_emojis`, `max_small_emojis`, `max_video_size`, and `sfw_only`. If blank, media embeds will be
     #   disabled.
     # @rbs **options: untyped -- Options to pass to DText.new.
@@ -63,12 +63,9 @@ module DTextAttribute
           attribute name, default: ""
           normalizes name, with: ->(value) { value.to_s.unicode_normalize(:nfc).normalize_whitespace(eol: "\r\n").strip }, apply_to_nil: true
 
-          if media_embeds.present? && method_defined?(:"#{name}_changed?")
+          if media_embeds.present?
             # validates :body, media_embed: { ... }, if: :body_changed?
             validates name, media_embed: media_embeds, if: :"#{name}_changed?"
-          elsif media_embeds.present?
-            # validates :body, media_embed: { ... }, if: ->(model) { model.dtext_body.present? }
-            validates name, media_embed: media_embeds, if: ->(model) { model.send("dtext_#{name}").present? }
           end
         end
       end

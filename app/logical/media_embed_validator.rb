@@ -9,10 +9,11 @@
 #
 # @see https://guides.rubyonrails.org/active_record_validations.html#custom-validators
 class MediaEmbedValidator < ActiveModel::EachValidator
-  attr_reader :max_embeds, :max_tag_request_embeds, :max_video_size, :max_large_emojis, :max_small_emojis, :sfw_only
+  attr_reader :max_lines, :max_embeds, :max_tag_request_embeds, :max_video_size, :max_large_emojis, :max_small_emojis, :sfw_only
 
   def initialize(options)
     super
+    @max_lines = options[:max_lines]
     @max_embeds = options[:max_embeds]
     @max_tag_request_embeds = options[:max_tag_request_embeds]
     @max_video_size = options[:max_video_size]
@@ -26,6 +27,10 @@ class MediaEmbedValidator < ActiveModel::EachValidator
   # @param _value [String] The value of the attribute being validated.
   def validate_each(model, attribute, _value)
     dtext = model.send("dtext_#{attribute}")
+
+    if max_lines.present? && !model.try(:updater)&.is_system? && dtext.more_lines_than?(max_lines)
+      model.errors.add(attribute, "can't be more than #{max_lines} lines long")
+    end
 
     if max_large_emojis.present? && dtext.block_emoji_names.count > max_large_emojis
       model.errors.add(attribute, "can't include more than #{max_large_emojis} #{"sticker".pluralize(max_large_emojis)}")

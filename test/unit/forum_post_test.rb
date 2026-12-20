@@ -272,11 +272,9 @@ class ForumPostTest < ActiveSupport::TestCase
       should_not allow_value("\u200B").for(:body)
       should validate_length_of(:body).is_at_most(200_000)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
-      should_not allow_value("a\r\n\r\n" * 501).for(:body)
-      should allow_value("a\r\n\r\n" * 500).for(:body)
-      should allow_value("[expand][code]#{"a\n" * 900}[/code][/expand]").for(:body)
-      should_not allow_value("[expand][code]#{"a\n" * 1001}[/code][/expand]").for(:body)
-      should_not allow_value("[expand][expand][code]#{"a\n" * 1001}[/code][/expand][/expand]").for(:body)
+      should_not allow_value("a\r\n\r\n" * 1001).for(:body)
+      should allow_value("a\r\n\r\n" * 1000).for(:body)
+      should_not allow_value("[expand][code]#{"a\n" * 1000}[/code][/expand]").for(:body)
 
       should "not allow removing the BUR from a BUR's forum post" do
         bur = create(:bulk_update_request)
@@ -324,10 +322,10 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_includes(invalid_post.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
       end
 
-      should "not allow posts with more than 500 lines" do
-        forum_post = build(:forum_post, body: "a\n" * 501).tap(&:validate)
+      should "not allow posts with more than 1000 lines" do
+        forum_post = build(:forum_post, body: "a\n" * 1001).tap(&:validate)
 
-        assert_includes(forum_post.errors[:body], "can't be more than 500 lines long (put long text inside an [expand] block)")
+        assert_includes(forum_post.errors[:body], "can't be more than 1000 lines long")
       end
 
       should "not apply the line limits to the system user" do
@@ -338,11 +336,16 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_equal(true, other_post.update(body: "a\n" * 1001, updater: User.system))
       end
 
+      should "not apply the link limits to the system user" do
+        forum_post = create(:forum_post, creator: User.system, body: (1..(ForumPost::MAX_FORUM_LINKS + 1)).map { "forum ##{it}" }.join("\n"))
+        assert_equal(true, forum_post.persisted?)
+      end
+
       should "apply the line limits to other users editing a post created by the system user" do
         forum_post = create(:forum_post, creator: User.system, body: "abc")
-        forum_post.update(body: "a\n" * 501, updater: create(:moderator_user))
+        forum_post.update(body: "a\n" * 1001, updater: create(:moderator_user))
 
-        assert_includes(forum_post.errors[:body], "can't be more than 500 lines long (put long text inside an [expand] block)")
+        assert_includes(forum_post.errors[:body], "can't be more than 1000 lines long")
       end
 
       should "not allow more than #{ForumPost::MAX_LINKS} links" do
