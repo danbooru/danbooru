@@ -1,0 +1,65 @@
+<%= render PopupMenuComponent.new(hide_on_click: false) do |menu| %>
+  <% menu.with_item(hide_on_click: true) do %>
+    <%= link_to "#{file_url}?download=1", download: media_asset.original.file_name do %>
+      <%= download_icon %> Download
+    <% end %>
+  <% end %>
+
+  <% menu.with_item(hide_on_click: true) do %>
+    <%= link_to "#", class: "media-asset-copy-id", "x-on:click.prevent": "$copyToClipboard('asset ##{j media_asset.id}')" do %>
+      <%= hashtag_icon %> Copy ID
+    <% end %>
+  <% end %>
+
+  <% menu.with_item do %>
+    <hr class="border">
+  <% end %>
+
+  <% menu.with_item do %>
+    <%= external_link_to "https://saucenao.com/search.php?url=#{CGI.escape(file_url)}", target: "_blank" do %>
+      <%= search_icon %> SauceNAO
+    <% end %>
+  <% end %>
+
+  <% menu.with_item do %>
+    <%= external_link_to "https://ascii2d.net/search/url/#{CGI.escape(file_url)}", target: "_blank" do %>
+      <%= search_icon %> Ascii2D
+    <% end %>
+  <% end %>
+
+  <% menu.with_item do %>
+    <%= external_link_to "https://onegai.moe/search?url=#{CGI.escape(file_url)}", target: "_blank" do %>
+      <%= search_icon %> onegai.moe
+    <% end %>
+  <% end %>
+
+  <% menu.with_item do %>
+    <%= external_link_to "https://yandex.com/images/search?rpt=imageview&url=#{CGI.escape(file_url)}", target: "_blank" do %>
+      <%= search_icon %> Yandex
+    <% end %>
+  <% end %>
+
+  <% menu.with_item do %>
+    <%= external_link_to "https://lens.google.com/uploadbyurl?url=#{CGI.escape(file_url)}", target: "_blank" do %>
+      <%= search_icon %> Google
+    <% end %>
+  <% end %>
+
+  <% menu.with_item do %>
+    <%= external_link_to "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl=#{CGI.escape(file_url)}", target: "_blank" do %>
+      <%= search_icon %> Bing
+    <% end %>
+  <% end %>
+
+  <% menu.with_item do %>
+    <%= link_to iqdb_queries_path(search: { media_asset_id: media_asset.id }), target: "_blank" do %>
+      <%= search_icon %> <%= Danbooru.config.app_name %>
+    <% end %>
+  <% end %>
+
+  <% items.each do |item| %>
+    <% menu.with_item do %>
+      <%= item %>
+    <% end %>
+  <% end %>
+<% end %>
