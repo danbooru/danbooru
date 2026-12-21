@@ -42,8 +42,9 @@ class EmailAddressPolicy < ApplicationPolicy
   end
 
   def send_confirmation?
-    # XXX record is a user, not the email address.
-    record.id == current_user.id && record.email_address.present?
+    # The record is a user here, not an email address.
+    user = record
+    user.id == current_user.id && user.email_address.present?
   end
 
   def rate_limit_for_send_confirmation(**_options)
