@@ -253,6 +253,13 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal({ abc: "1", def: "3", ghi: "4" }, resp4.parse["cookies"].symbolize_keys)
       end
 
+      should "work for a URL with an invalid percent-escape in the query string" do
+        resp = Danbooru::Http.get(httpbin_url("get?q=100%zz"))
+
+        assert_equal(200, resp.status)
+        assert_equal(["100%zz"], resp.parse["args"]["q"])
+      end
+
       should "work for a URL containing special characters" do
         resp = Danbooru::Http.get(httpbin_url("anything/foo 😃`~!@$%^&*()_-+={}[]|\\:;\"'<>,./?bar=baz 😃`~!@$^&*()_-+={}[]|\\:;',./&blah😃#hash"))
 

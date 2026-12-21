@@ -110,6 +110,10 @@ module Danbooru
         segment
       end.join
 
+      # Ruby raises an error for a `%` followed by two characters that aren't hex digits, like `%zz`. Leave everything
+      # else as it is, because changing the query string would break signed URLs.
+      query = Addressable::URI.encode_component(parsed_uri.query, "[[:ascii:]&&[^ ]]")&.gsub(/%(?=\H\H)/, "%25")
+
       HTTP::URI.new(
         scheme: parsed_uri.scheme,
         user: parsed_uri.user,
@@ -117,7 +121,7 @@ module Danbooru
         host: parsed_uri.host,
         port: parsed_uri.port,
         path: normalized_path,
-        query: Addressable::URI.encode_component(parsed_uri.query, "[[:ascii:]&&[^ ]]"),
+        query: query,
         fragment: parsed_uri.fragment,
       )
     end
