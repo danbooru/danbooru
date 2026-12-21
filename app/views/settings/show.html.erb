@@ -1,8 +1,8 @@
 <% page_title "Settings" %>
-<%= render "secondary_links" %>
+<%= render "users/secondary_links" %>
 
-<div id="c-users">
-  <div id="a-edit">
+<div id="c-settings">
+  <div id="a-show">
     <h1 class="mb-4">Settings</h1>
 
     <%= render(TabPanelComponent.new(classes: "horizontal-tab-panel fixed-width-container", param: :tab, active: params[:tab]) do |t| %>

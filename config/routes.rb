@@ -261,7 +261,7 @@ Rails.application.routes.draw do
   end
   resources :upload_media_assets, only: [:show, :index]
   resources :user_actions, only: [:index]
-  resources :users do
+  resources :users, except: [:edit] do
     resources :actions, only: [:index], controller: "user_actions", as: "user_actions"
     resources :favorites, only: [:index, :create, :destroy]
     resources :favorite_groups, controller: "favorite_groups", only: [:index], as: "favorite_groups"
@@ -277,6 +277,7 @@ Rails.application.routes.draw do
     end
     resources :uploads, only: [:index]
     resources :user_events, only: [:index], path: "events"
+    resource :settings, only: [:show]
 
     get :change_name, on: :member, to: "user_name_change_requests#new"
     get :custom_style, on: :collection
@@ -337,6 +338,7 @@ Rails.application.routes.draw do
   get "/tag/index" => redirect { |_params, req| "/tags?page=#{req.params[:page]}&search[name_matches]=#{CGI.escape(req.params[:name].to_s)}&search[order]=#{req.params[:order]}" }, format: false
 
   get "/user/show/:id" => redirect("/users/%{id}")
+  get "/users/:id/edit" => redirect(path: "/users/%{id}/settings")
   get "/users/:user_id/api_keys" => redirect(path: "/api_keys")
   get "/users/:user_id/api_keys/new" => redirect(path: "/api_keys/new")
 
@@ -346,8 +348,7 @@ Rails.application.routes.draw do
   get "/login", to: "sessions#new", as: :login
   get "/logout", to: "sessions#logout", as: :logout
   get "/profile", to: "users#profile", as: :profile
-  get "/settings", to: "users#settings", as: :settings
-  match "/settings", to: "users#update", via: %i[put patch]
+  resource :settings, only: [:show, :update]
 
   get "/up" => "health#show", as: :rails_health_check
   get "/up/postgres" => "health#postgres"

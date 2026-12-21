@@ -580,7 +580,7 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
         should "fail for HTML requests" do
           basic_auth_string = "Basic #{::Base64.encode64("#{@user.name}:#{@api_key.key}")}"
-          get edit_user_path(@user), headers: { HTTP_AUTHORIZATION: basic_auth_string }
+          get settings_path, headers: { HTTP_AUTHORIZATION: basic_auth_string }
 
           assert_response 401
           assert_equal(0, @api_key.reload.uses)
@@ -649,10 +649,10 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "fail for HTML requests" do
-          get edit_user_path(@user), params: { login: @user.name, api_key: @api_key.key }
+          get settings_path, params: { login: @user.name, api_key: @api_key.key }
           assert_response 401
 
-          get edit_user_path(@user, format: :js), params: { login: @user.name, api_key: @api_key.key }
+          get settings_path(format: :js), params: { login: @user.name, api_key: @api_key.key }
           assert_response 401
 
           assert_equal(0, @api_key.reload.uses)

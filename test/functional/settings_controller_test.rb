@@ -1,0 +1,218 @@
+require "test_helper"
+
+class SettingsControllerTest < ActionDispatch::IntegrationTest
+  context "The settings controller" do
+    setup do
+      @user = create(:user)
+    end
+
+    context "show action" do
+      should "render" do
+        get_auth settings_path, @user
+
+        assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
+        assert_select "#page h1", "Settings"
+        assert_select "form[action='/settings?tab=basic'] #user_per_page"
+        assert_select "form[action='/settings?tab=advanced'] #user_favorite_tags"
+      end
+
+      should "open the tab in the URL" do
+        get_auth settings_path(tab: "advanced"), @user
+
+        assert_response :success
+        assert_select "a.tab.advanced-tab.active-tab[href='/settings?tab=advanced']"
+        assert_select ".tab-panel.advanced-tab.active-tab"
+      end
+
+      should "show the configured sample width in the default image size option" do
+        Danbooru.config.stubs(:large_image_width).returns(1000)
+        get_auth settings_path, @user
+
+        assert_response :success
+        assert_select "select#user_default_image_size option[value=large]", text: "1000px"
+      end
+
+      should "link to the API keys and 2FA settings" do
+        user = create(:user_with_2fa)
+        get_auth settings_path, user
+
+        assert_response :success
+        assert_select "a[href='#{api_keys_path}']", text: "View"
+        assert_select "a[href='#{edit_user_totp_path(user)}']", text: "Manage"
+      end
+
+      should "show the beta features in the Beta tab" do
+        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+          cookies[:beta_feature_test_feature] = "true"
+          get_auth settings_path, @user
+
+          assert_response :success
+          assert_select "a.tab.beta-tab", text: "Beta"
+          assert_select "input[type=checkbox][data-beta-feature='test_feature'][checked]"
+        end
+      end
+
+      should "not show the Beta tab when there aren't any beta features" do
+        stub_const(BetaFeature, :FEATURES, []) do
+          get_auth settings_path, @user
+
+          assert_response :success
+          assert_select ".beta-tab", count: 0
+        end
+      end
+
+      should "not show beta features that aren't released to this site" do
+        BetaFeature.stubs(:release_stage).returns("production")
+        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")]) do
+          get_auth settings_path, @user
+
+          assert_response :success
+          assert_select ".beta-tab", count: 0
+          assert_select "input[data-beta-feature]", count: 0
+        end
+      end
+
+      should "allow a superadmin to view another user's settings" do
+        get_auth user_settings_path(@user, tab: "advanced"), create(:superadmin_user)
+
+        assert_response :success
+        assert_equal("no-store", response.headers["Cache-Control"])
+        assert_select "a.tab.advanced-tab.active-tab[href='#{user_settings_path(@user, tab: "advanced")}']"
+        assert_select "form[action='#{user_path(@user)}'] #user_favorite_tags"
+      end
+
+      should "not show the Beta tab when a superadmin views another user's settings" do
+        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
+          get_auth user_settings_path(@user), create(:superadmin_user)
+
+          assert_response :success
+          assert_select ".beta-tab", count: 0
+          assert_select "input[data-beta-feature]", count: 0
+        end
+      end
+
+      should "not allow a user to view another user's settings" do
+        get_auth user_settings_path(@user), create(:admin_user)
+        assert_response 403
+      end
+
+      should "not allow anonymous users to view another user's settings" do
+        get user_settings_path(@user)
+        assert_response 403
+      end
+
+      should "return the user's settings as JSON" do
+        get_auth settings_path, @user, as: :json
+
+        assert_response :success
+        assert_equal(@user.id, response.parsed_body["id"])
+        assert_equal(@user.per_page, response.parsed_body["per_page"])
+      end
+
+      should "not mark any link in the navbar as the current page" do
+        get_auth settings_path, @user
+        assert_select "#nav a.current", count: 0
+      end
+
+      should "redirect anonymous users to the sign in page" do
+        get settings_path
+        assert_redirected_to login_path(url: "/settings")
+      end
+
+      should "keep the tab when redirecting anonymous users to the sign in page" do
+        get settings_path(tab: "advanced")
+        assert_redirected_to login_path(url: "/settings?tab=advanced")
+
+        get settings_path(tab: ["advanced"])
+        assert_redirected_to login_path(url: "/settings")
+      end
+    end
+
+    context "update action" do
+      should "update the current user's settings" do
+        put_auth settings_path, @user, params: { user: { favorite_tags: "xyz" }}
+
+        assert_redirected_to settings_path
+        assert_equal("xyz", @user.reload.favorite_tags)
+      end
+
+      should "redirect back to the tab after saving" do
+        put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "xyz" }}
+
+        assert_redirected_to settings_path(tab: "advanced")
+        assert_equal("xyz", @user.reload.favorite_tags)
+      end
+
+      should "show the error on the same tab and keep the input when the settings are invalid" do
+        put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "tag " * 1001 }}
+
+        assert_response :success
+        assert_select ".notice-error", count: 1
+        assert_select ".tab-panel.advanced-tab.active-tab .notice-error", text: /Favorite tags can't have more than 1000 favorite tags/
+        assert_select ".tab-panel.advanced-tab textarea[name='user[favorite_tags]']", text: /tag tag/
+        assert_select "a.tab.basic-tab[href='/settings?tab=basic']"
+        assert_equal("", @user.reload.favorite_tags.to_s)
+      end
+
+      should "not show the unsaved settings after a failed save" do
+        put_auth settings_path(tab: "advanced"), @user, params: { user: { theme: "dark", custom_style: "body { color: red; }", favorite_tags: "tag " * 1001 }}
+
+        assert_select "body[data-current-user-theme='auto']"
+        assert_select "link[href*=custom_style]", count: 0
+        assert_select "textarea[name='user[custom_style]']", text: /color: red/
+        assert_select "#invalid-name-notice", count: 0
+        assert_equal("auto", @user.reload.theme)
+      end
+
+      should "ignore the tab when it isn't a string" do
+        put_auth settings_path(tab: { x: "advanced" }), @user, params: { user: { favorite_tags: "xyz" }}
+
+        assert_redirected_to settings_path
+        assert_equal("xyz", @user.reload.favorite_tags)
+      end
+
+      should "update the settings through the API" do
+        put_auth settings_path, @user, params: { user: { favorite_tags: "xyz" }}, as: :json
+
+        assert_response 204
+        assert_equal("xyz", @user.reload.favorite_tags)
+      end
+
+      should "return the errors when the settings are invalid in the API" do
+        put_auth settings_path, @user, params: { user: { favorite_tags: "tag " * 1001 }}, as: :json
+
+        assert_response 422
+        assert_equal(["can't have more than 1000 favorite tags"], response.parsed_body.dig("errors", "favorite_tags"))
+      end
+
+      should "allow banned users to update their settings" do
+        user = create(:banned_user)
+        put_auth settings_path, user, params: { user: { favorite_tags: "xyz" }}
+
+        assert_redirected_to settings_path
+        assert_equal("xyz", user.reload.favorite_tags)
+      end
+
+      should "allow restricted users to update their settings" do
+        user = create(:restricted_user)
+        put_auth settings_path, user, params: { user: { favorite_tags: "xyz" }}
+
+        assert_redirected_to settings_path
+        assert_equal("xyz", user.reload.favorite_tags)
+      end
+
+      should "not allow anonymous users to update settings" do
+        put settings_path, params: { user: { per_page: 123 }}
+
+        assert_response 403
+      end
+
+      should "not allow users to set attributes they can't change" do
+        put_auth settings_path, @user, params: { user: { level: User::Levels::ADMIN }}
+
+        assert_equal(User::Levels::MEMBER, @user.reload.level)
+      end
+    end
+  end
+end
