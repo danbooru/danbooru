@@ -1,9 +1,9 @@
-div#c-user-feedbacks, div#c-moderator-dashboards div#col2 {
-  [data-category="positive"] {
-    background: var(--success-background-color);
-  }
+div#c-user-feedbacks [data-category="positive"],
+div#c-moderator-dashboards div#col2 [data-category="positive"] {
+  background: var(--success-background-color);
+}
 
-  [data-category="negative"] {
-    background: var(--error-background-color);
-  }
+div#c-user-feedbacks [data-category="negative"],
+div#c-moderator-dashboards div#col2 [data-category="negative"] {
+  background: var(--error-background-color);
 }

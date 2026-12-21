@@ -19,8 +19,9 @@ article.comment {
     .body, .comment-votes { display: none; }
   }
 
-  &[data-is-thresholded="false"], &[data-is-thresholded="true"][data-show-thresholded="true"] {
-    .unhide-comment-link { display: none; }
+  &[data-is-thresholded="false"] .unhide-comment-link,
+  &[data-is-thresholded="true"][data-show-thresholded="true"] .unhide-comment-link {
+    display: none;
   }
 
   .moderation-report-notice {

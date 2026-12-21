@@ -1,8 +1,8 @@
 /* Show the controls only when the video is hovered, paused, or when the options menu is open */
-.video-component:hover, .video-component[data-paused="true"], .video-component:has(a.popup-menu-button[aria-expanded="true"]) {
-  .video-controls {
-    opacity: 100%;
-  }
+.video-component:hover .video-controls,
+.video-component[data-paused="true"] .video-controls,
+.video-component:has(a.popup-menu-button[aria-expanded="true"]) .video-controls {
+  opacity: 100%;
 }
 
 /* Stretch the video to fit the screen in fullscreen mode */

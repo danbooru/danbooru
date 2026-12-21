@@ -52,8 +52,15 @@
     }
   }
 
+  thead, tbody {
+    &[align="left"]    { th, td { text-align: left; } }
+    &[align="right"]   { th, td { text-align: right; } }
+    &[align="center"]  { th, td { text-align: center; } }
+    &[align="justify"] { th, td { text-align: justify; } }
+  }
+
   // Make [tr align="..."] override [tbody align="..."]
-  thead, tbody, thead tr, tbody tr, tr {
+  thead tr, tbody tr {
     &[align="left"]    { th, td { text-align: left; } }
     &[align="right"]   { th, td { text-align: right; } }
     &[align="center"]  { th, td { text-align: center; } }
