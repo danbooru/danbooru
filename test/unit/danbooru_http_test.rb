@@ -8,6 +8,45 @@ class DanbooruHttpTest < ActiveSupport::TestCase
     "https://httpbingo.org/#{path}"
   end
 
+  # Start a local server that answers the Nth request with the Nth response, or the last one once they run out, and
+  # yield its URL and the requests it has received. Each response is `[status, headers, body]`, `:close` to close the
+  # connection without answering, or a proc that returns one of those. It's a plain TCP server because WEBrick changes
+  # some responses, like adding a Location header to every 3xx response.
+  def with_scripted_server(*responses)
+    server = TCPServer.new("127.0.0.1", 0)
+    requests = []
+    thread = Thread.new do
+      loop do
+        Thread.new(server.accept) do |client|
+          request = +""
+          request << client.readpartial(65_536) until request.include?("\r\n\r\n")
+          body_length = request[/^content-length: *(\d+)/i, 1].to_i
+          received = request.bytesize - request.index("\r\n\r\n") - 4
+          request << client.read(body_length - received) if received < body_length
+          requests << request
+
+          response = responses[[requests.size, responses.size].min - 1]
+          response = response.call if response.respond_to?(:call)
+          next if response == :close
+
+          status, headers, body = response
+          client.write("HTTP/1.1 #{status} Status\r\n")
+          headers.to_h.merge("Content-Length" => body.to_s.bytesize, "Connection" => "close").each { |name, value| client.write("#{name}: #{value}\r\n") }
+          client.write("\r\n#{body}")
+        rescue IOError, SystemCallError
+          nil
+        ensure
+          client.close
+        end
+      end
+    end
+
+    yield "http://127.0.0.1:#{server.addr[1]}/", requests
+  ensure
+    thread&.kill
+    server&.close
+  end
+
   # Start a local server that returns the given body for every request, and yield its URL. With `ssl: true`, the server
   # uses HTTPS with a self-signed certificate.
   def with_local_server(body, gzip: false, content_type: "text/html", ssl: false)
@@ -99,6 +138,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
           assert_equal(590, response.status)
           assert_equal("", response.body.to_s)
+        end
+      end
+
+      should "parse JSON responses with a charset that Ruby can't decode" do
+        %w[utf-7 utf-16].each do |charset|
+          with_local_server({ name: "touhou" }.to_json, content_type: "application/json; charset=#{charset}") do |url|
+            assert_equal({ "name" => "touhou" }, Danbooru::Http.parsed_get(url))
+          end
         end
       end
 
@@ -206,6 +253,38 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal({ abc: "1", def: "3", ghi: "4" }, resp4.parse["cookies"].symbolize_keys)
       end
 
+      should "work for a URL with an invalid percent-escape in the query string" do
+        resp = Danbooru::Http.get(httpbin_url("get?q=100%zz"))
+
+        assert_equal(200, resp.status)
+        assert_equal(["100%zz"], resp.parse["args"]["q"])
+      end
+
+      should "not change other invalid percent-escapes in the query string" do
+        resp = Danbooru::Http.get(httpbin_url("get?q=100%"))
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?q=100%"), resp.request.uri.to_s)
+
+        resp = Danbooru::Http.get(httpbin_url("get?q=%4z"))
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?q=%4z"), resp.request.uri.to_s)
+
+        resp = Danbooru::Http.get(httpbin_url("get?q=%%41"))
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?q=%%41"), resp.request.uri.to_s)
+      end
+
+      should "work for a URL with Unicode characters in the fragment" do
+        resp = Danbooru::Http.get(httpbin_url("get#東方"))
+        assert_equal(200, resp.status)
+      end
+
+      should "work for a URL with an invalid percent-escape in the fragment" do
+        assert_equal(200, Danbooru::Http.get(httpbin_url("get#100%")).status)
+        assert_equal(200, Danbooru::Http.get(httpbin_url("get#%4z")).status)
+        assert_equal(200, Danbooru::Http.get(httpbin_url("get#%zz")).status)
+      end
+
       should "work for a URL containing special characters" do
         resp = Danbooru::Http.get(httpbin_url("anything/foo 😃`~!@$%^&*()_-+={}[]|\\:;\"'<>,./?bar=baz 😃`~!@$^&*()_-+={}[]|\\:;',./&blah😃#hash"))
 
@@ -248,6 +327,12 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(598, resp.status)
       end
 
+      should "return a 599 error if a gzipped response can't be decompressed" do
+        with_scripted_server([200, { "Content-Encoding" => "gzip" }, "not gzip"]) do |url|
+          assert_equal(599, Danbooru::Http.get(url).status)
+        end
+      end
+
       should "include the response in the error for a failed get! request" do
         error = assert_raises(Danbooru::Http::Error) do
           Danbooru::Http.new.get!(httpbin_url("status/404"))
@@ -270,6 +355,12 @@ class DanbooruHttpTest < ActiveSupport::TestCase
     end
 
     context "redirector feature" do
+      should "return 3xx responses without a Location header as they are" do
+        with_scripted_server([300, {}, ""]) do |url|
+          assert_equal(300, Danbooru::Http.get(url).status)
+        end
+      end
+
       should "remove custom headers when redirecting to a different host" do
         with_redirect_server do |port|
           to = Danbooru::URL.escape("http://localhost:#{port}/headers")
@@ -344,6 +435,15 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           assert_nil(data.dig("headers", "x-api-key"))
           assert_nil(data.dig("headers", "content-type"))
           assert_nil(data.dig("headers", "content-length"))
+        end
+      end
+
+      should "return a 596 error for redirects to invalid URLs" do
+        with_redirect_server do |port|
+          to = Danbooru::URL.escape("http://example.com:99999/")
+          response = Danbooru::Http.get("http://127.0.0.1:#{port}/redirect?to=#{to}")
+
+          assert_equal(596, response.status)
         end
       end
 
@@ -430,99 +530,101 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
 
       should "not cache requests that time out" do
-        HTTP::Client.any_instance.expects(:perform).raises(::HTTP::TimeoutError)
+        slow_response = lambda do
+          sleep 1.5
+          [200, {}, "ok"]
+        end
 
-        response = Danbooru::Http.cache(1.hour, key: "timeout-test").get(httpbin_url("uuid"))
+        with_scripted_server(slow_response) do |url|
+          response = Danbooru::Http.timeout(1).cache(1.hour, key: "timeout-test").get(url)
 
-        assert_equal(597, response.status)
-        assert_nil(Cache.read("http:timeout-test"))
+          assert_equal(597, response.status)
+          assert_nil(Cache.read("http:timeout-test"))
+        end
       end
 
       should "not cache 4xx responses" do
-        response403 = ::HTTP::Response.new(status: 403, version: "1.1", body: "", request: nil)
-        response429 = ::HTTP::Response.new(status: 429, version: "1.1", body: "", request: nil)
-        response200 = ::HTTP::Response.new(status: 200, version: "1.1", body: "ok", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(3).returns(response403).then.returns(response429).then.returns(response200)
-        http = Danbooru::Http.cache(1.hour, key: "4xx-test")
+        with_scripted_server([403, {}, ""], [429, {}, ""], [200, {}, "ok"]) do |url, requests|
+          http = Danbooru::Http.cache(1.hour, key: "4xx-test")
 
-        assert_equal(403, http.get(httpbin_url("uuid")).status)
-        assert_equal(429, http.get(httpbin_url("uuid")).status)
-        assert_equal(200, http.get(httpbin_url("uuid")).status)
-        assert_equal(200, http.get(httpbin_url("uuid")).status)
+          assert_equal(403, http.get(url).status)
+          assert_equal(429, http.get(url).status)
+          assert_equal(200, http.get(url).status)
+          assert_equal(200, http.get(url).status)
+          assert_equal(3, requests.size)
+        end
       end
 
       should "return the stale response to other requests while the expired response is refetched" do
-        response1 = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
-        response2 = ::HTTP::Response.new(status: 200, version: "1.1", body: "2", request: nil)
         http = Danbooru::Http.cache(1.minute, key: "race-condition-test", race_condition_ttl: 10.seconds)
+        server_url = nil
+        nested_response = nil
 
-        HTTP::Client.any_instance.stubs(:perform).returns(response1)
-        assert_equal("1", http.get(httpbin_url("uuid")).to_s)
+        refetched_response = lambda do
+          nested_response = http.get(server_url).to_s
+          [200, {}, "2"]
+        end
 
-        travel(61.seconds) do
-          nested_response = nil
-          nested = false
-          HTTP::Client.any_instance.stubs(:perform).with do
-            if !nested
-              nested = true
-              nested_response = http.get(httpbin_url("uuid")).to_s
-            end
-            true
-          end.returns(response2)
+        with_scripted_server([200, {}, "1"], refetched_response) do |url|
+          server_url = url
+          assert_equal("1", http.get(url).to_s)
 
-          assert_equal("2", http.get(httpbin_url("uuid")).to_s)
-          assert_equal("1", nested_response)
+          travel(61.seconds) do
+            assert_equal("2", http.get(url).to_s)
+            assert_equal("1", nested_response)
+          end
         end
       end
 
       should "cache 3xx responses" do
-        response302 = ::HTTP::Response.new(status: 302, version: "1.1", headers: { Location: "https://example.com/" }, body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(1).returns(response302)
-        http = Danbooru::Http.cache(1.hour, key: "3xx-test")
+        with_scripted_server([302, { "Location" => "https://example.com/" }, ""]) do |url, requests|
+          http = Danbooru::Http.cache(1.hour, key: "3xx-test")
 
-        assert_equal("https://example.com/", http.redirect_url(httpbin_url("redirect")).to_s)
-        assert_equal("https://example.com/", http.redirect_url(httpbin_url("redirect")).to_s)
+          assert_equal("https://example.com/", http.redirect_url(url).to_s)
+          assert_equal("https://example.com/", http.redirect_url(url).to_s)
+          assert_equal(1, requests.size)
+        end
       end
 
       should "cache POST requests with different bodies separately" do
-        response1 = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
-        response2 = ::HTTP::Response.new(status: 200, version: "1.1", body: "2", request: nil)
-        response3 = ::HTTP::Response.new(status: 200, version: "1.1", body: "3", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(3).returns(response1).then.returns(response2).then.returns(response3)
-        http = Danbooru::Http.cache(1.hour)
+        with_scripted_server([200, {}, "1"], [200, {}, "2"], [200, {}, "3"]) do |url, requests|
+          http = Danbooru::Http.cache(1.hour)
 
-        assert_equal("1", http.post(httpbin_url("post"), form: { id: 1 }).to_s)
-        assert_equal("2", http.post(httpbin_url("post"), form: { id: 2 }).to_s)
-        assert_equal("3", http.post(httpbin_url("post"), json: { id: 1 }).to_s)
-        assert_equal("1", http.post(httpbin_url("post"), form: { id: 1 }).to_s)
+          assert_equal("1", http.post(url, form: { id: 1 }).to_s)
+          assert_equal("2", http.post(url, form: { id: 2 }).to_s)
+          assert_equal("3", http.post(url, json: { id: 1 }).to_s)
+          assert_equal("1", http.post(url, form: { id: 1 }).to_s)
+          assert_equal(3, requests.size)
+        end
       end
 
       should "cache POST requests with binary bodies" do
-        response = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(1).returns(response)
-        http = Danbooru::Http.cache(1.hour)
+        with_scripted_server([200, {}, "1"]) do |url, requests|
+          http = Danbooru::Http.cache(1.hour)
 
-        assert_equal("1", http.post(httpbin_url("post"), body: "\xFF\xFE".b).to_s)
-        assert_equal("1", http.post(httpbin_url("post"), body: "\xFF\xFE".b).to_s)
+          assert_equal("1", http.post(url, body: "\xFF\xFE".b).to_s)
+          assert_equal("1", http.post(url, body: "\xFF\xFE".b).to_s)
+          assert_equal(1, requests.size)
+        end
       end
 
       should "not cache requests with multipart bodies" do
-        response1 = ::HTTP::Response.new(status: 200, version: "1.1", body: "1", request: nil)
-        response2 = ::HTTP::Response.new(status: 200, version: "1.1", body: "2", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(2).returns(response1).then.returns(response2)
-        http = Danbooru::Http.cache(1.hour)
+        with_scripted_server([200, {}, "1"], [200, {}, "2"]) do |url|
+          http = Danbooru::Http.cache(1.hour)
 
-        assert_equal("1", http.post(httpbin_url("post"), form: HTTP::FormData::Multipart.new({ file: HTTP::FormData::Part.new("a") }, boundary: "boundary")).to_s)
-        assert_equal("2", http.post(httpbin_url("post"), form: HTTP::FormData::Multipart.new({ file: HTTP::FormData::Part.new("a") }, boundary: "boundary")).to_s)
+          assert_equal("1", http.post(url, form: { file: StringIO.new("a") }).to_s)
+          assert_equal("2", http.post(url, form: { file: StringIO.new("a") }).to_s)
+        end
       end
 
       should "cache 4xx responses if told to" do
-        response404 = ::HTTP::Response.new(status: 404, version: "1.1", body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(1).returns(response404)
-        http = Danbooru::Http.cache(1.hour, key: "cache-if-test", if: ->(response) { response.status == 404 })
+        with_scripted_server([404, {}, ""]) do |url, requests|
+          http = Danbooru::Http.cache(1.hour, key: "cache-if-test", if: ->(response) { response.status == 404 })
 
-        assert_equal(404, http.get(httpbin_url("uuid")).status)
-        assert_equal(404, http.get(httpbin_url("uuid")).status)
+          assert_equal(404, http.get(url).status)
+          assert_equal(404, http.get(url).status)
+          assert_equal(1, requests.size)
+        end
       end
 
       should "not cache responses that are too large" do
@@ -556,42 +658,44 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
     context "retriable feature" do
       should "not retry if the Retry-After header is sent with a 2xx or 3xx response" do
-        response200 = ::HTTP::Response.new(status: 200, version: "1.1", headers: { "Retry-After": "0" }, body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(1).returns(response200)
+        with_scripted_server([200, { "Retry-After" => "0" }, ""]) do |url, requests|
+          response = Danbooru::Http.use(:retriable).get(url)
 
-        response = Danbooru::Http.use(:retriable).get(httpbin_url("status/200"))
-        assert_equal(200, response.status)
+          assert_equal(200, response.status)
+          assert_equal(1, requests.size)
+        end
       end
 
       should "retry after the max_delay if the server returns a 429 error with no Retry-After header" do
-        response429 = ::HTTP::Response.new(status: 429, version: "1.1", body: "", request: nil)
-        response200 = ::HTTP::Response.new(status: 200, version: "1.1", body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(2).returns(response429, response200)
+        with_scripted_server([429, {}, ""], [200, {}, ""]) do |url|
+          duration = Benchmark.realtime do
+            response = Danbooru::Http.use(retriable: { max_delay: 1.second }).get(url)
+            assert_equal(200, response.status)
+          end
 
-        duration = Benchmark.realtime do
-          response = Danbooru::Http.use(retriable: { max_delay: 1.second }).get(httpbin_url("status/429"))
-          assert_equal(200, response.status)
+          assert_includes(1.0..1.1, duration)
         end
-
-        assert_includes(1.0..1.1, duration)
       end
 
       should "retry immediately if the request times out" do
-        response200 = ::HTTP::Response.new(status: 200, version: "1.1", body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(2).raises(::HTTP::TimeoutError).then.returns(response200)
-        DanbooruLogger.expects(:info).with(regexp_matches(/Retrying .* status=597/)).once
+        slow_response = lambda do
+          sleep 1.5
+          [200, {}, ""]
+        end
 
-        response = Danbooru::Http.use(:retriable).get(httpbin_url("status/200"))
-        assert_equal(200, response.status)
+        with_scripted_server(slow_response, [200, {}, ""]) do |url|
+          response = Danbooru::Http.timeout(1).use(:retriable).get(url)
+
+          assert_equal(200, response.status)
+        end
       end
 
       should "retry immediately if the connection fails" do
-        response200 = ::HTTP::Response.new(status: 200, version: "1.1", body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(2).raises(::HTTP::ConnectionError).then.returns(response200)
-        DanbooruLogger.expects(:info).with(regexp_matches(/Retrying .* status=598/)).once
+        with_scripted_server(:close, [200, {}, ""]) do |url|
+          response = Danbooru::Http.use(:retriable).get(url)
 
-        response = Danbooru::Http.use(:retriable).get(httpbin_url("status/200"))
-        assert_equal(200, response.status)
+          assert_equal(200, response.status)
+        end
       end
 
       should "return a 597 error if the request keeps timing out" do
@@ -602,21 +706,24 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
 
       should "retry if the Retry-After header is an integer" do
-        response429 = ::HTTP::Response.new(status: 429, version: "1.1", headers: { "Retry-After": "1" }, body: "", request: nil)
-        response200 = ::HTTP::Response.new(status: 200, version: "1.1", body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(2).returns(response429, response200)
+        with_scripted_server([429, { "Retry-After" => "1" }, ""], [200, {}, ""]) do |url|
+          response = Danbooru::Http.use(:retriable).get(url)
+          assert_equal(200, response.status)
+        end
+      end
 
-        response = Danbooru::Http.use(:retriable).get(httpbin_url("status/429"))
-        assert_equal(200, response.status)
+      should "retry immediately if the Retry-After header is an invalid date" do
+        with_scripted_server([429, { "Retry-After" => "Mon, 99 Jan 2026 00:00:00 GMT" }, ""], [200, {}, ""]) do |url|
+          response = Danbooru::Http.use(:retriable).get(url)
+          assert_equal(200, response.status)
+        end
       end
 
       should "retry if the Retry-After header is a date" do
-        response429 = ::HTTP::Response.new(status: 429, version: "1.1", headers: { "Retry-After": 2.seconds.from_now.httpdate }, body: "", request: nil)
-        response200 = ::HTTP::Response.new(status: 200, version: "1.1", body: "", request: nil)
-        HTTP::Client.any_instance.expects(:perform).times(2).returns(response429, response200)
-
-        response = Danbooru::Http.use(:retriable).get(httpbin_url("status/429"))
-        assert_equal(200, response.status)
+        with_scripted_server([429, { "Retry-After" => 2.seconds.from_now.httpdate }, ""], [200, {}, ""]) do |url|
+          response = Danbooru::Http.use(:retriable).get(url)
+          assert_equal(200, response.status)
+        end
       end
     end
 
@@ -750,6 +857,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
 
         assert_equal(false, File.exist?(path))
+      end
+
+      should "fail if a gzipped download can't be decompressed" do
+        with_scripted_server([200, { "Content-Encoding" => "gzip", "Content-Type" => "image/png" }, "not gzip"]) do |url|
+          assert_raises(Danbooru::Http::DecompressionError) do
+            Danbooru::Http.download_media(url)
+          end
+        end
       end
 
       should "fail if a gzipped download is too large after decompression" do

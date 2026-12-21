@@ -12,6 +12,9 @@ module Danbooru
       # Raised instead of following a cross-origin redirect that would send the request body to the other host.
       class CrossOriginRedirectError < HTTP::Error; end
 
+      # Raised when the Location header isn't a valid URL.
+      class InvalidRedirectError < HTTP::Error; end
+
       # Raised instead of following a redirect that the `allow` option doesn't allow.
       class ProhibitedRedirectError < HTTP::Error; end
 
@@ -33,7 +36,7 @@ module Danbooru
         response = yield request
 
         redirects = max_redirects
-        while response.status.redirect?
+        while response.status.redirect? && response.headers["Location"].present?
           raise HTTP::Redirector::TooManyRedirectsError if redirects <= 0
 
           request = build_redirect(request, response)
@@ -65,6 +68,8 @@ module Danbooru
         end
 
         redirect
+      rescue Addressable::URI::InvalidURIError => e
+        raise InvalidRedirectError, e.message
       end
     end
   end

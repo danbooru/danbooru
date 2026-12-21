@@ -30,6 +30,7 @@ module Danbooru
 
     class DownloadError < Error; end
     class FileTooLargeError < Error; end
+    class DecompressionError < Error; end
 
     Danbooru::Http::HtmlAdapter.register
     Danbooru::Http::JSONAdapter.register
@@ -54,8 +55,10 @@ module Danbooru
       OpenSSL::SSL::SSLError => 590,
       ValidatingSocket::ProhibitedIpError => 591,
       FileTooLargeError => 595,
+      DecompressionError => 599,
       HTTP::Redirector::TooManyRedirectsError => 596,
       Danbooru::Http::Redirector::CrossOriginRedirectError => 596,
+      Danbooru::Http::Redirector::InvalidRedirectError => 596,
       Danbooru::Http::Redirector::ProhibitedRedirectError => 596,
       HTTP::TimeoutError => 597,
       HTTP::ConnectionError => 598,
@@ -108,6 +111,13 @@ module Danbooru
         segment
       end.join
 
+      # Ruby raises an error for a `%` followed by two characters that aren't hex digits, like `%zz`. Leave everything
+      # else as it is, because changing the query string would break signed URLs.
+      query = Addressable::URI.encode_component(parsed_uri.query, "[[:ascii:]&&[^ ]]")&.gsub(/%(?=\H\H)/, "%25")
+
+      # Ruby is stricter about fragments, and raises an error for any `%` that isn't followed by two hex digits.
+      fragment = Addressable::URI.encode_component(parsed_uri.fragment, "[[:ascii:]&&[^ ]]")&.gsub(/%(?!\h\h)/, "%25")
+
       HTTP::URI.new(
         scheme: parsed_uri.scheme,
         user: parsed_uri.user,
@@ -115,8 +125,8 @@ module Danbooru
         host: parsed_uri.host,
         port: parsed_uri.port,
         path: normalized_path,
-        query: Addressable::URI.encode_component(parsed_uri.query, "[[:ascii:]&&[^ ]]"),
-        fragment: parsed_uri.fragment,
+        query: query,
+        fragment: fragment,
       )
     end
 
