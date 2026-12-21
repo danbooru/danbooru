@@ -11,6 +11,14 @@ class BigqueryExportServiceTest < ActiveSupport::TestCase
     end
 
     context "the records method" do
+      should "not include links in dmails or deleted comments" do
+        create(:dmail, body: "[[dmail link]]")
+        create(:comment, body: "[[deleted link]]", is_deleted: true)
+        create(:comment, body: "[[comment link]]")
+
+        assert_equal(["comment_link"], BigqueryExportService.new(DtextLink).records.pluck(:link_target))
+      end
+
       should "not include IP geolocation data for anonymous users" do
         IpGeolocation.create!(ip_addr: "1.2.3.4", is_proxy: false, latitude: 1.0, longitude: 2.0, city: "Paris")
 

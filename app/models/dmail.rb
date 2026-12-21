@@ -13,7 +13,6 @@ class Dmail < ApplicationRecord
 
   validates :title, visible_string: true, length: { maximum: 200 }, if: -> { new_record? || title_changed? }
   validates :body, visible_string: true, length: { maximum: 50_000 }, if: -> { new_record? || body_changed? }
-  validates :body, dtext: { max_links: MAX_LINKS, unless: :is_automated? }, if: :body_changed?
 
   belongs_to :owner, class_name: "User"
   belongs_to :to, class_name: "User"
@@ -25,6 +24,7 @@ class Dmail < ApplicationRecord
   after_commit :send_email, on: :create
 
   deletable
+  has_dtext_links :body, validate: { max_links: MAX_LINKS, unless: :is_automated? }
 
   scope :read, -> { where(is_read: true) }
   scope :unread, -> { where(is_read: false) }

@@ -1262,11 +1262,25 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal([%w[external_link https://alt.example.com/forum_topics/1234]], @forum_post.dtext_links.reload.pluck(:link_type, :link_target))
       end
 
+      should "reindex comments, dmails, and wiki page versions" do
+        comment = create(:comment, body: "[[touhou]]")
+        dmail = create(:dmail, body: "[[touhou]]")
+        wiki_version = as(create(:user)) { create(:wiki_page, body: "[[touhou]]") }.versions.last
+        DtextLink.where(model: [comment, dmail, wiki_version]).delete_all
+
+        _, _, success = booructl("dtext", "reindex")
+
+        assert_equal(true, success)
+        assert_equal(["touhou"], comment.dtext_links.reload.pluck(:link_target))
+        assert_equal(["touhou"], dmail.dtext_links.reload.pluck(:link_target))
+        assert_equal(["touhou"], wiki_version.dtext_links.reload.pluck(:link_target))
+      end
+
       should "fail for an invalid type" do
-        _, stderr, success = booructl("dtext", "reindex", "--type", "comment")
+        _, stderr, success = booructl("dtext", "reindex", "--type", "note")
 
         assert_equal(false, success)
-        assert_match(/Expected .--type. to be one of all, forum, wiki, pool/, stderr)
+        assert_match(/Expected .--type. to be one of all, forum, wiki, pool, comment, dmail, wiki-version/, stderr)
       end
 
       should "only reindex records containing the text" do

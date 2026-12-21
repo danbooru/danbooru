@@ -6,8 +6,8 @@ module HasDtextLinks
   class_methods do
     # Declare a field that has DText links. Any wiki links or external links
     # contained in this field will be saved in the dtext_links table whenever
-    # the field is updated. This allows finding wiki pages, forum posts, and
-    # pool descriptions linking to a given tag.
+    # the field is updated. This allows finding wiki pages, forum posts, comments,
+    # etc. linking to a given tag.
     #
     # @rbs attribute: Symbol
     # @rbs validate: Hash[Symbol, untyped] -- Options for DtextValidator, including `max_links` and `max_forum_links`.

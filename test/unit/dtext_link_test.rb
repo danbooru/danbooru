@@ -6,6 +6,49 @@ class DtextLinkTest < ActiveSupport::TestCase
   end
 
   context "Saving DText" do
+    should "index the links in comments" do
+      comment = create(:comment, body: "[[touhou]]")
+      assert_links([%w[wiki_link touhou]], comment)
+
+      comment.update!(body: "https://www.example.com")
+      assert_links([%w[external_link https://www.example.com]], comment)
+
+      comment.destroy!
+      assert_equal(0, DtextLink.where(model_type: "Comment", model_id: comment.id).count)
+    end
+
+    should "index embedded posts in comments and dmails" do
+      post = create(:post, rating: "g")
+
+      assert_links([["embedded_post", post.id.to_s]], create(:comment, post: post, body: "!post ##{post.id}"))
+      assert_links([["embedded_post", post.id.to_s]], create(:dmail, body: "!post ##{post.id}"))
+    end
+
+    should "index the links in both copies of a dmail" do
+      sender, recipient = create_list(:user, 2)
+      Dmail.create_split(from: sender, to: recipient, title: "test", body: "[[touhou]]")
+
+      assert_links([%w[wiki_link touhou]], sender.dmails.sole)
+      assert_links([%w[wiki_link touhou]], recipient.dmails.sole)
+    end
+
+    should "index the links in each wiki page version" do
+      wiki_page = as(create(:user)) { create(:wiki_page, body: "[[touhou]]") }
+      as(create(:user)) { wiki_page.update!(body: "[[vocaloid]]") }
+
+      first, second = wiki_page.versions.order(:id).to_a
+      assert_links([%w[wiki_link touhou]], first)
+      assert_links([%w[wiki_link vocaloid]], second)
+    end
+
+    should "update the links in the last wiki page version when an edit is merged into it" do
+      user = create(:user)
+      wiki_page = as(user) { create(:wiki_page, body: "[[touhou]]") }
+      as(user) { wiki_page.update!(body: "[[vocaloid]]") }
+
+      assert_links([%w[wiki_link vocaloid]], wiki_page.versions.sole)
+    end
+
     should "only change the links that were added or removed" do
       user = create(:user)
       wiki_page = as(user) { create(:wiki_page, body: "[[touhou]] [[vocaloid]]") }

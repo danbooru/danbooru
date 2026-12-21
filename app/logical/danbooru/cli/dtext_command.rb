@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# `bin/booructl dtext` commands for managing the DText in forum posts, wiki pages, and pools.
+# `bin/booructl dtext` commands for managing the DText in forum posts, wiki pages, comments, etc.
 class Danbooru::CLI::DtextCommand < Danbooru::CLI::Command
   namespace "dtext"
 
@@ -9,12 +9,15 @@ class Danbooru::CLI::DtextCommand < Danbooru::CLI::Command
     "forum" => "ForumPost",
     "wiki" => "WikiPage",
     "pool" => "Pool",
+    "comment" => "Comment",
+    "dmail" => "Dmail",
+    "wiki-version" => "WikiPageVersion",
   }
 
-  desc "reindex [TEXT]", "Rebuild the links saved for forum posts, wiki pages, and pools"
+  desc "reindex [TEXT]", "Rebuild the links saved for forum posts, wiki pages, comments, etc."
   long_desc <<~EOS
-    Update the links listed at /dtext_links for forum posts, wiki pages, and pools. Run this after changing how links
-    are parsed, like after adding a domain to `alternate_domains` in the config.
+    Update the links saved for forum posts, wiki pages, pools, comments, dmails, and old versions of wiki pages. Run
+    this after changing how links are parsed, like after adding a domain to `alternate_domains` in the config.
 
     Only records whose links are out of date are updated and listed. If TEXT is given, only records containing it are
     checked.

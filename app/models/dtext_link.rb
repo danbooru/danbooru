@@ -24,11 +24,12 @@ class DtextLink < ApplicationRecord
 
   scope :wiki_page, -> { where(model_type: "WikiPage") }
   scope :forum_post, -> { where(model_type: "ForumPost") }
-  scope :pool, -> { where(model_type: "Pool") }
+  scope :comment, -> { where(model_type: "Comment") }
+  scope :dmail, -> { where(model_type: "Dmail") }
   scope :embedded_media, -> { where(link_type: %i[embedded_post embedded_media_asset]) }
 
   def self.model_types
-    %w[WikiPage ForumPost Pool]
+    %w[WikiPage WikiPageVersion ForumPost Pool Comment Dmail]
   end
 
   # @rbs dtext: DText
