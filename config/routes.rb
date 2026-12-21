@@ -139,6 +139,7 @@ Rails.application.routes.draw do
       get :check, to: redirect { |_path_params, req| "/iqdb_queries?#{req.query_string}" }
     end
   end
+  resource :login_verification, only: [:new, :create], format: false
   resources :media_assets, only: [:index, :show, :destroy] do
     get "/:variant", to: "media_assets#image", as: :image
   end

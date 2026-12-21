@@ -28,7 +28,7 @@
   <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top: 1em; margin-bottom: 1em;">
     <tr>
       <td align="center">
-        <%= link_to "Verify login", login_url(signed_login_event: @user_event.signed_id(expires_in: 15.minutes, purpose: :login_verification)), style: "display: inline-block; padding: 16px; border-radius: 4px; color: white; background-color: #0075f8;" %>
+        <%= link_to "Verify login", new_login_verification_url(signed_login_event: @user_event.generate_token_for(:login_verification)), style: "display: inline-block; padding: 16px; border-radius: 4px; color: white; background-color: #0075f8;" %>
       </td>
     </tr>
   </table>

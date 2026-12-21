@@ -77,7 +77,7 @@ class UserDeletionTest < ActiveSupport::TestCase
       @post_upvote = create(:post_vote, score: 1)
       @active_login_session = create(:login_session, user: @user, status: :active)
       @inactive_login_session = create(:login_session, user: @user, status: :logged_out)
-      @request.session[:login_id] = @login_session.login_id
+      @request.stubs(:session).returns(user_id: @user.id, login_id: @login_session.login_id)
       @deletion = UserDeletion.new(user: @user, password: "password", request: @request)
     end
 

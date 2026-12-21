@@ -112,6 +112,7 @@ class UserMailerTest < ActionMailer::TestCase
         @user_event = create(:user_event, user: @user, category: :login_pending_verification)
         mail = UserMailer.login_verification(@user_event)
         assert_emails(1) { mail.deliver_now }
+        assert_match("/login_verification/new?signed_login_event=", mail.body.to_s)
       end
     end
 
