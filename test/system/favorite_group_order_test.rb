@@ -4,6 +4,18 @@ class FavoriteGroupOrderTest < ApplicationSystemTestCase
   run_in :chromium, :firefox, :webkit
 
   context "The favorite group order page" do
+    should "save the new order after dragging a post" do
+      user = create(:user)
+      posts = create_list(:post, 3)
+      favorite_group = create(:favorite_group, creator: user, post_ids: posts.map(&:id))
+      fast_signin user
+      visit edit_favorite_group_order_path(favorite_group)
+      find("#sortable li:last-child").drag_to(find("#sortable li:first-child"))
+      page.driver.with_playwright_page { |playwright_page| playwright_page.expect_navigation { click_button "Update" } }
+
+      assert_equal([posts[0].id, posts[2].id, posts[1].id], favorite_group.reload.post_ids)
+    end
+
     should "save the order from the text box when the favgroup has too many posts to reorder by dragging" do
       user = create(:gold_user)
       posts = create_list(:post, 2)
