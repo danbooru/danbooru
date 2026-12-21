@@ -418,6 +418,15 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "return a 596 error for redirects to invalid URLs" do
+        with_redirect_server do |port|
+          to = Danbooru::URL.escape("http://example.com:99999/")
+          response = Danbooru::Http.get("http://127.0.0.1:#{port}/redirect?to=#{to}")
+
+          assert_equal(596, response.status)
+        end
+      end
+
       should "fail with a 596 error on cross-origin 307 and 308 redirects when the request has a body" do
         with_redirect_server do |port|
           [307, 308].each do |status|
