@@ -143,13 +143,27 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "ban action" do
-      should "ban an artist" do
+      should "ban an artist and their posts" do
+        post = create(:post, tag_string: @artist.name)
+
         perform_enqueued_jobs do
           put_auth ban_artist_path(@artist.id), @admin
         end
 
         assert_redirected_to(@artist)
         assert_equal(true, @artist.reload.is_banned?)
+        assert_equal(true, post.reload.is_banned?)
+        assert_equal(@admin, ModAction.post_ban.last.creator)
+      end
+
+      should "ban the artist right away and leave the posts to a background job" do
+        post = create(:post, tag_string: @artist.name)
+        put_auth ban_artist_path(@artist.id), @admin
+
+        assert_redirected_to(@artist)
+        assert_equal(true, @artist.reload.is_banned?)
+        assert_equal(false, post.reload.is_banned?)
+        assert_enqueued_jobs 1, only: UpdateArtistPostBansJob
       end
 
       should "not allow non-admins to ban artists" do
@@ -166,6 +180,18 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to(@artist)
         assert_equal(false, @artist.reload.is_banned?)
+      end
+
+      should "not ban the posts if the artist is unbanned before the ban job runs" do
+        post = create(:post, tag_string: @artist.name)
+
+        put_auth ban_artist_path(@artist.id), @admin
+        put_auth unban_artist_path(@artist.id), @admin
+        perform_enqueued_jobs(only: UpdateArtistPostBansJob)
+
+        assert_equal(false, @artist.reload.is_banned?)
+        assert_equal(false, post.reload.is_banned?)
+        assert_equal(0, ModAction.post_ban.count)
       end
 
       should "not allow non-admins to unban artists" do
