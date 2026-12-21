@@ -26,6 +26,25 @@ class SignupSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "with a password" do
+      should "not allow submitting a password confirmation that doesn't match" do
+        visit new_user_path
+
+        fill_in "Username", with: "new_user"
+        fill_in "Password", with: "password"
+        fill_in "Confirm password", with: "passwork"
+        find_field("Confirm password").send_keys(:tab)
+
+        assert_text "Passwords don't match"
+        assert_button "Sign up", disabled: true
+
+        fill_in "Confirm password", with: "password"
+
+        assert_no_text "Passwords don't match"
+        assert_button "Sign up", disabled: false
+      end
+    end
+
     context "with an email address" do
       setup do
         stub_captcha

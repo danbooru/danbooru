@@ -33,7 +33,21 @@ export default class FormValidator {
 
   // Disable the submit button until all fields are valid.
   onInput() {
+    this.validatePasswordConfirmation();
     this.$form.find('input[type="submit"]').prop('disabled', !this.valid());
+  }
+
+  // Mark the password confirmation field as invalid until it matches the password field.
+  validatePasswordConfirmation() {
+    let password = this.$form.find('input[name$="[password]"]').val();
+
+    this.$form.find('input[name$="[password_confirmation]"]').toArray().forEach(input => {
+      if (input.value === password) {
+        input.setCustomValidity("");
+      } else {
+        input.setCustomValidity("Passwords don't match");
+      }
+    });
   }
 
   // Disable submitting the form with the enter key until the form is valid.
