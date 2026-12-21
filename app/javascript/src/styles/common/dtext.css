@@ -160,12 +160,6 @@
     animation: delay-pointer-events 50ms;
   }
 
-  @keyframes delay-pointer-events {
-    0%, 99% {
-      pointer-events: none;
-    }
-  }
-
   .spoiler {
     background: var(--dtext-spoiler-background-color);
   }
@@ -296,5 +290,12 @@
     > div {
       padding: 1rem;
     }
+  }
+}
+
+/* Not nested inside .prose because browsers ignore nested @keyframes. */
+@keyframes delay-pointer-events {
+  0%, 99% {
+    pointer-events: none;
   }
 }

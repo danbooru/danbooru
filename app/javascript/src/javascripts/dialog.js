@@ -15,7 +15,7 @@ export default class Dialog {
   // leave a link stuck in `loading`).
   static LOAD_TIMEOUT = 3_000;
 
-  // Base z-index for open dialogs (matches dialog_component.scss; above notes, below notices and popups at 9999).
+  // Base z-index for open dialogs (matches dialog_component.css; above notes, below notices and popups at 9999).
   static BASE_Z_INDEX = 999;
 
   // Open dialogs in back-to-front stacking order.

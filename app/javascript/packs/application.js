@@ -23,8 +23,8 @@ Rails.start();
 import 'tippy.js/dist/tippy.css';
 
 importAll(require.context('../src/javascripts', true, /\.js(\.erb)?$/));
-importAll(require.context('../src/styles', true, /\.s?css(?:\.erb)?$/));
-importAll(require.context('../../components', true, /\.s?css(?:\.erb)?$/));
+importAll(require.context('../src/styles', true, /\.css$/));
+importAll(require.context('../../components', true, /\.css$/));
 
 import Autocomplete from "../src/javascripts/autocomplete.js";
 import ArtistCommentary from "../src/javascripts/artist_commentaries.js";
