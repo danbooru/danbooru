@@ -410,6 +410,14 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("xyz", @wiki_page.reload.body)
       end
 
+      should "show an error when undeleting a wiki page with no body" do
+        wiki_page = create(:wiki_page, body: "", is_deleted: true)
+        put_auth wiki_page_path(wiki_page.id), @user, params: { wiki_page: { is_deleted: false }}, xhr: true
+
+        assert_js_notice(:error, "Body can't be blank")
+        assert_equal(true, wiki_page.reload.is_deleted?)
+      end
+
       should "not allow members to edit locked wiki pages" do
         as(@user) { @wiki_page.update!(is_locked: true) }
         put_auth wiki_page_path(@wiki_page), @user, params: { wiki_page: { body: "xyz" }}
