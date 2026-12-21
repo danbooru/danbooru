@@ -319,7 +319,9 @@ class MediaAsset < ApplicationRecord
         yield media_asset if block_given?
 
         # XXX shouldn't generate the 360x360 thumbnail twice
-        task1 = Danbooru.async { media_asset.update!(ai_tags: media_file.preview!(360, 360).ai_tags) if media_asset.has_variant?(:"360x360") }
+        task1 = Danbooru.async do
+          MediaFile.open(media_file.preview!(360, 360)) { |preview| media_asset.update!(ai_tags: preview.ai_tags) } if media_asset.has_variant?(:"360x360")
+        end
         task2 = Danbooru.async { media_asset.update!(media_metadata: MediaMetadata.new(file: media_file)) }
         media_asset.distribute_files!(media_file)
         task1.wait!

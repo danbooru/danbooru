@@ -101,5 +101,34 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
       assert_equal(true, ta3.reload.retired?)
       assert_equal(true, ta4.reload.retired?)
     end
+
+    should "list the retired aliases and implications in one forum post" do
+      create(:tag, name: "empty", post_count: 0)
+      create(:tag_alias, antecedent_name: "old", consequent_name: "empty")
+      create(:tag_implication, antecedent_name: "empty", consequent_name: "parent")
+
+      RetireTagRelationshipsJob.perform_now
+
+      assert_equal([
+        TagRelationshipRetirementService::FORUM_TOPIC_BODY,
+        "The tag alias [[old]] -> [[empty]] has been retired.\r\nThe tag implication [[empty]] -> [[parent]] has been retired.",
+      ], ForumPost.order(:id).pluck(:body))
+    end
+
+    should "split the list into multiple forum posts if it's too long for one" do
+      new_name = "b" * TagNameValidator::MAX_TAG_LENGTH
+      old_names = 520.times.map { |n| n.to_s.ljust(TagNameValidator::MAX_TAG_LENGTH, "a") }
+      Tag.insert_all!([new_name, *old_names].map { |name| { name: name, post_count: 0 } }) # rubocop:disable Rails/SkipsModelValidations
+      TagAlias.insert_all!(old_names.map { |name| { antecedent_name: name, consequent_name: new_name, creator_id: User.system.id, status: "active" } }) # rubocop:disable Rails/SkipsModelValidations
+
+      RetireTagRelationshipsJob.perform_now
+
+      posts = ForumPost.where.not(body: TagRelationshipRetirementService::FORUM_TOPIC_BODY).order(:id)
+      messages = old_names.sort.map { |name| "The tag alias [[#{name}]] -> [[#{new_name}]] has been retired." }
+      assert_equal(520, TagAlias.retired.count)
+      assert_equal([518, 2], posts.map { |post| post.body.lines.size })
+      assert_equal(messages, posts.flat_map { |post| post.body.lines(chomp: true) })
+      assert_equal(true, posts.all? { |post| post.body.length <= ForumPost::MAX_BODY_LENGTH })
+    end
   end
 end
