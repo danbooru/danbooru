@@ -1,6 +1,24 @@
 import Notice from "./notice";
-import { createTooltip } from "./utility";
-import { hideAll } from "tippy.js";
+import { delegate, hideAll } from "tippy.js";
+
+export function createTooltip(name, options = {}) {
+  return delegate("body", {
+    allowHTML: true,
+    interactive: true,
+    maxWidth: "none",
+    theme: `common-tooltip ${name}`,
+    appendTo: document.querySelector("#tooltips"),
+    popperOptions: {
+      modifiers: [
+        {
+          name: "eventListeners",
+          enabled: false,
+        },
+      ],
+    },
+    ...options
+  });
+}
 
 // A tooltip that loads its HTML from the server when it's shown, like the post or user tooltips. Subclasses set NAME and
 // SELECTOR, and return the URL of the tooltip's HTML from `url`.

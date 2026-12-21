@@ -1,4 +1,5 @@
-import { createTooltip, isModifiedClick } from './utility';
+import { isModifiedClick } from './utility';
+import { createTooltip } from './tooltip';
 
 class PopupMenuComponent {
   static initialize() {

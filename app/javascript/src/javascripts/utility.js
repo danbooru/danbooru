@@ -1,4 +1,3 @@
-import { delegate } from 'tippy.js';
 import Notice from './notice';
 import capitalize from "lodash/capitalize";
 import escape from "lodash/escape";
@@ -99,25 +98,6 @@ export function printPage(url) {
   iframe.src = url;
   iframe.onload = () => iframe.contentWindow.print();
   document.body.appendChild(iframe);
-}
-
-export function createTooltip(name, options = {}) {
-  return delegate("body", {
-    allowHTML: true,
-    interactive: true,
-    maxWidth: "none",
-    theme: `common-tooltip ${name}`,
-    appendTo: document.querySelector("#tooltips"),
-    popperOptions: {
-      modifiers: [
-        {
-          name: "eventListeners",
-          enabled: false,
-        },
-      ],
-    },
-    ...options
-  });
 }
 
 // How long to wait between checks of an upload's status, in milliseconds.
