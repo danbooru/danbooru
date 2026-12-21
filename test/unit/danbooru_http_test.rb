@@ -260,6 +260,11 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(["100%zz"], resp.parse["args"]["q"])
       end
 
+      should "work for a URL with Unicode characters in the fragment" do
+        resp = Danbooru::Http.get(httpbin_url("get#東方"))
+        assert_equal(200, resp.status)
+      end
+
       should "work for a URL containing special characters" do
         resp = Danbooru::Http.get(httpbin_url("anything/foo 😃`~!@$%^&*()_-+={}[]|\\:;\"'<>,./?bar=baz 😃`~!@$^&*()_-+={}[]|\\:;',./&blah😃#hash"))
 

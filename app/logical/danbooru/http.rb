@@ -122,7 +122,7 @@ module Danbooru
         port: parsed_uri.port,
         path: normalized_path,
         query: query,
-        fragment: parsed_uri.fragment,
+        fragment: Addressable::URI.encode_component(parsed_uri.fragment, "[[:ascii:]&&[^ ]]"),
       )
     end
 
