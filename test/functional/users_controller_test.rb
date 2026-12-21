@@ -1228,6 +1228,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "tag " * 1001 }}
 
         assert_response :success
+        assert_select ".notice-error", count: 1
         assert_select ".tab-panel.advanced-tab.active-tab .notice-error", text: /Favorite tags can't have more than 1000 favorite tags/
         assert_select ".tab-panel.advanced-tab textarea[name='user[favorite_tags]']", text: /tag tag/
         assert_select "a.tab.basic-tab[href='/settings?tab=basic']"
