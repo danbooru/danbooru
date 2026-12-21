@@ -89,6 +89,12 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
         post_auth pool_element_path(format: "js"), @user, params: { pool_name: pool.name, post_id: @post.id }
 
         assert_js_notice(:error, "Post ids can't have more than 25000 posts")
+
+        post_auth pool_element_path, @user, params: { pool_name: pool.name, post_id: @post.id }
+        assert_response :success
+        assert_equal("Post ids can't have more than 25000 posts", flash[:notice])
+        assert_select "input[name=pool_name][value=?]", pool.name
+
         assert_not_includes(pool.reload.post_ids, @post.id)
       end
     end
