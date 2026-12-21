@@ -4085,13 +4085,6 @@ CREATE INDEX index_comments_on_id ON public.comments USING btree (id) WHERE (is_
 
 
 --
--- Name: index_comments_on_is_deleted; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_comments_on_is_deleted ON public.comments USING btree (is_deleted) WHERE (is_deleted = true);
-
-
---
 -- Name: index_comments_on_is_sticky; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7065,6 +7058,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261221000002'),
 ('20261221000001'),
 ('20261221000000'),
 ('20261216120000'),
