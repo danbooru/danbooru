@@ -188,14 +188,15 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
       should "not include records the user can't see with only=" do
         tag = create(:tag)
         create(:ai_tag, tag: tag, media_asset: @post.media_asset)
-        mod_topic = create(:mod_up_forum_topic)
-        create(:forum_post, topic: mod_topic, body: "mod-only [[#{tag.name}]]")
-        create(:forum_post, body: "deleted [[#{tag.name}]]", is_deleted: true)
+        create(:tag_alias, antecedent_name: "mod_only", consequent_name: tag.name, forum_post: create(:forum_post, topic: create(:mod_up_forum_topic), body: "mod-only"))
+        create(:tag_alias, antecedent_name: "deleted", consequent_name: tag.name, forum_post: create(:forum_post, body: "deleted", is_deleted: true))
+        create(:tag_alias, antecedent_name: "visible", consequent_name: tag.name, forum_post: create(:forum_post, body: "visible"))
 
-        post_auth favorites_path(post_id: @post.id, only: "id,ai_tags[tag[dtext_links[model[body]]]]"), @user, as: :json
+        post_auth favorites_path(post_id: @post.id, only: "id,ai_tags[tag[consequent_aliases[antecedent_name,forum_post[body]]]]"), @user, as: :json
 
         assert_response :success
-        assert_equal([], response.parsed_body.dig("ai_tags", 0, "tag", "dtext_links"))
+        aliases = response.parsed_body.dig("ai_tags", 0, "tag", "consequent_aliases")
+        assert_equal({ "mod_only" => nil, "deleted" => nil, "visible" => "visible" }, aliases.to_h { |tag_alias| [tag_alias["antecedent_name"], tag_alias.dig("forum_post", "body")] })
       end
 
       should "not allow banned users to create favorites" do
