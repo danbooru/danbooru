@@ -4078,6 +4078,13 @@ CREATE INDEX index_comments_on_do_not_bump_post ON public.comments USING btree (
 
 
 --
+-- Name: index_comments_on_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_comments_on_id ON public.comments USING btree (id) WHERE (is_deleted = true);
+
+
+--
 -- Name: index_comments_on_is_deleted; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4222,6 +4229,13 @@ CREATE INDEX index_dtext_links_on_link_target ON public.dtext_links USING btree 
 --
 
 CREATE INDEX index_dtext_links_on_link_type ON public.dtext_links USING btree (link_type);
+
+
+--
+-- Name: index_dtext_links_on_model_type_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_dtext_links_on_model_type_and_id ON public.dtext_links USING btree (model_type, id);
 
 
 --
@@ -7051,6 +7065,8 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261221000001'),
+('20261221000000'),
 ('20261216120000'),
 ('20261216000002'),
 ('20261216000001'),
