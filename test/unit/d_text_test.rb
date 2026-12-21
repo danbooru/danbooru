@@ -336,6 +336,20 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist dtext-tag-empty" href="/wiki_pages/empty_tag" title="This wiki page does not exist">empty tag</a></p>', format_text("[[empty tag]]"))
       end
 
+      should "not mark links to a section of an existing wiki page as broken" do
+        create(:tag, name: "foo_bar", post_count: 1)
+        create(:wiki_page, title: "foo_bar")
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0" href="/wiki_pages/foo_bar#dtext-see-also">Foo bar</a></p>', format_text("[[Foo bar#See also]]"))
+      end
+
+      should "keep the section in links to artist tags" do
+        create(:artist_tag, name: "bkub", post_count: 1)
+        create(:artist, name: "bkub")
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1" href="/artists/show_or_new?name=bkub#dtext-history">bkub</a></p>', format_text("[[bkub#History]]"))
+      end
+
       should "mark links to deleted artists as deleted" do
         create(:artist_tag, name: "deleted_artist", post_count: 1)
         create(:artist, name: "deleted_artist", is_deleted: true)
@@ -440,6 +454,14 @@ class DTextTest < ActiveSupport::TestCase
     end
 
     context "#wiki_titles" do
+      should "not include the anchor in links to a section of a wiki page" do
+        assert_equal(["foo_bar"], DText.new("[[Foo bar#See also]] [[foo bar#History|history]]").wiki_titles)
+      end
+
+      should "keep a # that is part of the title" do
+        assert_equal(["foo#bar"], DText.new("[[foo#bar]]").wiki_titles)
+      end
+
       should "parse wiki links in dtext" do
         assert_equal(["foo"], DText.new("[[foo]] [[FOO]").wiki_titles)
       end
@@ -582,6 +604,14 @@ class DTextTest < ActiveSupport::TestCase
         assert_rewrite_wiki_links("[[Shin(())code]]", "[[Test Tag]]", "test_tag", "shin(())code")
       end
 
+      should "keep the anchor in links to a section of a wiki page" do
+        assert_rewrite_wiki_links("[[rabbit#See also]]", "[[bunny#See also]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[[Rabbit#History|bun]]", "[[Bunny#History|bun]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[[mario (series)#History|]]", "[[mario#History]]", "mario", "mario_(series)")
+        assert_rewrite_wiki_links("[[rabbit#History\t]]", "[[bunny#History\t]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[[cat#History]]", "[[cat#History]]", "bunny", "rabbit")
+      end
+
       should "not let an unclosed link swallow the next link" do
         assert_rewrite_wiki_links("[[cat [[rabbit]]", "[[cat [[bunny]]", "bunny", "rabbit")
         assert_rewrite_wiki_links("[cat] [[rabbit]]", "[cat] [[bunny]]", "bunny", "rabbit")
@@ -591,6 +621,7 @@ class DTextTest < ActiveSupport::TestCase
         assert_rewrite_wiki_links("[[bunny|a|b]]", "[[bunny|a|b]]", "bunny", "rabbit")
         assert_rewrite_wiki_links("[[bunny]b]]", "[[bunny]b]]", "bunny", "rabbit")
         assert_rewrite_wiki_links("[[bunny\n]]", "[[bunny\n]]", "bunny", "rabbit")
+        assert_rewrite_wiki_links("[[bunny#History-]]", "[[bunny#History-]]", "bunny", "rabbit")
         assert_rewrite_wiki_links("[[[[bunny]]", "[[[[bunny]]", "bunny", "rabbit") # DText parses this as a link to `[bunny`
 
         assert_rewrite_wiki_links("[[00 qan[t] (cosplay)|]]", "[[Test tag]]", "test_tag", "00_qan[t]_(cosplay)")

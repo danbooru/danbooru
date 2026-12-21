@@ -262,6 +262,14 @@ class TagAliasTest < ActiveSupport::TestCase
         assert_equal("foo [[bbb]] bar", @wiki.reload.body)
       end
 
+      should "rewrite links to a section of the wiki to use the new tag" do
+        @wiki = create(:wiki_page, body: "foo [[aaa#History]] bar")
+
+        TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
+
+        assert_equal("foo [[bbb#History]] bar", @wiki.reload.body)
+      end
+
       should "not fail to rewrite wikis if the wiki page is too long" do
         @wiki = build(:wiki_page, body: "foo [[aaa]] bar #{"x" * WikiPage::MAX_WIKI_LENGTH}")
         @wiki.save!(validate: false)

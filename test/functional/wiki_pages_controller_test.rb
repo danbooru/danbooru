@@ -109,6 +109,14 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(hide_deleted: "true").with { [@picasso, @miku, @vocaloid, @tagme] }
       should respond_to_search(linked_to: "vocaloid").with { @miku }
 
+      should "include links to a section of the page when searching by linked page" do
+        section_wiki = as(@user) { create(:wiki_page, title: "section_wiki", body: "[[Vocaloid#See also]]") }
+
+        get wiki_pages_path, params: { search: { linked_to: "vocaloid" }}, as: :json
+        assert_response :success
+        assert_equal([section_wiki.id, @miku.id], response.parsed_body.pluck("id"))
+      end
+
       should "search by embedded post ID or media asset ID without mixing them up" do
         asset_wiki = as(@user) { create(:wiki_page, title: "asset_wiki", body: "* !asset ##{@post.id}") }
 

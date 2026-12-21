@@ -132,8 +132,8 @@ class DText
 
   # Replace an <a class="dtext-wiki-link"> tag with a colorized link.
   def replace_wiki_link!(node, wiki_pages:, tags:, artists:)
-    path = Addressable::URI.parse(node["href"]).path
-    name = path[%r!/wiki_pages/(.*)\z!i, 1]
+    url = Addressable::URI.parse(node["href"])
+    name = url.path[%r!/wiki_pages/(.*)\z!i, 1]
     name = CGI.unescape(name)
     name = WikiPage.normalize_title(name)
     wiki = wiki_pages[name]
@@ -145,7 +145,7 @@ class DText
     end
 
     if tag.present? && tag.artist?
-      node["href"] = Routes.show_or_new_artists_path(name: name)
+      node["href"] = Routes.show_or_new_artists_path(name: name, anchor: url.fragment)
 
       if artist.blank?
         node["class"] += " dtext-artist-does-not-exist"
@@ -326,7 +326,8 @@ class DText
   # Return a list of wiki pages mentioned in a string of DText.
   memoize def wiki_titles #: Array[String]
     DText.parse_html(format_text).xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link", prefix: "descendant::").first).pluck("href").map do |href|
-      title = href[%r{(?:/wiki_pages/|/artists/show_or_new\?name=)(.*)\z}i, 1]
+      # e.g. "/wiki_pages/touhou", "/wiki_pages/touhou#dtext-history", or "/artists/show_or_new?name=bkub"
+      title = href[%r{(?:/wiki_pages/|/artists/show_or_new\?name=)([^#]*)}i, 1]
       title = CGI.unescape(title)
       title = WikiPage.normalize_title(title)
       title
@@ -396,7 +397,7 @@ class DText
     embed_ids = ->(name, type) { nodes.select { |node| node.name == name && node["data-type"] == type }.pluck("data-id").map(&:to_i).uniq }
 
     wiki_pages = nodes.select { |node| node.name == "a" }.map do |node|
-      title = node["href"][%r{/wiki_pages/(.*)\z}i, 1]
+      title = node["href"][%r{/wiki_pages/([^#]*)}i, 1]
       title = CGI.unescape(title)
       title = WikiPage.normalize_title(title)
       title
@@ -468,8 +469,9 @@ class DText
 
     # Match `[[name]]` or `[[name|title]]`. Like the DText parser, the name and title can't contain `|`, `]`, or `[[`.
     rewritten_dtext = dtext.gsub(/\[\[((?:[^\[\]|\n]|\[(?!\[))*)(?:\|((?:[^\[\]|\n]|\[(?!\[))*))?\]\]/) do |match|
-      name = $1
       title = $2
+      # Split the anchor from the name, e.g. `[[Touhou#See also]]` => `Touhou`, `#See also`
+      name, anchor = $1.match(/\A(.*?)(#[A-Z](?:[a-zA-Z0-9 _-]*[a-zA-Z0-9])?[ \t]*)?\z/).captures
 
       # Skip this link if it isn't the tag we're trying to replace.
       normalized_name = name.downcase.tr("_", " ").squeeze(" ").strip
@@ -495,12 +497,12 @@ class DText
       end
 
       if title.present?
-        "[[#{final_name}|#{title}]]"
+        "[[#{final_name}#{anchor}|#{title}]]"
       # If the new name has a qualifier, then hide the qualifier in the link.
       elsif final_name.match?(/( \(.*\))+\z/)
-        "[[#{final_name}|]]"
+        "[[#{final_name}#{anchor}|]]"
       else
-        "[[#{final_name}]]"
+        "[[#{final_name}#{anchor}]]"
       end
     end
 
