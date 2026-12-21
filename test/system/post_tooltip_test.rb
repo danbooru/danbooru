@@ -25,6 +25,14 @@ class PostTooltipSystemTest < ApplicationSystemTestCase
         send_global_key("Escape")
         assert_no_selector ".post-tooltip-body"
       end
+
+      should "show an error if the tooltip fails to load" do
+        visit posts_path
+        stub_browser_request("**/posts/#{@post.id}?variant=tooltip*", status: 500, contentType: "text/html", body: "Server error")
+
+        find(".post-preview img").hover
+        assert_notice "Error displaying tooltip (HTTP error 500)"
+      end
     end
 
     context "on a post #xxx link" do
