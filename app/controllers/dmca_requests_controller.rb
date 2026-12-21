@@ -9,13 +9,13 @@ class DmcaRequestsController < ApplicationController
   after_action :no_store, only: [:index, :show, :create, :update, :ban]
 
   def index
-    @dmca_requests = authorize(DmcaRequest).visible(CurrentUser.user).paginated_search(params, max_limit: 200, count_pages: true)
+    @dmca_requests = authorize(DmcaRequest).visible(current_user).paginated_search(params, max_limit: 200, count_pages: true)
 
     respond_with(@dmca_requests)
   end
 
   def show
-    @dmca_request = authorize(DmcaRequest).visible(CurrentUser.user).find(params.expect(:id))
+    @dmca_request = authorize(DmcaRequest).visible(current_user).find(params.expect(:id))
 
     respond_with(@dmca_request)
   end
@@ -45,8 +45,8 @@ class DmcaRequestsController < ApplicationController
   end
 
   def update
-    @dmca_request = authorize(DmcaRequest).visible(CurrentUser.user).find(params.expect(:id))
-    @dmca_request.with_lock { @dmca_request.update(updater: CurrentUser.user, **permitted_attributes(@dmca_request)) }
+    @dmca_request = authorize(DmcaRequest).visible(current_user).find(params.expect(:id))
+    @dmca_request.with_lock { @dmca_request.update(updater: current_user, **permitted_attributes(@dmca_request)) }
 
     if @dmca_request.errors.any?
       notice = @dmca_request.errors.full_messages.to_sentence
@@ -60,8 +60,8 @@ class DmcaRequestsController < ApplicationController
   end
 
   def ban
-    @dmca_request = authorize(DmcaRequest).visible(CurrentUser.user).find(params.expect(:id))
-    @dmca_request.ban_posts(CurrentUser.user)
+    @dmca_request = authorize(DmcaRequest).visible(current_user).find(params.expect(:id))
+    @dmca_request.ban_posts(current_user)
 
     respond_with(@dmca_request, notice: "Banning #{helpers.pluralize(@dmca_request.unbanned_posts.count, "post")}") do |format|
       format.html { redirect_to @dmca_request }

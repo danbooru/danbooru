@@ -6,7 +6,7 @@ class SiteCredentialsController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    @site_credentials = authorize SiteCredential.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @site_credentials = authorize SiteCredential.visible(current_user).paginated_search(params, count_pages: true)
     @site_credentials = @site_credentials.includes(:creator) if request.format.html?
     respond_with(@site_credentials)
   end
@@ -24,7 +24,7 @@ class SiteCredentialsController < ApplicationController
   end
 
   def create
-    @site_credential = authorize SiteCredential.new(creator: CurrentUser.user, **permitted_attributes(SiteCredential))
+    @site_credential = authorize SiteCredential.new(creator: current_user, **permitted_attributes(SiteCredential))
     @site_credential.save
 
     respond_with(@site_credential, location: site_credentials_path)
@@ -32,14 +32,14 @@ class SiteCredentialsController < ApplicationController
 
   def update
     @site_credential = authorize SiteCredential.find(params[:id])
-    @site_credential.update(updater: CurrentUser.user, **permitted_attributes(@site_credential))
+    @site_credential.update(updater: current_user, **permitted_attributes(@site_credential))
 
     respond_with(@site_credential, location: site_credentials_path)
   end
 
   def destroy
     @site_credential = authorize SiteCredential.find(params[:id])
-    @site_credential.updater = CurrentUser.user
+    @site_credential.updater = current_user
     @site_credential.destroy
 
     respond_with(@site_credential, notice: "Credential deleted")

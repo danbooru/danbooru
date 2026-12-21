@@ -20,7 +20,7 @@ class PostDisapprovalsController < ApplicationController
 
   def new
     @post_disapproval = authorize PostDisapproval.new(permitted_attributes(PostDisapproval))
-    Post.visible(CurrentUser.user).find(@post_disapproval.post_id)
+    Post.visible(current_user).find(@post_disapproval.post_id)
     respond_with(@post_disapproval)
   end
 
@@ -30,7 +30,7 @@ class PostDisapprovalsController < ApplicationController
   end
 
   def create
-    @post_disapproval = authorize PostDisapproval.find_or_initialize_by(user: CurrentUser.user, post_id: params.dig(:post_disapproval, :post_id))
+    @post_disapproval = authorize PostDisapproval.find_or_initialize_by(user: current_user, post_id: params.dig(:post_disapproval, :post_id))
     @post_disapproval.update(permitted_attributes(@post_disapproval))
     respond_with(@post_disapproval, location: @post_disapproval.post)
   end

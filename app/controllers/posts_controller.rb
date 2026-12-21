@@ -31,10 +31,10 @@ class PostsController < ApplicationController
 
   def show
     @post = authorize Post.eager_load(:uploader, :media_asset).find(params[:id])
-    raise PageRemovedError if request.format.html? && !request.variant.tooltip? && @post.banblocked?(CurrentUser.user)
+    raise PageRemovedError if request.format.html? && !request.variant.tooltip? && @post.banblocked?(current_user)
 
     if request.format.html?
-      include_deleted = @post.is_deleted? || (@post.parent_id.present? && @post.parent.is_deleted?) || CurrentUser.user.show_deleted_children?
+      include_deleted = @post.is_deleted? || (@post.parent_id.present? && @post.parent.is_deleted?) || current_user.show_deleted_children?
       @sibling_posts = @post.parent.present? ? @post.parent.children : Post.none
       @sibling_posts = @sibling_posts.undeleted unless include_deleted
       @sibling_posts = @sibling_posts.includes(:media_asset)
@@ -101,7 +101,7 @@ class PostsController < ApplicationController
 
     if params[:commit] == "Delete"
       move_favorites = params.dig(:post, :move_favorites).to_s.truthy?
-      @post.delete!(params.dig(:post, :reason), move_favorites: move_favorites, user: CurrentUser.user)
+      @post.delete!(params.dig(:post, :reason), move_favorites: move_favorites, user: current_user)
       flash[:notice] = "Post deleted" if @post.errors.empty?
     end
 
@@ -163,7 +163,7 @@ class PostsController < ApplicationController
       tag_query = params[:tags]
       raise ActionController::BadRequest, "tags parameter must be a string" unless tag_query.nil? || tag_query.is_a?(String)
 
-      PostSets::Post.new(tag_query, params[:page], params[:limit].presence, format: request.format.symbol, show_votes: show_votes?)
+      PostSets::Post.new(tag_query, params[:page], params[:limit].presence, user: current_user, format: request.format.symbol, show_votes: show_votes?)
     end
   end
 

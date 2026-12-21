@@ -4,7 +4,7 @@ class IpGeolocationsController < ApplicationController
   respond_to :html, :json, :xml
 
   def index
-    @ip_geolocations = authorize IpGeolocation.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @ip_geolocations = authorize IpGeolocation.visible(current_user).paginated_search(params, count_pages: true)
 
     respond_with(@ip_geolocations)
   end

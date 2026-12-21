@@ -17,7 +17,7 @@ class TagImplicationsController < ApplicationController
 
   def destroy
     @tag_implication = authorize TagImplication.find(params[:id])
-    @tag_implication.reject!(CurrentUser.user)
+    @tag_implication.reject!(current_user)
 
     respond_with(@tag_implication, location: tag_implications_path, notice: "Tag implication was deleted")
   end

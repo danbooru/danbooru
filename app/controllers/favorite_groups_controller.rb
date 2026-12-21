@@ -5,7 +5,7 @@ class FavoriteGroupsController < ApplicationController
 
   def index
     params[:search][:creator_id] ||= params[:user_id]
-    @favorite_groups = authorize FavoriteGroup.visible(CurrentUser.user).paginated_search(params)
+    @favorite_groups = authorize FavoriteGroup.visible(current_user).paginated_search(params)
     @favorite_groups = @favorite_groups.includes(:creator) if request.format.html?
 
     respond_with(@favorite_groups)
@@ -19,8 +19,8 @@ class FavoriteGroupsController < ApplicationController
   end
 
   def new
-    @favorite_group = authorize FavoriteGroup.new(creator: CurrentUser.user)
-    @post = Post.visible(CurrentUser.user).find(params.expect(:post_id)) if params[:post_id].present? || request.format.js?
+    @favorite_group = authorize FavoriteGroup.new(creator: current_user)
+    @post = Post.visible(current_user).find(params.expect(:post_id)) if params[:post_id].present? || request.format.js?
     respond_with(@favorite_group)
   end
 
@@ -30,7 +30,7 @@ class FavoriteGroupsController < ApplicationController
   end
 
   def create
-    @favorite_group = authorize FavoriteGroup.new(creator: CurrentUser.user, **permitted_attributes(FavoriteGroup))
+    @favorite_group = authorize FavoriteGroup.new(creator: current_user, **permitted_attributes(FavoriteGroup))
     @favorite_group.save
     respond_with(@favorite_group)
   end
@@ -46,7 +46,7 @@ class FavoriteGroupsController < ApplicationController
     @favorite_group = authorize FavoriteGroup.find(params[:id])
     @favorite_group.destroy!
 
-    respond_with(@favorite_group, notice: "Favorite group deleted", location: favorite_groups_path(search: { creator_name: CurrentUser.user.name }))
+    respond_with(@favorite_group, notice: "Favorite group deleted", location: favorite_groups_path(search: { creator_name: current_user.name }))
   end
 
   def add_post

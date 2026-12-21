@@ -5,7 +5,7 @@ class NewsUpdatesController < ApplicationController
 
   def index
     authorize NewsUpdate
-    @news_updates = NewsUpdate.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @news_updates = NewsUpdate.visible(current_user).paginated_search(params, count_pages: true)
     respond_with(@news_updates)
   end
 
@@ -28,21 +28,21 @@ class NewsUpdatesController < ApplicationController
   end
 
   def create
-    @news_update = authorize NewsUpdate.new(creator: CurrentUser.user, **permitted_attributes(NewsUpdate))
+    @news_update = authorize NewsUpdate.new(creator: current_user, **permitted_attributes(NewsUpdate))
     @news_update.save
     respond_with(@news_update, location: news_updates_path)
   end
 
   def update
     @news_update = authorize NewsUpdate.find(params[:id])
-    @news_update.update(updater: CurrentUser.user, **permitted_attributes(@news_update))
+    @news_update.update(updater: current_user, **permitted_attributes(@news_update))
 
     respond_with(@news_update, location: news_updates_path)
   end
 
   def destroy
     @news_update = authorize NewsUpdate.find(params[:id])
-    @news_update.soft_delete!(updater: CurrentUser.user)
+    @news_update.soft_delete!(updater: current_user)
 
     respond_with(@news_update, location: news_updates_path)
   end

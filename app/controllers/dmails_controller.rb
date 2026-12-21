@@ -5,7 +5,7 @@ class DmailsController < ApplicationController
   after_action :no_store
 
   def index
-    @dmails = authorize Dmail.where(owner: CurrentUser.user).paginated_search(params, count_pages: true)
+    @dmails = authorize Dmail.where(owner: current_user).paginated_search(params, count_pages: true)
     @dmails = @dmails.includes(:owner, :to, :from) if request.format.html?
 
     respond_with(@dmails)
@@ -19,7 +19,7 @@ class DmailsController < ApplicationController
       @dmail = authorize Dmail.find(params[:id])
     end
 
-    if request.format.html? && @dmail.owner == CurrentUser.user
+    if request.format.html? && @dmail.owner == current_user
       @dmail.update!(is_read: true)
     end
 
@@ -38,7 +38,7 @@ class DmailsController < ApplicationController
   end
 
   def create
-    @dmail = authorize(Dmail).create_split(from: CurrentUser.user, **permitted_attributes(Dmail))
+    @dmail = authorize(Dmail).create_split(from: current_user, **permitted_attributes(Dmail))
     respond_with(@dmail)
   end
 
@@ -50,7 +50,7 @@ class DmailsController < ApplicationController
   end
 
   def mark_all_as_read
-    @dmails = authorize(Dmail).mark_all_as_read(CurrentUser.user)
+    @dmails = authorize(Dmail).mark_all_as_read(current_user)
     respond_with(@dmails, location: dmails_path)
   end
 end

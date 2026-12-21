@@ -6,13 +6,13 @@ class ApiKeysController < ApplicationController
   respond_to :html, :json, :xml
 
   def index
-    @api_keys = authorize ApiKey.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @api_keys = authorize ApiKey.visible(current_user).paginated_search(params, count_pages: true)
     @api_keys = @api_keys.includes(:user) if request.format.html?
     respond_with(@api_keys)
   end
 
   def new
-    @api_key = authorize ApiKey.new(user: CurrentUser.user, **permitted_attributes(ApiKey))
+    @api_key = authorize ApiKey.new(user: current_user, **permitted_attributes(ApiKey))
     respond_with(@api_key)
   end
 
@@ -26,7 +26,7 @@ class ApiKeysController < ApplicationController
     # through the API couldn't be used.
     raise ActionController::UnknownFormat unless request.format.html?
 
-    @api_key = authorize ApiKey.new(user: CurrentUser.user, request: request, **permitted_attributes(ApiKey))
+    @api_key = authorize ApiKey.new(user: current_user, request: request, **permitted_attributes(ApiKey))
 
     # Render the form explicitly when saving fails. `respond_with` would render the create template, which shows the
     # unsaved key.

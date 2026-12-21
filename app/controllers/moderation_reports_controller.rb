@@ -4,7 +4,7 @@ class ModerationReportsController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    @moderation_reports = authorize ModerationReport.visible(CurrentUser.user).paginated_search(params, max_limit: request.format.html? ? 200 : 1_000, count_pages: true)
+    @moderation_reports = authorize ModerationReport.visible(current_user).paginated_search(params, max_limit: request.format.html? ? 200 : 1_000, count_pages: true)
     @moderation_reports = @moderation_reports.includes(:creator, model: [:creator, :from]) if request.format.html?
 
     respond_with(@moderation_reports)
@@ -21,7 +21,7 @@ class ModerationReportsController < ApplicationController
   end
 
   def create
-    @moderation_report = authorize ModerationReport.new(creator: CurrentUser.user, **permitted_attributes(ModerationReport))
+    @moderation_report = authorize ModerationReport.new(creator: current_user, **permitted_attributes(ModerationReport))
     @moderation_report.save
 
     respond_with(@moderation_report, notice: "Report submitted")
@@ -29,7 +29,7 @@ class ModerationReportsController < ApplicationController
 
   def update
     @moderation_report = authorize ModerationReport.find(params[:id])
-    @moderation_report.locked_update(updater: CurrentUser.user, **permitted_attributes(@moderation_report))
+    @moderation_report.locked_update(updater: current_user, **permitted_attributes(@moderation_report))
 
     respond_with(@moderation_report, notice: "Report updated")
   end

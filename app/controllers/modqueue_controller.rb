@@ -12,11 +12,11 @@ class ModqueueController < ApplicationController
 
     posts = Post.includes(:media_asset)
     posts = posts.includes(:vote_by_current_user, :uploader, appeals: [:creator], disapprovals: [:user], flags: [:creator]) if request.format.html?
-    posts = posts.available_for_moderation(CurrentUser.user, search_params.fetch(:modqueue, :unseen))
+    posts = posts.available_for_moderation(current_user, search_params.fetch(:modqueue, :unseen))
     # Tags and order are handled by user_tag_match, because Post.search can't add the joins needed by some orders (e.g. `order:disapprovals`).
-    posts = posts.search(search_params.except(:tags, :order, :modqueue), CurrentUser.user).unscope(:order)
-    posts = posts.user_tag_match(@tags, CurrentUser.user) if @tags.present?
-    posts = posts.user_tag_match("order:#{@order}", CurrentUser.user)
+    posts = posts.search(search_params.except(:tags, :order, :modqueue), current_user).unscope(:order)
+    posts = posts.user_tag_match(@tags, current_user) if @tags.present?
+    posts = posts.user_tag_match("order:#{@order}", current_user)
 
     # Load every post in the modqueue once, and reuse it for the sidebar and the page count instead of searching again.
     @modqueue_posts = posts.distinct.except(:select, :group, :order).load if request.format.html?
@@ -36,8 +36,8 @@ class ModqueueController < ApplicationController
       @disapproval_reasons = PostDisapproval.where(post_id: @modqueue_posts.map(&:id)).where.not(reason: "disinterest").group(:reason).order(count: :desc).distinct.count(:post_id)
       @uploaders = @modqueue_posts.map(&:uploader).tally.sort_by(&:last).reverse.take(20).to_h
 
-      # @new_count = @modqueue_posts.available_for_moderation(CurrentUser.user, search_params.fetch(:modqueue, :unseen)).count
-      # @seen_count = @modqueue_posts.available_for_moderation(CurrentUser.user, search_params.fetch(:modqueue, :seen)).where(id: CurrentUser.user.post_disapprovals.select(:post_id)).count
+      # @new_count = @modqueue_posts.available_for_moderation(current_user, search_params.fetch(:modqueue, :unseen)).count
+      # @seen_count = @modqueue_posts.available_for_moderation(current_user, search_params.fetch(:modqueue, :seen)).where(id: current_user.post_disapprovals.select(:post_id)).count
 
       @tags = RelatedTagCalculator.new.frequent_tags_for_post_relation(Post.where(id: @modqueue_posts.map(&:id)), @modqueue_posts.size).map(&:tag)
       @artist_tags = @tags.select(&:artist?).sort_by(&:overlap_count).reverse.take(10)

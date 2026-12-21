@@ -5,7 +5,7 @@ class PoolElementsController < ApplicationController
 
   def new
     authorize(Pool, :create?)
-    @post = Post.visible(CurrentUser.user).find(params.expect(:post_id))
+    @post = Post.visible(current_user).find(params.expect(:post_id))
     respond_to do |format|
       format.html
       format.js

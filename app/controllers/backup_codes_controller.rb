@@ -31,7 +31,7 @@ class BackupCodesController < ApplicationController
 
   def recover
     @user = authorize User.find(params[:user_id]), policy_class: BackupCodePolicy
-    @user.send_backup_code!(CurrentUser.user)
+    @user.send_backup_code!(current_user)
 
     respond_with(@user, notice: "Backup code sent", location: edit_admin_user_path(@user))
   end

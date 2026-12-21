@@ -16,7 +16,7 @@ class PasswordResetsController < ApplicationController
 
   # Show the password reset request page.
   def show
-    authorize CurrentUser.user, policy_class: PasswordResetPolicy
+    authorize current_user, policy_class: PasswordResetPolicy
   end
 
   # Show the change password form.

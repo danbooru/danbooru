@@ -10,7 +10,7 @@ class UploadsController < ApplicationController
     @defaults[:uploader_id] = params[:user_id]
     @defaults[:status] = "completed" if request.format.html?
 
-    @uploads = authorize Upload.visible(CurrentUser.user).paginated_search(params, limit: per_page, max_limit: PostSets::Post::MAX_PER_PAGE, count_pages: true, defaults: @defaults)
+    @uploads = authorize Upload.visible(current_user).paginated_search(params, limit: per_page, max_limit: PostSets::Post::MAX_PER_PAGE, count_pages: true, defaults: @defaults)
     if request.format.html?
       @uploads = @uploads.includes(:uploader, :posts, upload_media_assets: :media_asset)
     else
@@ -38,12 +38,12 @@ class UploadsController < ApplicationController
   end
 
   def new
-    @upload = authorize Upload.new(uploader: CurrentUser.user, source: params[:url], referer_url: params[:ref], **permitted_attributes(Upload))
+    @upload = authorize Upload.new(uploader: current_user, source: params[:url], referer_url: params[:ref], **permitted_attributes(Upload))
     respond_with(@upload)
   end
 
   def create
-    @upload = authorize Upload.new(uploader: CurrentUser.user, **permitted_attributes(Upload))
+    @upload = authorize Upload.new(uploader: current_user, **permitted_attributes(Upload))
     @upload.save
     respond_with(@upload, include: { upload_media_assets: { include: { media_asset: { include: :post }}}})
   end

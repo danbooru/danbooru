@@ -30,20 +30,20 @@ class BansController < ApplicationController
   end
 
   def create
-    @ban = authorize Ban.new(banner: CurrentUser.user, **permitted_attributes(Ban))
+    @ban = authorize Ban.new(banner: current_user, **permitted_attributes(Ban))
     @ban.save
     respond_with(@ban, notice: "Banned user", location: @ban.user)
   end
 
   def update
     @ban = authorize Ban.find(params[:id])
-    @ban.update(updater: CurrentUser.user, **permitted_attributes(@ban))
+    @ban.update(updater: current_user, **permitted_attributes(@ban))
     respond_with(@ban, notice: "Ban updated", location: @ban.user)
   end
 
   def destroy
     @ban = authorize Ban.find(params[:id])
-    @ban.updater = CurrentUser.user
+    @ban.updater = current_user
     @ban.destroy
     respond_with(@ban, notice: "Ban removed", location: @ban.user)
   end

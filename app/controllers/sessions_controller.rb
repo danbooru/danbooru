@@ -43,14 +43,14 @@ class SessionsController < ApplicationController
 
   # Ask for the user's password before sensitive actions.
   def confirm_password
-    @user = CurrentUser.user
+    @user = current_user
     @session = authorize SessionLoader.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
   end
 
   # Verify the user's password and 2FA code before sensitive actions.
   def reauthenticate
-    @user = CurrentUser.user
+    @user = current_user
     @session = authorize SessionLoader.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
@@ -80,7 +80,7 @@ class SessionsController < ApplicationController
 
   def destroy
     @session = authorize SessionLoader.new(request)
-    @session.logout(CurrentUser.user)
+    @session.logout(current_user)
     response.headers["Clear-Site-Data"] = '"cache"'
     redirect_to root_path, notice: "You are now logged out", status: 303
   end

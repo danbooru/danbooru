@@ -35,7 +35,7 @@ class PasswordsController < ApplicationController
     if params[:user_id].present?
       User.find(params.expect(:user_id))
     else
-      CurrentUser.user
+      current_user
     end
   end
 

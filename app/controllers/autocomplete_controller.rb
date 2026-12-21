@@ -7,7 +7,7 @@ class AutocompleteController < ApplicationController
     @query = params.dig(:search, :query)
     @type = params.dig(:search, :type)
     raise ActionController::BadRequest, "search[query] and search[type] must be strings" unless [@query, @type].all? { |value| value.nil? || value.is_a?(String) }
-    @autocomplete = authorize AutocompleteService.new(@query, @type, current_user: CurrentUser.user, limit: params[:limit])
+    @autocomplete = authorize AutocompleteService.new(@query, @type, current_user: current_user, limit: params[:limit])
 
     @results = @autocomplete.autocomplete_results
     # Shared caches key autocomplete responses by URL, so the format must be fixed by the URL.

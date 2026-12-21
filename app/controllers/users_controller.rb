@@ -43,7 +43,7 @@ class UsersController < ApplicationController
   end
 
   def settings
-    @user = authorize CurrentUser.user
+    @user = authorize current_user
 
     if @user.is_anonymous?
       redirect_to login_path(url: helpers.current_path_with(tab: params[:tab]))
@@ -54,7 +54,7 @@ class UsersController < ApplicationController
   end
 
   def profile
-    @user = authorize CurrentUser.user
+    @user = authorize current_user
 
     if !@user.is_anonymous? || request.format.json? || request.format.xml?
       params[:action] = "show"
@@ -80,8 +80,8 @@ class UsersController < ApplicationController
     if params[:id].present?
       @user = authorize User.find(params.expect(:id))
     else
-      authorize CurrentUser.user
-      @user = User.find(CurrentUser.user.id)
+      authorize current_user
+      @user = User.find(current_user.id)
     end
 
     @user.update(permitted_attributes(@user))
@@ -107,7 +107,7 @@ class UsersController < ApplicationController
     if params[:id].present?
       @user = authorize User.find(params.expect(:id))
     else
-      @user = authorize CurrentUser.user
+      @user = authorize current_user
     end
 
     respond_with(@user)
@@ -116,11 +116,11 @@ class UsersController < ApplicationController
   def destroy
     @user = authorize User.find(params[:id])
 
-    user_deletion = UserDeletion.new(user: @user, deleter: CurrentUser.user, password: params.dig(:user, :password), request: request)
+    user_deletion = UserDeletion.new(user: @user, deleter: current_user, password: params.dig(:user, :password), request: request)
     user_deletion.delete!
 
     if user_deletion.errors.none?
-      response.headers["Clear-Site-Data"] = '"cache"' if @user == CurrentUser.user
+      response.headers["Clear-Site-Data"] = '"cache"' if @user == current_user
       respond_with(user_deletion, notice: "Account deactivated", location: posts_path)
     else
       flash[:notice] = user_deletion.errors.full_messages.join("; ")
@@ -129,7 +129,7 @@ class UsersController < ApplicationController
   end
 
   def custom_style
-    @user = authorize CurrentUser.user
+    @user = authorize current_user
     @custom_css = @user.custom_css
     expires_in 10.years
   end

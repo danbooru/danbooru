@@ -8,7 +8,7 @@ class UploadMediaAssetsController < ApplicationController
     @defaults[:order] = "id_asc" if params[:upload_id].present?
     @limit = params.fetch(:limit, 200).to_i.clamp(0, PostSets::Post::MAX_PER_PAGE)
 
-    @upload_media_assets = authorize UploadMediaAsset.visible(CurrentUser.user).paginated_search(params, limit: @limit, count_pages: true, defaults: @defaults)
+    @upload_media_assets = authorize UploadMediaAsset.visible(current_user).paginated_search(params, limit: @limit, count_pages: true, defaults: @defaults)
     @upload_media_assets = @upload_media_assets.includes(:post, :media_asset, upload: :uploader) if request.format.html? || request.format.js?
 
     if request.format.html? && params[:upload_id].present?
