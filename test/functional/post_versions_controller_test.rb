@@ -123,6 +123,15 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{@post.versions[0].id} ins.diff-obsolete", text: "rating:s"
       end
 
+      should "show the rating as none for old versions without a rating" do
+        version = as(@user) { create(:post_version, post: @post2, version: 2, rating: nil) }
+
+        get post_versions_path(search: { post_id: @post2.id })
+
+        assert_response :success
+        assert_select "#post-version-#{version.id} .tags-column a[href='#{posts_path(tags: "rating:none")}']", text: "none"
+      end
+
       should "show edits to posts that don't exist" do
         version = @post.versions[1]
         Post.where(id: @post.id).delete_all

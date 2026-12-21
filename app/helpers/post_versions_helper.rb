@@ -37,7 +37,7 @@ module PostVersionsHelper
     value = post_version_value(post_version.send(field))
     prefix = ((field == :parent_id) ? "parent" : field.to_s)
     search = "#{prefix}:#{value}"
-    display = ((field == :rating) ? post_version.pretty_rating : value)
+    display = ((field == :rating) ? post_version_value(post_version.pretty_rating) : value)
     %{<b>#{field.to_s.titleize}:</b> #{link_to(display, posts_path(tags: search))}}.html_safe
   end
 
