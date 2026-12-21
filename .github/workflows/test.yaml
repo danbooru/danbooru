@@ -199,9 +199,16 @@ jobs:
         run: |
           touch "$GITHUB_STEP_SUMMARY"
           chmod 666 "$GITHUB_STEP_SUMMARY"
+          # Record the runner's CPU, memory, and run queue, to tell whether tests that time out were starved for CPU.
+          mkdir -p "$RUNNER_TEMP/tmp/logs"
+          vmstat -t 1 > "$RUNNER_TEMP/tmp/logs/vmstat.log" &
           docker compose --profile test run --rm --no-deps -T --user danbooru \
             -v "$GITHUB_STEP_SUMMARY:/ci-summary.md" \
             danbooru bin/rails "$SUITE"
+
+      - name: Save the Playwright server's logs
+        if: ${{ failure() && matrix.suite != 'main' }}
+        run: docker compose logs --timestamps --no-color playwright > "$RUNNER_TEMP/tmp/logs/playwright.log"
 
       - name: Upload test results to Github
         uses: actions/upload-artifact@v7.0.2
@@ -215,6 +222,7 @@ jobs:
             ${{ runner.temp }}/tmp/html-test-results/index.html
             ${{ runner.temp }}/tmp/junit-test-results/TEST-*.xml
             ${{ runner.temp }}/tmp/screenshots/*.png
+            ${{ runner.temp }}/tmp/logs/*.log
           if-no-files-found: error
 
   lint:
