@@ -30,6 +30,18 @@ dialog.dialog-component {
     margin: 0;
   }
 
+  /* Fade the dialog after the mouse leaves it. It stays opaque when it's opened, until the mouse first leaves it. */
+  &.dialog-translucent {
+    @media (hover: hover) {
+      transition: opacity 0.2s ease;
+
+      &.dialog-faded {
+        opacity: 0.6;
+        transition: opacity 0.4s ease;
+      }
+    }
+  }
+
   .dialog-titlebar {
     padding: 0.375rem 0.375rem 0.375rem 0.75rem;
     cursor: move;

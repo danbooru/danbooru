@@ -16,8 +16,6 @@ require.context("../../../public/images", true);
 require.context("../../../public/logos", true, /\.png$/);
 
 require("jquery-ui/ui/widgets/autocomplete");
-require("jquery-ui/ui/widgets/button");
-require("jquery-ui/ui/widgets/dialog");
 
 import Rails from '@rails/ujs';
 Rails.start();
