@@ -2,19 +2,19 @@
 
 class UserNameChangeRequestPolicy < ApplicationPolicy
   def index?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def show?
-    user.is_moderator? || (!user.is_anonymous? && !record.user.is_deleted?) || (record.user == user)
+    current_user.is_moderator? || (!current_user.is_anonymous? && !record.user.is_deleted?) || (record.user == current_user)
   end
 
   def create?
-    (user.name_errors.present? || unbanned?) && (name_change.user == user || can_rename_user?)
+    (current_user.name_errors.present? || unbanned?) && (name_change.user == current_user || can_rename_user?)
   end
 
   def can_rename_user?
-    user.is_moderator? && name_change.user.level < User::Levels::MODERATOR
+    current_user.is_moderator? && name_change.user.level < User::Levels::MODERATOR
   end
 
   def permitted_attributes_for_create
@@ -24,9 +24,9 @@ class UserNameChangeRequestPolicy < ApplicationPolicy
   alias_method :name_change, :record
 
   def visible(relation)
-    if user.is_moderator?
+    if current_user.is_moderator?
       relation
-    elsif user.is_anonymous?
+    elsif current_user.is_anonymous?
       relation.none
     else
       relation.where(user: User.undeleted)

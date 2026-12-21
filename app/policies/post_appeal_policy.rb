@@ -6,7 +6,7 @@ class PostAppealPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && record.pending? && record.creator_id == user.id
+    unbanned? && record.pending? && record.creator_id == current_user.id
   end
 
   def permitted_attributes_for_create

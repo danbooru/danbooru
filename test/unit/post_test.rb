@@ -2679,7 +2679,7 @@ class PostTest < ActiveSupport::TestCase
   end
 
   context "PostPolicy#update?" do
-    should "check whether the policy's user can see the post, not the current user" do
+    should "check whether the user given to the policy can see the post, not CurrentUser.user" do
       post = create(:post, is_banned: true)
 
       assert_equal(true, PostPolicy.new(create(:approver), post).update?)

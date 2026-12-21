@@ -6,7 +6,7 @@ class PostVersionPolicy < ApplicationPolicy
   end
 
   def can_mass_undo?
-    user.is_builder?
+    current_user.is_builder?
   end
 
   def searchable_attributes

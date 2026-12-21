@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 class ApplicationPolicy
-  attr_reader :user, :record
+  attr_reader :current_user, :record
 
-  #: (User user, untyped record) -> void
-  def initialize(user, record)
-    @user = user
+  #: (User current_user, untyped record) -> void
+  def initialize(current_user, record)
+    @current_user = current_user
     @record = record
   end
 
@@ -42,11 +42,11 @@ class ApplicationPolicy
   end
 
   def unbanned?
-    user.is_member? && !user.is_banned? && !user.is_restricted?
+    current_user.is_member? && !current_user.is_banned? && !current_user.is_restricted?
   end
 
   def policy(object)
-    Pundit.policy!(user, object)
+    Pundit.policy!(current_user, object)
   end
 
   def permitted_attributes
@@ -97,7 +97,7 @@ class ApplicationPolicy
 
   # The default rate limit for write actions if no more specific rate limit is defined.
   def rate_limit_for_write(request: nil)
-    { rate: user.api_regen_multiplier, burst: 200 }
+    { rate: current_user.api_regen_multiplier, burst: 200 }
   end
 
   # The list of attributes the user can search by. Each entry is either an attribute name, which can be searched with

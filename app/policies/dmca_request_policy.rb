@@ -2,7 +2,7 @@
 
 class DmcaRequestPolicy < ApplicationPolicy
   def index?
-    user.is_superadmin?
+    current_user.is_superadmin?
   end
 
   def create?
@@ -14,7 +14,7 @@ class DmcaRequestPolicy < ApplicationPolicy
   end
 
   def update?
-    user.is_superadmin?
+    current_user.is_superadmin?
   end
 
   alias_method :ban?, :update?
@@ -40,7 +40,7 @@ class DmcaRequestPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_superadmin?
+    if current_user.is_superadmin?
       relation
     else
       relation.none

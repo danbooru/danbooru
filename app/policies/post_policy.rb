@@ -10,11 +10,11 @@ class PostPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && record.visible?(user)
+    unbanned? && record.visible?(current_user)
   end
 
   def create?
-    unbanned? && record.uploader == user
+    unbanned? && record.uploader == current_user
   end
 
   def revert?
@@ -30,19 +30,19 @@ class PostPolicy < ApplicationPolicy
   end
 
   def confirm_move_favorites?
-    user.is_approver?
+    current_user.is_approver?
   end
 
   def move_favorites?
-    unbanned? && user.is_approver? && record.fav_count > 0 && record.parent_id.present?
+    unbanned? && current_user.is_approver? && record.fav_count > 0 && record.parent_id.present?
   end
 
   def regenerate?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def delete?
-    unbanned? && user.is_approver? && !record.is_deleted?
+    unbanned? && current_user.is_approver? && !record.is_deleted?
   end
 
   def destroy?
@@ -50,15 +50,15 @@ class PostPolicy < ApplicationPolicy
   end
 
   def ban?
-    unbanned? && user.is_approver? && !record.is_banned?
+    unbanned? && current_user.is_approver? && !record.is_banned?
   end
 
   def unban?
-    unbanned? && user.is_approver? && record.is_banned?
+    unbanned? && current_user.is_approver? && record.is_banned?
   end
 
   def expunge?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def rate_limit_for_expunge(**_options)
@@ -66,11 +66,11 @@ class PostPolicy < ApplicationPolicy
   end
 
   def visible?
-    record.visible?(user)
+    record.visible?(current_user)
   end
 
   def can_use_mode_menu?
-    user.is_gold?
+    current_user.is_gold?
   end
 
   def rate_limit_for_copy_notes(**_options)
@@ -84,14 +84,14 @@ class PostPolicy < ApplicationPolicy
   def rate_limit_for_create(**_options)
     # if record.invalid?
     #   { action: "posts:create:invalid", rate: 1.0 / 1.second, burst: 1 }
-    # elsif user.is_contributor?
+    # elsif current_user.is_contributor?
     if imminent_get?
       { action: "posts:create", rate: 1.0 / 1.minute, burst: 1 }
-    elsif user.is_contributor?
+    elsif current_user.is_contributor?
       { action: "posts:create", rate: 6.0 / 1.minute, burst: 40 } # 360 per hour, 400 in first hour
-    elsif user.posts.active.exists?(created_at: ..1.hour.ago)
+    elsif current_user.posts.active.exists?(created_at: ..1.hour.ago)
       { action: "posts:create", rate: 2.0 / 1.minute, burst: 30 } # 120 per hour, 150 in first hour
-    elsif user.posts.exists?(created_at: ..1.hour.ago)
+    elsif current_user.posts.exists?(created_at: ..1.hour.ago)
       { action: "posts:create", rate: 1.0 / 1.minute, burst: 15 } # 60 per hour, 75 in first hour
     else
       # { action: "posts:create", rate: 1.0 / 2.0.minutes, burst: 2 } # 30 per hour, 32 in first hour
@@ -132,7 +132,7 @@ class PostPolicy < ApplicationPolicy
       flags appeals notes comments children approvals replacements media_metadata
     ]
 
-    if user.is_moderator?
+    if current_user.is_moderator?
       attributes + [:md5]
     else
       attributes + [{ md5: :exact }]

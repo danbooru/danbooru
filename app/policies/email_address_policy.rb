@@ -2,46 +2,46 @@
 
 class EmailAddressPolicy < ApplicationPolicy
   def index?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def show?
-    if record.user_id == user.id
+    if record.user_id == current_user.id
       true
-    elsif user.is_moderator?
-      record.user.level < user.level
+    elsif current_user.is_moderator?
+      record.user.level < current_user.level
     else
       false
     end
   end
 
   def edit?
-    if record.user_id == user.id
-      !user.is_banned?
+    if record.user_id == current_user.id
+      !current_user.is_banned?
     else
       policy(record.user).can_recover_account?
     end
   end
 
   def update?
-    if record.user_id == user.id
-      !user.is_banned? && !user.recently_verified_account?
+    if record.user_id == current_user.id
+      !current_user.is_banned? && !current_user.recently_verified_account?
     else
       policy(record.user).can_recover_account?
     end
   end
 
   def destroy?
-    record.user_id == user.id && !user.recently_verified_account?
+    record.user_id == current_user.id && !current_user.recently_verified_account?
   end
 
   def verify?
-    record.user_id == user.id
+    record.user_id == current_user.id
   end
 
   def send_confirmation?
     # XXX record is a user, not the email address.
-    record.id == user.id && record.email_address.present?
+    record.id == current_user.id && record.email_address.present?
   end
 
   def rate_limit_for_send_confirmation(**_options)
@@ -65,8 +65,8 @@ class EmailAddressPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_moderator?
-      relation.where(user: User.where(level: ...user.level).or(User.where(id: user.id)))
+    if current_user.is_moderator?
+      relation.where(user: User.where(level: ...current_user.level).or(User.where(id: current_user.id)))
     else
       relation.none
     end

@@ -3,7 +3,7 @@
 class SessionLoaderPolicy < ApplicationPolicy
   # Login action
   def create?
-    user.is_anonymous?
+    current_user.is_anonymous?
   end
 
   # Logout action
@@ -13,7 +13,7 @@ class SessionLoaderPolicy < ApplicationPolicy
 
   # Enter password before sensitive actions. Only for login sessions, since API keys can't be used for these actions.
   def reauthenticate?
-    !user.is_anonymous? && !record.has_api_authentication?
+    !current_user.is_anonymous? && !record.has_api_authentication?
   end
 
   def rate_limit_for_create(**_options)

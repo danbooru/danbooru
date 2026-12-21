@@ -14,15 +14,15 @@ class WikiPagePolicy < ApplicationPolicy
   end
 
   def can_edit_locked?
-    user.is_builder?
+    current_user.is_builder?
   end
 
   def can_see_updater_notice?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def new_editor?
-    !user.wiki_page_versions.exists?(created_at: ..24.hours.ago)
+    !current_user.wiki_page_versions.exists?(created_at: ..24.hours.ago)
   end
 
   def is_large_tag?
@@ -32,9 +32,9 @@ class WikiPagePolicy < ApplicationPolicy
   def rate_limit_for_write(**_options)
     if record.invalid?
       { action: "wiki_pages:write:invalid", rate: 1.0 / 1.second, burst: 1 }
-    elsif user.wiki_page_versions.exists?(wiki_page: record, created_at: 1.hour.ago..)
+    elsif current_user.wiki_page_versions.exists?(wiki_page: record, created_at: 1.hour.ago..)
       { action: "wiki_pages:write:wiki-page-#{record.id}", rate: 4.0 / 1.minute, burst: 10 } # 240 per hour, 250 in first hour
-    elsif user.is_builder?
+    elsif current_user.is_builder?
       { action: "wiki_pages:write", rate: 8.0 / 1.minute, burst: 120 } # 480 per hour, 600 in first hour
     elsif !new_editor?
       { action: "wiki_pages:write", rate: 2.0 / 1.minute, burst: 30 } # 120 per hour, 150 in first hour

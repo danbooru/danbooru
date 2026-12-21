@@ -2,16 +2,16 @@
 
 class UploadMediaAssetPolicy < ApplicationPolicy
   def show?
-    user.is_moderator? || record.upload.uploader_id == user.id
+    current_user.is_moderator? || record.upload.uploader_id == current_user.id
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if current_user.is_moderator?
       relation
-    elsif user.is_anonymous?
+    elsif current_user.is_anonymous?
       relation.none
     else
-      relation.where(user: user)
+      relation.where(user: current_user)
     end
   end
 

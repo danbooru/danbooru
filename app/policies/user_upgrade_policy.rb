@@ -14,7 +14,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def show?
-    record.recipient == user || record.purchaser == user
+    record.recipient == current_user || record.purchaser == current_user
   end
 
   def refund?
@@ -22,7 +22,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def receipt?
-    record.purchaser == user && record.has_receipt?
+    record.purchaser == current_user && record.has_receipt?
   end
 
   def payment?
@@ -30,7 +30,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    relation.where(recipient: user).or(relation.where(purchaser: user))
+    relation.where(recipient: current_user).or(relation.where(purchaser: current_user))
   end
 
   def searchable_attributes

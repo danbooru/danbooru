@@ -2,11 +2,11 @@
 
 class BackupCodePolicy < ApplicationPolicy
   def index?
-    record == user
+    record == current_user
   end
 
   def create?
-    record == user
+    record == current_user
   end
 
   def recover?

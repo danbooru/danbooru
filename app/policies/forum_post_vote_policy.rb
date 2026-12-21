@@ -6,11 +6,11 @@ class ForumPostVotePolicy < ApplicationPolicy
   end
 
   def destroy?
-    unbanned? && record.creator_id == user.id && policy(record.forum_post).votable?
+    unbanned? && record.creator_id == current_user.id && policy(record.forum_post).votable?
   end
 
   def rate_limit_for_write(**_options)
-    if user.forum_post_votes.exists?(created_at: ..24.hours.ago)
+    if current_user.forum_post_votes.exists?(created_at: ..24.hours.ago)
       { action: "forum_post_votes:write", rate: 4.0 / 1.minute, burst: 20 } # 240 per hour, 260 in first hour
     else
       { action: "forum_post_votes:write", rate: 1.0 / 1.minute, burst: 10 } # 60 per hour, 70 in first hour
@@ -22,7 +22,7 @@ class ForumPostVotePolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    relation.where(forum_post: ForumPost.visible(user))
+    relation.where(forum_post: ForumPost.visible(current_user))
   end
 
   def searchable_attributes

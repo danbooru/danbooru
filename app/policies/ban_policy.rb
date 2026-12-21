@@ -2,7 +2,7 @@
 
 class BanPolicy < ApplicationPolicy
   def bannable?
-    user.is_moderator? && (record.user.blank? || (record.user.level < user.level))
+    current_user.is_moderator? && (record.user.blank? || (record.user.level < current_user.level))
   end
 
   alias_method :edit?, :bannable?

@@ -2,27 +2,27 @@
 
 class ApiKeyPolicy < ApplicationPolicy
   def new?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def create?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def index?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def edit?
-    record.user == user
+    record.user == current_user
   end
 
   def update?
-    record.user == user
+    record.user == current_user
   end
 
   def destroy?
-    record.user == user
+    record.user == current_user
   end
 
   def permitted_attributes
@@ -30,7 +30,7 @@ class ApiKeyPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    relation.where(user: user)
+    relation.where(user: current_user)
   end
 
   def searchable_attributes

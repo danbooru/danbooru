@@ -5,7 +5,7 @@ class BulkUpdateRequestPolicy < ApplicationPolicy
     if record.forum_post.present?
       policy(record.forum_post).show?
     elsif record.forum_topic.present?
-      policy(record.forum_topic).show? && (!record.forum_topic.is_deleted? || user.is_moderator?)
+      policy(record.forum_topic).show? && (!record.forum_topic.is_deleted? || current_user.is_moderator?)
     else
       true
     end
@@ -18,7 +18,7 @@ class BulkUpdateRequestPolicy < ApplicationPolicy
   def update?
     return false if !unbanned? || !show? || record.is_approved?
 
-    user.is_admin? || (record.user_id == user.id && !record.has_too_many_votes_to_edit?)
+    current_user.is_admin? || (record.user_id == current_user.id && !record.has_too_many_votes_to_edit?)
   end
 
   # A cheap estimate based on the tags' current state, used to show the Approve button and for the can_approve
@@ -27,22 +27,22 @@ class BulkUpdateRequestPolicy < ApplicationPolicy
   def approve?(tags: nil)
     return false if !unbanned? || !show? || record.is_approved?
 
-    user.level >= record.approval_level(tags:)
+    current_user.level >= record.approval_level(tags:)
   end
 
   def destroy?(tags: nil)
     return false if !unbanned? || !show? || record.is_approved?
 
-    record.is_pending? && (record.user_id == user.id || (user.is_moderator? && approve?(tags:)))
+    record.is_pending? && (record.user_id == current_user.id || (current_user.is_moderator? && approve?(tags:)))
   end
 
   def can_update_forum?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   # Creating a BUR also creates a forum topic or post, so for non-Builders it's counted against the forum limits.
   def rate_limit_for_create(**options)
-    if record.invalid? || user.is_builder?
+    if record.invalid? || current_user.is_builder?
       rate_limit_for_write(**options)
     elsif record.forum_topic.present?
       policy(ForumPost).valid_create_rate_limit
@@ -54,11 +54,11 @@ class BulkUpdateRequestPolicy < ApplicationPolicy
   def rate_limit_for_write(**_options)
     if record.invalid?
       { action: "bulk_update_requests:write:invalid", rate: 1.0 / 1.second, burst: 1 }
-    elsif user.is_admin?
+    elsif current_user.is_admin?
       { action: "bulk_update_requests:write", rate: 1.0 / 1.second, burst: 50 }
-    elsif user.is_builder?
+    elsif current_user.is_builder?
       { action: "bulk_update_requests:write", rate: 1.0 / 1.minute, burst: 20 }
-    elsif user.bulk_update_requests.exists?(created_at: ..4.hours.ago)
+    elsif current_user.bulk_update_requests.exists?(created_at: ..4.hours.ago)
       { action: "bulk_update_requests:write", rate: 1.0 / 1.minute, burst: 20 }
     else
       { action: "bulk_update_requests:write", rate: 1.0 / 1.minute, burst: 5 }
@@ -78,8 +78,8 @@ class BulkUpdateRequestPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    visible_topics = user.is_moderator? ? ForumTopic.visible(user) : ForumTopic.visible(user).undeleted
-    with_post = relation.where(forum_post: ForumPost.visible(user))
+    visible_topics = current_user.is_moderator? ? ForumTopic.visible(current_user) : ForumTopic.visible(current_user).undeleted
+    with_post = relation.where(forum_post: ForumPost.visible(current_user))
     without_post = relation.where(forum_post_id: nil, forum_topic: visible_topics)
     without_forum = relation.where(forum_post_id: nil, forum_topic_id: nil)
 

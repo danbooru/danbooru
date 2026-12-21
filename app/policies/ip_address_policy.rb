@@ -2,7 +2,7 @@
 
 class IpAddressPolicy < ApplicationPolicy
   def show?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def html_data_attributes

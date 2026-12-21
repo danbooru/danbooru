@@ -2,7 +2,7 @@
 
 class PostReplacementPolicy < ApplicationPolicy
   def create?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def update?
@@ -20,7 +20,7 @@ class PostReplacementPolicy < ApplicationPolicy
   # Only allow exact md5 matches for non-moderators (see MediaAssetPolicy#searchable_attributes).
   def searchable_attributes
     hashes = %i[md5 old_md5]
-    hashes = [hashes.index_with(:exact)] unless user.is_moderator?
+    hashes = [hashes.index_with(:exact)] unless current_user.is_moderator?
 
     %i[id created_at updated_at file_ext old_file_ext original_url replacement_url creator post media_asset old_media_asset] + hashes
   end

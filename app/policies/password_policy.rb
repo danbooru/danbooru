@@ -2,11 +2,11 @@
 
 class PasswordPolicy < ApplicationPolicy
   def edit?
-    record.id == user.id
+    record.id == current_user.id
   end
 
   def update?
-    edit? && !user.is_anonymous?
+    edit? && !current_user.is_anonymous?
   end
 
   def rate_limit_for_update(**_options)

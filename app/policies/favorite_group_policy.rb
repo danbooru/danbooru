@@ -2,7 +2,7 @@
 
 class FavoriteGroupPolicy < ApplicationPolicy
   def show?
-    user.is_superadmin? || record.creator_id == user.id || record.is_public
+    current_user.is_superadmin? || record.creator_id == current_user.id || record.is_public
   end
 
   def create?
@@ -10,7 +10,7 @@ class FavoriteGroupPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && record.creator_id == user.id
+    unbanned? && record.creator_id == current_user.id
   end
 
   def add_post?
@@ -38,12 +38,12 @@ class FavoriteGroupPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_superadmin?
+    if current_user.is_superadmin?
       relation
-    elsif user.is_anonymous?
+    elsif current_user.is_anonymous?
       relation.is_public
     else
-      relation.is_public.or(relation.where(creator: user))
+      relation.is_public.or(relation.where(creator: current_user))
     end
   end
 

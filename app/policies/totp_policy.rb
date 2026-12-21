@@ -2,15 +2,15 @@
 
 class TOTPPolicy < ApplicationPolicy
   def edit?
-    record == user
+    record == current_user
   end
 
   def update?
-    record == user
+    record == current_user
   end
 
   def destroy?
-    record == user
+    record == current_user
   end
 
   def rate_limit_for_write(**_options)

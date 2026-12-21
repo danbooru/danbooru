@@ -11,6 +11,6 @@ class PostQueryPolicy < ApplicationPolicy
 
   # Whether the user can ask for exact, uncached post counts. These counts are slow, so they're restricted.
   def can_use_exact_counts?
-    user.is_builder?
+    current_user.is_builder?
   end
 end

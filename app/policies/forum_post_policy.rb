@@ -14,15 +14,15 @@ class ForumPostPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && show? && (user.is_moderator? || (record.creator_id == user.id && !record.topic.is_locked?))
+    unbanned? && show? && (current_user.is_moderator? || (record.creator_id == current_user.id && !record.topic.is_locked?))
   end
 
   def destroy?
-    unbanned? && show? && !record.is_deleted? && user.is_moderator?
+    unbanned? && show? && !record.is_deleted? && current_user.is_moderator?
   end
 
   def undelete?
-    unbanned? && show? && record.is_deleted? && !record.topic.is_deleted? && user.is_moderator?
+    unbanned? && show? && record.is_deleted? && !record.topic.is_deleted? && current_user.is_moderator?
   end
 
   def reply?
@@ -34,15 +34,15 @@ class ForumPostPolicy < ApplicationPolicy
   end
 
   def reportable?
-    unbanned? && show? && record.creator_id != user.id && !record.creator.is_moderator? && record.created_at.after?(1.year.ago)
+    unbanned? && show? && record.creator_id != current_user.id && !record.creator.is_moderator? && record.created_at.after?(1.year.ago)
   end
 
   def show_deleted?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def can_see_updater_notice?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def rate_limit_for_create(**_options)
@@ -55,9 +55,9 @@ class ForumPostPolicy < ApplicationPolicy
 
   # The rate limit for creating a valid post. Also used for BURs, which create a post.
   def valid_create_rate_limit
-    if user.is_builder?
+    if current_user.is_builder?
       { action: "forum_posts:create", rate: 1.0 / 1.minute, burst: 10 }
-    elsif user.forum_posts.exists?(created_at: ..24.hours.ago)
+    elsif current_user.forum_posts.exists?(created_at: ..24.hours.ago)
       { action: "forum_posts:create", rate: 1.0 / 1.minute, burst: 3 }
     else
       { action: "forum_posts:create", rate: 1.0 / 2.minutes, burst: 2 }
@@ -78,9 +78,9 @@ class ForumPostPolicy < ApplicationPolicy
 
   def visible(relation)
     if show_deleted?
-      relation.where(topic_id: ForumTopic.visible(user))
+      relation.where(topic_id: ForumTopic.visible(current_user))
     else
-      relation.undeleted.where(topic_id: ForumTopic.visible(user))
+      relation.undeleted.where(topic_id: ForumTopic.visible(current_user))
     end
   end
 

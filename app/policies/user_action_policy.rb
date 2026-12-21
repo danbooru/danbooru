@@ -2,7 +2,7 @@
 
 class UserActionPolicy < ApplicationPolicy
   def index?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def can_see_user?

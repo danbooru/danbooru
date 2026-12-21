@@ -2,15 +2,15 @@
 
 class SavedSearchPolicy < ApplicationPolicy
   def index?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def create?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def update?
-    record.user_id == user.id
+    record.user_id == current_user.id
   end
 
   def rate_limit_for_write(**_options)
@@ -22,10 +22,10 @@ class SavedSearchPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_anonymous?
+    if current_user.is_anonymous?
       relation.none
     else
-      relation.where(user: user)
+      relation.where(user: current_user)
     end
   end
 

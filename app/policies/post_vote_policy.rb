@@ -2,18 +2,18 @@
 
 class PostVotePolicy < ApplicationPolicy
   def create?
-    unbanned? && user.is_member? && record.post.visible?(user)
+    unbanned? && current_user.is_member? && record.post.visible?(current_user)
   end
 
   def destroy?
-    record.user == user || user.is_admin?
+    record.user == current_user || current_user.is_admin?
   end
 
   def show?
-    return true if user.is_admin?
+    return true if current_user.is_admin?
     return false if record.is_deleted?
 
-    record.user == user || (record.is_positive? && !record.user.enable_private_favorites?)
+    record.user == current_user || (record.is_positive? && !record.user.enable_private_favorites?)
   end
 
   def can_see_voter?
@@ -21,9 +21,9 @@ class PostVotePolicy < ApplicationPolicy
   end
 
   def rate_limit_for_write(**_options)
-    if record.is_positive? && user.post_votes.exists?(created_at: ..24.hours.ago)
+    if record.is_positive? && current_user.post_votes.exists?(created_at: ..24.hours.ago)
       { action: "post_votes:write", rate: 60.0 / 1.minute, burst: 20 } # 3600 per hour, 3620 in first hour
-    elsif record.is_negative? && user.post_votes.exists?(created_at: ..24.hours.ago)
+    elsif record.is_negative? && current_user.post_votes.exists?(created_at: ..24.hours.ago)
       { action: "post_votes:write", rate: 30.0 / 1.minute, burst: 20 } # 1800 per hour, 1820 in first hour
     elsif record.is_positive?
       { action: "post_votes:write", rate: 8.0 / 1.minute, burst: 10 } # 480 per hour, 490 in first hour
@@ -33,12 +33,12 @@ class PostVotePolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_admin?
+    if current_user.is_admin?
       relation
-    elsif user.is_anonymous?
+    elsif current_user.is_anonymous?
       relation.public_votes
     else
-      relation.active.where(user: user).or(relation.public_votes)
+      relation.active.where(user: current_user).or(relation.public_votes)
     end
   end
 

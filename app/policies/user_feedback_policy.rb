@@ -2,11 +2,11 @@
 
 class UserFeedbackPolicy < ApplicationPolicy
   def create?
-    unbanned? && user.is_gold? && record.user_id != user.id
+    unbanned? && current_user.is_gold? && record.user_id != current_user.id
   end
 
   def update?
-    create? && (user.is_moderator? || (record.creator_id == user.id && !record.is_deleted?))
+    create? && (current_user.is_moderator? || (record.creator_id == current_user.id && !record.is_deleted?))
   end
 
   def show?
@@ -14,15 +14,15 @@ class UserFeedbackPolicy < ApplicationPolicy
   end
 
   def can_view_deleted?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def can_see_updater_notice?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def rate_limit_for_write(**_options)
-    if user.is_moderator?
+    if current_user.is_moderator?
       { action: "user_feedbacks:write", rate: 1.0 / 1.minute, burst: 60 } # 60 per hour, 120 in first hour
     else
       { action: "user_feedbacks:write", rate: 1.0 / 1.minute, burst: 5 } # 60 per hour, 65 in first hour
@@ -42,7 +42,7 @@ class UserFeedbackPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if current_user.is_moderator?
       relation
     else
       relation.undeleted

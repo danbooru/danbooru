@@ -3,7 +3,7 @@
 class RelatedTagQueryPolicy < ApplicationPolicy
   # The maximum number of posts to sample when finding related tags.
   def max_search_sample_size
-    if user.is_builder?
+    if current_user.is_builder?
       100_000
     else
       10_000

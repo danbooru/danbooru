@@ -6,12 +6,12 @@ class RateLimitPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_superadmin?
+    if current_user.is_superadmin?
       relation
-    elsif user.is_anonymous?
+    elsif current_user.is_anonymous?
       relation.none
     else
-      relation.where(key: [user.cache_key])
+      relation.where(key: [current_user.cache_key])
     end
   end
 

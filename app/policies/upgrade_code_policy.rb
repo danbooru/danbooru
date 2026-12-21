@@ -14,10 +14,10 @@ class UpgradeCodePolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_anonymous?
+    if current_user.is_anonymous?
       relation.none
     else
-      relation.where(redeemer: user).or(relation.where(creator: user))
+      relation.where(redeemer: current_user).or(relation.where(creator: current_user))
     end
   end
 

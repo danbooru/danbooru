@@ -2,7 +2,7 @@
 
 class IqdbClientPolicy < ApplicationPolicy
   def index?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def rate_limit_for_show(**_options)

@@ -6,7 +6,7 @@ class MediaAssetPolicy < ApplicationPolicy
   end
 
   def destroy?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def image?
@@ -18,9 +18,9 @@ class MediaAssetPolicy < ApplicationPolicy
     return false if record.removed?
 
     if record.post.present?
-      record.post.visible?(user)
+      record.post.visible?(current_user)
     else
-      record.replaced_posts.all? { |post| post.visible?(user) }
+      record.replaced_posts.all? { |post| post.visible?(current_user) }
     end
   end
 
@@ -36,7 +36,7 @@ class MediaAssetPolicy < ApplicationPolicy
   # images the user can't see.
   def searchable_attributes
     hashes = %i[md5 pixel_hash file_key]
-    hashes = [hashes.index_with(:exact)] unless user.is_moderator?
+    hashes = [hashes.index_with(:exact)] unless current_user.is_moderator?
 
     %i[id created_at updated_at status file_ext file_size image_width image_height duration is_public] + hashes
   end

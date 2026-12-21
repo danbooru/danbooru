@@ -2,15 +2,15 @@
 
 class IpBanPolicy < ApplicationPolicy
   def create?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def index?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def update?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def rate_limit_for_write(**_options)
@@ -22,7 +22,7 @@ class IpBanPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if current_user.is_moderator?
       relation
     else
       relation.none
