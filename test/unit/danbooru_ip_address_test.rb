@@ -36,6 +36,12 @@ class DanbooruIpAddressTest < ActiveSupport::TestCase
       end
     end
 
+    context "#to_json" do
+      should "accept options" do
+        assert_equal('{"ip":"1.2.3.4"}', { ip: Danbooru::IpAddress.new("1.2.3.4") }.to_json(only: [:ip]))
+      end
+    end
+
     context "when saved to the database" do
       should "round trip through IpAddressType" do
         %w[8.8.8.8 9.9.9.0/24 2606:4700::1111 2001:4860::/64].each do |ip|

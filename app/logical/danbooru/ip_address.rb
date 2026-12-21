@@ -150,7 +150,7 @@ module Danbooru
       ip_address.include?(other.ip_address)
     end
 
-    def as_json
+    def as_json(_options = nil)
       to_s
     end
 

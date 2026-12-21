@@ -43,6 +43,12 @@ class DanbooruEmailAddressTest < ActiveSupport::TestCase
       end
     end
 
+    context "#to_json" do
+      should "accept options" do
+        assert_equal('{"email":"foo@example.com"}', { email: Danbooru::EmailAddress.new("foo@example.com") }.to_json(only: [:email]))
+      end
+    end
+
     context "#undeliverable?" do
       should "return good addresses as deliverable" do
         assert_undeliverable(false, "webmaster@danbooru.donmai.us")
