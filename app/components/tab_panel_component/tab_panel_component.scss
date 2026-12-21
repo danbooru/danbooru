@@ -14,7 +14,7 @@
         line-height: 1;
 
         &:focus {
-          outline: none; // XXX remove default `a { outline: thin dotted }`
+          outline: none; /* XXX remove default `a { outline: thin dotted }` */
         }
       }
 
@@ -46,7 +46,7 @@
         border-radius: 0.25rem;
 
         &:focus {
-          outline: none; // XXX remove default `a { outline: thin dotted }`
+          outline: none; /* XXX remove default `a { outline: thin dotted }` */
         }
 
         &:hover {

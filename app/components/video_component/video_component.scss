@@ -23,7 +23,7 @@
 
 .video-controls {
   &, .tippy-box, .volume-slider, .shortcuts-popup {
-    background-color: #1f202cc0; // fallback
+    background-color: #1f202cc0; /* fallback */
     background-color: rgb(from var(--video-controls-background-color) r g b / 80%);
     border: 0;
   }
@@ -45,7 +45,7 @@
     padding: 0;
 
     li:has(a):hover {
-      background-color: #3f4058cc; // fallback
+      background-color: #3f4058cc; /* fallback */
       background-color: rgb(from var(--video-controls-popup-hover-background-color) r g b / 80%);
     }
 

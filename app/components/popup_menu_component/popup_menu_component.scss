@@ -7,7 +7,7 @@ div.popup-menu {
     padding: 0.25rem;
     color: var(--muted-text-color);
 
-    // the popup menu is open
+    /* the popup menu is open */
     &[aria-expanded="true"] {
       color: var(--active-link-color);
 
@@ -17,7 +17,7 @@ div.popup-menu {
       }
     }
 
-    // the popup menu is not open
+    /* the popup menu is not open */
     &:not([aria-expanded="true"]) {
       color: var(--inactive-link-color);
 

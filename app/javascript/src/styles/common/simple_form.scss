@@ -16,7 +16,7 @@ form.simple_form {
         display: block;
       }
 
-      // Keep short hints beside the input on mobile.
+      /* Keep short hints beside the input on mobile. */
       &.inline-hint {
         padding-left: 1em;
         display: inline;
@@ -56,7 +56,7 @@ form.simple_form {
       line-height: 1.5em;
     }
 
-    // Hide "*" in label next to required fields.
+    /* Hide "*" in label next to required fields. */
     &.required abbr[title="required"] {
       display: none;
     }
@@ -74,12 +74,12 @@ form.simple_form {
         vertical-align: middle;
       }
 
-      // Show radio buttons as a rounded button group.
+      /* Show radio buttons as a rounded button group. */
       &.radio-button-group {
         white-space: nowrap;
 
         input {
-          // XXX .sr-only; Visually hide <input> without using `display: none`, since that would prevent focusing it.
+          /* XXX .sr-only; Visually hide <input> without using `display: none`, since that would prevent focusing it. */
           position: absolute;
           pointer-events: none;
           opacity: 0;

@@ -97,7 +97,7 @@
   &.media-asset-component-fit-width {
     .media-asset-container {
       width: fit-content;
-      width: intrinsic; // XXX Safari hack, testcase: https://danbooru.donmai.us/media_assets/4784100
+      width: intrinsic; /* XXX Safari hack, testcase: https://danbooru.donmai.us/media_assets/4784100 */
     }
 
     .media-asset-image {

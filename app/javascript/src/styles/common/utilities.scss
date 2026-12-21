@@ -1,7 +1,7 @@
-// A small set of utility classes, modeled after TailwindCSS and Bootstrap.
-//
-// https://tailwindcss.com/docs
-// https://getbootstrap.com/docs/5.0/utilities/spacing/
+/* A small set of utility classes, modeled after TailwindCSS and Bootstrap.
+ *
+ * https://tailwindcss.com/docs
+ * https://getbootstrap.com/docs/5.0/utilities/spacing/ */
 
 .invisible { visibility: hidden; }
 .visible { visibility: visible; }
@@ -284,8 +284,8 @@
 .h-12   { height: 3rem; }
 .h-16   { height: 4rem; }
 
-// round() is to avoid inconsistent subpixel rounding that causes off-by-1px layout issues in responsive elements.
-// https: //css-tip.com/pixel-rounding/
+/* round() is to avoid inconsistent subpixel rounding that causes off-by-1px layout issues in responsive elements.
+ * https://css-tip.com/pixel-rounding/ */
 .h-full { height: 100%; height: round(100%, 1px); }
 .h-24px { height: 24px; }
 .h-150px { height: 150px; }
@@ -433,7 +433,7 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   opacity: 0.5;
 }
 
-// Cards also get their border, corners, and shadow from the .border, .rounded-lg, and .shadow-md rules above.
+/* Cards also get their border, corners, and shadow from the .border, .rounded-lg, and .shadow-md rules above. */
 .card, .card-elevated {
   background-color: var(--card-background-color);
 }
@@ -489,11 +489,11 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
 .thin-scrollbar {
   overflow: auto;
   padding-right: 0.5rem;
-  overscroll-behavior-x: contain; // https://caniuse.com/css-overscroll-behavior
+  overscroll-behavior-x: contain; /* https://caniuse.com/css-overscroll-behavior */
 
-  // Firefox only
-  // https://caniuse.com/?search=scrollbar-width
-  // https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width
+  /* Firefox only
+   * https://caniuse.com/?search=scrollbar-width
+   * https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width */
   scrollbar-width: thin;
 
   &::-webkit-scrollbar {
@@ -539,7 +539,7 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   }
 }
 
-// Show a thin horizontal scrollbar on hover if content is overflowing.
+/* Show a thin horizontal scrollbar on hover if content is overflowing. */
 .thin-x-scrollbar {
   overflow-x: auto;
 
@@ -548,7 +548,7 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
 
     &:hover {
       overflow-x: auto;
-      scrollbar-width: thin; // Firefox only
+      scrollbar-width: thin; /* Firefox only */
 
       &::-webkit-scrollbar {
         width: 5px;
