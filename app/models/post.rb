@@ -39,7 +39,6 @@ class Post < ApplicationRecord
     sfw: ["g", "s"],
   }.with_indifferent_access
 
-  deletable
   has_bit_flags %w[has_embedded_notes _unused_has_cropped _unused_is_taken_down]
 
   normalizes :source, with: ->(source) { Post.normalize_source(source) }, apply_to_nil: true
@@ -115,7 +114,8 @@ class Post < ApplicationRecord
   scope :pending, -> { where(is_pending: true) }
   scope :flagged, -> { where(is_flagged: true) }
   scope :banned, -> { where(is_banned: true) }
-  # XXX conflict with deletable
+  scope :deleted, -> { where(is_deleted: true) }
+  scope :undeleted, -> { where(is_deleted: false) }
   scope :active, -> { where(is_pending: false, is_deleted: false, is_flagged: false) }
   scope :appealed, -> { where(id: PostAppeal.pending.select(:post_id)) }
   scope :in_modqueue, -> { where_union_all(pending, flagged, appealed) }

@@ -3,7 +3,7 @@
 # A concern that adds common helper methods to models that are soft deletable.
 #
 # @example
-#   class Post
+#   class Comment
 #     deletable
 #   end
 #
