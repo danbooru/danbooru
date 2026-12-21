@@ -144,6 +144,7 @@ class PostSystemTest < ApplicationSystemTestCase
 
       # Closing moves the form back to the edit section without losing edits.
       fill_in "post_tag_string", with: "1girl solo blue_eyes"
+      page.execute_script("$('#post_tag_string').autocomplete('close')")
       send_global_key("Escape")
       assert_no_selector "dialog#edit-dialog"
       assert_selector "#edit #form"
