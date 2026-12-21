@@ -14,6 +14,7 @@
     position: sticky;
 
     top: calc((max(var(--min-asset-height), 100vh) + var(--header-visible-height) - var(--paginator-size)) / 2);
+
     @supports (top: 100dvh) {
       top: calc((max(var(--min-asset-height), 100dvh) + var(--header-visible-height) - var(--paginator-size)) / 2);
     }
@@ -36,7 +37,7 @@
     --paginator-size: 32px;
     font-size: var(--text-lg);
 
-    @media screen and (min-width: 660px) {
+    @media screen and (width >= 660px) {
       --paginator-size: 48px;
       font-size: var(--text-xl);
     }
@@ -82,6 +83,7 @@
     top: calc(var(--header-initial-height) / 2);
 
     max-height: calc(max(var(--min-asset-height), 100vh) - var(--header-initial-height));
+
     @supports (max-height: 100dvh) {
       max-height: calc(max(var(--min-asset-height), 100dvh) - var(--header-initial-height));
     }
@@ -89,6 +91,7 @@
 
   &.media-asset-component-fit-height[data-dynamic-height="true"] {
     max-height: calc(max(var(--min-asset-height), 100vh) - var(--header-visible-height));
+
     @supports (max-height: 100dvh) {
       max-height: calc(max(var(--min-asset-height), 100dvh) - var(--header-visible-height));
     }
@@ -97,7 +100,7 @@
   &.media-asset-component-fit-width {
     .media-asset-container {
       width: fit-content;
-      width: intrinsic; /* XXX Safari hack, testcase: https://danbooru.donmai.us/media_assets/4784100 */
+      width: intrinsic; /* stylelint-disable-line declaration-property-value-keyword-no-deprecated -- XXX Safari hack, testcase: https://danbooru.donmai.us/media_assets/4784100 */
     }
 
     .media-asset-image {

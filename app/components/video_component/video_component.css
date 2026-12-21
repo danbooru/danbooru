@@ -2,7 +2,7 @@
 .video-component:hover .video-controls,
 .video-component[data-paused="true"] .video-controls,
 .video-component:has(a.popup-menu-button[aria-expanded="true"]) .video-controls {
-  opacity: 100%;
+  opacity: 1;
 }
 
 /* Stretch the video to fit the screen in fullscreen mode */
