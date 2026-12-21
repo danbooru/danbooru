@@ -1,9 +1,6 @@
 runner:
   rubocop:
-    cmd: >-
-      bash -o pipefail -c "xargs -0 -r bin/rubocop --format github --force-exclusion --
-      < /ci/reviewdog/rubocop-files |
-      sed -E 's#^(::(error|warning) file=)([^/])#\1/danbooru/\3#'"
+    cmd: xargs -0 -r bin/rubocop --format github --force-exclusion -- < /ci/reviewdog/rubocop-files
     errorformat:
       - "::%trror file=%f,line=%l,col=%c::%m"
       - "::%tarning file=%f,line=%l,col=%c::%m"
