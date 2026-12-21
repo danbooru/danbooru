@@ -28,6 +28,15 @@ class LoginVerificationsControllerTest < ActionDispatch::IntegrationTest
         assert_select "form[action='#{login_verification_path}']"
       end
 
+      should "show that the login was verified instead of the form after it's verified" do
+        post login_verification_path, params: { signed_login_event: @signed_login_event }
+        get new_login_verification_path, params: { signed_login_event: @signed_login_event }
+
+        assert_response :success
+        assert_select "form[action='#{login_verification_path}']", count: 0
+        assert_match("Login verified", response.body)
+      end
+
       should "show an error for an expired link" do
         get new_login_verification_path, params: { signed_login_event: @expired_login_event }
 
@@ -74,23 +83,32 @@ class LoginVerificationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
-      should "verify a valid link" do
+      should "authorize the login's location and record who verified it" do
         assert_difference(-> { @user.user_events.login_verification.count }, 1) do
           post login_verification_path, params: { signed_login_event: @signed_login_event }, headers: { REMOTE_ADDR: "5.6.7.8" }
         end
 
-        assert_redirected_to login_path
-        assert_equal("New location verified. Log in again on the new device", flash[:notice])
+        assert_redirected_to new_login_verification_path(signed_login_event: @signed_login_event)
         assert_equal(true, @user.user_events.login_verification.exists?(ip_addr: "5.6.7.8", login_session_id: nil))
+        assert_equal(true, @user.user_events.login_location_verified.exists?(ip_addr: "1.2.3.4", login_session_id: nil))
       end
 
-      should "verify a valid link if the user is logged in on another device" do
-        assert_difference(-> { @user.user_events.login_verification.count }, 1) do
+      should "authorize the login's location if the user is logged in on another device" do
+        assert_difference(-> { @user.user_events.login_location_verified.count }, 1) do
           post_auth login_verification_path, @user, params: { signed_login_event: @signed_login_event }
         end
 
-        assert_redirected_to root_path
-        assert_equal("New location verified. Log in again on the new device", flash[:notice])
+        assert_redirected_to new_login_verification_path(signed_login_event: @signed_login_event)
+      end
+
+      should "not record a login twice if the link is used again" do
+        post login_verification_path, params: { signed_login_event: @signed_login_event }
+
+        assert_no_difference(-> { @user.user_events.login_verification.count + @user.user_events.login_location_verified.count }) do
+          post login_verification_path, params: { signed_login_event: @signed_login_event }
+        end
+
+        assert_redirected_to new_login_verification_path(signed_login_event: @signed_login_event)
       end
 
       should "not record the login session of a different user who verifies the link" do
@@ -119,7 +137,7 @@ class LoginVerificationsControllerTest < ActionDispatch::IntegrationTest
       should "not authorize a login after the user changed their password" do
         @user.update!(password: "new password")
 
-        assert_no_difference(-> { @user.user_events.login_verification.count }) do
+        assert_no_difference(-> { @user.user_events.login_location_verified.count }) do
           post login_verification_path, params: { signed_login_event: @signed_login_event }
         end
 
@@ -129,11 +147,42 @@ class LoginVerificationsControllerTest < ActionDispatch::IntegrationTest
       should "not authorize a login after the user changed their email address" do
         @user.email_address.update!(address: "new@example.com")
 
-        assert_no_difference(-> { @user.user_events.login_verification.count }) do
+        assert_no_difference(-> { @user.user_events.login_location_verified.count }) do
           post login_verification_path, params: { signed_login_event: @signed_login_event }
         end
 
         assert_response 404
+      end
+
+      should "let the login's location log in when it's verified from another device" do
+        user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com" })
+        perform_enqueued_jobs do
+          post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+        end
+        assert_response 401
+
+        reset!
+        get CGI.unescapeHTML(ActionMailer::Base.deliveries.last.body.to_s[%r{http://[^"]*/login_verification/new\?[^"]*}])
+        assert_response :success
+        signed_login_event = css_select("input[name='signed_login_event']").first["value"]
+        post login_verification_path, params: { signed_login_event: signed_login_event }, headers: { REMOTE_ADDR: "5.6.7.8" }
+
+        reset!
+        post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+        assert_redirected_to root_path
+        assert_equal(user.id, session[:user_id])
+      end
+
+      should "not let the location the login was verified from log in without verification" do
+        user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com" })
+        post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+        signed_login_event = user.user_events.login_pending_verification.last.generate_token_for(:login_verification)
+        post login_verification_path, params: { signed_login_event: signed_login_event }, headers: { REMOTE_ADDR: "5.6.7.8" }
+
+        reset!
+        post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "5.6.7.8" }
+        assert_response 401
+        assert_nil(session[:user_id])
       end
 
       should "rate limit verifying logins" do

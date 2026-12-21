@@ -446,7 +446,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
           should "not send a login verification email when logging in from an authorized IP address" do
             user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com" })
-            create(:user_event, user: user, category: :login_verification, ip_addr: "1.2.3.4")
+            create(:user_event, user: user, category: :login_location_verified, ip_addr: "1.2.3.4")
 
             freeze_time
             post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
@@ -496,7 +496,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
           should "allow logins from an authorized IP address" do
             user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com", is_deliverable: false })
-            create(:user_event, user: user, category: :login_verification, ip_addr: "1.2.3.4")
+            create(:user_event, user: user, category: :login_location_verified, ip_addr: "1.2.3.4")
 
             post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
 
