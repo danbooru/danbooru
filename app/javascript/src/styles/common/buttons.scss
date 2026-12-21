@@ -1,18 +1,20 @@
-%button {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  border-radius: 0.25rem;
-  border-width: 1px;
-  padding: 0.375rem 0.875rem;
-  line-height: 1;
-  user-select: none;
+a, button, input[type="submit"], input[type="button"] {
+  &.button-primary, &.button-danger, &.button-outline-primary, &.button-outline-danger {
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    border-radius: 0.25rem;
+    border-width: 1px;
+    padding: 0.375rem 0.875rem;
+    line-height: 1;
+    user-select: none;
 
-  &[disabled] {
-    cursor: default;
-    pointer-events: none;
+    &[disabled] {
+      cursor: default;
+      pointer-events: none;
+    }
   }
 }
 
@@ -47,8 +49,6 @@ input[type="button"], input[type="submit"], button {
 /* Buttons, modeled after Material Design and Bootstrap. */
 a, button, input[type="submit"], input[type="button"] {
   &.button-primary, &.button-danger {
-    @extend %button;
-
     color: var(--button-text-color);
     transition:
       background-color 125ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
@@ -87,8 +87,6 @@ a, button, input[type="submit"], input[type="button"] {
 
   /* An outlined blue button. */
   &.button-outline-primary {
-    @extend %button;
-
     color: var(--button-outline-primary-color);
     background-color: transparent;
     border-color: var(--button-outline-primary-color);
@@ -108,8 +106,6 @@ a, button, input[type="submit"], input[type="button"] {
 
   /* An outlined red button. */
   &.button-outline-danger {
-    @extend %button;
-
     color: var(--button-outline-danger-color);
     background-color: transparent;
     border-color: var(--button-outline-danger-color);

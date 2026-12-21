@@ -113,7 +113,7 @@
 
 .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
 
-.border, %border { border-width: 1px; }
+.border, .card, .card-elevated, .card-outlined { border-width: 1px; }
 
 .border-0   { border-width: 0; }
 .border-b   { border-bottom-width: 1px; }
@@ -124,22 +124,22 @@
 
 .border-current { border-color: currentcolor; }
 
-.rounded-sm, %rounded-sm { border-radius: 0.125rem; }
-.rounded,    %rounded    { border-radius: 0.25rem; }
-.rounded-lg, %rounded-lg { border-radius: 0.5rem; }
+.rounded-sm { border-radius: 0.125rem; }
+.rounded    { border-radius: 0.25rem; }
+.rounded-lg, .card, .card-elevated, .card-outlined { border-radius: 0.5rem; }
 
-.rounded-t-sm, %rounded-t-sm { border-top-left-radius: 0.125rem; border-top-right-radius: 0.125rem; }
-.rounded-t,    %rounded-t    { border-top-left-radius: 0.25rem; border-top-right-radius: 0.25rem; }
-.rounded-t-lg, %rounded-t-lg { border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; }
+.rounded-t-sm { border-top-left-radius: 0.125rem; border-top-right-radius: 0.125rem; }
+.rounded-t    { border-top-left-radius: 0.25rem; border-top-right-radius: 0.25rem; }
+.rounded-t-lg { border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; }
 
-.rounded-b-sm, %rounded-b-sm { border-bottom-left-radius: 0.125rem; border-bottom-right-radius: 0.125rem; }
-.rounded-b,    %rounded-b    { border-bottom-left-radius: 0.25rem; border-bottom-right-radius: 0.25rem; }
-.rounded-b-lg, %rounded-b-lg { border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
+.rounded-b-sm { border-bottom-left-radius: 0.125rem; border-bottom-right-radius: 0.125rem; }
+.rounded-b    { border-bottom-left-radius: 0.25rem; border-bottom-right-radius: 0.25rem; }
+.rounded-b-lg { border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
 
 .rounded-full { border-radius: 9999px; }
 
-.shadow-md, %shadow-md { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%); }
-.shadow-lg, %shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%); }
+.shadow-md, .card, .card-elevated { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%); }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%); }
 
 .object-contain { object-fit: contain; }
 .object-cover { object-fit: cover; }
@@ -433,27 +433,18 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   opacity: 0.5;
 }
 
+// Cards also get their border, corners, and shadow from the .border, .rounded-lg, and .shadow-md rules above.
 .card, .card-elevated {
-  @extend %border;
-  @extend %rounded-lg;
-  @extend %shadow-md;
-
   background-color: var(--card-background-color);
 }
 
-.card-outlined {
-  @extend %border;
-  @extend %rounded-lg;
-}
-
-%chip {
+.chip-primary, .chip-red, .chip-green, .chip-blue, .chip-yellow {
   padding: 0.125rem 0.25rem;
   border-radius: 0.25rem;
   border-width: 1px;
 }
 
 .chip-primary {
-  @extend %chip;
   background-color: var(--chip-primary-background-color);
 }
 
@@ -466,44 +457,36 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
 }
 
 .chip-red {
-  @extend %chip;
   background-color: var(--chip-red-background-color);
   border-color: var(--chip-red-border-color);
 }
 
 .chip-green {
-  @extend %chip;
   background-color: var(--chip-green-background-color);
   border-color: var(--chip-green-border-color);
 }
 
 .chip-blue {
-  @extend %chip;
   background-color: var(--chip-blue-background-color);
   border-color: var(--chip-blue-border-color);
 }
 
 .chip-yellow {
-  @extend %chip;
   background-color: var(--chip-yellow-background-color);
   border-color: var(--chip-yellow-border-color);
 }
 
-%badge {
+.badge-blue {
   display: inline-block;
   padding: 0.125rem 0.25rem;
   border-radius: 0.5rem;
   font-size: var(--text-xs);
   color: var(--inverse-text-color);
   line-height: 1;
-}
-
-.badge-blue {
-  @extend %badge;
   background-color: var(--badge-blue-background-color);
 }
 
-.thin-scrollbar, %thin-scrollbar {
+.thin-scrollbar {
   overflow: auto;
   padding-right: 0.5rem;
   overscroll-behavior-x: contain; // https://caniuse.com/css-overscroll-behavior
@@ -557,7 +540,7 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
 }
 
 // Show a thin horizontal scrollbar on hover if content is overflowing.
-.thin-x-scrollbar, %thin-x-scrollbar {
+.thin-x-scrollbar {
   overflow-x: auto;
 
   @media (hover: hover) {
