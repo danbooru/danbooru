@@ -1,0 +1,27 @@
+# Self types for the test helpers, so they can call Minitest's assertions and FactoryBot's `create`. Inline RBS
+# can't declare them. Most are included into ActiveSupport::TestCase by test/test_helper.rb.
+
+class ActiveSupport::TestCase
+  include FactoryBot::Syntax::Methods
+end
+
+module BulkUpdateRequestTestHelper : ActiveSupport::TestCase, FactoryBot::Syntax::Methods
+end
+
+module ExtractorTestHelper : ActiveSupport::TestCase, FactoryBot::Syntax::Methods
+end
+
+module MediaFileTestHelper : ActiveSupport::TestCase, FactoryBot::Syntax::Methods
+end
+
+module UploadTestHelper : ActiveSupport::TestCase, FactoryBot::Syntax::Methods
+end
+
+# ApplicationSystemTestCase includes it, and defines `browser_name` with `class_attribute`.
+module SystemTestHelper : ActionDispatch::SystemTestCase, FactoryBot::Syntax::Methods, _RbsRailsPathHelpers
+  def browser_name: () -> String?
+end
+
+# Prepended into Minitest::Test when running in Github Actions.
+module GithubReporter::Metadata : Minitest::Test
+end

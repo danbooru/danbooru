@@ -4,12 +4,6 @@
 
 module Danbooru
   def self.config: () -> untyped
-
-  module Helpers
-    def self.time_from_ms_since_epoch: (untyped milliseconds) -> Time?
-    def self.duration_to_hhmmss: (Numeric seconds) -> String
-    def self.duration_to_hhmmssms: (Numeric seconds) -> String
-  end
 end
 
 module Source
@@ -29,6 +23,51 @@ module Source
   end
 end
 
+# Missing from the activesupport gem signature, which only types it through `Duration#coerce`. Used for rate limits,
+# like `2.0 / 1.second`.
+class Float
+  def /: (ActiveSupport::Duration) -> Float
+       | ...
+end
+
+# Missing from the concurrent-ruby gem signature.
+class Concurrent::AtomicBoolean
+  def initialize: (?bool initial) -> void
+  def true?: () -> bool
+  def make_true: () -> bool
+end
+
+# Missing from the activesupport and railties gem signatures.
+class ActiveSupport::Duration[out K = top]
+  def to_f: () -> Float
+end
+
+class ActionDispatch::Response
+  def self.default_headers: () -> Hash[String, String]
+end
+
+class Rails::Application::Configuration
+  def action_mailer: () -> untyped
+end
+
+# Methods defined by `delegate` and `alias_method`.
+class StringParser
+  def rest: () -> String
+  def eos?: () -> bool
+  def match?: (Regexp | String pattern) -> Integer?
+end
+
+class RateLimiter
+  def enabled?: () -> bool
+end
+
+# Methods defined by `class_attribute`.
+class BulkUpdateRequest::Command
+  def self.subclasses_loaded: () -> bool
+  def self.subclasses_loaded=: (bool) -> bool
+  def self.autoloader: () -> untyped
+end
+
 # Missing from the gem signature.
 class Addressable::URI
   def self.normalize_path: (String path) -> String
@@ -45,8 +84,299 @@ end
 # minitest-reporters has no signatures.
 module Minitest
   module Reporters
-    class BaseReporter
+    class BaseReporter < Minitest::StatisticsReporter
+      attr_accessor tests: Array[Minitest::Result]
+
       def initialize: (?Hash[Symbol, untyped] options) -> void
     end
   end
+end
+
+# Capybara has no signatures, only the empty modules actionpack's signatures include into
+# ActionDispatch::SystemTestCase. These are the methods the system test helpers use.
+module Capybara
+  def self.app_host: () -> String
+
+  class ExpectationNotMet < StandardError
+  end
+
+  module Node
+    class Element
+      def native: () -> untyped
+      def value: () -> String
+      def set: (untyped value, **untyped) -> self
+      def send_keys: (*untyped) -> self
+      def click: (*untyped, **untyped) -> self
+    end
+  end
+
+  module DSL
+    def page: () -> untyped
+    def visit: (untyped url) -> void
+    def current_path: () -> String
+    def find: (*untyped, **untyped) ?{ (Capybara::Node::Element) -> boolish } -> Capybara::Node::Element
+    def first: (*untyped, **untyped) -> Capybara::Node::Element
+    def accept_confirm: (?String? text, **untyped) { () -> void } -> String
+  end
+
+  module Minitest
+    module Assertions
+      def assert_selector: (*untyped, **untyped) ?{ (Capybara::Node::Element) -> boolish } -> true
+      def assert_not_matches_css: (*untyped, **untyped) -> true
+    end
+  end
+end
+
+# The dtext_rb gem in lib/dtext_rb has no signatures.
+class DText
+  def self.parse: (String str, ?inline: bool, ?media_embeds: untyped, ?disable_mentions: bool, ?base_url: String?, ?domain: String?, ?internal_domains: Array[String], ?emoji_list: Array[String]) -> String
+                | (nil str, ?inline: bool, ?media_embeds: untyped, ?disable_mentions: bool, ?base_url: String?, ?domain: String?, ?internal_domains: Array[String], ?emoji_list: Array[String]) -> nil
+                | (String? str, ?inline: bool, ?media_embeds: untyped, ?disable_mentions: bool, ?base_url: String?, ?domain: String?, ?internal_domains: Array[String], ?emoji_list: Array[String]) -> String?
+end
+
+# Missing from the activerecord gem signatures.
+module ActiveRecord
+  class Base
+    module ClassMethods[Model, Relation, PrimaryKey]
+      # Active Record also converts string IDs, like ones from URL params.
+      def find: (String id) -> Model
+              | ...
+      def normalize_value_for: (Symbol name, untyped value) -> untyped
+      def async_pluck: (*Symbol | String | Arel::Nodes::t columns) -> ActiveRecord::Promise
+    end
+  end
+
+  class Relation
+    def async_pluck: (*Symbol | String | Arel::Nodes::t columns) -> ActiveRecord::Promise
+  end
+end
+
+# ActiveJob declares `perform(*untyped)`, which jobs that take keyword arguments, or none, don't match.
+class ApplicationJob
+  def perform: (?) -> untyped
+end
+
+# view_component adds support for rendering components to `render`.
+class ActionView::Base
+  def render: (ViewComponent::Base component) ?{ (untyped component) -> untyped } -> ActiveSupport::SafeBuffer
+            | ...
+end
+
+# The useragent gem has no signatures. Parsing returns an array-like object with a segment for each product.
+class UserAgent
+  def self.parse: (String string) -> untyped
+
+  def product: () -> String
+  def version: () -> UserAgent::Version?
+  def comment: () -> Array[String]?
+
+  class Version
+    def to_a: () -> Array[untyped]
+  end
+end
+
+# The aws-sdk-sqs gem has no signatures.
+module Aws
+  module SQS
+    class Client
+      def initialize: (**untyped options) -> void
+      def send_message: (Hash[Symbol, untyped] params) -> untyped
+    end
+  end
+end
+
+# The gem signature returns an ExecutorService, which doesn't have the thread pool's stats methods.
+module Concurrent
+  def self.executor: (Symbol name) -> untyped
+                   | ...
+end
+
+# Missing from the concurrent-ruby gem signature.
+class Concurrent::ReentrantReadWriteLock
+  def initialize: () -> void
+  def with_read_lock: [T] () { () -> T } -> T
+  def with_write_lock: [T] () { () -> T } -> T
+end
+
+# The bcrypt gem signature requires the options.
+class BCrypt::Password
+  def self.create: (_ToS secret) -> BCrypt::Password
+                 | ...
+end
+
+# The net-smtp gem signature is missing the keyword arguments, and these methods.
+class Net::SMTP
+  attr_accessor read_timeout: untyped
+  attr_accessor open_timeout: untyped
+
+  def start: (*untyped) { (untyped smtp) -> untyped } -> untyped
+  def initialize: (String address, ?Integer? port, ?tls_hostname: String?) -> void
+                | ...
+end
+
+# Missing from Ruby's signatures. A nil timeout resets it to the default.
+class Resolv::DNS
+  def timeouts=: (Integer | Float | Array[Integer | Float] | nil values) -> void
+               | ...
+end
+
+# Missing from Ruby's signatures, which only allow classes as the names of argument types.
+class OptionParser
+  def accept: (Symbol name) { (*untyped) -> untyped } -> void
+            | ...
+  def on: (String short, String long, Symbol type, String description) ?{ (*untyped) -> untyped } -> self
+        | ...
+end
+
+# C functions defined by FFI's `attach_function`.
+module Jemalloc
+  def self.mallctl: (String name, untyped oldp, untyped oldlenp, untyped newp, Integer newlen) -> Integer
+end
+
+module Landlock
+  module LibC
+    def self.syscall: (Integer number, *untyped args) -> Integer
+  end
+end
+
+# Missing from the activesupport gem signature.
+class ActiveSupport::CurrentAttributes
+  def self.set: [T] (**untyped attributes) { () -> T } -> T
+end
+
+# Missing from Ruby's signatures, which don't match splatted arguments.
+class TCPSocket
+  def initialize: (String host, Integer port, *untyped, **untyped) -> void
+                | ...
+end
+
+# Ruby's signature returns `Integer?`, but it never returns nil.
+module DidYouMean::Levenshtein
+  def self.distance: (String, String) -> Integer
+                   | ...
+end
+
+module Seccomp
+  module LibSeccomp
+    def self.seccomp_init: (*untyped) -> untyped
+    def self.seccomp_attr_set: (*untyped) -> Integer
+    def self.seccomp_rule_add_array: (*untyped) -> Integer
+    def self.seccomp_export_bpf: (*untyped) -> Integer
+    def self.seccomp_export_pfc: (*untyped) -> Integer
+    def self.seccomp_syscall_resolve_name: (String name) -> Integer
+    def self.seccomp_syscall_resolve_num_arch: (*untyped) -> untyped
+  end
+
+  module LibC
+    def self.free: (untyped pointer) -> void
+  end
+end
+
+# The ffi gem signature doesn't match enums with a name and a list of values.
+module FFI::Library
+  def enum: (Symbol name, Array[Symbol | Integer] values) -> untyped
+          | (FFI::Type native_type, Symbol name, Array[Symbol | Integer] values) -> untyped
+          | ...
+end
+
+# Missing from Ruby's signatures.
+class RubyVM
+  def self.stat: () -> Hash[Symbol, Integer]
+end
+
+# Added by `require "objspace"`.
+module ObjectSpace
+  def self.count_objects_size: () -> Hash[Symbol, Integer]
+end
+
+# Added by `require "io/nonblock"`.
+class IO
+  def nonblock=: (bool) -> bool
+end
+
+module Process
+  def self.spawn: (Hash[String, String?] env, *String command, **untyped options) -> Integer
+end
+
+# Memoist includes this into classes that call `memoize`.
+class ApplicationMetrics
+  include Memoist::InstanceMethods
+end
+
+# Missing from the rubygems signatures.
+class Gem::BasicSpecification
+  def full_require_paths: () -> Array[String]
+end
+
+# Missing from the actionpack gem signature.
+class ActionDispatch::Request
+  def cookie_jar: () -> untyped
+  def session: () -> untyped
+             | ...
+end
+
+# The methods Searchable adds to models, which relations forward to the model.
+class ActiveRecord::Relation
+  def where_array_includes_any: (Symbol attr, untyped values) -> self
+  def where_array_includes_any_lower: (Symbol attr, untyped values) -> self
+  def where_union_all: (*untyped relations, **untyped options) -> self
+  def where_iequals: (untyped attr, untyped value) -> self
+  def where_like: (untyped attr, untyped value) -> self
+  def where_regex: (untyped attr, String value, ?flags: String) -> self
+
+  # Missing overload.
+  def update!: (**untyped attributes) -> untyped
+             | ...
+
+  # Defined in ApplicationRecord.
+  def visible: (User? user) -> self
+  def visible_for_search: (Symbol attribute, User? user) -> self
+end
+
+# The gem signatures don't say that the block runs in the job.
+class ApplicationJob
+  def self.around_enqueue: () { (instance job, ^() -> untyped block) [self: instance] -> untyped } -> untyped
+                         | ...
+  def self.around_perform: () { (instance job, ^() -> untyped block) [self: instance] -> untyped } -> untyped
+                         | ...
+end
+
+# The good_job gem has no signatures.
+class PopulateSavedSearchJob
+  def self.good_job_concurrency_rule: (?label: ^() [self: instance] -> String, **untyped options) -> void
+end
+
+# The gem signature doesn't say that lambdas run in the mailer.
+class ApplicationMailer
+  def self.with: (Hash[Symbol, untyped] params) -> untyped
+               | ...
+  def self.default: (**^() [self: instance] -> untyped headers) -> void
+                  | ...
+end
+
+# The gem signature doesn't match splatted arguments.
+module ActionView::Helpers::UrlHelper
+  def link_to: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> ActiveSupport::SafeBuffer
+             | ...
+end
+
+# Missing from the actionview gem signature.
+class ActionView::Helpers::TagHelper::TagBuilder
+  def svg: (**untyped options) ?{ () -> untyped } -> ActiveSupport::SafeBuffer
+end
+
+# Added by the shakapacker gem, which has no signatures.
+class ActionView::Base
+  def asset_pack_path: (String name, **untyped options) -> String
+  def image_pack_tag: (String name, **untyped options) -> ActiveSupport::SafeBuffer
+end
+
+module Arel::Expressions
+  # From Arel::Predications, which the nodes that `arel_node` returns also include.
+  def contains: (untyped other) -> untyped
+end
+
+class Time
+  def <=: (ActiveSupport::TimeWithZone other) -> bool
+        | ...
 end

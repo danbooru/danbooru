@@ -1,0 +1,39 @@
+# The methods StorageManager::SFTP::SFTPConnection gets from `delegate` and `delegate_missing_to`, and the parts of
+# net-sftp it uses, which has no signatures.
+
+class StorageManager::SFTP::SFTPConnection
+  def upload!: (*untyped) -> untyped
+  def download!: (*untyped) -> untyped
+  def setstat!: (*untyped) -> untyped
+  def rename!: (*untyped) -> untyped
+  def remove!: (*untyped) -> untyped
+  def stat!: (*untyped) -> untyped
+  def connect!: () -> untyped
+  def session: () -> untyped
+end
+
+module Net
+  module SFTP
+    def self.start: (String host, String? user, ?Hash[untyped, untyped] options) -> Session
+
+    class Session
+      def upload!: (*untyped) -> untyped
+      def download!: (*untyped) -> untyped
+      def setstat!: (*untyped) -> untyped
+      def rename!: (*untyped) -> untyped
+      def remove!: (*untyped) -> untyped
+      def mkdir!: (*untyped, **untyped) -> untyped
+      def stat!: (*untyped) -> untyped
+      def connect!: () -> untyped
+      def session: () -> untyped
+    end
+
+    class StatusException < StandardError
+      def code: () -> Integer
+    end
+
+    module Response
+      FX_NO_SUCH_FILE: Integer
+    end
+  end
+end

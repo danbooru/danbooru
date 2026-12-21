@@ -1,0 +1,193 @@
+# Self types for the modules that models mix into themselves, which inline RBS has no syntax for.
+#
+# RBS doesn't allow a module's self type to be the class that includes it, so modules a model includes get the
+# model's generated column and association methods, and modules it extends, like SearchMethods, get the class
+# methods rbs_rails gives the model, and Searchable, which ApplicationRecord extends. Scopes, and methods the model
+# defines in its own code, aren't visible to them, so the ones they call are declared in the module. TagRelationship is
+# abstract, so it has no generated signatures, and its modules get untyped ones.
+
+module Artist::UrlMethods : ::ApplicationRecord, Artist::GeneratedAttributeMethods, Artist::GeneratedAliasAttributeMethods, Artist::GeneratedAssociationMethods
+  def url_string_changed=: (bool value) -> bool
+end
+module Artist::VersionMethods : ::ApplicationRecord, Artist::GeneratedAttributeMethods, Artist::GeneratedAliasAttributeMethods, Artist::GeneratedAssociationMethods
+  def url_string_changed: () -> bool?
+  def url_array: () -> Array[String]
+end
+module Artist::FactoryMethods : ::ActiveRecord::Base::ClassMethods[::Artist, ::Artist::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module Artist::TagMethods : ::ApplicationRecord, Artist::GeneratedAttributeMethods, Artist::GeneratedAliasAttributeMethods, Artist::GeneratedAssociationMethods
+end
+module Artist::BanMethods : ::ApplicationRecord, Artist::GeneratedAttributeMethods, Artist::GeneratedAliasAttributeMethods, Artist::GeneratedAssociationMethods
+end
+module Artist::SearchMethods : ::ActiveRecord::Base::ClassMethods[::Artist, ::Artist::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module ArtistCommentary::SearchMethods : ::ActiveRecord::Base::ClassMethods[::ArtistCommentary, ::ArtistCommentary::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module ArtistCommentary::VersionMethods : ::ApplicationRecord, ArtistCommentary::GeneratedAttributeMethods, ArtistCommentary::GeneratedAliasAttributeMethods, ArtistCommentary::GeneratedAssociationMethods
+end
+module ArtistVersion::SearchMethods : ::ActiveRecord::Base::ClassMethods[::ArtistVersion, ::ArtistVersion::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module BulkUpdateRequest::SearchMethods : ::ActiveRecord::Base::ClassMethods[::BulkUpdateRequest, ::BulkUpdateRequest::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module BulkUpdateRequest::ApprovalMethods : ::ApplicationRecord, BulkUpdateRequest::GeneratedAttributeMethods, BulkUpdateRequest::GeneratedAliasAttributeMethods, BulkUpdateRequest::GeneratedAssociationMethods
+  def processor: () -> BulkUpdateRequest::Processor
+  def reason: () -> String?
+  def title: () -> String?
+end
+module Comment::SearchMethods : ::ActiveRecord::Base::ClassMethods[::Comment, ::Comment::ActiveRecord_Relation, ::Integer], ::Searchable
+  def unscoped: () -> Comment::ActiveRecord_Relation
+end
+module Dmail::AddressMethods : ::ApplicationRecord, Dmail::GeneratedAttributeMethods, Dmail::GeneratedAliasAttributeMethods, Dmail::GeneratedAssociationMethods
+end
+module Dmail::FactoryMethods : ::ApplicationRecord, Dmail::GeneratedAttributeMethods, Dmail::GeneratedAliasAttributeMethods, Dmail::GeneratedAssociationMethods
+  def quoted_body: () -> String
+end
+module Dmail::SearchMethods : ::ActiveRecord::Base::ClassMethods[::Dmail, ::Dmail::ActiveRecord_Relation, ::Integer], ::Searchable
+  def active: () -> Dmail::ActiveRecord_Relation
+  def deleted: () -> Dmail::ActiveRecord_Relation
+end
+module FavoriteGroup::SearchMethods : ::ActiveRecord::Base::ClassMethods[::FavoriteGroup, ::FavoriteGroup::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module ForumPost::SearchMethods : ::ActiveRecord::Base::ClassMethods[::ForumPost, ::ForumPost::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module ForumTopic::SearchMethods : ::ActiveRecord::Base::ClassMethods[::ForumTopic, ::ForumTopic::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module ForumTopic::VisitMethods : ::ApplicationRecord, ForumTopic::GeneratedAttributeMethods, ForumTopic::GeneratedAliasAttributeMethods, ForumTopic::GeneratedAssociationMethods
+end
+module Note::SearchMethods : ::ActiveRecord::Base::ClassMethods[::Note, ::Note::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module Pool::SearchMethods : ::ActiveRecord::Base::ClassMethods[::Pool, ::Pool::ActiveRecord_Relation, ::Integer], ::Searchable
+  def normalize_name_for_search: (untyped name) -> String
+end
+module PoolVersion::SearchMethods : ::ActiveRecord::Base::ClassMethods[::PoolVersion, ::PoolVersion::ActiveRecord_Relation, ::Integer], ::Searchable
+  def normalize_name_for_search: (untyped name) -> String
+end
+module PostAppeal::SearchMethods : ::ActiveRecord::Base::ClassMethods[::PostAppeal, ::PostAppeal::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module PostFlag::SearchMethods : ::ActiveRecord::Base::ClassMethods[::PostFlag, ::PostFlag::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module PostVersion::SearchMethods : ::ActiveRecord::Base::ClassMethods[::PostVersion, ::PostVersion::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module PostVersion::ArchiveServiceMethods : ::ApplicationRecord, PostVersion::GeneratedAttributeMethods, PostVersion::GeneratedAliasAttributeMethods, PostVersion::GeneratedAssociationMethods
+end
+module Tag::SearchMethods : ::ActiveRecord::Base::ClassMethods[::Tag, ::Tag::ActiveRecord_Relation, ::Integer], ::Searchable
+  def nonempty: () -> Tag::ActiveRecord_Relation
+  def find_by_name!: (untyped name) -> Tag
+end
+module TagRelationship::SearchMethods : ::ActiveRecord::Base::ClassMethods[untyped, untyped, untyped], ::Searchable
+end
+module TagRelationship::MessageMethods : ::ApplicationRecord
+end
+module User::BanMethods : ::ApplicationRecord, User::GeneratedAttributeMethods, User::GeneratedAliasAttributeMethods, User::GeneratedAssociationMethods
+  def is_banned?: () -> bool
+end
+module User::LevelMethods : ::ApplicationRecord, User::GeneratedAttributeMethods, User::GeneratedAliasAttributeMethods, User::GeneratedAssociationMethods
+end
+module User::ForumMethods : ::ApplicationRecord, User::GeneratedAttributeMethods, User::GeneratedAliasAttributeMethods, User::GeneratedAssociationMethods
+  def is_gold?: () -> bool
+end
+module User::SearchMethods : ::ActiveRecord::Base::ClassMethods[::User, ::User::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module UserFeedback::SearchMethods : ::ActiveRecord::Base::ClassMethods[::UserFeedback, ::UserFeedback::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+module WikiPage::SearchMethods : ::ActiveRecord::Base::ClassMethods[::WikiPage, ::WikiPage::ActiveRecord_Relation, ::Integer], ::Searchable
+  def find_by_id: (untyped id) -> WikiPage?
+  def find_by_title: (untyped title) -> WikiPage?
+  def normalize_title: (untyped title) -> String
+end
+module WikiPageVersion::SearchMethods : ::ActiveRecord::Base::ClassMethods[::WikiPageVersion, ::WikiPageVersion::ActiveRecord_Relation, ::Integer], ::Searchable
+end
+
+# `include LevelMethods` also extends User with its ClassMethods, through ActiveSupport::Concern.
+class User
+  extend User::LevelMethods::ClassMethods
+
+  # Declared here too, because `Kernel#system` takes precedence over an extended method.
+  def self.system: () -> User
+end
+
+# TagRelationship is abstract, so rbs_rails doesn't generate its status enum's scopes for its subclasses.
+class TagAlias
+  def self.active: () -> TagAlias::ActiveRecord_Relation
+  def self.deleted: () -> TagAlias::ActiveRecord_Relation
+  def self.retired: () -> TagAlias::ActiveRecord_Relation
+end
+
+class TagImplication
+  def self.active: () -> TagImplication::ActiveRecord_Relation
+  def self.deleted: () -> TagImplication::ActiveRecord_Relation
+  def self.retired: () -> TagImplication::ActiveRecord_Relation
+end
+
+# Scopes defined in SearchMethods, which rbs_rails doesn't see.
+class Comment
+  module GeneratedRelationMethods
+    def last_per_post: (Integer limit) -> Comment::ActiveRecord_Relation
+  end
+end
+
+class Tag
+  module GeneratedRelationMethods
+    def name_matches: (String name) -> Tag::ActiveRecord_Relation
+    def find_by_abbreviation: (String abbrev) -> Tag?
+    def named_or_aliased_in_order: (Array[String] names) -> Array[Tag]
+  end
+end
+
+class WikiPage
+  module GeneratedRelationMethods
+    def other_names_include: (Array[String] names) -> WikiPage::ActiveRecord_Relation
+  end
+end
+
+# Class methods called on relations.
+class IpBan
+  module GeneratedRelationMethods
+    def ip_matches: (untyped addr) -> IpBan::ActiveRecord_Relation
+  end
+end
+
+class User
+  module GeneratedRelationMethods
+    def bit_prefs_match: (String | Symbol flag, boolish value) -> User::ActiveRecord_Relation
+  end
+end
+
+# Defined by Active Record for each column.
+class ArtistCommentary
+  def self.find_by_post_id!: (untyped post_id) -> ArtistCommentary
+end
+
+class Pool
+  def self.find_by_id: (untyped id) -> Pool?
+end
+
+class WikiPage
+  def self.find_by_title: (untyped title) -> WikiPage?
+end
+
+# `include FactoryMethods` also extends Dmail with its ClassMethods, through ActiveSupport::Concern.
+class Dmail
+  extend Dmail::FactoryMethods::ClassMethods
+end
+
+class Post
+  # Declared as non-nil, though it is nil if the post doesn't have an active media asset.
+  def media_asset: () -> MediaAsset
+
+  def self.find_by_md5: (untyped md5) -> Post?
+  def self.maximum: (Symbol column) -> untyped
+end
+
+# Memoist includes this into classes that call `memoize`.
+class PostVersion
+  include Memoist::InstanceMethods
+end
+
+class SavedSearch
+  include Memoist::InstanceMethods
+end
+
+class User
+  include Memoist::InstanceMethods
+end

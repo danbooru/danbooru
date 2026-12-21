@@ -1,0 +1,150 @@
+# Methods that classes outside app/logical/danbooru define with `delegate` or `alias_method`, which inline RBS can't see.
+
+class AutocompleteService
+  def enabled?: () -> bool
+end
+
+# Action Mailer forwards class methods to the instance.
+class UserMailer
+  def self.send_backup_code: (User user) -> untyped
+end
+
+# Delegated to the view helpers.
+class ApplicationComponent
+  # Defined by the components that check policies.
+  def current_user: () -> User
+
+  # Only nil outside of a request.
+  def request: () -> ActionDispatch::Request
+
+  def polymorphic_path: (untyped record, **untyped options) -> String
+  def link_to_user: (*untyped, **untyped) -> ActiveSupport::SafeBuffer
+  def format_text: (*untyped, **untyped) -> String?
+  def current_page_path: (**untyped params) -> String
+  def current_path_with: (**untyped params) -> String
+  def current_page_param: () -> String?
+end
+
+# Defined by `renders_many`.
+class TabPanelComponent
+  def with_panel: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> untyped
+end
+
+# Delegated to the AutocompleteService.
+class AutocompleteComponent
+  def autocomplete_results: () -> Array[untyped]
+  def query: () -> String
+  def metatag: () -> untyped
+end
+
+class BulkUpdateRequest::Processor
+  extend ActiveModel::Validations::ClassMethods
+
+  def script: () -> String
+  def forum_topic: () -> ForumTopic?
+  def approver: () -> User?
+end
+
+# Delegated to the MediaAsset.
+class MediaAsset::Variant
+  def id: () -> Integer
+  def md5: () -> String
+  def file_key: () -> String
+  def storage_service: () -> StorageManager
+  def backup_storage_service: () -> StorageManager
+end
+
+# Delegated to the MediaAsset, and to the view helpers.
+class OpenGraphComponent
+  def is_image?: () -> bool
+  def is_video?: () -> bool
+  def is_ugoira?: () -> bool
+  def file_size: () -> Integer
+  def image_width: () -> Integer
+  def image_height: () -> Integer
+  def variant: (untyped type) -> MediaAsset::Variant?
+  def has_variant?: (untyped type) -> bool
+  def mime_type: () -> untyped
+  def page_title: () -> String?
+  def meta_description: () -> String?
+  def json_ld_tag: (untyped data) -> ActiveSupport::SafeBuffer
+end
+
+# Delegated to the view helpers.
+class NavbarComponent
+  def halloween?: () -> bool
+  def unread_dmail_indicator: (*untyped) -> untyped
+  def close_icon: (**untyped) -> ActiveSupport::SafeBuffer
+  def menu_icon: (**untyped) -> ActiveSupport::SafeBuffer
+  def main_app: () -> untyped
+  def image_pack_tag: (*untyped, **untyped) -> ActiveSupport::SafeBuffer
+  def li_link_to: (*untyped, **untyped) ?{ (*untyped) -> untyped } -> ActiveSupport::SafeBuffer
+end
+
+class CommentVotesTooltipComponent
+  def upvote_icon: (**untyped) -> ActiveSupport::SafeBuffer
+  def downvote_icon: (**untyped) -> ActiveSupport::SafeBuffer
+end
+
+class PostVotesTooltipComponent
+  def upvote_icon: (**untyped) -> ActiveSupport::SafeBuffer
+  def downvote_icon: (**untyped) -> ActiveSupport::SafeBuffer
+end
+
+# Delegated to the paginated records, and to the view helpers.
+class PaginatorComponent
+  def current_page: () -> Integer
+  def total_pages: () -> Integer
+  def paginator_page_limit: () -> Integer
+  def prev_page: () -> Integer?
+  def next_page: () -> Integer?
+  def paginator_mode: () -> untyped
+  def ellipsis_icon: (**untyped) -> ActiveSupport::SafeBuffer
+  def chevron_left_icon: (**untyped) -> ActiveSupport::SafeBuffer
+  def chevron_right_icon: (**untyped) -> ActiveSupport::SafeBuffer
+end
+
+# Delegated to the view helpers, the Post, and its MediaAsset.
+class PostPreviewComponent
+  def external_link_to: (*untyped, **untyped) -> ActiveSupport::SafeBuffer
+  def time_ago_in_words_tagged: (*untyped, **untyped) -> ActiveSupport::SafeBuffer
+  def duration_to_hhmmss: (untyped seconds) -> String
+  def render_post_votes: (*untyped, **untyped) -> untyped
+  def sound_icon: (**untyped) -> ActiveSupport::SafeBuffer
+  def media_asset: () -> MediaAsset
+  def image_width: () -> Integer
+  def image_height: () -> Integer
+  def file_ext: () -> String
+  def file_size: () -> Integer
+  def duration: () -> Float?
+  def is_animated?: () -> bool
+end
+
+# Delegated to the view helpers.
+class MediaAssetPreviewComponent
+  def duration_to_hhmmss: (untyped seconds) -> String
+  def sound_icon: (**untyped) -> ActiveSupport::SafeBuffer
+end
+
+# Delegated to the StringParser.
+class PostEdit
+  def accept: ((Regexp | String) pattern) -> String?
+  def skip: ((Regexp | String) pattern) -> bool
+  def expect: ((Regexp | String) pattern) -> String
+  def error: (?String? message) ?{ () -> String } -> bot
+  def zero_or_more: [T] () { () -> T } -> Array[T]
+  def one_of: (Array[Method | ^() -> untyped] parsers) -> untyped
+end
+
+class PostSets::Post
+  def tag: () -> Tag?
+  def show_votes?: () -> bool
+end
+
+class PostEventPolicy
+  def event: () -> untyped
+end
+
+class UserNameChangeRequestPolicy
+  def name_change: () -> untyped
+end

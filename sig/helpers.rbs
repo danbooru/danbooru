@@ -1,19 +1,24 @@
 # Helpers run inside views, so their methods can call view and controller helpers. UsersHelper is
-# left out, since it is also mixed into ApplicationMailer.
+# also mixed into ApplicationMailer, so it can only count on the route helpers.
 
-module ApplicationHelper : ActionView::Base
+module UsersHelper : _RbsRailsPathHelpers
+  # Only available in views.
+  def cookies: () -> untyped
+end
+
+module ApplicationHelper : ActionView::Base, TagsHelper
   # Delegated to Danbooru::Helpers.
   def duration_to_hhmmss: (untyped seconds) -> String
   def duration_to_hhmmssms: (untyped seconds) -> String
 end
 
-module ArtistVersionsHelper : ActionView::Base
+module ArtistVersionsHelper : ActionView::Base, ApplicationHelper
 end
 
-module ComponentsHelper : ActionView::Base
+module ComponentsHelper : ActionView::Base, IconHelper
 end
 
-module ForumTopicsHelper : ActionView::Base
+module ForumTopicsHelper : ActionView::Base, IconHelper
 end
 
 module IconHelper : ActionView::Base
@@ -25,7 +30,7 @@ end
 module NoteVersionsHelper : ActionView::Base
 end
 
-module PoolVersionsHelper : ActionView::Base
+module PoolVersionsHelper : ActionView::Base, ApplicationHelper
 end
 
 module PopularPostsHelper : ActionView::Base
@@ -34,7 +39,7 @@ end
 module PostVersionsHelper : ActionView::Base
 end
 
-module PostsHelper : ActionView::Base
+module PostsHelper : ActionView::Base, ApplicationHelper
 end
 
 module SeoHelper : ActionView::Base
@@ -43,7 +48,7 @@ end
 module TagsHelper : ActionView::Base
 end
 
-module WikiPageVersionsHelper : ActionView::Base
+module WikiPageVersionsHelper : ActionView::Base, ApplicationHelper
 end
 
 module WikiPagesHelper : ActionView::Base

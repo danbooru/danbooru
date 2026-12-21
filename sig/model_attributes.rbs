@@ -1,0 +1,299 @@
+# Methods that model macros define with `define_method`, which inline RBS can't see: `dtext_attribute` (DText
+# versions of the attribute), `array_attribute` (the attribute as a string), `has_bit_flags` (each flag's reader,
+# writer, and dirty methods), and Tag's category predicates. Add new attributes and flags here,
+# except for `_unused_*` flags.
+
+class ApiKey
+  def permissions_string: () -> String
+  def permissions_string=: (String value) -> String
+  def permitted_ip_addresses_string: () -> String
+  def permitted_ip_addresses_string=: (String value) -> String
+end
+
+class Artist
+  def other_names_string: () -> String
+  def other_names_string=: (String value) -> String
+end
+
+class ArtistVersion
+  def other_names_string: () -> String
+  def other_names_string=: (String value) -> String
+  def urls_string: () -> String
+  def urls_string=: (String value) -> String
+end
+
+class FavoriteGroup
+  def post_ids_string: () -> String
+  def post_ids_string=: (String value) -> String
+end
+
+class Pool
+  def dtext_description: () -> DText
+  def dtext_description_was: () -> DText
+  def post_ids_string: () -> String
+  def post_ids_string=: (String value) -> String
+end
+
+class Post
+  def has_embedded_notes: () -> bool
+  def has_embedded_notes=: (untyped value) -> untyped
+  def has_embedded_notes?: () -> bool
+  def has_embedded_notes_was: () -> bool
+  def has_embedded_notes_was?: () -> bool
+  def self.bit_flags_match: (String | Symbol flag, boolish value) -> Post::ActiveRecord_Relation
+end
+
+class User
+  def disable_mobile_gestures: () -> bool
+  def disable_mobile_gestures=: (untyped value) -> untyped
+  def disable_mobile_gestures?: () -> bool
+  def disable_mobile_gestures_was: () -> bool
+  def disable_mobile_gestures_was?: () -> bool
+  def disable_post_tooltips: () -> bool
+  def disable_post_tooltips=: (untyped value) -> untyped
+  def disable_post_tooltips?: () -> bool
+  def disable_post_tooltips_was: () -> bool
+  def disable_post_tooltips_was?: () -> bool
+  def disable_tagged_filenames: () -> bool
+  def disable_tagged_filenames=: (untyped value) -> untyped
+  def disable_tagged_filenames?: () -> bool
+  def disable_tagged_filenames_was: () -> bool
+  def disable_tagged_filenames_was?: () -> bool
+  def enable_desktop_mode: () -> bool
+  def enable_desktop_mode=: (untyped value) -> untyped
+  def enable_desktop_mode?: () -> bool
+  def enable_desktop_mode_was: () -> bool
+  def enable_desktop_mode_was?: () -> bool
+  def enable_private_favorites: () -> bool
+  def enable_private_favorites=: (untyped value) -> untyped
+  def enable_private_favorites?: () -> bool
+  def enable_private_favorites_was: () -> bool
+  def enable_private_favorites_was?: () -> bool
+  def enable_safe_mode: () -> bool
+  def enable_safe_mode=: (untyped value) -> untyped
+  def enable_safe_mode?: () -> bool
+  def enable_safe_mode_was: () -> bool
+  def enable_safe_mode_was?: () -> bool
+  def is_banned: () -> bool
+  def is_banned=: (untyped value) -> untyped
+  def is_banned?: () -> bool
+  def is_banned_was: () -> bool
+  def is_banned_was?: () -> bool
+  def is_verified: () -> bool
+  def is_verified=: (untyped value) -> untyped
+  def is_verified?: () -> bool
+  def is_verified_was: () -> bool
+  def is_verified_was?: () -> bool
+  def new_post_navigation_layout: () -> bool
+  def new_post_navigation_layout=: (untyped value) -> untyped
+  def new_post_navigation_layout?: () -> bool
+  def new_post_navigation_layout_was: () -> bool
+  def new_post_navigation_layout_was?: () -> bool
+  def receive_email_notifications: () -> bool
+  def receive_email_notifications=: (untyped value) -> untyped
+  def receive_email_notifications?: () -> bool
+  def receive_email_notifications_was: () -> bool
+  def receive_email_notifications_was?: () -> bool
+  def requires_verification: () -> bool
+  def requires_verification=: (untyped value) -> untyped
+  def requires_verification?: () -> bool
+  def requires_verification_was: () -> bool
+  def requires_verification_was?: () -> bool
+  def show_deleted_children: () -> bool
+  def show_deleted_children=: (untyped value) -> untyped
+  def show_deleted_children?: () -> bool
+  def show_deleted_children_was: () -> bool
+  def show_deleted_children_was?: () -> bool
+  def show_deleted_posts: () -> bool
+  def show_deleted_posts=: (untyped value) -> untyped
+  def show_deleted_posts?: () -> bool
+  def show_deleted_posts_was: () -> bool
+  def show_deleted_posts_was?: () -> bool
+  def self.bit_prefs_match: (String | Symbol flag, boolish value) -> User::ActiveRecord_Relation
+end
+
+class WikiPage
+  def dtext_body: () -> DText
+  def dtext_body_was: () -> DText
+  def other_names_string: () -> String
+  def other_names_string=: (String value) -> String
+end
+
+class WikiPageVersion
+  def dtext_body: () -> DText
+  def dtext_body_was: () -> DText
+  def other_names_string: () -> String
+  def other_names_string=: (String value) -> String
+end
+
+class Tag
+  def general?: () -> bool
+  def character?: () -> bool
+  def copyright?: () -> bool
+  def artist?: () -> bool
+  def meta?: () -> bool
+end
+
+class Tag::CategoryMapping
+  def general: () -> Integer
+  def character: () -> Integer
+  def copyright: () -> Integer
+  def artist: () -> Integer
+  def meta: () -> Integer
+end
+
+class ArtistCommentary
+  def dtext_original_title: () -> DText
+  def dtext_original_title_was: () -> DText
+  def dtext_translated_title: () -> DText
+  def dtext_translated_title_was: () -> DText
+  def dtext_original_description: () -> DText
+  def dtext_original_description_was: () -> DText
+  def dtext_translated_description: () -> DText
+  def dtext_translated_description_was: () -> DText
+end
+
+class ArtistCommentaryVersion
+  def dtext_original_title: () -> DText
+  def dtext_original_title_was: () -> DText
+  def dtext_translated_title: () -> DText
+  def dtext_translated_title_was: () -> DText
+  def dtext_original_description: () -> DText
+  def dtext_original_description_was: () -> DText
+  def dtext_translated_description: () -> DText
+  def dtext_translated_description_was: () -> DText
+end
+
+class Ban
+  def dtext_reason: () -> DText
+  def dtext_reason_was: () -> DText
+end
+
+class BulkUpdateRequest
+  def dtext_reason: () -> DText
+  def dtext_reason_was: () -> DText
+end
+
+class Comment
+  def dtext_body: () -> DText
+  def dtext_body_was: () -> DText
+end
+
+class Dmail
+  def dtext_body: () -> DText
+  def dtext_body_was: () -> DText
+end
+
+class ForumPost
+  def dtext_body: () -> DText
+  def dtext_body_was: () -> DText
+end
+
+class IpBan
+  def dtext_reason: () -> DText
+  def dtext_reason_was: () -> DText
+end
+
+class ModAction
+  def dtext_description: () -> DText
+  def dtext_description_was: () -> DText
+end
+
+class ModerationReport
+  def dtext_reason: () -> DText
+  def dtext_reason_was: () -> DText
+end
+
+class NewsUpdate
+  def dtext_message: () -> DText
+  def dtext_message_was: () -> DText
+end
+
+class PoolVersion
+  def dtext_description: () -> DText
+  def dtext_description_was: () -> DText
+end
+
+class PostAppeal
+  def dtext_reason: () -> DText
+  def dtext_reason_was: () -> DText
+end
+
+class PostDisapproval
+  def dtext_message: () -> DText
+  def dtext_message_was: () -> DText
+end
+
+class PostFlag
+  def dtext_reason: () -> DText
+  def dtext_reason_was: () -> DText
+end
+
+class TagRelationship
+  def dtext_reason: () -> DText
+  def dtext_reason_was: () -> DText
+end
+
+class UserFeedback
+  def dtext_body: () -> DText
+  def dtext_body_was: () -> DText
+end
+
+# TagRelationship is abstract, so rbs_rails doesn't generate the methods for its `status` enum.
+class TagRelationship
+  def active?: () -> bool
+  def deleted?: () -> bool
+  def retired?: () -> bool
+  def active!: () -> void
+  def deleted!: () -> void
+  def retired!: () -> void
+end
+
+# Attributes defined with `attribute`, which aren't columns.
+class Ban
+  def delete_posts: () -> bool?
+  def post_deletion_reason: () -> String?
+  def delete_forum_posts: () -> bool?
+  def delete_comments: () -> bool?
+  def delete_post_votes: () -> bool?
+  def delete_comment_votes: () -> bool?
+end
+
+# A custom attribute type that returns an email address instead of the column's string.
+class DmcaRequest
+  def submitter_email: () -> Danbooru::EmailAddress?
+end
+
+# Active Record converts symbols to strings.
+class MediaAsset
+  def file_ext=: (String | Symbol) -> (String | Symbol)
+
+  # Delegated to the metadata.
+  def is_non_repeating_animation?: () -> bool
+  def is_greyscale?: () -> bool
+  def is_rotated?: () -> bool
+  def is_ai_generated?: () -> bool
+  def has_sound?: () -> bool
+end
+
+# Defined by Active Record for `belongs_to` associations.
+class BulkUpdateRequest
+  def forum_post_changed?: () -> bool
+end
+
+# A database view, which rbs_rails doesn't generate signatures for.
+class PostEvent
+  def model_type: () -> String
+  def model: () -> untyped
+end
+
+# An abstract class, which rbs_rails doesn't generate signatures for. These are the columns that its subclasses share.
+class TagRelationship
+  def antecedent_name: () -> String
+  def consequent_name: () -> String
+  def approver_id: () -> Integer?
+  def forum_topic_id: () -> Integer?
+
+  def self.active: () -> untyped
+  def self.find_or_create_by!: (**untyped attributes) ?{ (untyped relationship) -> void } -> untyped
+end

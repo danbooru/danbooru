@@ -1,0 +1,50 @@
+# Methods PostQuery::Parser and PostQuery::AST define with `delegate` and `class_methods do`, which inline RBS can't see.
+
+# Delegated to the StringParser.
+class PostQuery::Parser
+  def error: (?String? message) ?{ () -> String } -> bot
+  def rest: () -> String
+  def eos?: () -> bool
+  def accept: ((Regexp | String) pattern) -> String?
+  def expect: ((Regexp | String) pattern) -> String
+  def rewind: (?Integer n) -> untyped
+  def zero_or_more: [T] () { () -> T } -> Array[T]
+  def one_or_more: [T] () { () -> T } -> Array[T]
+  def one_of: (Array[Method | ^() -> untyped] parsers) -> untyped
+end
+
+# Delegated to the AST.
+class PostQuery
+  def tag?: () -> bool
+  def metatag?: () -> bool
+  def wildcard?: () -> bool
+  def metatags: () -> Array[PostQuery::AST]
+  def wildcards: () -> Array[PostQuery::AST]
+  def tag_names: () -> Array[String]
+  def searched_tag_names: () -> Array[String]
+  def to_infix: () -> String
+  def to_pretty_string: () -> String
+  def safe_mode?: () -> bool
+end
+
+class PostQuery::AST
+  # The constructors in the ConstructorMethods `class_methods do` block.
+  def self.all: () -> PostQuery::AST
+  def self.none: () -> PostQuery::AST
+  def self.not: (PostQuery::AST ast) -> PostQuery::AST
+  def self.opt: (PostQuery::AST ast) -> PostQuery::AST
+  def self.tag: (String name) -> PostQuery::AST
+  def self.wildcard: (String name) -> PostQuery::AST
+  def self.metatag: (String name, String value, ?bool quoted) -> PostQuery::AST
+
+  # Delegated to an ActiveSupport::StringInquirer of the node's type.
+  def all?: () -> bool
+  def none?: () -> bool
+  def and?: () -> bool
+  def or?: () -> bool
+  def not?: () -> bool
+  def opt?: () -> bool
+  def tag?: () -> bool
+  def metatag?: () -> bool
+  def wildcard?: () -> bool
+end

@@ -1,0 +1,13 @@
+# Methods of the controllers that inline RBS can't see.
+
+class ApplicationController
+  # Defined by `class_attribute`.
+  def self.reauthenticated_actions: () -> untyped
+  def self.reauthenticated_actions=: (untyped actions) -> untyped
+
+  # The gem signature doesn't say that the lambda runs in the controller.
+  def self.skip_forgery_protection: (?only: Symbol | Array[Symbol], ?if: ^() [self: instance] -> boolish) -> void
+
+  # Added by Rails for the app's routes.
+  def main_app: () -> _RbsRailsPathHelpers
+end

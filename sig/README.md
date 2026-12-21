@@ -14,6 +14,8 @@ Run `steep check` without file arguments. Steep only reads inline types from the
 
 A method without `@rbs` types that overrides another method gets the overridden method's type. So an `initialize` method without types is an error, because `Object#initialize` and `ViewComponent::Base#initialize` take no arguments.
 
+A mistake in a class's signatures, like a duplicate method or a `| ...` overload of a method that has no other signature, can make Steep skip that class's code instead of reporting errors in it. If errors you didn't fix disappear after a change in `sig/`, look for `cannot be duplicated` errors, or undo parts of the change to find the cause.
+
 ## Files
 
 - [stubs.rbs](stubs.rbs): signatures for code outside the checked files, like `Danbooru.config`, for methods defined by metaprogramming in `Source::URL` and `Source::Extractor`, and for gems whose signatures are missing or incomplete.
@@ -23,6 +25,13 @@ A method without `@rbs` types that overrides another method gets the overridden 
 - [application_metrics.rbs](application_metrics.rbs), [current_user.rbs](current_user.rbs), [routes.rbs](routes.rbs), [tag_category.rbs](tag_category.rbs): methods defined by `delegate`, `attribute`, `module_function`, and `include` of a method call.
 - [concerns.rbs](concerns.rbs), [application_record.rbs](application_record.rbs): self types for the concerns in `app/logical/concerns`, so Steep knows they run inside a model or its class. Inline RBS can't declare a module's self type.
 - [helpers.rbs](helpers.rbs): self types for the view helpers, so they can call other view helpers.
+- [model_methods.rbs](model_methods.rbs): self types for the modules models mix into themselves, like `Tag::SearchMethods`, so they can call the model's columns and class methods.
+- [model_attributes.rbs](model_attributes.rbs): methods that model macros like `dtext_attribute` and `has_bit_flags` define with `define_method`. Add new attributes and flags there.
+- [deletable.rbs](deletable.rbs): the scopes and methods that the `deletable` macro defines. Add new deletable models there.
+- [controllers.rbs](controllers.rbs): methods the controllers get from Rails and `class_attribute`.
+- [module_functions.rbs](module_functions.rbs): methods of modules that use `module_function` without arguments, which inline RBS reads as instance methods.
+- [migration_helpers.rbs](migration_helpers.rbs), [test_helpers.rbs](test_helpers.rbs): self types for the migration and test helper modules.
+- [delegates.rbs](delegates.rbs), [media_file.rbs](media_file.rbs), [post_query.rbs](post_query.rbs), [storage_manager.rbs](storage_manager.rbs): methods defined by `delegate`, `alias_method`, and `class_methods`, and minimal signatures for `Net::SFTP`.
 - [source/extractors.rbs](source/extractors.rbs): each extractor's `parsed_url` and `parsed_referer`, typed as the URL classes it handles. Inline RBS can't narrow an attribute in a subclass, so without these an extractor could only call the methods of the base `Source::URL` class.
 
 ## What can't be written inline

@@ -1,5 +1,5 @@
-# The attributes that `attribute` defines. The User methods that `delegate_missing_to :user` forwards can't be typed,
-# so call them on `CurrentUser.user` in type-checked code.
+# The attributes that `attribute` defines. `delegate_missing_to :user` also forwards every User method,
+# which can't be typed, so only the ones that type-checked code calls are declared here.
 class CurrentUser < ActiveSupport::CurrentAttributes
   def self.user: () -> User?
   def self.user=: (User? user) -> User?
@@ -11,4 +11,11 @@ class CurrentUser < ActiveSupport::CurrentAttributes
   def self.request: () -> ActionDispatch::Request?
   def self.request=: (ActionDispatch::Request? request) -> ActionDispatch::Request?
   def self.id: () -> Integer?
+  def self.is_member?: () -> bool
+  def self.is_anonymous?: () -> bool
+  def self.per_page: () -> Integer
+  def self.default_image_size: () -> String
+  def self.disable_tagged_filenames?: () -> bool
+  def self.show_deleted_children?: () -> bool
+  def self.last_forum_read_at: () -> ActiveSupport::TimeWithZone?
 end

@@ -21,6 +21,9 @@ class String
 end
 
 # From Danbooru::Enumerable, which config/initializers/core_extensions.rb includes into Enumerable.
+module Danbooru::Enumerable : ::Enumerable[untyped]
+end
+
 class Array[unchecked out Elem]
   def parallel_map: [U] (?Symbol executor) { (Elem) -> U } -> Array[U]
 end

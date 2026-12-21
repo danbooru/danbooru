@@ -1,0 +1,3 @@
+# MigrationHelpers is included into migrations, which forward schema and SQL methods to the database connection.
+module MigrationHelpers : ActiveRecord::Migration, ActiveRecord::ConnectionAdapters::SchemaStatements, ActiveRecord::ConnectionAdapters::DatabaseStatements
+end

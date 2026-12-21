@@ -16,6 +16,30 @@ module Danbooru
     def []=: (*untyped) -> untyped
   end
 
+  # Danbooru::Http delegates these class methods to a new client.
+  class Http
+    def self.get: (*untyped, **untyped) -> untyped
+    def self.head: (*untyped, **untyped) -> untyped
+    def self.put: (*untyped, **untyped) -> untyped
+    def self.post: (*untyped, **untyped) -> untyped
+    def self.delete: (*untyped, **untyped) -> untyped
+    def self.parsed_get: (*untyped, **untyped) -> untyped
+    def self.parsed_post: (*untyped, **untyped) -> untyped
+    def self.redirect_url: (*untyped, **untyped) -> untyped
+    def self.download_media: (*untyped, **untyped) -> untyped
+    def self.cache: (*untyped, **untyped) -> Danbooru::Http
+    def self.follow: (*untyped, **untyped) -> Danbooru::Http
+    def self.max_size: (*untyped, **untyped) -> Danbooru::Http
+    def self.timeout: (*untyped, **untyped) -> Danbooru::Http
+    def self.auth: (*untyped, **untyped) -> Danbooru::Http
+    def self.basic_auth: (*untyped, **untyped) -> Danbooru::Http
+    def self.headers: (*untyped, **untyped) -> Danbooru::Http
+    def self.cookies: (*untyped, **untyped) -> Danbooru::Http
+    def self.use: (*untyped, **untyped) -> Danbooru::Http
+    def self.proxy: (*untyped, **untyped) -> Danbooru::Http
+    def self.public_only: (*untyped, **untyped) -> Danbooru::Http
+  end
+
   class EmailAddress
     def local: () -> String?
     def domain: () -> String?

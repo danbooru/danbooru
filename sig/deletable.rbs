@@ -1,0 +1,139 @@
+# The scopes and methods that the `deletable` macro defines (see app/logical/concerns/deletable.rb).
+
+interface _DeletableScopes[Relation]
+  def active: () -> Relation
+  def deleted: () -> Relation
+  def undeleted: () -> Relation
+end
+
+interface _DeletableMethods
+  def soft_delete: (**untyped options) -> bool
+  def soft_delete!: (**untyped options) -> bool
+  def undelete: (**untyped options) -> bool
+  def undelete!: (**untyped options) -> bool
+end
+
+class Artist
+  include _DeletableMethods
+  extend _DeletableScopes[Artist::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[Artist::ActiveRecord_Relation]
+  end
+end
+
+class Comment
+  include _DeletableMethods
+  extend _DeletableScopes[Comment::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[Comment::ActiveRecord_Relation]
+  end
+end
+
+class CommentVote
+  include _DeletableMethods
+  extend _DeletableScopes[CommentVote::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[CommentVote::ActiveRecord_Relation]
+  end
+end
+
+class Dmail
+  include _DeletableMethods
+  extend _DeletableScopes[Dmail::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[Dmail::ActiveRecord_Relation]
+  end
+end
+
+# Defines its own `undelete!`.
+class ForumPost
+  def soft_delete: (**untyped options) -> bool
+  def soft_delete!: (**untyped options) -> bool
+  def undelete: (**untyped options) -> bool
+
+  extend _DeletableScopes[ForumPost::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[ForumPost::ActiveRecord_Relation]
+  end
+end
+
+class ForumTopic
+  include _DeletableMethods
+  extend _DeletableScopes[ForumTopic::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[ForumTopic::ActiveRecord_Relation]
+  end
+end
+
+class IpBan
+  include _DeletableMethods
+  extend _DeletableScopes[IpBan::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[IpBan::ActiveRecord_Relation]
+  end
+end
+
+# Defines its own `active` scope.
+class NewsUpdate
+  include _DeletableMethods
+
+  def self.deleted: () -> NewsUpdate::ActiveRecord_Relation
+  def self.undeleted: () -> NewsUpdate::ActiveRecord_Relation
+
+  module GeneratedRelationMethods
+    def deleted: () -> NewsUpdate::ActiveRecord_Relation
+    def undeleted: () -> NewsUpdate::ActiveRecord_Relation
+  end
+end
+
+class Pool
+  include _DeletableMethods
+  extend _DeletableScopes[Pool::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[Pool::ActiveRecord_Relation]
+  end
+end
+
+class PostVote
+  include _DeletableMethods
+  extend _DeletableScopes[PostVote::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[PostVote::ActiveRecord_Relation]
+  end
+end
+
+class User
+  include _DeletableMethods
+  extend _DeletableScopes[User::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[User::ActiveRecord_Relation]
+  end
+end
+
+class UserFeedback
+  include _DeletableMethods
+  extend _DeletableScopes[UserFeedback::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[UserFeedback::ActiveRecord_Relation]
+  end
+end
+
+class WikiPage
+  include _DeletableMethods
+  extend _DeletableScopes[WikiPage::ActiveRecord_Relation]
+
+  module GeneratedRelationMethods
+    include _DeletableScopes[WikiPage::ActiveRecord_Relation]
+  end
+end
