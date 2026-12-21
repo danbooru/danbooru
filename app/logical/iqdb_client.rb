@@ -120,8 +120,7 @@ class IqdbClient
       MediaAsset.validate_media_file!(media_file, CurrentUser.user)
 
       preview = media_file.preview!(180, 180)
-      file = HTTP::FormData::File.new(preview)
-      request(:post, "query", form: { file: file }, params: { limit: limit })
+      request(:post, "query", form: { file: preview }, params: { limit: limit })
     rescue MediaAsset::Error => e
       raise Error, e.message
     rescue ExternalCommand::SyscallError => e
@@ -135,7 +134,6 @@ class IqdbClient
     # Add a post to IQDB.
     #: (Integer post_id, File file) -> untyped
     def add(post_id, file)
-      file = HTTP::FormData::File.new(file)
       request(:post, "images/#{post_id}", form: { file: file })
     end
 

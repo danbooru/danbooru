@@ -266,6 +266,13 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(["100%zz"], resp.parse["args"]["q"])
       end
 
+      should "not change the URL's existing query string when adding params" do
+        resp = Danbooru::Http.get(httpbin_url("get?sig=a~b%20c&flag"), params: { page: "1 2" })
+
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?sig=a~b%20c&flag&page=1+2"), resp.uri.to_s)
+      end
+
       should "not change other invalid percent-escapes in the query string" do
         resp = Danbooru::Http.get(httpbin_url("get?q=100%"))
         assert_equal(200, resp.status)
@@ -378,6 +385,44 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       should "follow 302 redirects with a GET" do
         response = Danbooru::Http.get(httpbin_url("redirect-to?url=#{httpbin_url("get")}"))
         assert_equal(200, response.status)
+      end
+
+      should "send the whole file when it was already read" do
+        with_redirect_server do |port|
+          file = StringIO.new("foo bar")
+          file.read
+          response = Danbooru::Http.post("http://127.0.0.1:#{port}/echo", form: { file: file })
+
+          assert_equal(200, response.status)
+          assert_includes(response.parse["body"], "\r\n\r\nfoo bar\r\n")
+        end
+      end
+
+      should "escape quotes and newlines in the field names and filenames of file uploads" do
+        with_scripted_server([200, {}, ""]) do |url, requests|
+          Dir.mktmpdir do |dir|
+            File.open("#{dir}/a\"b\r\nX-Foo: 1.txt", "w+") do |file|
+              response = Danbooru::Http.post(url, form: { "c\"d\r\nX-Bar: 1" => "e", file: file })
+
+              assert_equal(200, response.status)
+              assert_includes(requests.first, 'name="c%22d%0D%0AX-Bar: 1"')
+              assert_includes(requests.first, 'name="file"; filename="a%22b%0D%0AX-Foo: 1.txt"')
+            end
+          end
+        end
+      end
+
+      should "upload a MediaFile" do
+        with_scripted_server([200, {}, ""]) do |url, requests|
+          MediaFile.open("test/files/jpg/test.jpg") do |file|
+            response = Danbooru::Http.post(url, form: { file: file, format: "json" })
+
+            assert_equal(200, response.status)
+            assert_match(%r{^Content-Type: multipart/form-data; boundary=}i, requests.first)
+            assert_includes(requests.first.b, "\r\n\r\n".b + File.binread("test/files/jpg/test.jpg") + "\r\n".b)
+            assert_includes(requests.first.b, "name=\"format\"\r\n\r\njson\r\n".b)
+          end
+        end
       end
 
       should "work for POST requests with JSON encoded bodies" do

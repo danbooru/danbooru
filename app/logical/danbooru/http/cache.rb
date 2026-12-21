@@ -51,17 +51,16 @@ module Danbooru
         end
       end
 
-      # @rbs return: String? -- The cache key, or nil if the request can't be cached because its body isn't a string or
-      #   a urlencoded form, like a multipart file upload.
+      # @rbs return: String? -- The cache key, or nil if the request can't be cached because it's a multipart file upload.
       def cache_key(request)
-        body = request.body.source
-        body = body.to_s if body.is_a?(HTTP::FormData::Urlencoded)
+        return nil if request.headers["Content-Type"].to_s.start_with?("multipart/")
+        body = request.body.source.presence
 
         if key.present? && key.is_a?(Proc)
           "http:#{key.call(request)}"
         elsif key.present?
           "http:#{key}"
-        elsif body.nil? || body.is_a?(String)
+        else
           "http:#{::Cache.hash({ method: request.verb, url: request.uri.to_s, headers: request.headers.sort, body: body && ::Cache.hash(body) }.to_json)}"
         end
       end

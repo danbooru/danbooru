@@ -136,8 +136,8 @@ class PumaTest < ActiveSupport::TestCase
 
     should "reject multipart forms with too many files" do
       spawn_server(RACK_MULTIPART_FILE_LIMIT: 2) do |uri|
-        files2 = 2.times.to_h { |i| [:"file#{i}", HTTP::FormData::File.new(StringIO.new("a"), filename: "#{i}.txt")] }
-        files3 = 3.times.to_h { |i| [:"file#{i}", HTTP::FormData::File.new(StringIO.new("a"), filename: "#{i}.txt")] }
+        files2 = 2.times.to_h { |i| [:"file#{i}", StringIO.new("a")] }
+        files3 = 3.times.to_h { |i| [:"file#{i}", StringIO.new("a")] }
 
         assert_equal(200, request_status(:post, uri, form: files2))
 
@@ -149,8 +149,9 @@ class PumaTest < ActiveSupport::TestCase
 
     should "reject multipart forms with too many non-file parameters" do
       spawn_server(RACK_MULTIPART_TOTAL_PART_LIMIT: 2) do |uri|
-        parts2 = 2.times.to_h { |i| [:"part#{i}", HTTP::FormData::Part.new("a")] }
-        parts3 = 3.times.to_h { |i| [:"part#{i}", HTTP::FormData::Part.new("a")] }
+        # The file makes the form a multipart form, and counts as one of the parts.
+        parts2 = { part0: "a", file: StringIO.new("a") }
+        parts3 = { part0: "a", part1: "a", file: StringIO.new("a") }
 
         assert_equal(200, request_status(:post, uri, form: parts2))
         assert_equal(400, request_status(:post, uri, form: parts3))
@@ -159,8 +160,9 @@ class PumaTest < ActiveSupport::TestCase
 
     should "reject multipart forms with too much non-file data" do
       spawn_server(RACK_MULTIPART_BUFFERED_UPLOAD_BYTESIZE_LIMIT: 1024) do |uri|
-        assert_equal(200, request_status(:post, uri, form: { q: HTTP::FormData::Part.new("a" * 960) }))
-        assert_equal(400, request_status(:post, uri, form: { q: HTTP::FormData::Part.new("a" * 1024) }))
+        # The limit includes the headers of every part, including the file's.
+        assert_equal(200, request_status(:post, uri, form: { q: "a" * 850, file: StringIO.new("") }))
+        assert_equal(400, request_status(:post, uri, form: { q: "a" * 1024, file: StringIO.new("") }))
       end
     end
 

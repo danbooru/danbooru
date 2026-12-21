@@ -301,11 +301,37 @@ module Danbooru
     # @rbs format: Symbol? -- if present, override the response's content type to be this format (:json or :html).
     # @rbs buffer: bool -- if true, read the full response body upfront so that errors while reading it
     #   (including the body being too large) occur now instead of later. If false, the body can be streamed.
-    # @rbs **options: untyped -- the URL parameters
+    # @rbs params: Hash[untyped, untyped] -- the URL params to add to the URL
+    # @rbs headers: Hash[untyped, untyped] -- the request headers
+    # @rbs form: Hash[untyped, untyped]? -- the form to send in the request body. It's sent as a multipart form if any
+    #   value is a file (anything with a `read` method), or as a urlencoded form otherwise.
+    # @rbs json: untyped -- the object to send as JSON in the request body
+    # @rbs body: String? -- the request body
     # @rbs return: Danbooru::Http::Response -- the HTTP response
-    def request(method, url, format: nil, buffer: true, **options)
+    def request(method, url, format: nil, buffer: true, params: {}, headers: {}, form: nil, json: nil, body: nil) # rubocop:disable Metrics/ParameterLists
       url = url.to_s
-      response = http.send(method, url, **options)
+      uri = Addressable::URI.parse(url)
+      uri.query = [uri.query.presence, URI.encode_www_form(params.to_a)].compact.join("&") if params.present?
+      headers = headers.to_h { |name, value| [name.to_s, value.to_s] }
+
+      if body.nil? && form.to_h.values.any? { it.respond_to?(:read) }
+        multipart_form = form&.to_h do |name, value|
+          name = name.to_s.gsub(/["\r\n]/) { CGI.escape(it) }
+          next [name, value] unless value.respond_to?(:read)
+
+          value.rewind
+          filename = File.basename(value.try(:path) || "file").gsub(/["\r\n]/) { CGI.escape(it) }
+          [name, HTTP::FormData::File.new(value, filename: filename)]
+        end
+      elsif body.nil? && form
+        body = Rack::Utils.build_nested_query(form)
+        headers["Content-Type"] ||= "application/x-www-form-urlencoded"
+      elsif body.nil? && json
+        body = json.to_json
+        headers["Content-Type"] ||= "application/json; charset=utf-8"
+      end
+
+      response = http.send(method, uri.to_s, headers:, body:, form: multipart_form)
 
       Response.new(
         status: response.code,
