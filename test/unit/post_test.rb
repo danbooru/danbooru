@@ -1211,6 +1211,19 @@ class PostTest < ActiveSupport::TestCase
             assert_equal([], pool.reload.post_ids)
           end
 
+          should "show a warning when the pool doesn't exist" do
+            @post.update(tag_string: "aaa pool:does_not_exist")
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to pool: Pool not found")
+
+            @post.warnings.clear
+            @post.update(tag_string: "aaa pool:0")
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to pool: Pool not found")
+
+            @post.warnings.clear
+            @post.update(tag_string: "aaa -pool:does_not_exist")
+            assert_includes(@post.warnings.full_messages, "Couldn't remove post from pool: Pool not found")
+          end
+
           should "not save the edit if it has too many metatags" do
             pool = create(:pool)
 

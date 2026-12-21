@@ -520,26 +520,27 @@ class Post < ApplicationRecord
 
       post_edit.post_metatag_terms.each do |metatag|
         case [metatag.name, metatag.value]
-        in "-pool", /^\d+$/ => pool_id
-          pool = Pool.find_by_id(pool_id)
-          pool&.remove!(self)
-
         in "-pool", name
           pool = Pool.find_by_name(name)
-          pool&.remove!(self)
 
-        in "pool", /^\d+$/ => pool_id
-          pool = Pool.find_by_id(pool_id)
-          pool&.add!(self)
-          warnings.add(:base, "Couldn't add post to pool ##{pool.id}: #{pool.errors.full_messages.join("; ")}") if pool&.errors&.any?
+          if pool.nil?
+            warnings.add(:base, "Couldn't remove post from pool: Pool not found")
+          else
+            pool.remove!(self)
+          end
 
         in "pool", "none"
           remove_from_all_pools
 
         in "pool", name
           pool = Pool.find_by_name(name)
-          pool&.add!(self)
-          warnings.add(:base, "Couldn't add post to pool ##{pool.id}: #{pool.errors.full_messages.join("; ")}") if pool&.errors&.any?
+
+          if pool.nil?
+            warnings.add(:base, "Couldn't add post to pool: Pool not found")
+          else
+            pool.add!(self)
+            warnings.add(:base, "Couldn't add post to pool ##{pool.id}: #{pool.errors.full_messages.join("; ")}") if pool.errors.any?
+          end
 
         in "newpool", name
           pool = Pool.find_by_name(name)
