@@ -106,6 +106,7 @@ module ApplicationHelper
     DText.new(text, **options).format_text(references:)
   end
 
+  #: (untyped content, untyped time, **untyped options) -> ActiveSupport::SafeBuffer
   def time_tag(content, time, **options)
     datetime = time.strftime("%Y-%m-%dT%H:%M%:z")
 

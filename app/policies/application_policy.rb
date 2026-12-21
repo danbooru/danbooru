@@ -142,11 +142,11 @@ class ApplicationPolicy
   # users' uploads, but they can't see flags on their own uploads.
   #
   # @rbs relation: ActiveRecord::Relation -- The current search.
-  # @rbs attribute: Symbol? -- The name of the attribute being searched by the user.
+  # @rbs attribute: Symbol -- The name of the attribute being searched by the user.
   #
   # @see ApplicationRecord#search
   # @see app/logical/concerns/searchable.rb
-  def visible_for_search(relation, attribute = nil)
+  def visible_for_search(relation, attribute)
     relation
   end
 

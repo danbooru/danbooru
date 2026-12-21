@@ -21,6 +21,7 @@ class FavoritePolicy < ApplicationPolicy
     end
   end
 
+  #: (Favorite::ActiveRecord_Relation relation) -> Favorite::ActiveRecord_Relation
   def visible(relation)
     if user.is_admin?
       relation

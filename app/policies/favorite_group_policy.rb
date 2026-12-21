@@ -37,6 +37,7 @@ class FavoriteGroupPolicy < ApplicationPolicy
     [:name, :post_ids_string, :is_public, :is_private, :post_ids, { post_ids: [] }]
   end
 
+  #: (FavoriteGroup::ActiveRecord_Relation relation) -> FavoriteGroup::ActiveRecord_Relation
   def visible(relation)
     if user.is_superadmin?
       relation

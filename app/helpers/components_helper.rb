@@ -27,28 +27,28 @@ module ComponentsHelper
     render CommentComponent.new(comment: comment, current_user: current_user, **options)
   end
 
-  def render_comment_section(post, **options)
-    render CommentSectionComponent.new(post: post, **options)
+  def render_comment_section(post, current_user:, **options)
+    render CommentSectionComponent.new(post: post, current_user: current_user, **options)
   end
 
-  def render_post_votes(post, **options)
-    render PostVotesComponent.new(post: post, **options)
+  def render_post_votes(post, current_user:)
+    render PostVotesComponent.new(post: post, current_user: current_user)
   end
 
-  def render_post_votes_tooltip(post, **options)
-    render PostVotesTooltipComponent.new(post: post, **options)
+  def render_post_votes_tooltip(post, current_user:)
+    render PostVotesTooltipComponent.new(post: post, current_user: current_user)
   end
 
-  def render_comment_votes_tooltip(comment, **options)
-    render CommentVotesTooltipComponent.new(comment: comment, **options)
+  def render_comment_votes_tooltip(comment, current_user:)
+    render CommentVotesTooltipComponent.new(comment: comment, current_user: current_user)
   end
 
-  def render_favorites_tooltip(post, **options)
-    render FavoritesTooltipComponent.new(post: post, **options)
+  def render_favorites_tooltip(post, current_user:)
+    render FavoritesTooltipComponent.new(post: post, current_user: current_user)
   end
 
-  def render_post_navbar(post, **options)
-    render PostNavbarComponent.new(post: post, **options)
+  def render_post_navbar(post, current_user:, search: nil)
+    render PostNavbarComponent.new(post: post, current_user: current_user, search: search)
   end
 
   def render_source_data(source, **options)

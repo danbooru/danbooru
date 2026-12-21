@@ -24,19 +24,19 @@ class OpenGraphComponent < ApplicationComponent
     @current_user = current_user
   end
 
-  memoize def video_url
+  memoize def video_url #: String?
     if is_video?
-      variant("original").file_url
+      variant("original")&.file_url
     elsif is_ugoira?
-      variant("sample").file_url
+      variant("sample")&.file_url
     end
   end
 
-  memoize def image_url
+  memoize def image_url #: String?
     if is_image?
-      variant("original").file_url
+      variant("original")&.file_url
     elsif is_video? || is_ugoira?
-      variant("720x720").file_url
+      variant("720x720")&.file_url
     end
   end
 
@@ -47,9 +47,9 @@ class OpenGraphComponent < ApplicationComponent
   # an animated GIF will be used. SVG is not supported.
   memoize def twitter_image_url
     if is_image? && file_size < 5.megabytes && image_width <= 4096 && image_height <= 4096
-      variant("original").file_url
+      variant("original")&.file_url
     elsif has_variant?("720x720")
-      variant("720x720").file_url
+      variant("720x720")&.file_url
     end
   end
 
