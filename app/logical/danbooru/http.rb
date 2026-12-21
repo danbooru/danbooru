@@ -115,6 +115,9 @@ module Danbooru
       # else as it is, because changing the query string would break signed URLs.
       query = Addressable::URI.encode_component(parsed_uri.query, "[[:ascii:]&&[^ ]]")&.gsub(/%(?=\H\H)/, "%25")
 
+      # Ruby is stricter about fragments, and raises an error for any `%` that isn't followed by two hex digits.
+      fragment = Addressable::URI.encode_component(parsed_uri.fragment, "[[:ascii:]&&[^ ]]")&.gsub(/%(?!\h\h)/, "%25")
+
       HTTP::URI.new(
         scheme: parsed_uri.scheme,
         user: parsed_uri.user,
@@ -123,7 +126,7 @@ module Danbooru
         port: parsed_uri.port,
         path: normalized_path,
         query: query,
-        fragment: Addressable::URI.encode_component(parsed_uri.fragment, "[[:ascii:]&&[^ ]]"),
+        fragment: fragment,
       )
     end
 

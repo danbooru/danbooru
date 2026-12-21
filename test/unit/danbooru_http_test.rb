@@ -260,9 +260,29 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(["100%zz"], resp.parse["args"]["q"])
       end
 
+      should "not change other invalid percent-escapes in the query string" do
+        resp = Danbooru::Http.get(httpbin_url("get?q=100%"))
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?q=100%"), resp.request.uri.to_s)
+
+        resp = Danbooru::Http.get(httpbin_url("get?q=%4z"))
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?q=%4z"), resp.request.uri.to_s)
+
+        resp = Danbooru::Http.get(httpbin_url("get?q=%%41"))
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?q=%%41"), resp.request.uri.to_s)
+      end
+
       should "work for a URL with Unicode characters in the fragment" do
         resp = Danbooru::Http.get(httpbin_url("get#東方"))
         assert_equal(200, resp.status)
+      end
+
+      should "work for a URL with an invalid percent-escape in the fragment" do
+        assert_equal(200, Danbooru::Http.get(httpbin_url("get#100%")).status)
+        assert_equal(200, Danbooru::Http.get(httpbin_url("get#%4z")).status)
+        assert_equal(200, Danbooru::Http.get(httpbin_url("get#%zz")).status)
       end
 
       should "work for a URL containing special characters" do
