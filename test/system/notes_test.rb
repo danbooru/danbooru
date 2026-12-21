@@ -647,7 +647,7 @@ class NotesSystemTest < ApplicationSystemTestCase
 end
 
 class NotesMobileSystemTest < ApplicationSystemTestCase
-  run_in :mobile_chromium
+  run_in :chromium, **MOBILE
 
   # Drag a finger by (dx, dy) pixels with real touch events, starting from the center of the element matching the CSS selector.
   def touch_drag(selector, dx:, dy:)

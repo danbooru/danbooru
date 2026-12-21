@@ -341,7 +341,7 @@ class DialogSystemTest < ApplicationSystemTestCase
 end
 
 class DialogMobileSystemTest < ApplicationSystemTestCase
-  run_in :mobile_chromium
+  run_in :chromium, **MOBILE
 
   include DialogTestHelper
 

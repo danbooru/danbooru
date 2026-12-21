@@ -34,7 +34,7 @@ class PaginatorSystemTest < ApplicationSystemTestCase
 end
 
 class PaginatorMobileSystemTest < ApplicationSystemTestCase
-  run_in :mobile_chromium
+  run_in :chromium, **MOBILE
 
   include PaginatorTestMethods
 

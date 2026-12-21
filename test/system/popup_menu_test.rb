@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class PopupMenuSystemTest < ApplicationSystemTestCase
-  run_in :mobile_chromium
+  run_in :chromium, **MOBILE
 
   # @rbs selector: String -- the CSS selector of the element to touch.
   # @rbs dy: Integer -- how far to drag the finger up or down. 0 taps the element.
