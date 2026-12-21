@@ -1,4 +1,34 @@
-a, button, input[type="submit"], input[type="button"] {
+input[type="button"], input[type="submit"], button {
+  border-radius: 3px;
+  padding: 0.25em 1em;
+
+  cursor: pointer;
+  border-color: var(--form-button-border-color);
+  background-color: var(--form-button-background);
+  color: var(--form-button-text-color);
+}
+
+input[type="button"]:disabled, input[type="submit"]:disabled, button:disabled {
+  cursor: wait;
+  background-color: var(--form-button-hover-background);
+  color: var(--form-button-disabled-text-color);
+}
+
+input[type="button"]:not(:disabled):hover, input[type="submit"]:not(:disabled):hover, button:not(:disabled):hover {
+  box-shadow: 0 0 2px var(--form-button-hover-box-shadow-color);
+  background-color: var(--form-button-hover-background);
+}
+
+input[type="button"]:not(:disabled):active, input[type="submit"]:not(:disabled):active, button:not(:disabled):active {
+  box-shadow: 0 0 2px var(--form-button-hover-box-shadow-color);
+  background-color: var(--form-button-active-background);
+}
+
+/* Buttons, modeled after Material Design and Bootstrap.
+ *
+ * The :where() gives inputs the same specificity as links and buttons, since nested rules get the highest specificity in
+ * the list. That's lower than input[type="submit"]:disabled above, so the [disabled] rules must repeat the colors. */
+a, button, input:where([type="submit"], [type="button"]) {
   &.button-primary, &.button-danger, &.button-outline-primary, &.button-outline-danger {
     display: inline-flex;
     gap: 0.25rem;
@@ -16,38 +46,7 @@ a, button, input[type="submit"], input[type="button"] {
       pointer-events: none;
     }
   }
-}
 
-input[type="button"], input[type="submit"], button {
-  border-radius: 3px;
-  padding: 0.25em 1em;
-
-  cursor: pointer;
-  border-color: var(--form-button-border-color);
-  background-color: var(--form-button-background);
-  color: var(--form-button-text-color);
-
-  &:disabled {
-    cursor: wait;
-    background-color: var(--form-button-hover-background);
-    color: var(--form-button-disabled-text-color);
-  }
-
-  &:not(:disabled) {
-    &:hover {
-      box-shadow: 0 0 2px var(--form-button-hover-box-shadow-color);
-      background-color: var(--form-button-hover-background);
-    }
-
-    &:active {
-      box-shadow: 0 0 2px var(--form-button-hover-box-shadow-color);
-      background-color: var(--form-button-active-background);
-    }
-  }
-}
-
-/* Buttons, modeled after Material Design and Bootstrap. */
-a, button, input[type="submit"], input[type="button"] {
   &.button-primary, &.button-danger {
     color: var(--button-text-color);
     transition:
@@ -61,6 +60,7 @@ a, button, input[type="submit"], input[type="button"] {
     }
 
     &[disabled] {
+      color: var(--button-text-color);
       background-color: var(--button-disabled-color);
     }
   }
@@ -100,6 +100,7 @@ a, button, input[type="submit"], input[type="button"] {
 
     &[disabled] {
       color: var(--button-disabled-color);
+      background-color: transparent;
       border-color: var(--button-disabled-color);
     }
   }
@@ -119,6 +120,7 @@ a, button, input[type="submit"], input[type="button"] {
 
     &[disabled] {
       color: var(--button-disabled-color);
+      background-color: transparent;
       border-color: var(--button-disabled-color);
     }
   }
