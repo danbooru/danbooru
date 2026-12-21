@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class PostReplacementPolicy < ApplicationPolicy
+  alias_method :post_replacement, :record
+
   def create?
     current_user.is_moderator?
   end
@@ -14,7 +16,7 @@ class PostReplacementPolicy < ApplicationPolicy
   end
 
   def can_see_md5?
-    policy(record.post).visible?
+    policy(post_replacement.post).visible?
   end
 
   # Only allow exact md5 matches for non-moderators (see MediaAssetPolicy#searchable_attributes).

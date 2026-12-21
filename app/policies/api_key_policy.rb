@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ApiKeyPolicy < ApplicationPolicy
+  alias_method :api_key, :record
+
   def new?
     !current_user.is_anonymous?
   end
@@ -14,15 +16,15 @@ class ApiKeyPolicy < ApplicationPolicy
   end
 
   def edit?
-    record.user == current_user
+    api_key.user == current_user
   end
 
   def update?
-    record.user == current_user
+    api_key.user == current_user
   end
 
   def destroy?
-    record.user == current_user
+    api_key.user == current_user
   end
 
   def permitted_attributes

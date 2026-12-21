@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class UploadMediaAssetPolicy < ApplicationPolicy
+  alias_method :upload_media_asset, :record
+
   def show?
-    current_user.is_moderator? || record.upload.uploader_id == current_user.id
+    current_user.is_moderator? || upload_media_asset.upload.uploader_id == current_user.id
   end
 
   def visible(relation)

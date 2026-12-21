@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
 class TagPolicy < ApplicationPolicy
+  alias_method :tag, :record
+
   def can_change_category?
-    return false if record.artist.present? && record.category == Tag.categories.artist
+    return false if tag.artist.present? && tag.category == Tag.categories.artist
     return true if current_user.is_admin?
-    return true if current_user.is_builder? && record.is_small_tag?
-    record.post_count < 50
+    return true if current_user.is_builder? && tag.is_small_tag?
+    tag.post_count < 50
   end
 
   def can_change_deprecated_status?
-    return false if (record.wiki_page.blank? || record.wiki_page.is_deleted?) && !record.is_deprecated?
+    return false if (tag.wiki_page.blank? || tag.wiki_page.is_deleted?) && !tag.is_deprecated?
 
     current_user.is_admin?
   end

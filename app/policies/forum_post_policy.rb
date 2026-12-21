@@ -1,40 +1,42 @@
 # frozen_string_literal: true
 
 class ForumPostPolicy < ApplicationPolicy
+  alias_method :forum_post, :record
+
   def index?
     true
   end
 
   def show?
-    policy(record.topic).show? && (!record.is_deleted? || show_deleted?)
+    policy(forum_post.topic).show? && (!forum_post.is_deleted? || show_deleted?)
   end
 
   def create?
-    unbanned? && (record.topic.nil? || policy(record.topic).reply?)
+    unbanned? && (forum_post.topic.nil? || policy(forum_post.topic).reply?)
   end
 
   def update?
-    unbanned? && show? && (current_user.is_moderator? || (record.creator_id == current_user.id && !record.topic.is_locked?))
+    unbanned? && show? && (current_user.is_moderator? || (forum_post.creator_id == current_user.id && !forum_post.topic.is_locked?))
   end
 
   def destroy?
-    unbanned? && show? && !record.is_deleted? && current_user.is_moderator?
+    unbanned? && show? && !forum_post.is_deleted? && current_user.is_moderator?
   end
 
   def undelete?
-    unbanned? && show? && record.is_deleted? && !record.topic.is_deleted? && current_user.is_moderator?
+    unbanned? && show? && forum_post.is_deleted? && !forum_post.topic.is_deleted? && current_user.is_moderator?
   end
 
   def reply?
-    policy(record.topic).reply?
+    policy(forum_post.topic).reply?
   end
 
   def votable?
-    unbanned? && show? && record.bulk_update_request.present? && record.bulk_update_request.is_pending?
+    unbanned? && show? && forum_post.bulk_update_request.present? && forum_post.bulk_update_request.is_pending?
   end
 
   def reportable?
-    unbanned? && show? && record.creator_id != current_user.id && !record.creator.is_moderator? && record.created_at.after?(1.year.ago)
+    unbanned? && show? && forum_post.creator_id != current_user.id && !forum_post.creator.is_moderator? && forum_post.created_at.after?(1.year.ago)
   end
 
   def show_deleted?
@@ -46,7 +48,7 @@ class ForumPostPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_create(**_options)
-    if record.invalid?
+    if forum_post.invalid?
       { action: "forum_posts:create:invalid", rate: 1.0 / 1.second, burst: 1 }
     else
       valid_create_rate_limit

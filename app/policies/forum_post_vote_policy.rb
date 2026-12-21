@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class ForumPostVotePolicy < ApplicationPolicy
+  alias_method :forum_post_vote, :record
+
   def create?
-    unbanned? && policy(record.forum_post).votable?
+    unbanned? && policy(forum_post_vote.forum_post).votable?
   end
 
   def destroy?
-    unbanned? && record.creator_id == current_user.id && policy(record.forum_post).votable?
+    unbanned? && forum_post_vote.creator_id == current_user.id && policy(forum_post_vote.forum_post).votable?
   end
 
   def rate_limit_for_write(**_options)

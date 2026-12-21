@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 class UserFeedbackPolicy < ApplicationPolicy
+  alias_method :user_feedback, :record
+
   def create?
-    unbanned? && current_user.is_gold? && record.user_id != current_user.id
+    unbanned? && current_user.is_gold? && user_feedback.user_id != current_user.id
   end
 
   def update?
-    create? && (current_user.is_moderator? || (record.creator_id == current_user.id && !record.is_deleted?))
+    create? && (current_user.is_moderator? || (user_feedback.creator_id == current_user.id && !user_feedback.is_deleted?))
   end
 
   def show?
-    !record.is_deleted? || can_view_deleted?
+    !user_feedback.is_deleted? || can_view_deleted?
   end
 
   def can_view_deleted?

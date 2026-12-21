@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class PostPolicy < ApplicationPolicy
+  alias_method :post, :record
+
   def show_seq?
     true
   end
@@ -10,11 +12,11 @@ class PostPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && record.visible?(current_user)
+    unbanned? && post.visible?(current_user)
   end
 
   def create?
-    unbanned? && record.uploader == current_user
+    unbanned? && post.uploader == current_user
   end
 
   def revert?
@@ -34,7 +36,7 @@ class PostPolicy < ApplicationPolicy
   end
 
   def move_favorites?
-    unbanned? && current_user.is_approver? && record.fav_count > 0 && record.parent_id.present?
+    unbanned? && current_user.is_approver? && post.fav_count > 0 && post.parent_id.present?
   end
 
   def regenerate?
@@ -42,7 +44,7 @@ class PostPolicy < ApplicationPolicy
   end
 
   def delete?
-    unbanned? && current_user.is_approver? && !record.is_deleted?
+    unbanned? && current_user.is_approver? && !post.is_deleted?
   end
 
   def destroy?
@@ -50,11 +52,11 @@ class PostPolicy < ApplicationPolicy
   end
 
   def ban?
-    unbanned? && current_user.is_approver? && !record.is_banned?
+    unbanned? && current_user.is_approver? && !post.is_banned?
   end
 
   def unban?
-    unbanned? && current_user.is_approver? && record.is_banned?
+    unbanned? && current_user.is_approver? && post.is_banned?
   end
 
   def expunge?
@@ -66,7 +68,7 @@ class PostPolicy < ApplicationPolicy
   end
 
   def visible?
-    record.visible?(current_user)
+    post.visible?(current_user)
   end
 
   def can_use_mode_menu?
@@ -82,7 +84,7 @@ class PostPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_create(**_options)
-    # if record.invalid?
+    # if post.invalid?
     #   { action: "posts:create:invalid", rate: 1.0 / 1.second, burst: 1 }
     # elsif current_user.is_contributor?
     if imminent_get?

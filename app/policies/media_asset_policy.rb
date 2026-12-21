@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class MediaAssetPolicy < ApplicationPolicy
+  alias_method :media_asset, :record
+
   def index?
     true
   end
@@ -15,12 +17,12 @@ class MediaAssetPolicy < ApplicationPolicy
 
   # An asset without a post may be the old file of a replaced post, so it's hidden if the replaced post is hidden.
   def can_see_image?
-    return false if record.removed?
+    return false if media_asset.removed?
 
-    if record.post.present?
-      record.post.visible?(current_user)
+    if media_asset.post.present?
+      media_asset.post.visible?(current_user)
     else
-      record.replaced_posts.all? { |post| post.visible?(current_user) }
+      media_asset.replaced_posts.all? { |post| post.visible?(current_user) }
     end
   end
 

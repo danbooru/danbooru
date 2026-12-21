@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class NotePolicy < ApplicationPolicy
+  alias_method :note, :record
+
   def create?
-    unbanned? && !record.post&.banblocked?(current_user)
+    unbanned? && !note.post&.banblocked?(current_user)
   end
 
   def update?
@@ -22,16 +24,16 @@ class NotePolicy < ApplicationPolicy
   end
 
   def rate_limit_for_write(**_options)
-    if record.invalid?
+    if note.invalid?
       { action: "notes:write:invalid", rate: 5.0 / 1.second, burst: 5 }
-    elsif current_user.note_versions.exists?(note: record, created_at: 1.hour.ago..)
-      { action: "notes:write:note-#{record.id}", rate: 12.0 / 1.minute, burst: 80 } # 720 note edits per hour, 800 in first hour
-    elsif current_user.note_versions.exists?(post: record.post, created_at: 1.hour.ago..) && current_user.is_builder?
-      { action: "notes:write:post-#{record.post.id}", rate: 12.0 / 1.minute, burst: 80 } # 720 notes per post per hour, 800 in first hour
-    elsif current_user.note_versions.exists?(post: record.post, created_at: 1.hour.ago..) && current_user.note_versions.exists?(created_at: ..24.hours.ago)
-      { action: "notes:write:post-#{record.post.id}", rate: 4.0 / 1.minute, burst: 60 } # 240 notes per post per hour, 300 in first hour
-    elsif current_user.note_versions.exists?(post: record.post, created_at: 1.hour.ago..)
-      { action: "notes:write:post-#{record.post.id}", rate: 1.0 / 1.minute, burst: 30 } # 60 notes per post per hour, 90 in first hour
+    elsif current_user.note_versions.exists?(note: note, created_at: 1.hour.ago..)
+      { action: "notes:write:note-#{note.id}", rate: 12.0 / 1.minute, burst: 80 } # 720 note edits per hour, 800 in first hour
+    elsif current_user.note_versions.exists?(post: note.post, created_at: 1.hour.ago..) && current_user.is_builder?
+      { action: "notes:write:post-#{note.post.id}", rate: 12.0 / 1.minute, burst: 80 } # 720 notes per post per hour, 800 in first hour
+    elsif current_user.note_versions.exists?(post: note.post, created_at: 1.hour.ago..) && current_user.note_versions.exists?(created_at: ..24.hours.ago)
+      { action: "notes:write:post-#{note.post.id}", rate: 4.0 / 1.minute, burst: 60 } # 240 notes per post per hour, 300 in first hour
+    elsif current_user.note_versions.exists?(post: note.post, created_at: 1.hour.ago..)
+      { action: "notes:write:post-#{note.post.id}", rate: 1.0 / 1.minute, burst: 30 } # 60 notes per post per hour, 90 in first hour
     elsif current_user.is_builder?
       { action: "notes:write", rate: 12.0 / 1.minute, burst: 60 } # 720 posts per hour, 800 in first hour
     elsif current_user.note_versions.exists?(created_at: ..24.hours.ago)

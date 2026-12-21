@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class SessionLoaderPolicy < ApplicationPolicy
+  alias_method :session_loader, :record
+
   # Login action
   def create?
     current_user.is_anonymous?
@@ -13,7 +15,7 @@ class SessionLoaderPolicy < ApplicationPolicy
 
   # Enter password before sensitive actions. Only for login sessions, since API keys can't be used for these actions.
   def reauthenticate?
-    !current_user.is_anonymous? && !record.has_api_authentication?
+    !current_user.is_anonymous? && !session_loader.has_api_authentication?
   end
 
   def rate_limit_for_create(**_options)

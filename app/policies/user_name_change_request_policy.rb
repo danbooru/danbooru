@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class UserNameChangeRequestPolicy < ApplicationPolicy
+  alias_method :name_change, :record
+
   def index?
     !current_user.is_anonymous?
   end
 
   def show?
-    current_user.is_moderator? || (!current_user.is_anonymous? && !record.user.is_deleted?) || (record.user == current_user)
+    current_user.is_moderator? || (!current_user.is_anonymous? && !name_change.user.is_deleted?) || (name_change.user == current_user)
   end
 
   def create?
@@ -20,8 +22,6 @@ class UserNameChangeRequestPolicy < ApplicationPolicy
   def permitted_attributes_for_create
     [:user_id, :desired_name]
   end
-
-  alias_method :name_change, :record
 
   def visible(relation)
     if current_user.is_moderator?

@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class PostFlagPolicy < ApplicationPolicy
+  alias_method :post_flag, :record
+
   def edit?
     update?
   end
 
   def update?
-    unbanned? && record.pending? && record.creator_id == current_user.id
+    unbanned? && post_flag.pending? && post_flag.creator_id == current_user.id
   end
 
   def can_search_flagger?
@@ -14,7 +16,7 @@ class PostFlagPolicy < ApplicationPolicy
   end
 
   def can_view_flagger?
-    record.creator_id == current_user.id || (current_user.is_moderator? && record.post&.uploader_id != current_user.id)
+    post_flag.creator_id == current_user.id || (current_user.is_moderator? && post_flag.post&.uploader_id != current_user.id)
   end
 
   def permitted_attributes_for_create

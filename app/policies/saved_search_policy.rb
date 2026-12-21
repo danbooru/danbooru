@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class SavedSearchPolicy < ApplicationPolicy
+  alias_method :saved_search, :record
+
   def index?
     !current_user.is_anonymous?
   end
@@ -10,7 +12,7 @@ class SavedSearchPolicy < ApplicationPolicy
   end
 
   def update?
-    record.user_id == current_user.id
+    saved_search.user_id == current_user.id
   end
 
   def rate_limit_for_write(**_options)

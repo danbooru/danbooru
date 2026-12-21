@@ -1,20 +1,22 @@
 # frozen_string_literal: true
 
 class PoolPolicy < ApplicationPolicy
+  alias_method :pool, :record
+
   def gallery?
     index?
   end
 
   def update?
-    unbanned? && (!record.is_deleted? || current_user.is_builder?)
+    unbanned? && (!pool.is_deleted? || current_user.is_builder?)
   end
 
   def destroy?
-    unbanned? && !record.is_deleted? && current_user.is_builder?
+    unbanned? && !pool.is_deleted? && current_user.is_builder?
   end
 
   def undelete?
-    unbanned? && record.is_deleted? && current_user.is_builder?
+    unbanned? && pool.is_deleted? && current_user.is_builder?
   end
 
   def revert?

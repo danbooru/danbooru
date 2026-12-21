@@ -1,34 +1,36 @@
 # frozen_string_literal: true
 
 class ForumTopicPolicy < ApplicationPolicy
+  alias_method :forum_topic, :record
+
   def index?
     true
   end
 
   def show?
     # Use the saved level if the topic is being changed to an invalid level, which fails validation.
-    min_level = record.min_level_id || ForumTopic.min_levels[record.min_level_in_database]
+    min_level = forum_topic.min_level_id || ForumTopic.min_levels[forum_topic.min_level_in_database]
     current_user.level >= min_level
   end
 
   def create?
-    unbanned? && (moderate? || !record.is_a?(ForumTopic) || record.category != "Contests")
+    unbanned? && (moderate? || !forum_topic.is_a?(ForumTopic) || forum_topic.category != "Contests")
   end
 
   def update?
     return false unless unbanned? && show?
     return true if current_user.is_moderator?
-    return false if record.category_changed? && (record.category == "Contests" || record.category_was == "Contests")
+    return false if forum_topic.category_changed? && (forum_topic.category == "Contests" || forum_topic.category_was == "Contests")
 
-    record.creator_id == current_user.id && !record.is_locked? && !record.is_deleted?
+    forum_topic.creator_id == current_user.id && !forum_topic.is_locked? && !forum_topic.is_deleted?
   end
 
   def destroy?
-    unbanned? && show? && !record.is_deleted? && current_user.is_moderator?
+    unbanned? && show? && !forum_topic.is_deleted? && current_user.is_moderator?
   end
 
   def undelete?
-    unbanned? && show? && record.is_deleted? && current_user.is_moderator?
+    unbanned? && show? && forum_topic.is_deleted? && current_user.is_moderator?
   end
 
   def mark_all_as_read?
@@ -36,7 +38,7 @@ class ForumTopicPolicy < ApplicationPolicy
   end
 
   def reply?
-    show? && (current_user.is_moderator? || !record.is_locked?)
+    show? && (current_user.is_moderator? || !forum_topic.is_locked?)
   end
 
   def moderate?
@@ -44,7 +46,7 @@ class ForumTopicPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_create(**_options)
-    if record.invalid?
+    if forum_topic.invalid?
       { action: "forum_topics:create:invalid", rate: 1.0 / 1.second, burst: 5 }
     else
       valid_create_rate_limit
@@ -63,7 +65,7 @@ class ForumTopicPolicy < ApplicationPolicy
   def permitted_categories
     if moderate?
       ForumTopic.categories.keys
-    elsif record.category_in_database == "Contests"
+    elsif forum_topic.category_in_database == "Contests"
       ["Contests"]
     else
       ForumTopic.categories.keys - ["Contests"]

@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class PostAppealPolicy < ApplicationPolicy
+  alias_method :post_appeal, :record
+
   def edit?
     update?
   end
 
   def update?
-    unbanned? && record.pending? && record.creator_id == current_user.id
+    unbanned? && post_appeal.pending? && post_appeal.creator_id == current_user.id
   end
 
   def permitted_attributes_for_create

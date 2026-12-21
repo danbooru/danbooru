@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class ModActionPolicy < ApplicationPolicy
+  alias_method :mod_action, :record
+
   def show?
-    category = record.category.to_sym
+    category = mod_action.category.to_sym
 
     if current_user.is_superadmin?
       true

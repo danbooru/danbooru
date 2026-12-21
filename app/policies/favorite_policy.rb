@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 class FavoritePolicy < ApplicationPolicy
+  alias_method :favorite, :record
+
   def create?
-    unbanned? && current_user.is_member? && (!record.is_a?(Favorite) || record.post.visible?(current_user))
+    unbanned? && current_user.is_member? && (!favorite.is_a?(Favorite) || favorite.post.visible?(current_user))
   end
 
   def destroy?
-    record.user_id == current_user.id
+    favorite.user_id == current_user.id
   end
 
   def can_see_favoriter?
-    current_user.is_admin? || record.user == current_user || !record.user.enable_private_favorites?
+    current_user.is_admin? || favorite.user == current_user || !favorite.user.enable_private_favorites?
   end
 
   def rate_limit_for_write(**_options)

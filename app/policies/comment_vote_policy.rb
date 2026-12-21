@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 class CommentVotePolicy < ApplicationPolicy
+  alias_method :comment_vote, :record
+
   def create?
-    unbanned? && !record.comment.is_deleted? && record.comment.post.visible?(current_user)
+    unbanned? && !comment_vote.comment.is_deleted? && comment_vote.comment.post.visible?(current_user)
   end
 
   def destroy?
-    !record.is_deleted? && (record.user_id == current_user.id || current_user.is_admin?)
+    !comment_vote.is_deleted? && (comment_vote.user_id == current_user.id || current_user.is_admin?)
   end
 
   def show?
-    can_see_votes? || record.user == current_user
+    can_see_votes? || comment_vote.user == current_user
   end
 
   def can_see_votes?

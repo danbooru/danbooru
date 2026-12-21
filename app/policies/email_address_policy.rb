@@ -1,42 +1,44 @@
 # frozen_string_literal: true
 
 class EmailAddressPolicy < ApplicationPolicy
+  alias_method :email_address, :record
+
   def index?
     current_user.is_moderator?
   end
 
   def show?
-    if record.user_id == current_user.id
+    if email_address.user_id == current_user.id
       true
     elsif current_user.is_moderator?
-      record.user.level < current_user.level
+      email_address.user.level < current_user.level
     else
       false
     end
   end
 
   def edit?
-    if record.user_id == current_user.id
+    if email_address.user_id == current_user.id
       !current_user.is_banned?
     else
-      policy(record.user).can_recover_account?
+      policy(email_address.user).can_recover_account?
     end
   end
 
   def update?
-    if record.user_id == current_user.id
+    if email_address.user_id == current_user.id
       !current_user.is_banned? && !current_user.recently_verified_account?
     else
-      policy(record.user).can_recover_account?
+      policy(email_address.user).can_recover_account?
     end
   end
 
   def destroy?
-    record.user_id == current_user.id && !current_user.recently_verified_account?
+    email_address.user_id == current_user.id && !current_user.recently_verified_account?
   end
 
   def verify?
-    record.user_id == current_user.id
+    email_address.user_id == current_user.id
   end
 
   def send_confirmation?
@@ -49,9 +51,9 @@ class EmailAddressPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_update(**_options)
-    if record.invalid?
+    if email_address.invalid?
       { action: "email_addresses:write:invalid", rate: 1.0 / 1.second, burst: 5 }
-    elsif policy(record.user).can_recover_account?
+    elsif policy(email_address.user).can_recover_account?
       # sometimes we have to remove an email from an old account to associate it to a new one,
       # so we need a slightly higher rate
       { rate: 2.0 / 10.minutes, burst: 5 }

@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 class UploadPolicy < ApplicationPolicy
+  alias_method :upload, :record
+
   def create?
     unbanned?
   end
 
   def show?
-    current_user.is_moderator? || record.uploader_id == current_user.id
+    current_user.is_moderator? || upload.uploader_id == current_user.id
   end
 
   def rate_limit_for_create(**_options)
-    if record.invalid?
+    if upload.invalid?
       { action: "uploads:create:invalid", rate: 1.0 / 1.second, burst: 1 }
     elsif current_user.is_builder?
       { action: "uploads:create", rate: 24.0 / 1.minute, burst: 60 } # 1440 per hour, 1500 in first hour

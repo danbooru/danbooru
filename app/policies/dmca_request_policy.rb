@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class DmcaRequestPolicy < ApplicationPolicy
+  alias_method :dmca_request, :record
+
   def index?
     current_user.is_superadmin?
   end
@@ -20,7 +22,7 @@ class DmcaRequestPolicy < ApplicationPolicy
   alias_method :ban?, :update?
 
   def rate_limit_for_create(**_options)
-    if record.invalid?
+    if dmca_request.invalid?
       { action: "dmca_requests:create:invalid", rate: 1.0 / 1.second, burst: 5 }
     else
       { rate: 3.0 / 5.minutes, burst: 3 }

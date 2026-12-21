@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
 class SiteCredentialPolicy < ApplicationPolicy
+  alias_method :site_credential, :record
+
   def index?
     current_user.is_admin?
   end
 
   def show?
-    if record.is_public?
+    if site_credential.is_public?
       current_user.is_admin?
     else
-      record.creator_id == current_user.id
+      site_credential.creator_id == current_user.id
     end
   end
 
@@ -18,18 +20,18 @@ class SiteCredentialPolicy < ApplicationPolicy
   end
 
   def update?
-    if record.is_public?
+    if site_credential.is_public?
       current_user.is_admin?
     else
-      record.creator_id == current_user.id
+      site_credential.creator_id == current_user.id
     end
   end
 
   def destroy?
-    if record.is_public?
+    if site_credential.is_public?
       current_user.is_superadmin?
     else
-      record.creator_id == current_user.id
+      site_credential.creator_id == current_user.id
     end
   end
 

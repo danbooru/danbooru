@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class PostDisapprovalPolicy < ApplicationPolicy
+  alias_method :post_disapproval, :record
+
   def create?
     current_user.is_approver? && unbanned?
   end
 
   def can_view_creator?
-    current_user.is_moderator? || record.user_id == current_user.id
+    current_user.is_moderator? || post_disapproval.user_id == current_user.id
   end
 
   def can_search_creator?
@@ -26,7 +28,7 @@ class PostDisapprovalPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && record.post.in_modqueue? && record.user_id == current_user.id
+    unbanned? && post_disapproval.post.in_modqueue? && post_disapproval.user_id == current_user.id
   end
 
   def searchable_attributes

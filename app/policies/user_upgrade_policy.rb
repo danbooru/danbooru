@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class UserUpgradePolicy < ApplicationPolicy
+  alias_method :user_upgrade, :record
+
   def create?
     false
   end
@@ -14,7 +16,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def show?
-    record.recipient == current_user || record.purchaser == current_user
+    user_upgrade.recipient == current_user || user_upgrade.purchaser == current_user
   end
 
   def refund?
@@ -22,7 +24,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def receipt?
-    record.purchaser == current_user && record.has_receipt?
+    user_upgrade.purchaser == current_user && user_upgrade.has_receipt?
   end
 
   def payment?

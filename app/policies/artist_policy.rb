@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class ArtistPolicy < ApplicationPolicy
+  alias_method :artist, :record
+
   def ban?
-    current_user.is_admin? && !record.is_banned?
+    current_user.is_admin? && !artist.is_banned?
   end
 
   def unban?
-    current_user.is_admin? && record.is_banned?
+    current_user.is_admin? && artist.is_banned?
   end
 
   def destroy?
@@ -19,7 +21,7 @@ class ArtistPolicy < ApplicationPolicy
 
   # Only admins can ban and unban artists, so only admins can rename or delete banned ones.
   def can_rename_or_delete?
-    current_user.is_admin? || !record.is_banned?
+    current_user.is_admin? || !artist.is_banned?
   end
 
   def can_view_banned?

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ModerationReportPolicy < ApplicationPolicy
+  alias_method :moderation_report, :record
+
   def index?
     !current_user.is_anonymous?
   end
@@ -10,7 +12,7 @@ class ModerationReportPolicy < ApplicationPolicy
   end
 
   def create?
-    unbanned? && record.model_type.in?(ModerationReport::MODEL_TYPES) && policy(record.model).try(:reportable?)
+    unbanned? && moderation_report.model_type.in?(ModerationReport::MODEL_TYPES) && policy(moderation_report.model).try(:reportable?)
   end
 
   def update?

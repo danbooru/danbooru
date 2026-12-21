@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class ArtistCommentaryPolicy < ApplicationPolicy
+  alias_method :artist_commentary, :record
+
   def create_or_update?
-    unbanned? && !record.post&.banblocked?(current_user)
+    unbanned? && !artist_commentary.post&.banblocked?(current_user)
   end
 
   def revert?
@@ -10,10 +12,10 @@ class ArtistCommentaryPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_write(**_options)
-    if record.invalid?
+    if artist_commentary.invalid?
       { action: "artist_commentaries:write:invalid", rate: 1.0 / 1.second, burst: 1 }
-    elsif current_user.artist_commentary_versions.exists?(post: record, created_at: 1.hour.ago..)
-      { action: "artist_commentaries:write:artist-commentary-#{record.id}", rate: 4.0 / 1.minute, burst: 10 } # 240 per hour, 250 in first hour
+    elsif current_user.artist_commentary_versions.exists?(post: artist_commentary, created_at: 1.hour.ago..)
+      { action: "artist_commentaries:write:artist-commentary-#{artist_commentary.id}", rate: 4.0 / 1.minute, burst: 10 } # 240 per hour, 250 in first hour
     elsif current_user.is_builder?
       { action: "artist_commentaries:write", rate: 24.0 / 1.minute, burst: 60 } # 1440 per hour, 1500 in first hour
     elsif current_user.artist_commentary_versions.exists?(created_at: ..24.hours.ago)

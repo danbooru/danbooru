@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class WikiPagePolicy < ApplicationPolicy
+  alias_method :wiki_page, :record
+
   def show_or_new?
     true
   end
 
   def update?
-    unbanned? && (can_edit_locked? || !record.is_locked?)
+    unbanned? && (can_edit_locked? || !wiki_page.is_locked?)
   end
 
   def revert?
@@ -26,14 +28,14 @@ class WikiPagePolicy < ApplicationPolicy
   end
 
   def is_large_tag?
-    Tag.where(name: record.title).exists?(name: Tag.order(post_count: :desc).limit(500).select(:name))
+    Tag.where(name: wiki_page.title).exists?(name: Tag.order(post_count: :desc).limit(500).select(:name))
   end
 
   def rate_limit_for_write(**_options)
-    if record.invalid?
+    if wiki_page.invalid?
       { action: "wiki_pages:write:invalid", rate: 1.0 / 1.second, burst: 1 }
-    elsif current_user.wiki_page_versions.exists?(wiki_page: record, created_at: 1.hour.ago..)
-      { action: "wiki_pages:write:wiki-page-#{record.id}", rate: 4.0 / 1.minute, burst: 10 } # 240 per hour, 250 in first hour
+    elsif current_user.wiki_page_versions.exists?(wiki_page: wiki_page, created_at: 1.hour.ago..)
+      { action: "wiki_pages:write:wiki-page-#{wiki_page.id}", rate: 4.0 / 1.minute, burst: 10 } # 240 per hour, 250 in first hour
     elsif current_user.is_builder?
       { action: "wiki_pages:write", rate: 8.0 / 1.minute, burst: 120 } # 480 per hour, 600 in first hour
     elsif !new_editor?

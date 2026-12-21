@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class PasswordPolicy < ApplicationPolicy
+  alias_method :user, :record
+
   def edit?
-    record.id == current_user.id
+    user.id == current_user.id
   end
 
   def update?

@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class BanPolicy < ApplicationPolicy
+  alias_method :ban, :record
+
   def bannable?
-    current_user.is_moderator? && (record.user.blank? || (record.user.level < current_user.level))
+    current_user.is_moderator? && (ban.user.blank? || (ban.user.level < current_user.level))
   end
 
   alias_method :edit?, :bannable?

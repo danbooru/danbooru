@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class UserPolicy < ApplicationPolicy
+  alias_method :user, :record
+
   def create?
     current_user.is_anonymous? && Danbooru.config.signups_enabled?.to_s.truthy?
   end
@@ -10,19 +12,19 @@ class UserPolicy < ApplicationPolicy
   end
 
   def custom_style?
-    record == current_user
+    user == current_user
   end
 
   def edit?
-    record.id == current_user.id || current_user.is_superadmin?
+    user.id == current_user.id || current_user.is_superadmin?
   end
 
   def update?
-    record.id == current_user.id && !current_user.is_anonymous?
+    user.id == current_user.id && !current_user.is_anonymous?
   end
 
   def deactivate?
-    (record.id == current_user.id && !current_user.is_anonymous?) || current_user.is_superadmin?
+    (user.id == current_user.id && !current_user.is_anonymous?) || current_user.is_superadmin?
   end
 
   def destroy?
@@ -42,15 +44,15 @@ class UserPolicy < ApplicationPolicy
   end
 
   def can_see_last_ip_addr?
-    policy(:ip_address).show? && (record.id == current_user.id || record.level < current_user.level)
+    policy(:ip_address).show? && (user.id == current_user.id || user.level < current_user.level)
   end
 
   def can_see_flag_count?
-    record.id == current_user.id || current_user.is_moderator?
+    user.id == current_user.id || current_user.is_moderator?
   end
 
   def can_see_favorites?
-    current_user.is_admin? || record.id == current_user.id || !record.enable_private_favorites?
+    current_user.is_admin? || user.id == current_user.id || !user.enable_private_favorites?
   end
 
   def can_enable_private_favorites?
@@ -58,11 +60,11 @@ class UserPolicy < ApplicationPolicy
   end
 
   def can_recover_account?
-    current_user.is_admin? && record.level < current_user.level && record.level < User::Levels::MODERATOR
+    current_user.is_admin? && user.level < current_user.level && user.level < User::Levels::MODERATOR
   end
 
   def rate_limit_for_create(**_options)
-    if record.invalid?([:create, :deliverable])
+    if user.invalid?([:create, :deliverable])
       { action: "users:create:invalid", rate: 1.0 / 1.second, burst: 10 }
     else
       { action: "users:create", rate: 1.0 / 5.minutes, burst: 3 }
@@ -116,7 +118,7 @@ class UserPolicy < ApplicationPolicy
       post_upload_count post_update_count note_update_count is_banned is_deleted
     ]
 
-    if record.id == current_user.id
+    if user.id == current_user.id
       attributes += User::ACTIVE_BOOLEAN_ATTRIBUTES
       attributes += %i[
         updated_at last_logged_in_at last_forum_read_at

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class PostEventPolicy < ApplicationPolicy
+  alias_method :event, :record
+
   def can_see_creator?
     case event.model_type
     when "PostFlag"
@@ -40,6 +42,4 @@ class PostEventPolicy < ApplicationPolicy
       events
     end
   end
-
-  alias_method :event, :record
 end

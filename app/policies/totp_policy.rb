@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 class TOTPPolicy < ApplicationPolicy
+  alias_method :user, :record
+
   def edit?
-    record == current_user
+    user == current_user
   end
 
   def update?
-    record == current_user
+    user == current_user
   end
 
   def destroy?
-    record == current_user
+    user == current_user
   end
 
   def rate_limit_for_write(**_options)

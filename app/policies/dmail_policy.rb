@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class DmailPolicy < ApplicationPolicy
+  alias_method :dmail, :record
+
   def create?
     unbanned?
   end
@@ -14,16 +16,16 @@ class DmailPolicy < ApplicationPolicy
   end
 
   def update?
-    !current_user.is_anonymous? && record.owner_id == current_user.id
+    !current_user.is_anonymous? && dmail.owner_id == current_user.id
   end
 
   def show?
-    return true if current_user.is_moderator? && record.moderation_reports.exists?
-    !current_user.is_anonymous? && record.owner_id == current_user.id
+    return true if current_user.is_moderator? && dmail.moderation_reports.exists?
+    !current_user.is_anonymous? && dmail.owner_id == current_user.id
   end
 
   def reportable?
-    unbanned? && record.owner_id == current_user.id && record.is_recipient? && !record.is_automated? && !record.from.is_moderator? && record.created_at.after?(1.year.ago)
+    unbanned? && dmail.owner_id == current_user.id && dmail.is_recipient? && !dmail.is_automated? && !dmail.from.is_moderator? && dmail.created_at.after?(1.year.ago)
   end
 
   def rate_limit_for_create(**_options)
@@ -59,7 +61,7 @@ class DmailPolicy < ApplicationPolicy
   end
 
   def api_attributes
-    if record.owner_id == current_user.id
+    if dmail.owner_id == current_user.id
       super + [:key]
     else
       super

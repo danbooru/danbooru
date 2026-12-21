@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class PostVersionPolicy < ApplicationPolicy
+  alias_method :post_version, :record
+
   def undo?
-    unbanned? && record.version > 1 && record.post.present? && policy(record.post).visible?
+    unbanned? && post_version.version > 1 && post_version.post.present? && policy(post_version.post).visible?
   end
 
   def can_mass_undo?
