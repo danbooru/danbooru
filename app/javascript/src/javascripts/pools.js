@@ -15,7 +15,6 @@ Pool.initialize_simple_edit = function() {
   $("#sortable").sortable({
     placeholder: "ui-state-placeholder"
   });
-  $("#sortable").disableSelection();
 
   $("#ordering-form").submit(function(e) {
     $.ajax({
