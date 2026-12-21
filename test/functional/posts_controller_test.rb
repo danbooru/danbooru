@@ -1814,6 +1814,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("bbb", @post.tag_string)
       end
 
+      should "show a warning when the post can't be added to a pool" do
+        pool = as(@user) { create(:pool, is_deleted: true) }
+        put_auth post_path(@post), @user, params: { post: { tag_string: "bbb pool:#{pool.id}" }}
+
+        assert_redirected_to post_path(@post)
+        assert_equal("bbb", @post.reload.tag_string)
+        assert_match(/Couldn't add post to pool ##{pool.id}: You can't add posts to a deleted pool/, flash[:notice])
+      end
+
       should "not overflow the session cookie when adding many new tags" do
         tags = 40.times.map { |i| "tag#{i}_#{"a" * 150}" }.join(" ")
         put_auth post_path(@post), @user, params: { post: { tag_string: "bbb #{tags}" }}

@@ -512,6 +512,8 @@ class Post < ApplicationRecord
     end
 
     def apply_post_metatags
+      added_favgroups = []
+
       post_edit.post_metatag_terms.each do |metatag|
         case [metatag.name, metatag.value]
         in "-pool", /^\d+$/ => pool_id
@@ -525,6 +527,7 @@ class Post < ApplicationRecord
         in "pool", /^\d+$/ => pool_id
           pool = Pool.find_by_id(pool_id)
           pool&.add!(self)
+          warnings.add(:base, "Couldn't add post to pool ##{pool.id}: #{pool.errors.full_messages.join("; ")}") if pool&.errors&.any?
 
         in "pool", "none"
           remove_from_all_pools
@@ -532,28 +535,34 @@ class Post < ApplicationRecord
         in "pool", name
           pool = Pool.find_by_name(name)
           pool&.add!(self)
+          warnings.add(:base, "Couldn't add post to pool ##{pool.id}: #{pool.errors.full_messages.join("; ")}") if pool&.errors&.any?
 
         in "newpool", name
           pool = Pool.find_by_name(name)
 
           # XXX Race condition: two edits using the same new name at once can both try to create the pool.
           if pool.nil?
-            Pool.create!(name: name, description: "This pool was automatically generated", post_ids: [id])
+            pool = Pool.create(name: name, description: "This pool was automatically generated", post_ids: [id])
+            warnings.add(:base, "Couldn't create pool: #{pool.errors.full_messages.join("; ")}") if pool.errors.any?
           else
             pool.add!(self)
+            warnings.add(:base, "Couldn't add post to pool ##{pool.id}: #{pool.errors.full_messages.join("; ")}") if pool.errors.any?
           end
 
         in "newfavgroup", name
-          favgroup = FavoriteGroup.find_by_name_or_id(name, CurrentUser.user)
+          favgroup = CurrentUser.user.favorite_groups.find_by_name_or_id(name, CurrentUser.user)
 
           # XXX Race condition: two edits using the same new name at once can both try to create the favgroup.
           if favgroup.nil?
             raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, FavoriteGroup).create?
-            FavoriteGroup.create!(name: name, creator: CurrentUser.user, post_ids: [id])
+            favgroup = FavoriteGroup.create(name: name, creator: CurrentUser.user, post_ids: [id])
+            warnings.add(:base, "Couldn't create favgroup: #{favgroup.errors.full_messages.join("; ")}") if favgroup.errors.any?
           else
-            raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, favgroup).update?
             favgroup.add(self)
+            warnings.add(:base, "Couldn't add post to favgroup ##{favgroup.id}: #{favgroup.errors.full_messages.join("; ")}") if favgroup.errors.any? && added_favgroups.exclude?(favgroup)
           end
+
+          added_favgroups << favgroup
 
         in "fav", name
           raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, Favorite.new(post: self)).create?
@@ -612,14 +621,24 @@ class Post < ApplicationRecord
           end
 
         in "-favgroup", name
-          favgroup = FavoriteGroup.find_by_name_or_id!(name, CurrentUser.user)
-          raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, favgroup).update?
-          favgroup&.remove(self)
+          favgroup = CurrentUser.user.favorite_groups.find_by_name_or_id(name, CurrentUser.user)
+
+          if favgroup.nil?
+            warnings.add(:base, "Couldn't remove post from favgroup: Favgroup not found")
+          else
+            favgroup.remove(self)
+          end
 
         in "favgroup", name
-          favgroup = FavoriteGroup.find_by_name_or_id!(name, CurrentUser.user)
-          raise User::PrivilegeError unless Pundit.policy!(CurrentUser.user, favgroup).update?
-          favgroup&.add(self)
+          favgroup = CurrentUser.user.favorite_groups.find_by_name_or_id(name, CurrentUser.user)
+
+          if favgroup.nil?
+            warnings.add(:base, "Couldn't add post to favgroup: Favgroup not found")
+          else
+            favgroup.add(self)
+            warnings.add(:base, "Couldn't add post to favgroup ##{favgroup.id}: #{favgroup.errors.full_messages.join("; ")}") if favgroup.errors.any? && added_favgroups.exclude?(favgroup)
+            added_favgroups << favgroup
+          end
 
         end
       rescue Searchable::SearchError

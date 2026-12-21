@@ -1140,6 +1140,37 @@ class PostTest < ActiveSupport::TestCase
             assert_equal(true, @favgroup.contains?(@post.id))
           end
 
+          should "show a warning when the favgroup already contains the post" do
+            @post.update(tag_string: "aaa favgroup:#{@favgroup.id}")
+
+            assert_equal([@post.id], @favgroup.reload.post_ids)
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to favgroup ##{@favgroup.id}: Favgroup already contains post #{@post.id}")
+          end
+
+          should "not show a warning when the metatag is repeated" do
+            favgroup = create(:favorite_group, creator: @user)
+            @post.update(tag_string: "aaa favgroup:#{favgroup.id} favgroup:#{favgroup.name} newfavgroup:#{favgroup.name}")
+
+            assert_equal([@post.id], favgroup.reload.post_ids)
+            assert_no_match(/Couldn't add post/, @post.warnings.full_messages.join)
+          end
+
+          should "show the same warning when the favgroup doesn't exist or belongs to someone else" do
+            favgroup = create(:favorite_group, creator: create(:gold_user), is_public: false)
+            pool = create(:pool)
+
+            @post.update(tag_string: "aaa favgroup:does_not_exist -favgroup:does_not_exist pool:#{pool.id}")
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to favgroup: Favgroup not found")
+            assert_includes(@post.warnings.full_messages, "Couldn't remove post from favgroup: Favgroup not found")
+            assert_equal([@post.id], pool.reload.post_ids)
+
+            @post.warnings.clear
+            @post.update(tag_string: "aaa favgroup:#{favgroup.id} -favgroup:#{favgroup.id}")
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to favgroup: Favgroup not found")
+            assert_includes(@post.warnings.full_messages, "Couldn't remove post from favgroup: Favgroup not found")
+            assert_equal([], favgroup.reload.post_ids)
+          end
+
           should "remove the post from the favgroup" do
             @post.update(tag_string: "-favgroup:#{@favgroup.id}")
 
@@ -1164,6 +1195,27 @@ class PostTest < ActiveSupport::TestCase
 
             assert_equal(Pool::MAX_POST_COUNT, @pool.reload.post_count)
             assert_not_includes(@pool.reload.post_ids, @post.id)
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to pool ##{@pool.id}: Post ids can't have more than #{Pool::MAX_POST_COUNT} posts")
+          end
+
+          should "show a warning when the pool is deleted" do
+            pool = create(:pool, name: "abc", is_deleted: true)
+
+            @post.update(tag_string: "aaa pool:#{pool.id}")
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to pool ##{pool.id}: You can't add posts to a deleted pool")
+
+            @post.warnings.clear
+            @post.update(tag_string: "aaa pool:abc")
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to pool ##{pool.id}: You can't add posts to a deleted pool")
+
+            assert_equal([], pool.reload.post_ids)
+          end
+
+          should "apply repeated metatags in order" do
+            pool = create(:pool)
+            @post.update(tag_string: "aaa pool:#{pool.id} -pool:#{pool.id} pool:#{pool.id}")
+
+            assert_equal([@post.id], pool.reload.post_ids)
           end
 
           should "remove the post from the pool by id" do
@@ -1222,6 +1274,21 @@ class PostTest < ActiveSupport::TestCase
 
             assert_not_nil(@pool)
             assert_equal([@post.id], @pool.post_ids)
+          end
+
+          should "show a warning when the pool can't be created" do
+            @post.update(tag_string: "aaa newpool:foo,bar newpool:foo_bar")
+
+            assert_includes(@post.warnings.full_messages, "Couldn't create pool: Name cannot contain commas")
+            assert_equal([@post.id], Pool.find_by_name("foo_bar").post_ids)
+          end
+
+          should "show a warning when an existing pool with the same name is deleted" do
+            pool = create(:pool, name: "abc", is_deleted: true)
+            @post.update(tag_string: "aaa newpool:abc")
+
+            assert_equal([], pool.reload.post_ids)
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to pool ##{pool.id}: You can't add posts to a deleted pool")
           end
 
           should "not strip special characters from the name" do
@@ -1290,6 +1357,32 @@ class PostTest < ActiveSupport::TestCase
 
             assert_not_nil(@favgroup)
             assert_equal([@post.id], @favgroup.post_ids)
+          end
+
+          should "show a warning when the favgroup can't be created" do
+            @post.update(tag_string: "aaa newfavgroup:foo,bar")
+
+            assert_includes(@post.warnings.full_messages, "Couldn't create favgroup: Name cannot contain commas")
+          end
+
+          should "show a warning when an existing favgroup with the same name already contains the post" do
+            favgroup = create(:favorite_group, creator: @user, name: "abc", post_ids: [@post.id])
+            @post.update(tag_string: "aaa newfavgroup:abc")
+
+            assert_equal([@post.id], favgroup.reload.post_ids)
+            assert_includes(@post.warnings.full_messages, "Couldn't add post to favgroup ##{favgroup.id}: Favgroup already contains post #{@post.id}")
+          end
+
+          should "show the same warning for an unused ID and the ID of someone else's favgroup" do
+            favgroup = create(:favorite_group, creator: create(:gold_user), is_public: false)
+
+            @post.update(tag_string: "aaa newfavgroup:#{favgroup.id}")
+            assert_includes(@post.warnings.full_messages, "Couldn't create favgroup: Name cannot contain only digits")
+            assert_equal([], favgroup.reload.post_ids)
+
+            @post.warnings.clear
+            @post.update(tag_string: "aaa newfavgroup:0")
+            assert_includes(@post.warnings.full_messages, "Couldn't create favgroup: Name cannot contain only digits")
           end
 
           should "add the post to an existing favgroup with the same name" do

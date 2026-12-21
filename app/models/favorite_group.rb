@@ -123,10 +123,6 @@ class FavoriteGroup < ApplicationRecord
     name_or_id_matches(name, user).first
   end
 
-  def self.find_by_name_or_id!(name, user)
-    find_by_name_or_id(name, user) or raise ActiveRecord::RecordNotFound
-  end
-
   def pretty_name
     name&.tr("_", " ")
   end
