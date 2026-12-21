@@ -167,7 +167,6 @@ class Pool < ApplicationRecord
 
   def add!(post)
     return if contains?(post.id)
-    return if is_deleted?
 
     with_lock do
       update(post_ids: post_ids + [post.id])
