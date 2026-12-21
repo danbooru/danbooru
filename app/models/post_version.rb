@@ -123,7 +123,7 @@ class PostVersion < ApplicationRecord
     tags.split
   end
 
-  def reload
+  def reload(...)
     flush_cache
     super
   end
@@ -158,6 +158,7 @@ class PostVersion < ApplicationRecord
     Post::RATINGS[rating] # XXX some old post versions have nil ratings.
   end
 
+  #: () -> Hash[Symbol, Array[String]]
   def changes
     delta = {
       added_tags: added_tags.dup,
@@ -252,7 +253,7 @@ class PostVersion < ApplicationRecord
     end
     removed.each do |tag|
       if tag =~ /^source:(.+)$/
-        post.source = $1
+        post.source = $1.to_s
       else
         post.tag_string = "#{post.tag_string} #{tag}".strip
       end

@@ -99,12 +99,11 @@ class ForumPost < ApplicationRecord
 
     # Don't let the BUR be removed from its forum post, otherwise the BUR can't be seen or voted on in the forum. Old BUR
     # posts from before BURs were embedded with [bur:id] don't contain it, so only check posts that already contain it.
-    if bulk_update_request.present?
-      bur_id = bulk_update_request.id
+    if (bur_id = bulk_update_request&.id)
       had_bur = bur_id.in?(dtext_body_was.embedded_bur_ids)
 
       if had_bur && !bur_id.in?(dtext_body.embedded_bur_ids)
-        errors.add(:body, "must contain [bur:#{bulk_update_request.id}]")
+        errors.add(:body, "must contain [bur:#{bur_id}]")
       end
     end
   end
@@ -240,7 +239,7 @@ class ForumPost < ApplicationRecord
 
   # Batch-load visible, undeleted forum posts that link to each given forum post.
   #
-  # @rbs forum_posts: Array[ForumPost] -- The target forum posts.
+  # @rbs forum_posts: Array[ForumPost] | ForumPost::ActiveRecord_Relation -- The target forum posts.
   # @rbs current_user: User -- The user to check visibility for.
   # @rbs limit: Integer -- The maximum number of replies to load for each post.
   # @rbs forum_topic: ForumTopic -- The posts' topic. Links to it count as links to its original post.

@@ -104,7 +104,8 @@ class BulkUpdateRequest < ApplicationRecord
 
   module ApprovalMethods
     def forum_updater
-      @forum_updater ||= ForumUpdater.new(forum_topic)
+      topic = forum_topic #: ForumTopic
+      @forum_updater ||= ForumUpdater.new(topic)
     end
 
     def approve!(approver)
@@ -115,7 +116,7 @@ class BulkUpdateRequest < ApplicationRecord
 
           if save(context: :approval)
             processor.process_later!
-            forum_updater.update("The #{bulk_update_request_link} (forum ##{forum_post.id}) has been approved by @#{approver.name}.") if forum_post.present?
+            forum_updater.update("The #{bulk_update_request_link} (forum ##{forum_post_id}) has been approved by @#{approver.name}.") if forum_post.present?
           end
         end
       end
@@ -124,8 +125,9 @@ class BulkUpdateRequest < ApplicationRecord
     def post_to_forum
       body = "[bur:#{id}]\n\n#{reason}"
 
-      self.forum_topic = ForumTopic.new(title: title, category: "Tags", creator: user) unless forum_topic.present?
-      self.forum_post = forum_topic.forum_posts.build(body: body, creator: user) unless forum_post.present?
+      topic = forum_topic || ForumTopic.new(title: title, category: "Tags", creator: user)
+      self.forum_topic = topic
+      self.forum_post = topic.forum_posts.build(body: body, creator: user) unless forum_post.present?
 
       save!
     end
@@ -133,7 +135,7 @@ class BulkUpdateRequest < ApplicationRecord
     def reject!(rejector = User.system)
       transaction do
         update!(status: "rejected")
-        forum_updater.update("The #{bulk_update_request_link} (forum ##{forum_post.id}) has been rejected by @#{rejector.name}.") if forum_post.present?
+        forum_updater.update("The #{bulk_update_request_link} (forum ##{forum_post_id}) has been rejected by @#{rejector.name}.") if forum_post.present?
       end
     end
 
@@ -182,17 +184,19 @@ class BulkUpdateRequest < ApplicationRecord
   # Show the topic's errors instead of "Forum topic is invalid". If the forum post is being created too, the errors from
   # the topic's posts are shown by `validate_forum_post` instead.
   def validate_forum_topic
-    return if forum_topic.nil? || forum_topic.valid?
+    topic = forum_topic
+    return if topic.nil? || topic.valid?
 
-    topic_errors = forum_topic.errors.reject { |error| error.attribute == :forum_posts && forum_post_changed? }
+    topic_errors = topic.errors.reject { |error| error.attribute == :forum_posts && forum_post_changed? }
     topic_errors.each { |error| errors.add(:base, error.full_message) }
   end
 
   # Show the forum post's errors instead of "Forum post is invalid". Errors in the post's body are errors in the reason.
   def validate_forum_post
-    return if forum_post.nil? || forum_post.valid?
+    post = forum_post
+    return if post.nil? || post.valid?
 
-    forum_post.errors.each do |error|
+    post.errors.each do |error|
       if error.attribute == :body
         errors.add(:reason, error.message)
       else

@@ -118,7 +118,7 @@ class Note < ApplicationRecord
   end
 
   def merge_version
-    prev = versions.last
+    prev = versions.last #: NoteVersion
     prev.update(x: x, y: y, width: width, height: height, is_active: is_active, body: body)
   end
 

@@ -66,7 +66,7 @@ class BackgroundJob < GoodJob::Job
     end
 
     def pretty_name
-      job_class.titleize.delete_suffix(" Job")
+      job_class.to_s.titleize.delete_suffix(" Job")
     end
   end
 end

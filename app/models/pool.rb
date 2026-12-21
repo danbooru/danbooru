@@ -211,15 +211,15 @@ class Pool < ApplicationRecord
   def previous_post_id(post_id)
     return nil if first_post?(post_id) || !contains?(post_id)
 
-    n = post_ids.index(post_id) - 1
-    post_ids[n]
+    n = post_ids.index(post_id) #: Integer
+    post_ids[n - 1]
   end
 
   def next_post_id(post_id)
     return nil if last_post?(post_id) || !contains?(post_id)
 
-    n = post_ids.index(post_id) + 1
-    post_ids[n]
+    n = post_ids.index(post_id) #: Integer
+    post_ids[n + 1]
   end
 
   # Get the cover post for each pool. The cover post is the first visible post in the pool
@@ -251,7 +251,7 @@ class Pool < ApplicationRecord
   end
 
   def last_page
-    (post_count / CurrentUser.user.per_page.to_f).ceil
+    (post_count / CurrentUser.per_page.to_f).ceil
   end
 
   def validate_name

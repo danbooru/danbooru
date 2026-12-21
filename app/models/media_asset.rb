@@ -54,7 +54,7 @@ class MediaAsset < ApplicationRecord
 
   scope :public_only, -> { where(is_public: true) }
   scope :private_only, -> { where(is_public: false) }
-  scope :without_ai_tags, -> { where.not(AITag.where("ai_tags.media_asset_id = media_assets.id").select(1).arel.exists) }
+  scope :without_ai_tags, -> { where.not(AITag.where("ai_tags.media_asset_id = media_assets.id").select("1").arel.exists) }
   scope :removed, -> { where(status: [:deleted, :expunged]) }
   scope :expired, -> { processing.where(created_at: ..4.hours.ago) }
 
@@ -228,6 +228,7 @@ class MediaAsset < ApplicationRecord
       [media_asset, type].hash
     end
 
+    #: (*untyped _options) -> untyped
     def serializable_hash(*_options)
       { type: type, url: file_url, width: width, height: height, file_ext: file_ext }
     end
@@ -496,11 +497,12 @@ class MediaAsset < ApplicationRecord
     # as well if the new metadata causes automatic tags to be recalculated.
     def regenerate_metadata!(original_file)
       update!(file: original_file)
-      media_metadata.update!(file: original_file)
+      asset_metadata = media_metadata #: MediaMetadata
+      asset_metadata.update!(file: original_file)
 
-      if saved_changes? && post.present?
+      if saved_changes?
         CurrentUser.scoped(User.system) do
-          post.update!(md5: md5, file_ext: file_ext, file_size: file_size, image_width: image_width, image_height: image_height)
+          post&.update!(md5: md5, file_ext: file_ext, file_size: file_size, image_width: image_width, image_height: image_height)
         end
       end
     end
@@ -515,7 +517,8 @@ class MediaAsset < ApplicationRecord
     # Purge all image URLs from Cloudflare.
     def purge_cached_urls!
       urls = variants.map(&:file_url)
-      urls += [post.tagged_file_url(tagged_filenames: true), post.tagged_large_file_url(tagged_filenames: true)] if post.present?
+      asset_post = post
+      urls += [asset_post.tagged_file_url(tagged_filenames: true), asset_post.tagged_large_file_url(tagged_filenames: true)] if asset_post
 
       CloudflareService.new.purge_cache(urls.uniq)
     end
@@ -700,7 +703,8 @@ class MediaAsset < ApplicationRecord
       Source::URL.page_url(uma.source_url) || Source::URL.page_url(uma.page_url) || uma.page_url || uma.source_url
     end
 
-    urls += [post.normalized_source] if post&.normalized_source.present?
+    post_source = post&.normalized_source
+    urls += [post_source] if post_source.present?
 
     urls.compact.select do |url|
       url.match?(%r{\Ahttps?://}i) && Source::URL.parse(url)&.recognized?

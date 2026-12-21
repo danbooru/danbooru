@@ -143,6 +143,7 @@ class Tag < ApplicationRecord
     # define artist?, general?, character?, copyright?, meta?
     TagCategory.categories.each do |category_name|
       define_method("#{category_name}?") do
+        # @type self: Tag
         category == Tag.categories.send(category_name)
       end
     end
@@ -189,7 +190,7 @@ class Tag < ApplicationRecord
         errors.add(:base, "Artist tags must be in the Artist category")
       end
 
-      if is_aliased? && category != aliased_tag.category
+      if is_aliased? && category != aliased_tag&.category
         errors.add(:base, "Can't change the category of an aliased tag")
       end
     end

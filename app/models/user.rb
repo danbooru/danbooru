@@ -477,7 +477,8 @@ class User < ApplicationRecord
 
     # Return a 2FA code verifier if the user has 2FA enabled, or nil if 2FA is not enabled.
     memoize def totp #: TOTP?
-      TOTP.new(totp_secret, username: name) if totp_secret.present?
+      secret = totp_secret
+      TOTP.new(secret, username: name) if secret.present?
     end
 
     # Add a secret to enable 2FA, or delete it to disable 2FA, or change it to use new 2FA codes.
@@ -504,7 +505,7 @@ class User < ApplicationRecord
     # Check whether the given 2FA code is correct. Each code can only be used once, and codes older than the last used
     # code are rejected. The check is done inside a lock so the same code can't be used by two requests at once.
     #
-    # @rbs code: String -- The 6-digit 2FA code.
+    # @rbs code: String? -- The 6-digit 2FA code.
     # @rbs return: bool -- True if the code was correct and hasn't been used before, false otherwise.
     def verify_totp!(code)
       with_lock do
@@ -519,12 +520,13 @@ class User < ApplicationRecord
     # The error message for a rejected 2FA code. Tells the user when a correct code was rejected because it was already
     # used, for example when they log in and then have to re-enter their password within the same 30 seconds.
     #
-    # @rbs code: String -- The 6-digit 2FA code.
+    # @rbs code: String? -- The 6-digit 2FA code.
     # @rbs return: String -- The error message.
     def totp_code_error(code)
       timestamp = totp&.verify(code)
+      last_used_at = totp_last_used_at
 
-      if timestamp.present? && totp_last_used_at.present? && timestamp <= totp_last_used_at
+      if timestamp.present? && last_used_at.present? && timestamp <= last_used_at
         "has already been used. Wait for the next code and try again"
       else
         "is incorrect"
@@ -547,12 +549,12 @@ class User < ApplicationRecord
   concerning :BackupCodeMethods do
     # Check whether the given backup code is correct. If it is, remove it and generate a new backup code.
     #
-    #: (String backup_code) -> bool
+    #: (String? backup_code) -> bool
     def verify_backup_code!(backup_code)
       with_lock do
         next false unless has_backup_code?(backup_code)
 
-        update!(backup_codes: backup_codes.without(backup_code.to_s.strip.to_i) + [generate_backup_code])
+        update!(backup_codes: backup_codes.to_a.without(backup_code.to_s.strip.to_i) + [generate_backup_code])
         true
       end
     end
@@ -602,7 +604,7 @@ class User < ApplicationRecord
         User.where(level: Levels::SUPERADMIN).first!
       end
 
-      def system
+      def system # steep:ignore MethodArityMismatch
         name_matches(Danbooru.config.system_user).first!
       end
 
@@ -712,9 +714,9 @@ class User < ApplicationRecord
         self.upload_points = Danbooru.config.maximum_upload_points.to_i
       elsif new_record? && level < Levels::CONTRIBUTOR
         self.upload_points = Danbooru.config.initial_upload_points.to_i
-      elsif level >= Levels::CONTRIBUTOR && level_was < Levels::CONTRIBUTOR
+      elsif level >= Levels::CONTRIBUTOR && level_was.to_i < Levels::CONTRIBUTOR
         self.upload_points = upload_limit.recalculated_upload_points
-      elsif level < Levels::CONTRIBUTOR && level_was >= Levels::CONTRIBUTOR
+      elsif level < Levels::CONTRIBUTOR && level_was.to_i >= Levels::CONTRIBUTOR
         self.upload_points = upload_limit.recalculated_upload_points
       end
     end
@@ -732,7 +734,8 @@ class User < ApplicationRecord
     end
 
     def can_receive_email?(require_verified_email: true)
-      email_address.present? && email_address.is_deliverable? && (email_address.is_verified? || !require_verified_email)
+      address = email_address
+      address.present? && address.is_deliverable? && (address.is_verified? || !require_verified_email)
     end
   end
 
@@ -749,7 +752,7 @@ class User < ApplicationRecord
     end
 
     def rewrite_blacklist(old_name, new_name)
-      blacklisted_tags.gsub!(/(?:^| )([-~])?#{Regexp.escape(old_name)}(?: |$)/i) { " #{$1}#{new_name} " }
+      blacklisted_tags&.gsub!(/(?:^| )([-~])?#{Regexp.escape(old_name)}(?: |$)/i) { " #{$1}#{new_name} " }
     end
 
     # The list of blacklist rules. Each line in the blacklist is a rule.

@@ -42,8 +42,6 @@ class Dmail < ApplicationRecord
 
     module ClassMethods
       def create_split(params)
-        copy = nil
-
         Dmail.transaction do
           # recipient's copy
           copy = Dmail.new(params)
@@ -55,9 +53,9 @@ class Dmail < ApplicationRecord
           copy.owner_id = copy.from_id
           copy.is_read = true
           copy.save
-        end
 
-        copy
+          copy
+        end
       end
 
       def create_automated(params)
@@ -134,7 +132,7 @@ class Dmail < ApplicationRecord
   extend SearchMethods
 
   # @rbs owner: User -- The user whose dmails to mark as read.
-  # @rbs return: Dmail::ActiveRecord_Relation -- The owner's dmails.
+  # @rbs return: Dmail::ActiveRecord_Associations_CollectionProxy -- The owner's dmails.
   def self.mark_all_as_read(owner)
     owner.with_lock do
       owner.dmails.unread.update_all(is_read: true, updated_at: Time.zone.now)
