@@ -164,6 +164,7 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_nil(@post.reload.parent_id)
         assert_match(/Couldn't update.*parent:abc is not a valid post ID/, flash[:notice])
+        assert_js_notice(:error, "Couldn't update post ##{@post.id}: Could not update parent (parent:abc is not a valid post ID)")
       end
 
       should "not allow unauthorized users to edit tags" do

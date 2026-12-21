@@ -3,5 +3,9 @@ $(function() {
   let html = "<%= j render("ai_tags/preview", ai_tag: @ai_tag, media_asset: @ai_tag.media_asset, post: @post, size: preview_size) %>";
   Alpine.morph($el, html);
 
-  Danbooru.Notice.info("<%= j flash[:notice] %>");
+  <% if @ai_tag.errors.any? %>
+    Danbooru.Notice.error("<%= j flash[:notice] %>");
+  <% else %>
+    Danbooru.Notice.info("<%= j flash[:notice] %>");
+  <% end %>
 });
