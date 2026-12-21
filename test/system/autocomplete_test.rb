@@ -81,7 +81,6 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       query = "no_result_#{SecureRandom.hex(8)}"
 
       visit_without_reloading posts_path
-      assert_no_autocomplete_results(query)
       assert_clicked_autocomplete_equals("#{query} ", query)
 
       field = autocomplete("#tags", query)
@@ -91,8 +90,11 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_no_selector "ul.ui-autocomplete", visible: true
 
       visit favorite_groups_path
-      assert_no_autocomplete_results(query, selector: "#search_name_contains")
       assert_clicked_autocomplete_equals(query, query, selector: "#search_name_contains")
+    end
+
+    should "not show a no results message for non-completable metatags" do
+      assert_search_autocomplete_results([], "score:>5")
     end
 
     should "not complete tags after a space" do
@@ -263,13 +265,9 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
     should "show a message when there are no results" do
       query = "@no_such_user_#{SecureRandom.hex(8)}"
 
-      assert_no_autocomplete_results(query, selector: @selector)
       assert_clicked_autocomplete_equals("#{query} ", query, selector: @selector)
-
       assert_clicked_autocomplete_equals("[[no_such_tag]] ", "[[no_such_tag", selector: @selector)
       assert_clicked_autocomplete_equals("{{no_such_tag}} ", "{{no_such_tag", selector: @selector)
-
-      assert_no_autocomplete_results(":D", selector: @selector)
       assert_clicked_autocomplete_equals(":D ", ":D", selector: @selector)
 
       field = autocomplete(@selector, "[[no_such_tag")

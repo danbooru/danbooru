@@ -386,22 +386,15 @@ export default class Autocomplete {
       "limit": limit,
     });
 
-    let items = $(html).find("li").toArray().map(item => {
+    return $(html).find("li").toArray().map((item, index) => {
       let $item = $(item);
-      return { value: $item.attr("data-autocomplete-value"), html: $item };
-    });
-
-    if (items.length === 0 && query) {
-      let $item = $('<li class="ui-menu-item"><div class="ui-menu-item-wrapper flex items-center" tabindex="-1"><span class="fineprint flex-grow-1">No results</span></div></li>');
-      $item.attr("data-autocomplete-type", type);
-
-      items.push({
-        value: query,
-        noResults: true,
+      let noResults = index === 0 && $item.is("[data-autocomplete-no-results]");
+      return {
+        value: noResults ? query : $item.attr("data-autocomplete-value"),
+        noResults,
         html: $item,
-      });
-    }
-    return items;
+      };
+    });
   }
 
   static tagPrefixes() {

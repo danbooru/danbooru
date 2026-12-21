@@ -21,4 +21,11 @@
       </div>
     <% end %>
   <% end %>
+  <% if show_no_results? %>
+    <%= tag.li class: "ui-menu-item", "data-autocomplete-type": type, "data-autocomplete-no-results": true do %>
+      <div class="ui-menu-item-wrapper flex items-center" tabindex="-1">
+        <span class="fineprint flex-grow-1">No results</span>
+      </div>
+    <% end %>
+  <% end %>
 </ul>

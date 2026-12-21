@@ -36,6 +36,12 @@ class AutocompleteService
   # Metatags whose completions are private to the current user.
   PRIVATE_METATAGS = %i[favgroup ordfavgroup search]
 
+  # Metatags that support autocomplete.
+  COMPLETABLE_METATAGS = USER_METATAGS + %i[pool ordpool favgroup ordfavgroup search ai unaliased] + STATIC_METATAGS.keys
+
+  # Autocomplete types that render HTML menu items.
+  COMPLETABLE_TYPES = %i[tag_query tag artist wiki_page user mention emoji pool favorite_group saved_search_label]
+
   attr_reader :query, :type, :limit, :current_user, :enabled
   alias_method :enabled?, :enabled
 
@@ -416,6 +422,25 @@ class AutocompleteService
     else
       type.in?(%i[tag artist wiki_page pool emoji opensearch])
     end
+  end
+
+  # Whether the HTML autocomplete menu should display a "No results" item.
+  def show_no_results?
+    return false if !enabled? || query.blank? || !type.in?(COMPLETABLE_TYPES) || autocomplete_results.present?
+
+    if type == :tag_query && metatag.present?
+      return false if !metatag.name.to_sym.in?(COMPLETABLE_METATAGS)
+      return tag_completable?(metatag.value) if metatag.name.to_sym.in?(%i[ai unaliased])
+    elsif type.in?(%i[tag_query tag])
+      tag = (type == :tag_query) ? Tag.normalize_name(query) : query
+      return tag_completable?(tag)
+    end
+
+    true
+  end
+
+  def tag_completable?(string)
+    string.size <= TagNameValidator::MAX_TAG_LENGTH && !string.start_with?("http://", "https://")
   end
 
   def parsed_query

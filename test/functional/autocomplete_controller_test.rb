@@ -268,6 +268,20 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["user:alfred"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
         assert_not_equal(true, response.cache_control[:public])
       end
+
+      should "render a no results item in HTML without affecting JSON responses" do
+        get autocomplete_index_path(format: :html, search: { query: "nonexistent_tag", type: "tag_query" })
+        assert_response :success
+        assert_select "li[data-autocomplete-no-results='true']", text: "No results"
+
+        get autocomplete_index_path(format: :html, search: { query: "score:>5", type: "tag_query" })
+        assert_response :success
+        assert_select "li", count: 0
+
+        get autocomplete_index_path(format: :json, search: { query: "nonexistent_tag", type: "tag_query" })
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
     end
   end
 end
