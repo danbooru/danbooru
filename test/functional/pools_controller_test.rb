@@ -99,6 +99,13 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Pool updated", flash[:notice])
       end
 
+      should "show an error when saving the pool order fails" do
+        put_auth pool_path(@pool), @user, params: { pool: { post_ids_string: (1..Pool::MAX_POST_COUNT.succ).to_a.join(" ") }, format: "js" }
+
+        assert_js_notice(:error, "Post ids can't have more than 25000 posts")
+        assert_equal([], @pool.reload.post_ids)
+      end
+
       should "keep posts added after the pool was loaded" do
         stale_pool = Pool.find(@pool.id)
         Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
