@@ -111,25 +111,25 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       should "fail if redirected too many times" do
         response = Danbooru::Http.get(httpbin_url("absolute-redirect/10"))
         assert_equal(596, response.status)
-        assert_equal("", response.body.to_s)
+        assert_equal("", response.body)
       end
 
       should "fail if the request takes too long to connect" do
         response = Danbooru::Http.timeout(1).get(httpbin_url("delay/5"))
         assert_equal(597, response.status)
-        assert_equal("", response.body.to_s)
+        assert_equal("", response.body)
       end
 
       should "fail if the request takes too long to download" do
-        response = Danbooru::Http.timeout(1).get(httpbin_url("drip?duration=5&numbytes=10")).flush
+        response = Danbooru::Http.timeout(1).get(httpbin_url("drip?duration=5&numbytes=10"))
         assert_equal(597, response.status)
-        assert_equal("", response.body.to_s)
+        assert_equal("", response.body)
       end
 
       should "return a 5xx error if the domain can't be resolved" do
         response = Danbooru::Http.get("http://doesnotexist.donmai.us")
         assert_equal(598, response.status)
-        assert_equal("", response.body.to_s)
+        assert_equal("", response.body)
       end
 
       should "return a 5xx error if the SSL certificate is invalid" do
@@ -161,7 +161,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       should "decompress highly compressed downloads in small chunks" do
         with_local_server("a" * 50_000_000, gzip: true, content_type: "image/png") do |url|
           response = Danbooru::Http.max_size(100_000_000).send(:request, :get, url, buffer: false)
-          sizes = response.body.map(&:bytesize)
+          sizes = response.enum_for(:each_chunk).map(&:bytesize)
 
           assert_equal(50_000_000, sizes.sum)
           assert_operator(sizes.max, :<=, Danbooru::Http::MaxSize::Stream::INFLATE_SIZE * 1100) # gzip expands data at most about 1032x
@@ -173,7 +173,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           response = Danbooru::Http.max_size(1_000).get(url)
 
           assert_equal(595, response.status)
-          assert_equal("", response.body.to_s)
+          assert_equal("", response.body)
         end
       end
 
@@ -182,7 +182,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           response = Danbooru::Http.max_size(1_000).get(url)
 
           assert_equal(595, response.status)
-          assert_equal("", response.body.to_s)
+          assert_equal("", response.body)
         end
       end
 
@@ -223,14 +223,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         with_local_server("<user><name>foo</name></user>", content_type: "text/xml") do |url|
           response = Danbooru::Http.get(url)
 
-          assert_raises(HTTP::ParseError) { response.parse }
+          assert_raises(Danbooru::Http::ParseError) { response.parse }
           assert_equal("foo", response.parse(:xml).dig(:user, :name))
         end
 
         with_local_server("<user><name>foo</name></user>", content_type: "application/xml") do |url|
           response = Danbooru::Http.get(url)
 
-          assert_raises(HTTP::ParseError) { response.parse }
+          assert_raises(Danbooru::Http::ParseError) { response.parse }
           assert_equal("foo", response.parse(:xml).dig(:user, :name))
         end
       end
@@ -263,15 +263,15 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       should "not change other invalid percent-escapes in the query string" do
         resp = Danbooru::Http.get(httpbin_url("get?q=100%"))
         assert_equal(200, resp.status)
-        assert_equal(httpbin_url("get?q=100%"), resp.request.uri.to_s)
+        assert_equal(httpbin_url("get?q=100%"), resp.uri.to_s)
 
         resp = Danbooru::Http.get(httpbin_url("get?q=%4z"))
         assert_equal(200, resp.status)
-        assert_equal(httpbin_url("get?q=%4z"), resp.request.uri.to_s)
+        assert_equal(httpbin_url("get?q=%4z"), resp.uri.to_s)
 
         resp = Danbooru::Http.get(httpbin_url("get?q=%%41"))
         assert_equal(200, resp.status)
-        assert_equal(httpbin_url("get?q=%%41"), resp.request.uri.to_s)
+        assert_equal(httpbin_url("get?q=%%41"), resp.uri.to_s)
       end
 
       should "work for a URL with Unicode characters in the fragment" do
@@ -289,15 +289,15 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         resp = Danbooru::Http.get(httpbin_url("anything/foo 😃`~!@$%^&*()_-+={}[]|\\:;\"'<>,./?bar=baz 😃`~!@$^&*()_-+={}[]|\\:;',./&blah😃#hash"))
 
         assert_equal(200, resp.status)
-        assert_equal(httpbin_url("anything/foo%20%F0%9F%98%83%60~!@$%25%5E&*()_-+=%7B%7D%5B%5D%7C%5C:;%22'%3C%3E,./?bar=baz%20%F0%9F%98%83`~!@$^&*()_-+={}[]|\\:;',./&blah%F0%9F%98%83#hash"), resp.request.uri.to_s)
-        assert_equal(resp.request.uri.omit(:fragment).to_s, resp.parse["url"])
+        assert_equal(httpbin_url("anything/foo%20%F0%9F%98%83%60~!@$%25%5E&*()_-+=%7B%7D%5B%5D%7C%5C:;%22'%3C%3E,./?bar=baz%20%F0%9F%98%83`~!@$^&*()_-+={}[]|\\:;',./&blah%F0%9F%98%83#hash"), resp.uri.to_s)
+        assert_equal(resp.uri.omit(:fragment).to_s, resp.parse["url"])
       end
 
       should "work for a URL containing percent-encoded characters" do
         resp = Danbooru::Http.get(httpbin_url("anything/foo%20bar%2Fbaz"))
 
         assert_equal(200, resp.status)
-        assert_equal(httpbin_url("anything/foo%20bar%2Fbaz"), resp.request.uri.to_s)
+        assert_equal(httpbin_url("anything/foo%20bar%2Fbaz"), resp.uri.to_s)
         assert_equal(httpbin_url("anything/foo%20bar%2Fbaz"), resp.parse["url"])
       end
 
@@ -309,10 +309,10 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
       should "not normalize Unicode characters to NFC form" do
         resp = Danbooru::Http.head(httpbin_url("anything/\u30D5\u3099")) # U+30D5 U+3099 = ブ ('KATAKANA LETTER HU', 'COMBINING KATAKANA-HIRAGANA VOICED SOUND MARK')
-        assert_equal(httpbin_url("anything/%E3%83%95%E3%82%99"), resp.request.uri.to_s)
+        assert_equal(httpbin_url("anything/%E3%83%95%E3%82%99"), resp.uri.to_s)
 
         resp = Danbooru::Http.head(httpbin_url("anything/雨模様［サブスクジャケット］.jpeg"))
-        assert_equal("%E9%9B%A8%E6%A8%A1%E6%A7%98%EF%BC%BB%E3%82%B5%E3%83%95%E3%82%99%E3%82%B9%E3%82%AF%E3%82%B7%E3%82%99%E3%83%A3%E3%82%B1%E3%83%83%E3%83%88%EF%BC%BD.jpeg", resp.request.uri.path.split("/").last)
+        assert_equal("%E9%9B%A8%E6%A8%A1%E6%A7%98%EF%BC%BB%E3%82%B5%E3%83%95%E3%82%99%E3%82%B9%E3%82%AF%E3%82%B7%E3%82%99%E3%83%A3%E3%82%B1%E3%83%83%E3%83%88%EF%BC%BD.jpeg", resp.uri.path.split("/").last)
       end
 
       should "work for a Source::URL" do
@@ -339,6 +339,32 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
 
         assert_equal(404, error.response.status)
+      end
+
+      should "return a Danbooru::Http::Response" do
+        with_local_server("<p>hello</p>") do |url|
+          response = Danbooru::Http.get(url)
+
+          assert_instance_of(Danbooru::Http::Response, response)
+          assert_equal([200, "text/html", "<p>hello</p>", url], [response.status, response.mime_type, response.body, response.uri.to_s])
+          assert_equal("hello", response.parse.css("p").text)
+        end
+      end
+
+      should "return a Danbooru::Http::Response for failed requests" do
+        response = Danbooru::Http.public_only.get("http://127.0.0.1/foo.txt")
+
+        assert_instance_of(Danbooru::Http::Response, response)
+        assert_equal([591, "", "http://127.0.0.1/foo.txt"], [response.status, response.body, response.uri.to_s])
+      end
+
+      should "override the content type with the format option" do
+        with_local_server('{"a":1}', content_type: "text/plain") do |url|
+          response = Danbooru::Http.get(url, format: :json)
+
+          assert_equal("application/json", response.mime_type)
+          assert_equal({ "a" => 1 }, response.parse)
+        end
       end
     end
 
@@ -744,7 +770,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         response = Danbooru::Http.use(:unpolish_cloudflare).get(url)
 
         assert_equal(200, response.status.to_i)
-        assert_equal(622_784, response.content_length)
+        assert_equal("622784", response.headers["Content-Length"])
       end
     end
 

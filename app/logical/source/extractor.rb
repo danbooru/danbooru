@@ -261,14 +261,14 @@ module Source
       update_credentials!(response)
 
       response.parse(format) if response.status.success?
-    rescue HTTP::ParseError
+    rescue Danbooru::Http::ParseError
       nil
     end
 
     # Called after each HTTP request to track whether the credentials succeeded or failed. Extractors can override this
     # to customize how errors are handled.
     #
-    # @rbs response: untyped -- The response from the HTTP request.
+    # @rbs response: Danbooru::Http::Response -- The response from the HTTP request.
     # @rbs **metadata: untyped -- Extra metadata to record on the credential.
     # @rbs return: void
     def update_credentials!(response, **metadata)

@@ -144,7 +144,7 @@ module Source::Tests::Extractor
       end
 
       should "not cache empty 200 responses" do
-        response = HTTP::Response.new(status: 200, version: "1.1", body: "", request: nil)
+        response = HTTP::Response.new(status: 200, version: "1.1", body: "", request: HTTP::Request.new(verb: :get, uri: "https://www.douyin.com/"))
         HTTP::Client.any_instance.stubs(:perform).returns(response)
 
         extractor = Source::Extractor::Douyin.new("https://www.douyin.com/note/12345", credentials: { uifid: "foo" })
