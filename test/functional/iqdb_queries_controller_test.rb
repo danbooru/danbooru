@@ -102,6 +102,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
 
       should "work for a blog on a custom domain" do
         stub_request(:post, %r{localhost:5588/query}).to_return_json(body: [{ post_id: @post.id, score: 95.0 }])
+        stub_request(:get, "https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg").to_return(body: Rails.root.join("test/files/jpg/test.jpg").binread, headers: { "Content-Type": "image/jpeg" })
 
         get_auth iqdb_queries_path, @user, params: { url: "https://panchokworkshop.com/520" }, as: :json
 

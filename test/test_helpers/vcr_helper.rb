@@ -83,10 +83,12 @@ module VcrHelper
   end)
 
   # Send media downloads straight to the real site, without going through WebMock, so that Danbooru::Http's size limits
-  # work the same as they do outside of tests. WebMock reads the whole response before returning it.
+  # work the same as they do outside of tests. WebMock reads the whole response before returning it. Downloads that the
+  # test stubbed with `stub_request` still use the stub.
   Danbooru::Http.prepend(Module.new do
-    def download_media(...)
-      Thread.current[:vcr_skip_webmock] = true
+    def download_media(url, ...)
+      request = WebMock::RequestSignature.new(:get, url.to_s)
+      Thread.current[:vcr_skip_webmock] = WebMock::StubRegistry.instance.request_stubs.none? { it.request_pattern.matches?(request) }
       super
     ensure
       Thread.current[:vcr_skip_webmock] = nil

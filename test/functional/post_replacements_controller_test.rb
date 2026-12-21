@@ -215,11 +215,13 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         should "replace with the full size image" do
           @post = create(:post)
 
+          stub_request(:get, "https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg").to_return(body: Rails.root.join("test/files/jpg/test.jpg").binread, headers: { "Content-Type": "image/jpeg" })
+
           post_auth post_replacements_path, create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_url: "https://panchokworkshop.com/520" }}
 
           assert_redirected_to @post
           assert_equal("Post replaced", flash[:notice])
-          assert_equal(160_368, @post.reload.file_size)
+          assert_equal(28_086, @post.reload.file_size)
         end
       end
 
