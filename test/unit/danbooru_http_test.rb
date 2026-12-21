@@ -206,6 +206,12 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "return an empty hash from parsed_get if a JSON response contains invalid UTF-8" do
+        with_local_server("{\"name\": \"\xFF\"}", content_type: "application/json") do |url|
+          assert_equal({}, Danbooru::Http.parsed_get(url))
+        end
+      end
+
       should "return nil when parsing html with too many attributes on one element" do
         with_local_server("<p #{(1..401).map { |n| "a#{n}" }.join(" ")}>foo</p>") do |url|
           assert_nil(Danbooru::Http.get(url).parse)
