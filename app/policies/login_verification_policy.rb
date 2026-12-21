@@ -7,11 +7,8 @@ class LoginVerificationPolicy < ApplicationPolicy
     true
   end
 
-  # Opening the link checks the token too, so it gets the same limit as verifying it.
-  def rate_limit_for_new(**_options)
-    { rate: 1.0 / 1.minute, burst: 10 }
-  end
-
+  # Only verifying is limited, not opening the link, because email scanners that open links would use up the limit for
+  # everyone on their network.
   def rate_limit_for_create(**_options)
     { rate: 1.0 / 1.minute, burst: 10 }
   end

@@ -28,15 +28,6 @@ class LoginVerificationsControllerTest < ActionDispatch::IntegrationTest
         assert_select "form[action='#{login_verification_path}']"
       end
 
-      should "rate limit viewing the login to verify" do
-        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
-        create(:rate_limit, action: "login_verifications:new", key: @user.cache_key, limited: true)
-
-        get_auth new_login_verification_path, @user, params: { signed_login_event: @signed_login_event }
-
-        assert_response 429
-      end
-
       should "show an error for an expired link" do
         get new_login_verification_path, params: { signed_login_event: @expired_login_event }
 
