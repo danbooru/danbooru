@@ -97,7 +97,7 @@ class ForumPost < ApplicationRecord
   def validate_body
     return if updater&.is_system?
 
-    if dtext_body.links.size > MAX_LINKS
+    if errors.exclude?(:body) && dtext_body.links.size > MAX_LINKS
       errors.add(:body, "can't include more than #{MAX_LINKS} links")
     end
 

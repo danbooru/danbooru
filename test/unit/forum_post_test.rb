@@ -356,6 +356,12 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_includes(invalid_post.errors[:body], "can't include more than #{ForumPost::MAX_LINKS} links")
       end
 
+      should "not check the number of links when the body is too long" do
+        body = (0..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ") + ("a" * ForumPost::MAX_BODY_LENGTH)
+        forum_post = build(:forum_post, body: body).tap(&:validate)
+        assert_equal(["is too long (maximum is 200000 characters)"], forum_post.errors[:body])
+      end
+
       should "not allow more than #{ForumPost::MAX_FORUM_LINKS} forum post and topic links" do
         valid_body = (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" ")
         assert_equal(true, build(:forum_post, body: valid_body).valid?)
