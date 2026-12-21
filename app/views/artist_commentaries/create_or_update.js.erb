@@ -1,1 +1,5 @@
-location.reload();
+<% if @artist_commentary.errors.any? %>
+  Danbooru.Notice.error("<%= j format_text(@artist_commentary.errors.full_messages.join("; "), inline: true) %>");
+<% else %>
+  location.reload();
+<% end %>

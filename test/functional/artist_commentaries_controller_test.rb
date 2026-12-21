@@ -152,6 +152,12 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, Tag.find_by_name("zzzz").post_count)
       end
 
+      should "show an error if the commentary is invalid" do
+        put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: @commentary.post_id, original_title: "x" * 601 }}
+
+        assert_js_notice(:error, "Original title is too long (maximum is 600 characters)")
+      end
+
       should "not create commentary on a banned post" do
         post = create(:post, is_banned: true)
 
