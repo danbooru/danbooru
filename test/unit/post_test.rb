@@ -587,16 +587,12 @@ class PostTest < ActiveSupport::TestCase
         assert_equal("active", create(:post).reload.status)
       end
 
-      should "be pending for a pending post" do
-        assert_equal("pending", create(:post, is_pending: true).reload.status)
-      end
-
       should "be pending for a new post with the status:pending metatag" do
         assert_equal("pending", create(:post, tag_string: "tagme status:pending").reload.status)
       end
 
       should "be active after a pending post is approved" do
-        post = create(:post, is_pending: true)
+        post = create(:pending_post)
         create(:post_approval, post: post)
 
         assert_equal("active", post.reload.status)
@@ -626,22 +622,32 @@ class PostTest < ActiveSupport::TestCase
       end
 
       should "be appealed after a deleted post is appealed" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post)
 
         assert_equal("appealed", post.reload.status)
       end
 
       should "stay appealed when an appealed post is edited" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post)
         post.reload.update!(tag_string: "new_tag")
 
         assert_equal("appealed", post.reload.status)
       end
 
+      should "not be changed by saving an outdated copy of the post" do
+        post = create(:deleted_post)
+        create(:post_appeal, post: post)
+        outdated_post = Post.find(post.id)
+        create(:post_approval, post: post)
+        outdated_post.update!(source: "https://example.com/image.jpg")
+
+        assert_equal("active", post.reload.status)
+      end
+
       should "be active after an appealed post is undeleted" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post)
         create(:post_approval, post: post)
 
@@ -649,7 +655,7 @@ class PostTest < ActiveSupport::TestCase
       end
 
       should "be deleted after an appealed post is deleted again" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post)
         post.reload.delete!("test", user: User.system)
 
@@ -657,7 +663,7 @@ class PostTest < ActiveSupport::TestCase
       end
 
       should "be deleted after an expired appeal is pruned" do
-        post = create(:post, is_deleted: true)
+        post = create(:deleted_post)
         create(:post_appeal, post: post, created_at: 5.days.ago)
         PostPruner.prune!
 

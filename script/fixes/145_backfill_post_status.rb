@@ -16,7 +16,8 @@ sleep_time = Float(ENV.fetch("SLEEP", "5"))
 min_id = Integer(ENV.fetch("MIN_ID", "0"))
 max_id = Integer(ENV.fetch("MAX_ID") { Post.maximum(:id).to_i })
 
-# Must match Post#update_status. 0 = active, 1 = pending, 2 = flagged, 3 = appealed, 4 = deleted.
+# Must match the statuses set by Post.new_from_upload, Post#delete!, PostApproval, PostFlag, and PostAppeal.
+# 0 = active, 1 = pending, 2 = flagged, 3 = appealed, 4 = deleted.
 new_status = Arel.sql(<<~SQL.squish)
   CASE
     WHEN posts.is_pending THEN 1

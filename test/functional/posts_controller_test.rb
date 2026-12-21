@@ -1652,26 +1652,31 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       should "mark the post as pending for Member users" do
         @post = create_post!(user: create(:user), is_pending: false)
         assert_equal(true, @post.is_pending?)
+        assert_equal("pending", @post.reload.status)
       end
 
       should "mark the post as active for users with unrestricted uploads" do
         @post = create_post!(user: create(:contributor_user))
         assert_equal(false, @post.is_pending?)
+        assert_equal("active", @post.reload.status)
       end
 
       should "mark the post as pending for unres users who upload for approval via button" do
         @post = create_post!(user: create(:contributor_user), is_pending: true)
         assert_equal(true, @post.is_pending?)
+        assert_equal("pending", @post.reload.status)
       end
 
       should "mark the post as pending for unres users who upload for approval with status:pending metatag" do
         @post = create_post!(user: create(:contributor_user), tag_string: "status:pending")
         assert_equal(true, @post.is_pending?)
+        assert_equal("pending", @post.reload.status)
       end
 
       should "not mark the post as pending if status:pending is contained in a source" do
         @post = create_post!(user: create(:contributor_user), tag_string: 'source:"status:pending"')
         assert_equal(false, @post.is_pending?)
+        assert_equal("active", @post.reload.status)
       end
 
       should "create a commentary record if the commentary is present" do
