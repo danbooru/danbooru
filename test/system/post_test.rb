@@ -161,6 +161,20 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_equal "1girl blue_eyes solo", @post.reload.tag_string
     end
 
+    should "switch to the edit tab when the tag edit dialog is opened from the comments tab" do
+      fast_signin @user
+      visit post_path(@post)
+      assert_visible "#comments"
+      send_global_key("Shift+E")
+
+      assert_selector "dialog#edit-dialog #form"
+      assert_hidden "#comments"
+      assert_selector "#post-sections li.active #post-edit-link"
+
+      find("dialog#edit-dialog .dialog-close-button").click
+      assert_visible "#edit #form"
+    end
+
     should "keep the tag edit dialog opaque until the mouse leaves it" do
       fast_signin @user
       visit post_path(@post)

@@ -83,8 +83,6 @@ export default class Dialog {
       }
     });
     this.$dialog.on("focusin.danbooru", () => this.raise());
-    this.$dialog.on("mouseenter.danbooru", () => this.$dialog.removeClass("dialog-faded"));
-    this.$dialog.on("mouseleave.danbooru", () => this.$dialog.addClass("dialog-faded"));
     this.$dialog.on("drag:start.danbooru", () => {
       this.$dialog.find(".ui-autocomplete-input").each((_, input) => $(input).autocomplete("instance")?.close());
     });
@@ -248,7 +246,6 @@ export default class Dialog {
     // Close popup menus, like the one with the Report button that opened this dialog.
     hideAll({ duration: 0 });
 
-    this.$dialog.removeClass("dialog-faded");
     this.dialog.show();
     this.raise();
 

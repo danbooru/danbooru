@@ -28,6 +28,10 @@ export default class UploadPostComponent {
 
     // Bound with jQuery instead of Alpine because the form can be moved out of the component into the edit dialog.
     this.$container.find(".upload-form").on("submit.danbooru", event => this.checkRating(event));
+
+    // Let the image fill the page while the form is in the edit dialog.
+    $(document).on("danbooru:open-post-edit-dialog", () => this.$container.css("display", "block"));
+    $(document).on("danbooru:close-post-edit-dialog", () => this.$container.css("display", ""));
   }
 
   // Check that the rating button was pressed, or the tag string contains a rating.
