@@ -2,6 +2,7 @@
 
 class FavoriteGroup < ApplicationRecord
   MAX_POST_COUNT = 10_000
+  ORDER_LIMIT = 1_000
 
   attribute :is_public, default: true
 
