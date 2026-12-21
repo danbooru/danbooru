@@ -4,6 +4,9 @@ class Post < ApplicationRecord
   # The maximum number of tags a post can have.
   MAX_TAG_COUNT = 1250
 
+  # The maximum number of metatags that run after saving, like `pool:` or `favgroup:`, in one edit. Each one runs its own queries.
+  MAX_METATAGS = 100
+
   # The maximum number of new tags that can be created by a single user. Default is 20 tags per minute.
   MAX_NEW_TAGS = 20
   MAX_NEW_TAGS_INTERVAL = 1.minute
@@ -56,6 +59,7 @@ class Post < ApplicationRecord
   validate :validate_child_count
   validate :validate_changed_tags
   validate :validate_tag_count
+  validate :validate_metatag_count
   validates :md5, uniqueness: { message: ->(post, _data) { "Duplicate of post ##{Post.find_by_md5(post.md5).id}" }}, on: :create
   validates :rating, presence: { message: "not selected" }
   validates :rating, inclusion: { in: RATINGS.keys, message: "must be #{RATINGS.keys.map(&:upcase).to_sentence(last_word_connector: ", or ")}" }, if: -> { rating.present? }
@@ -1946,6 +1950,12 @@ class Post < ApplicationRecord
 
       if tag_array.size > MAX_TAG_COUNT
         errors.add(:base, "Post cannot have more than #{MAX_TAG_COUNT} tags")
+      end
+    end
+
+    def validate_metatag_count
+      if post_edit.post_metatag_terms.size > MAX_METATAGS
+        errors.add(:base, "You can't use more than #{MAX_METATAGS} metatags like pool: or favgroup: in one edit")
       end
     end
 

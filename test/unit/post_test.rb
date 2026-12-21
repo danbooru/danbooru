@@ -1211,6 +1211,17 @@ class PostTest < ActiveSupport::TestCase
             assert_equal([], pool.reload.post_ids)
           end
 
+          should "not save the edit if it has too many metatags" do
+            pool = create(:pool)
+
+            stub_const(Post, :MAX_METATAGS, 2) do
+              @post.update(tag_string: "aaa pool:#{pool.id} pool:does_not_exist_1 pool:does_not_exist_2")
+            end
+
+            assert_equal(["You can't use more than 2 metatags like pool: or favgroup: in one edit"], @post.errors.full_messages)
+            assert_equal([], pool.reload.post_ids)
+          end
+
           should "apply repeated metatags in order" do
             pool = create(:pool)
             @post.update(tag_string: "aaa pool:#{pool.id} -pool:#{pool.id} pool:#{pool.id}")

@@ -106,6 +106,10 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       end
     end
 
+    if tag_edit.post_metatag_terms.size > Post::MAX_METATAGS
+      errors.add(:base, "Can't #{to_dtext} (can't use more than #{Post::MAX_METATAGS} metatags like pool: or child: in one update)")
+    end
+
     tag_edit.invalid_parent_metatags.each do |metatag|
       errors.add(:base, "Can't #{to_dtext} (#{metatag} is not a valid post ID)")
     end
