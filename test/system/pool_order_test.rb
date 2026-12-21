@@ -27,5 +27,18 @@ class PoolOrderSystemTest < ApplicationSystemTestCase
       assert_notice "Couldn't save the order. Try again."
       assert_selector "#ordering-form input[type=submit]:not([disabled])"
     end
+
+    should "show an error when a post was removed from a deleted pool after the page was loaded" do
+      user = create(:user)
+      posts = as(user) { create_list(:post, 2) }
+      pool = as(user) { create(:pool, post_ids: posts.map(&:id), is_deleted: true) }
+      fast_signin user
+      visit edit_pool_order_path(pool)
+      as(user) { pool.update!(post_ids: [posts.first.id]) }
+      click_button "Update"
+
+      assert_notice "You can't add posts to a deleted pool"
+      assert_equal([posts.first.id], pool.reload.post_ids)
+    end
   end
 end

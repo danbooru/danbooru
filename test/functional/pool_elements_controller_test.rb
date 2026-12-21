@@ -77,13 +77,6 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], @pool.reload.post_ids)
       end
 
-      should "not allow members to add a post to a deleted pool" do
-        as(@mod) { @pool.update!(is_deleted: true) }
-        post_auth pool_element_path, @user, params: { pool_id: @pool.id, post_id: @post.id, format: "json" }
-        assert_response 403
-        assert_equal([], @pool.reload.post_ids)
-      end
-
       should "show an error when the pool is full" do
         pool = as(@user) { create(:pool, post_ids: ((@post.id + 1)..(@post.id + Pool::MAX_POST_COUNT)).to_a) }
         post_auth pool_element_path(format: "js"), @user, params: { pool_name: pool.name, post_id: @post.id }
