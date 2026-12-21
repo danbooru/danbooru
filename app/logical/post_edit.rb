@@ -7,13 +7,18 @@
 class PostEdit
   extend Memoist
 
+  # @rbs skip
   Tag = Struct.new(:name, :negated, keyword_init: true)
-  Metatag = Struct.new(:name, :value, keyword_init: true) do
-    def category
+
+  # @rbs skip
+  Metatag = Struct.new(:name, :value, keyword_init: true)
+
+  class Metatag
+    def category #: Integer?
       TagCategory.mapping[name]
     end
 
-    def to_s
+    def to_s #: String
       "#{name}:#{value}"
     end
   end
@@ -35,7 +40,7 @@ class PostEdit
   private attr_reader :post, :current_tag_names, :old_tag_names, :new_tag_string, :parser
   private delegate :accept, :expect, :error, :skip, :zero_or_more, :one_of, to: :parser
 
-  # @rbs post: Post -- The post being edited.
+  # @rbs post: Post? -- The post being edited, or nil to only parse the tags.
   # @rbs current_tag_string: String -- The space-separated list of tags currently on the post.
   # @rbs old_tag_string: String -- The space-separated list of tags the user saw before the edit.
   # @rbs new_tag_string: String -- The space-separated list of tags after the edit.
@@ -64,12 +69,12 @@ class PostEdit
 
     # The list of tags in the edited tag string. Includes negated and non-negated tags, but not tags with a category prefix.
     def tag_terms #: Array[Tag]
-      terms.grep(Tag)
+      terms.grep(Tag) #: Array[Tag]
     end
 
     # The list of metatags in the edited tag string.
     def metatag_terms #: Array[Metatag]
-      terms.grep(Metatag)
+      terms.grep(Metatag) #: Array[Metatag]
     end
 
     # The list of pre-save metatags in the edit (metatags that are applied before the post is saved).
@@ -100,7 +105,7 @@ class PostEdit
       PostQuery.normalize(tag_name, apply_aliases: false).is_simple_tag?
     end
 
-    # @rbs tags: Array[Tag]? -- Preloaded tags to look up instead of querying the database.
+    # @rbs tags: Array[::Tag]? -- Preloaded tags to look up instead of querying the database.
     # @rbs return: bool -- True if the edit changes the category of a large tag, like `char:large_tag` when `large_tag`
     #   is a general tag.
     def changes_large_tag_category?(tags: nil)
@@ -140,7 +145,7 @@ class PostEdit
     end
 
     # The list of user-added tags that have invalid names.
-    def invalid_added_tags #: Array[Tag]
+    def invalid_added_tags #: Array[::Tag]
       user_added_tag_names.map { |name| ::Tag.new(name: name) }.select { |tag| tag.invalid?(:name) }
     end
 
@@ -193,7 +198,7 @@ class PostEdit
     private def tag
       negated = accept(/-(?=[^[:space:]])/).present? # Extract a leading `-` if followed by non-spaces
       name = expect(/[^[:space:]]+/)
-      category, rest = name.split(":", 2)
+      category, rest = name.split(":", 2) #: [String, String?]
       name = rest if negated && rest.present? && category.downcase(:ascii).in?(CATEGORIZATION_METATAGS) # `-char:chen` is the same as `-chen`
 
       Tag.new(name: name.downcase, negated: negated)

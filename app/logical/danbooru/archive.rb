@@ -143,7 +143,7 @@ module Danbooru
     # @raise [ExternalCommand::SyscallError] If bin/archive was killed by the sandbox. This isn't wrapped, so the file
     #   can be quarantined (see `MediaAsset.handle_blocked_file`).
     def self.open!(filelike, max_entries: MAX_ENTRIES, &block)
-      file = filelike.respond_to?(:path) ? filelike : File.open(filelike, binmode: true)
+      file = filelike.respond_to?(:path) ? filelike : File.open(filelike, binmode: true) #: File
       archive = new(file, max_entries:)
       return archive unless block_given?
 
@@ -280,14 +280,18 @@ module Danbooru
   #   MAX_PATHNAME_SIZE bytes.
   # * pathname_too_long: True if the pathname was truncated.
   # * filetype: "file", "directory", or "other" (symlinks, hardlinks, devices, etc).
-  Archive::Entry = Data.define(:pathname, :pathname_too_long, :size, :filetype) do
+  #
+  # @rbs skip
+  Archive::Entry = Data.define(:pathname, :pathname_too_long, :size, :filetype)
+
+  class Archive::Entry
     alias_method :pathname_too_long?, :pathname_too_long
 
-    def file?
+    def file? #: bool
       filetype == "file"
     end
 
-    def directory?
+    def directory? #: bool
       filetype == "directory"
     end
 

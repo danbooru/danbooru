@@ -27,6 +27,7 @@ A mistake in a class's signatures, like a duplicate method or a `| ...` overload
 - [helpers.rbs](helpers.rbs): self types for the view helpers, so they can call other view helpers.
 - [model_methods.rbs](model_methods.rbs): self types for the modules models mix into themselves, like `Tag::SearchMethods`, so they can call the model's columns and class methods.
 - [model_attributes.rbs](model_attributes.rbs): methods that model macros like `dtext_attribute` and `has_bit_flags` define with `define_method`. Add new attributes and flags there.
+- [data_classes.rbs](data_classes.rbs): classes made with `Struct.new` and `Data.define`. Mark their assignments `# @rbs skip`, or inline RBS declares them as plain constants, and define their methods by reopening the class instead of in the block.
 - [deletable.rbs](deletable.rbs): the scopes and methods that the `deletable` macro defines. Add new deletable models there.
 - [controllers.rbs](controllers.rbs): methods the controllers get from Rails and `class_attribute`.
 - [module_functions.rbs](module_functions.rbs): methods of modules that use `module_function` without arguments, which inline RBS reads as instance methods.
