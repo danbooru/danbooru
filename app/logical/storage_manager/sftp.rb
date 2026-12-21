@@ -122,6 +122,7 @@ class StorageManager::SFTP < StorageManager
     delegate :upload!, :download!, :setstat!, :rename!, :remove!, :stat!, :session, to: :sftp
     delegate_missing_to :sftp
 
+    #: (String host, **untyped ssh_options) -> SFTPConnection
     def self.open(host, **ssh_options)
       SFTPConnection.new(Net::SFTP.start(host, nil, ssh_options))
     end

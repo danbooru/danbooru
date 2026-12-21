@@ -45,7 +45,8 @@ class RateLimiter
   #   actions you can perform in one burst before being rate limited).
   # @rbs return: RateLimiter -- The rate limit for the action.
   def self.build(action:, user:, request: nil, **options)
-    ip_addr = Danbooru::IpAddress.parse(request.remote_ip) if request&.remote_ip.present?
+    remote_ip = request&.remote_ip
+    ip_addr = Danbooru::IpAddress.parse(remote_ip) if remote_ip.present?
 
     keys = [] #: Array[String]
     keys << user.cache_key unless user.is_anonymous?

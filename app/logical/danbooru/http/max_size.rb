@@ -28,14 +28,15 @@ module Danbooru
         encoding = response.body.encoding
         encoding = (response.mime_type == "application/json") ? Encoding::UTF_8 : Encoding::BINARY if encoding.dummy?
 
-        stream = Stream.new(response.connection, max_size: max_size, gzipped: gzipped, content_length: (response.content_length unless gzipped))
+        connection = response.connection #: HTTP::Connection
+        stream = Stream.new(connection, max_size: max_size, gzipped: gzipped, content_length: (response.content_length unless gzipped))
 
         HTTP::Response.new(
-          status: response.status,
+          status: response.code,
           version: response.version,
           headers: response.headers,
           proxy_headers: response.proxy_headers,
-          connection: response.connection,
+          connection: connection,
           body: HTTP::Response::Body.new(stream, encoding: encoding),
           request: response.request,
         )

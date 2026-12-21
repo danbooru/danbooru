@@ -20,6 +20,7 @@ class ServerStatus
     @include_sensitive_info = include_sensitive_info
   end
 
+  #: (?untyped options) -> untyped
   def serializable_hash(options = {})
     hash = {
       ip: request.remote_ip,
@@ -127,7 +128,9 @@ class ServerStatus
       elsif docker?
         # Do a reverse DNS lookup on the container IP address to get the container name.
         docker_ip = Socket.ip_address_list.find(&:ipv4_private?)&.ip_address
-        Resolv::DNS.new.getname(docker_ip).to_a[0..-2].map(&:to_s).join(".")
+        return if docker_ip.nil?
+
+        Resolv::DNS.new.getname(docker_ip).to_s.rpartition(".").first
       end
     rescue Resolv::ResolvError
       nil
@@ -173,9 +176,7 @@ class ServerStatus
     end
 
     def requests_processed
-      if Puma::Server.current.present?
-        Puma::Server.current.requests_count
-      end
+      Puma::Server.current&.requests_count
     end
 
     def loadavg
@@ -268,8 +269,10 @@ class ServerStatus
 
   concerning :RedisMethods do
     def redis_info
-      return {} if Rails.cache.try(:redis).nil?
-      Rails.cache.redis.with { |redis| redis.info("all") }
+      redis_pool = Rails.cache.try(:redis)
+      return {} if redis_pool.nil?
+
+      redis_pool.with { |redis| redis.info("all") }
     rescue ::Redis::BaseError, ConnectionPool::TimeoutError => e
       DanbooruLogger.log(e, expected: true)
       {}
@@ -356,7 +359,7 @@ class ServerStatus
           column_name = result.columns[i]
 
           if !column_value.nil? && result.column_types[column_name]&.type == :interval
-            column_value = Danbooru::Helpers.duration_to_hhmmssms(ActiveSupport::Duration.parse(column_value).to_f.clamp(0.0..))
+            column_value = Danbooru::Helpers.duration_to_hhmmssms([ActiveSupport::Duration.parse(column_value).to_f, 0.0].max)
           end
 
           [column_name, column_value]

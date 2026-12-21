@@ -6,18 +6,18 @@ module Danbooru
   class Tempdir
     attr_reader :path
 
-    def self.create(*args, &block)
-      return new(*args) unless block_given?
+    def self.create(prefix_suffix = nil, &block)
+      return new(prefix_suffix) unless block_given?
 
-      tmpdir = new(*args)
+      tmpdir = new(prefix_suffix)
       yield tmpdir
     ensure
       tmpdir&.close
     end
 
-    # @rbs *args: untyped -- The arguments to `Dir.mktmpdir`.
-    def initialize(*args, &block)
-      @path = Dir.mktmpdir(*args, &block)
+    # @rbs prefix_suffix: untyped -- The prefix, or the prefix and suffix, of the directory name. See `Dir.mktmpdir`.
+    def initialize(prefix_suffix = nil)
+      @path = Dir.mktmpdir(prefix_suffix)
       ObjectSpace.define_finalizer(self, self.class.finalizer(@path))
     end
 

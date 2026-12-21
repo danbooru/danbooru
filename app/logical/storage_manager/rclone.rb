@@ -9,6 +9,12 @@ class StorageManager::Rclone < StorageManager
   class Error < StandardError; end
   attr_reader :remote, :bucket, :rclone_path, :rclone_options, :base_dir
 
+  # @rbs remote: String -- The name of the rclone remote.
+  # @rbs bucket: String -- The bucket to store files in.
+  # @rbs base_dir: String? -- The directory in the bucket to store files in.
+  # @rbs rclone_path: String -- The path to the rclone binary.
+  # @rbs rclone_options: Hash[untyped, untyped] -- Extra options to pass to rclone.
+  # @rbs **options: untyped -- Options to pass to StorageManager.
   def initialize(remote:, bucket:, base_dir: nil, rclone_path: "rclone", rclone_options: {}, **options)
     @remote = remote
     @bucket = bucket
@@ -28,8 +34,9 @@ class StorageManager::Rclone < StorageManager
 
   def open(path)
     file = Danbooru::Tempfile.new(binmode: true)
-    rclone "copyto", key(path), file.path
-    file.reopen(file.path, "rb")
+    local_path = file.path #: String
+    rclone "copyto", key(path), local_path
+    file.reopen(local_path, "rb")
     file
   rescue StandardError
     file&.close

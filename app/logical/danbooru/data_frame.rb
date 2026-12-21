@@ -7,6 +7,7 @@ module Danbooru
 
     delegate :head, :shape, :names, :types, :rename, :empty?, :each_row, :[], :[]=, to: :df
 
+    #: (?) -> void
     def initialize(...)
       @df = Rover::DataFrame.new(...)
     end

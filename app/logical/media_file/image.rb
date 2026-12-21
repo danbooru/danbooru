@@ -178,7 +178,10 @@ class MediaFile::Image < MediaFile
   end
 
   def frame_rate
+    frame_count = self.frame_count
+    duration = self.duration
     return nil if !is_animated? || frame_count.nil? || duration.nil? || duration == 0
+
     frame_count / duration
   end
 

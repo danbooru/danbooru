@@ -187,11 +187,11 @@ class PostQuery
 
       def quoted_string
         if accept('"')
-          a = accept(/([^"\\]|\\.)*/).gsub('\"', '"') # handle backslash escaped quotes; leave other backslash escapes (e.g. \*) alone
+          a = expect(/([^"\\]|\\.)*/).gsub('\"', '"') # handle backslash escaped quotes; leave other backslash escapes (e.g. \*) alone
           expect('"')
           [true, a]
         elsif accept("'")
-          a = accept(/([^'\\]|\\.)*/).gsub("\\'", "'") # handle backslash escaped quotes; leave other backslash escapes (e.g. \*) alone
+          a = expect(/([^'\\]|\\.)*/).gsub("\\'", "'") # handle backslash escaped quotes; leave other backslash escapes (e.g. \*) alone
           expect("'")
           [true, a]
         else

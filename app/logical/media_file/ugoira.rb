@@ -26,7 +26,7 @@ class MediaFile::Ugoira < MediaFile
   # Open a ugoira. The ugoira can be a .zip file or an unpacked array of files. One of the files may be an
   # animation.json file containing the frame delays, or the delays can be passed in separately.
   #
-  # @rbs file_or_files: File | Array[File | MediaFile | String] -- The .zip file, or an array of files or filenames.
+  # @rbs file_or_files: untyped -- The .zip File, or an array of Files, MediaFiles, or filenames.
   # @rbs frame_delays: Array[Integer]? -- The frame delays in milliseconds.
   def initialize(file_or_files, frame_delays: nil, **options)
     @lock = Concurrent::ReentrantReadWriteLock.new
@@ -175,11 +175,11 @@ class MediaFile::Ugoira < MediaFile
     frames.map(&:in_memory_size).max.to_i
   end
 
-  def duration
+  def duration #: Float
     (frame_delays.sum / 1000.0)
   end
 
-  def frame_count
+  def frame_count #: Integer
     frame_delays.count
   end
 
@@ -318,7 +318,7 @@ class MediaFile::Ugoira < MediaFile
       FileUtils.mv(zip_path, file.path)
     end
 
-    file.reopen(file, "rb")
+    file.reopen(file.path, "rb")
     MediaFile::Ugoira.new(file)
   end
 

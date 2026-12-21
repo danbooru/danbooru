@@ -224,7 +224,7 @@ class PostQuery
       end
 
       # Sort the AST into alphabetical order.
-      def sort
+      def sort #: AST
         if children.present?
           node(type, *children.map(&:sort).sort)
         else
@@ -382,7 +382,7 @@ class PostQuery
     concerning :UtilityMethods do
       # A flat list of all the nodes in the AST, in depth-first left-to-right order.
       def nodes #: Array[AST]
-        each.map
+        each.to_a
       end
 
       # A list of all unique tag nodes in the AST.
@@ -402,12 +402,12 @@ class PostQuery
 
       # The names of all unique tags in the AST.
       def tag_names #: Array[String]
-        tags.map(&:name)
+        tags.filter_map(&:name)
       end
 
       # The names of all tags that are explicitly searched for.
       def searched_tag_names #: Array[String]
-        tags.reject { |tag| tag.parent&.not? }.map(&:name)
+        tags.reject { |tag| tag.parent&.not? }.filter_map(&:name)
       end
 
       # The list of all parent nodes of this node.
@@ -445,7 +445,8 @@ class PostQuery
 
       # The value of the metatag as a quoted string, if a metatag node.
       def quoted_value #: String?
-        return nil unless metatag?
+        value = self.value
+        return nil if !metatag? || value.nil?
 
         if quoted? || value.match?(/[[:space:]]/)
           # Escape quotes, and backslashes that would escape a quote. Leave other escapes like `\*` alone.

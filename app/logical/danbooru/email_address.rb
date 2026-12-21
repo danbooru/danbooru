@@ -319,7 +319,7 @@ module Danbooru
       address = address.gsub(/@([a-z]+)\.com@\1\.com$/i, '@\1.com') # @gmail.com@gmail.com -> @gmail.com
       address = address.gsub(/@([a-z]+)@\1\.com$/i, '@\1.com') # @gmail@gmail.com -> @gmail.com
 
-      address = address.gsub(/(@.*)$/) { $1.downcase } # @Gmail.com -> @gmail.com
+      address = address.gsub(/(@.*)$/) { $1.to_s.downcase } # @Gmail.com -> @gmail.com
 
       parse(address)
     end
@@ -384,7 +384,7 @@ module Danbooru
       def mx_domain(timeout: nil)
         dns = Resolv::DNS.new
         dns.timeouts = timeout
-        response = dns.getresource(domain.to_s, Resolv::DNS::Resource::IN::MX)
+        response = dns.getresource(domain.to_s, Resolv::DNS::Resource::IN::MX) #: Resolv::DNS::Resource::IN::MX
 
         response.exchange.to_s
       rescue Resolv::ResolvError
@@ -419,7 +419,7 @@ module Danbooru
     def canonical_name #: String
       canonical_name = name_and_subaddress.first.to_s
       canonical_name = canonical_name.delete(".") if canonical_domain.in?(IGNORE_DOTS)
-      canonical_name = name if canonical_name.empty?
+      canonical_name = name.to_s if canonical_name.empty?
       canonical_name.downcase
     end
 
@@ -431,9 +431,9 @@ module Danbooru
     # The address split into the name and the subaddress, e.g. "foo+nospam@gmail.com" => ["foo", "nospam"].
     def name_and_subaddress #: Array[String?]
       if canonical_domain.in?(PLUS_ADDRESSING)
-        name.split("+")
+        name.to_s.split("+")
       elsif canonical_domain.in?(MINUS_ADDRESSING)
-        name.split("-")
+        name.to_s.split("-")
       else
         [name, nil]
       end

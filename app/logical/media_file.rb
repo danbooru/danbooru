@@ -26,8 +26,8 @@ class MediaFile
     if file.is_a?(MediaFile)
       media_file = file
     else
-      file = File.open(file, "r", binmode: true) unless file.respond_to?(:read) # rubocop:disable Style/FileOpen
-      media_file = new_from_file(file, **options)
+      opened_file = file.respond_to?(:read) ? file : File.open(file, "r", binmode: true) #: File
+      media_file = new_from_file(opened_file, **options)
     end
 
     return media_file unless block_given?
@@ -75,7 +75,7 @@ class MediaFile
 
   # Initialize a MediaFile from a regular File.
   #
-  # @rbs file: File
+  # @rbs file: File? -- The file, or nil if the subclass doesn't have one.
   def initialize(file, **options)
     @file = file
     @exif_lock = Mutex.new
@@ -104,7 +104,7 @@ class MediaFile
 
   # The height of the file.
   def height #: Integer
-    dimensions.second
+    dimensions[1]
   end
 
   # The resolution of the file.

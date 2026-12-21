@@ -4,6 +4,8 @@
 class StorageManager::Mirror < StorageManager
   attr_reader :services
 
+  # @rbs services: Array[StorageManager] -- The storage managers to mirror files to.
+  # @rbs **options: untyped -- Options to pass to StorageManager.
   def initialize(services, **options)
     @services = services
     super(**options)

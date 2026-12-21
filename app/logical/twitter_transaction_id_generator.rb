@@ -44,13 +44,14 @@ class TwitterTransactionIdGenerator
   #
   #: (String tid) -> TwitterTransactionIdGenerator
   def self.from(tid)
-    xor_key, *rest = Base64.decode64(tid).unpack("C*")
-    decoded_bytes = rest.map { |byte| byte ^ xor_key }
+    bytes = Base64.decode64(tid).bytes
+    xor_key = bytes.first.to_i
+    decoded_bytes = bytes.drop(1).map { |byte| byte ^ xor_key }
 
-    key_bytes = decoded_bytes[0..47].pack("c*")
+    key_bytes = decoded_bytes.first(48).pack("c*")
     key = Base64.strict_encode64(key_bytes)
 
-    time_delta = decoded_bytes[48..51].pack("c*").unpack1("L")
+    time_delta = decoded_bytes.drop(48).first(4).pack("c*").unpack1("L") #: Integer
     time = ((time_delta * 1000) + (1_682_924_400 * 1000)) / 1000
 
     new(twitter_site_verification_key: key, time: time, xor_key: xor_key)
@@ -118,9 +119,7 @@ class TwitterTransactionIdGenerator
 
   # The decoded bytes of the site verification key.
   memoize def key_bytes #: Array[Integer]
-    return [] unless twitter_site_verification_key.present?
-
-    Base64.decode64(twitter_site_verification_key).bytes
+    Base64.decode64(twitter_site_verification_key.to_s).bytes
   end
 
   # A 11x16 2D array of integers taken from the coordinates of one of the frames of the X logo (chosen by a byte from
@@ -147,7 +146,7 @@ class TwitterTransactionIdGenerator
   memoize def curves #: Array[Float]
     return [] unless frame_row.present?
 
-    frame_row[7..].map.with_index do |item, i|
+    frame_row.drop(7).map.with_index do |item, i|
       min = i.odd? ? -1.0 : 0.0
       scale(item.to_f, min, 1.0).round(2)
     end
@@ -162,14 +161,15 @@ class TwitterTransactionIdGenerator
   memoize def frame_time #: Float?
     return nil unless indices.present? && key_bytes.present?
 
-    target_time = indices[1..].map { |i| key_bytes[i].to_i % 16 }.reduce(:*)
+    target_time = indices.drop(1).map { |i| key_bytes[i].to_i % 16 }.reduce(:*)
     target_time = (target_time / 10.0).round * 10
     target_time / 4096.0
   end
 
   # A cubic-bezier interpolation of 3 bytes taken from the verification key.
   memoize def cubic #: Float | Array[untyped]
-    return [] unless frame_time.present? && curves.present?
+    frame_time = self.frame_time
+    return [] if frame_time.nil? || curves.blank?
 
     if frame_time <= 0.0
       if curves[0] > 0.0
@@ -220,8 +220,8 @@ class TwitterTransactionIdGenerator
   def color #: Array[Float]
     return [] unless frame_row.present? && cubic.present?
 
-    from_color = frame_row[0..2].map(&:to_f) + [1.0]
-    to_color = frame_row[3..5].map(&:to_f) + [1.0]
+    from_color = frame_row.first(3).map(&:to_f) + [1.0]
+    to_color = frame_row.drop(3).first(3).map(&:to_f) + [1.0]
     interpolate(from_color, to_color, cubic).map { |c| c.clamp(0..255.0) }
   end
 
@@ -242,7 +242,8 @@ class TwitterTransactionIdGenerator
 
   # The logo rotation expressed as a matrix.
   def matrix #: Array[Float]
-    return [] unless rotation.present?
+    rotation = self.rotation
+    return [] if rotation.nil?
 
     rad = (rotation / 180.0) * Math::PI
     [Math.cos(rad), -Math.sin(rad), Math.sin(rad), Math.cos(rad)]
@@ -252,7 +253,7 @@ class TwitterTransactionIdGenerator
   def animation_key #: String?
     return nil unless color.present? && matrix.present?
 
-    array = color[..-2].map { |c| c.round.to_s(16) }
+    array = color.first(3).map { |c| c.round.to_s(16) }
     array += matrix.map { |num| float_to_hex(num.round(2).abs) }
 
     [*array, "0", "0"].join.tr(".-", "")

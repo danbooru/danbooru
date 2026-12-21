@@ -173,7 +173,7 @@ module Danbooru
       # "a=1&b=x+y&c" => { "a" => "1", "b" => "x y", "c" => nil }
       query.to_s.split("&").compact_blank.to_h do |pair|
         key, value = pair.split("=", 2)
-        [Danbooru::URL.unescape(key.tr("+", " ")), value && Danbooru::URL.unescape(value.tr("+", " "))]
+        [Danbooru::URL.unescape(key.to_s.tr("+", " ")), value && Danbooru::URL.unescape(value.tr("+", " "))]
       end.with_indifferent_access
     end
 

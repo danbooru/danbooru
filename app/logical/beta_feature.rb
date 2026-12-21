@@ -47,13 +47,13 @@ class BetaFeature
     FEATURES.select(&:available?)
   end
 
-  #: (Hash[untyped, untyped] cookies) -> Array[BetaFeature]
+  #: (Hash[untyped, untyped] | ActionDispatch::Cookies::CookieJar cookies) -> Array[BetaFeature]
   def self.enabled_features(cookies)
     all.select { |feature| feature.enabled?(cookies) }
   end
 
   # @rbs name: String -- The name of the feature, e.g. "new_feature".
-  # @rbs cookies: Hash[untyped, untyped] -- The request's cookies.
+  # @rbs cookies: Hash[untyped, untyped] | ActionDispatch::Cookies::CookieJar -- The request's cookies.
   # @rbs return: bool -- Whether the feature is released to this site and on for this user.
   def self.enabled?(name, cookies)
     find(name)&.enabled?(cookies) || false
@@ -108,7 +108,7 @@ class BetaFeature
     "#{COOKIE_PREFIX}#{name}"
   end
 
-  # @rbs cookies: Hash[untyped, untyped] -- The request's cookies.
+  # @rbs cookies: Hash[untyped, untyped] | ActionDispatch::Cookies::CookieJar -- The request's cookies.
   # @rbs return: bool -- Whether the feature is on, either because the user turned it on, or because it's on by default.
   def enabled?(cookies)
     return false unless available?

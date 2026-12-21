@@ -116,7 +116,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
     user = find_user!(identifier)
     raise Thor::Error, "#{user.name} is deleted. Undelete them first." if user.is_deleted?
 
-    path = Rails.application.routes.url_helpers.edit_password_reset_path(user: { signed_id: user.generate_token_for(:password_reset) })
+    path = Routes.edit_password_reset_path(user: { signed_id: user.generate_token_for(:password_reset) })
     ModAction.log("generated a password reset link for user ##{user.id}", :user_password_reset, subject: user, user: User.system)
 
     say "#{Danbooru.config.canonical_url}#{path}"

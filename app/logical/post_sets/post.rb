@@ -37,6 +37,7 @@ module PostSets
     # The description of the page for the <meta name="description"> tag.
     def meta_description
       # XXX post_count may be nil if the search times out because of safe mode
+      post_count = self.post_count
       if post_query.is_simple_tag? && post_count.present?
         humanized_count = ApplicationController.helpers.humanized_number(post_count, million: " million", thousand: " thousand")
         humanized_count = "over #{humanized_count}" if post_count >= 1_000
@@ -57,19 +58,19 @@ module PostSets
     end
 
     def artist
-      return nil unless tag.present? && tag.artist?
-      return nil unless tag.artist.present? && !tag.artist.is_deleted?
-      tag.artist
+      artist = tag&.artist if tag&.artist?
+      artist unless artist&.is_deleted?
     end
 
     # The tag's artist entry, if it was deleted.
     def deleted_artist #: Artist?
-      tag.artist if tag.present? && tag.artist? && tag.artist&.is_deleted?
+      artist = tag&.artist if tag&.artist?
+      artist if artist&.is_deleted?
     end
 
     # The tag's wiki page, if it was deleted.
     memoize def deleted_wiki_page #: WikiPage?
-      WikiPage.deleted.find_by(title: tag.name) if has_blank_wiki?
+      WikiPage.deleted.find_by(title: tag&.name) if has_blank_wiki?
     end
 
     def pool
@@ -109,7 +110,7 @@ module PostSets
     end
 
     def per_page
-      (@per_page || post_query.find_metatag(:limit) || CurrentUser.user.per_page).to_i.clamp(0, max_per_page)
+      (@per_page || post_query.find_metatag(:limit) || current_user.per_page).to_i.clamp(0, max_per_page)
     end
 
     def max_per_page
@@ -187,7 +188,7 @@ module PostSets
         elsif normalized_query.is_empty_search? || normalized_query.is_metatag?(:order, :rank)
           tags = popular_tags.presence || frequent_tags
           tags.sort_by.with_index { |tag, i| [TagCategory.category_ids.index(tag.category), i] }
-        elsif normalized_query.is_simple_tag? && tag.present?
+        elsif normalized_query.is_simple_tag? && (tag = self.tag)
           categories = TagCategory.search_sidebar_tag_categories[tag.category]
           tags = similar_tags(categories).presence || frequent_tags(categories)
           tags = [tag] + tags if !tag.in?(tags)
@@ -235,7 +236,7 @@ module PostSets
       end
 
       def saved_search_tags
-        searches = ["search:all"] + SavedSearch.labels_for(CurrentUser.user.id).map { |x| "search:#{x}" }
+        searches = ["search:all"] + SavedSearch.labels_for(current_user.id).map { |x| "search:#{x}" }
         searches.take(MAX_SIDEBAR_TAGS).map do |search|
           Tag.new(name: search).freeze
         end

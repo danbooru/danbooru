@@ -126,6 +126,7 @@ class RelatedTagQuery
     end
   end
 
+  #: (?untyped options) -> untyped
   def serializable_hash(options = {})
     {
       query: query,

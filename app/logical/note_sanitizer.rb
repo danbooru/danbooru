@@ -193,8 +193,8 @@ module NoteSanitizer
         properties: ALLOWED_PROPERTIES.keys,
       },
       transformers: [
-        ->(**env) { sanitize_css!(**env, max_css_nesting_depth:) },
-        ->(**env) { sanitize_classes!(**env) },
+        ->(node:, **) { sanitize_css!(node:, max_css_nesting_depth:) },
+        ->(node:, **) { sanitize_classes!(node:) },
       ],
     )
   rescue ArgumentError => e
@@ -211,21 +211,22 @@ module NoteSanitizer
   # Remove disallowed CSS properties from the HTML element's style attribute.
   #
   # @rbs node: Nokogiri::XML::Element
-  def self.sanitize_css!(node:, max_css_nesting_depth:, **_env)
+  def self.sanitize_css!(node:, max_css_nesting_depth:)
     node["style"] = sanitize_style(node["style"], max_css_nesting_depth:)
   end
 
   # Remove disallowed classes from the HTML element's class attribute.
   #
   # @rbs node: Nokogiri::XML::Node
-  def self.sanitize_classes!(node:, **_env)
-    return if node["class"].nil?
+  def self.sanitize_classes!(node:)
+    class_names = node["class"]
+    return if class_names.nil?
 
-    classes = node["class"].split & ALLOWED_CLASSES
+    classes = class_names.split & ALLOWED_CLASSES
     classes.present? ? node["class"] = classes.join(" ") : node.delete("class")
   end
 
-  # @rbs style: String -- The CSS style attribute.
+  # @rbs style: String? -- The CSS style attribute.
   # @rbs return: String? -- The sanitized CSS style attribute, or nil if it's blank.
   def self.sanitize_style(style, max_css_nesting_depth:)
     return nil if style.blank?

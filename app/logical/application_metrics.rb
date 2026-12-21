@@ -703,7 +703,7 @@ class ApplicationMetrics
 
         ApplicationMetrics[:rails_cache_reads_total][**labels, hit: "true"].increment if event.payload[:hit]
         ApplicationMetrics[:rails_cache_reads_total][**labels, hit: "false"].increment if !event.payload[:hit]
-      when "cache_write.active_support"
+      else # cache_write.active_support
         labels = { category: category, operation: "write" }
       end
 
@@ -725,7 +725,7 @@ class ApplicationMetrics
 
         ApplicationMetrics[:rails_cache_read_multi_keys_total][**labels, hit: "true"].increment(hits)
         ApplicationMetrics[:rails_cache_read_multi_keys_total][**labels, hit: "false"].increment(misses)
-      when "cache_write_multi.active_support"
+      else # cache_write_multi.active_support
         key = event.payload[:key].first[0]
         keys = event.payload[:key].size
         category = key[0..key.index(":")&.pred]
@@ -787,7 +787,9 @@ class ApplicationMetrics
   # Runs in the master process. Collects the counters from each worker and adds them to the totals.
   def poll_worker_counters
     Dir.glob(metrics_socket_path("*")).without(metrics_socket_path("master")).each do |filename|
-      absorb_counter_snapshot(*DRbObject.new_with_uri("drbunix:#{filename}").counter_snapshot)
+      worker = DRbObject.new_with_uri("drbunix:#{filename}") #: untyped
+      pid, snapshot = worker.counter_snapshot
+      absorb_counter_snapshot(pid, snapshot)
     rescue IOError, DRb::DRbConnError
       # The worker may have just exited.
     end
@@ -815,7 +817,8 @@ class ApplicationMetrics
 
   # Called by a Puma worker when it shuts down. Sends the worker's final counts to the master, so counts since the last poll aren't lost.
   def retire_worker_metrics
-    DRbObject.new_with_uri("drbunix:#{metrics_socket_path("master")}").absorb_counter_snapshot(*counter_snapshot)
+    master = DRbObject.new_with_uri("drbunix:#{metrics_socket_path("master")}") #: untyped
+    master.absorb_counter_snapshot(*counter_snapshot)
   rescue IOError, DRb::DRbConnError
     # The master may already be shutting down.
   end
@@ -841,7 +844,7 @@ class ApplicationMetrics
   # @rbs return: Danbooru::Metric::Set -- The combined set of metrics from each Puma worker process.
   def instance_metrics
     metrics = Dir.glob(metrics_socket_path("*")).map do |filename|
-      application_metrics = DRbObject.new_with_uri("drbunix:#{filename}")
+      application_metrics = DRbObject.new_with_uri("drbunix:#{filename}") #: untyped
       application_metrics.instance_process_metrics
     rescue IOError, DRb::DRbConnError
       # XXX Ignore any errors we may receive when fetching metrics from a remote process that has shut down (usually by the Puma worker killer)

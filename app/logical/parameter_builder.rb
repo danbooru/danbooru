@@ -127,7 +127,7 @@ class ParameterBuilder
     end
 
     raise Error, "unbalanced brackets" if stack.size != 1
-    stack.pop
+    stack.pop #: Hash[Symbol, Hash[untyped, untyped]]
   rescue StandardError => e
     raise Error, "Invalid only= param: #{e.message}"
   end

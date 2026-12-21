@@ -68,7 +68,7 @@ class FFmpeg
     width = "clip(round(#{PREVIEW_SIZE}*iw/ih),1,#{PREVIEW_SIZE})"
     height = "clip(round(#{PREVIEW_SIZE}*ih/iw),1,#{PREVIEW_SIZE})"
     filters = "scale=iw*sar:ih,scale='#{width}':'#{height}':flags=lanczos,thumbnail=300"
-    FFmpeg.shell!("ffmpeg #{input_args} -vf #{filters.shellescape} -frames:v 1 -y #{vp.path.shellescape}", read: [file.path], write: [vp.path])
+    FFmpeg.shell!("ffmpeg #{input_args} -vf #{filters.shellescape} -frames:v 1 -y #{vp.path.to_s.shellescape}", read: [file.path], write: [vp.path])
 
     MediaFile.open(vp)
   rescue StandardError
@@ -223,7 +223,10 @@ class FFmpeg
 
   # The average frame rate of the video or animation, or nil if unknown.
   def frame_rate #: Float?
+    frame_count = self.frame_count
+    duration = self.duration
     return nil if frame_count.nil? || duration.nil? || duration == 0
+
     frame_count / duration
   end
 
@@ -249,7 +252,7 @@ class FFmpeg
       video_stream[:bit_rate].to_i
     # .webm doesn't have the bit rate in the metadata, so we have to calculate it from the video stream size and duration.
     elsif video_size > 0 && duration.to_f > 0
-      ((8.0 * video_size) / duration).to_i
+      ((8.0 * video_size) / duration.to_f).to_i
     else
       nil
     end
@@ -321,7 +324,7 @@ class FFmpeg
   # silence percentage is 100%, then the audio track is totally silent.
   def silence_percentage #: Float?
     return nil if !has_audio? || duration.to_f == 0.0
-    (silence_duration.to_f / duration).clamp(0.0, 1.0)
+    (silence_duration.to_f / duration.to_f).clamp(0.0, 1.0)
   end
 
   # The average loudness of the audio track, as a percentage of max volume. 0% is silent and 100% is max volume.
@@ -332,7 +335,8 @@ class FFmpeg
   # @rbs return: Float? -- The average loudness as a percent, or nil if the file doesn't have an audio track.
   # @see https://en.wikipedia.org/wiki/EBU_R_128
   def average_loudness
-    10.pow(average_loudness_lufs / 20.0) if average_loudness_lufs.present?
+    loudness = average_loudness_lufs
+    10.pow(loudness / 20.0).to_f if loudness
   end
 
   # The average loudness of the audio track, in LUFS units. -70.0 is silent and 0.0 is max volume.
@@ -369,7 +373,8 @@ class FFmpeg
   # @rbs return: Float? -- The peak loudness in dBFS, or nil if the file doesn't have an audio track.
   # @see https://en.wikipedia.org/wiki/EBU_R_128
   def peak_loudness
-    10.pow(peak_loudness_dbfs / 20.0) if peak_loudness_dbfs.present?
+    loudness = peak_loudness_dbfs
+    10.pow(loudness / 20.0).to_f if loudness
   end
 
   # The peak loudness of the audio track, in dBFS (decibels referenced to full scale). 0.0 is 100%
@@ -612,7 +617,8 @@ class FFmpeg
     filters = ["null", scale_filter, pad_filter].compact.join(",")
 
     Danbooru::Tempdir.create(["danbooru-ffmpeg-"]) do |tmpdir|
-      concat_args = concat_input_args(images.zip(durations), File.join(tmpdir.path, "files.txt"))
+      frames = images.zip(durations) #: Array[[MediaFile, Integer]]
+      concat_args = concat_input_args(frames, File.join(tmpdir.path, "files.txt"))
 
       # `-xerror` makes ffmpeg fail if an image can't be read, instead of silently stopping at that image.
       ffmpeg_command = %{ffmpeg -loglevel 99 -xerror #{concat_args} -enc_time_base 1/1000 -video_track_timescale 1000 -fps_mode:v vfr -vf "#{filters}" #{codec_args} #{format_args} -pix_fmt #{pix_fmt} -threads #{threads} -an}
@@ -631,7 +637,7 @@ class FFmpeg
       # XXX ffmpeg incorrectly sets the duration of the last frame to 40ms, so here we use mkvmerge to fix it.
       # https://man.archlinux.org/man/mkvmerge.1.en#Timestamp_file_format_v2
       timestamps_txt_path = File.join(tmpdir.path, "timestamps.txt")
-      timestamps = (0..durations.size).map { durations[0...it].sum }
+      timestamps = (0..durations.size).map { durations.first(it).sum }
       File.write(timestamps_txt_path, "# timestamp format v2\n#{timestamps.join("\n")}\n")
 
       if format == :mp4

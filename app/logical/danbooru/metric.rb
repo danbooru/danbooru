@@ -189,6 +189,8 @@ module Danbooru
       delegate :[], to: :metrics
 
       # Create a new metric set, optionally registering a set of metrics at the same time.
+      #
+      #: (?Array[Hash[untyped, untyped]] definitions, ?labels: Hash[Symbol, untyped]) -> void
       def initialize(...)
         @metrics = {}
         @updated_at = nil

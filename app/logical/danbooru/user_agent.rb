@@ -8,7 +8,7 @@ module Danbooru
 
     delegate :to_s, to: :user_agent
 
-    # @rbs string: String
+    # @rbs string: String?
     def initialize(string)
       @raw_user_agent = string.to_s
       @user_agent = ::UserAgent.parse(raw_user_agent)
@@ -89,7 +89,7 @@ module Danbooru
       # "http.rb/3.2.0 (Mastodon/2.4.4; +https://queer.af/)" => "http.rb" # XXX should be Mastodon
       elsif !raw_user_agent.match?(%r{\AMozilla/[45]\.0}) && unknown_segments.present?
         index = unknown_segments.find_index { |segment| segment.version.to_s.present? } || unknown_segments.size
-        segments = unknown_segments[0..index]
+        segments = unknown_segments[0..index] #: Array[::UserAgent]
         name = segments.map(&:product).join(" ")
         version = segments.last.version.to_s
 

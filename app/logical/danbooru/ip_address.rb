@@ -115,7 +115,7 @@ module Danbooru
 
     # The number of addresses in the subnet (1 for a single address).
     def size #: Integer
-      2**((ipv4? ? 32 : 128) - prefix)
+      1 << ((ipv4? ? 32 : 128) - prefix)
     end
 
     # True if this is a subnet bigger than a /24 for IPv4 or a /48 for IPv6, the biggest range a single network usually
