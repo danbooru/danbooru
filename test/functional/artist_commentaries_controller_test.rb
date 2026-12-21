@@ -139,6 +139,18 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("foo", @commentary.reload.original_title)
       end
 
+      should "show the form with the errors and the submitted values when the commentary is invalid" do
+        put_auth create_or_update_post_artist_commentary_path(@commentary.post), @user, params: { artist_commentary: { original_title: "x" * 601, translated_description: "new description", commentary_tags: "check_commentary" }}
+
+        assert_response :success
+        assert_select "h1", text: "Edit Artist Commentary for Post ##{@commentary.post_id}"
+        assert_select "#edit-commentary .notice-error", text: /Original title is too long/
+        assert_select "#artist_commentary_original_title[value=?]", "x" * 601
+        assert_select "#artist_commentary_translated_description", text: "new description"
+        assert_select "#artist_commentary_commentary_tags_check_commentary[checked]"
+        assert_equal("ot1", @commentary.reload.original_title)
+      end
+
       should "keep a post edit saved after the post was loaded when adding a commentary tag" do
         post = as(@user) { create(:post, tag_string: "aaaa") }
         stale_post = Post.find(post.id)
