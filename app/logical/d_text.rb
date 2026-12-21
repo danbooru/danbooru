@@ -460,13 +460,6 @@ class DText
     ]
   end
 
-  # Return whether the two pieces of DText have different sets of links and media embeds.
-  #
-  #: (DText other) -> bool
-  def links_differ?(other)
-    links.to_set != other.links.to_set
-  end
-
   # Rewrite wiki links to [[old_name]] with [[new_name]]. We attempt to match the capitalization of the old tag when
   # rewriting it to the new tag, but if we can't determine how the new tag should be capitalized based on some simple
   # heuristics, then we skip rewriting the tag.

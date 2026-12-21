@@ -582,17 +582,6 @@ class DTextTest < ActiveSupport::TestCase
       end
     end
 
-    context "#links_differ?" do
-      should "detect changes to forum post and topic links" do
-        assert_equal(true, DText.new("forum #1").links_differ?(DText.new("forum #2")))
-        assert_equal(true, DText.new("hello").links_differ?(DText.new("forum #1")))
-        assert_equal(false, DText.new("forum #1").links_differ?(DText.new("see forum #1")))
-        assert_equal(true, DText.new("topic #1").links_differ?(DText.new("topic #2")))
-        assert_equal(true, DText.new("hello").links_differ?(DText.new("topic #1")))
-        assert_equal(false, DText.new("topic #1").links_differ?(DText.new("see topic #1")))
-      end
-    end
-
     context "#rewrite_wiki_links" do
       should "work" do
         assert_rewrite_wiki_links("[[rabbit]]", "[[bunny]]", "bunny", "rabbit")
