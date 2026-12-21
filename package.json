@@ -33,8 +33,6 @@
     "postcss-import": "^17.0.1",
     "postcss-loader": "^8.2.2",
     "postcss-preset-env": "^11.6.3",
-    "sass": "^1.108.2",
-    "sass-loader": "^17.1.1",
     "shakapacker": "^10.3.2",
     "terser-webpack-plugin": "^5.6.1",
     "tippy.js": "^6.3.7",
@@ -52,7 +50,6 @@
     "globals": "^17.15.0",
     "stylelint": "^18.2.0",
     "stylelint-config-standard": "^41.1.0",
-    "stylelint-config-standard-scss": "^18.0.0",
     "webpack-dev-server": "^6.2.0"
   },
   "scripts": {

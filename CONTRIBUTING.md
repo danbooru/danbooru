@@ -322,12 +322,14 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 
 ## CSS
 
-- Use the Tailwind-style utility classes in `app/javascript/src/styles/common/utilities.scss` to style HTML, like `flex items-center gap-2`, not new CSS rules. They use the same names as Tailwind, so the Tailwind docs explain what each one does.
-- Don't add new CSS rules unless you can't do it with utilities. Global rules are hard to maintain, because it's hard to tell where they're used and what will break if they change. Put a component's CSS in the `.scss` file next to the component.
+- Use the Tailwind-style utility classes in `app/javascript/src/styles/common/utilities.css` to style HTML, like `flex items-center gap-2`, not new CSS rules. They use the same names as Tailwind, so the Tailwind docs explain what each one does.
+- Don't add new CSS rules unless you can't do it with utilities. Global rules are hard to maintain, because it's hard to tell where they're used and what will break if they change. Put a component's CSS in the `.css` file next to the component.
 - Don't add new utility classes unless the existing ones can't do what you need. If you do add a utility class, give it the same name and behavior as the Tailwind class.
-- Use the color variables from `040_colors.scss` (`var(--link-color)`), never hardcoded colors, so every theme works. If you add a new variable, define it for each theme, and check your change in dark mode ([8dca5cd8e]).
+- Use the color variables from `040_colors.css` (`var(--link-color)`), never hardcoded colors, so every theme works. If you add a new variable, define it for each theme, and check your change in dark mode ([8dca5cd8e]).
 - Use the `sm:` and `md:` utility variants for mobile layouts, and check your change on a narrow screen.
 - Use the Tailwind-style spacing classes for padding, margins, and sizes, not made-up values. When you have to write CSS, use `rem` units in multiples of `0.25rem`.
+- Don't nest rules under a list of selectors with different specificities, like `a, input[type="submit"] { &.button { ... } }`. Nested rules get the specificity of the most specific selector in the list, so they can override rules you didn't expect. Write the selectors out in full instead.
+- Use `/* */` for comments, not `//`, which makes the browser ignore the rule after it.
 - Avoid inline `style=` attributes.
 
 ## Background jobs

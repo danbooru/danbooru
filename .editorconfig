@@ -1,6 +1,6 @@
 root = true
 
-[**.{js,rb,css,scss,erb,md,json,yml}]
+[**.{js,rb,css,erb,md,json,yml}]
 charset = utf-8
 indent_style = space
 indent_size = 2
