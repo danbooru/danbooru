@@ -68,6 +68,23 @@ class AITag < ApplicationRecord
     end
   end
 
+  # Add or remove a tag on the post and save it. Adds an error if the change didn't go through.
+  def update_post(add: nil, remove: nil)
+    post.add_tag(add) if add
+    post.remove_tag(remove) if remove
+    post.save
+
+    tagged = post.has_tag?(to_aliased_tag.name) || name == "rating:#{post.rating}"
+
+    if post.errors.any?
+      reason = post.errors.full_messages.join("; ")
+    elsif (add == name && !tagged) || (remove == name && tagged)
+      reason = post.warnings.full_messages.join("; ").presence || "[[#{pretty_name}]] could not be #{add ? "added" : "removed"}"
+    end
+
+    errors.add(:base, "Couldn't update post ##{post.id}: #{reason}") if reason
+  end
+
   def self.available_includes
     %i[media_asset post tag]
   end

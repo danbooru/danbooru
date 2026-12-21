@@ -116,12 +116,49 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(DText.format_inline("Post ##{@post.id}: Removed [[touhou]]."), flash[:notice])
       end
 
+      should "show an error when the tag is added back by an implication" do
+        create(:tag_implication, antecedent_name: "hakurei_reimu", consequent_name: "touhou")
+        as(@user) { @post.update!(tag_string: "hakurei_reimu") }
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { mode: "remove" }, xhr: true
+
+        assert_response :success
+        assert_equal(true, @post.reload.has_tag?("touhou"))
+        assert_js_notice(:error, "Couldn't update post ##{@post.id}: [[touhou]] could not be removed. Check for implications and try again")
+      end
+
       should "work for adding an AI tag" do
         put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { mode: "add" }, xhr: true
 
         assert_response :success
         assert_equal(true, @post.reload.has_tag?("touhou"))
         assert_equal(DText.format_inline("Post ##{@post.id}: Added [[touhou]]."), flash[:notice])
+      end
+
+      should "show an error when the post's automatic tags don't allow the tag" do
+        ai_tag = create(:ai_tag, media_asset: @post.media_asset, tag: create(:tag, name: "animated"))
+        put_auth tag_ai_tag_path(media_asset_id: ai_tag.media_asset, tag_id: ai_tag.tag), @user, params: { mode: "add" }, xhr: true
+
+        assert_response :success
+        assert_equal(false, @post.reload.has_tag?("animated"))
+        assert_js_notice(:error, "Couldn't update post ##{@post.id}: [[animated]] could not be added")
+      end
+
+      should "work for adding an aliased AI tag" do
+        create(:tag_alias, antecedent_name: "touhou", consequent_name: "touhou_project")
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { mode: "add" }, xhr: true
+
+        assert_response :success
+        assert_equal(true, @post.reload.has_tag?("touhou_project"))
+        assert_js_notice(:info, "Post ##{@post.id}: Added [[touhou]].")
+      end
+
+      should "work for adding a rating AI tag" do
+        ai_tag = create(:ai_tag, media_asset: @post.media_asset, tag: build(:tag, name: "rating:e").tap { it.save!(validate: false) })
+        put_auth tag_ai_tag_path(media_asset_id: ai_tag.media_asset, tag_id: ai_tag.tag), @user, params: { mode: "add" }, xhr: true
+
+        assert_response :success
+        assert_equal("e", @post.reload.rating)
+        assert_js_notice(:info, "Post ##{@post.id}: Added [[rating:e]].")
       end
 
       should "keep an edit saved after the post was loaded" do
