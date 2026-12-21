@@ -8,6 +8,7 @@ class PostAppeal < ApplicationRecord
   belongs_to :creator, class_name: "User"
   belongs_to :post
 
+  before_validation { post&.lock! }
   validates :reason, visible_string: { allow_empty: true }, length: { maximum: MAX_LENGTH }
   validate :validate_post_is_appealable, on: :create, if: :post
   validate :validate_creator_is_not_limited, on: :create
