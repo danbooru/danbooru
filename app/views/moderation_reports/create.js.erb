@@ -1,1 +1,5 @@
-Danbooru.Notice.info("<%= j flash[:notice] %>");
+<% if @moderation_report.errors.any? %>
+  Danbooru.Notice.error("<%= j flash[:notice] %>");
+<% else %>
+  Danbooru.Notice.info("<%= j flash[:notice] %>");
+<% end %>
