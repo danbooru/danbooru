@@ -1231,12 +1231,13 @@ class DanbooruCLITest < ActiveSupport::TestCase
       end
 
       should "not recreate links that have not changed" do
-        wiki_page = create(:wiki_page, body: "[[touhou]] https://www.pixiv.net")
+        wiki_page = build(:wiki_page, body: "[[Touhou]] [[touhou]] https://www.example.com/#{"a" * 3000}").tap { it.save!(validate: false) }
         link_ids = wiki_page.dtext_links.reload.pluck(:id).sort
 
-        _, _, success = booructl("dtext", "reindex")
+        stdout, _, success = booructl("dtext", "reindex")
 
         assert_equal(true, success)
+        assert_no_match(/wiki page ##{wiki_page.id}$/, stdout)
         assert_equal(link_ids, wiki_page.dtext_links.reload.pluck(:id).sort)
       end
 
@@ -1258,6 +1259,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
 
       should "only reindex records containing the text" do
         other_post = create(:forum_post, body: "https://alt.example.com/forum_topics/5678 100%_done")
+        other_post.dtext_links.first.update!(link_target: "1")
 
         stdout, _, success = booructl("dtext", "reindex", "100%_DONE")
 
@@ -1273,6 +1275,15 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, success)
         assert_match(/forum post ##{@forum_post.id}/, stdout)
         assert_equal([%w[external_link https://alt.example.com/forum_topics/1234]], @forum_post.dtext_links.reload.pluck(:link_type, :link_target))
+      end
+
+      should "only list records whose links are out of date with --dry-run" do
+        create(:wiki_page, body: "[[touhou]]")
+
+        stdout, _, success = booructl("dtext", "reindex", "--dry-run", "--type", "wiki")
+
+        assert_equal(true, success)
+        assert_equal("wiki page ##{@wiki_page.id}\n", stdout)
       end
     end
   end

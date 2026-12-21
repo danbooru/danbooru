@@ -10,11 +10,16 @@ class Danbooru::CLI::Command < Thor
 
   # Call the block on each record in parallel, printing each success to stdout and each failure to stderr. Skip calling
   # the block if --dry-run is given. Fail at the end if any record failed.
-  def process_each(relation, name)
+  #
+  # @rbs filter: Proc? -- If given, silently skip the records it returns false for.
+  # @rbs &: (untyped record) -> untyped
+  def process_each(relation, name, filter: nil)
     failures = Concurrent::AtomicFixnum.new
 
     # Searches may be ordered, but batches are always processed in ID order.
     relation.reorder(nil).parallel_find_each do |record|
+      next if filter && !filter.call(record)
+
       yield record unless options[:dry_run]
       say "#{name} ##{record.id}"
     rescue StandardError => e
