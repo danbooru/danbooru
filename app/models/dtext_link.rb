@@ -30,33 +30,7 @@ class DtextLink < ApplicationRecord
 
   # @rbs dtext: DText
   def self.new_from_dtext(dtext)
-    links = [] #: Array[DtextLink]
-
-    links += dtext.wiki_titles.map do |link|
-      DtextLink.new(link_type: :wiki_link, link_target: link)
-    end
-
-    links += dtext.external_links.map do |link|
-      DtextLink.new(link_type: :external_link, link_target: link)
-    end
-
-    links += dtext.embedded_post_ids.map do |post_id|
-      DtextLink.new(link_type: :embedded_post, link_target: post_id)
-    end
-
-    links += dtext.embedded_media_asset_ids.map do |media_asset_id|
-      DtextLink.new(link_type: :embedded_media_asset, link_target: media_asset_id)
-    end
-
-    links += dtext.linked_forum_post_ids.map do |forum_post_id|
-      DtextLink.new(link_type: :forum_post_link, link_target: forum_post_id)
-    end
-
-    links += dtext.linked_forum_topic_ids.map do |forum_topic_id|
-      DtextLink.new(link_type: :forum_topic_link, link_target: forum_topic_id)
-    end
-
-    links
+    dtext.links.map { |type, target| DtextLink.new(link_type: type, link_target: target) }
   end
 
   def self.search(params, current_user)

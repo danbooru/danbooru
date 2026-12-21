@@ -446,16 +446,25 @@ class DText
     end.uniq
   end
 
-  # Return whether the two pieces of DText have the same set of links and media embeds.
+  # Return the type and target of each link and media embed in this DText. The types are the same as in DtextLink.
+  #
+  # @rbs return: Array[[Symbol, String]] -- e.g. `[[:wiki_link, "touhou"], [:embedded_post, "1234"]]`
+  memoize def links
+    [
+      *wiki_titles.map { |title| [:wiki_link, title] },
+      *external_links.map { |url| [:external_link, url] },
+      *embedded_post_ids.map { |id| [:embedded_post, id.to_s] },
+      *embedded_media_asset_ids.map { |id| [:embedded_media_asset, id.to_s] },
+      *linked_forum_post_ids.map { |id| [:forum_post_link, id.to_s] },
+      *linked_forum_topic_ids.map { |id| [:forum_topic_link, id.to_s] },
+    ]
+  end
+
+  # Return whether the two pieces of DText have different sets of links and media embeds.
   #
   #: (DText other) -> bool
   def links_differ?(other)
-    wiki_titles.to_set != other.wiki_titles.to_set ||
-      external_links.to_set != other.external_links.to_set ||
-      embedded_post_ids.to_set != other.embedded_post_ids.to_set ||
-      embedded_media_asset_ids.to_set != other.embedded_media_asset_ids.to_set ||
-      linked_forum_post_ids.to_set != other.linked_forum_post_ids.to_set ||
-      linked_forum_topic_ids.to_set != other.linked_forum_topic_ids.to_set
+    links.to_set != other.links.to_set
   end
 
   # Rewrite wiki links to [[old_name]] with [[new_name]]. We attempt to match the capitalization of the old tag when
