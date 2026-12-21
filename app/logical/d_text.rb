@@ -489,7 +489,8 @@ class DText
       # If old tag was in titlecase, e.g. [[Hatsune Miku (cosplay)]], then titlecase new tag.
       elsif unqualified_name == unqualified_name.split.map(&:capitalize).join(" ")
         new_base_name, qualifiers = new_name.split(/(?=\()/, 2) # split on first qualifier
-        final_name = "#{new_base_name.titleize}#{qualifiers}"
+        # Keep the letter after a `#` lowercase, because DText parses `[[Foo #Bar]]` as a link to a section of `foo`.
+        final_name = "#{new_base_name.titleize.gsub(/(?<=.)#[A-Z]/, &:downcase)}#{qualifiers}"
       # If we can't determine how to capitalize the new tag, then keep the old tag.
       # e.g. [[Suzumiya Haruhi no Yuuutsu]] -> [[The Melancholy of Haruhi Suzumiya]]
       else

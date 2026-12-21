@@ -612,6 +612,12 @@ class DTextTest < ActiveSupport::TestCase
         assert_rewrite_wiki_links("[[cat#History]]", "[[cat#History]]", "bunny", "rabbit")
       end
 
+      should "not turn a # in the new name into a link to a section" do
+        assert_rewrite_wiki_links("[[Tokyo Mirage Sessions #fe]]", "[[Foo Bar]]", "foo_bar", "tokyo_mirage_sessions_#fe")
+        assert_rewrite_wiki_links("[[Htol#niq: Hotaru No Nikki]]", "[[Foo Bar]]", "foo_bar", "htol#niq:_hotaru_no_nikki")
+        assert_rewrite_wiki_links("[[#Compass]]", "[[Foo Bar]]", "foo_bar", "#compass")
+      end
+
       should "not let an unclosed link swallow the next link" do
         assert_rewrite_wiki_links("[[cat [[rabbit]]", "[[cat [[bunny]]", "bunny", "rabbit")
         assert_rewrite_wiki_links("[cat] [[rabbit]]", "[cat] [[bunny]]", "bunny", "rabbit")
