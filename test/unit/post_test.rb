@@ -1677,6 +1677,40 @@ class PostTest < ActiveSupport::TestCase
           end
         end
 
+        context "for a metatag that fails" do
+          should "show a warning and apply the rest of the metatags if the user doesn't have permission" do
+            pool = create(:pool)
+            @post.update(tag_string: "aaa status:banned pool:#{pool.id}")
+
+            assert_includes(@post.warnings.full_messages, "Couldn't apply status: metatag: You don't have permission")
+            assert_equal(false, @post.reload.is_banned?)
+            assert_equal([@post.id], pool.reload.post_ids)
+          end
+
+          should "apply the rest of the metatags after a status that can't be set on existing posts" do
+            pool = create(:pool)
+            @post.update(tag_string: "aaa status:pending pool:#{pool.id}")
+
+            assert_equal(false, @post.reload.is_pending?)
+            assert_equal([@post.id], pool.reload.post_ids)
+          end
+
+          should "show a warning and apply the rest of the metatags if the change isn't valid" do
+            pool = create(:pool)
+
+            as(create(:approver)) do
+              @post.update!(is_pending: true)
+              @post.update(tag_string: "aaa disapproved:bad_reason status:active status:active pool:#{pool.id}")
+            end
+
+            assert_includes(@post.warnings.full_messages, "Couldn't apply disapproved: metatag: Reason is not included in the list")
+            assert_includes(@post.warnings.full_messages.join, "Couldn't apply status: metatag: Post is already active and cannot be approved")
+            assert_equal(0, @post.disapprovals.count)
+            assert_equal(true, @post.reload.is_active?)
+            assert_equal([@post.id], pool.reload.post_ids)
+          end
+        end
+
         context "for status:banned" do
           should "ban the post if the user has permission" do
             as(create(:approver)) do

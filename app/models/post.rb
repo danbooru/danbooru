@@ -644,10 +644,18 @@ class Post < ApplicationRecord
             added_favgroups << favgroup
           end
 
+        else
+          # Ignore values that aren't handled here, like `status:pending`, which only applies to new posts.
+          nil
+
         end
       rescue Searchable::SearchError
         # Skip invalid values, like `-child:foo`, but still apply the rest of the metatags.
         next
+      rescue User::PrivilegeError
+        warnings.add(:base, "Couldn't apply #{metatag.name}: metatag: You don't have permission")
+      rescue ActiveRecord::RecordInvalid => e
+        warnings.add(:base, "Couldn't apply #{metatag.name}: metatag: #{e.record.errors.full_messages.join("; ")}")
       end
     rescue StandardError
       # XXX Ignore errors, because failing here would leave a new post version for an edit that didn't go through.
