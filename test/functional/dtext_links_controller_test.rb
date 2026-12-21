@@ -22,6 +22,16 @@ class DtextLinksControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", forum_topic_path(@forum.topic), text: "topic ##{@forum.topic_id}"
     end
 
+    should "list wiki links with nothing left after the title is normalized" do
+      create(:forum_post, body: "[[~]] [[_]] [[~~~]]")
+      get dtext_links_path
+
+      assert_response :success
+      assert_select "a[href='/wiki_pages/~']", text: "~"
+      assert_select "a[href='/wiki_pages/_']", text: "_"
+      assert_select "a[href='/wiki_pages/~~']", text: "~~"
+    end
+
     should respond_to_search.with { @pool.dtext_links + @forum_with_post_link.dtext_links.reverse + @forum.dtext_links + @wiki.dtext_links }
     should respond_to_search(ForumPost: { topic: { min_level: 40 }}).with { [] }
     should respond_to_search(ForumPost: { topic: { min_level: 40 }}).as_user { create(:moderator_user) }.with { @secret_forum.dtext_links }

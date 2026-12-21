@@ -1241,6 +1241,18 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(link_ids, wiki_page.dtext_links.reload.pluck(:id).sort)
       end
 
+      should "fix wiki links saved with a blank title" do
+        wiki_page = create(:wiki_page, body: "[[~]] [[~~]] [[_~]] [[~~~]] [[_]]")
+        wiki_page.dtext_links.delete_all
+        wiki_page.dtext_links.create!(link_type: :wiki_link, link_target: "")
+
+        stdout, _, success = booructl("dtext", "reindex")
+
+        assert_equal(true, success)
+        assert_match(/wiki page ##{wiki_page.id}$/, stdout)
+        assert_equal([%w[wiki_link _], %w[wiki_link ~], %w[wiki_link ~~]], wiki_page.dtext_links.reload.pluck(:link_type, :link_target).sort)
+      end
+
       should "only reindex the given type of record" do
         stdout, _, success = booructl("dtext", "reindex", "--type", "wiki")
 

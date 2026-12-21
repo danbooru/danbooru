@@ -329,8 +329,8 @@ class DText
       # e.g. "/wiki_pages/touhou", "/wiki_pages/touhou#dtext-history", or "/artists/show_or_new?name=bkub"
       title = href[%r{(?:/wiki_pages/|/artists/show_or_new\?name=)([^#]*)}i, 1]
       title = CGI.unescape(title)
-      title = WikiPage.normalize_title(title)
-      title
+      # Keep titles like `~` or `_` as written, because normalizing them leaves nothing to link to.
+      WikiPage.normalize_title(title).presence || title
     end.uniq
   end
 

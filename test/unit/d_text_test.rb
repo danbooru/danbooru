@@ -466,6 +466,14 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal(["foo"], DText.new("[[foo]] [[FOO]").wiki_titles)
       end
 
+      should "keep the title as written when nothing is left after normalizing it" do
+        assert_equal(["~"], DText.new("[[~]]").wiki_titles)
+        assert_equal(["~"], DText.new("[[~~]]").wiki_titles)
+        assert_equal(["~"], DText.new("[[_~]]").wiki_titles)
+        assert_equal(["~~"], DText.new("[[~~~]]").wiki_titles)
+        assert_equal(["_"], DText.new("[[_]]").wiki_titles)
+      end
+
       should "parse wiki links correctly when using a relative base url" do
         create(:tag, name: "bkub", category: Tag.categories.artist)
 
