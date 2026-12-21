@@ -10,6 +10,14 @@ class NoOpTestJob < ApplicationJob
   end
 end
 
+class RetryTestJob < ApplicationJob
+  retry_on RuntimeError, attempts: 2
+
+  def perform
+    raise "failed"
+  end
+end
+
 class ApplicationJobTest < ActiveJob::TestCase
   context "An active job" do
     should "discard and log jobs with deserialization errors" do
@@ -23,6 +31,20 @@ class ApplicationJobTest < ActiveJob::TestCase
           TestJob.perform_later(tag)
         end
       end
+    end
+
+    should "count a job as failed once it runs out of retries" do
+      ApplicationMetrics.reset_metrics
+
+      RetryTestJob.perform_later
+      perform_enqueued_jobs
+      assert_no_match(/RetryTestJob/, ApplicationMetrics[:rails_jobs_exceptions_total].to_prom)
+      assert_raises(RuntimeError) { perform_enqueued_jobs }
+
+      assert_performed_jobs(2, only: RetryTestJob)
+      assert_match(/^rails_jobs_exceptions_total{job="RetryTestJob",.* 1$/, ApplicationMetrics[:rails_jobs_exceptions_total].to_prom)
+    ensure
+      ApplicationMetrics.reset_metrics
     end
 
     should "record how long background jobs waited to be worked" do

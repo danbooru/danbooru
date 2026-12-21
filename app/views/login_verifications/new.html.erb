@@ -1,0 +1,52 @@
+<% page_title "Verify Login" %>
+
+<div id="c-login-verifications">
+  <div id="a-new">
+    <div class="card mt-8 p-4 max-w-540px mx-auto flex flex-col items-center">
+      <h1 class="pb-4">Verify Login</h1>
+
+      <% if @login_event.nil? %>
+        <p class="w-full">
+          This link has expired. <%= link_to "Log in again", login_path %> on the new device to be sent a new one.
+        </p>
+      <% elsif @login_event.login_verified? %>
+        <p class="w-full">
+          Login verified. Go back to the device you were logging in from and log in again.
+        </p>
+      <% else %>
+        <p class="w-full">
+          Someone tried to log into your account from a new location. If this was you, verify the login, then log in
+          again from that device.
+        </p>
+
+        <table class="w-full mb-4">
+          <% if @login_event.ip_geolocation&.city.present? && @login_event.ip_geolocation.region.present? %>
+            <tr>
+              <th class="text-left pr-4">Location</th>
+              <td><%= @login_event.ip_geolocation.city %>, <%= @login_event.ip_geolocation.region %></td>
+            </tr>
+          <% end %>
+
+          <tr>
+            <th class="text-left pr-4">IP Address</th>
+            <td><%= @login_event.ip_addr %> <%= "(#{@login_event.ip_geolocation.organization})" if @login_event.ip_geolocation&.organization.present? %></td>
+          </tr>
+
+          <tr>
+            <th class="text-left pr-4">Device</th>
+            <td><%= @login_event.user_agent %></td>
+          </tr>
+        </table>
+
+        <%= edit_form_for(:login_verification, url: login_verification_path, method: :post, html: { class: "w-full stacked-form" }) do |f| %>
+          <%= hidden_field_tag :signed_login_event, params[:signed_login_event] %>
+          <%= f.submit_button "Verify login" %>
+        <% end %>
+
+        <p class="w-full fineprint">
+          If this wasn't you, don't verify it. <%= link_to "Change your password", edit_password_path %> instead.
+        </p>
+      <% end %>
+    </div>
+  </div>
+</div>

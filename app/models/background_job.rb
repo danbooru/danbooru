@@ -5,6 +5,11 @@
 #
 # @see https://github.com/bensheldon/good_job
 class BackgroundJob < GoodJob::Job
+  # Delete jobs that finished or were discarded more than 3 days ago. Unfinished jobs are kept.
+  def self.prune! #: void
+    GoodJob.cleanup_preserved_jobs(older_than: 3.days)
+  end
+
   concerning :SearchMethods do
     class_methods do
       def default_order

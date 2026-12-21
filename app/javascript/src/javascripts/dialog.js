@@ -51,9 +51,8 @@ export default class Dialog {
 
     $(document).on("click.danbooru", "dialog.dialog-component button[name=cancel]", event => Dialog.close(event.currentTarget));
 
-    // Don't submit forms in dialogs when Enter is pressed in a text field. Ctrl+Enter submits them instead. The tag edit
-    // dialog is still a jQuery UI dialog.
-    $(document).on("keydown.danbooru", "dialog.dialog-component form input[type=text], .ui-dialog-content form input[type=text]", event => {
+    // Don't submit forms in dialogs when Enter is pressed in a text field. Ctrl+Enter submits them instead.
+    $(document).on("keydown.danbooru", "dialog.dialog-component form input[type=text]", event => {
       if (event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
       }
@@ -70,7 +69,11 @@ export default class Dialog {
 
     this.$dialog.on("click.danbooru", ".dialog-close-button", () => this.close());
     this.$dialog.on("keydown.danbooru", e => this.onKeydown(e));
-    this.$dialog.on("submit.danbooru", "form", () => this.close());
+    this.$dialog.on("submit.danbooru", "form", event => {
+      if (!event.isDefaultPrevented()) {
+        this.close();
+      }
+    });
     this.$dialog.on("pointerdown.danbooru", event => {
       this.raise();
       // Draggable calls preventDefault() on pointerdown, which prevents the browser from focusing the dialog when its
@@ -80,6 +83,11 @@ export default class Dialog {
       }
     });
     this.$dialog.on("focusin.danbooru", () => this.raise());
+    this.$dialog.on("mouseenter.danbooru", () => this.$dialog.removeClass("dialog-faded"));
+    this.$dialog.on("mouseleave.danbooru", () => this.$dialog.addClass("dialog-faded"));
+    this.$dialog.on("drag:start.danbooru", () => {
+      this.$dialog.find(".ui-autocomplete-input").each((_, input) => $(input).autocomplete("instance")?.close());
+    });
     this.$dialog.on("close.danbooru", () => {
       if (!this.dialog.open) {
         Dialog.stack = Dialog.stack.filter(dialog => dialog !== this);
@@ -240,6 +248,7 @@ export default class Dialog {
     // Close popup menus, like the one with the Report button that opened this dialog.
     hideAll({ duration: 0 });
 
+    this.$dialog.removeClass("dialog-faded");
     this.dialog.show();
     this.raise();
 

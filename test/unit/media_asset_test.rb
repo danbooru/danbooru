@@ -193,6 +193,14 @@ class MediaAssetTest < ActiveSupport::TestCase
       end
     end
 
+    context "uploading a file" do
+      should "delete the temp files" do
+        MediaFile.open("test/files/jpg/test.jpg") { |file| MediaAsset.upload!(file) }
+
+        assert_equal([], Dir.glob("#{Dir.tmpdir}/danbooru-image-preview-ecef68c44edb8a0d6a3070b5f8e8ee76-*"))
+      end
+    end
+
     context "validating a media file" do
       should "fail with a timeout error if reading the image times out" do
         ExternalCommand.stubs(:run).raises(ExternalCommand::TimeoutError, "ruby timed out after 60 seconds")

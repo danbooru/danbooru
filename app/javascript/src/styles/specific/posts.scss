@@ -23,9 +23,23 @@
 }
 
 #edit-dialog {
+  width: 640px;
+  height: max(50vh, 320px);
+
+  @media (width > 660px) {
+    &:not(.dialog-moved) {
+      margin-top: 1.25rem;
+      margin-right: 1.25rem;
+    }
+  }
+
   /* Hide everything but the rating and tags fields. */
   .post_parent_id, .post_source, .post_has_embedded_notes {
     display: none;
+  }
+
+  #post_tag_string {
+    resize: none;
   }
 }
 

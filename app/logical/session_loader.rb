@@ -81,21 +81,6 @@ class SessionLoader
     end
   end
 
-  # Authorize a new login location for a user who was sent a login verification email.
-  #
-  #: (String signed_login_event) -> bool
-  def authorize_login_event!(signed_login_event)
-    user_event = UserEvent.find_signed(signed_login_event, purpose: :login_verification)
-
-    if user_event.present?
-      UserEvent.create_from_request!(user_event.user, :login_verification, request)
-      true
-    else
-      errors.add(:base, "Expired link. Please login again")
-      false
-    end
-  end
-
   # Verify whether a user's 2FA code is correct after they have logged in with their password.
   #
   # @rbs user: User -- The user to authenticate.

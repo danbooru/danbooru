@@ -5,6 +5,10 @@
 #
 # @see BigqueryExportService
 class BigqueryExportJob < ApplicationJob
+  def job_timeout
+    12.hours
+  end
+
   def perform(model:, **options)
     BigqueryExportService.new(model, **options).export!
   end

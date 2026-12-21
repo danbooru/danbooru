@@ -61,6 +61,7 @@ class ArtistURLTest < ActiveSupport::TestCase
       should normalize_attribute(:url).from("https://www.artstation.com/artist/koyorin/albums/all/").to("https://www.artstation.com/koyorin")
       should normalize_attribute(:url).from("http://silencexs.blog106.fc2.com/").to("http://silencexs.blog.fc2.com")
       should normalize_attribute(:url).from("https://noizave.deviantart.com").to("https://www.deviantart.com/noizave")
+      should normalize_attribute(:url).from("https://tmblr.co/MFo4GElpBhEYyhSYxUuPqRA").to("https://tmblr.co/MFo4GElpBhEYyhSYxUuPqRA")
       should normalize_attribute(:url).from("http://seiga.nicovideo.jp/user/illust/7017777").to("https://seiga.nicovideo.jp/user/illust/7017777")
       should normalize_attribute(:url).from("http://seiga.nicovideo.jp/manga/list?user_id=23839737").to("https://seiga.nicovideo.jp/manga/list?user_id=23839737")
       should normalize_attribute(:url).from("https://www.nicovideo.jp/user/20446930/mylist/28674289").to("https://www.nicovideo.jp/user/20446930")

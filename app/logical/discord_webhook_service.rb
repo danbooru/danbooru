@@ -4,6 +4,9 @@
 # https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks
 
 class DiscordWebhookService
+  class Error < StandardError; end
+  class TemporaryError < Error; end
+
   attr_reader :webhook_id, :webhook_secret, :http
 
   def initialize(webhook_id: Danbooru.config.discord_webhook_id, webhook_secret: Danbooru.config.discord_webhook_secret, http: Danbooru::Http.external)
@@ -20,7 +23,14 @@ class DiscordWebhookService
   def post_message(forum_post)
     return unless enabled?
 
-    http.post(webhook_url, params: { wait: true }, json: build_message(forum_post))
+    response = http.post(webhook_url, params: { wait: true }, json: build_message(forum_post))
+
+    # Timeouts and connection errors are returned as fake 5xx responses.
+    if response.status == 429 || response.status.server_error?
+      raise TemporaryError, "Discord webhook failed (HTTP #{response.status})"
+    elsif !response.status.success?
+      raise Error, "Discord webhook failed (HTTP #{response.status})"
+    end
   end
 
   # https://discord.com/developers/docs/resources/channel#embed-object

@@ -11,7 +11,7 @@ class UserEvent < ApplicationRecord
   # Events that were performed by the user while logged in, for tracking the user's authorized IP addresses. This does not
   # include failed login attempts, password reset requests, or other events that may not have been performed by the user.
   AUTHORIZED_EVENTS = %i[
-    login login_verification reauthenticate logout user_creation user_deletion user_undeletion
+    login login_location_verified reauthenticate logout user_creation user_deletion user_undeletion
     password_reset password_change email_change email_verification totp_enable totp_update totp_disable
     totp_login totp_reauthenticate backup_code_generate backup_code_login backup_code_reauthenticate
     api_key_create api_key_update api_key_delete account_verification
@@ -37,6 +37,9 @@ class UserEvent < ApplicationRecord
     login_pending_verification: 10,       # The user entered the correct password on the login page, but logged in from a new
                                           # location. Only used for users with a valid email but without 2FA enabled.
     login_verification: 15,               # The user clicked the link in the email sent to verify their new login location.
+                                          # Not an authorized event, so the network it was clicked from isn't trusted.
+    login_location_verified: 16,          # The new login location the user verified. Has the IP, session, and device of the
+                                          # login, not of the device the user verified it from.
     reauthenticate: 25,                   # The user entered the correct password on the confirm password page. Only used for users without 2FA enabled.
     failed_login: 50,                     # The user entered an incorrect password on the login page.
     failed_reauthenticate: 75,            # The user entered an incorrect password on the confirm password page.
@@ -120,11 +123,47 @@ class UserEvent < ApplicationRecord
       # @rbs login_session: LoginSession? -- The login session associated with the event. If not provided, it will be
       #   taken from the `login_id` session cookie.
       def create_from_request!(user, category, request, login_session: nil)
-        login_session_id = login_session&.login_id || request.session[:login_id]
+        # Don't record the login session of someone logged in as another user, like when they verify this user's login.
+        login_session_id = login_session&.login_id || (request.session[:login_id] if request.session[:user_id] == user.id)
         ip_addr = request.remote_ip
         IpGeolocation.find_or_lookup!(ip_addr)
 
         create!(user: user, category: category, ip_addr: ip_addr, login_session_id: login_session_id, session_id: request.session[:session_id], user_agent: request.user_agent)
+      end
+    end
+  end
+
+  concerning :LoginVerificationMethods do
+    included do
+      # The token includes digests of the password salt and email address, so the link in the login verification email
+      # stops working once either changes. The token isn't encrypted, so it uses digests instead of the values themselves.
+      generates_token_for :login_verification, expires_in: 15.minutes do
+        [
+          Digest::SHA256.hexdigest(BCrypt::Password.new(user.bcrypt_password_hash).salt).first(16),
+          Digest::SHA256.hexdigest(user.email_address&.address.to_s).first(16),
+        ]
+      end
+    end
+
+    #: () -> bool
+    def login_verified?
+      user.user_events.login_location_verified.exists?(ip_addr:, session_id:, created_at: created_at..)
+    end
+
+    # Verify the login from a new location that this event recorded. Authorizes the login's location, and records the
+    # device that verified it.
+    #
+    # @rbs request: ActionDispatch::Request -- The request of the user who verified the login.
+    # @rbs return: void
+    def verify_login!(request)
+      # Look up the IP first, so the lock isn't held during the HTTP request.
+      IpGeolocation.find_or_lookup!(request.remote_ip)
+
+      with_lock do
+        next if login_verified?
+
+        UserEvent.create_from_request!(user, :login_verification, request)
+        UserEvent.create!(user:, category: :login_location_verified, ip_addr:, session_id:, user_agent:)
       end
     end
   end
