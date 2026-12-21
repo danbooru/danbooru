@@ -1,7 +1,9 @@
-@use "../../javascript/src/styles/base/mixins" as *;
-
 article.post-preview, .post-tooltip-header {
   .post-score a {
-    @include inactive-link;
+    color: var(--inactive-link-color);
+
+    &:hover {
+      color: var(--link-hover-color);
+    }
   }
 }

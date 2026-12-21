@@ -1,5 +1,3 @@
-@use "../../javascript/src/styles/base/mixins" as *;
-
 div.popup-menu {
   a.default-popup-menu-button {
     display: flex;
@@ -11,12 +9,21 @@ div.popup-menu {
 
     // the popup menu is open
     &[aria-expanded="true"] {
-      @include active-link;
+      color: var(--active-link-color);
+
+      &:hover, &:focus {
+        background-color: var(--subnav-menu-background-color);
+        outline: none;
+      }
     }
 
     // the popup menu is not open
     &:not([aria-expanded="true"]) {
-      @include inactive-link;
+      color: var(--inactive-link-color);
+
+      &:hover {
+        color: var(--link-hover-color);
+      }
     }
   }
 

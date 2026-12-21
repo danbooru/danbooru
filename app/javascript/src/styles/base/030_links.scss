@@ -1,5 +1,3 @@
-@use "./mixins" as *;
-
 a {
   color: var(--link-color);
   text-decoration: none;
@@ -19,11 +17,20 @@ a.active {
 }
 
 a.active-link {
-  @include active-link;
+  color: var(--active-link-color);
+
+  &:hover, &:focus {
+    background-color: var(--subnav-menu-background-color);
+    outline: none;
+  }
 }
 
 a.inactive-link {
-  @include inactive-link;
+  color: var(--inactive-link-color);
+
+  &:hover {
+    color: var(--link-hover-color);
+  }
 }
 
 a[rel*="external"] {
