@@ -6,16 +6,16 @@ class BackgroundJobPolicy < ApplicationPolicy
   end
 
   def update?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def can_see_params?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   # Whether the user can view the /good_job page.
   def can_view_good_job_dashboard?
-    user.is_superadmin?
+    current_user.is_superadmin?
   end
 
   alias_method :cancel?, :update?

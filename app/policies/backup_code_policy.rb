@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 class BackupCodePolicy < ApplicationPolicy
+  alias_method :user, :record
+
   def index?
-    record == user
+    user == current_user
   end
 
   def create?
-    record == user
+    user == current_user
   end
 
   def recover?
-    policy(record).can_recover_account?
+    policy(user).can_recover_account?
   end
 
   def rate_limit_for_create(**_options)

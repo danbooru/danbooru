@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class FavoriteGroupPolicy < ApplicationPolicy
+  alias_method :favorite_group, :record
+
   def show?
-    user.is_superadmin? || record.creator_id == user.id || record.is_public
+    current_user.is_superadmin? || favorite_group.creator_id == current_user.id || favorite_group.is_public
   end
 
   def create?
@@ -10,7 +12,7 @@ class FavoriteGroupPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && record.creator_id == user.id
+    unbanned? && favorite_group.creator_id == current_user.id
   end
 
   def add_post?
@@ -22,11 +24,11 @@ class FavoriteGroupPolicy < ApplicationPolicy
   end
 
   def can_enable_privacy?
-    record.creator.is_gold?
+    favorite_group.creator.is_gold?
   end
 
   def rate_limit_for_create(**_options)
-    if record.invalid?
+    if favorite_group.invalid?
       { action: "favorite_group:create:invalid", rate: 1.0 / 1.second, burst: 10 }
     else
       { action: "favorite_group:create", rate: 1.0 / 1.minute, burst: 10 } # 60 per hour, 70 in first hour
@@ -38,12 +40,12 @@ class FavoriteGroupPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_superadmin?
+    if current_user.is_superadmin?
       relation
-    elsif user.is_anonymous?
+    elsif current_user.is_anonymous?
       relation.is_public
     else
-      relation.is_public.or(relation.where(creator: user))
+      relation.is_public.or(relation.where(creator: current_user))
     end
   end
 

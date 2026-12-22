@@ -250,6 +250,16 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "allow banned users to remove their own comment votes" do
+        banned_user = create(:banned_user)
+        vote = create(:comment_vote, user: banned_user)
+        delete_auth comment_vote_path(vote), banned_user, xhr: true
+
+        assert_response :success
+        assert_equal(true, vote.reload.is_deleted?)
+        assert_equal(0, vote.comment.score)
+      end
+
       should "not allow normal users to remove comment votes by other users" do
         @vote = create(:comment_vote)
         assert_equal(1, @vote.comment.score)

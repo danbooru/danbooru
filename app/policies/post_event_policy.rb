@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class PostEventPolicy < ApplicationPolicy
+  alias_method :event, :record
+
   def can_see_creator?
     case event.model_type
     when "PostFlag"
@@ -33,13 +35,11 @@ class PostEventPolicy < ApplicationPolicy
           events.where(model_type: "ModAction")
         else
           # XXX ordering by created_at desc is a query planner hack to make Postgres use the right indexes.
-          events.where(model: type.constantize.visible_for_search(attr, user).order(created_at: :desc))
+          events.where(model: type.constantize.visible_for_search(attr, current_user).order(created_at: :desc))
         end
       end.reduce(:or)
     else
       events
     end
   end
-
-  alias_method :event, :record
 end

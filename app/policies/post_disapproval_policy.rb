@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 class PostDisapprovalPolicy < ApplicationPolicy
+  alias_method :post_disapproval, :record
+
   def create?
-    user.is_approver? && unbanned?
+    current_user.is_approver? && unbanned?
   end
 
   def can_view_creator?
-    user.is_moderator? || record.user_id == user.id
+    current_user.is_moderator? || post_disapproval.user_id == current_user.id
   end
 
   def can_search_creator?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def permitted_attributes_for_create
@@ -26,7 +28,7 @@ class PostDisapprovalPolicy < ApplicationPolicy
   end
 
   def update?
-    unbanned? && record.post.in_modqueue? && record.user_id == user.id
+    unbanned? && post_disapproval.post.in_modqueue? && post_disapproval.user_id == current_user.id
   end
 
   def searchable_attributes
@@ -42,7 +44,7 @@ class PostDisapprovalPolicy < ApplicationPolicy
   def visible_for_search(disapprovals, attribute)
     case attribute
     in :user | :user_id if !can_search_creator?
-      disapprovals.where(user: user)
+      disapprovals.where(user: current_user)
     else
       disapprovals
     end

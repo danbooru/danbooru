@@ -1,24 +1,26 @@
 # frozen_string_literal: true
 
 class ModerationReportPolicy < ApplicationPolicy
+  alias_method :moderation_report, :record
+
   def index?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def show?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def create?
-    unbanned? && record.model_type.in?(ModerationReport::MODEL_TYPES) && policy(record.model).try(:reportable?)
+    unbanned? && moderation_report.model_type.in?(ModerationReport::MODEL_TYPES) && policy(moderation_report.model).try(:reportable?)
   end
 
   def update?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def can_see_moderation_reports?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def rate_limit_for_create(**_options)
@@ -34,10 +36,10 @@ class ModerationReportPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if current_user.is_moderator?
       relation
-    elsif !user.is_anonymous?
-      relation.where(creator: user)
+    elsif !current_user.is_anonymous?
+      relation.where(creator: current_user)
     else
       relation.none
     end

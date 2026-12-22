@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class UserUpgradePolicy < ApplicationPolicy
+  alias_method :user_upgrade, :record
+
   def create?
     false
   end
@@ -14,7 +16,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def show?
-    record.recipient == user || record.purchaser == user
+    user_upgrade.recipient == current_user || user_upgrade.purchaser == current_user
   end
 
   def refund?
@@ -22,7 +24,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def receipt?
-    record.purchaser == user && record.has_receipt?
+    user_upgrade.purchaser == current_user && user_upgrade.has_receipt?
   end
 
   def payment?
@@ -30,7 +32,7 @@ class UserUpgradePolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    relation.where(recipient: user).or(relation.where(purchaser: user))
+    relation.where(recipient: current_user).or(relation.where(purchaser: current_user))
   end
 
   def searchable_attributes

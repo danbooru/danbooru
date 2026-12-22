@@ -1,28 +1,30 @@
 # frozen_string_literal: true
 
 class ApiKeyPolicy < ApplicationPolicy
+  alias_method :api_key, :record
+
   def new?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def create?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def index?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def edit?
-    record.user == user
+    api_key.user == current_user
   end
 
   def update?
-    record.user == user
+    api_key.user == current_user
   end
 
   def destroy?
-    record.user == user
+    api_key.user == current_user
   end
 
   def permitted_attributes
@@ -30,7 +32,7 @@ class ApiKeyPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    relation.where(user: user)
+    relation.where(user: current_user)
   end
 
   def searchable_attributes

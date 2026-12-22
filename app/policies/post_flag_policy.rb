@@ -1,20 +1,22 @@
 # frozen_string_literal: true
 
 class PostFlagPolicy < ApplicationPolicy
+  alias_method :post_flag, :record
+
   def edit?
     update?
   end
 
   def update?
-    unbanned? && record.pending? && record.creator_id == user.id
+    unbanned? && post_flag.pending? && post_flag.creator_id == current_user.id
   end
 
   def can_search_flagger?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def can_view_flagger?
-    record.creator_id == user.id || (user.is_moderator? && record.post&.uploader_id != user.id)
+    post_flag.creator_id == current_user.id || (current_user.is_moderator? && post_flag.post&.uploader_id != current_user.id)
   end
 
   def permitted_attributes_for_create
@@ -38,9 +40,9 @@ class PostFlagPolicy < ApplicationPolicy
   def visible_for_search(relation, attribute)
     case attribute
     in :creator | :creator_id if can_search_flagger?
-      relation.where(creator: user).or(relation.where.not(post: user.posts))
+      relation.where(creator: current_user).or(relation.where.not(post: current_user.posts))
     in :creator | :creator_id
-      relation.where(creator: user)
+      relation.where(creator: current_user)
     else
       relation
     end

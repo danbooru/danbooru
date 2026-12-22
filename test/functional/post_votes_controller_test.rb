@@ -363,6 +363,16 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @vote.reload.is_deleted?)
       end
 
+      should "allow banned users to remove their own votes" do
+        banned_user = create(:banned_user)
+        vote = create(:post_vote, user: banned_user, score: 1)
+        delete_auth post_vote_path(vote), banned_user, xhr: true
+
+        assert_response :success
+        assert_equal(true, vote.reload.is_deleted?)
+        assert_equal(0, vote.post.score)
+      end
+
       should "not allow regular users to remove votes by other users" do
         delete_auth post_vote_path(@vote), create(:user), xhr: true
 

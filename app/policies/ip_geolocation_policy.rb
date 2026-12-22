@@ -2,11 +2,11 @@
 
 class IpGeolocationPolicy < ApplicationPolicy
   def index?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if current_user.is_moderator?
       relation
     else
       relation.none

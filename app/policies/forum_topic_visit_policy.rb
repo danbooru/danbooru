@@ -2,7 +2,7 @@
 
 class ForumTopicVisitPolicy < ApplicationPolicy
   def update?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def permitted_attributes_for_update
@@ -10,10 +10,10 @@ class ForumTopicVisitPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_superadmin?
+    if current_user.is_superadmin?
       relation
     else
-      relation.where(user: user)
+      relation.where(user: current_user)
     end
   end
 

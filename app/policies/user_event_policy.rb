@@ -6,20 +6,20 @@ class UserEventPolicy < ApplicationPolicy
   end
 
   def can_see_events_by_others?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def can_see_session?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def visible(relation)
-    if user.is_moderator?
-      relation.where(user: User.where(level: ...user.level).or(User.where(id: user.id)))
-    elsif user.is_anonymous?
+    if current_user.is_moderator?
+      relation.where(user: User.where(level: ...current_user.level).or(User.where(id: current_user.id)))
+    elsif current_user.is_anonymous?
       relation.none
     else
-      relation.where(user: user)
+      relation.where(user: current_user)
     end
   end
 

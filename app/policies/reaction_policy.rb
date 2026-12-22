@@ -14,7 +14,7 @@ class ReactionPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    relation.where.not(model: ForumPost.not_visible(user))
+    relation.where.not(model: ForumPost.not_visible(current_user))
   end
 
   def searchable_attributes

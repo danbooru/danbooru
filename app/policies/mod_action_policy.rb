@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 class ModActionPolicy < ApplicationPolicy
-  def show?
-    category = record.category.to_sym
+  alias_method :mod_action, :record
 
-    if user.is_superadmin?
+  def show?
+    category = mod_action.category.to_sym
+
+    if current_user.is_superadmin?
       true
-    elsif user.is_moderator?
+    elsif current_user.is_moderator?
       !category.in?(ModAction::SUPERADMIN_ONLY_CATEGORIES)
     else
       !category.in?(ModAction::MOD_ONLY_CATEGORIES + ModAction::SUPERADMIN_ONLY_CATEGORIES)
@@ -14,9 +16,9 @@ class ModActionPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_superadmin?
+    if current_user.is_superadmin?
       relation
-    elsif user.is_moderator?
+    elsif current_user.is_moderator?
       relation.where.not(category: ModAction::SUPERADMIN_ONLY_CATEGORIES)
     else
       relation.where.not(category: ModAction::MOD_ONLY_CATEGORIES + ModAction::SUPERADMIN_ONLY_CATEGORIES)

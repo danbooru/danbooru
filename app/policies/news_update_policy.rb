@@ -2,15 +2,15 @@
 
 class NewsUpdatePolicy < ApplicationPolicy
   def index?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def create?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def update?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def permitted_attributes
@@ -18,7 +18,7 @@ class NewsUpdatePolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_admin?
+    if current_user.is_admin?
       relation
     else
       relation.none

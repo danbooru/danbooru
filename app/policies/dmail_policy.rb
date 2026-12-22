@@ -1,35 +1,37 @@
 # frozen_string_literal: true
 
 class DmailPolicy < ApplicationPolicy
+  alias_method :dmail, :record
+
   def create?
     unbanned?
   end
 
   def index?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def mark_all_as_read?
-    !user.is_anonymous?
+    !current_user.is_anonymous?
   end
 
   def update?
-    !user.is_anonymous? && record.owner_id == user.id
+    !current_user.is_anonymous? && dmail.owner_id == current_user.id
   end
 
   def show?
-    return true if user.is_moderator? && record.moderation_reports.exists?
-    !user.is_anonymous? && record.owner_id == user.id
+    return true if current_user.is_moderator? && dmail.moderation_reports.exists?
+    !current_user.is_anonymous? && dmail.owner_id == current_user.id
   end
 
   def reportable?
-    unbanned? && record.owner_id == user.id && record.is_recipient? && !record.is_automated? && !record.from.is_moderator? && record.created_at.after?(1.year.ago)
+    unbanned? && dmail.owner_id == current_user.id && dmail.is_recipient? && !dmail.is_automated? && !dmail.from.is_moderator? && dmail.created_at.after?(1.year.ago)
   end
 
   def rate_limit_for_create(**_options)
-    if user.is_builder?
+    if current_user.is_builder?
       { action: "dmails:create", rate: 4.0 / 1.minute, burst: 60 } # 240 per hour, 300 in first hour
-    elsif user.dmails.sent.exists?(created_at: ..24.hours.ago)
+    elsif current_user.dmails.sent.exists?(created_at: ..24.hours.ago)
       { action: "dmails:create", rate: 1.0 / 1.minute, burst: 5 } # 60 per hour, 65 in first hour
     else
       { action: "dmails:create", rate: 1.0 / 2.minutes, burst: 5 } # 30 per hour, 35 in first hour
@@ -45,12 +47,12 @@ class DmailPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_anonymous?
+    if current_user.is_anonymous?
       relation.none
-    elsif user.is_moderator?
-      relation.where(owner: user).or(relation.where(id: ModerationReport.where(model_type: "Dmail").select(:model_id)))
+    elsif current_user.is_moderator?
+      relation.where(owner: current_user).or(relation.where(id: ModerationReport.where(model_type: "Dmail").select(:model_id)))
     else
-      relation.where(owner: user)
+      relation.where(owner: current_user)
     end
   end
 
@@ -59,7 +61,7 @@ class DmailPolicy < ApplicationPolicy
   end
 
   def api_attributes
-    if record.owner_id == user.id
+    if dmail.owner_id == current_user.id
       super + [:key]
     else
       super

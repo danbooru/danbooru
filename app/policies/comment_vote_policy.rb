@@ -1,24 +1,26 @@
 # frozen_string_literal: true
 
 class CommentVotePolicy < ApplicationPolicy
+  alias_method :comment_vote, :record
+
   def create?
-    unbanned? && !record.comment.is_deleted? && record.comment.post.visible?(user)
+    unbanned? && !comment_vote.comment.is_deleted? && comment_vote.comment.post.visible?(current_user)
   end
 
   def destroy?
-    !record.is_deleted? && (record.user_id == user.id || user.is_admin?)
+    !comment_vote.is_deleted? && (comment_vote.user_id == current_user.id || current_user.is_admin?)
   end
 
   def show?
-    can_see_votes? || record.user == user
+    can_see_votes? || comment_vote.user == current_user
   end
 
   def can_see_votes?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def rate_limit_for_write(**_options)
-    if user.comment_votes.exists?(created_at: ..24.hours.ago)
+    if current_user.comment_votes.exists?(created_at: ..24.hours.ago)
       { action: "comment_votes:write", rate: 8.0 / 1.minute, burst: 60 } # 480 per hour, 540 in first hour
     else
       { action: "comment_votes:write", rate: 1.0 / 1.minute, burst: 30 } # 60 per hour, 90 in first hour
@@ -26,12 +28,12 @@ class CommentVotePolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if current_user.is_moderator?
       relation
-    elsif user.is_anonymous?
+    elsif current_user.is_anonymous?
       relation.none
     else
-      relation.where(user: user)
+      relation.where(user: current_user)
     end
   end
 

@@ -1,18 +1,20 @@
 # frozen_string_literal: true
 
 class UserActionPolicy < ApplicationPolicy
+  alias_method :user_action, :record
+
   def index?
-    user.is_moderator?
+    current_user.is_moderator?
   end
 
   def can_see_user?
-    case record.model_type
+    case user_action.model_type
     when "Comment"
-      policy(record.model).can_see_creator?
+      policy(user_action.model).can_see_creator?
     when "PostFlag"
-      policy(record.model).can_view_flagger?
+      policy(user_action.model).can_view_flagger?
     when "PostDisapproval"
-      policy(record.model).can_view_creator?
+      policy(user_action.model).can_view_creator?
     else
       true
     end

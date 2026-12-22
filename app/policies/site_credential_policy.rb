@@ -1,35 +1,37 @@
 # frozen_string_literal: true
 
 class SiteCredentialPolicy < ApplicationPolicy
+  alias_method :site_credential, :record
+
   def index?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def show?
-    if record.is_public?
-      user.is_admin?
+    if site_credential.is_public?
+      current_user.is_admin?
     else
-      record.creator_id == user.id
+      site_credential.creator_id == current_user.id
     end
   end
 
   def create?
-    user.is_admin?
+    current_user.is_admin?
   end
 
   def update?
-    if record.is_public?
-      user.is_admin?
+    if site_credential.is_public?
+      current_user.is_admin?
     else
-      record.creator_id == user.id
+      site_credential.creator_id == current_user.id
     end
   end
 
   def destroy?
-    if record.is_public?
-      user.is_superadmin?
+    if site_credential.is_public?
+      current_user.is_superadmin?
     else
-      record.creator_id == user.id
+      site_credential.creator_id == current_user.id
     end
   end
 
@@ -42,10 +44,10 @@ class SiteCredentialPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_admin?
-      relation.where(creator: user).or(relation.is_public)
+    if current_user.is_admin?
+      relation.where(creator: current_user).or(relation.is_public)
     else
-      relation.where(creator: user)
+      relation.where(creator: current_user)
     end
   end
 

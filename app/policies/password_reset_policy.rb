@@ -2,15 +2,15 @@
 
 class PasswordResetPolicy < ApplicationPolicy
   def show?
-    user.is_anonymous?
+    current_user.is_anonymous?
   end
 
   def create?
-    user.is_anonymous?
+    current_user.is_anonymous?
   end
 
   def update?
-    user.is_anonymous?
+    current_user.is_anonymous?
   end
 
   def rate_limit_for_create(**_options)

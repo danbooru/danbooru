@@ -2,10 +2,10 @@
 
 class LoginSessionPolicy < ApplicationPolicy
   def visible(relation)
-    if user.is_superadmin?
+    if current_user.is_superadmin?
       relation
     else
-      relation.where(user: user)
+      relation.where(user: current_user)
     end
   end
 
