@@ -36,8 +36,10 @@ module Mentionable
     end
   end
 
+  # Old messages may have more mentions than the limit, so they can still be edited as long as no mentions are added.
   def validate_mention_count
-    if DText.new(send(mention_field)).mentions.size > MAX_MENTIONS
+    mentions = DText.new(send(mention_field)).mentions
+    if mentions.size > MAX_MENTIONS && (mentions - DText.new(attribute_in_database(mention_field)).mentions).any?
       errors.add(mention_field, "can't mention more than #{MAX_MENTIONS} users")
     end
   end

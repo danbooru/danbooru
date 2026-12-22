@@ -100,6 +100,19 @@ class CommentTest < ActiveSupport::TestCase
 
           assert_equal(true, comment.save)
         end
+
+        should "allow editing old comments with more than 10 mentions if the edit doesn't add mentions" do
+          comment = create(:comment, post: @post)
+          comment.update_columns(body: 11.times.map { |i| "@user_#{i}" }.join(" ")) # rubocop:disable Rails/SkipsModelValidations
+
+          assert_equal(true, as(comment.creator) { comment.update(body: "#{comment.body} typo fixed", updater: comment.creator) })
+          assert_equal(false, as(comment.creator) { comment.update(body: "#{comment.body} @user_11", updater: comment.creator) })
+          assert_equal(["Comment can't mention more than 10 users"], comment.errors.full_messages)
+
+          comment.reload
+          assert_equal(false, as(comment.creator) { comment.update(body: comment.body.sub("@user_0", "@user_11"), updater: comment.creator) })
+          assert_equal(["Comment can't mention more than 10 users"], comment.errors.full_messages)
+        end
       end
 
       context "when the user's mention limit is exhausted" do
