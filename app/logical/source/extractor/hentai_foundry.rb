@@ -23,7 +23,8 @@ module Source
       memoize def page
         return nil if page_url.blank?
 
-        http.cache(1.minute).parsed_get("#{page_url}?enterAgree=1")
+        # Anubis serves a bot challenge to browser user agents, but lets other clients through.
+        http.headers("User-Agent": "curl/8.24.0").cache(1.minute).parsed_get("#{page_url}?enterAgree=1")
       end
 
       def tags
