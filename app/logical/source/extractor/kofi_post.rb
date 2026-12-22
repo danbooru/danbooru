@@ -22,7 +22,8 @@ class Source::Extractor::KofiPost < Source::Extractor::Kofi
   end
 
   def artist_commentary_desc
-    post_page&.css('script[text()*="shadowDom"]')&.text&.slice(%r{'<div class="fr-view article-body">(.*)</div>';}, 1)&.gsub("\\'", "'")
+    # shadowDom.innerHTML += '<div class="fr-view article-body">' + "\u003Cp\u003EHey everyone!!\u003C/p\u003E" + '</div>';
+    post_page&.css('script[text()*="shadowDom"]')&.text&.slice(%r{'<div class="fr-view article-body">' \+ (".*") \+ '</div>';}, 1)&.parse_json
   end
 
   def dtext_artist_commentary_desc
