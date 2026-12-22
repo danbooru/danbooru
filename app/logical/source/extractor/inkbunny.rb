@@ -82,7 +82,6 @@ class Source::Extractor::Inkbunny < Source::Extractor
     if response.nil?
       nil
     elsif response[:error_code].present?
-      DanbooruLogger.info("Inkbunny login failed (#{response[:error_code]} #{response[:error_message]})")
       site_credential.error!(:invalid)
       nil
     else
@@ -112,7 +111,6 @@ class Source::Extractor::Inkbunny < Source::Extractor
     # 2 - Invalid Session ID sent as variable 'sid'.
     # This error will appear if you send a Session ID (sid) that is not valid, has been logged out or has expired.
     if response[:error_code] == 2
-      DanbooruLogger.info("Inkbunny session ID stale; logging in again")
       clear_cached_session_id!
       response = http.parsed_post(url, form: params.merge(sid: cached_session_id)) || {}
     end
