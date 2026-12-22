@@ -9,6 +9,8 @@ class Source::Extractor::Xfolio < Source::Extractor
   def image_urls
     if work_id.present? && image_id.present?
       ["https://xfolio.jp/user_asset.php?id=#{image_id}&work_id=#{work_id}&work_image_id=#{image_id}&type=work_image"]
+    elsif parsed_url.image_url?
+      [parsed_url.to_s]
     elsif page.present?
       page&.css(".article__wrap_img").to_a.filter_map do |wrap_img|
         a = wrap_img.search("a").first
@@ -69,6 +71,12 @@ class Source::Extractor::Xfolio < Source::Extractor
 
   memoize def page
     parsed_get(page_url)
+  end
+
+  def download_file!(download_url)
+    # Load the page first, because it sets the `xf_asset` cookie that downloads from assets.xfolio.jp need.
+    page
+    super
   end
 
   def http
