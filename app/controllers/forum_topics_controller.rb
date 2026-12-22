@@ -12,9 +12,9 @@ class ForumTopicsController < ApplicationController
   def index
     if request.format.html?
       limit = params.fetch(:limit, 40)
-      @forum_topics = authorize ForumTopic.visible(CurrentUser.user).paginated_search(params, limit: limit, defaults: { order: "sticky", is_deleted: "false" })
+      @forum_topics = authorize ForumTopic.visible(current_user).paginated_search(params, limit: limit, defaults: { order: "sticky", is_deleted: "false" })
     else
-      @forum_topics = authorize ForumTopic.visible(CurrentUser.user).paginated_search(params)
+      @forum_topics = authorize ForumTopic.visible(current_user).paginated_search(params)
     end
 
     if request.format.atom?
@@ -30,7 +30,7 @@ class ForumTopicsController < ApplicationController
     @forum_topic = authorize ForumTopic.find(params[:id])
 
     if request.format.html?
-      @forum_topic.mark_as_read!(CurrentUser.user)
+      @forum_topic.mark_as_read!(current_user)
     end
 
     @forum_posts = @forum_topic.forum_posts.order(id: :asc).paginate(params[:page], limit: params[:limit], max_limit: 200, page_limit: 5_000)
@@ -55,8 +55,8 @@ class ForumTopicsController < ApplicationController
 
   def create
     @forum_topic = authorize ForumTopic.new(permitted_attributes(ForumTopic).merge(
-      creator: CurrentUser.user,
-      original_post_attributes: original_post_params.merge(creator: CurrentUser.user),
+      creator: current_user,
+      original_post_attributes: original_post_params.merge(creator: current_user),
     ))
     @forum_topic.save
 
@@ -70,10 +70,10 @@ class ForumTopicsController < ApplicationController
       attributes.delete(:original_post_attributes)
     else
       original_post_id = original_post_params[:id].presence || @forum_topic.original_post&.id
-      attributes[:original_post_attributes] = original_post_params.merge(id: original_post_id, updater: CurrentUser.user)
+      attributes[:original_post_attributes] = original_post_params.merge(id: original_post_id, updater: current_user)
     end
 
-    @forum_topic.assign_attributes(updater: CurrentUser.user, **attributes)
+    @forum_topic.assign_attributes(updater: current_user, **attributes)
     authorize @forum_topic
     @forum_topic.save
     respond_with(@forum_topic)
@@ -81,22 +81,22 @@ class ForumTopicsController < ApplicationController
 
   def destroy
     @forum_topic = authorize ForumTopic.find(params[:id])
-    @forum_topic.soft_delete!(updater: CurrentUser.user)
+    @forum_topic.soft_delete!(updater: current_user)
 
     respond_with(@forum_topic, notice: "Topic deleted")
   end
 
   def undelete
     @forum_topic = authorize ForumTopic.find(params[:id])
-    @forum_topic.undelete!(updater: CurrentUser.user)
+    @forum_topic.undelete!(updater: current_user)
 
     respond_with(@forum_topic, notice: "Topic undeleted")
   end
 
   def mark_all_as_read
     authorize ForumTopic
-    CurrentUser.user.update(last_forum_read_at: Time.zone.now)
-    ForumTopicVisit.prune!(CurrentUser.user)
+    current_user.update(last_forum_read_at: Time.zone.now)
+    ForumTopicVisit.prune!(current_user)
     redirect_to forum_topics_path, notice: "All topics marked as read"
   end
 

@@ -4,18 +4,18 @@ class ReactionsController < ApplicationController
   respond_to :html, :xml, :json
 
   def index
-    @reactions = authorize Reaction.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @reactions = authorize Reaction.visible(current_user).paginated_search(params, count_pages: true)
 
     respond_with(@reactions)
   end
 
   def show
-    @reaction = authorize Reaction.visible(CurrentUser.user).find(params[:id])
+    @reaction = authorize Reaction.visible(current_user).find(params[:id])
     respond_with(@reaction)
   end
 
   def create
-    @reaction = authorize Reaction.new(creator: CurrentUser.user, **permitted_attributes(Reaction))
+    @reaction = authorize Reaction.new(creator: current_user, **permitted_attributes(Reaction))
     @reaction.save
     respond_with(@reaction)
   end

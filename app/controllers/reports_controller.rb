@@ -9,12 +9,12 @@ class ReportsController < ApplicationController
 
   def show
     authorize nil, policy_class: ReportPolicy
-    @report = Report.new(params[:id], search_params, CurrentUser.user)
+    @report = Report.new(params[:id], search_params, current_user)
 
-    if CurrentUser.user.is_member? && CurrentUser.user.statement_timeout < 10_000
+    if current_user.is_member? && current_user.statement_timeout < 10_000
       statement_timeout = 10_000
     else
-      statement_timeout = CurrentUser.user.statement_timeout
+      statement_timeout = current_user.statement_timeout
     end
 
     ApplicationRecord.set_timeout(statement_timeout) do

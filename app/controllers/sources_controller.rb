@@ -23,10 +23,10 @@ class SourcesController < ApplicationController
     return false if params[:ref].present? # the referer may be fetched too
 
     if params[:upload_media_asset_id].present?
-      UploadMediaAsset.visible(CurrentUser.user).find(params[:upload_media_asset_id].to_s).canonical_url == params[:url]
+      UploadMediaAsset.visible(current_user).find(params[:upload_media_asset_id].to_s).canonical_url == params[:url]
     elsif params[:post_id].present?
       post = Post.find(params[:post_id].to_s)
-      post.visible?(CurrentUser.user) && post.source == params[:url]
+      post.visible?(current_user) && post.source == params[:url]
     else
       false
     end

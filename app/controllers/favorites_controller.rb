@@ -11,7 +11,7 @@ class FavoritesController < ApplicationController
     @user = User.find(user_id) if user_id
     @user = User.find_by_name(user_name) if user_name
 
-    @favorites = authorize Favorite.visible(CurrentUser.user).paginated_search(params, defaults: { post_id: @post&.id, user_id: @user&.id })
+    @favorites = authorize Favorite.visible(current_user).paginated_search(params, defaults: { post_id: @post&.id, user_id: @user&.id })
 
     if request.format.html? && request.variant.empty?
       @favorites = @favorites.includes(:user, post: [:uploader, :media_asset])
@@ -24,7 +24,7 @@ class FavoritesController < ApplicationController
   end
 
   def create
-    @favorite = authorize Favorite.new(post: Post.find(params.expect(:post_id)), user: CurrentUser.user)
+    @favorite = authorize Favorite.new(post: Post.find(params.expect(:post_id)), user: current_user)
     @favorite.save
     @post = @favorite.post.reload
 
@@ -32,7 +32,7 @@ class FavoritesController < ApplicationController
   end
 
   def destroy
-    @favorite = authorize Favorite.find_by!(post_id: params[:id], user: CurrentUser.user)
+    @favorite = authorize Favorite.find_by!(post_id: params[:id], user: current_user)
     @favorite.destroy
     @post = @favorite.post.reload
 

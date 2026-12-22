@@ -40,7 +40,7 @@ class BansController < ApplicationController
   end
 
   def create
-    @ban = authorize Ban.new(banner: CurrentUser.user, **permitted_attributes(Ban))
+    @ban = authorize Ban.new(banner: current_user, **permitted_attributes(Ban))
     @ban.save
     respond_with(@ban, location: bans_path)
   end

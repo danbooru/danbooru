@@ -4,7 +4,7 @@ class PostVotesController < ApplicationController
   respond_to :js, :json, :xml, :html
 
   def index
-    @post_votes = authorize PostVote.visible(CurrentUser.user).paginated_search(params)
+    @post_votes = authorize PostVote.visible(current_user).paginated_search(params)
 
     if request.format.html?
       @post_votes = @post_votes.includes(:user, post: [:uploader, :media_asset])
@@ -23,7 +23,7 @@ class PostVotesController < ApplicationController
   end
 
   def create
-    @post_vote = authorize PostVote.new(post: Post.find(params.expect(:post_id)), score: params.expect(:score), user: CurrentUser.user)
+    @post_vote = authorize PostVote.new(post: Post.find(params.expect(:post_id)), score: params.expect(:score), user: current_user)
     @post_vote.save
     @post = @post_vote.post.reload if request.format.js?
 
@@ -34,7 +34,7 @@ class PostVotesController < ApplicationController
     @post_vote = authorize PostVote.find(params.expect(:id))
 
     @post_vote.post.with_lock do
-      @post_vote.locked_update(is_deleted: true, updater: CurrentUser.user)
+      @post_vote.locked_update(is_deleted: true, updater: current_user)
     end
 
     @post = @post_vote.post.reload if request.format.js?

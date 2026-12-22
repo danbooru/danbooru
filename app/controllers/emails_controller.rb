@@ -6,7 +6,7 @@ class EmailsController < ApplicationController
   respond_to :html, :xml, :json
 
   def index
-    @email_addresses = authorize EmailAddress.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @email_addresses = authorize EmailAddress.visible(current_user).paginated_search(params, count_pages: true)
     @email_addresses = @email_addresses.includes(:user) if request.format.html?
     respond_with(@email_addresses)
   end
@@ -32,11 +32,11 @@ class EmailsController < ApplicationController
 
   def update
     @email_address = authorize email_address
-    @email_address.assign_attributes(request: request, updater: CurrentUser.user, **permitted_attributes(@email_address))
+    @email_address.assign_attributes(request: request, updater: current_user, **permitted_attributes(@email_address))
     @email_address.save(context: :deliverable)
     @user = @email_address.user
 
-    if @email_address.user == CurrentUser.user
+    if @email_address.user == current_user
       respond_with(@email_address, notice: "Check your email to confirm your new address", location: settings_path)
     else
       respond_with(@email_address, notice: "Updated email address", location: edit_admin_user_path(@email_address.user))
@@ -45,7 +45,7 @@ class EmailsController < ApplicationController
 
   def destroy
     @email_address = authorize email_address
-    @email_address.attributes = { request: request, updater: CurrentUser.user }
+    @email_address.attributes = { request: request, updater: current_user }
     @email_address.destroy
 
     respond_with(@email_address, notice: "Email address removed") do |format|

@@ -133,7 +133,7 @@ class ApplicationController < ActionController::Base
         end
 
         includes.each do |model_records, associations|
-          ApplicationRecord.hide_invisible_includes!(model_records, associations, CurrentUser.user)
+          ApplicationRecord.hide_invisible_includes!(model_records, associations, current_user)
         end
       end
     end
@@ -225,7 +225,7 @@ class ApplicationController < ActionController::Base
       when PaginationExtension::PaginationError
         render_error_page(410, exception, template: "static/pagination_error", message: exception.message)
       when PostQuery::TagLimitError
-        render_error_page(422, exception, template: "static/tag_limit_error", message: "You cannot search for more than #{CurrentUser.tag_query_limit} tags at a time.")
+        render_error_page(422, exception, template: "static/tag_limit_error", message: "You cannot search for more than #{current_user.tag_query_limit} tags at a time.")
       when ParamTooLongError, Date::Error, Searchable::SearchError, Aggregatable::Error, DText::Error, PostQuery::Error, PostVersion::SearchError, ParameterBuilder::Error, ArrayAttribute::InvalidValueError, UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
         render_error_page(422, exception, message: exception.message)
       when ActiveRecord::RecordNotUnique
@@ -307,10 +307,10 @@ class ApplicationController < ActionController::Base
     end
 
     def requires_reauthentication
-      return if CurrentUser.user.is_anonymous?
+      return if current_user.is_anonymous?
 
       last_authenticated_at = session[:last_authenticated_at]
-      if session[:user_id] != CurrentUser.id || last_authenticated_at.blank? || Time.zone.parse(last_authenticated_at) < AUTHENTICATION_TIMEOUT.ago
+      if session[:user_id] != current_user.id || last_authenticated_at.blank? || Time.zone.parse(last_authenticated_at) < AUTHENTICATION_TIMEOUT.ago
         redirect_to main_app.confirm_password_session_path(url: request.fullpath)
       end
     end
@@ -343,7 +343,7 @@ class ApplicationController < ActionController::Base
       return if rate_limit.blank?
 
       key = "#{controller_name}:#{action_name}"
-      rate_limiter = RateLimiter.build(action: key, **rate_limit.to_h, user: CurrentUser.user, request: request)
+      rate_limiter = RateLimiter.build(action: key, **rate_limit.to_h, user: current_user, request: request)
 
       headers["X-Rate-Limit"] = rate_limiter.to_json
       rate_limiter.limit!
@@ -454,18 +454,24 @@ class ApplicationController < ActionController::Base
   end
 
   def redirect_if_name_invalid?
-    if request.format.html? && !CurrentUser.user.is_anonymous? && CurrentUser.user.name_invalid?
+    if request.format.html? && !current_user.is_anonymous? && current_user.name_invalid?
       flash[:notice] = "You must change your username to continue using #{Danbooru.config.app_name}"
-      redirect_to change_name_user_path(CurrentUser.user)
+      redirect_to change_name_user_path(current_user)
     end
   end
 
   def ip_ban_check
-    raise User::PrivilegeError if !request.get? && !CurrentUser.user.is_moderator? && IpBan.hit!(:full, request.remote_ip)
+    raise User::PrivilegeError if !request.get? && !current_user.is_moderator? && IpBan.hit!(:full, request.remote_ip)
+  end
+
+  # The user making the request, or the anonymous user if they aren't logged in. Typed as never nil, but don't call it in
+  # callbacks that run before `set_current_user`.
+  def current_user #: User
+    CurrentUser.user #: User
   end
 
   def pundit_user
-    CurrentUser.user
+    current_user
   end
 
   # Reject requests where the model's params aren't a hash (e.g. `POST /comments?comment=foo`). Most controllers expect
@@ -546,6 +552,6 @@ class ApplicationController < ActionController::Base
   #
   # @rbs return: String | Integer -- The number of items per page. The paginator clamps it to its maximum.
   def per_page
-    params[:limit].presence || CurrentUser.user.per_page
+    params[:limit].presence || current_user.per_page
   end
 end

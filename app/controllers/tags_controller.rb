@@ -26,7 +26,7 @@ class TagsController < ApplicationController
 
   def update
     @tag = authorize Tag.find_by_id_or_name!(params.expect(:id))
-    @tag.update(updater: CurrentUser.user, **permitted_attributes(@tag))
+    @tag.update(updater: current_user, **permitted_attributes(@tag))
     respond_with(@tag)
   end
 end

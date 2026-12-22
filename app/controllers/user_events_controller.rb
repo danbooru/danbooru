@@ -8,7 +8,7 @@ class UserEventsController < ApplicationController
     user_id = params.expect(:user_id) if params[:user_id].present?
     @defaults = { user_id: user_id }
     @mode = params[:mode] || (user_id.present? ? "list" : "table")
-    @user_events = authorize UserEvent.visible(CurrentUser.user).paginated_search(params, count_pages: true, defaults: @defaults)
+    @user_events = authorize UserEvent.visible(current_user).paginated_search(params, count_pages: true, defaults: @defaults)
 
     if request.format.html?
       @user = User.find(user_id) if user_id.present?

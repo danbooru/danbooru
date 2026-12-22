@@ -5,17 +5,17 @@ class ForumTopicVisitsController < ApplicationController
   respond_to :html, only: [:update]
 
   def index
-    @forum_topic_visits = authorize ForumTopicVisit.visible(CurrentUser.user).paginated_search(params)
+    @forum_topic_visits = authorize ForumTopicVisit.visible(current_user).paginated_search(params)
     respond_with(@forum_topic_visits)
   end
 
   def update
     authorize ForumTopicVisit
-    @forum_topic = ForumTopic.visible(CurrentUser.user).find(params.expect(:forum_topic_id))
+    @forum_topic = ForumTopic.visible(current_user).find(params.expect(:forum_topic_id))
     status = params.expect(forum_topic_visit: [:status]).require(:status)
     attributes = { last_read_at: @forum_topic.updated_at, **permitted_attributes(ForumTopicVisit) }
-    @forum_topic_visit = ForumTopicVisit.find_by(user: CurrentUser.user, forum_topic: @forum_topic)
-    @forum_topic_visit ||= ForumTopicVisit.create_or_find_by(user: CurrentUser.user, forum_topic: @forum_topic) { |visit| visit.assign_attributes(attributes) }
+    @forum_topic_visit = ForumTopicVisit.find_by(user: current_user, forum_topic: @forum_topic)
+    @forum_topic_visit ||= ForumTopicVisit.create_or_find_by(user: current_user, forum_topic: @forum_topic) { |visit| visit.assign_attributes(attributes) }
     old_status = @forum_topic_visit.status
     @forum_topic_visit.locked_update(**attributes) if @forum_topic_visit.persisted?
 

@@ -15,10 +15,10 @@ class TagVersionsController < ApplicationController
     @updater = User.find_by_name(updater_name) if updater_name
 
     if request.format.html?
-      @tag_versions = authorize TagVersion.visible(CurrentUser.user).paginated_search(params, defaults: { tag_id: @tag&.id, updater_id: @updater&.id, order: "updated_at" }, count_pages: true)
+      @tag_versions = authorize TagVersion.visible(current_user).paginated_search(params, defaults: { tag_id: @tag&.id, updater_id: @updater&.id, order: "updated_at" }, count_pages: true)
       @tag_versions = @tag_versions.includes(:tag, :updater, :previous_version)
     else
-      @tag_versions = authorize TagVersion.visible(CurrentUser.user).paginated_search(params, defaults: { tag_id: @tag&.id, updater_id: @updater&.id })
+      @tag_versions = authorize TagVersion.visible(current_user).paginated_search(params, defaults: { tag_id: @tag&.id, updater_id: @updater&.id })
     end
 
     respond_with(@tag_versions)

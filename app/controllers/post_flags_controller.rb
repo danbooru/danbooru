@@ -33,7 +33,7 @@ class PostFlagsController < ApplicationController
   end
 
   def create
-    @post_flag = authorize PostFlag.new(creator: CurrentUser.user, **permitted_attributes(PostFlag))
+    @post_flag = authorize PostFlag.new(creator: current_user, **permitted_attributes(PostFlag))
     @post_flag.save
 
     respond_with(@post_flag, notice: "Post flagged")

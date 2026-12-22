@@ -4,7 +4,7 @@ class ModActionsController < ApplicationController
   respond_to :html, :xml, :json
 
   def index
-    @mod_actions = authorize ModAction.visible(CurrentUser.user).paginated_search(params)
+    @mod_actions = authorize ModAction.visible(current_user).paginated_search(params)
 
     if request.format.html?
       @mod_actions = @mod_actions.includes(:creator, :subject)

@@ -33,7 +33,7 @@ class PostAppealsController < ApplicationController
   end
 
   def create
-    @post_appeal = authorize PostAppeal.new(creator: CurrentUser.user, **permitted_attributes(PostAppeal))
+    @post_appeal = authorize PostAppeal.new(creator: current_user, **permitted_attributes(PostAppeal))
     @post_appeal.save
 
     respond_with(@post_appeal, notice: "Post appealed")

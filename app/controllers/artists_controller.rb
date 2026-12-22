@@ -6,7 +6,7 @@ class ArtistsController < ApplicationController
   def index
     # XXX Support the old /artists?name=... URLs.
     params[:search][:name] = params.delete(:name) if params[:name]
-    @artists = authorize Artist.visible(CurrentUser.user).paginated_search(params)
+    @artists = authorize Artist.visible(current_user).paginated_search(params)
     @artists = @artists.includes(:urls, :tag) if request.format.html?
 
     respond_with(@artists)
@@ -30,13 +30,13 @@ class ArtistsController < ApplicationController
 
   def ban
     @artist = authorize Artist.find(params[:id])
-    @artist.ban!(CurrentUser.user)
+    @artist.ban!(current_user)
     redirect_to(artist_path(@artist), notice: "Artist was banned")
   end
 
   def unban
     @artist = authorize Artist.find(params[:id])
-    @artist.unban!(CurrentUser.user)
+    @artist.unban!(current_user)
     redirect_to(artist_path(@artist), notice: "Artist was unbanned")
   end
 

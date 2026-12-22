@@ -5,7 +5,7 @@ class PostRegenerationsController < ApplicationController
 
   def create
     @post = authorize Post.find(params.expect(:post_id)), :regenerate?
-    @post.regenerate_later!(params[:category], CurrentUser.user)
+    @post.regenerate_later!(params[:category], current_user)
 
     respond_with(@post, notice: "Post regeneration scheduled, press Ctrl+F5 in a few seconds to refresh the image")
   end

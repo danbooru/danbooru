@@ -48,7 +48,7 @@ class CommentsController < ApplicationController
   end
 
   def create
-    @comment = authorize Comment.new(creator: CurrentUser.user, **permitted_attributes(Comment))
+    @comment = authorize Comment.new(creator: current_user, **permitted_attributes(Comment))
     @comment.save
 
     respond_with(@comment, notice: "Comment posted") do |format|
@@ -58,7 +58,7 @@ class CommentsController < ApplicationController
 
   def update
     @comment = Comment.find(params[:id])
-    @comment.attributes = { updater: CurrentUser.user, **permitted_attributes(@comment) }
+    @comment.attributes = { updater: current_user, **permitted_attributes(@comment) }
     authorize(@comment).save
 
     respond_with(@comment)
@@ -66,13 +66,13 @@ class CommentsController < ApplicationController
 
   def destroy
     @comment = authorize Comment.find(params[:id])
-    @comment.soft_delete(updater: CurrentUser.user)
+    @comment.soft_delete(updater: current_user)
     respond_with(@comment)
   end
 
   def undelete
     @comment = authorize Comment.find(params[:id])
-    @comment.undelete(updater: CurrentUser.user)
+    @comment.undelete(updater: current_user)
     respond_with(@comment)
   end
 
@@ -106,7 +106,7 @@ class CommentsController < ApplicationController
       @tags_by_name = Tag.where(name: @comments.flat_map { it.post.tag_array }.uniq).index_by(&:name)
     elsif request.format.html?
       @comments = @comments.includes(:creator, :updater, post: [:uploader, :media_asset])
-      @comments = @comments.includes(:active_votes) if CurrentUser.is_member?
+      @comments = @comments.includes(:active_votes) if current_user.is_member?
       @comments = @comments.includes(:pending_moderation_reports) if policy(ModerationReport).can_see_moderation_reports?
     else
       @comments = @comments.includes(post: :media_asset)

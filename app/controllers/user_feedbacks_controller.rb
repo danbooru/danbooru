@@ -4,7 +4,7 @@ class UserFeedbacksController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    @user_feedbacks = authorize UserFeedback.visible(CurrentUser.user).paginated_search(params, max_limit: request.format.html? ? 200 : 1_000, count_pages: true)
+    @user_feedbacks = authorize UserFeedback.visible(current_user).paginated_search(params, max_limit: request.format.html? ? 200 : 1_000, count_pages: true)
     @user_feedbacks = @user_feedbacks.includes(:user, :creator) if request.format.html?
 
     respond_with(@user_feedbacks)
@@ -26,14 +26,14 @@ class UserFeedbacksController < ApplicationController
   end
 
   def create
-    @user_feedback = authorize UserFeedback.new(creator: CurrentUser.user, **permitted_attributes(UserFeedback))
+    @user_feedback = authorize UserFeedback.new(creator: current_user, **permitted_attributes(UserFeedback))
     @user_feedback.save
     respond_with(@user_feedback)
   end
 
   def update
     @user_feedback = authorize UserFeedback.find(params[:id])
-    @user_feedback.update(updater: CurrentUser.user, **permitted_attributes(@user_feedback))
+    @user_feedback.update(updater: current_user, **permitted_attributes(@user_feedback))
     respond_with(@user_feedback)
   end
 end

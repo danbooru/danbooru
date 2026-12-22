@@ -7,7 +7,7 @@ class UserNameChangeRequestsController < ApplicationController
   requires_reauthentication only: [:new, :create]
 
   def index
-    @change_requests = authorize UserNameChangeRequest.visible(CurrentUser.user).paginated_search(params)
+    @change_requests = authorize UserNameChangeRequest.visible(current_user).paginated_search(params)
     @change_requests = @change_requests.includes(:user) if request.format.html?
     respond_with(@change_requests)
   end
@@ -20,7 +20,7 @@ class UserNameChangeRequestsController < ApplicationController
   def new
     attributes = permitted_attributes(UserNameChangeRequest)
     user_id = params[:id].present? ? params.expect(:id) : attributes[:user_id].presence
-    @user = user_id ? User.find(user_id) : CurrentUser.user
+    @user = user_id ? User.find(user_id) : current_user
     @change_request = authorize UserNameChangeRequest.new(**attributes, user: @user)
     respond_with(@change_request)
   end
@@ -28,7 +28,7 @@ class UserNameChangeRequestsController < ApplicationController
   def create
     attributes = permitted_attributes(UserNameChangeRequest)
     user = User.find(attributes[:user_id])
-    @change_request = authorize UserNameChangeRequest.new(updater: CurrentUser.user, original_name: user.name, **attributes)
+    @change_request = authorize UserNameChangeRequest.new(updater: current_user, original_name: user.name, **attributes)
     @change_request.save
 
     respond_with(@change_request, notice: "Name changed", location: @change_request.user)

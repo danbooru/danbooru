@@ -23,7 +23,7 @@ class ArtistCommentariesController < ApplicationController
   end
 
   def edit
-    @post = Post.visible(CurrentUser.user).find(params.expect(:post_id))
+    @post = Post.visible(current_user).find(params.expect(:post_id))
     @artist_commentary = @post.artist_commentary || ArtistCommentary.new(post: @post)
     authorize(@artist_commentary, :create_or_update?)
     respond_to do |format|

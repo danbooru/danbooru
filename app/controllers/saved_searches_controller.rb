@@ -4,7 +4,7 @@ class SavedSearchesController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    @saved_searches = authorize SavedSearch.visible(CurrentUser.user).paginated_search(params, count_pages: true)
+    @saved_searches = authorize SavedSearch.visible(current_user).paginated_search(params, count_pages: true)
     respond_with(@saved_searches)
   end
 
@@ -19,7 +19,7 @@ class SavedSearchesController < ApplicationController
   end
 
   def create
-    @saved_search = authorize SavedSearch.new(user: CurrentUser.user, **permitted_attributes(SavedSearch))
+    @saved_search = authorize SavedSearch.new(user: current_user, **permitted_attributes(SavedSearch))
     @saved_search.save
     respond_with(@saved_search)
   end
