@@ -590,6 +590,22 @@ class MediaAsset < ApplicationRecord
     end
   end
 
+  concerning :PrivacyMethods do
+    # Make the asset private if its post is banned, or public if it isn't.
+    def update_privacy! #: void
+      update_columns(is_public: !should_be_private?, updated_at: Time.zone.now) if is_public? == should_be_private? # rubocop:disable Rails/SkipsModelValidations
+    end
+
+    # The old asset of a replaced post is private if that post is banned, unless the asset has a post of its own.
+    def should_be_private? #: bool
+      if post.present?
+        post.is_banned?
+      else
+        replaced_posts.any?(&:is_banned?)
+      end
+    end
+  end
+
   concerning :VariantMethods do
     def original
       variant(:original)
