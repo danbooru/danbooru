@@ -322,6 +322,16 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           assert_equal([{ post_id: @post.id, score: 81.0, post: as(@user) { @post.as_json }}.with_indifferent_access], response.parsed_body)
         end
 
+        should "show an error when IQDB can't be reached" do
+          stub_request(:post, %r{localhost:5588/query}).to_raise(HTTP::ConnectionError)
+
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+          post_auth iqdb_queries_path, @user, params: { search: { file: file }}
+
+          assert_response :success
+          assert_select "#notice", "IQDB is unavailable. Try again later."
+        end
+
         should "fail for an image that is too large before decoding it" do
           MediaFile::Image.any_instance.stubs(:dimensions).returns([50_000, 50_000])
           MediaFile::Image.any_instance.expects(:preview!).never
@@ -341,6 +351,12 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "#notice", /File is corrupt/
           assert_not_requested(:post, %r{localhost:5588/query})
+
+          file = Rack::Test::UploadedFile.new("test/files/png/test-corrupt.png")
+          post_auth iqdb_queries_path(format: :json), @user, params: { search: { file: file }}
+
+          assert_response 422
+          assert_equal("File is corrupt", response.parsed_body["message"])
         end
 
         should "fail for an invalid ugoira" do
@@ -351,6 +367,47 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           assert_select "#notice", /ugoira must not be compressed/
           assert_not_requested(:post, %r{localhost:5588/query})
         end
+      end
+
+      should "show an error in the upload page's similar images when IQDB can't be reached" do
+        stub_request(:post, %r{localhost:5588/query}).to_raise(HTTP::ConnectionError)
+
+        get_auth iqdb_queries_path(format: :js), @user, xhr: true, params: { search: { hash: "abc" }}
+
+        assert_response 503
+      end
+
+      should "return an error in the API when IQDB can't be reached" do
+        stub_request(:post, %r{localhost:5588/query}).to_raise(HTTP::ConnectionError)
+
+        get_auth iqdb_queries_path(format: :json), @user, params: { search: { hash: "abc" }}
+
+        assert_response 503
+        assert_equal(false, response.parsed_body["success"])
+        assert_equal("IQDB is unavailable. Try again later.", response.parsed_body["message"])
+
+        get_auth iqdb_queries_path(format: :xml), @user, params: { search: { hash: "abc" }}
+
+        assert_response 503
+      end
+
+      should "return an error in the API when IQDB rejects the request" do
+        stub_request(:post, %r{localhost:5588/query}).to_return_json(status: 500, body: { exception: "iqdb::param_error", message: "Invalid hash (hash=abc)" })
+
+        get_auth iqdb_queries_path(format: :json), @user, params: { search: { hash: "abc" }}
+
+        assert_response 422
+        assert_equal(false, response.parsed_body["success"])
+        assert_equal("IQDB error: Invalid hash (hash=abc)", response.parsed_body["message"])
+      end
+
+      should "return a server error in the API when IQDB fails on its own" do
+        stub_request(:post, %r{localhost:5588/query}).to_return_json(status: 500, body: { exception: "std::runtime_error", message: "database disk image is malformed" })
+
+        get_auth iqdb_queries_path(format: :json), @user, params: { search: { hash: "abc" }}
+
+        assert_response 503
+        assert_equal("IQDB is unavailable. Try again later.", response.parsed_body["message"])
       end
     end
   end

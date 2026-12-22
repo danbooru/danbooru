@@ -226,7 +226,9 @@ class ApplicationController < ActionController::Base
         render_error_page(410, exception, template: "static/pagination_error", message: exception.message)
       when PostQuery::TagLimitError
         render_error_page(422, exception, template: "static/tag_limit_error", message: "You cannot search for more than #{current_user.tag_query_limit} tags at a time.")
-      when ParamTooLongError, Date::Error, Searchable::SearchError, Aggregatable::Error, DText::Error, PostQuery::Error, PostVersion::SearchError, ParameterBuilder::Error, ArrayAttribute::InvalidValueError, UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
+      when IqdbClient::UnavailableError
+        render_error_page(503, exception, message: exception.message)
+      when IqdbClient::Error, ParamTooLongError, Date::Error, Searchable::SearchError, Aggregatable::Error, DText::Error, PostQuery::Error, PostVersion::SearchError, ParameterBuilder::Error, ArrayAttribute::InvalidValueError, UpgradeCode::InvalidCodeError, UpgradeCode::RedeemedCodeError, UpgradeCode::AlreadyUpgradedError
         render_error_page(422, exception, message: exception.message)
       when ActiveRecord::RecordNotUnique
         # Raised when two requests create the same record at once, and both pass the uniqueness validation before
