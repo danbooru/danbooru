@@ -3,6 +3,10 @@
 module DanbooruMaintenance
   module_function
 
+  def half_hourly
+    queue UpdatePrivateImagesJob if PrivateImageSigner.new.enabled?
+  end
+
   def hourly
     queue PrunePostsJob
     queue PruneRateLimitsJob

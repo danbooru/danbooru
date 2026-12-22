@@ -6,7 +6,9 @@
 # This only protects images if the image server and Cloudflare are set up to check the markers and the signatures in image
 # URLs. See `private_image_key` in config/danbooru_default_config.rb.
 #
-# Run `bin/booructl media update-markers` to update the markers.
+# Markers are updated by a job every half hour, a batch at a time, so that changing the visibility of many images at once
+# can't cause a burst of file writes or purges. Use `bin/booructl media update-markers` to mark all
+# private images, or to update images immediately.
 class PrivateImageMarker
   class Error < StandardError; end
 
@@ -14,6 +16,17 @@ class PrivateImageMarker
 
   # The max number of URLs Cloudflare accepts per purge request.
   MAX_PURGE_URLS = 100
+
+  # Update the markers of images that changed since the last update.
+  #
+  # @rbs since: Time -- When the last update started.
+  def self.update_changed!(since:) #: void
+    changed = MediaAsset.where(updated_at: since..)
+    # Images created after the last update can't have a marker yet, so ignore new uploads.
+    md5s = changed.private_only.pluck(:md5) | changed.public_only.where(created_at: ...since).pluck(:md5)
+
+    md5s.each_slice(BATCH_SIZE) { |batch| update!(batch) }
+  end
 
   # Add or remove the markers of the images, depending on whether they're private now, then purge them from Cloudflare,
   # because the label is cached with the image.

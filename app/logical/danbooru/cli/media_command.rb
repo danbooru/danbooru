@@ -73,6 +73,9 @@ class Danbooru::CLI::MediaCommand < Danbooru::CLI::Command
     Add a marker file to the image server for all private images, then purge them from Cloudflare. If a search is given,
     update all media assets matching the search instead, and remove the markers of the ones that are public.
 
+    This normally happens every half hour for images that changed. Run this to mark images right away, or if the markers
+    were lost.
+
     Examples:
     \x5 bin/booructl media update-markers
     \x5 bin/booructl media update-markers "id:1234"
