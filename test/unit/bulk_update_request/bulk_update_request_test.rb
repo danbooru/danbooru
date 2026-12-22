@@ -85,6 +85,36 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
             assert_equal("pending", @alias.reload.status)
           end
 
+          should "not let a mod approve an alias while another BUR changing the old tag's cosplay tag is processing" do
+            bur = create(:bulk_update_request, script: "alias gen2a -> gen2b")
+            processing = assert_can_approve_bur("imply gen2a_(cosplay) -> gen2c", @mod)
+
+            bur.approve!(@mod)
+
+            assert_includes(bur.errors.full_messages, "Can't approve this request while BUR ##{processing.id} is still being processed")
+            assert_equal("pending", bur.reload.status)
+          end
+
+          should "not let a mod approve a BUR changing a cosplay tag while an alias of its base tag is processing" do
+            processing = assert_can_approve_bur("alias gen3a -> gen3b", @mod)
+            bur = create(:bulk_update_request, script: "imply gen3a_(cosplay) -> gen3c")
+
+            bur.approve!(@mod)
+
+            assert_includes(bur.errors.full_messages, "Can't approve this request while BUR ##{processing.id} is still being processed")
+            assert_equal("pending", bur.reload.status)
+          end
+
+          should "let a mod approve an implication while an implication on its cosplay tag is processing" do
+            assert_can_approve_bur("imply gen4a_(cosplay) -> gen4c", @mod)
+            assert_can_approve_bur("imply gen4a -> gen4d", @mod)
+          end
+
+          should "let a mod approve an implication on a cosplay tag while an implication on its base tag is processing" do
+            assert_can_approve_bur("imply gen5a -> gen5d", @mod)
+            assert_can_approve_bur("imply gen5a_(cosplay) -> gen5c", @mod)
+          end
+
           should "let a mod approve it once the other BUR is processed" do
             perform_enqueued_jobs
             assert_cannot_approve_bur(@alias, @mod, "Can't approve create alias [[gen1a]] -> [[gen1b]] ([[gen1a]] has implications; requires Admin)")

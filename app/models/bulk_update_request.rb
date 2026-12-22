@@ -152,7 +152,17 @@ class BulkUpdateRequest < ApplicationRecord
     # The approval checks look at the tags' current state, but an approved BUR that hasn't been processed yet can still
     # change it (e.g. `imply a -> b` before `alias a -> big_tag`).
     processing_burs = BulkUpdateRequest.where(status: "processing").where.not(id: id)
-    processing_bur = processing_burs.where_array_includes_any(:tags, tags).first
+    # Aliases and renames also move the tags' *_(cosplay) and *_(style) tags (see TagMover), so check those too.
+    moved_tags = processor.aliased_tags.flat_map { |tag| ["#{tag}_(cosplay)", "#{tag}_(style)"] }
+    processing_bur = processing_burs.where_array_includes_any(:tags, tags | moved_tags).first
+
+    # Likewise, a processing alias of a base tag could be moving this BUR's cosplay and style tags.
+    base_tags = tags.map { |tag| tag.delete_suffix("_(cosplay)").delete_suffix("_(style)") } - tags
+    if base_tags.present?
+      processing_bur ||= processing_burs.where_array_includes_any(:tags, base_tags).find do |bur|
+        bur.processor.aliased_tags.intersect?(base_tags)
+      end
+    end
 
     # A processing BUR could also add posts to a pool this BUR searches, sneaking them into this BUR. Pools aren't stored
     # on the BUR, so check them against each processing BUR. Few BURs are processing at once.

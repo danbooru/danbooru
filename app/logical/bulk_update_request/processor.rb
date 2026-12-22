@@ -123,6 +123,12 @@ class BulkUpdateRequest::Processor
     commands.flat_map(&:affected_tags).sort.uniq
   end
 
+  # The tags aliased or renamed by the script, both old and new.
+  # @rbs return: Array[String] -- the list of tags
+  def aliased_tags
+    commands.grep(BulkUpdateRequest::Command::CreateAlias).flat_map(&:affected_tags)
+  end
+
   # The pools searched or changed by the script. Used to avoid approving BURs that touch the same pool at the same time.
   # @rbs return: Array[Pool] -- the list of pools
   def affected_pools
