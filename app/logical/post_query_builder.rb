@@ -197,7 +197,7 @@ class PostQueryBuilder
       # If post_count is nil, then the search took too long to count and we don't
       # know whether it's large or small. First we try it normally assuming it's
       # large, then if that times out we try again assuming it's small.
-      posts = Post.with_timeout(1000) { relation.load }
+      posts = Post.with_timeout(1000, nil) { relation.load }
       posts = small_search(relation) if posts.nil?
     elsif post_count <= small_search_threshold
       # Otherwise if we know the search is small, then treat it as a small search.

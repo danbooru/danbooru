@@ -74,6 +74,16 @@ class ApplicationRecordTest < ActiveSupport::TestCase
       assert_equal([], ApplicationRecord.with_timeout(10, []) { ApplicationRecord.connection.select_value("SELECT pg_sleep(1)") })
     end
 
+    should "return nil if the query times out and the default value is nil" do
+      assert_nil(ApplicationRecord.with_timeout(10, nil) { ApplicationRecord.connection.select_value("SELECT pg_sleep(1)") })
+    end
+
+    should "raise if the query times out and there's no default value" do
+      assert_raises(ActiveRecord::QueryCanceled) do
+        ApplicationRecord.with_timeout(10) { ApplicationRecord.connection.select_value("SELECT pg_sleep(1)") }
+      end
+    end
+
     should "raise errors other than timeouts" do
       error = assert_raises(ActiveRecord::StatementInvalid) do
         ApplicationRecord.with_timeout(30_000, []) { ApplicationRecord.connection.select_value("SELECT 1/0") }
