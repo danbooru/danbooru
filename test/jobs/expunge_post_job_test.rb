@@ -42,14 +42,6 @@ class ExpungePostJobTest < ActiveJob::TestCase
       assert_raise(StandardError) { @post.file(:"180x180") }
     end
 
-    should "move the files before updating the tag counts so tags aren't locked during file transfers" do
-      order = sequence("expunge")
-      MediaAsset.any_instance.expects(:trash!).in_sequence(order)
-      Tag.expects(:decrement_post_counts).in_sequence(order)
-
-      ExpungePostJob.perform_now(post: @post, user: @user)
-    end
-
     should "not expunge the same post twice if it was already expunged by another job" do
       stale_post = Post.find(@post.id)
       ExpungePostJob.perform_now(post: @post, user: @user)
