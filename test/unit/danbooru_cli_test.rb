@@ -1203,6 +1203,51 @@ class DanbooruCLITest < ActiveSupport::TestCase
       end
     end
 
+    context "media update-markers command" do
+      setup do
+        @asset = create(:media_asset, is_public: false)
+        @public_asset = create(:media_asset)
+        @marker, @public_marker = [@asset, @public_asset].map do |asset|
+          File.join(Danbooru.config.storage_manager.base_dir, "private", asset.md5[0..1], asset.md5[2..3], "#{asset.md5}.private")
+        end
+      end
+
+      should "mark all private images" do
+        stdout, _, success = booructl("media", "update-markers")
+
+        assert_equal(true, success)
+        assert_match(/^media asset ##{@asset.id}$/, stdout)
+        assert_no_match(/^media asset ##{@public_asset.id}$/, stdout)
+        assert_equal(true, File.exist?(@marker))
+        assert_equal(false, File.exist?(@public_marker))
+      end
+
+      should "remove the markers of public images that match the search" do
+        booructl("media", "update-markers")
+        @asset.update!(is_public: true)
+        _, _, success = booructl("media", "update-markers", "id:#{@asset.id}")
+
+        assert_equal(true, success)
+        assert_equal(false, File.exist?(@marker))
+      end
+
+      should "not change anything with --dry-run" do
+        stdout, _, success = booructl("media", "update-markers", "--dry-run")
+
+        assert_equal(true, success)
+        assert_match(/^media asset ##{@asset.id}$/, stdout)
+        assert_equal(false, File.exist?(@marker))
+      end
+
+      should "fail if the markers can't be updated" do
+        StorageManager::Local.any_instance.stubs(:store).raises(StorageManager::Error, "disk full")
+        _, stderr, success = booructl("media", "update-markers")
+
+        assert_equal(false, success)
+        assert_match(/disk full/, stderr)
+      end
+    end
+
     context "iqdb reindex command" do
       setup do
         @post = create(:post_with_file)

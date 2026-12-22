@@ -4932,6 +4932,13 @@ CREATE INDEX index_media_assets_on_status ON public.media_assets USING btree (st
 
 
 --
+-- Name: index_media_assets_on_updated_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_media_assets_on_updated_at ON public.media_assets USING btree (updated_at);
+
+
+--
 -- Name: index_media_metadata_on_committed_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7051,6 +7058,7 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222000002'),
 ('20261216120000'),
 ('20261216000002'),
 ('20261216000001'),

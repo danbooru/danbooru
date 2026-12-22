@@ -877,8 +877,8 @@ module Danbooru
     end
 
     # The secret key used to sign the URLs of private images. This requires a Cloudflare Snippet that checks the
-    # signatures with the same key, and an image server that sends an `X-Image-Access: private` header for private
-    # images. The Cloudflare options above must be set too.
+    # signatures with the same key, and an image server that sends an `X-Image-Access: private` header for images
+    # marked by PrivateImageMarker. The Cloudflare options above must be set too.
     #
     # If this is nil, image URLs aren't signed. Generate a key with `openssl rand -hex 32`.
     def private_image_key

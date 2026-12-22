@@ -358,6 +358,7 @@ booructl instance reset                            # Delete the database and all
 booructl media regenerate "id:1..1000"             # Regenerate thumbnails, metadata, and AI tags
 booructl media regenerate "filetype:mp4" --no-ai-tags
 booructl media update-privacy                      # Make the media assets of banned posts private
+booructl media update-markers                      # Mark private images on the image server
 booructl iqdb reindex                              # Rebuild the IQDB index
 booructl dtext reindex                             # Rebuild the dtext links extracted from forum posts, wikis, and pools
 booructl dtext reindex "example.com" --type forum

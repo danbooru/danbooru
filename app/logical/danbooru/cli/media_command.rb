@@ -68,6 +68,36 @@ class Danbooru::CLI::MediaCommand < Danbooru::CLI::Command
     end
   end
 
+  desc "update-markers [SEARCH]", "Update which images are marked as private on the image server"
+  long_desc <<~EOS
+    Add a marker file to the image server for all private images, then purge them from Cloudflare. If a search is given,
+    update all media assets matching the search instead, and remove the markers of the ones that are public.
+
+    Examples:
+    \x5 bin/booructl media update-markers
+    \x5 bin/booructl media update-markers "id:1234"
+  EOS
+  option :dry_run, type: :boolean, default: false, desc: "List the media assets to update without updating them"
+  def update_markers(search = "")
+    if search.present?
+      media_assets = MediaAssetQuery.search(search, current_user: User.system, relation: MediaAsset.all)
+    else
+      media_assets = MediaAsset.active.private_only
+    end
+
+    failures = 0
+    media_assets.reorder(nil).in_batches(of: PrivateImageMarker::BATCH_SIZE) do |batch|
+      assets = batch.to_a
+      PrivateImageMarker.update!(assets.map(&:md5).uniq) unless options[:dry_run]
+      assets.each { |asset| say "media asset ##{asset.id}" }
+    rescue StandardError => e
+      failures += assets.size
+      say_error "media assets ##{assets.first.id} to ##{assets.last.id}: #{e.class}: #{e.message}"
+    end
+
+    raise Thor::Error, "#{failures} #{"media asset".pluralize(failures)} failed" if failures > 0
+  end
+
   private
 
   # @rbs assets: ActiveRecord::Relation -- The media assets to check.
