@@ -1029,6 +1029,57 @@ class DanbooruCLITest < ActiveSupport::TestCase
       end
     end
 
+    context "media update-privacy command" do
+      should "make the media assets of banned posts private, including their old ones" do
+        replacement = create(:post_replacement)
+        replacement.post.ban!(create(:moderator_user))
+        unbanned_asset = create(:post).media_asset
+        assets = [replacement.old_media_asset, replacement.media_asset]
+        assets.each { |asset| asset.reload.update!(is_public: true) }
+
+        stdout, _, success = booructl("media", "update-privacy")
+
+        assert_equal(true, success)
+        assert_equal(assets.map { |asset| "media asset ##{asset.id}: private" }.sort, stdout.lines(chomp: true).sort)
+        assert_equal([false, false], assets.map { |asset| asset.reload.is_public? })
+        assert_equal(true, unbanned_asset.reload.is_public?)
+      end
+
+      should "make private media assets public if their post isn't banned" do
+        replacement = create(:post_replacement)
+        assets = [replacement.old_media_asset, replacement.media_asset]
+        assets.each { |asset| asset.update!(is_public: false) }
+
+        stdout, _, success = booructl("media", "update-privacy")
+
+        assert_equal(true, success)
+        assert_equal(assets.map { |asset| "media asset ##{asset.id}: public" }.sort, stdout.lines(chomp: true).sort)
+        assert_equal([true, true], assets.map { |asset| asset.reload.is_public? })
+      end
+
+      should "not make the media assets of an expunged banned post public" do
+        asset = create(:media_asset, is_public: false)
+
+        stdout, _, success = booructl("media", "update-privacy")
+
+        assert_equal(true, success)
+        assert_empty(stdout)
+        assert_equal(false, asset.reload.is_public?)
+      end
+
+      should "only list the media assets in dry run mode" do
+        post = create(:post)
+        post.ban!(create(:moderator_user))
+        post.media_asset.reload.update!(is_public: true)
+
+        stdout, _, success = booructl("media", "update-privacy", "--dry-run")
+
+        assert_equal(true, success)
+        assert_equal("media asset ##{post.media_asset.id}: private\n", stdout)
+        assert_equal(true, post.media_asset.reload.is_public?)
+      end
+    end
+
     context "media regenerate command" do
       setup do
         @post = create(:post_with_file)

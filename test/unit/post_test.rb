@@ -580,6 +580,72 @@ class PostTest < ActiveSupport::TestCase
 
         assert_equal(false, post.reload.is_banned?)
       end
+
+      should "make every image the post has had private until the post is unbanned" do
+        first_replacement = create(:post_replacement)
+        post = first_replacement.post.reload
+        second_replacement = create(:post_replacement, post: post)
+        assets = [first_replacement.old_media_asset, second_replacement.old_media_asset, second_replacement.media_asset]
+        moderator = create(:moderator_user)
+
+        post.reload.ban!(moderator)
+        assert_equal([false, false, false], assets.map { |asset| asset.reload.is_public? })
+
+        post.unban!(moderator)
+        assert_equal([true, true, true], assets.map { |asset| asset.reload.is_public? })
+      end
+
+      should "keep a replaced image public if it was uploaded again as a post that isn't banned" do
+        replacement = create(:post_replacement)
+        old_asset = replacement.old_media_asset
+        create(:post, md5: old_asset.md5, media_asset: old_asset)
+
+        replacement.post.ban!(create(:moderator_user))
+
+        assert_equal(true, old_asset.reload.is_public?)
+        assert_equal(false, replacement.media_asset.reload.is_public?)
+      end
+
+      should "keep a replaced image private if another banned post had the same image" do
+        replacement = create(:post_replacement)
+        old_asset = replacement.old_media_asset
+        other_replacement = create(:post_replacement)
+        other_replacement.update!(old_media_asset: old_asset)
+        moderator = create(:moderator_user)
+
+        replacement.post.ban!(moderator)
+        other_replacement.post.ban!(moderator)
+        replacement.post.unban!(moderator)
+
+        assert_equal(false, old_asset.reload.is_public?)
+      end
+
+      should "keep replaced images private after the post is expunged" do
+        replacement = create(:post_replacement)
+        post = replacement.post.reload
+        post.ban!(create(:moderator_user))
+
+        MediaAsset::Variant.any_instance.stubs(:trash_file!)
+        post.expunge!(create(:admin_user))
+
+        assert_equal(false, replacement.old_media_asset.reload.is_public?)
+      end
+
+      should "make the image of a new post by a banned artist private" do
+        create(:artist, name: "banned_artist", is_banned: true)
+        post = create(:post, tag_string: "banned_artist")
+
+        assert_equal(true, post.is_banned?)
+        assert_equal(false, post.media_asset.reload.is_public?)
+      end
+
+      should "make the new image private when a banned post is replaced" do
+        post = create(:post)
+        post.ban!(create(:moderator_user))
+        replacement = create(:post_replacement, post: post)
+
+        assert_equal(false, replacement.media_asset.reload.is_public?)
+      end
     end
 
     context "The status of a post" do
