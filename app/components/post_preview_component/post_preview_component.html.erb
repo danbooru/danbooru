@@ -21,13 +21,13 @@
           <% unless save_data %>
             <% case size %>
             <% when "150", "180" %>
-              <%= tag.source type: "image/jpeg", srcset: "#{media_asset.variant("180x180").file_url} 1x, #{media_asset.variant("360x360").file_url} 2x" %>
+              <%= tag.source type: "image/jpeg", srcset: "#{media_asset.variant("180x180").file_url(user: current_user)} 1x, #{media_asset.variant("360x360").file_url(user: current_user)} 2x" %>
             <% when "225", "225w", "270", "270w", "360" %>
-              <%= tag.source type: "image/webp", srcset: "#{media_asset.variant("360x360").file_url} 1x, #{media_asset.variant("720x720").file_url} 2x" %>
+              <%= tag.source type: "image/webp", srcset: "#{media_asset.variant("360x360").file_url(user: current_user)} 1x, #{media_asset.variant("720x720").file_url(user: current_user)} 2x" %>
             <% end %>
           <% end %>
 
-          <%= tag.img src: variant.file_url, width: variant.width, height: variant.height, class: "post-preview-image", title: tooltip, alt: "post ##{post.id}", draggable: "false" -%>
+          <%= tag.img src: variant.file_url(user: current_user), width: variant.width, height: variant.height, class: "post-preview-image", title: tooltip, alt: "post ##{post.id}", draggable: "false" -%>
         <% end %>
       </picture>
     <% end -%>

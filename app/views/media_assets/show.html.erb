@@ -23,10 +23,10 @@
                   <% end %>
                 </span>
 
-                <%= link_to_media_asset @media_asset, url: @media_asset.original.file_url %>
+                <%= link_to_media_asset @media_asset, url: @media_asset.original.file_url(user: CurrentUser.user) %>
 
                 <span>
-                  <%= render MediaAssetMenuComponent.new(media_asset: @media_asset) do |menu| %>
+                  <%= render MediaAssetMenuComponent.new(media_asset: @media_asset, current_user: CurrentUser.user) do |menu| %>
                     <% if policy(@media_asset).destroy? && @media_asset.post.nil? && !@media_asset.deleted? && !@media_asset.expunged? %>
                       <% menu.with_item do %>
                         <hr class="border">

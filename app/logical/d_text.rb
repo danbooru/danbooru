@@ -214,11 +214,11 @@ class DText
       caption ||= "This #{type} is unavailable."
     elsif asset.is_image?
       variant = asset.variant(:"720x720")
-      asset_html = %{<a class="inline-block" href="#{href}"><img src="#{variant.file_url}" width="#{variant.width}" height="#{variant.height}"></a>}
+      asset_html = %{<a class="inline-block" href="#{href}"><img src="#{CGI.escapeHTML(variant.file_url(user: current_user))}" width="#{variant.width}" height="#{variant.height}"></a>}
     elsif asset.is_ugoira?
-      asset_html = ApplicationController.new.view_context.render(VideoComponent.new(asset, default_quality: :sample))
+      asset_html = ApplicationController.new.view_context.render(VideoComponent.new(asset, current_user: current_user, default_quality: :sample))
     elsif asset.is_video?
-      asset_html = ApplicationController.new.view_context.render(VideoComponent.new(asset, muted: true))
+      asset_html = ApplicationController.new.view_context.render(VideoComponent.new(asset, current_user: current_user, muted: true))
     end
 
     node.inner_html  = %{<div class="media-embed-image">#{asset_html}</div>}

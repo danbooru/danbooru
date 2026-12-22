@@ -876,6 +876,14 @@ module Danbooru
     def cloudflare_zone
     end
 
+    # The secret key used to sign the URLs of private images. This requires a Cloudflare Snippet that checks the
+    # signatures with the same key, and an image server that sends an `X-Image-Access: private` header for private
+    # images. The Cloudflare options above must be set too.
+    #
+    # If this is nil, image URLs aren't signed. Generate a key with `openssl rand -hex 32`.
+    def private_image_key
+    end
+
     # Google Cloud API key. Used for exporting data to BigQuery and to Google
     # Cloud Storage. Should be the JSON key object you get after creating a
     # service account. Must have the "BigQuery User" and "Storage Admin" roles.

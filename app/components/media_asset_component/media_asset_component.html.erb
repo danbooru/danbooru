@@ -15,9 +15,9 @@
     <% elsif !media_asset.active? || !policy(media_asset).can_see_image? %>
       <p>Image unavailable.</p>
     <% elsif is_image? %>
-      <%= tag.img src: variant(:original).file_url, width: image_width, height: image_height, draggable: "false", class: "media-asset-image" -%>
+      <%= tag.img src: variant(:original).file_url(user: current_user), width: image_width, height: image_height, draggable: "false", class: "media-asset-image" -%>
     <% elsif is_video? || is_ugoira? %>
-      <%= render VideoComponent.new(media_asset, default_quality: (current_user.default_image_size == "original" ? "original" : "sample"), html: { class: "media-asset-image" }) %>
+      <%= render VideoComponent.new(media_asset, current_user: current_user, default_quality: (current_user.default_image_size == "original" ? "original" : "sample"), html: { class: "media-asset-image" }) %>
     <% elsif is_flash? %>
       <%= tag.iframe srcdoc: helpers.render("media_assets/flash_player", media_asset: media_asset), sandbox: "allow-scripts", allow: "fullscreen *; autoplay *", width: image_width, height: image_height, class: "flash-player max-w-full h-auto", style: "border: 0; aspect-ratio: #{image_width} / #{image_height}" %>
     <% end %>
