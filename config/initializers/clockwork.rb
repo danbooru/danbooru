@@ -14,6 +14,10 @@ module Clockwork
     File.write("tmp/danbooru-cron-heartbeat.txt", Time.now.utc.to_s + "\n")
   end
 
+  every(30.minutes, "half_hourly", at: ["**:00", "**:30"]) do
+    DanbooruMaintenance.half_hourly
+  end
+
   every(1.hour, "hourly", at: "**:00") do
     DanbooruMaintenance.hourly
   end
