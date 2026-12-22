@@ -398,7 +398,9 @@ module Source
       memoize def article_json
         opus_id = t_work_id
         if article_id.present?
-          data = http.headers("User-Agent": user_agent).cache(1.minute).parsed_get("https://api.bilibili.com/x/article/view?id=#{article_id}") || {}
+          # Errors like `{"code": -509, "message": "请求过于频繁，请稍后再试"}` (rate limited) are returned with a 200 status.
+          successful = ->(response) { response.status.success? && response.to_s.parse_json&.dig("code") == 0 }
+          data = http.headers("User-Agent": user_agent).cache(1.minute, if: successful).parsed_get("https://api.bilibili.com/x/article/view?id=#{article_id}") || {}
           opus_id = data.dig("data", "dyn_id_str")
         end
         return {} if opus_id.blank?
