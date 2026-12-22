@@ -260,8 +260,9 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
       paste_tags("#{lines.join("\n")}\n")
       page.execute_script(<<~JS)
         let textarea = document.querySelector("#post_tag_string");
-        textarea.style.marginTop = "0.5px";
-        textarea.style.width = "300.5px";
+        let wrapper = document.querySelector(".colored-tag-input");
+        wrapper.style.marginTop = "0.5px";
+        wrapper.style.width = "300.5px";
         textarea.scrollTop = textarea.scrollHeight;
         textarea.dispatchEvent(new Event("scroll"));
       JS
@@ -270,13 +271,55 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
       assert_overlay_matches_textarea
     end
 
+    should "keep the text lined up when the tag box is resized while scrolled" do
+      paste_tags(Array.new(300) { |i| "some_tag_#{i}" }.join(" "))
+      scroll_tops = page.evaluate_async_script(<<~JS)
+        let done = arguments[0];
+        let textarea = document.querySelector("#post_tag_string");
+        let overlay = document.querySelector(".colored-tag-input-overlay");
+        let frames = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 100)));
+
+        (async () => {
+          textarea.scrollTop = textarea.scrollHeight / 2;
+          await frames();
+          document.querySelector(".colored-tag-input").style.width = "400px";
+          await frames();
+          done([textarea.scrollTop, overlay.scrollTop]);
+        })();
+      JS
+
+      assert_operator scroll_tops.first, :>, 0
+      assert_equal scroll_tops.first, scroll_tops.last
+    end
+
+    should "resize the tag box and the overlay together when dragging the resize handle" do
+      skip "Playwright's WebKit can't drag resize handles" if browser_name == "Webkit"
+
+      find("#post_tag_string").scroll_to(:center)
+      size = -> { page.evaluate_script("(r => [r.width, r.height])(document.querySelector('#post_tag_string').getBoundingClientRect())") }
+      width, height = size.call
+
+      page.driver.with_playwright_page do |playwright_page|
+        box = playwright_page.locator(".colored-tag-input").bounding_box
+        x, y = box["x"] + box["width"] - 5, box["y"] + box["height"] - 5
+        playwright_page.mouse.move(x, y)
+        playwright_page.mouse.down
+        playwright_page.mouse.move(x - 200, y - 50, steps: 5)
+        playwright_page.mouse.up
+      end
+
+      new_width, new_height = size.call
+      assert_in_delta width - 200, new_width, 2
+      assert_in_delta height - 50, new_height, 2
+      assert_overlay_matches_textarea
+    end
+
     should "wrap the text at the same place as the tag box after deleting part of a wrapped word" do
       paste_tags("aaaa bbbb cccc ")
       page.execute_script(<<~JS)
-        let textarea = document.querySelector("#post_tag_string");
-        textarea.style.width = "300px";
-        textarea.style.height = "20px";
-        textarea.style.minHeight = "0";
+        let wrapper = document.querySelector(".colored-tag-input");
+        wrapper.style.width = "300px";
+        wrapper.style.height = "20px";
       JS
 
       field = find_field("post_tag_string")
@@ -285,6 +328,14 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
 
       assert_field "post_tag_string", with: "aaaa bbbb cccc xxxxx"
       assert_overlay_matches_textarea
+    end
+
+    should "not add a tab stop when the text is long enough to scroll" do
+      paste_tags("bkub\n" * 100)
+      assert_overlay_matches_textarea
+
+      find_field("post_tag_string").send_keys(%i[shift tab])
+      assert_equal false, page.evaluate_script("document.activeElement.matches('.colored-tag-input-overlay')")
     end
 
     should "color tags in the edit dialog" do
@@ -421,5 +472,41 @@ class ColoredTagInputSystemTest < ApplicationSystemTestCase
       assert_equal 1, @lookups.size
       assert_no_match(/n_0/, @lookups.first)
     end
+  end
+end
+
+class ColoredTagInputZoomedSystemTest < ApplicationSystemTestCase
+  # Emulate 150% zoom. The other browsers don't give borders fractional widths when emulating it, so they can't show
+  # the text wrapping differently.
+  run_in :webkit, deviceScaleFactor: 1.5
+
+  should "wrap the text at the same place as the tag box at any width" do
+    set_beta_feature("colored_tag_input", true)
+    fast_signin create(:user, created_at: 1.month.ago)
+    visit post_path(create(:post, tag_string: "goldfish smile", source: ""))
+    find("#post-edit-link").click
+    assert_selector ".colored-tag-input-overlay span.tag-type-0", text: "smile"
+
+    # Shrink the tag box until "smile" wraps to the second line, and return the scroll heights at each width.
+    heights = page.evaluate_async_script(<<~JS)
+      let done = arguments[0];
+      let textarea = document.querySelector("#post_tag_string");
+      let overlay = document.querySelector(".colored-tag-input-overlay");
+      let wrapper = document.querySelector(".colored-tag-input");
+      let heights = [];
+      wrapper.style.height = "20px";
+
+      (async () => {
+        for (let width = 95; width > 75; width -= 0.2) {
+          wrapper.style.width = `${width}px`;
+          await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+          heights.push([textarea.scrollHeight, overlay.scrollHeight]);
+        }
+        done(heights);
+      })();
+    JS
+
+    assert_operator heights.last.first, :>, heights.first.first
+    assert_equal heights.map(&:first), heights.map(&:last)
   end
 end

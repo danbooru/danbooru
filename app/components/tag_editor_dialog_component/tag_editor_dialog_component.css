@@ -25,7 +25,7 @@
   }
 
   /* The dialog is resizable itself, so the tag box inside it isn't. */
-  .tag-editor textarea {
+  .tag-editor textarea, .colored-tag-input {
     resize: none;
   }
 
