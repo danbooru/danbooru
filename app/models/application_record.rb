@@ -129,7 +129,8 @@ class ApplicationRecord < ActiveRecord::Base
 
     # The associations hidden from the user in API responses because their foreign key is hidden (e.g. the creator of a deleted comment).
     def hidden_associations
-      self.class.reflect_on_all_associations(:belongs_to).select { it.foreign_key.to_sym.in?(hidden_columns) }.map(&:name)
+      columns = hidden_columns
+      self.class.reflect_on_all_associations(:belongs_to).select { it.foreign_key.to_sym.in?(columns) }.map(&:name)
     end
 
     # XXX deprecated, shouldn't expose this as an instance method.
@@ -160,7 +161,8 @@ class ApplicationRecord < ActiveRecord::Base
         options.delete(:methods) if options[:methods].empty?
       end
 
-      options[:include] = Array.wrap(options[:include]).map { it.is_a?(Hash) ? it : { it => {}} }.reduce({}, :merge).except(*hidden_associations)
+      options[:include] = Array.wrap(options[:include]).map { it.is_a?(Hash) ? it : { it => {}} }.reduce({}, :merge)
+      options[:include] = options[:include].except(*hidden_associations) if options[:include].present?
 
       hash = super(options)
       hash.transform_keys { |key| key.delete("?") }
