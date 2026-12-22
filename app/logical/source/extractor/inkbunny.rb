@@ -79,7 +79,9 @@ class Source::Extractor::Inkbunny < Source::Extractor
 
     response = http.parsed_post("https://inkbunny.net/api_login.php", form: { username: credentials[:username], password: credentials[:password] })
 
-    if response[:error_code].present?
+    if response.nil?
+      nil
+    elsif response[:error_code].present?
       DanbooruLogger.info("Inkbunny login failed (#{response[:error_code]} #{response[:error_message]})")
       site_credential.error!(:invalid)
       nil
