@@ -16,8 +16,10 @@ class Source::URL::Duitang < Source::URL
     # https://a-ssl.dtstatic.com/uploads/blog/202201/10/20220110201344_a992a.jpg
     # https://c-ssl.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.thumb.400_0.jpg
     # https://c-ssl.dtstatic.com/uploads/avatar/202012/15/20201215234506_75e25.thumb.200_200_c.jpg
-    in _, ("dtstatic.com" | "duitang.com"), "uploads", ("item" | "blog" | "avatar"), _, _, /\A\w+\./
-      @full_image_url = without(:query).to_s.sub(/\.thumb\.\w+(?=\.\w+\z)/, "")
+    # https://a-ho-img.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg
+    in _, ("dtstatic.com" | "duitang.com"), "uploads", ("item" | "blog" | "avatar") => type, /\A\d+\z/ => month, /\A\d+\z/ => day, /\A\w+\./ => file
+      # The old image hosts (c-ssl.dtstatic.com, img4.duitang.com) are dead.
+      @full_image_url = "https://a-ho-img.dtstatic.com/uploads/#{type}/#{month}/#{day}/#{file.sub(/\.thumb\.\w+(?=\.\w+\z)/, "")}"
 
     # https://www.duitang.com/blog/?id=1026135391
     in _, "duitang.com", "blog", *_rest

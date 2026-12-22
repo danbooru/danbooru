@@ -23,7 +23,7 @@ module Source::Tests::Extractor
     context "A dtstatic.com image url" do
       strategy_should_work(
         "https://c-ssl.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.thumb.400_0.jpg",
-        image_urls: %w[https://c-ssl.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg],
+        image_urls: %w[https://a-ho-img.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg],
         media_files: [{ file_size: 463_527 }],
         page_url: nil,
         profile_url: nil,
