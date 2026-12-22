@@ -225,6 +225,16 @@ jobs:
             ${{ runner.temp }}/tmp/logs/*.log
           if-no-files-found: error
 
+      - name: Upload screenshots and logs of failed tests
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ failure() && github.event_name == 'pull_request' }}
+        with:
+          name: test-failures-${{ matrix.suite }}
+          path: |
+            ${{ runner.temp }}/tmp/screenshots/*.png
+            ${{ runner.temp }}/tmp/logs/*.log
+          if-no-files-found: ignore
+
   lint:
     name: Run Linters
     needs: build
