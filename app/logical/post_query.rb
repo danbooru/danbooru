@@ -321,7 +321,7 @@ class PostQuery
     end
 
     def exact_count(timeout)
-      Post.with_timeout(timeout) do
+      Post.with_timeout(timeout, nil) do
         posts.count
       end
     end

@@ -195,30 +195,71 @@ class ApplicationRecord < ActiveRecord::Base
     end
   end
 
+  # Tells `with_timeout` that no default value was given, since nil is a valid default value.
+  NO_DEFAULT = Object.new.freeze
+
   concerning :ActiveRecordExtensions do
     class_methods do
+      def without_timeout(&block)
+        with_timeout(0, &block)
+      end
+
+      # Set the statement timeout for the current connection.
+      #
+      # @rbs n: Integer | String -- The statement timeout, in milliseconds, or 0 for no timeout.
       def set_timeout(n)
-        connection.execute("SET statement_timeout = #{Integer(n)}") unless Rails.env.test?
-        yield
-      ensure
-        connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.statement_timeout)}") unless Rails.env.test?
+        # Use exec_query instead of select_value, because the query cache would skip repeats of this query.
+        connection.exec_query("SELECT set_config('statement_timeout', $1, false)", "SQL", [Integer(n).to_s])
       end
 
-      def without_timeout
-        connection.execute("SET statement_timeout = 0") unless Rails.env.test?
+      # Run the block with the given statement timeout, then restore the previous timeout.
+      #
+      # @rbs n: Integer -- The statement timeout, in milliseconds, or 0 for no timeout.
+      # @rbs default_value: untyped -- The value to return if the query times out. If not given, the timeout is raised.
+      def with_timeout(n, default_value = NO_DEFAULT)
+        # Read pg_settings, which gives the timeout in milliseconds instead of a string like "3s", with exec_query so the
+        # query cache can't return a stale value.
+        old_timeout = connection.exec_query("SELECT setting FROM pg_settings WHERE name = 'statement_timeout'").rows.first.first
+        set_timeout(n)
         yield
-      ensure
-        connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.try(:statement_timeout) || 3_000)}") unless Rails.env.test?
-      end
+      rescue ::ActiveRecord::QueryCanceled => e
+        raise if default_value.equal?(NO_DEFAULT)
 
-      def with_timeout(n, default_value = nil, new_relic_params = {})
-        connection.execute("SET statement_timeout = #{Integer(n)}") unless Rails.env.test?
-        yield
-      rescue ::ActiveRecord::StatementInvalid => e
-        DanbooruLogger.log(e, expected: true, **new_relic_params)
+        DanbooruLogger.log(e, expected: true)
         default_value
       ensure
-        connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.try(:statement_timeout) || 3_000)}") unless Rails.env.test?
+        begin
+          set_timeout(old_timeout) if old_timeout
+        rescue ::ActiveRecord::StatementInvalid => e
+          # If the query failed inside a transaction, the timeout can't be restored until the transaction is rolled
+          # back, which undoes the timeout change anyway.
+          raise unless e.cause.is_a?(PG::InFailedSqlTransaction)
+        end
+      end
+
+      # Like `with_timeout`, but runs the query in the background. Use this instead of `load_async` or `async_count` when
+      # the timeout matters, because they use whatever timeout was last set on the connection they get from the pool.
+      #
+      # @rbs timeout: Integer -- The statement timeout, in milliseconds, or 0 for no timeout.
+      # @rbs default: untyped -- The value to return if the query times out, or if no database connection is available.
+      #   If not given, the error is raised.
+      # @rbs return: Concurrent::Promises::Future[untyped, untyped] -- The result of the block.
+      def async_query(timeout: 0, default: NO_DEFAULT, &block)
+        # Share Rails' thread pool for async queries, unless it has 0 threads, because then the queries would never run.
+        multithreaded = ActiveRecord.global_executor_concurrency.to_i > 0
+        executor = multithreaded ? ActiveRecord.global_thread_pool_async_query_executor : :immediate
+
+        Danbooru.async(executor) do
+          # Without this, the pool's threads would hold on to their connections after the query is done.
+          with_connection(prevent_permanent_checkout: true) do
+            with_timeout(timeout, default, &block)
+          end
+        rescue ::ActiveRecord::ConnectionTimeoutError => e
+          raise if default.equal?(NO_DEFAULT)
+
+          DanbooruLogger.log(e)
+          default
+        end
       end
 
       def update!(*args)

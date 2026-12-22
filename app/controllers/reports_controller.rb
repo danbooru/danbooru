@@ -17,7 +17,7 @@ class ReportsController < ApplicationController
       statement_timeout = current_user.statement_timeout
     end
 
-    ApplicationRecord.set_timeout(statement_timeout) do
+    ApplicationRecord.with_timeout(statement_timeout) do
       @report.dataframe
     end
 

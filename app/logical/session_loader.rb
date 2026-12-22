@@ -234,8 +234,7 @@ class SessionLoader
   end
 
   def set_statement_timeout
-    timeout = CurrentUser.user.statement_timeout
-    ActiveRecord::Base.connection.execute("SET statement_timeout = #{Integer(timeout)}")
+    ApplicationRecord.set_timeout(CurrentUser.user.statement_timeout)
   end
 
   # Sets the current API user based on either the `login` + `api_key` URL params,
