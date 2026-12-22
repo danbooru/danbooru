@@ -1,114 +1,63 @@
 import CurrentUser from './current_user';
 import Notice from './notice';
-import { createTooltip } from './utility';
+import Tooltip from './tooltip';
 import { hideAll } from 'tippy.js';
 import 'tippy.js/dist/tippy.css';
 
-let PostTooltip = {};
+export default class PostTooltip extends Tooltip {
+  static NAME = "post-tooltip";
+  static SELECTOR = "*:not(.ui-sortable-handle) > .post-preview .post-preview-image, .dtext-post-id-link";
 
-PostTooltip.POST_SELECTOR = "*:not(.ui-sortable-handle) > .post-preview .post-preview-image, .dtext-post-id-link";
-PostTooltip.SHOW_DELAY = 500;
-PostTooltip.HIDE_DELAY = 125;
-PostTooltip.DURATION = 250;
-PostTooltip.instance = null;
-
-PostTooltip.initialize = function () {
-  if (PostTooltip.disabled()) {
-    return;
+  static disabled() {
+    return CurrentUser.data("disable-post-tooltips");
   }
 
-  PostTooltip.instance = createTooltip("post-tooltip", {
-    delay: [PostTooltip.SHOW_DELAY, PostTooltip.HIDE_DELAY],
-    duration: PostTooltip.DURATION,
-    target: PostTooltip.POST_SELECTOR,
-    touch: false,
-
-    onCreate: PostTooltip.on_create,
-    onShow: PostTooltip.on_show,
-    onHide: PostTooltip.on_hide,
-  });
-
-  $(document).on("click.danbooru.postTooltip", ".post-tooltip-disable", PostTooltip.on_disable_tooltips);
-};
-
-PostTooltip.on_create = function (instance) {
-  if (instance.reference === document.body) {
-    return;
+  static options() {
+    return { touch: false, onCreate: PostTooltip.onCreate };
   }
 
-  let title = instance.reference.getAttribute("title");
-
-  if (title) {
-    instance.reference.setAttribute("data-title", title);
-    instance.reference.setAttribute("title", "");
-  }
-
-  // Only show the tooltip after the mouse has stopped moving inside the thumbnail.
-  $(instance.reference).on("mousemove.danbooru", e => {
-    instance.clearDelayTimeouts();
-    instance.reference.dispatchEvent(new Event('mouseenter'));
-  });
-};
-
-PostTooltip.on_show = async function (instance) {
-  let post_id = null;
-  let preview = false;
-  let $target = $(instance.reference);
-  let $tooltip = $(instance.popper);
-
-  hideAll({ exclude: instance });
-
-  // skip if tooltip has already been rendered.
-  if ($tooltip.has(".post-tooltip-body").length) {
-    return;
-  }
-
-  if ($target.is(".dtext-post-id-link")) {
-    preview = true;
-    post_id = /\/posts\/(\d+)/.exec($target.attr("href"))[1];
-  } else {
-    post_id = $target.parents("[data-id]").data("id");
-  }
-
-  try {
-    $tooltip.addClass("tooltip-loading");
-
-    instance._request = $.get(`/posts/${post_id}`, { variant: "tooltip", preview: preview });
-    let html = await instance._request;
-    instance.setContent(html);
-
-    $tooltip.removeClass("tooltip-loading");
-  } catch (error) {
-    if (error.status !== 0 && error.statusText !== "abort") {
-      Notice.error(`Error displaying tooltip for post #${post_id} (error: ${error.status} ${error.statusText})`);
+  static url(reference) {
+    if (reference.matches(".dtext-post-id-link")) {
+      let id = /\/posts\/(\d+)/.exec(reference.getAttribute("href"))[1];
+      return `/posts/${id}?variant=tooltip&preview=true`;
     }
-  }
-};
 
-PostTooltip.on_hide = function (instance) {
-  if (instance._request?.state() === "pending") {
-    instance._request.abort();
+    return `/posts/${reference.closest("[data-id]").dataset.id}?variant=tooltip`;
+  }
+
+  static onCreate(instance) {
+    if (instance.reference === document.body) {
+      return;
+    }
+
+    let title = instance.reference.getAttribute("title");
+
+    if (title) {
+      instance.reference.setAttribute("data-title", title);
+      instance.reference.setAttribute("title", "");
+    }
+
+    // Only show the tooltip after the mouse has stopped moving inside the thumbnail.
+    $(instance.reference).on("mousemove.danbooru", e => {
+      instance.clearDelayTimeouts();
+      instance.reference.dispatchEvent(new Event('mouseenter'));
+    });
+  }
+
+  static async onDisableTooltips(event) {
+    event.preventDefault();
+    hideAll();
+
+    if (CurrentUser.data("is-anonymous")) {
+      Notice.info('You must <a href="/session/new">login</a> to disable tooltips');
+      return;
+    }
+
+    await CurrentUser.update({ disable_post_tooltips: true });
+    Notice.info(`Tooltips disabled; check your <a href="/settings">account settings</a> to re-enable.`);
+    PostTooltip.instance[0].destroy();
   }
 }
 
-PostTooltip.disabled = function (event) {
-  return CurrentUser.data("disable-post-tooltips");
-};
-
-PostTooltip.on_disable_tooltips = async function (event) {
-  event.preventDefault();
-  hideAll();
-
-  if (CurrentUser.data("is-anonymous")) {
-    Notice.info('You must <a href="/session/new">login</a> to disable tooltips');
-    return;
-  }
-
-  await CurrentUser.update({ disable_post_tooltips: true });
-  Notice.info(`Tooltips disabled; check your <a href="/settings">account settings</a> to re-enable.`);
-  PostTooltip.instance[0].destroy();
-};
-
-$(document).ready(PostTooltip.initialize);
-
-export default PostTooltip
+$(document).ready(() => PostTooltip.initialize());
+$(document).on("click.danbooru.postTooltip", ".post-tooltip-disable", PostTooltip.onDisableTooltips);

@@ -1,4 +1,4 @@
-import { createTooltip } from './utility';
+import { createTooltip } from './tooltip';
 
 class HelpTooltipComponent {
   static initialize() {
