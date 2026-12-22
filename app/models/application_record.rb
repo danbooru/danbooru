@@ -210,13 +210,21 @@ class ApplicationRecord < ActiveRecord::Base
       end
 
       def with_timeout(n, default_value = nil)
-        connection.execute("SET statement_timeout = #{Integer(n)}") unless Rails.env.test?
+        # Use exec_query instead of select_value, because the query cache would skip repeats of these queries.
+        old_timeout = connection.exec_query("SELECT current_setting('statement_timeout')").rows.first.first
+        connection.exec_query("SELECT set_config('statement_timeout', $1, false)", "SQL", [Integer(n).to_s])
         yield
-      rescue ::ActiveRecord::StatementInvalid => e
+      rescue ::ActiveRecord::QueryCanceled => e
         DanbooruLogger.log(e, expected: true)
         default_value
       ensure
-        connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.try(:statement_timeout) || 3_000)}") unless Rails.env.test?
+        begin
+          connection.exec_query("SELECT set_config('statement_timeout', $1, false)", "SQL", [old_timeout]) if old_timeout
+        rescue ::ActiveRecord::StatementInvalid => e
+          # If the query failed inside a transaction, the timeout can't be restored until the transaction is rolled
+          # back, which undoes the timeout change anyway.
+          raise unless e.cause.is_a?(PG::InFailedSqlTransaction)
+        end
       end
 
       def update!(*args)

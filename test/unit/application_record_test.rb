@@ -61,6 +61,28 @@ class ApplicationRecordTest < ActiveSupport::TestCase
     end
   end
 
+  context "ApplicationRecord.with_timeout" do
+    should "run the query with the given timeout, then restore the previous timeout" do
+      old_timeout = ApplicationRecord.connection.select_value("SHOW statement_timeout")
+      timeout = ApplicationRecord.with_timeout(1234) { ApplicationRecord.connection.select_value("SHOW statement_timeout") }
+
+      assert_equal("1234ms", timeout)
+      assert_equal(old_timeout, ApplicationRecord.connection.select_value("SHOW statement_timeout"))
+    end
+
+    should "return the default value if the query times out" do
+      assert_equal([], ApplicationRecord.with_timeout(10, []) { ApplicationRecord.connection.select_value("SELECT pg_sleep(1)") })
+    end
+
+    should "raise errors other than timeouts" do
+      error = assert_raises(ActiveRecord::StatementInvalid) do
+        ApplicationRecord.with_timeout(30_000, []) { ApplicationRecord.connection.select_value("SELECT 1/0") }
+      end
+
+      assert_kind_of(PG::DivisionByZero, error.cause)
+    end
+  end
+
   context "ApplicationRecord.visible" do
     should "return the records the policy allows the user to see" do
       TagPolicy.any_instance.stubs(:visible).returns(Tag.where(id: @tags.first.id))
