@@ -96,6 +96,17 @@ module Source::Tests::Extractor
       )
     end
 
+    context "An Opensea post with a < in the commentary" do
+      strategy_should_work(
+        "https://opensea.io/item/ethereum/0x0a1bbd57033f57e7b6743621b79fcb9eb2ce3676/83000001",
+        page_url: "https://opensea.io/item/ethereum/0x0a1bbd57033f57e7b6743621b79fcb9eb2ce3676/83000001",
+        profile_urls: %w[https://opensea.io/BrightMoments https://opensea.io/0xb96e81f80b3aeef65cb6d0e280b15fd5dbe71937],
+        username: "BrightMoments",
+        dtext_artist_commentary_title: "Notes #1",
+        dtext_artist_commentary_desc: /it is delightful to release \*Notes\* and its 100 perfume editions in Paris <3\z/,
+      )
+    end
+
     context "A deleted or nonexistent Opensea post" do
       strategy_should_work(
         "https://opensea.io/assets/ethereum/0xe07b8409130c8ca1548c16cf43d612c3a099e1f7/999999",
