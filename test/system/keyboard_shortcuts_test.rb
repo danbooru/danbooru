@@ -3,22 +3,16 @@ require "application_system_test_case"
 class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
   run_in :chromium, :firefox, :webkit
 
-  # Wait for the shortcuts to be bound before pressing keys.
-  def visit_with_shortcuts(path)
-    visit path
-    assert_selector "[data-shortcut][title^='Shortcut is']", visible: :all
-  end
-
   context "Keyboard shortcuts" do
     should "open the keyboard shortcuts help with ?" do
-      visit_with_shortcuts posts_path
+      visit posts_path
       send_global_key("Shift+Slash")
 
       assert_selector "dialog", text: "Keyboard Shortcuts"
     end
 
     should "open the keyboard shortcuts help with ? on layouts where ? isn't shift+/" do
-      visit_with_shortcuts posts_path
+      visit posts_path
 
       # On a French AZERTY keyboard, ? is shift+, on the key in the same place as M on a US keyboard.
       send_keydown(key: "?", code: "KeyM", shiftKey: true)
@@ -28,7 +22,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "use the key's position for letter shortcuts on non-Latin layouts" do
       create_list(:post, 2)
-      visit_with_shortcuts posts_path(limit: 1)
+      visit posts_path(limit: 1)
 
       # On a Russian keyboard, the D key types "в".
       send_keydown(key: "в", code: "KeyD")
@@ -38,7 +32,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "use the key's position on non-Latin layouts without letter case" do
       create_list(:post, 2)
-      visit_with_shortcuts posts_path(limit: 1)
+      visit posts_path(limit: 1)
 
       # On a Hebrew keyboard, the D key types "ג".
       send_keydown(key: "ג", code: "KeyD")
@@ -48,7 +42,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "go to the next page with d or the right arrow key" do
       create_list(:post, 3)
-      visit_with_shortcuts posts_path(limit: 1)
+      visit posts_path(limit: 1)
 
       send_global_key("d")
       assert_selector "span.paginator-current", text: "2"
@@ -58,7 +52,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
     end
 
     should "focus the search box with q" do
-      visit_with_shortcuts posts_path
+      visit posts_path
       send_global_key("q")
 
       assert_equal "tags", page.evaluate_script("document.activeElement.name")
@@ -66,7 +60,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
     end
 
     should "scroll with s and w" do
-      visit_with_shortcuts posts_path
+      visit posts_path
       page.execute_script("document.body.style.height = '3000px'")
 
       send_global_key("s")
@@ -79,7 +73,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "ignore shortcuts typed in text fields" do
       create_list(:post, 2)
-      visit_with_shortcuts posts_path(limit: 1)
+      visit posts_path(limit: 1)
 
       find_field("tags").send_keys("d")
 
@@ -89,7 +83,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "trigger shortcuts while a checkbox is focused" do
       create_list(:post, 2)
-      visit_with_shortcuts posts_path(limit: 1)
+      visit posts_path(limit: 1)
       page.execute_script(<<~JS)
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
@@ -105,7 +99,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
     should "show Cmd+Return in the hints for submitting forms on macOS" do
       emulate_mac
       fast_signin create(:user)
-      visit_with_shortcuts post_path(create(:post))
+      visit post_path(create(:post))
       click_link "post-edit-link"
 
       assert_selector ".hint", text: "⌘Return to submit"
@@ -113,7 +107,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "work with caps lock on" do
       create_list(:post, 2)
-      visit_with_shortcuts posts_path(limit: 1)
+      visit posts_path(limit: 1)
 
       send_keydown(key: "D", code: "KeyD")
 
@@ -122,7 +116,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "ignore keys that were already handled by something else" do
       create_list(:post, 2)
-      visit_with_shortcuts posts_path(limit: 1)
+      visit posts_path(limit: 1)
       page.execute_script(<<~JS)
         const widget = document.createElement("div");
         widget.tabIndex = 0;
@@ -138,7 +132,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
 
     should "open the keyboard shortcuts help only once when ? is pressed twice" do
       requests = 0
-      visit_with_shortcuts posts_path
+      visit posts_path
 
       stub_browser_request("**/static/keyboard_shortcuts") do |route|
         requests += 1
@@ -152,7 +146,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
     end
 
     should "show an error notice when loading the keyboard shortcuts help fails and allow retrying" do
-      visit_with_shortcuts posts_path
+      visit posts_path
 
       stub_browser_request("**/static/keyboard_shortcuts", times: 1, status: 500, contentType: "text/html", body: "Server error")
 
@@ -165,7 +159,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
     end
 
     should "reopen the keyboard shortcuts help after closing it" do
-      visit_with_shortcuts posts_path
+      visit posts_path
       send_global_key("Shift+Slash")
       assert_selector "dialog", text: "Keyboard Shortcuts"
       send_global_key("Escape")
@@ -181,7 +175,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
         @user = create(:user)
         @post = create(:post)
         fast_signin(@user)
-        visit_with_shortcuts post_path(@post)
+        visit post_path(@post)
         record_clicks
       end
 
@@ -215,7 +209,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
     end
 
     should "close notices with esc" do
-      visit_with_shortcuts posts_path
+      visit posts_path
       page.execute_script("Danbooru.notice('hello')")
       assert_notice "hello"
 
@@ -227,7 +221,7 @@ class KeyboardShortcutsSystemTest < ApplicationSystemTestCase
       user = create(:user)
       favgroup = create(:favorite_group, creator: user)
       fast_signin(user)
-      visit_with_shortcuts favorite_group_path(favgroup)
+      visit favorite_group_path(favgroup)
 
       accept_confirm("Are you sure you want to delete this favorite group?") { send_global_key("Shift+KeyD") }
 

@@ -228,6 +228,13 @@ module SystemTestHelper
     assert_equal(expected_result, field.value)
   end
 
+  # Visit a page, and wait for its ready handlers to bind keys and clicks. Alpine starts in the last one.
+  # @rbs path: String
+  def visit(path)
+    super
+    page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => window.Alpine._initialized", timeout: 15_000) }
+  end
+
   # Visit a page, only reloading if we're not already there.
   # @rbs path: String
   def visit_without_reloading(path)
