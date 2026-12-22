@@ -1,0 +1,40 @@
+.tag-editor-dialog {
+  width: 640px;
+  height: max(50vh, 320px);
+
+  @media (width > 660px) {
+    &:not(.dialog-moved) {
+      margin-top: 1.25rem;
+      margin-right: 1.25rem;
+    }
+  }
+
+  /* Fade the dialog after the mouse leaves it. It stays opaque when it's opened, until the mouse first leaves it. */
+  @media (hover: hover) {
+    transition: opacity 0.2s ease;
+
+    &.dialog-faded {
+      opacity: 0.6;
+      transition: opacity 0.4s ease;
+    }
+  }
+
+  /* Leave out the fields that aren't needed for tagging. */
+  .post_parent_id, .post_source, .post_has_embedded_notes {
+    display: none;
+  }
+
+  /* The dialog is resizable itself, so the tag box inside it isn't. */
+  .tag-editor textarea {
+    resize: none;
+  }
+
+  /* The upload page's form is sticky, and has a menu for docking it to a side of the page. */
+  .upload-form {
+    position: static;
+  }
+
+  .docking-menu-tab {
+    display: none;
+  }
+}

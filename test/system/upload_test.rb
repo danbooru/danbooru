@@ -197,12 +197,14 @@ class UploadsSystemTest < ApplicationSystemTestCase
       end
 
       should "open and close the tag edit dialog and keep it open if rating is missing on submit" do
+        image_width = find(".upload-image-container").evaluate_script("this.offsetWidth")
         find(".popup-menu:has(#open-edit-dialog) .popup-menu-button").click
         click_link "Open window"
 
         assert_selector "dialog#edit-dialog .dialog-title", text: "Edit tags"
         assert_selector "dialog#edit-dialog #form"
         assert_hidden "dialog#edit-dialog .docking-menu-tab"
+        assert_operator find(".upload-image-container").evaluate_script("this.offsetWidth"), :>, image_width
 
         fill_in "post_tag_string", with: "tagme"
         within("dialog#edit-dialog") { click_button "Post" }
@@ -213,6 +215,7 @@ class UploadsSystemTest < ApplicationSystemTestCase
         assert_no_selector "dialog#edit-dialog"
         assert_selector ".upload-edit-container #form"
         assert_visible ".upload-container .docking-menu-tab"
+        assert_equal image_width, find(".upload-image-container").evaluate_script("this.offsetWidth")
       end
 
       should "show the rating help when the help icon is clicked" do

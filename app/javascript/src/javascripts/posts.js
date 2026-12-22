@@ -35,71 +35,6 @@ Post.initialize_all = function() {
     this.initialize_post_sections();
     this.initialize_post_image_resize_links();
   }
-
-  if ($("#c-posts #a-show, #c-uploads #a-show").length) {
-    this.initialize_edit_dialog();
-  }
-}
-
-Post.initialize_edit_dialog = function() {
-  $("#open-edit-dialog").show().on("click.danbooru", function(e) {
-    Post.open_edit_dialog();
-    e.preventDefault();
-  });
-}
-
-Post.open_edit_dialog = function() {
-  if (Post.editDialog?.dialog?.open) {
-    Post.editDialog.bringToFront();
-    TagEditor.find().focus();
-    return;
-  }
-
-  if (!Post.editDialog) {
-    Post.editDialog = new Dialog("#edit-dialog");
-    if (!Post.editDialog.dialog) {
-      Post.editDialog = null;
-      return;
-    }
-
-    Post.editDialog.$dialog.on("close.danbooru", () => {
-      if (!Post.editDialog.dialog.open) {
-        Post.close_edit_dialog();
-      }
-    });
-  }
-
-  $(document).trigger("danbooru:open-post-edit-dialog");
-
-  $("#edit").show();
-  $("#comments").hide();
-  $("#post-sections li").removeClass("active");
-  $("#post-edit-link").parent("li").addClass("active");
-
-  $(".upload-container").css("display", "block");
-  $(".upload-container .docking-menu-tab").hide();
-
-  $("#form").appendTo(Post.editDialog.$dialog.find(".dialog-content"));
-  if ($("#post_tag_string").autocomplete("instance")) {
-    $("#post_tag_string").autocomplete("option", "appendTo", Post.editDialog.$dialog);
-  }
-  Post.editDialog.open();
-  TagEditor.find().focus();
-}
-
-Post.close_edit_dialog = function() {
-  if (Post.editDialog?.dialog?.open) {
-    Post.editDialog.close();
-    return;
-  }
-
-  $("#form").appendTo($("#c-posts #edit, .upload-edit-container"));
-  if ($("#post_tag_string").autocomplete("instance")) {
-    $("#post_tag_string").autocomplete("option", "appendTo", null);
-  }
-  $(".upload-container").css("display", "");
-  $(".upload-container .docking-menu-tab").show();
-  $(document).trigger("danbooru:close-post-edit-dialog");
 }
 
 Post.initialize_links = function() {
@@ -326,6 +261,13 @@ Post.initialize_post_sections = function() {
     $("#post-sections li").removeClass("active");
     $(e.target).parent("li").addClass("active");
     e.preventDefault();
+  });
+
+  $(document).on("danbooru:open-post-edit-dialog", () => {
+    $("#edit").show();
+    $("#comments").hide();
+    $("#post-sections li").removeClass("active");
+    $("#post-edit-link").parent("li").addClass("active");
   });
 }
 
