@@ -24,7 +24,7 @@ module Source::Tests::Extractor
         tag_name: "darksin31",
         other_names: ["Darksin31"],
         tags: [
-          ["OC Fanart", "https://www.reddit.com/r/arknights/?f=flair_name:\"OC Fanart\""],
+          ["OC Fanart", "https://www.reddit.com/r/arknights/?f=flair_name:\"OC%20Fanart\""],
         ],
         dtext_artist_commentary_title: "Maria Nearl Versus the Left-Armed Knight (@dankestsin)",
         dtext_artist_commentary_desc: "",
@@ -389,7 +389,7 @@ module Source::Tests::Extractor
         tag_name: "aelgis",
         other_names: ["aelgis"],
         tags: [
-          ["Fan Art", "https://www.reddit.com/r/tales/?f=flair_name:\"Fan Art\""],
+          ["Fan Art", "https://www.reddit.com/r/tales/?f=flair_name:\"Fan%20Art\""],
         ],
         dtext_artist_commentary_title: "Drew Sheena for someone after a long art block :')",
         dtext_artist_commentary_desc: "",
@@ -483,7 +483,7 @@ module Source::Tests::Extractor
         tag_name: "solariahues",
         other_names: ["SolariaHues"],
         tags: [
-          ["LTR Guide", "https://www.reddit.com/r/LearnToReddit/?f=flair_name:\"LTR Guide\""],
+          ["LTR Guide", "https://www.reddit.com/r/LearnToReddit/?f=flair_name:\"LTR%20Guide\""],
         ],
         dtext_artist_commentary_title: "How to format posts and comments",
         dtext_artist_commentary_desc: <<~EOS.chomp,

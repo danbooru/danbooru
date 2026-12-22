@@ -204,9 +204,9 @@ module Source::Tests::Extractor
 
     context "A deleted or nonexistent post page" do
       strategy_should_work(
-        "https://ko-fi.com/post/bad-bad",
+        "https://ko-fi.com/post/bad-ZZZZZZZZZ",
         image_urls: [],
-        page_url: "https://ko-fi.com/post/bad-bad",
+        page_url: "https://ko-fi.com/post/bad-ZZZZZZZZZ",
         profile_urls: [],
         display_name: nil,
         username: nil,

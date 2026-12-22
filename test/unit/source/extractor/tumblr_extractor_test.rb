@@ -709,8 +709,8 @@ module Source::Tests::Extractor
 
           [b]B[/b][b]o[/b][b]d[/b][b]y[/b][b],[/b][b]M[/b][b]i[/b][b]n[/b][b]d[/b][b]&[/b][b]S[/b][b]o[/b][b]u[/b][b]l[/b]
 
-          [tn]Fanart of Alphonse, made for the E.E. Anthology – [/tn]"@equivalentexchangeanthology":[https://www.tumblr.com/equivalentexchangeanthology][tn] ⚕️[/tn]
-          [tn]▪︎ [/tn]"Image description (audio available)":[https://href.li?https://ee-anthology.dreamwidth.org/tag/artist:+dee+trowble]
+          [tn]Fanart of Alphonse, made for the E.E. Anthology – "@equivalentexchangeanthology":[https://www.tumblr.com/equivalentexchangeanthology] ⚕️[/tn]
+          [tn]▪︎ "Image description (audio available)":[https://href.li?https://ee-anthology.dreamwidth.org/tag/artist:+dee+trowble][/tn]
 
           "#fullmetal alchemist":[https://tumblr.com/tagged/fullmetal%20alchemist] "#fullmetal alchemist brotherhood":[https://tumblr.com/tagged/fullmetal%20alchemist%20brotherhood] "#alphonse elric":[https://tumblr.com/tagged/alphonse%20elric] "#fma:b":[https://tumblr.com/tagged/fma:b] "#fma":[https://tumblr.com/tagged/fma] "#my art":[https://tumblr.com/tagged/my%20art] "#fanart":[https://tumblr.com/tagged/fanart]
         EOS
@@ -972,7 +972,7 @@ module Source::Tests::Extractor
 
           [tn]Also, the way pandas metabolize their food to gain fat and muscle is "fascinating":[https://www.scmp.com/news/people-culture/environment/article/3164671/why-are-pandas-so-chonky-despite-their-vegan-diet]! [/tn]
 
-          "Hey, if you’re here, check this out!":[https://www.tumblr.com/caffichai/751605936379101184/food-bank-fundraiser?source=share]
+          [tn]"Hey, if you’re here, check this out!":[https://www.tumblr.com/caffichai/751605936379101184/food-bank-fundraiser?source=share][/tn]
 
           "#like her outfit":[https://tumblr.com/tagged/like%20her%20outfit] "#Also I think it's funny that they made the bear-girls in arknights skinny! Bears are legendary fat and jacked!!":[https://tumblr.com/tagged/Also%20I%20think%20it's%20funny%20that%20they%20made%20the%20bear-girls%20in%20arknights%20skinny!%20Bears%20are%20legendary%20fat%20and%20jacked!!] "#and also the fact that she's a martial artist and foodie":[https://tumblr.com/tagged/and%20also%20the%20fact%20that%20she's%20a%20martial%20artist%20and%20foodie] "#FEater":[https://tumblr.com/tagged/FEater] "#Arknights":[https://tumblr.com/tagged/Arknights] "#pixel":[https://tumblr.com/tagged/pixel] "#pixel art":[https://tumblr.com/tagged/pixel%20art] "#digital art":[https://tumblr.com/tagged/digital%20art] "#artists on tumblr":[https://tumblr.com/tagged/artists%20on%20tumblr] "#art":[https://tumblr.com/tagged/art] "#Panda":[https://tumblr.com/tagged/Panda] "#Fat girl fthrusday":[https://tumblr.com/tagged/Fat%20girl%20fthrusday]
         EOS

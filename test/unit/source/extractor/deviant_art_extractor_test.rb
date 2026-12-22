@@ -161,9 +161,9 @@ module Source::Tests::Extractor
           this is a quote
           [/quote]
 
-          * one
-          * two
-          * three
+          1. one
+          2. two
+          3. three
 
           * one
           * two
@@ -775,7 +775,7 @@ module Source::Tests::Extractor
           quote
           [/quote]
 
-          * list one
+          1. list one
 
           * list two
 
