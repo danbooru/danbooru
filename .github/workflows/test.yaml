@@ -268,12 +268,11 @@ jobs:
 
       - name: Run linters
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
-          if [ -n "$PR_BASE_SHA" ]; then
-            base_sha="$PR_BASE_SHA"
-          elif [ -n "$PUSH_BEFORE_SHA" ]; then
+          # In pull requests, GITHUB_SHA merges the PR into the latest master, so diff against its first parent.
+          # pull_request.base.sha can be older, which would include other changes on master in the diff.
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             base_sha="$PUSH_BEFORE_SHA"
           else
             base_sha="$(git rev-parse "${GITHUB_SHA}^")"
