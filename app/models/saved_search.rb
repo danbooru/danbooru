@@ -150,7 +150,7 @@ class SavedSearch < ApplicationRecord
         redis_key = "search:#{query}"
         return if redis.exists?(redis_key)
 
-        post_ids = Post.with_timeout(timeout, [], query: query) do
+        post_ids = Post.with_timeout(timeout, []) do
           Post.anon_tag_match(query).limit(QUERY_LIMIT).pluck(:id)
         rescue PostQuery::Error, Searchable::SearchError
           [] #: Array[Integer]

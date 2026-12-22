@@ -209,11 +209,11 @@ class ApplicationRecord < ActiveRecord::Base
         connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.try(:statement_timeout) || 3_000)}") unless Rails.env.test?
       end
 
-      def with_timeout(n, default_value = nil, new_relic_params = {})
+      def with_timeout(n, default_value = nil)
         connection.execute("SET statement_timeout = #{Integer(n)}") unless Rails.env.test?
         yield
       rescue ::ActiveRecord::StatementInvalid => e
-        DanbooruLogger.log(e, expected: true, **new_relic_params)
+        DanbooruLogger.log(e, expected: true)
         default_value
       ensure
         connection.execute("SET statement_timeout = #{Integer(CurrentUser.user.try(:statement_timeout) || 3_000)}") unless Rails.env.test?
