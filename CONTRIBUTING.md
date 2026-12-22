@@ -75,47 +75,50 @@ Existing code doesn't always follow these rules. Try to follow them in new code,
 
 ## Commit messages
 
-A good commit message is a short, plain-English summary of what the commit changes or fixes, and why. The diff already shows the how.
+Commit messages are skimmed, so write a short, plain-English summary of what changed and why. The diff already shows how.
 
-**Titles:**
+**Title:**
 
-- If the commit fixes an issue, write `Fix #XXX: <Issue title>` as the title, e.g. `Fix #6431: Upload validation failures cause the error to be [object Object].` GitHub closes the issue when the commit is merged.
-- Otherwise, use `<area>: <description>.` as the title, e.g. `posts: fix N+1 queries for child post previews.`
-- Pick the area from where the change lives, and reuse areas from past commits.
-- For bug fixes, say in the title what was broken, not how the code changed: `comments: fix commenters being able to undelete moderator-deleted comments.`, not `comments: check the saved deleted status when updating comments.` Explain the cause in the body.
-- Limit the title to 72 columns (that's the cutoff on GitHub).
+- Write `<area>: <description>.`, e.g. `posts: fix N+1 queries for child post previews.` Reuse an area from past commits, and stay within 72 columns.
+- If the commit fixes an issue, use `Fix #XXX: <Issue title>` instead. If that's only a small part of the commit, put `Fixes #XXX: <Issue title>` on the last line of the body.
+- For bug fixes, say what was broken, not how you fixed it: `comments: fix commenters being able to undelete moderator-deleted comments.`, not `comments: check the saved deleted status when updating comments.`
 
-**Bodies:**
+**Body:**
 
-- Lead with the main point: what was broken, or why the change was needed, then the fix in a clause. The first sentence can restate the title in better words. If the body has several sentences or paragraphs, the first paragraph should sum up the commit in one sentence. A few sentences or less is usually enough. If the title says it all, leave the body out.
-- Only explain what the diff doesn't show. Don't list the files or methods you changed, walk through how the code works step by step, or describe how you found the bug, unless the bug is tricky enough to need it.
-- Write the fix in the imperative, like the title: `Fix reports leaving out the last day by ending the range at the start of the next day.`
-- Leave out details that go stale: local benchmarks, timings, and dates, and status like "tested locally".
-- For design changes, say why the new design is better than the old one, and mention alternatives you rejected if a reader would wonder about them.
-- When fixing a bug, name the commit that caused it in a `Fixes: <commit>` line at the end of the body, e.g. `Fixes: c6720ed4d`, including in security fixes. If it worked before that commit, say so in the body too, e.g. `Fix regression in c6720ed4d.` Find it with `git blame` on the lines you changed, or with `git bisect`. Leave the line out if you can't tell which commit caused it, since a wrong commit is worse than none. When a change follows up on another commit, reference it instead of explaining it again.
-- List any breaking changes to the API, and any manual upgrade steps that people running their own Danbooru instance have to do, like running a script or changing their config.
-- Hard wrap the body at about 100 columns.
-- For security fixes, describe what was fixed and what it protects, but not how to exploit it: no reproduction steps or payloads. Linking to the private report, issue, or unpublished GHSA advisory is fine, and exploit details can go there.
+- Say what changed for users first, in the imperative, like a changelog entry. Then give the cause of the bug or the reason for the change in its own paragraph, unless it's obvious.
+- One to three sentences is enough for most commits. If the title says it all, leave the body out. Large changes can take more, like an example of how to use something new.
+- Leave out small related changes, edge cases, and how the code works.
+- Name the exact page, URL, search, or param affected, like `/media_assets/1234` or `search[created_at]=20211105`.
+- Mention what people need to know before upgrading, like breaking API changes or scripts to run. Put commands on an indented line of their own.
+- Keep paragraphs to 1-3 lines, wrapped at 100 columns. Put a line ending in a colon before every list.
+- For security fixes, don't explain how to exploit the bug. Link to the private issue instead, like `Fixes danbooru/danbooru-security#280.`
+- End bug fixes with `Fixes: <commit>`, naming the commit that caused the bug, if you're sure of it.
 
-Before committing, reread the message and delete each sentence a reviewer wouldn't miss. For example, this is too long:
+For example:
 
 ```
-reports: fix reports not including the last day.
+pools: respect "show deleted posts" setting in collection pools.
 
-ReportsController#show passed `from` and `to` to Reports::Base#records, which built the range
-with `created_at: from..to`. Since `to` was parsed with `parse_date!`, it was midnight on the end
-date, so a report for 2026-11-01 to 2026-11-21 left out 9,812 of the 10,344 comments created on
-the 21st. I found this while comparing the comments report to /comments?search[created_at]=...
-Changed Reports::Base#records and added tests in reports_controller_test.rb. Tested locally.
+Fix deleted posts not being visible inside collection pools when the "show deleted posts" account
+setting was turned on.
 ```
 
-This says the same thing:
+```
+bans: add rate limits.
+
+Add rate limits for bans and IP bans to limit damage in case a mod account gets hacked.
+```
 
 ```
-reports: fix reports not including the last day.
+dtext editor: fix autocompleting tags with dashes.
 
-Reports only included records from the end date if they were created exactly at midnight. End the
-range at the start of the next day instead, so the whole end date is included.
+Fix autocompleting character or copyright tags converting dashes to spaces in the DText editor.
+
+This was because the tag was converted to a wiki title before it was inserted.
+```
+
+```
+tests: remove unused fixtures.
 ```
 
 ## Code style
