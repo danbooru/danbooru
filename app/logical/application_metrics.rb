@@ -12,6 +12,10 @@ class ApplicationMetrics
   # How frequently the Puma master process polls the workers for their counter values.
   MASTER_POLL_INTERVAL = 30
 
+  # How many seconds each site-wide count can run, and how long counts can wait to start. Twice this must be less than
+  # the request timeout in config/initializers/rack_timeout.rb.
+  COUNT_TIMEOUT = 30
+
   delegate :[], to: :process_metrics
 
   # The Puma worker ID identifies the current Puma process. Each worker gets an ID from 0 to num_workers-1. Every time a
@@ -82,45 +86,47 @@ class ApplicationMetrics
       { name: :danbooru_wiki_page_versions_total,            type: :counter, help: "The total number of wiki page versions." },
     ])
 
-    artists = Artist.group(:is_deleted).async_pluck(Arel.sql("is_deleted, COUNT(*)"))
-    artist_commentaries = ArtistCommentary.async_pluck(Arel.sql("COUNT(*), COUNT(*) FILTER (WHERE translated_title != '' OR translated_description != '')"))
-    artist_commentary_versions = ArtistCommentaryVersion.async_pluck(Arel.sql("COUNT(*)"))
-    artist_urls = ArtistURL.group(:is_active).async_pluck(Arel.sql("is_active, COUNT(*)"))
-    artist_versions = ArtistVersion.async_pluck(Arel.sql("COUNT(*)"))
-    background_job_queued_count = BackgroundJob.queued.async_count
-    background_job_running_count = BackgroundJob.running.async_count
-    background_job_finished_count = BackgroundJob.finished.async_count
-    background_job_discarded_count = BackgroundJob.discarded.async_count
-    bans = Ban.async_pluck(Arel.sql("COUNT(*) FILTER (WHERE duration <= '1 year' AND created_at + duration > now()), COUNT(*) FILTER (WHERE duration > '1 year' AND created_at + duration > now()), COUNT(*) FILTER (WHERE created_at + duration <= now())"))
-    bulk_update_requests = BulkUpdateRequest.group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
-    comments = Comment.group(:is_deleted).async_pluck(Arel.sql("is_deleted, COUNT(*)"))
-    comment_votes = CommentVote.group(:score).active.async_pluck(Arel.sql("score, COUNT(*)"))
-    dtext_links = DtextLink.group(:link_type).async_pluck(Arel.sql("link_type, COUNT(*)"))
-    favorite_groups = FavoriteGroup.group(:is_public).async_pluck(Arel.sql("is_public, COUNT(*)"))
-    forum_posts = ForumPost.group(:is_deleted).async_pluck(Arel.sql("is_deleted, COUNT(*)"))
-    forum_post_votes = ForumPostVote.group(:score).async_pluck(Arel.sql("score, COUNT(*)"))
-    forum_topics = ForumTopic.group(:is_deleted).async_pluck(Arel.sql("is_deleted, COUNT(*)"))
-    media_assets = MediaAsset.active.group(:file_ext).async_pluck(Arel.sql("file_ext, COUNT(*), SUM(file_size), SUM(image_width*image_height), COALESCE(SUM(duration), 0)"))
-    mod_actions = ModAction.visible(User.anonymous).group(:category).async_pluck(Arel.sql("category, COUNT(*)"))
-    posts = Post.async_pluck(Arel.sql("SUM(up_score), ABS(SUM(down_score)), SUM(fav_count), COUNT(*) FILTER (WHERE is_pending), COUNT(*) FILTER (WHERE is_flagged), COUNT(*) FILTER (WHERE is_deleted), COUNT(*)"))
-    post_approvals = PostApproval.async_pluck(Arel.sql("COUNT(*)"))
-    post_appeals = PostAppeal.group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
-    post_flags = PostFlag.category_matches("normal").group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
-    post_replacements = PostReplacement.async_pluck(Arel.sql("COUNT(*)"))
-    notes = Note.group(:is_active).async_pluck(Arel.sql("is_active, COUNT(*)"))
-    note_versions = NoteVersion.async_pluck(Arel.sql("COUNT(*)"))
-    pools = Pool.group(:is_deleted, :category).async_pluck(Arel.sql("is_deleted, category, COUNT(*), SUM(cardinality(post_ids))"))
-    pool_versions = PoolVersion.async_pluck(Arel.sql("COUNT(*)"))
-    saved_searches = SavedSearch.async_pluck(Arel.sql("COUNT(*)"))
-    tags = Tag.nonempty.group(:category).async_pluck(Arel.sql("category, COUNT(*), SUM(post_count)"))
-    tag_aliases = TagAlias.group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
-    tag_implications = TagImplication.group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
-    tag_versions = TagVersion.async_pluck(Arel.sql("COUNT(*)"))
-    uploads = Upload.group(:status).async_pluck(Arel.sql("status, COUNT(*)"))
-    users = User.async_pluck(Arel.sql("COUNT(*), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 hour'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 day'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 week'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 month'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 year')"))
-    user_feedbacks = UserFeedback.undeleted.not_ban.group(:category).async_pluck(Arel.sql("category, COUNT(*)"))
-    wiki_pages = WikiPage.group(:is_deleted).async_pluck(Arel.sql("is_deleted, COUNT(*)"))
-    wiki_page_versions = WikiPageVersion.async_pluck(Arel.sql("COUNT(*)"))
+    deadline = COUNT_TIMEOUT.seconds.from_now
+
+    artists = async_query(deadline) { Artist.group(:is_deleted).pluck(Arel.sql("is_deleted, COUNT(*)")) }
+    artist_commentaries = async_query(deadline) { ArtistCommentary.pluck(Arel.sql("COUNT(*), COUNT(*) FILTER (WHERE translated_title != '' OR translated_description != '')")) }
+    artist_commentary_versions = async_query(deadline) { ArtistCommentaryVersion.pluck(Arel.sql("COUNT(*)")) }
+    artist_urls = async_query(deadline) { ArtistURL.group(:is_active).pluck(Arel.sql("is_active, COUNT(*)")) }
+    artist_versions = async_query(deadline) { ArtistVersion.pluck(Arel.sql("COUNT(*)")) }
+    background_job_queued_count = async_query(deadline) { BackgroundJob.queued.pluck(Arel.sql("COUNT(*)")) }
+    background_job_running_count = async_query(deadline) { BackgroundJob.running.pluck(Arel.sql("COUNT(*)")) }
+    background_job_finished_count = async_query(deadline) { BackgroundJob.finished.pluck(Arel.sql("COUNT(*)")) }
+    background_job_discarded_count = async_query(deadline) { BackgroundJob.discarded.pluck(Arel.sql("COUNT(*)")) }
+    bans = async_query(deadline) { Ban.pluck(Arel.sql("COUNT(*) FILTER (WHERE duration <= '1 year' AND created_at + duration > now()), COUNT(*) FILTER (WHERE duration > '1 year' AND created_at + duration > now()), COUNT(*) FILTER (WHERE created_at + duration <= now())")) }
+    bulk_update_requests = async_query(deadline) { BulkUpdateRequest.group(:status).pluck(Arel.sql("status, COUNT(*)")) }
+    comments = async_query(deadline) { Comment.group(:is_deleted).pluck(Arel.sql("is_deleted, COUNT(*)")) }
+    comment_votes = async_query(deadline) { CommentVote.group(:score).active.pluck(Arel.sql("score, COUNT(*)")) }
+    dtext_links = async_query(deadline) { DtextLink.group(:link_type).pluck(Arel.sql("link_type, COUNT(*)")) }
+    favorite_groups = async_query(deadline) { FavoriteGroup.group(:is_public).pluck(Arel.sql("is_public, COUNT(*)")) }
+    forum_posts = async_query(deadline) { ForumPost.group(:is_deleted).pluck(Arel.sql("is_deleted, COUNT(*)")) }
+    forum_post_votes = async_query(deadline) { ForumPostVote.group(:score).pluck(Arel.sql("score, COUNT(*)")) }
+    forum_topics = async_query(deadline) { ForumTopic.group(:is_deleted).pluck(Arel.sql("is_deleted, COUNT(*)")) }
+    media_assets = async_query(deadline) { MediaAsset.active.group(:file_ext).pluck(Arel.sql("file_ext, COUNT(*), SUM(file_size), SUM(image_width*image_height), COALESCE(SUM(duration), 0)")) }
+    mod_actions = async_query(deadline) { ModAction.visible(User.anonymous).group(:category).pluck(Arel.sql("category, COUNT(*)")) }
+    posts = async_query(deadline) { Post.pluck(Arel.sql("SUM(up_score), ABS(SUM(down_score)), SUM(fav_count), COUNT(*) FILTER (WHERE is_pending), COUNT(*) FILTER (WHERE is_flagged), COUNT(*) FILTER (WHERE is_deleted), COUNT(*)")) }
+    post_approvals = async_query(deadline) { PostApproval.pluck(Arel.sql("COUNT(*)")) }
+    post_appeals = async_query(deadline) { PostAppeal.group(:status).pluck(Arel.sql("status, COUNT(*)")) }
+    post_flags = async_query(deadline) { PostFlag.category_matches("normal").group(:status).pluck(Arel.sql("status, COUNT(*)")) }
+    post_replacements = async_query(deadline) { PostReplacement.pluck(Arel.sql("COUNT(*)")) }
+    notes = async_query(deadline) { Note.group(:is_active).pluck(Arel.sql("is_active, COUNT(*)")) }
+    note_versions = async_query(deadline) { NoteVersion.pluck(Arel.sql("COUNT(*)")) }
+    pools = async_query(deadline) { Pool.group(:is_deleted, :category).pluck(Arel.sql("is_deleted, category, COUNT(*), SUM(cardinality(post_ids))")) }
+    pool_versions = async_query(deadline) { PoolVersion.pluck(Arel.sql("COUNT(*)")) }
+    saved_searches = async_query(deadline) { SavedSearch.pluck(Arel.sql("COUNT(*)")) }
+    tags = async_query(deadline) { Tag.nonempty.group(:category).pluck(Arel.sql("category, COUNT(*), SUM(post_count)")) }
+    tag_aliases = async_query(deadline) { TagAlias.group(:status).pluck(Arel.sql("status, COUNT(*)")) }
+    tag_implications = async_query(deadline) { TagImplication.group(:status).pluck(Arel.sql("status, COUNT(*)")) }
+    tag_versions = async_query(deadline) { TagVersion.pluck(Arel.sql("COUNT(*)")) }
+    uploads = async_query(deadline) { Upload.group(:status).pluck(Arel.sql("status, COUNT(*)")) }
+    users = async_query(deadline) { User.pluck(Arel.sql("COUNT(*), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 hour'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 day'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 week'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 month'), COUNT(*) FILTER (WHERE last_logged_in_at > now() - interval '1 year')")) }
+    user_feedbacks = async_query(deadline) { UserFeedback.undeleted.not_ban.group(:category).pluck(Arel.sql("category, COUNT(*)")) }
+    wiki_pages = async_query(deadline) { WikiPage.group(:is_deleted).pluck(Arel.sql("is_deleted, COUNT(*)")) }
+    wiki_page_versions = async_query(deadline) { WikiPageVersion.pluck(Arel.sql("COUNT(*)")) }
 
     status = ServerStatus.new
     # Don't include other software versions. They're only shown to the owner on /status.
@@ -130,90 +136,90 @@ class ApplicationMetrics
     }
     metrics[:danbooru_info][versions].set(1)
 
-    artists.value.each do |deleted, count|
+    artists.value!.each do |deleted, count|
       status = deleted ? "deleted" : "active"
       metrics[:danbooru_artists_total][status: status].set(count)
     end
 
-    artist_commentaries.value.each do |count, translated|
+    artist_commentaries.value!.each do |count, translated|
       metrics[:danbooru_artist_commentaries_total][status: "translated"].set(translated)
       metrics[:danbooru_artist_commentaries_total][status: "untranslated"].set(count - translated)
     end
 
-    artist_commentary_versions.value.each do |count|
+    artist_commentary_versions.value!.each do |count|
       metrics[:danbooru_artist_commentary_versions_total].set(count)
     end
 
-    artist_urls.value.each do |active, count|
+    artist_urls.value!.each do |active, count|
       status = active ? "active" : "dead"
       metrics[:danbooru_artist_urls_total][status: status].set(count)
     end
 
-    artist_versions.value.each do |count|
+    artist_versions.value!.each do |count|
       metrics[:danbooru_artist_versions_total].set(count)
     end
 
-    metrics[:danbooru_background_jobs_total][status: "queued"].set(background_job_queued_count.value)
-    metrics[:danbooru_background_jobs_total][status: "running"].set(background_job_running_count.value)
-    metrics[:danbooru_background_jobs_total][status: "finished"].set(background_job_finished_count.value)
-    metrics[:danbooru_background_jobs_total][status: "discarded"].set(background_job_discarded_count.value)
+    background_job_queued_count.value!.each { |count| metrics[:danbooru_background_jobs_total][status: "queued"].set(count) }
+    background_job_running_count.value!.each { |count| metrics[:danbooru_background_jobs_total][status: "running"].set(count) }
+    background_job_finished_count.value!.each { |count| metrics[:danbooru_background_jobs_total][status: "finished"].set(count) }
+    background_job_discarded_count.value!.each { |count| metrics[:danbooru_background_jobs_total][status: "discarded"].set(count) }
 
-    bans.value.each do |active, permanent, expired|
+    bans.value!.each do |active, permanent, expired|
       metrics[:danbooru_bans_total][status: "active"].set(active)
       metrics[:danbooru_bans_total][status: "permanent"].set(permanent)
       metrics[:danbooru_bans_total][status: "expired"].set(expired)
     end
 
-    bulk_update_requests.value.each do |status, count|
+    bulk_update_requests.value!.each do |status, count|
       metrics[:danbooru_bulk_update_requests_total][status: status].set(count)
     end
 
-    comments.value.each do |deleted, count|
+    comments.value!.each do |deleted, count|
       status = deleted ? "deleted" : "active"
       metrics[:danbooru_comments_total][status: status].set(count)
     end
 
-    comment_votes.value.each do |score, count|
+    comment_votes.value!.each do |score, count|
       type = (score > 0) ? "up" : "down"
       metrics[:danbooru_comment_votes_total][type: type].set(count)
     end
 
-    dtext_links.value.each do |link_type, count|
+    dtext_links.value!.each do |link_type, count|
       metrics[:danbooru_dtext_links_total][link_type: link_type].set(count)
     end
 
-    favorite_groups.value.each do |is_public, count|
+    favorite_groups.value!.each do |is_public, count|
       status = is_public ? "public" : "private"
       metrics[:danbooru_favorite_groups_total][status: status].set(count)
     end
 
-    forum_posts.value.each do |deleted, count|
+    forum_posts.value!.each do |deleted, count|
       status = deleted ? "deleted" : "active"
       metrics[:danbooru_forum_posts_total][status: status].set(count)
     end
 
-    forum_post_votes.value.each do |score, count|
+    forum_post_votes.value!.each do |score, count|
       type = { 1 => "up", 0 => "meh", -1 => "down" }.fetch(score)
       metrics[:danbooru_forum_post_votes_total][type: type].set(count)
     end
 
-    forum_topics.value.each do |deleted, count|
+    forum_topics.value!.each do |deleted, count|
       status = deleted ? "deleted" : "active"
       metrics[:danbooru_forum_topics_total][status: status].set(count)
     end
 
-    media_assets.value.each do |file_ext, count, file_size, pixels, duration|
+    media_assets.value!.each do |file_ext, count, file_size, pixels, duration|
       metrics[:danbooru_media_assets_total][file_ext: file_ext].set(count)
       metrics[:danbooru_media_assets_file_size_bytes_total][file_ext: file_ext].set(file_size)
       metrics[:danbooru_media_assets_pixels_total][file_ext: file_ext].set(pixels)
       metrics[:danbooru_media_assets_duration_seconds_total][file_ext: file_ext].set(duration.round(4)) if duration > 0
     end
 
-    mod_actions.value.each do |category, count|
+    mod_actions.value!.each do |category, count|
       metrics[:danbooru_mod_actions_total][category: category].set(count)
     end
 
-    posts.value.each do |upvote_count, downvote_count, favorite_count, pending_count, flagged_count, deleted_count, total_count|
+    posts.value!.each do |upvote_count, downvote_count, favorite_count, pending_count, flagged_count, deleted_count, total_count|
       metrics[:danbooru_post_votes_total][type: "up"].set(upvote_count)
       metrics[:danbooru_post_votes_total][type: "down"].set(downvote_count)
       metrics[:danbooru_favorites_total].set(favorite_count)
@@ -224,68 +230,68 @@ class ApplicationMetrics
       metrics[:danbooru_posts_total][status: "active"].set(total_count - pending_count - deleted_count - flagged_count)
     end
 
-    post_appeals.value.each do |status, count|
+    post_appeals.value!.each do |status, count|
       metrics[:danbooru_post_appeals_total][status: status].set(count)
       metrics[:danbooru_posts_total][status: "appealed"].set(count) if status == "pending"
     end
 
-    post_approvals.value.each do |count|
+    post_approvals.value!.each do |count|
       metrics[:danbooru_post_approvals_total].set(count)
     end
 
-    post_flags.value.each do |status, count|
+    post_flags.value!.each do |status, count|
       metrics[:danbooru_post_flags_total][status: status].set(count)
     end
 
-    post_replacements.value.each do |count|
+    post_replacements.value!.each do |count|
       metrics[:danbooru_post_replacements_total].set(count)
     end
 
-    notes.value.each do |active, count|
+    notes.value!.each do |active, count|
       status = active ? "active" : "deleted"
       metrics[:danbooru_notes_total][status: status].set(count)
     end
 
-    note_versions.value.each do |count|
+    note_versions.value!.each do |count|
       metrics[:danbooru_note_versions_total].set(count)
     end
 
-    pools.value.each do |is_deleted, category, count, post_count|
+    pools.value!.each do |is_deleted, category, count, post_count|
       status = is_deleted ? "deleted" : "active"
       metrics[:danbooru_pools_total][status: status, category: category].set(count)
       metrics[:danbooru_pools_post_count_total][status: status, category: category].set(post_count)
     end
 
-    pool_versions.value.each do |count|
+    pool_versions.value!.each do |count|
       metrics[:danbooru_pool_versions_total].set(count)
     end
 
-    saved_searches.value.each do |count|
+    saved_searches.value!.each do |count|
       metrics[:danbooru_saved_searches_total].set(count)
     end
 
-    tags.value.each do |category, count, post_count|
+    tags.value!.each do |category, count, post_count|
       metrics[:danbooru_tags_total][category: TagCategory.reverse_mapping[category]].set(count)
       metrics[:danbooru_tags_post_count_total][category: TagCategory.reverse_mapping[category]].set(post_count)
     end
 
-    tag_aliases.value.each do |status, count|
+    tag_aliases.value!.each do |status, count|
       metrics[:danbooru_tag_aliases_total][status: status].set(count)
     end
 
-    tag_implications.value.each do |status, count|
+    tag_implications.value!.each do |status, count|
       metrics[:danbooru_tag_implications_total][status: status].set(count)
     end
 
-    tag_versions.value.each do |count|
+    tag_versions.value!.each do |count|
       metrics[:danbooru_tag_versions_total].set(count)
     end
 
-    uploads.value.each do |status, count|
+    uploads.value!.each do |status, count|
       metrics[:danbooru_uploads_total][status: status].set(count)
     end
 
-    users.value.each do |count, hourly_count, daily_count, weekly_count, monthly_count, yearly_count|
+    users.value!.each do |count, hourly_count, daily_count, weekly_count, monthly_count, yearly_count|
       metrics[:danbooru_users_total].set(count)
       metrics[:danbooru_active_users_total][last: "hour"].set(hourly_count)
       metrics[:danbooru_active_users_total][last: "day"].set(daily_count)
@@ -294,21 +300,35 @@ class ApplicationMetrics
       metrics[:danbooru_active_users_total][last: "year"].set(yearly_count)
     end
 
-    user_feedbacks.value.each do |category, count|
+    user_feedbacks.value!.each do |category, count|
       metrics[:danbooru_user_feedbacks_total][category: category].set(count)
     end
 
-    wiki_pages.value.each do |deleted, count|
+    wiki_pages.value!.each do |deleted, count|
       status = deleted ? "deleted" : "active"
       metrics[:danbooru_wiki_pages_total][status: status].set(count)
     end
 
-    wiki_page_versions.value.each do |count|
+    wiki_page_versions.value!.each do |count|
       metrics[:danbooru_wiki_page_versions_total].set(count)
     end
 
+    # Leave out metrics without a value, because `to_prom` would report them as 0.
+    missing_metrics = metrics.metrics.values.select { |metric| metric.values.empty? }
+    metrics = metrics.except(*missing_metrics.map(&:name))
+
     metrics.updated_at = Time.zone.now.utc
     metrics
+  end
+
+  # Run a site-wide count in the background. Returns no rows if it times out.
+  #
+  # @rbs deadline: ActiveSupport::TimeWithZone -- Skip the count if it hasn't started by this time.
+  # @rbs return: Concurrent::Promises::Future[untyped, untyped] -- The rows returned by the block.
+  def async_query(deadline)
+    ApplicationRecord.async_query(timeout: COUNT_TIMEOUT * 1000, default: []) do
+      deadline.past? ? [] : yield
+    end
   end
 
   def cached_application_metrics(expires_in = 1.minute)

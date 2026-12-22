@@ -111,4 +111,26 @@ class ApplicationRecordTest < ActiveSupport::TestCase
       assert_equal([ip_ban], IpBan.where(id: ip_ban.id).visible(create(:moderator_user)).to_a)
     end
   end
+
+  context "ApplicationRecord.async_query" do
+    should "return the result of the query" do
+      assert_equal(@tags.size, ApplicationRecord.async_query { Tag.count }.value!)
+    end
+
+    should "return the default value if the query times out" do
+      assert_equal([], ApplicationRecord.async_query(timeout: 10, default: []) { ApplicationRecord.connection.select_value("SELECT pg_sleep(1)") }.value!)
+    end
+
+    should "raise if the query times out and there's no default value" do
+      assert_raises(ActiveRecord::QueryCanceled) do
+        ApplicationRecord.async_query(timeout: 10) { ApplicationRecord.connection.select_value("SELECT pg_sleep(1)") }.value!
+      end
+    end
+
+    should "return the default value if no database connection is available" do
+      ApplicationRecord.stubs(:with_connection).raises(ActiveRecord::ConnectionTimeoutError)
+
+      assert_equal([], ApplicationRecord.async_query(default: []) { Tag.count }.value!)
+    end
+  end
 end

@@ -235,6 +235,31 @@ class ApplicationRecord < ActiveRecord::Base
         end
       end
 
+      # Like `with_timeout`, but runs the query in the background. Use this instead of `load_async` or `async_count` when
+      # the timeout matters, because they use whatever timeout was last set on the connection they get from the pool.
+      #
+      # @rbs timeout: Integer -- The statement timeout, in milliseconds, or 0 for no timeout.
+      # @rbs default: untyped -- The value to return if the query times out, or if no database connection is available.
+      #   If not given, the error is raised.
+      # @rbs return: Concurrent::Promises::Future[untyped, untyped] -- The result of the block.
+      def async_query(timeout: 0, default: NO_DEFAULT, &block)
+        # Share Rails' thread pool for async queries, unless it has 0 threads, because then the queries would never run.
+        multithreaded = ActiveRecord.global_executor_concurrency.to_i > 0
+        executor = multithreaded ? ActiveRecord.global_thread_pool_async_query_executor : :immediate
+
+        Danbooru.async(executor) do
+          # Without this, the pool's threads would hold on to their connections after the query is done.
+          with_connection(prevent_permanent_checkout: true) do
+            with_timeout(timeout, default, &block)
+          end
+        rescue ::ActiveRecord::ConnectionTimeoutError => e
+          raise if default.equal?(NO_DEFAULT)
+
+          DanbooruLogger.log(e)
+          default
+        end
+      end
+
       def update!(*args)
         all.each { |record| record.update!(*args) }
       end

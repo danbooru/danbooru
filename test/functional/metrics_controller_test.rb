@@ -62,6 +62,15 @@ class MetricsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "leave out a count that times out" do
+        MediaAsset.stubs(:active).raises(ActiveRecord::QueryCanceled)
+        get metrics_path
+
+        assert_response :success
+        assert_no_match(/^danbooru_media_assets_/, response.body)
+        assert_match(/^danbooru_artists_total\{status="active"\} 2$/, response.body)
+      end
+
       should "work when the image build date isn't set" do
         ServerStatus.any_instance.stubs(:docker_image_build_date).returns(nil)
         ServerStatus.any_instance.stubs(:danbooru_version).returns("abcd1234")
