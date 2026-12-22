@@ -103,7 +103,7 @@ module Source::Tests::Extractor
           https://booth.pximg.net/1b715ca5-f3dc-484e-9406-eec4047c5ad0/i/5701118/1eabc2c5-e2a1-4079-89ce-061226edeb85.png
           https://booth.pximg.net/1b715ca5-f3dc-484e-9406-eec4047c5ad0/i/5701118/3deaf844-0f03-4bb9-ad32-58b158e787ba.png
           https://booth.pximg.net/1b715ca5-f3dc-484e-9406-eec4047c5ad0/i/5701118/3a461bed-40a5-42bf-b216-676a1303b691.png
-          https://factory.pixiv.net/files/uploads/i/conceptual_drawing/3a6f3742-03b6-4968-9599-20dc2c0e1172/canvas_f2605b12ed.png
+          https://factory.pixiv.net/files2/uploads/i/conceptual_drawing/3a6f3742-03b6-4968-9599-20dc2c0e1172/canvas_f2605b12ed.png
         ],
         media_files: [
           { file_size: 606_453 },

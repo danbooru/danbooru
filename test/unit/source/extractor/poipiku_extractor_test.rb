@@ -366,10 +366,7 @@ module Source::Tests::Extractor
         updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
-        dtext_artist_commentary_desc: <<~EOS.chomp,
-          11.3🔞rimk
-          pw:multiply rimk birthdates | ri誕生日×mk誕生日 (date/日日only)
-        EOS
+        dtext_artist_commentary_desc: "11.3🔞rimk",
       )
     end
 

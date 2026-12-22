@@ -23,18 +23,22 @@ module Source::Tests::Extractor
 
     context "A c.fantia.jp/uploads/post_content_photo/ url" do
       strategy_should_work(
-        "https://cc.fantia.jp/uploads/post_content_photo/file/7087182/main_7f04ff3c-1f08-450f-bd98-796c290fc2d1.jpg?Key-Pair-Id=APKAIOCKYZS7WKBB6G7A&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly9jYy5mYW50aWEuanAvdXBsb2Fkcy9wb3N0X2NvbnRlbnRfcGhvdG8vZmlsZS83MDg3MTgyL21haW5fN2YwNGZmM2MtMWYwOC00NTBmLWJkOTgtNzk2YzI5MGZjMmQxLmpwZyIsIkNvbmRpdGlvbiI6eyJEYXRlTGVzc1RoYW4iOnsiQVdTOkVwb2NoVGltZSI6MTY0NjkyODAzN319fV19&Signature=wl2Nr9i1O5R5dDc7FB-8CKtRvyZPS6ZEFXn7Q74rBh9R2PZkpKuQUDDsJubgkYaHrqHEapcOdZczzZaM5kbRLXGPOnVFUE7vHKnXZTO~Z1-Z8Cqt823NKCR-AXBjYPhQoGP0pITLYkjhofy0FXg6RYJ0oNJPdKkdjcnwzr-nZfyaFgkrrQ5~LRDhW5HOgSNfvhJleMRLRgLtXbbgNnVwHmpFWNkFSwwmDcUTXTh4hrhQrOJ~xJmiQesSP1wPAE5ZZSBGsbUstOa5Y1nVu540wItR4VWLm-jjuMk9OIr-Nvxg0ocoP9WU13WrRbeMeL5X0xhxBYSxgVIKXko2BqMf5w__",
-        referer: "https://fantia.jp/posts/1132267",
-        page_url: "https://fantia.jp/posts/1132267",
-        profile_urls: %w[https://fantia.jp/fanclubs/1096],
-        display_name: "稲光伸二",
+        "https://cc.fantia.jp/uploads/post_content_photo/file/14978435/86ec43ba-8121-43ac-9d3c-aec86f5238a2.jpg?Key-Pair-Id=APKAIOCKYZS7WKBB6G7A&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly9jYy5mYW50aWEuanAvdXBsb2Fkcy9wb3N0X2NvbnRlbnRfcGhvdG8vZmlsZS8xNDk3ODQzNS84NmVjNDNiYS04MTIxLTQzYWMtOWQzYy1hZWM4NmY1MjM4YTIuanBnIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJBV1M6RXBvY2hUaW1lIjoxNjk1MTM4MDI1fX19XX0_&Signature=ypwGfl0VivNcjmsfC5Cu6qNXhnXpuKTHnukMwBEgdWlENuAbVBi0napKC~39NN0e~FBNpgoOW2OqY0BX5zgeMdbz2RAGI1eFsfYpRRNfHDpEvh6dOVgBrHopZvXZzMf1G12yiBnKmXAvNyzwD1cDhnCW0mvcy9RbCJro1ELQ4qWt4BuBUzOtYX5h6OV-WvGnOdys25p~t4n8h15MhaWyIVx32W0wIsbs~cHnaScwgOIJAinBkgp4Mp1AwqYtvmgw28PjJrzohhFDrLGZeM6yjlvLQKnYqjQn5D8CR9l0TLADtMYc65hL92ywG0BXf1zGnGJ86gmqSiZjZ077rl9FVw__",
+        referer: "https://fantia.jp/posts/2245222",
+        image_urls: ["https://cc.fantia.jp/uploads/post_content_photo/file/14978435/86ec43ba-8121-43ac-9d3c-aec86f5238a2.jpg?Key-Pair-Id=APKAIOCKYZS7WKBB6G7A&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly9jYy5mYW50aWEuanAvdXBsb2Fkcy9wb3N0X2NvbnRlbnRfcGhvdG8vZmlsZS8xNDk3ODQzNS84NmVjNDNiYS04MTIxLTQzYWMtOWQzYy1hZWM4NmY1MjM4YTIuanBnIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJBV1M6RXBvY2hUaW1lIjoxNjk1MTM4MDI1fX19XX0_&Signature=ypwGfl0VivNcjmsfC5Cu6qNXhnXpuKTHnukMwBEgdWlENuAbVBi0napKC~39NN0e~FBNpgoOW2OqY0BX5zgeMdbz2RAGI1eFsfYpRRNfHDpEvh6dOVgBrHopZvXZzMf1G12yiBnKmXAvNyzwD1cDhnCW0mvcy9RbCJro1ELQ4qWt4BuBUzOtYX5h6OV-WvGnOdys25p~t4n8h15MhaWyIVx32W0wIsbs~cHnaScwgOIJAinBkgp4Mp1AwqYtvmgw28PjJrzohhFDrLGZeM6yjlvLQKnYqjQn5D8CR9l0TLADtMYc65hL92ywG0BXf1zGnGJ86gmqSiZjZ077rl9FVw__"],
+        page_url: "https://fantia.jp/posts/2245222",
+        profile_urls: %w[https://fantia.jp/fanclubs/476367],
+        display_name: "4040(4059)",
         username: nil,
-        tags: %w[オリジナル 漫画],
-        dtext_artist_commentary_title: "黒い歴史(5)",
+        tags: %w[アイドルマスターシンデレラガールズ U149 橘ありす 櫻井桃華 赤城みりあ 佐々木千枝 龍崎薫 チアガール スパッツ アンスコ 放尿 R-18],
+        dtext_artist_commentary_title: "チアコス感謝祭（高解像度版+アンスコ生🍞🍋☕差分α 計13枚）",
         dtext_artist_commentary_desc: <<~EOS.chomp,
-          この回から絵はほとんど今と変わらなくなってきます。が、やはり目が小さすぎました。アップの顔はほぼ全部修正してしまったのでわからないと思いますが、なぜ当時こんなので可愛い女の子を描いてると思ってたのか謎です。
-          制服部分とセリフだけ修正して普通の高校だと言い張るという場合の最大の難所がこの回で、体育の授業でいきなり上級生と柔道をやるというのがおかしすぎるので後半は使えなくなりますね。
-          あとエロシーンを成年仕様にするということで、ちんこもしっかり描きたいですが、今は公開優先であとからアップデートしていきます。
+          U149のアクリルスタンドで描き下ろしされてた新規チアコス。
+          色々加えていたら時間がかかりました💦
+          この後上部カットインや🍋☕差分を描いていたら地獄を見ることに。
+
+          上部にお尻カットインを追加したセリフありバージョン。
+          ありす達にボトラーさせる絵を追加したら5人分手を描かなきゃいけなくなり、Pが5人いるのは変だろうと事務所の汚偉いさん相手の🍋☕感謝祭な話になりました。
         EOS
       )
     end
@@ -70,7 +74,7 @@ module Source::Tests::Extractor
         profile_urls: %w[https://fantia.jp/fanclubs/7],
         display_name: "弱電波@JackDempa",
         username: nil,
-        tags: ["asmr", "cg集", "illustration collection", "png", "オリジナル", "シニョーラ", "原神", "夏川黒羽", "宮前詩帆", "春川朱璃愛", "音声"],
+        tags: %w[asmr cg集 png イラスト集 オリジナル シニョーラ 原神 夏川黒羽 宮前詩帆 春川朱璃愛 音声],
         dtext_artist_commentary_title: "2021年9月更新分[PNG] - September 2021",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           2021年9月に更新した分の画像データと同じものとなります。
@@ -322,23 +326,22 @@ module Source::Tests::Extractor
 
     context "A fantia.jp .webp sample image url" do
       strategy_should_work(
-        "https://c.fantia.jp/uploads/post/file/1132267/main_webp_2a265470-e551-409c-b7cb-04437fd6ab2c.webp",
-        image_urls: ["https://c.fantia.jp/uploads/post/file/1132267/2a265470-e551-409c-b7cb-04437fd6ab2c.jpg"],
-        media_files: [{ file_size: 240_919 }],
-        page_url: "https://fantia.jp/posts/1132267",
-        profile_urls: %w[https://fantia.jp/fanclubs/1096],
-        display_name: "稲光伸二",
+        "https://c.fantia.jp/uploads/post/file/2246920/main_webp_7fdc8e5a-4b76-42fd-ad54-d84ba036bfa7.webp",
+        image_urls: ["https://c.fantia.jp/uploads/post/file/2246920/7fdc8e5a-4b76-42fd-ad54-d84ba036bfa7.jpeg"],
+        media_files: [{ file_size: 276_159 }],
+        page_url: "https://fantia.jp/posts/2246920",
+        profile_urls: %w[https://fantia.jp/fanclubs/476367],
+        display_name: "4040(4059)",
         username: nil,
         tags: [
-          ["オリジナル", "https://fantia.jp/posts?tag=オリジナル"],
-          ["漫画", "https://fantia.jp/posts?tag=漫画"],
+          ["アイドルマスターシンデレラガールズ", "https://fantia.jp/posts?tag=アイドルマスターシンデレラガールズ"],
+          ["アイドルマスターシャイニーカラーズ", "https://fantia.jp/posts?tag=アイドルマスターシャイニーカラーズ"],
+          ["赤城みりあ", "https://fantia.jp/posts?tag=赤城みりあ"],
+          ["佐々木千枝", "https://fantia.jp/posts?tag=佐々木千枝"],
+          ["市川雛菜", "https://fantia.jp/posts?tag=市川雛菜"],
         ],
-        dtext_artist_commentary_title: "黒い歴史(5)",
-        dtext_artist_commentary_desc: <<~EOS.chomp,
-          この回から絵はほとんど今と変わらなくなってきます。が、やはり目が小さすぎました。アップの顔はほぼ全部修正してしまったのでわからないと思いますが、なぜ当時こんなので可愛い女の子を描いてると思ってたのか謎です。
-          制服部分とセリフだけ修正して普通の高校だと言い張るという場合の最大の難所がこの回で、体育の授業でいきなり上級生と柔道をやるというのがおかしすぎるので後半は使えなくなりますね。
-          あとエロシーンを成年仕様にするということで、ちんこもしっかり描きたいですが、今は公開優先であとからアップデートしていきます。
-        EOS
+        dtext_artist_commentary_title: "強いみりあちゃん過去絵まとめ",
+        dtext_artist_commentary_desc: "2021年9月頃にFANBOXへ投稿していた一般イラストまとめです。",
       )
     end
 

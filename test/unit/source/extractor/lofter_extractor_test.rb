@@ -151,7 +151,7 @@ module Source::Tests::Extractor
         ],
         page_url: "https://sdz013.lofter.com/post/1ec04eca_1ccabb5df",
         profile_urls: %w[https://inazumako.lofter.com https://www.lofter.com/mentionredirect.do?blogId=515919562],
-        display_name: "1N.zmk",
+        display_name: "SDZ",
         username: "inazumako",
         published_at: Time.parse("2021-08-04T18:12:26Z"),
         tags: [

@@ -72,7 +72,7 @@ module Source::Tests::Extractor
         ],
         page_url: "https://huajia.163.com/main/goods/details/6B443KbB",
         profile_urls: %w[https://huajia.163.com/main/profile/VBRoQPOE],
-        display_name: "60号小豆鲨",
+        display_name: "我真的不吉豆啊",
         username: nil,
         published_at: nil,
         updated_at: nil,
@@ -142,7 +142,7 @@ module Source::Tests::Extractor
       )
     end
 
-    context "A Huajia commission with only character settings" do
+    context "A deleted Huajia commission" do
       strategy_should_work(
         "https://huajia.163.com/main/projects/details/V82ZD9z8",
         image_urls: [],
@@ -155,12 +155,8 @@ module Source::Tests::Extractor
         published_at: nil,
         updated_at: nil,
         tags: [],
-        dtext_artist_commentary_title: "给小鱼约点图…",
-        dtext_artist_commentary_desc: <<~EOS.chomp,
-          比较想吃点大头/服设之类的……能画人鱼/双人互动的大大欢迎！
-          当然其他业务也都可，会优先挑比较戳我的画风来吃🥺🙌🏻🙌🏻
-          有两个形态，大人们可以提前说明想画白的/黑的。
-        EOS
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 

@@ -201,7 +201,7 @@ module Source::Tests::Extractor
         options: { fetch_unknown_sites: false },
         page_url: "https://everythingfox.tumblr.com/post/701872943963226112",
         profile_url: "https://everythingfox.tumblr.com",
-        profile_urls: %w[https://everythingfox.tumblr.com],
+        profile_urls: %w[https://everythingfox.tumblr.com https://www.tumblr.com/blog/view/t:TQ_U5i4OlLu9TxRYtxAdzg],
         username: "everythingfox",
       )
     end

@@ -185,10 +185,10 @@ module Source::Tests::Extractor
     context "A mixed post with videos and images" do
       strategy_should_work(
         "https://www.xiaohongshu.com/explore/67a396a7000000002503cbd3?xsec_token=CB3oB2uxOz4N-_klB-4pbVlrdBYp_24ofOwSJG_lQLGhM=",
-        image_urls: %w[
-          https://ci.xiaohongshu.com/1040g00831dhec8sn16005ps3g6f23fi49d2j5ao
-          https://ci.xiaohongshu.com/1040g00831dhec8sn160g5ps3g6f23fi4fohe6vo
-          http://sns-v11.rednotecdn.com/stream/1/10/19/01e7a396a34b27470100500394d7049ff0_19.mp4
+        image_urls: [
+          "https://ci.xiaohongshu.com/1040g00831dhec8sn16005ps3g6f23fi49d2j5ao",
+          "https://ci.xiaohongshu.com/1040g00831dhec8sn160g5ps3g6f23fi4fohe6vo",
+          %r{\Ahttp://sns-v\d+\.rednotecdn\.com/stream/1/10/19/01e7a396a34b27470100500394d7049ff0_19\.mp4\z},
         ],
         media_files: [
           { file_size: 491_868 },

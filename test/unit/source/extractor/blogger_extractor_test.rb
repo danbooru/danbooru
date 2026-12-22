@@ -6,7 +6,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj6Jup0xZMWnmN6anXS4vy2nxF7FO6zX-gzBg_4vnj-7ZNFBLPhDHE82PcD9AK98LwgSjzg4qilH5VDMzOj2KDA7eH-KBTMonuTkhihMzxCT3R5qcx_8pBqbtf45ohyiXoQxfFtByFG57dF/s320/tali-litho.jpg",
         image_urls: %w[https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj6Jup0xZMWnmN6anXS4vy2nxF7FO6zX-gzBg_4vnj-7ZNFBLPhDHE82PcD9AK98LwgSjzg4qilH5VDMzOj2KDA7eH-KBTMonuTkhihMzxCT3R5qcx_8pBqbtf45ohyiXoQxfFtByFG57dF/d/tali-litho.jpg],
-        media_files: [{ file_size: 87_668 }],
+        media_files: [{ file_size: 87_712 }],
         page_url: nil,
       )
     end
@@ -15,7 +15,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://blogger.googleusercontent.com/img/a/AVvXsEj6Jup0xZMWnmN6anXS4vy2nxF7FO6zX-gzBg_4vnj-7ZNFBLPhDHE82PcD9AK98LwgSjzg4qilH5VDMzOj2KDA7eH-KBTMonuTkhihMzxCT3R5qcx_8pBqbtf45ohyiXoQxfFtByFG57dF",
         image_urls: %w[https://blogger.googleusercontent.com/img/a/AVvXsEj6Jup0xZMWnmN6anXS4vy2nxF7FO6zX-gzBg_4vnj-7ZNFBLPhDHE82PcD9AK98LwgSjzg4qilH5VDMzOj2KDA7eH-KBTMonuTkhihMzxCT3R5qcx_8pBqbtf45ohyiXoQxfFtByFG57dF=d],
-        media_files: [{ file_size: 87_668 }],
+        media_files: [{ file_size: 87_712 }],
         page_url: nil,
       )
     end
@@ -50,12 +50,12 @@ module Source::Tests::Extractor
           https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjb0xs0SXA4cmBHoJbzhdkht2-v3TelU2C7YaoO5x8B8IT-s-Dm9ea-GmDMOzURWZWa_6ZUeMdC3VfPGhhpbeLAM-owhx4ObxnotZmT6CcaBRmxrIA8N97Gbyv8msKNFwLqFoxPcQc6Rl4/d/poison_roxy_03_vincentCC.png
         ],
         media_files: [
-          { file_size: 589_231 },
-          { file_size: 607_455 },
-          { file_size: 430_999 },
-          { file_size: 2_478_311 },
-          { file_size: 2_481_686 },
-          { file_size: 2_605_749 },
+          { file_size: 597_674 },
+          { file_size: 616_426 },
+          { file_size: 461_796 },
+          { file_size: 2_381_483 },
+          { file_size: 2_384_416 },
+          { file_size: 2_498_496 },
         ],
         page_url: "https://vincentmcart.blogspot.com/2016/05/poison-sting.html",
         profile_url: "https://vincentmcart.blogspot.com",
@@ -120,14 +120,14 @@ module Source::Tests::Extractor
           https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgJed6c__jHMNY4OcHi0_LzPF3jQ8KlYMPa-msoZ4CaWuMEp94WwLIjt1HbnjoUXFVULH58hVRhrwRd1kyIPD97Jp2Zq6_oree3lRy3DMfOdR1bXv8Uv1hPGwQd5pKHVGaquzL6l5cnBZE4/d/08.jpg
         ],
         media_files: [
-          { file_size: 621_610 },
-          { file_size: 607_408 },
-          { file_size: 612_806 },
-          { file_size: 664_385 },
-          { file_size: 477_528 },
-          { file_size: 546_559 },
-          { file_size: 586_982 },
-          { file_size: 469_124 },
+          { file_size: 621_654 },
+          { file_size: 607_452 },
+          { file_size: 612_850 },
+          { file_size: 664_429 },
+          { file_size: 477_572 },
+          { file_size: 546_603 },
+          { file_size: 587_026 },
+          { file_size: 469_168 },
         ],
         page_url: "https://jenolab.blogspot.com/p/bd.html",
         profile_urls: %w[https://jenolab.blogspot.com https://www.blogger.com/profile/01791927505974594309],

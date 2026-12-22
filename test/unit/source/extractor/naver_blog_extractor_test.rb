@@ -109,14 +109,6 @@ module Source::Tests::Extractor
 
           주로 고증을 맞춘 역사 그림을 많이 그리지만 좋아하는 만화, 게임 등의 팬아트, 갑자기 삘 꽂혀서 그리는 캐릭터 디자인 등등을 그리는 중. 최근에 든 생각인데 특히 좋아하는 건 '고증에 맞으면서도 현대인에게 낯선 비주얼의 과거의 복식' 인 듯하다.
 
-          3. <데뷔했어요, 수령님!>
-
-          <https://comic.naver.com/challenge/list?titleId=846023>
-
-          <https://comic.naver.com/challenge/list?titleId=846023>
-
-          도전만화에서 연재 중인데 많이들 봐주십시오 감사합니다
-
           기타 잡다한 링크들
 
           트위터 : <https://twitter.com/sjhsh352>

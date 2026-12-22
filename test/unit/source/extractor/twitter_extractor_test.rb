@@ -110,7 +110,7 @@ module Source::Tests::Extractor
         page_url: "https://x.com/rousei13/status/2020838133525520807",
         profile_url: "https://x.com/rousei13",
         profile_urls: %w[https://x.com/rousei13 https://x.com/i/user/928581189442482178],
-        display_name: "ろうせい",
+        display_name: "ろうせい@C109(木)西か40a",
         username: "rousei13",
         published_at: Time.parse("2026-02-09T12:32:11.000000Z"),
         updated_at: nil,
@@ -128,7 +128,7 @@ module Source::Tests::Extractor
         page_url: "https://x.com/rousei13/status/2020838133525520807",
         profile_url: "https://x.com/rousei13",
         profile_urls: %w[https://x.com/rousei13 https://x.com/i/user/928581189442482178],
-        display_name: "ろうせい",
+        display_name: "ろうせい@C109(木)西か40a",
         username: "rousei13",
         published_at: Time.parse("2026-02-09T12:32:11.000000Z"),
         updated_at: nil,
@@ -278,7 +278,7 @@ module Source::Tests::Extractor
         page_url: "https://x.com/loveremi_razoku/status/1637647185969041408",
         profile_url: "https://x.com/loveremi_razoku",
         profile_urls: ["https://x.com/loveremi_razoku", "https://x.com/i/user/293443351"],
-        display_name: "ラブレミ@うぉるやふぁんくらぶ",
+        display_name: "ラブレミ@うぉるやふぁんくらぶ 【ROオンリー】/organize7【き8】",
         username: "loveremi_razoku",
         published_at: Time.parse("2023-03-20T02:48:09.000000Z"),
         updated_at: nil,
@@ -363,7 +363,7 @@ module Source::Tests::Extractor
         updated_at: nil,
         tags: [],
         dtext_artist_commentary_desc: <<~EOS.chomp,
-          More is better. Unlimited is best. NounPro Members now get unlimited icon downloads <http://bit.ly/1yn2KWn>
+          More is better. Unlimited is best. NounPro Members now get unlimited icon downloads http://t.co/SwzWXxmlUT
         EOS
       )
     end
@@ -626,7 +626,7 @@ module Source::Tests::Extractor
         ],
         page_url: "https://x.com/maruyo_/status/1521844593804906496",
         profile_urls: %w[https://x.com/maruyo_ https://x.com/i/user/115694863],
-        display_name: "まるよ",
+        display_name: "まるよ@最果てケット本30日東へ38b|31日西に01a",
         username: "maruyo_",
         tags: [
           ["スーパーカブ", "https://x.com/hashtag/スーパーカブ"],

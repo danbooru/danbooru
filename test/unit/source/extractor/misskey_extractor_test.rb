@@ -123,7 +123,6 @@ module Source::Tests::Extractor
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           RNしてくれたフォロワーさんの第一印象を答えます！
-
           (知らねぇやつばっかだからプロフィールとアイコンと直近のノートを参照しよう…。)
         EOS
       )
@@ -147,7 +146,6 @@ module Source::Tests::Extractor
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           動かない方も見て:ablobcatangel:💘 "#blobcat":[https://misskey.io/tags/blobcat]
-
           キューピッドのにゃんぷっぷー(動かない方) :ablobcatangel:を元に私が描きました。
         EOS
       )
@@ -161,10 +159,10 @@ module Source::Tests::Extractor
         page_url: "https://misskey.io/notes/9t8taey8ejc402is",
         profile_url: "https://misskey.io/@asatsukininica",
         profile_urls: %w[https://misskey.io/@asatsukininica https://misskey.io/users/9bwwabvrw2],
-        display_name: "糸葱ににかは11/7Misskeyバースタッフ＠名古屋",
+        display_name: "糸葱ににか",
         username: "asatsukininica",
         tag_name: "asatsukininica",
-        other_names: ["糸葱ににかは11/7Misskeyバースタッフ＠名古屋", "asatsukininica"],
+        other_names: ["糸葱ににか", "asatsukininica"],
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -324,7 +322,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 171_046 }],
         page_url: "https://sushi.ski/notes/aj6emmgk64",
         profile_urls: %w[https://sushi.ski/@mgmgrun https://sushi.ski/users/9grk7g7v93],
-        display_name: "もぐを",
+        display_name: "もぐもぐ",
         username: "mgmgrun",
         published_at: nil,
         updated_at: nil,

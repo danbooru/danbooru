@@ -38,19 +38,19 @@ module Source::Tests::Extractor
         "https://skima.jp/item/detail?item_id=169712",
         image_urls: %w[
           https://cdn-common.skima.jp/item/830/165/1830165/65d2ad6c9fd348e89bf69c08ccb85545-20260310222935.jpeg
-          https://cdn-common.skima.jp/item/902/978/1902978/8115d7579c5f912d10996a39ecff906e-20260810214959.jpeg
-          https://cdn-common.skima.jp/item/902/980/1902980/049be1002be0974d929c57a167b0ea27-20260810215108.png
-          https://cdn-common.skima.jp/item/727/378/1727378/3b08229cfb02203372294db496469732-20250814215520.png
-          https://cdn-common.skima.jp/item/902/981/1902981/bcf6d915b131a6400b09d8cd175040e8-20260810215121.png
-          https://cdn-common.skima.jp/item/927/405/1927405/6c401b217ccbf0152ffa27f2a47c8d10-20261012204214.png
+          https://cdn-common.skima.jp/item/947/617/1947617/2ece67ee1ba98ec6f5666202c9b08c81-20261128232820.jpeg
+          https://cdn-common.skima.jp/item/947/618/1947618/0bbba9e69a4f5f7d276614d4bd3c809d-20261128232836.png
+          https://cdn-common.skima.jp/item/947/619/1947619/d8802ee70bc5c39d8150e701d0ecc548-20261128232926.png
+          https://cdn-common.skima.jp/item/947/620/1947620/1c799418dda0989e41210ff37527167b-20261128233015.png
+          https://cdn-common.skima.jp/item/947/621/1947621/da90d3337e26c4b1dbfeeb5a5f9443d6-20261128233046.jpeg
         ],
         media_files: [
           { file_size: 315_573 },
-          { file_size: 246_853 },
-          { file_size: 871_922 },
-          { file_size: 902_359 },
-          { file_size: 952_892 },
-          { file_size: 1_029_101 },
+          { file_size: 365_069 },
+          { file_size: 1_075_677 },
+          { file_size: 977_714 },
+          { file_size: 1_005_595 },
+          { file_size: 230_729 },
         ],
         page_url: "https://skima.jp/item/detail?item_id=169712",
         profile_url: "https://skima.jp/profile?id=1927",

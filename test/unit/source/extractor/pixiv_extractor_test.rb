@@ -352,14 +352,17 @@ module Source::Tests::Extractor
 
     context "An AI-generated post should get the AI tag" do
       strategy_should_work(
-        "https://www.pixiv.net/en/artworks/103291492",
-        image_urls: ["https://i.pximg.net/img-original/img/2022/12/03/05/06/51/103291492_p0.png"],
-        dtext_artist_commentary_title: "Rem's present",
-        display_name: "Anzatiridonia",
-        profile_url: "https://www.pixiv.net/users/33589885",
-        published_at: Time.parse("2022-12-02T20:06:00.000000Z"),
-        updated_at: Time.parse("2022-12-02T20:06:00.000000Z"),
-        tags: %w[AI Re:ゼロから始める異世界生活 レム リゼロ レム(リゼロ) AIイラスト AnythingV3 Present sweater],
+        "https://www.pixiv.net/en/artworks/151875257",
+        image_urls: %w[
+          https://i.pximg.net/img-original/img/2026/11/09/21/32/13/151875257_p0.jpg
+          https://i.pximg.net/img-original/img/2026/11/09/21/32/13/151875257_p1.jpg
+        ],
+        dtext_artist_commentary_title: "アルカナスターダストレイ",
+        display_name: "マサムネAIイラスト集",
+        profile_url: "https://www.pixiv.net/users/129594838",
+        published_at: Time.parse("2026-11-09T12:32:00.000000Z"),
+        updated_at: Time.parse("2026-11-09T12:32:00.000000Z"),
+        tags: %w[名探偵プリキュア! キュアアルカナ キュアアルカナ・シャドウ アルカナスターダストレイ 光堕ちキュア AI],
       )
     end
 

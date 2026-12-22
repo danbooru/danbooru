@@ -24,7 +24,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://yt3.googleusercontent.com/NsA5K3ie2Xumot_5Eu-VUTG_v-xW5gKplU8aIBDyD0rGjtjzVWcjjG1zI7f0g3RtB-PzWW0s=w1060-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj",
         image_urls: %w[https://yt3.googleusercontent.com/NsA5K3ie2Xumot_5Eu-VUTG_v-xW5gKplU8aIBDyD0rGjtjzVWcjjG1zI7f0g3RtB-PzWW0s=d],
-        media_files: [{ file_size: 200_418 }],
+        media_files: [{ file_size: 200_427 }],
         page_url: nil,
       )
     end
@@ -495,10 +495,10 @@ module Source::Tests::Extractor
         "https://www.youtube.com/watch?v=FpNviI71ki4",
         image_urls: [],
         page_url: "https://www.youtube.com/watch?v=FpNviI71ki4",
-        profile_url: "https://www.youtube.com/@hetiru",
-        profile_urls: %w[https://www.youtube.com/@hetiru https://www.youtube.com/channel/UCfOpDa_weWApwzAu64px2OQ],
-        display_name: "hetiru",
-        username: "hetiru",
+        profile_url: "https://www.youtube.com/@tatiana_tufanova",
+        profile_urls: %w[https://www.youtube.com/@tatiana_tufanova https://www.youtube.com/channel/UCfOpDa_weWApwzAu64px2OQ],
+        display_name: "Tatiana Tufánova",
+        username: "tatiana_tufanova",
         published_at: nil,
         updated_at: nil,
         tags: [],

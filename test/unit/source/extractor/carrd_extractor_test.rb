@@ -14,9 +14,9 @@ module Source::Tests::Extractor
 
     context "A sample image URL that has an _original version" do
       strategy_should_work(
-        "https://caminukai-art.carrd.co/assets/images/gallery27/042ca1a3.jpg?v=b2230a53",
-        image_urls: %w[https://caminukai-art.carrd.co/assets/images/gallery27/042ca1a3_original.jpg],
-        media_files: [{ file_size: 1_025_083 }],
+        "https://caminukai-art.carrd.co/assets/images/gallery01/2f062cca.jpg?v=26c5fde8",
+        image_urls: %w[https://caminukai-art.carrd.co/assets/images/gallery01/2f062cca_original.jpg],
+        media_files: [{ file_size: 262_910 }],
         page_url: nil,
         profile_urls: %w[https://caminukai-art.carrd.co],
         display_name: nil,
@@ -29,9 +29,9 @@ module Source::Tests::Extractor
 
     context "An _original full image URL" do
       strategy_should_work(
-        "https://caminukai-art.carrd.co/assets/images/gallery27/042ca1a3_original.jpg",
-        image_urls: %w[https://caminukai-art.carrd.co/assets/images/gallery27/042ca1a3_original.jpg],
-        media_files: [{ file_size: 1_025_083 }],
+        "https://caminukai-art.carrd.co/assets/images/gallery01/2f062cca_original.jpg",
+        image_urls: %w[https://caminukai-art.carrd.co/assets/images/gallery01/2f062cca_original.jpg],
+        media_files: [{ file_size: 262_910 }],
         page_url: nil,
         profile_urls: %w[https://caminukai-art.carrd.co],
         display_name: nil,
