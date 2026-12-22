@@ -444,7 +444,7 @@ module Danbooru
       @canonical_domain ||= CANONICAL_DOMAINS.fetch(domain.to_s.downcase, domain.to_s.downcase)
     end
 
-    def as_json
+    def as_json(_options = nil)
       to_s
     end
 

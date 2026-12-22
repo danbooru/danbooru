@@ -17,7 +17,7 @@ class CommentSectionComponent < ApplicationComponent
   end
 
   # Return to the same page of /comments after logging in. Post pages don't need any params.
-  def login_url
+  def login_and_return_path
     login_path(url: current_path_with(page: current_page_param))
   end
 

@@ -40,7 +40,7 @@ class ForumPostComponent < ApplicationComponent
   end
 
   # Return to the same page of the topic after logging in.
-  def login_url
+  def login_and_return_path
     login_path(url: current_path_with(page: current_page_param))
   end
 

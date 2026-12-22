@@ -294,6 +294,16 @@ class StorageManagerTest < ActiveSupport::TestCase
     end
   end
 
+  context "StorageManager#file_url" do
+    should "return nil if the storage manager doesn't have a base URL" do
+      assert_nil(StorageManager::Local.new(base_dir: "/images").file_url("/original/test.jpg"))
+    end
+
+    should "return nil for the null storage manager" do
+      assert_nil(StorageManager::Null.new.file_url("/original/test.jpg"))
+    end
+  end
+
   context "StorageManager::Mirror" do
     setup do
       @temp_dir1 = Dir.mktmpdir("danbooru-temp1-")

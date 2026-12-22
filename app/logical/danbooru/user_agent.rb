@@ -136,7 +136,7 @@ module Danbooru
 
     # The Android device manufacturer and model name, e.g. "SAMSUNG SM-G781B".
     def device #: String?
-      return unless os.include?("Android")
+      return unless os&.include?("Android")
 
       # Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-G781B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36
       device = user_agent.first&.comment&.third

@@ -222,6 +222,11 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    should "return 401 for basic auth credentials that aren't valid UTF-8" do
+      get posts_path, headers: { Authorization: ActionController::HttpAuthentication::Basic.encode_credentials("a\xFF", "x") }, as: :json
+      assert_response 401
+    end
+
     should "not fail for the only param on pages without a model when there are no results" do
       get autocomplete_index_path(search: { type: "tag_query", query: "zzzznonexistent" }, only: "id"), as: :json
       assert_response :success

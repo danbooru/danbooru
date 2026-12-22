@@ -13,7 +13,7 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
   end
 
   def affected_tags
-    to_query.tag_names
+    consequent_query.tag_names
   end
 
   def from_query
@@ -32,8 +32,8 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
     category_term&.value || @consequent
   end
 
-  def to_query
-    @to_query ||= PostQuery.normalize(tag_name)
+  def consequent_query
+    @consequent_query ||= PostQuery.normalize(tag_name)
   end
 
   def searched_pools
@@ -79,10 +79,10 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
       errors.add(:base, "Can't convert {{#{@antecedent}}} -> {{#{@consequent}}} (must convert a pool or favgroup to a tag)")
     elsif target_tag.invalid?(:name)
       errors.add(:base, "Can't #{to_dtext} (#{target_tag.errors.full_messages.join("; ")})")
-    elsif to_query.tag&.is_deprecated?
-      errors.add(:base, "Can't #{to_dtext} ([[#{to_query.tag_name}]] is deprecated)")
-    elsif context == :request && category_term.present? && to_query.tag&.artist.present? && category_term.category != Tag.categories.artist
-      errors.add(:base, "Can't #{to_dtext} ([[#{to_query.tag_name}]] has an artist entry)")
+    elsif consequent_query.tag&.is_deprecated?
+      errors.add(:base, "Can't #{to_dtext} ([[#{consequent_query.tag_name}]] is deprecated)")
+    elsif context == :request && category_term.present? && consequent_query.tag&.artist.present? && category_term.category != Tag.categories.artist
+      errors.add(:base, "Can't #{to_dtext} ([[#{consequent_query.tag_name}]] has an artist entry)")
     elsif from_query.is_single_pool? && pool.nil?
       errors.add(:base, "Can't #{to_dtext} ({{#{@antecedent}}} does not exist)")
     elsif from_query.is_single_favgroup?
@@ -96,7 +96,7 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
       end
     end
 
-    BulkUpdateRequest::Command::MassUpdate.simulate_category_change(to_query.tag_name, category_term.category) if errors.empty? && category_term.present?
+    BulkUpdateRequest::Command::MassUpdate.simulate_category_change(consequent_query.tag_name, category_term.category) if errors.empty? && category_term.present?
   end
 
   private
@@ -112,7 +112,7 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
 
     apply_tag_update(approved_at: approved_at)
 
-    wiki_page = WikiPage.find_by_title(to_query) || WikiPage.new(title: to_query.tag_name)
+    wiki_page = WikiPage.find_by_title(consequent_query) || WikiPage.new(title: consequent_query.tag_name)
     wiki_page.is_deleted = false
     wiki_page.body = pool.description if wiki_page.body.blank?
     wiki_page.save
@@ -127,7 +127,7 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
   end
 
   def apply_tag_update(approved_at: nil)
-    BulkUpdateRequest::Command::MassUpdate.mass_update(from_query, to_query, approved_at: approved_at)
-    Tag.find_or_create_by_name(to_query.tag_name, category: category_term.name, current_user: User.system, is_bulk_update_request: true) if category_term.present?
+    BulkUpdateRequest::Command::MassUpdate.mass_update(from_query, consequent_query, approved_at: approved_at)
+    Tag.find_or_create_by_name(consequent_query.tag_name, category: category_term.name, current_user: User.system, is_bulk_update_request: true) if category_term.present?
   end
 end

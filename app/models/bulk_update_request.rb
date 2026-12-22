@@ -32,7 +32,7 @@ class BulkUpdateRequest < ApplicationRecord
   validate :validate_forum_post, if: :forum_post_changed?
 
   before_save :update_tags, if: :script_changed?
-  after_create :create_forum_topic
+  after_create :post_to_forum
 
   enum :status, {
     pending: "pending",
@@ -121,7 +121,7 @@ class BulkUpdateRequest < ApplicationRecord
       end
     end
 
-    def create_forum_topic
+    def post_to_forum
       body = "[bur:#{id}]\n\n#{reason}"
 
       self.forum_topic = ForumTopic.new(title: title, category: "Tags", creator: user) unless forum_topic.present?

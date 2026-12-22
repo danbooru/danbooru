@@ -182,6 +182,7 @@ class DanbooruUserAgentTest < ActiveSupport::TestCase
 
       assert_device_equals(nil, "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36")
       assert_device_equals(nil, "Mozilla/5.0 (Android 11; Mobile; rv:89.0) Gecko/89.0 Firefox/89.0")
+      assert_device_equals(nil, "curl/7.61.1")
       assert_device_equals(nil, "Mozilla/5.0 (Linux; U; Android 11; en_GB; M2101K7AG; Build/RKQ1.201022.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 onlymash.flexbooru.play/2.7.5.c1180 Mobile Safari/537.36")
       assert_device_equals(nil, "Opera/9.80 (Android; Opera Mini/57.0.2254/191.236; U; en) Presto/2.12.423 Version/12.16")
     end

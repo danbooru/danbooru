@@ -73,6 +73,16 @@ class ApplicationMetricsTest < ActiveSupport::TestCase
       end
     end
 
+    context "#update_process_metrics" do
+      should "work when YJIT is disabled" do
+        RubyVM::YJIT.stubs(:runtime_stats).returns(nil)
+
+        prom = @worker.update_process_metrics.to_prom
+
+        assert_match(/^ruby_yjit_enabled\{worker="3"\} 0$/, prom)
+      end
+    end
+
     context "#instance_process_metrics" do
       should "report the summed counters from the master and only the other metrics from the workers" do
         gc_stats = GC.stat.merge(minor_gc_count: 100)
