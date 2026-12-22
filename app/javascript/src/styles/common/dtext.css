@@ -10,7 +10,7 @@
     margin-bottom: var(--paragraph-spacing);
   }
 
-  // XXX Don't give emojis bottom margins when the comment ends in a run of block emojis.
+  /* XXX Don't give emojis bottom margins when the comment ends in a run of block emojis. */
   emoji[data-mode="block"]:has(~ :not(emoji[data-mode="block"])) {
     margin-bottom: var(--paragraph-spacing);
   }
@@ -40,7 +40,7 @@
   }
 
   hr:not(.video-component *) {
-    // Same total height as <p> element: 0.75rem = <p> bottom margin, 1.25em = <p> line-height.
+    /* Same total height as <p> element: 0.75rem = <p> bottom margin, 1.25em = <p> line-height. */
     height: 1px;
     margin: calc((0.75rem + 1.25em - 1px) / 2) auto;
     background-color: var(--dtext-hr-color);
@@ -52,15 +52,22 @@
     }
   }
 
-  // Make [tr align="..."] override [tbody align="..."]
-  thead, tbody, thead tr, tbody tr, tr {
+  thead, tbody {
     &[align="left"]    { th, td { text-align: left; } }
     &[align="right"]   { th, td { text-align: right; } }
     &[align="center"]  { th, td { text-align: center; } }
     &[align="justify"] { th, td { text-align: justify; } }
   }
 
-  // Make [td align="..."] override [tr align="..."] and [tbody align="..."]
+  /* Make [tr align="..."] override [tbody align="..."] */
+  thead tr, tbody tr {
+    &[align="left"]    { th, td { text-align: left; } }
+    &[align="right"]   { th, td { text-align: right; } }
+    &[align="center"]  { th, td { text-align: center; } }
+    &[align="justify"] { th, td { text-align: justify; } }
+  }
+
+  /* Make [td align="..."] override [tr align="..."] and [tbody align="..."] */
   td, th {
     &[align="left"]    { text-align: left !important; }
     &[align="right"]   { text-align: right !important; }
@@ -107,7 +114,7 @@
   }
 
   a.dtext-named-external-link::after {
-    // https://stackoverflow.com/a/66093928
+    /* https://stackoverflow.com/a/66093928 */
     content: "";
     display: inline-block;
     height: 1em;
@@ -148,15 +155,9 @@
     color: var(--dtext-spoiler-hover-color);
   }
 
-  // Prevent accidentally opening a link when tapping a spoiler to reveal it
+  /* Prevent accidentally opening a link when tapping a spoiler to reveal it */
   .spoiler:hover a {
     animation: delay-pointer-events 50ms;
-  }
-
-  @keyframes delay-pointer-events {
-    0%, 99% {
-      pointer-events: none;
-    }
   }
 
   .spoiler {
@@ -289,5 +290,12 @@
     > div {
       padding: 1rem;
     }
+  }
+}
+
+/* Not nested inside .prose because browsers ignore nested @keyframes. */
+@keyframes delay-pointer-events {
+  0%, 99% {
+    pointer-events: none;
   }
 }

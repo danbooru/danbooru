@@ -1,0 +1,7 @@
+article.post-preview .post-score a, .post-tooltip-header .post-score a {
+  color: var(--inactive-link-color);
+}
+
+article.post-preview .post-score a:hover, .post-tooltip-header .post-score a:hover {
+  color: var(--link-hover-color);
+}

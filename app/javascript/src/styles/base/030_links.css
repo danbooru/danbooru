@@ -1,0 +1,38 @@
+a {
+  color: var(--link-color);
+  text-decoration: none;
+}
+
+a:visited {
+  color: var(--link-color);
+}
+
+/* When the link is being hovered or actively being clicked. */
+a:hover, a:active {
+  color: var(--link-hover-color);
+}
+
+a.active {
+  font-weight: bold;
+}
+
+a.active-link {
+  color: var(--active-link-color);
+
+  &:hover, &:focus {
+    background-color: var(--subnav-menu-background-color);
+    outline: none;
+  }
+}
+
+a.inactive-link {
+  color: var(--inactive-link-color);
+
+  &:hover {
+    color: var(--link-hover-color);
+  }
+}
+
+a[rel*="external"] {
+  word-break: break-all;
+}

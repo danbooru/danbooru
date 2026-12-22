@@ -1,6 +1,6 @@
 .ui-autocomplete {
   border-color: var(--autocomplete-border-color);
-  padding-right: 0 !important; // Overrides .thin-scrollbar
+  padding-right: 0 !important; /* Overrides .thin-scrollbar */
 
   div.ui-menu-item-wrapper {
     padding: 0.25rem;
@@ -19,8 +19,8 @@
     }
   }
 
-  // Display a red wavy underline beneath misspelled tags.
-  // https://stackoverflow.com/a/28152272
+  /* Display a red wavy underline beneath misspelled tags.
+   * https://stackoverflow.com/a/28152272 */
   li[data-autocomplete-type="tag-autocorrect"] .autocomplete-antecedent {
     position: relative;
     display: inline-block;

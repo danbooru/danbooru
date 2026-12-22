@@ -255,3 +255,26 @@ class CommentsSystemTest < ApplicationSystemTestCase
     end
   end
 end
+
+class CommentsMobileSystemTest < ApplicationSystemTestCase
+  run_in :mobile_chromium
+
+  context "Comments on a touchscreen:" do
+    context "a link inside a spoiler" do
+      should "not be opened by the tap that reveals the spoiler, only by the next one" do
+        comment = as(create(:user)) { create(:comment, post: create(:post), body: "It's [spoiler][[touhou]][/spoiler]") }
+        visit post_path(comment.post)
+        spoiler = find("#comment_#{comment.id} .spoiler")
+
+        assert_no_navigation do
+          spoiler.with_playwright_element_handle(&:tap_point)
+          assert_link "touhou"
+          sleep 0.5
+        end
+
+        spoiler.with_playwright_element_handle(&:tap_point)
+        assert_current_path wiki_page_path("touhou")
+      end
+    end
+  end
+end

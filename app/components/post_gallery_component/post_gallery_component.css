@@ -15,7 +15,7 @@
     place-items: flex-end;
   }
 
-  @media screen and (min-width: 660px) {
+  @media screen and (width >= 660px) {
     &.post-gallery-150 .post-preview-container { height: 150px; }
     &.post-gallery-180 .post-preview-container { height: 180px; }
     &.post-gallery-225 .post-preview-container { height: 225px; }
@@ -35,7 +35,7 @@
   &.post-gallery-540  .posts-container { grid-template-columns: repeat(auto-fill, minmax(540px, 1fr)); }
   &.post-gallery-720  .posts-container { grid-template-columns: repeat(auto-fill, minmax(720px, 1fr)); }
 
-  @media screen and (max-width: 660px) {
+  @media screen and (width <= 660px) {
     .posts-container {
       gap: 0.25rem;
     }

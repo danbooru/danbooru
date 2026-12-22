@@ -71,7 +71,7 @@ Danbooru follows standard Rails conventions. If you're unfamiliar with Rails, yo
 ### Architecture
 
 - Backend: Ruby on Rails, with PostgreSQL for the database, Redis for caching, GoodJob for background jobs.
-- Frontend: Server-rendered HTML, with Tailwind-style CSS (in `utilities.scss`), Alpine.js and jQuery for interactivity, SimpleForm for forms, ViewComponents for reusable HTML/CSS/JS components.
+- Frontend: Server-rendered HTML, with Tailwind-style CSS (in `utilities.css`), Alpine.js and jQuery for interactivity, SimpleForm for forms, ViewComponents for reusable HTML/CSS/JS components.
 - Testing: Minitest, with shoulda-context for structure, shoulda-matchers for RSpec-style matchers, FactoryBot for creating objects, Faker for generating fake data, Mocha for mocking.
 - Development environment: Devcontainer inside Docker, with the Rails app, PostgreSQL, and other services in separate containers.
 
@@ -181,7 +181,7 @@ Common commands used during day-to-day development:
 | `bin/rails console` | Open a Rails console. |
 | `bin/rubocop <file>` | Lint a Ruby file. |
 | `npx eslint <file>` | Lint a JavaScript file. |
-| `npx stylelint <file>` | Lint a CSS/SCSS file. |
+| `npx stylelint <file>` | Lint a CSS file. |
 | `bin/bundle outdated` | Check for outdated Ruby gems. |
 | `bin/bundle update <gem>` | Update a Ruby gem. |
 | `npm outdated` | Check for outdated npm packages. |

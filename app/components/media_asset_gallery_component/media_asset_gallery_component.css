@@ -3,7 +3,7 @@
     gap: 0.5rem;
   }
 
-  @media screen and (min-width: 660px) {
+  @media screen and (width >= 660px) {
     &.media-asset-gallery-150 .post-preview-container { height: 150px; }
     &.media-asset-gallery-180 .post-preview-container { height: 180px; }
     &.media-asset-gallery-225 .post-preview-container { height: 225px; }
@@ -21,7 +21,7 @@
   &.media-asset-gallery-540  .media-assets-container { grid-template-columns: repeat(auto-fill, minmax(540px, 1fr)); }
   &.media-asset-gallery-720  .media-assets-container { grid-template-columns: repeat(auto-fill, minmax(720px, 1fr)); }
 
-  @media screen and (max-width: 660px) {
+  @media screen and (width <= 660px) {
     .media-assets-container {
       gap: 0.25rem;
     }

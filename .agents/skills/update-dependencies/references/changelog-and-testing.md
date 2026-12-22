@@ -45,7 +45,6 @@ Common locations for packages used in this project:
 | `alpinejs` | https://github.com/alpinejs/alpine/releases |
 | `postcss` | https://github.com/postcss/postcss/blob/main/CHANGELOG.md |
 | `postcss-preset-env` | https://github.com/csstools/postcss-plugins/blob/main/plugin-packs/postcss-preset-env/CHANGELOG.md |
-| `sass` / `sass-loader` | https://github.com/sass/dart-sass/blob/main/CHANGELOG.md and https://github.com/webpack-contrib/sass-loader/releases |
 | `eslint` | https://github.com/eslint/eslint/releases |
 | `stylelint` | https://github.com/stylelint/stylelint/releases |
 | `babel-loader` / `@babel/*` | https://github.com/babel/babel/releases |
@@ -73,7 +72,7 @@ When scanning a changelog, flag and act on:
 - **Node.js or browser support drops** — check `.nvmrc` / `engines` field and project browser targets.
 - **ESM / CJS module format changes** — packages switching from CJS to pure ESM require import style changes or Babel/webpack loader updates; check `babel.config.json` and `config/webpack/`.
 - **Renamed or removed exports** — deep imports like `package/dist/file` often break on major bumps; search the codebase.
-- **Webpack loader or plugin API changes** — `webpack`, `css-loader`, `sass-loader`, `postcss-loader`, `mini-css-extract-plugin`, `compression-webpack-plugin`, and `babel-loader` all have webpack-version coupling; cross-check versions.
+- **Webpack loader or plugin API changes** — `webpack`, `css-loader`, `postcss-loader`, `mini-css-extract-plugin`, `compression-webpack-plugin`, and `babel-loader` all have webpack-version coupling; cross-check versions.
 - **PostCSS plugin API changes** — `postcss`, `postcss-loader`, and `postcss-preset-env` share a plugin API level; a major update to any one of them may require the others to move together.
 - **Stylelint or ESLint config format changes** — major versions of these tools sometimes change config file formats (e.g., ESLint's flat config migration).
 - **Build output format changes** — changes in how a bundler or transpiler emits code that could affect runtime behaviour.
@@ -116,7 +115,7 @@ Choose the test file(s) based on what the gem affects:
 # JS linting
 npm run eslint-all
 
-# CSS/SCSS linting
+# CSS linting
 npm run stylelint-all
 
 # Full Rails test suite (covers JS integration via system tests)
@@ -129,7 +128,6 @@ Choose the check based on what the package affects:
 |-----------------|-----------|
 | `webpack` / `webpack-cli` / `webpack-merge` | `npm run eslint-all`, then build verification |
 | `postcss` / `postcss-preset-env` / `postcss-loader` | `npm run stylelint-all`, then check compiled CSS output |
-| `sass` / `sass-loader` | `npm run stylelint-all`, then check compiled CSS output |
 | `eslint` / `eslint-plugin-*` | `npm run eslint-all` |
 | `stylelint` / `stylelint-config-*` | `npm run stylelint-all` |
 | `alpinejs` / `@alpinejs/*` | System tests that exercise Alpine-powered interactions |

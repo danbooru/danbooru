@@ -40,11 +40,11 @@
     overflow-y: hidden;
   }
 
-  div.note-body, div.note-box.embedded div.note-box-inner-border {
+  div.note-body, div.note-box-inner-border {
     box-sizing: content-box;
 
     h1, h2, h3, h4, h5, h6, a, span, div, blockquote, p, ul, li, ol, em,
-    strong, small, big, b, i, font, u, s, code, center { // stylelint-disable-line selector-no-deprecated
+    strong, small, big, b, i, font, u, s, code, center { /* stylelint-disable-line selector-no-deprecated */
       line-height: 1.25;
     }
 
@@ -72,13 +72,13 @@
       word-break: initial;
     }
 
-    tn, .tn { // stylelint-disable-line selector-type-no-unknown
+    tn, .tn { /* stylelint-disable-line selector-type-no-unknown */
       font-size: 0.8em;
       color: var(--note-tn-color);
     }
 
-    // Translator notes look like paragraphs.
-    tn { // stylelint-disable-line selector-type-no-unknown
+    /* Translator notes look like paragraphs. */
+    tn { /* stylelint-disable-line selector-type-no-unknown */
       display: block;
       margin-bottom: 1em;
     }

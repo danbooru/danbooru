@@ -1,9 +1,7 @@
-// A small set of utility classes, modeled after TailwindCSS and Bootstrap.
-//
-// https://tailwindcss.com/docs
-// https://getbootstrap.com/docs/5.0/utilities/spacing/
-
-$spacer: 0.25rem; /* 4px */
+/* A small set of utility classes, modeled after TailwindCSS and Bootstrap.
+ *
+ * https://tailwindcss.com/docs
+ * https://getbootstrap.com/docs/5.0/utilities/spacing/ */
 
 .invisible { visibility: hidden; }
 .visible { visibility: visible; }
@@ -95,53 +93,53 @@ $spacer: 0.25rem; /* 4px */
 .left-0   { left:   0; }
 .right-0  { right:  0; }
 
-.top-0\.5    { top: 0.5 * $spacer; }
-.bottom-0\.5 { bottom: 0.5 * $spacer; }
-.left-0\.5   { left: 0.5 * $spacer; }
-.right-0\.5  { right: 0.5 * $spacer; }
+.top-0\.5    { top: 0.125rem; }
+.bottom-0\.5 { bottom: 0.125rem; }
+.left-0\.5   { left: 0.125rem; }
+.right-0\.5  { right: 0.125rem; }
 
-.top-2    { top:    2 * $spacer; }
-.bottom-2 { bottom: 2 * $spacer; }
-.left-2   { left:   2 * $spacer; }
-.right-2  { right:  2 * $spacer; }
+.top-2    { top:    0.5rem; }
+.bottom-2 { bottom: 0.5rem; }
+.left-2   { left:   0.5rem; }
+.right-2  { right:  0.5rem; }
 
-.top-4    { top:    4 * $spacer; }
-.bottom-4 { bottom: 4 * $spacer; }
-.left-4   { left:   4 * $spacer; }
-.right-4  { right:  4 * $spacer; }
+.top-4    { top:    1rem; }
+.bottom-4 { bottom: 1rem; }
+.left-4   { left:   1rem; }
+.right-4  { right:  1rem; }
 
 .-top-1\/2 { top: -50%; }
 .left-1\/2 { left: 50%; }
 
 .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
 
-.border, %border { border-width: 1px; }
+.border, .card, .card-elevated, .card-outlined { border-width: 1px; }
 
 .border-0   { border-width: 0; }
 .border-b   { border-bottom-width: 1px; }
-.border-b-2 { border-bottom-width: 0.5 * $spacer; }
+.border-b-2 { border-bottom-width: 0.125rem; }
 .border-t   { border-top-width: 1px; }
 .border-l   { border-left-width: 1px; }
 .border-x   { border-left-width: 1px; border-right-width: 1px; }
 
 .border-current { border-color: currentcolor; }
 
-.rounded-sm, %rounded-sm { border-radius: 0.5 * $spacer; }
-.rounded,    %rounded    { border-radius: 1   * $spacer; }
-.rounded-lg, %rounded-lg { border-radius: 2   * $spacer; }
+.rounded-sm { border-radius: 0.125rem; }
+.rounded    { border-radius: 0.25rem; }
+.rounded-lg, .card, .card-elevated, .card-outlined { border-radius: 0.5rem; }
 
-.rounded-t-sm, %rounded-t-sm { border-top-left-radius: 0.5 * $spacer; border-top-right-radius: 0.5 * $spacer; }
-.rounded-t,    %rounded-t    { border-top-left-radius: 1   * $spacer; border-top-right-radius: 1   * $spacer; }
-.rounded-t-lg, %rounded-t-lg { border-top-left-radius: 2   * $spacer; border-top-right-radius: 2   * $spacer; }
+.rounded-t-sm { border-top-left-radius: 0.125rem; border-top-right-radius: 0.125rem; }
+.rounded-t    { border-top-left-radius: 0.25rem; border-top-right-radius: 0.25rem; }
+.rounded-t-lg { border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; }
 
-.rounded-b-sm, %rounded-b-sm { border-bottom-left-radius: 0.5 * $spacer; border-bottom-right-radius: 0.5 * $spacer; }
-.rounded-b,    %rounded-b    { border-bottom-left-radius: 1   * $spacer; border-bottom-right-radius: 1   * $spacer; }
-.rounded-b-lg, %rounded-b-lg { border-bottom-left-radius: 2   * $spacer; border-bottom-right-radius: 2   * $spacer; }
+.rounded-b-sm { border-bottom-left-radius: 0.125rem; border-bottom-right-radius: 0.125rem; }
+.rounded-b    { border-bottom-left-radius: 0.25rem; border-bottom-right-radius: 0.25rem; }
+.rounded-b-lg { border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
 
 .rounded-full { border-radius: 9999px; }
 
-.shadow-md, %shadow-md { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%); }
-.shadow-lg, %shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%); }
+.shadow-md, .card, .card-elevated { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%); }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%); }
 
 .object-contain { object-fit: contain; }
 .object-cover { object-fit: cover; }
@@ -150,89 +148,89 @@ $spacer: 0.25rem; /* 4px */
 .m-0    { margin: 0; }
 .\!m-0  { margin: 0 !important; }
 .m-px   { margin: 1px; }
-.m-0\.5 { margin: 0.5 * $spacer; }
-.m-1    { margin: 1   * $spacer; }
+.m-0\.5 { margin: 0.125rem; }
+.m-1    { margin: 0.25rem; }
 
 .mx-auto { margin-left: auto; margin-right: auto; }
-.mx-0\.5 { margin-left: 0.5 * $spacer; margin-right: 0.5 * $spacer; }
-.mx-1    { margin-left: 1   * $spacer; margin-right: 1   * $spacer; }
-.mx-2    { margin-left: 2   * $spacer; margin-right: 2   * $spacer; }
-.mx-4    { margin-left: 4   * $spacer; margin-right: 4   * $spacer; }
-.mx-8    { margin-left: 8   * $spacer; margin-right: 8   * $spacer; }
+.mx-0\.5 { margin-left: 0.125rem; margin-right: 0.125rem; }
+.mx-1    { margin-left: 0.25rem; margin-right: 0.25rem; }
+.mx-2    { margin-left: 0.5rem; margin-right: 0.5rem; }
+.mx-4    { margin-left: 1rem; margin-right: 1rem; }
+.mx-8    { margin-left: 2rem; margin-right: 2rem; }
 
-.my-0\.5 { margin-top: 0.5 * $spacer; margin-bottom: 0.5 * $spacer; }
-.my-1    { margin-top: 1   * $spacer; margin-bottom: 1   * $spacer; }
-.my-2    { margin-top: 2   * $spacer; margin-bottom: 2   * $spacer; }
-.my-4    { margin-top: 4   * $spacer; margin-bottom: 4   * $spacer; }
+.my-0\.5 { margin-top: 0.125rem; margin-bottom: 0.125rem; }
+.my-1    { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+.my-2    { margin-top: 0.5rem; margin-bottom: 0.5rem; }
+.my-4    { margin-top: 1rem; margin-bottom: 1rem; }
 
-.mt-1  { margin-top: 1 * $spacer; }
-.mt-2  { margin-top: 2 * $spacer; }
-.mt-3  { margin-top: 3 * $spacer; }
-.mt-4  { margin-top: 4 * $spacer; }
-.mt-8  { margin-top: 8 * $spacer; }
+.mt-1  { margin-top: 0.25rem; }
+.mt-2  { margin-top: 0.5rem; }
+.mt-3  { margin-top: 0.75rem; }
+.mt-4  { margin-top: 1rem; }
+.mt-8  { margin-top: 2rem; }
 
-.mb-1  { margin-bottom: 1 * $spacer; }
-.mb-2  { margin-bottom: 2 * $spacer; }
-.mb-3  { margin-bottom: 3 * $spacer; }
-.mb-4  { margin-bottom: 4 * $spacer; }
-.mb-8  { margin-bottom: 8 * $spacer; }
+.mb-1  { margin-bottom: 0.25rem; }
+.mb-2  { margin-bottom: 0.5rem; }
+.mb-3  { margin-bottom: 0.75rem; }
+.mb-4  { margin-bottom: 1rem; }
+.mb-8  { margin-bottom: 2rem; }
 
 .-mb-px { margin-bottom: -1px; }
 
-.ml-4  { margin-left: 4 * $spacer; }
+.ml-4  { margin-left: 1rem; }
 
-.mr-1  { margin-right: 1 * $spacer; }
-.mr-2  { margin-right: 2 * $spacer; }
-.mr-4  { margin-right: 4 * $spacer; }
+.mr-1  { margin-right: 0.25rem; }
+.mr-2  { margin-right: 0.5rem; }
+.mr-4  { margin-right: 1rem; }
 
 .p-0    { padding: 0; }
 .\!p-0  { padding: 0 !important; }
 .p-px   { padding: 1px; }
-.p-0\.5 { padding: 0.5 * $spacer; }
-.p-1  { padding: 1 * $spacer; }
-.p-2  { padding: 2 * $spacer; }
-.p-4  { padding: 4 * $spacer; }
+.p-0\.5 { padding: 0.125rem; }
+.p-1  { padding: 0.25rem; }
+.p-2  { padding: 0.5rem; }
+.p-4  { padding: 1rem; }
 
-.px-1 { padding-left: 1 * $spacer; padding-right: 1 * $spacer; }
-.px-2 { padding-left: 2 * $spacer; padding-right: 2 * $spacer; }
-.px-3 { padding-left: 3 * $spacer; padding-right: 3 * $spacer; }
-.px-4 { padding-left: 4 * $spacer; padding-right: 4 * $spacer; }
-.px-5 { padding-left: 5 * $spacer; padding-right: 5 * $spacer; }
-.px-8 { padding-left: 8 * $spacer; padding-right: 8 * $spacer; }
+.px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.px-8 { padding-left: 2rem; padding-right: 2rem; }
 
-.py-1 { padding-top: 1 * $spacer; padding-bottom: 1 * $spacer; }
-.py-1\.5 { padding-top: 1.5 * $spacer; padding-bottom: 1.5 * $spacer; }
-.py-2 { padding-top: 2 * $spacer; padding-bottom: 2 * $spacer; }
-.py-3 { padding-top: 3 * $spacer; padding-bottom: 3 * $spacer; }
-.py-4 { padding-top: 4 * $spacer; padding-bottom: 4 * $spacer; }
-.py-8 { padding-top: 8 * $spacer; padding-bottom: 8 * $spacer; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.py-8 { padding-top: 2rem; padding-bottom: 2rem; }
 
-.pt-2 { padding-top: 2 * $spacer; }
-.pt-4 { padding-top: 4 * $spacer; }
-.pt-8 { padding-top: 8 * $spacer; }
+.pt-2 { padding-top: 0.5rem; }
+.pt-4 { padding-top: 1rem; }
+.pt-8 { padding-top: 2rem; }
 
-.pb-2 { padding-bottom: 2 * $spacer; }
-.pb-4 { padding-bottom: 4 * $spacer; }
+.pb-2 { padding-bottom: 0.5rem; }
+.pb-4 { padding-bottom: 1rem; }
 
-.pl-2 { padding-left: 2 * $spacer; }
-.pl-4 { padding-left: 4 * $spacer; }
+.pl-2 { padding-left: 0.5rem; }
+.pl-4 { padding-left: 1rem; }
 
-.pr-2 { padding-right: 2 * $spacer; }
-.pr-4 { padding-right: 4 * $spacer; }
+.pr-2 { padding-right: 0.5rem; }
+.pr-4 { padding-right: 1rem; }
 
 .w-auto { width: auto; }
 .\!w-auto { width: auto !important; }
 .w-min  { width: min-content; }
 .w-max  { width: max-content; }
 .w-fit  { width: fit-content; }
-.w-1    { width: 1 * $spacer; }
-.w-2    { width: 2 * $spacer; }
-.w-3    { width: 3 * $spacer; }
-.w-4    { width: 4 * $spacer; }
-.w-6    { width: 6 * $spacer; }
-.w-8    { width: 8 * $spacer; }
-.w-12   { width: 12 * $spacer; }
-.w-16   { width: 16 * $spacer; }
+.w-1    { width: 0.25rem; }
+.w-2    { width: 0.5rem; }
+.w-3    { width: 0.75rem; }
+.w-4    { width: 1rem; }
+.w-6    { width: 1.5rem; }
+.w-8    { width: 2rem; }
+.w-12   { width: 3rem; }
+.w-16   { width: 4rem; }
 .w-sm   { width: 24rem; }
 .w-md   { width: 28rem; }
 .w-1\/4 { width: 25%; }
@@ -251,7 +249,7 @@ $spacer: 0.25rem; /* 4px */
 .w-800px { width: 800px; }
 
 .min-w-0 { min-width: 0; }
-.min-w-4 { min-width: 4 * $spacer; }
+.min-w-4 { min-width: 1rem; }
 .min-w-150px { min-width: 150px; }
 
 .max-w-150px { max-width: 150px; }
@@ -275,19 +273,19 @@ $spacer: 0.25rem; /* 4px */
 .h-auto    { height: auto; }
 .h-inherit { height: inherit; }
 .h-fit     { height: fit-content; }
-.h-1    { height: 1  * $spacer; }
-.h-3    { height: 3  * $spacer; }
-.h-4    { height: 4  * $spacer; }
-.h-6    { height: 6  * $spacer; }
-.h-7    { height: 7  * $spacer; }
-.h-8    { height: 8  * $spacer; }
-.h-9    { height: 9  * $spacer; }
-.h-10   { height: 10 * $spacer; }
-.h-12   { height: 12 * $spacer; }
-.h-16   { height: 16 * $spacer; }
+.h-1    { height: 0.25rem; }
+.h-3    { height: 0.75rem; }
+.h-4    { height: 1rem; }
+.h-6    { height: 1.5rem; }
+.h-7    { height: 1.75rem; }
+.h-8    { height: 2rem; }
+.h-9    { height: 2.25rem; }
+.h-10   { height: 2.5rem; }
+.h-12   { height: 3rem; }
+.h-16   { height: 4rem; }
 
-// round() is to avoid inconsistent subpixel rounding that causes off-by-1px layout issues in responsive elements.
-// https: //css-tip.com/pixel-rounding/
+/* round() is to avoid inconsistent subpixel rounding that causes off-by-1px layout issues in responsive elements.
+ * https://css-tip.com/pixel-rounding/ */
 .h-full { height: 100%; height: round(100%, 1px); }
 .h-24px { height: 24px; }
 .h-150px { height: 150px; }
@@ -296,8 +294,8 @@ $spacer: 0.25rem; /* 4px */
 .h-270px { height: 270px; }
 .h-360px { height: 360px; }
 
-.min-h-8 { min-height: 8  * $spacer; }
-.min-h-12 { min-height: 12  * $spacer; }
+.min-h-8 { min-height: 2rem; }
+.min-h-12 { min-height: 3rem; }
 .min-h-150px { min-height: 150px; }
 
 .\!max-h-120px { max-height: 120px !important; }
@@ -313,30 +311,30 @@ $spacer: 0.25rem; /* 4px */
 
 .aspect-square { aspect-ratio: 1; }
 
-.space-x-1 > * + * { margin-left: 1 * $spacer; }
-.space-x-2 > * + * { margin-left: 2 * $spacer; }
-.space-x-4 > * + * { margin-left: 4 * $spacer; }
+.space-x-1 > * + * { margin-left: 0.25rem; }
+.space-x-2 > * + * { margin-left: 0.5rem; }
+.space-x-4 > * + * { margin-left: 1rem; }
 
-.space-y-1 > * + * { margin-top: 1 * $spacer; }
-.space-y-2 > * + * { margin-top: 2 * $spacer; }
-.space-y-4 > * + * { margin-top: 4 * $spacer; }
-.space-y-8 > * + * { margin-top: 8 * $spacer; }
-.space-y-12 > * + * { margin-top: 12 * $spacer; }
+.space-y-1 > * + * { margin-top: 0.25rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.space-y-8 > * + * { margin-top: 2rem; }
+.space-y-12 > * + * { margin-top: 3rem; }
 
-.gap-1 { gap: 1 * $spacer; }
-.gap-2 { gap: 2 * $spacer; }
-.gap-3 { gap: 3 * $spacer; }
-.gap-4 { gap: 4 * $spacer; }
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
 
-.gap-x-1 { column-gap: 1 * $spacer; }
-.gap-x-2 { column-gap: 2 * $spacer; }
-.gap-x-3 { column-gap: 3 * $spacer; }
-.gap-x-4 { column-gap: 4 * $spacer; }
+.gap-x-1 { column-gap: 0.25rem; }
+.gap-x-2 { column-gap: 0.5rem; }
+.gap-x-3 { column-gap: 0.75rem; }
+.gap-x-4 { column-gap: 1rem; }
 
-.gap-y-1 { row-gap: 1 * $spacer; }
-.gap-y-2 { row-gap: 2 * $spacer; }
-.gap-y-3 { row-gap: 3 * $spacer; }
-.gap-y-4 { row-gap: 4 * $spacer; }
+.gap-y-1 { row-gap: 0.25rem; }
+.gap-y-2 { row-gap: 0.5rem; }
+.gap-y-3 { row-gap: 0.75rem; }
+.gap-y-4 { row-gap: 1rem; }
 
 .divide-y-1 > * + * { border-top: 1px solid var(--divider-border-color); }
 
@@ -397,7 +395,7 @@ $spacer: 0.25rem; /* 4px */
 .col-span-10 { grid-column: span 10 / span 10; }
 .col-span-12 { grid-column: span 12 / span 12; }
 
-.columns-5xs { columns: 48 * $spacer; }
+.columns-5xs { columns: 12rem; }
 
 .z-0 { z-index: 0; }
 .z-10 { z-index: 10; }
@@ -435,27 +433,18 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   opacity: 0.5;
 }
 
+/* Cards also get their border, corners, and shadow from the .border, .rounded-lg, and .shadow-md rules above. */
 .card, .card-elevated {
-  @extend %border;
-  @extend %rounded-lg;
-  @extend %shadow-md;
-
   background-color: var(--card-background-color);
 }
 
-.card-outlined {
-  @extend %border;
-  @extend %rounded-lg;
-}
-
-%chip {
+.chip-primary, .chip-red, .chip-green, .chip-blue, .chip-yellow {
   padding: 0.125rem 0.25rem;
   border-radius: 0.25rem;
   border-width: 1px;
 }
 
 .chip-primary {
-  @extend %chip;
   background-color: var(--chip-primary-background-color);
 }
 
@@ -468,51 +457,43 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
 }
 
 .chip-red {
-  @extend %chip;
   background-color: var(--chip-red-background-color);
   border-color: var(--chip-red-border-color);
 }
 
 .chip-green {
-  @extend %chip;
   background-color: var(--chip-green-background-color);
   border-color: var(--chip-green-border-color);
 }
 
 .chip-blue {
-  @extend %chip;
   background-color: var(--chip-blue-background-color);
   border-color: var(--chip-blue-border-color);
 }
 
 .chip-yellow {
-  @extend %chip;
   background-color: var(--chip-yellow-background-color);
   border-color: var(--chip-yellow-border-color);
 }
 
-%badge {
+.badge-blue {
   display: inline-block;
   padding: 0.125rem 0.25rem;
-  border-radius: 2 * $spacer;
+  border-radius: 0.5rem;
   font-size: var(--text-xs);
   color: var(--inverse-text-color);
   line-height: 1;
-}
-
-.badge-blue {
-  @extend %badge;
   background-color: var(--badge-blue-background-color);
 }
 
-.thin-scrollbar, %thin-scrollbar {
+.thin-scrollbar {
   overflow: auto;
-  padding-right: 2 * $spacer;
-  overscroll-behavior-x: contain; // https://caniuse.com/css-overscroll-behavior
+  padding-right: 0.5rem;
+  overscroll-behavior-x: contain; /* https://caniuse.com/css-overscroll-behavior */
 
-  // Firefox only
-  // https://caniuse.com/?search=scrollbar-width
-  // https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width
+  /* Firefox only
+   * https://caniuse.com/?search=scrollbar-width
+   * https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width */
   scrollbar-width: thin;
 
   &::-webkit-scrollbar {
@@ -558,8 +539,8 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   }
 }
 
-// Show a thin horizontal scrollbar on hover if content is overflowing.
-.thin-x-scrollbar, %thin-x-scrollbar {
+/* Show a thin horizontal scrollbar on hover if content is overflowing. */
+.thin-x-scrollbar {
   overflow-x: auto;
 
   @media (hover: hover) {
@@ -567,7 +548,7 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
 
     &:hover {
       overflow-x: auto;
-      scrollbar-width: thin; // Firefox only
+      scrollbar-width: thin; /* Firefox only */
 
       &::-webkit-scrollbar {
         width: 5px;
@@ -635,15 +616,15 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   .md\:grid { display: grid; }
   .md\:sticky { position: sticky; }
 
-  .md\:space-x-4 > * + * { margin-left: 4 * $spacer; }
-  .md\:space-x-8 > * + * { margin-left: 8 * $spacer; }
+  .md\:space-x-4 > * + * { margin-left: 1rem; }
+  .md\:space-x-8 > * + * { margin-left: 2rem; }
   .md\:space-y-0 > * + * { margin-top: 0; }
 
   .md\:w-180px { width: 180px; }
   .md\:w-320px { width: 320px; }
   .md\:w-360px { width: 360px; }
 
-  .md\:p-2   { padding: 2 * $spacer; }
+  .md\:p-2   { padding: 0.5rem; }
   .md\:mx-auto { margin-left: auto; margin-right: auto; }
 
   .md\:border-l { border-left-width: 1px; }
@@ -664,11 +645,11 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   .sm\:order-2 { order: 2; }
 
   .sm\:mx-auto { margin-left: auto; margin-right: auto; }
-  .sm\:mx-2 { margin-left: 2 * $spacer; margin-right: 2 * $spacer; }
-  .sm\:mt-2 { margin-top: 2 * $spacer; }
+  .sm\:mx-2 { margin-left: 0.5rem; margin-right: 0.5rem; }
+  .sm\:mt-2 { margin-top: 0.5rem; }
 
-  .sm\:p-2 { padding: 2 * $spacer; }
-  .sm\:py-3 { padding-top: 3 * $spacer; padding-bottom: 3 * $spacer; }
+  .sm\:p-2 { padding: 0.5rem; }
+  .sm\:py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
 
   .sm\:border-b { border-bottom-width: 1px; }
 
