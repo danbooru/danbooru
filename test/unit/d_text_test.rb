@@ -309,15 +309,22 @@ class DTextTest < ActiveSupport::TestCase
         create(:tag, name: "empty_tag", post_count: 0)
         create(:wiki_page, title: "empty_tag")
 
-        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-tag-empty" href="/wiki_pages/empty_tag" title="This tag has no posts">empty tag</a></p>', format_text("[[empty tag]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-tag-empty" href="/wiki_pages/empty_tag" data-tag-name="empty_tag" title="This tag has no posts">empty tag</a></p>', format_text("[[empty tag]]"))
       end
 
       should "mark links to wikis without a tag as missing a tag, without a title" do
         create(:wiki_page, title: "tagless_wiki")
         create(:wiki_page, title: "help:tagless")
 
-        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-tag-does-not-exist" href="/wiki_pages/tagless_wiki">tagless wiki</a></p>', format_text("[[tagless wiki]]"))
-        assert_equal('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/help%3Atagless">help:tagless</a></p>', format_text("[[help:tagless]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-tag-does-not-exist" href="/wiki_pages/tagless_wiki" data-wiki-page-title="tagless_wiki">tagless wiki</a></p>', format_text("[[tagless wiki]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/help%3Atagless" data-wiki-page-title="help:tagless">help:tagless</a></p>', format_text("[[help:tagless]]"))
+      end
+
+      should "mark links to wikis with a tag with the tag name instead of the wiki page title" do
+        create(:tag, name: "tagged_wiki", post_count: 1)
+        create(:wiki_page, title: "tagged_wiki")
+
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0" href="/wiki_pages/tagged_wiki" data-tag-name="tagged_wiki">tagged wiki</a></p>', format_text("[[tagged wiki]]"))
       end
 
       should "mark links to deleted wikis as deleted" do
@@ -326,14 +333,14 @@ class DTextTest < ActiveSupport::TestCase
         create(:wiki_page, title: "deleted_tagged_wiki", is_deleted: true)
 
         assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist dtext-tag-does-not-exist" href="/wiki_pages/deleted_wiki" title="This wiki page has been deleted">deleted wiki</a></p>', format_text("[[deleted wiki]]"))
-        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist" href="/wiki_pages/deleted_tagged_wiki" title="This wiki page has been deleted">deleted tagged wiki</a></p>', format_text("[[deleted tagged wiki]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist" href="/wiki_pages/deleted_tagged_wiki" data-tag-name="deleted_tagged_wiki" title="This wiki page has been deleted">deleted tagged wiki</a></p>', format_text("[[deleted tagged wiki]]"))
       end
 
       should "say a missing wiki page doesn't exist, even if it doesn't have a tag" do
         create(:tag, name: "empty_tag", post_count: 0)
 
         assert_equal('<p><a class="dtext-link dtext-wiki-link dtext-wiki-does-not-exist dtext-tag-does-not-exist" href="/wiki_pages/no_tag" title="This wiki page does not exist">no tag</a></p>', format_text("[[no tag]]"))
-        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist dtext-tag-empty" href="/wiki_pages/empty_tag" title="This wiki page does not exist">empty tag</a></p>', format_text("[[empty tag]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist dtext-tag-empty" href="/wiki_pages/empty_tag" data-tag-name="empty_tag" title="This wiki page does not exist">empty tag</a></p>', format_text("[[empty tag]]"))
       end
 
       should "not mark links to a section of an existing wiki page as broken" do
@@ -354,7 +361,7 @@ class DTextTest < ActiveSupport::TestCase
         create(:artist_tag, name: "deleted_artist", post_count: 1)
         create(:artist, name: "deleted_artist", is_deleted: true)
 
-        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1 dtext-artist-does-not-exist" href="/artists/show_or_new?name=deleted_artist" title="This artist page has been deleted">deleted artist</a></p>', format_text("[[deleted artist]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1 dtext-artist-does-not-exist" href="/artists/show_or_new?name=deleted_artist" data-tag-name="deleted_artist" title="This artist page has been deleted">deleted artist</a></p>', format_text("[[deleted artist]]"))
       end
 
       should "parse [ta:<id>], [ti:<id>], [bur:<id>] pseudo tags" do
@@ -442,7 +449,7 @@ class DTextTest < ActiveSupport::TestCase
         create(:tag, name: "m&m", category: Tag.categories.artist)
         create(:artist, name: "m&m")
 
-        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1" href="/artists/show_or_new?name=m%26m">m&amp;m</a></p>', format_text("[[m&m]]"))
+        assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1" href="/artists/show_or_new?name=m%26m" data-tag-name="m&amp;m">m&amp;m</a></p>', format_text("[[m&m]]"))
       end
 
       should "not link general tags to artist pages" do
@@ -952,6 +959,113 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal([], DText.new("[code]@foo[/code]").mentions)
         assert_equal([], DText.new("foo@bar.com").mentions)
         # assert_equal(["foo"], DText.new("@foo", disable_mentions: true).mentions) # XXX
+      end
+    end
+
+    context "#tooltip_excerpt" do
+      setup do
+        @user = create(:user)
+      end
+
+      should "return the leading content and the first visible embed" do
+        post = create(:post_with_file, filename: "jpg/test.jpg", rating: "g")
+        dtext = DText.new("First paragraph.\n\n!post ##{post.id}\n\nSecond paragraph.", media_embeds: true)
+        excerpt = dtext.tooltip_excerpt(current_user: @user)
+
+        assert_equal("<p>First paragraph.</p><p>Second paragraph.</p>", excerpt[:excerpt])
+        assert_equal("article", excerpt[:embed].name)
+        assert(excerpt[:embed].at_css("a[href=\"/posts/#{post.id}\"] img").present?)
+      end
+
+      should "return all leading paragraphs, not just the first" do
+        dtext = DText.new("First paragraph.\n\nSecond paragraph.\n\nh4. Header\n\nThird paragraph.")
+
+        assert_equal("<p>First paragraph.</p><p>Second paragraph.</p>", dtext.tooltip_excerpt(current_user: @user)[:excerpt])
+      end
+
+      should "include leading non-paragraph content, like lists" do
+        dtext = DText.new("First paragraph.\n\n* a list\n* another item\n\nh4. Header\n\nSecond paragraph.")
+
+        assert_equal("<p>First paragraph.</p><ul><li>a list</li><li>another item</li></ul>", dtext.tooltip_excerpt(current_user: @user)[:excerpt])
+      end
+
+      should "stop at the first header" do
+        dtext = DText.new("First paragraph.\n\nh4. Header\n\nSecond paragraph.")
+
+        assert_equal("<p>First paragraph.</p>", dtext.tooltip_excerpt(current_user: @user)[:excerpt])
+      end
+
+      should "not duplicate an embed nested inside another element" do
+        post = create(:post_with_file, filename: "jpg/test.jpg", rating: "g")
+        dtext = DText.new("First paragraph.\n\n[quote]\n!post ##{post.id}\n[/quote]\n\nSecond paragraph.", media_embeds: true)
+        excerpt = dtext.tooltip_excerpt(current_user: @user)
+
+        assert_equal("<p>First paragraph.</p><p>Second paragraph.</p>", excerpt[:excerpt])
+        assert(excerpt[:embed].present?)
+      end
+
+      should "keep the text of a leading block that contains an embed" do
+        post = create(:post_with_file, filename: "jpg/test.jpg", rating: "g")
+        dtext = DText.new("[quote]\nIntro text.\n\n!post ##{post.id}\n[/quote]", media_embeds: true)
+        excerpt = dtext.tooltip_excerpt(current_user: @user)
+
+        assert_equal("<blockquote><p>Intro text.</p></blockquote>", excerpt[:excerpt])
+        assert(excerpt[:embed].present?)
+      end
+
+      should "render the embed without a caption" do
+        post = create(:post_with_file, filename: "jpg/test.jpg", rating: "g")
+        dtext = DText.new("!post ##{post.id}: Caption text.", media_embeds: true)
+        embed = dtext.tooltip_excerpt(current_user: @user)[:embed]
+
+        assert(embed.at_css("img").present?)
+        assert_nil(embed.at_css(".media-embed-caption"))
+        assert_no_match(/Caption text/, embed.to_html)
+      end
+
+      should "render a video embed as a static thumbnail" do
+        post = create(:post_with_file, filename: "webm/test-512x512.webm", rating: "g")
+        embed = DText.new("!post ##{post.id}", media_embeds: true).tooltip_excerpt(current_user: @user)[:embed]
+
+        assert(embed.at_css("img").present?)
+        assert_nil(embed.at_css("video"))
+      end
+
+      should "return nils when there is no paragraph or embed" do
+        excerpt = DText.new("", media_embeds: true).tooltip_excerpt(current_user: @user)
+
+        assert_nil(excerpt[:excerpt])
+        assert_nil(excerpt[:embed])
+      end
+
+      should "skip embeds that don't resolve to a visible image" do
+        excerpt = DText.new("!post #1234567", media_embeds: true).tooltip_excerpt(current_user: @user)
+
+        assert_nil(excerpt[:embed])
+      end
+
+      should "skip embeds the current user isn't allowed to see" do
+        post = create(:post_with_file, filename: "jpg/test.jpg", rating: "g", is_banned: true)
+        dtext = DText.new("!post ##{post.id}", media_embeds: true)
+
+        assert_nil(dtext.tooltip_excerpt(current_user: @user)[:embed])
+        assert(dtext.tooltip_excerpt(current_user: create(:approver_user))[:embed].present?)
+      end
+
+      should "skip embeds from questionable and explicit posts" do
+        q_post = create(:post_with_file, filename: "jpg/test.jpg", rating: "q")
+        e_post = create(:post_with_file, filename: "png/test.png", rating: "e")
+        s_post = create(:post_with_file, filename: "gif/test.gif", rating: "s")
+        dtext = DText.new("!post ##{q_post.id}\n\n!post ##{e_post.id}\n\n!post ##{s_post.id}", media_embeds: true)
+
+        assert_equal(s_post.id.to_s, dtext.tooltip_excerpt(current_user: @user)[:embed]["data-id"])
+      end
+
+      should "skip media asset embeds without a rated post" do
+        asset = create(:media_asset)
+        dtext = DText.new("!asset ##{asset.id}", media_embeds: true)
+
+        assert_nil(dtext.tooltip_excerpt(current_user: @user)[:embed])
       end
     end
   end

@@ -62,7 +62,7 @@
                     <%= link_to "?", wiki_page_path(ai_tag.name) %>
                   <% end %>
 
-                  <%= link_to ai_tag.pretty_name, media_assets_path(search: { ai_tags_match: ai_tag.name }), class: "break-words", rel: "nofollow" %>
+                  <%= link_to ai_tag.pretty_name, media_assets_path(search: { ai_tags_match: ai_tag.name }), class: "search-tag break-words", rel: "nofollow" %>
                   <%= tag.span "#{ai_tag.score}%", class: ["text-muted text-xs"] %>
                 <% end %>
               <% end %>

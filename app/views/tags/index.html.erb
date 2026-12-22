@@ -7,7 +7,7 @@
     <%= table_for @tags, class: "striped autofit" do |t| %>
       <% t.column "Name", td: {class: "col-expand"} do |t| %>
         <%= link_to_wiki "?", t.name, class: tag_class(t) %>
-        <%= link_to t.name, posts_path(tags: t.name), class: tag_class(t) %>
+        <%= link_to t.name, posts_path(tags: t.name), class: tag_class(t), "data-tag-name": t.name %>
 
         <% tag_alias = t.tag_alias_for_pattern(params[:search][:name_or_alias_matches]) %>
         <% if tag_alias.present? %>
