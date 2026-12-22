@@ -11,6 +11,6 @@
   </style>
 </head>
 <body>
-  <%= tag.div class: "ruffle-container", "data-swf": media_asset.variant(:original).file_url %>
+  <%= tag.div class: "ruffle-container", "data-swf": media_asset.variant(:original).file_url(user: CurrentUser.user) %>
 </body>
 </html>

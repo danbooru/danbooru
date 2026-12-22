@@ -6,7 +6,7 @@ class MediaAssetMenuComponentTest < ViewComponent::TestCase
       media_asset = create(:media_asset)
       file_url = media_asset.original.file_url
 
-      render_inline(MediaAssetMenuComponent.new(media_asset: media_asset))
+      render_inline(MediaAssetMenuComponent.new(media_asset: media_asset, current_user: User.anonymous))
 
       assert_css(".popup-menu[data-hide-on-click=false]")
       assert_css("li[data-hide-on-click=true] a[href='#{file_url}?download=1'][download='#{media_asset.original.file_name}']", text: "Download")

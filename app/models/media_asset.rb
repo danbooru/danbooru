@@ -155,9 +155,24 @@ class MediaAsset < ApplicationRecord
       end
     end
 
-    def file_url(custom_filename = "")
-      url = Danbooru.config.media_asset_file_url(self, custom_filename)
-      storage_service.file_url(url)
+    # The URL of the file. The URL is signed if the file is private and the user can see it.
+    #
+    # @rbs custom_filename: String? -- An optional tag string to include in the filename.
+    # @rbs user: User? -- The user the URL is for.
+    # @rbs download: bool -- True to make the browser download the file instead of displaying it.
+    # @rbs return: String
+    def file_url(custom_filename = "", user: nil, download: false)
+      url = storage_service.file_url(Danbooru.config.media_asset_file_url(self, custom_filename))
+
+      params = {}
+      params[:download] = 1 if download
+      params.merge!(PrivateImageSigner.new.params(md5, user)) if user.present? && media_asset.needs_signed_url?(user)
+
+      if params.present?
+        "#{url}?#{params.to_query}"
+      else
+        url
+      end
     end
 
     def file_path
@@ -229,7 +244,7 @@ class MediaAsset < ApplicationRecord
     end
 
     def serializable_hash(*_options)
-      { type: type, url: file_url, width: width, height: height, file_ext: file_ext }
+      { type: type, url: file_url(user: CurrentUser.user), width: width, height: height, file_ext: file_ext }
     end
 
     memoize :file_name, :file_ext, :max_dimensions, :dimensions
@@ -515,7 +530,7 @@ class MediaAsset < ApplicationRecord
     # Purge all image URLs from Cloudflare.
     def purge_cached_urls!
       urls = variants.map(&:file_url)
-      urls += [post.tagged_file_url(tagged_filenames: true), post.tagged_large_file_url(tagged_filenames: true)] if post.present?
+      urls += [post.tagged_file_url(user: nil, tagged_filenames: true), post.tagged_large_file_url(user: nil, tagged_filenames: true)] if post.present?
 
       CloudflareService.new.purge_cache(urls.uniq)
     end
@@ -709,6 +724,11 @@ class MediaAsset < ApplicationRecord
     def ai_tags_match?(tags)
       MediaAsset.where(id: id).ai_tags_match(tags, current_user: User.system, max_terms: PostQuery::Parser::MAX_TERMS).exists?
     end
+  end
+
+  # @rbs user: User
+  def needs_signed_url?(user) #: bool
+    PrivateImageSigner.new.enabled? && !is_public? && policy(user).can_see_image?
   end
 
   def source_urls

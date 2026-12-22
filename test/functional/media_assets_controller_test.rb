@@ -307,6 +307,50 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@old_asset.md5, response.parsed_body[:md5])
       end
 
+      context "for the image of a banned post" do
+        setup do
+          Danbooru.config.stubs(:private_image_key).returns("secret")
+          @asset = create(:media_asset, md5: "d34e4cf0a437a5d65f8e82b7bcd02606")
+          @post = create(:post, md5: @asset.md5, media_asset: @asset)
+          @approver = create(:approver)
+          @post.ban!(@approver)
+        end
+
+        should "sign the image URLs for users who can see the post" do
+          travel_to(Time.utc(2026, 12, 22, 12, 1)) do
+            get_auth media_asset_path(@asset), @approver, as: :json
+          end
+
+          expires_at = Time.utc(2026, 12, 22, 12, 35).to_i
+          signature = OpenSSL::HMAC.hexdigest("SHA256", "secret", "#{@approver.id}/#{@asset.md5}/#{expires_at}")
+          url = "https://www.example.com/data/original/d3/4e/#{@asset.md5}.jpg?key=#{expires_at}-#{signature}&uid=#{@approver.id}"
+          assert_equal(url, response.parsed_body[:variants].last[:url])
+        end
+
+        should "sign the image URLs on the post page" do
+          get_auth post_path(@post), @approver
+
+          assert_response :success
+          assert_select "#image[src*='&uid=#{@approver.id}']"
+          assert_select "#post-option-download a[href*='?download=1&key=']"
+        end
+
+        should "not sign the image URLs after the post is unbanned" do
+          @post.unban!(@approver)
+          get_auth media_asset_path(@asset), @approver, as: :json
+
+          assert_equal("https://www.example.com/data/original/d3/4e/#{@asset.md5}.jpg", response.parsed_body[:variants].last[:url])
+        end
+
+        should "not sign the image URLs in the comments feed for users who can't see the post" do
+          create(:comment, post: @post)
+          get comments_path(format: :atom)
+
+          assert_response :success
+          assert_no_match(/key=/, response.body)
+        end
+      end
+
       should "embed Flash files in a sandboxed iframe" do
         @media_asset = create(:media_asset, file_ext: "swf")
         get media_asset_path(@media_asset)

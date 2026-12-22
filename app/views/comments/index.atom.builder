@@ -14,7 +14,7 @@ atom_feed(root_url: comments_url) do |feed|
 
       if comment.post.has_preview?
         entry.content(<<~EOS, type: "html")
-          <img src="#{comment.post.media_asset.variant("360x360").file_url}"/>
+          <img src="#{comment.post.media_asset.variant("360x360").file_url(user: CurrentUser.user)}"/>
 
           #{comment.dtext_body.format_text(references: dtext_references)}
         EOS
