@@ -83,6 +83,20 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_equal([], @pool.reload.post_ids)
       end
+
+      should "show an error when the pool is full" do
+        pool = as(@user) { create(:pool, post_ids: ((@post.id + 1)..(@post.id + Pool::MAX_POST_COUNT)).to_a) }
+        post_auth pool_element_path(format: "js"), @user, params: { pool_name: pool.name, post_id: @post.id }
+
+        assert_js_notice(:error, "Post ids can't have more than 25000 posts")
+
+        post_auth pool_element_path, @user, params: { pool_name: pool.name, post_id: @post.id }
+        assert_response :success
+        assert_equal("Post ids can't have more than 25000 posts", flash[:notice])
+        assert_select "input[name=pool_name][value=?]", pool.name
+
+        assert_not_includes(pool.reload.post_ids, @post.id)
+      end
     end
   end
 end

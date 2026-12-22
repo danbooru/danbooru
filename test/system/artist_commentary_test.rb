@@ -24,5 +24,19 @@ class ArtistCommentarySystemTest < ApplicationSystemTestCase
       assert_hidden ".tab-panel.original-artist-commentary"
       assert_css ".artist-commentary-component .tab.active-tab", text: "Translated Commentary", count: 1
     end
+
+    should "show an error when the commentary can't be saved" do
+      post = create(:post)
+      fast_signin create(:user)
+      visit post_path(post)
+
+      click_link "Add commentary"
+      within("dialog") do
+        fill_in "artist_commentary_original_title", with: "x" * 601
+        click_button "Create"
+      end
+
+      assert_notice "Original title is too long (maximum is 600 characters)"
+    end
   end
 end

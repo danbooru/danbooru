@@ -150,7 +150,9 @@ class ArtistCommentary < ApplicationRecord
   include VersionMethods
 
   def commentary_tags
-    if post.has_tag?("untranslatable_commentary")
+    if @commentary_tag.present?
+      @commentary_tag # Keep the selected tag when the form is shown again after an error.
+    elsif post.has_tag?("untranslatable_commentary")
       # XXX This is at the end of the list, but it needs to be
       # selected instead of `commentary` as they are used together.
       "untranslatable_commentary"

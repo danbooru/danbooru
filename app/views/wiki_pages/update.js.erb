@@ -1,1 +1,5 @@
-location.reload();
+<% if @wiki_page.errors.any? %>
+  Danbooru.Notice.error("<%= j format_text(@wiki_page.errors.full_messages.join("; "), inline: true) %>");
+<% else %>
+  location.reload();
+<% end %>
