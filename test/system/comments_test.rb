@@ -32,6 +32,24 @@ class CommentsSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "the comment's Report button" do
+      should "show an error if the report can't be submitted" do
+        comment = as(@user) { create(:comment, post: @post) }
+        fast_signin create(:user)
+        visit post_path(@post)
+
+        find("#comment_#{comment.id} .popup-menu-button").click
+        click_link "Report"
+        within("dialog") do
+          fill_in "Reason", with: "x" * 141
+          click_button "Report"
+        end
+
+        assert_notice "Reason is too long (maximum is 140 characters)"
+        assert_selector "#notice.notice-error"
+      end
+    end
+
     context "the comment's Edit button" do
       setup do
         @comment = as(@user) { create(:comment, creator: @user, post: @post, body: "the original comment") }

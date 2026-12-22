@@ -138,6 +138,7 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         assert_difference("ModerationReport.count", 1) do
           post_auth moderation_reports_path, @user, params: { format: "js", moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}
           assert_response :success
+          assert_js_notice(:info, "Report submitted")
         end
       end
 
@@ -153,6 +154,14 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
           post_auth moderation_reports_path, @user, params: { format: "js", moderation_report: { model_id: @dmail.id, model_type: "Dmail", reason: "xxx" }}
           assert_response :success
         end
+      end
+
+      should "show an error when the reason is too long" do
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path(format: "js"), @user, params: { moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "x" * 141 }}
+        end
+
+        assert_js_notice(:error, "Reason is too long (maximum is 140 characters)")
       end
 
       should "not allow reporting the same message twice" do
