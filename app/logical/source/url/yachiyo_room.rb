@@ -36,7 +36,7 @@ class Source::URL::YachiyoRoom < Source::URL
   end
 
   def full_image_url #: String?
-    "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/#{@filename}" if image_url?
+    "https://yachiyo-room.com/img/prod/oekaki/#{@filename}" if image_url?
   end
 
   def page_url
