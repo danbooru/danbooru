@@ -92,7 +92,7 @@ class Source::Extractor::Piapro < Source::Extractor
   end
 
   memoize def content_id
-    parsed_url.content_id || parsed_referer&.content_id || page&.at("#DownloadContent_contentId")&.attr("value")
+    parsed_url.content_id || parsed_referer&.content_id || page&.at("#DownloadContent_contentId")&.attr("value") || Source::URL.parse(sample_image_url).try(:content_id)
   end
 
   memoize def sub_id
