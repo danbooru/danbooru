@@ -1,29 +1,4 @@
 module MediaFileTestHelper
-  extend ActiveSupport::Concern
-
-  class_methods do
-    # Test a known bug. The test runs the block, skips while the block fails, and fails once it passes, so that whoever
-    # fixes the bug knows to turn it into a normal test.
-    #
-    # When we don't know the right values for after the fix, assert that the values aren't the current wrong ones,
-    # e.g. `assert_not_equal(["<wrong pixel hash>", nil], [pixel_hash, preview_summary(...)])`, and use `:known_bug`
-    # for the file in `should_have_pixel_hashes` and `should_generate_previews`. The test then fails whenever any of
-    # them change, so whoever changes them can check whether the new values are right.
-    #
-    # @rbs name: String -- what the test should do once the bug is fixed, ending with the issue, e.g. "parse
-    #   QuickTime MP4s as videos (#6967)"
-    def should_when_fixed(name, &block)
-      should name do
-        instance_exec(&block)
-      rescue Minitest::Assertion, StandardError => e
-        skip("known bug: #{e.class}: #{e.message.to_s.lines.first}")
-      else
-        flunk("this known bug's test passes now: if the bug is fixed and the new values are right, change " \
-              "`should_when_fixed` to `should` and test the new values")
-      end
-    end
-  end
-
   # Test thumbnail generation: assert that the preview generated for every file in test/files/<file_type> stays the
   # same across dependency updates, or nil for files that are expected to fail to generate a preview at all.
   #

@@ -112,6 +112,7 @@ class ActiveSupport::TestCase
   include UrlTestHelper
   include VcrHelper
   extend NormalizeAttributeHelper
+  extend KnownBugHelper
 
   mock_post_version_service!
   mock_pool_version_service!
