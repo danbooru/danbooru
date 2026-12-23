@@ -11,4 +11,90 @@ class UploadMediaAssetTest < ActiveSupport::TestCase
     should allow_value(nil).for(:page_url)
     should_not allow_value("file://image.jpg").for(:page_url)
   end
+
+  context "searching" do
+    setup do
+      @jpg = create(:upload_media_asset, status: "active", media_asset: create(:media_asset, file_ext: "jpg"))
+      @png = create(:upload_media_asset, status: "failed", media_asset: create(:media_asset, file_ext: "png"))
+    end
+
+    should "find uploads by status or file type for the is: metatag" do
+      assert_equal([@jpg], UploadMediaAsset.is_matches("Active"))
+      assert_equal([@png], UploadMediaAsset.joins(:media_asset).is_matches("png"))
+      assert_equal([], UploadMediaAsset.is_matches("foo"))
+    end
+
+    should "sort by ID" do
+      assert_search_equals([@png, @jpg], order: "id_desc")
+      assert_search_equals([@jpg, @png], order: "id_asc")
+    end
+  end
+
+  context "UploadMediaAsset.prune!" do
+    should "only fail uploads that have been processing for more than 4 hours" do
+      stuck = create(:upload_media_asset, status: "processing", created_at: 5.hours.ago)
+      recent = create(:upload_media_asset, status: "processing", created_at: 3.hours.ago)
+      finished = create(:upload_media_asset, status: "active", created_at: 5.hours.ago)
+      UploadMediaAsset.prune!
+
+      assert_equal("failed", stuck.reload.status)
+      assert_equal("Stuck processing for more than 4 hours", stuck.error)
+      assert_equal("processing", recent.reload.status)
+      assert_equal("active", finished.reload.status)
+    end
+  end
+
+  context "#canonical_url" do
+    should "be the image URL when it can be converted to a page URL" do
+      image_url = "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png"
+      uma = build(:upload_media_asset, source_url: image_url, page_url: "https://www.pixiv.net/artworks/46324488")
+
+      assert_equal(image_url, uma.canonical_url)
+    end
+
+    should "be the file name for file uploads" do
+      assert_equal("file://test.jpg", build(:upload_media_asset, source_url: "file://test.jpg").canonical_url)
+    end
+
+    should "be the image URL when there's no page URL" do
+      assert_equal("https://example.com/image.jpg", build(:upload_media_asset, source_url: "https://example.com/image.jpg").canonical_url)
+    end
+  end
+
+  context "#image_sample?" do
+    should "be true only for sample images" do
+      assert_equal(true, build(:upload_media_asset, source_url: "https://i.pximg.net/img-master/img/2014/10/03/18/10/20/46324488_p0_master1200.jpg").image_sample?)
+      assert_equal(false, build(:upload_media_asset, source_url: "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png").image_sample?)
+    end
+  end
+
+  context "when an upload has several files" do
+    setup do
+      @upload = create(:upload, status: "processing")
+      @uma1 = create(:upload_media_asset, upload: @upload, status: "processing")
+      @uma2 = create(:upload_media_asset, upload: @upload, status: "processing")
+    end
+
+    should "keep processing the upload until every file is finished" do
+      @uma1.update!(status: "active")
+
+      assert_equal("processing", @upload.reload.status)
+    end
+
+    should "complete the upload when only some files failed" do
+      @uma1.update!(status: "active")
+      @uma2.reload.update!(status: "failed", error: "File is not an image or video")
+
+      assert_equal("completed", @upload.reload.status)
+      assert_nil(@upload.error)
+    end
+
+    should "fail the upload with every error when all files failed" do
+      @uma1.update!(status: "failed", error: "Error 1")
+      @uma2.reload.update!(status: "failed", error: "Error 2")
+
+      assert_equal("error", @upload.reload.status)
+      assert_equal("Error 1; Error 2", @upload.error)
+    end
+  end
 end

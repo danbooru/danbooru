@@ -222,6 +222,24 @@ class ForumPostTest < ActiveSupport::TestCase
       assert_not_equal(@original_topic_updated_at.to_s, @topic.reload.updated_at.to_s)
     end
 
+    should "update the topic's response count when created and destroyed" do
+      post = create(:forum_post, topic: @topic)
+      assert_equal(1, @topic.reload.response_count)
+
+      post.reload.destroy!
+      assert_equal(0, @topic.reload.response_count)
+    end
+
+    should "not be undeletable while its topic is deleted" do
+      post = create(:forum_post, topic: @topic, is_deleted: true)
+      @topic.update!(is_deleted: true, updater: create(:moderator_user))
+      moderator = create(:moderator_user)
+      as(moderator) { post.reload.undelete!(moderator) }
+
+      assert_equal(["Can't undelete post without undeleting the topic first"], post.errors.full_messages)
+      assert_equal(true, post.reload.is_deleted?)
+    end
+
     should "update the topic when updated only for the original post" do
       posts = []
       3.times do

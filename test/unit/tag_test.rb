@@ -77,6 +77,8 @@ class TagTest < ActiveSupport::TestCase
       assert_equal(1, Tag.categories.value_for("artist"))
       assert_equal(1, Tag.categories.value_for("art"))
       assert_equal(5, Tag.categories.value_for("meta"))
+      assert_equal(4, Tag.categories.value_for("4"))
+      assert_nil(Tag.categories.value_for("2"))
       assert_nil(Tag.categories.value_for("unknown"))
     end
   end
@@ -89,6 +91,13 @@ class TagTest < ActiveSupport::TestCase
     should "know its category name" do
       @tag = create(:artist_tag)
       assert_equal("Artist", @tag.category_name)
+    end
+
+    should "capitalize only the names of characters and copyrights" do
+      assert_equal("Hatsune Miku", build(:character_tag, name: "hatsune_miku").proper_name)
+      assert_equal("Kantai Collection", build(:copyright_tag, name: "kantai_collection").proper_name)
+      assert_equal("long hair", build(:tag, name: "long_hair").proper_name)
+      assert_equal("ebifurya", build(:artist_tag, name: "ebifurya").proper_name)
     end
 
     should "reset its category after updating" do

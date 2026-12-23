@@ -24,6 +24,59 @@ class ArtistCommentaryTest < ActiveSupport::TestCase
       end
     end
 
+    context "when searched by its state" do
+      setup do
+        @translated = create(:artist_commentary)
+        @untranslated = create(:artist_commentary, translated_title: "", translated_description: "")
+        @deleted = create(:artist_commentary, original_title: "", original_description: "", translated_title: "", translated_description: "")
+      end
+
+      should "find deleted commentaries" do
+        assert_search_equals([@deleted], is_deleted: "true")
+        assert_search_equals([@untranslated, @translated], is_deleted: "false")
+      end
+
+      should "find translated and untranslated commentaries" do
+        assert_search_equals([@translated], translated_present: "true")
+        assert_search_equals([@untranslated], original_present: "true", translated_present: "false")
+      end
+
+      should "sort by the given order" do
+        @translated.update_columns(updated_at: 1.hour.from_now) # rubocop:disable Rails/SkipsModelValidations
+
+        assert_search_equals([@translated, @untranslated, @deleted], order: "id_asc")
+        assert_search_equals([@deleted, @untranslated, @translated], order: "post_id")
+        assert_search_equals([@translated, @untranslated, @deleted], order: "post_id_asc")
+        assert_search_equals([@translated, @deleted, @untranslated], order: "updated_at")
+        assert_search_equals([@untranslated, @deleted, @translated], order: "updated_at_asc")
+      end
+    end
+
+    context "#commentary_tags" do
+      should "return the commentary tag on the post" do
+        post = create(:post, tag_string: "commentary_request touhou")
+
+        assert_equal("commentary_request", build(:artist_commentary, post: post).commentary_tags)
+      end
+
+      should "prefer untranslatable_commentary when the post is also tagged commentary" do
+        post = create(:post, tag_string: "commentary untranslatable_commentary")
+
+        assert_equal("untranslatable_commentary", build(:artist_commentary, post: post).commentary_tags)
+      end
+
+      should "return none when the post doesn't have a commentary tag" do
+        assert_equal("none", build(:artist_commentary, post: create(:post, tag_string: "touhou")).commentary_tags)
+      end
+
+      should "keep the selected tag when the commentary is invalid" do
+        commentary = build(:artist_commentary, original_title: "x" * 601, commentary_tags: "partial_commentary")
+
+        assert_equal(false, commentary.valid?)
+        assert_equal("partial_commentary", commentary.commentary_tags)
+      end
+    end
+
     context "when created" do
       should "create a new version" do
         @artcomm = create(:artist_commentary, original_title: "foo")

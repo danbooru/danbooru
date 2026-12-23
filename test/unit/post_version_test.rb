@@ -55,6 +55,41 @@ class PostVersionTest < ActiveSupport::TestCase
       end
     end
 
+    context "searching for new posts" do
+      should "find the first version of each post" do
+        post = create(:post, tag_string: "1")
+        travel(2.hours) { post.update!(tag_string: "1 2") }
+        v1, v2 = post.versions.sort_by(&:id)
+
+        assert_search_equals([v1], is_new: "true")
+        assert_search_equals([v2], is_new: "false")
+      end
+    end
+
+    context "#changes" do
+      should "include rating, parent, and source changes" do
+        parent = create(:post)
+        post = create(:post, tag_string: "aaa bbb", rating: "s", source: "http://old.com")
+        travel(2.hours) { post.update!(tag_string: "bbb ccc", rating: "e", source: "http://new.com", parent_id: parent.id) }
+        changes = post.reload.versions.last.changes
+
+        assert_equal(["ccc", "parent:#{parent.id}", "rating:e", "source:http://new.com"], changes[:added_tags].sort)
+        assert_equal(["aaa", "parent:", "rating:s", "source:http://old.com"], changes[:removed_tags].sort)
+        assert_equal(["bbb"], changes[:unchanged_tags])
+        assert_equal([], changes[:obsolete_added_tags])
+      end
+
+      should "mark changes that were changed again by a later edit as obsolete" do
+        post = create(:post, tag_string: "aaa", rating: "s")
+        travel(2.hours) { post.update!(tag_string: "bbb", rating: "e") }
+        travel(4.hours) { post.update!(tag_string: "aaa", rating: "q") }
+        changes = post.reload.versions[1].changes
+
+        assert_equal(["bbb", "rating:e"], changes[:obsolete_added_tags].sort)
+        assert_equal(["aaa"], changes[:obsolete_removed_tags])
+      end
+    end
+
     should "order its versions by version number when their IDs and timestamps are out of order" do
       @post = create(:post, tag_string: "aaa")
       timestamp = @post.versions.first.updated_at
@@ -199,6 +234,34 @@ class PostVersionTest < ActiveSupport::TestCase
       should "undo the changes" do
         @post.versions[1].undo!
         assert_equal("3", @post.reload.tag_string)
+      end
+
+      should "undo rating and source changes" do
+        post = create(:post, tag_string: "aaa", rating: "s", source: "http://old.com")
+        travel(2.hours) { post.update!(rating: "e", source: "http://new.com") }
+        post.reload.versions.last.undo!
+
+        assert_equal("s", post.reload.rating)
+        assert_equal("http://old.com", post.source)
+      end
+
+      should "remove a source that was added" do
+        post = create(:post, tag_string: "aaa", source: "")
+        travel(2.hours) { post.update!(source: "http://new.com") }
+        post.reload.versions.last.undo!
+
+        assert_equal("", post.reload.source)
+        assert_equal("aaa", post.tag_string)
+      end
+
+      should "keep a parent that was changed again by a later edit" do
+        parent1, parent2 = create_list(:post, 2)
+        post = create(:post, tag_string: "aaa")
+        travel(2.hours) { post.update!(parent_id: parent1.id) }
+        travel(4.hours) { post.update!(parent_id: parent2.id) }
+        post.reload.versions[1].undo!
+
+        assert_equal(parent2.id, post.reload.parent_id)
       end
     end
   end
