@@ -127,12 +127,137 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
-      should "only show the session search field to moderators" do
+      should "let moderators search for text anywhere in the user agent" do
+        mod = create(:moderator_user)
+        windows = create(:user_event, user: create(:user), user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        linux = create(:user_event, user: windows.user, user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
+
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "windows" }), mod, as: :json
+        assert_equal([windows.id], response.parsed_body.pluck("id"))
+
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "*linux*firefox*" }), mod, as: :json
+        assert_equal([linux.id], response.parsed_body.pluck("id"))
+
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "linux*" }), mod, as: :json
+        assert_equal([], response.parsed_body)
+
+        get_auth user_events_path(search: { user_agent_matches: ["windows"] }), mod, as: :json
+        assert_response 422
+
+        get_auth user_events_path(search: { user_agent_matches: "windows" }), windows.user, as: :json
+        assert_includes(response.parsed_body.pluck("id"), linux.id)
+      end
+
+      should "only show the session and user agent search fields to moderators" do
         get_auth user_events_path(mode: "table"), @user
         assert_select "input#search_session_id", count: 0
+        assert_select "input#search_user_agent_matches", count: 0
 
-        get_auth user_events_path(mode: "table"), create(:moderator_user)
+        get_auth user_events_path(mode: "table", search: { user_agent_matches: "Windows" }), create(:moderator_user)
         assert_select "input#search_session_id", count: 1
+        assert_select "input#search_user_agent_matches[value='Windows']", count: 1
+      end
+
+      should "only show the session, browser, and proxy status to moderators" do
+        user = create(:user)
+        event = create(:user_event, user: user, user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        create(:ip_geolocation, ip_addr: event.ip_addr, is_proxy: true, city: "Tokyo", country: "JP")
+
+        get_auth user_user_events_path(user), user
+        assert_select "#p-list-listing a", text: event.ip_addr.to_s
+        assert_select "#p-list-listing a", text: "Tokyo"
+        assert_select "#p-list-listing a", text: "Proxy", count: 0
+        assert_select "#p-list-listing a", text: "Firefox 128", count: 0
+        assert_select "#p-list-listing a", text: event.session_id.first(7), count: 0
+        assert_select "a[href=?]", ip_address_path(event.ip_addr), count: 0
+
+        get_auth user_events_path(mode: "table"), user
+        assert_select "tbody a", text: event.ip_addr.to_s
+        assert_select "tbody a", text: "Tokyo"
+        assert_select "tbody a", text: "Proxy", count: 0
+        assert_select "tbody a", text: "Firefox 128", count: 0
+        assert_select "tbody a", text: event.session_id.first(7), count: 0
+        assert_select "a[href=?]", ip_address_path(event.ip_addr), count: 0
+
+        get_auth user_user_events_path(user), create(:moderator_user)
+        assert_select "#p-list-listing a", text: "Proxy"
+        assert_select "#p-list-listing a", text: "Firefox 128"
+        assert_select "#p-list-listing a", text: event.session_id.first(7)
+        assert_select "a[href=?]", ip_address_path(event.ip_addr)
+      end
+
+      should "find the event when an OS is clicked in the list" do
+        event = create(:user_event, user: @user, user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        mod = create(:moderator_user)
+
+        get_auth user_user_events_path(@user), mod
+        link = css_select("#p-list-listing a").find { |a| a.text == "Windows 10" }
+
+        get_auth link["href"], mod
+        assert_select "a", text: event.session_id.first(7)
+      end
+
+      should "search for the exact user agent when the » after the browser is clicked" do
+        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        event = create(:user_event, user: @user, user_agent: user_agent)
+        other_event = create(:user_event, user: @user, user_agent: "#{user_agent} Grabber/7.5.1")
+        mod = create(:moderator_user)
+
+        get_auth user_events_path(mode: "table"), mod
+        link = css_select("tbody a").find { |a| a.text == "Firefox 128" }.next_element
+
+        get_auth link["href"], mod
+        assert_select "input#search_user_agent_matches[value=?]", %{"#{user_agent}"}
+        assert_select "tbody a", text: event.session_id.first(7), count: 1
+        assert_select "tbody a", text: other_event.session_id.first(7), count: 0
+      end
+
+      should "find events without a user agent when searching for empty quotes" do
+        empty_event = create(:user_event, user: @user, user_agent: "")
+        missing_event = create(:user_event, user: @user, user_agent: nil)
+        create(:user_event, user: @user, user_agent: "curl/8.0")
+
+        get_auth user_events_path(search: { user_id: @user.id, user_agent_matches: '""' }), create(:moderator_user), as: :json
+
+        assert_response :success
+        assert_equal([missing_event.id, empty_event.id], response.parsed_body.pluck("id"))
+      end
+
+      should "add to the current search when an IP address is clicked in the table, or replace it in the list" do
+        event = create(:user_event, user: @user, category: :failed_login)
+        subnet = event.ip_addr.subnet.to_s
+
+        get_auth user_events_path(mode: "table", search: { category: "failed_login" }), @user
+        link = css_select("tbody a").find { |a| a.text == event.ip_addr.to_s }
+        assert_equal({ "category" => "failed_login", "ip_addr" => subnet }, Rack::Utils.parse_nested_query(URI(link["href"]).query)["search"])
+
+        get_auth user_user_events_path(@user, search: { category: "failed_login" }), @user
+        link = css_select("#p-list-listing a").find { |a| a.text == event.ip_addr.to_s }
+        assert_equal({ "ip_addr" => subnet }, Rack::Utils.parse_nested_query(URI(link["href"]).query)["search"])
+      end
+
+      should "search for all proxies when the proxy label is clicked" do
+        event = create(:user_event, user: @user)
+        create(:ip_geolocation, ip_addr: event.ip_addr, is_proxy: true)
+
+        get_auth user_events_path(mode: "table", search: { ip_addr: event.ip_addr.to_s }), create(:moderator_user)
+        assert_response :success
+
+        link = css_select("#c-user-events a").find { |a| a.text == "Proxy" }
+        assert_equal({ "ip_geolocation" => { "is_proxy" => "true" }}, Rack::Utils.parse_nested_query(URI(link["href"]).query)["search"])
+      end
+
+      should "show events with unknown categories" do
+        event = create(:user_event, user: @user)
+        UserEvent.where(id: event.id).update_all("category = 9999") # rubocop:disable Rails/SkipsModelValidations -- Rails cannot assign unknown categories
+
+        get_auth user_events_path(mode: "table"), @user
+        assert_response :success
+        assert_select "tbody a", text: "Unknown 9999"
+
+        get_auth user_user_events_path(@user), @user
+        assert_response :success
+        assert_select "#p-list-listing a", text: "Unknown 9999"
       end
 
       should "show users their own events" do

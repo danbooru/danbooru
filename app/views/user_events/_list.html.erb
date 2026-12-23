@@ -16,15 +16,12 @@
 
     <div class="divide-y-1 card-outlined">
       <% @user_events.each do |user_event| %>
-        <% user = user_event.user %>
-        <% ip_addr = user_event.ip_addr %>
-        <% geolocation = user_event.ip_geolocation %>
         <% user_agent = user_event.parsed_user_agent %>
 
         <div class="flex justify-between gap-2 p-2">
           <div class="flex flex-col justify-center gap-1">
             <div>
-              <%= render "user_events/description", user_event: user_event %>
+              <%= render UserEventDescriptionComponent.new(user_event: user_event) %>
             </div>
 
             <div class="text-xs text-muted">
@@ -35,52 +32,29 @@
               <span>|</span>
 
               <span>
-                <%= link_to user_event.category.titleize, current_page_path(search: { category: user_event.category }, page: nil), class: "inactive-link" %>
+                <%= link_to user_event.category_name.titleize, current_page_path(search: { category: user_event.category_before_type_cast }, page: nil), class: "inactive-link" %>
               </span>
             </div>
           </div>
 
           <div class="flex flex-col text-right text-xs max-w-1/2">
-            <div class="flex items-center justify-end gap-1">
-              <% if IpAddressPolicy.new(CurrentUser.user, ip_addr).show? && (geolocation&.is_proxy? || ip_addr.is_tor?) %>
-                <%= link_to "Proxy", current_page_path(search: { ip_geolocation: { is_proxy: true } }, page: nil), class: "chip-red text-error text-xxs" %>
-              <% end %>
+            <%= render UserEventIpAddressComponent.new(user_event: user_event, current_user: CurrentUser.user, classes: "justify-end") %>
 
-              <% if ip_addr.is_tor? %>
-                <%= link_to ip_addr.supernet(64), current_page_path(search: { ip_addr: ip_addr.supernet(64) }, page: nil), title: ip_addr, class: "inline-block truncate" %>
-              <% elsif ip_addr.ipv6? %>
-                <%= link_to ip_addr.subnet, current_page_path(search: { ip_addr: ip_addr.subnet }, page: nil), title: ip_addr, class: "inline-block truncate" %>
-              <% else %>
-                <%= link_to ip_addr, current_page_path(search: { ip_addr: ip_addr.subnet }, page: nil), class: "inline-block truncate" %>
-              <% end %>
-
-              <% if IpAddressPolicy.new(CurrentUser.user, ip_addr).show? %>
-                <%= link_to search_icon, ip_address_path(ip_addr) %>
-              <% end %>
+            <div>
+              <%= render UserEventLocationComponent.new(user_event: user_event) %>
             </div>
-
-            <% if ip_addr&.is_tor? %>
-              <div>
-                <%= link_to "Tor", current_page_path(search: { ip_addr: ip_addr.supernet(64) }, page: nil) %>
-              </div>
-            <% elsif geolocation&.city.present? && geolocation&.country.present? %>
-              <div>
-                <%= link_to geolocation.city, current_page_path(search: { ip_geolocation: { city: geolocation.city, country: geolocation.country } }, page: nil) %>,
-                <%= link_to geolocation.country, current_page_path(search: { ip_geolocation: { country: geolocation.country } }, page: nil) %>
-              </div>
-            <% end %>
 
             <% if policy(user_event).can_see_session? %>
               <div>
                 <% if user_agent.product_version.present? %>
-                  <%= link_to user_agent.product_version, current_page_path(search: { user_agent_ilike: "*#{user_agent.full_product_version}*", user_agent: nil }, page: nil), title: user_event.user_agent %>
+                  <%= link_to user_agent.product_version, current_page_path(search: { user_agent_matches: user_agent.full_product_version }, page: nil), title: user_event.user_agent %>
 
                   <% if user_agent.os.present? %>
-                    on <%= link_to user_agent.os, current_page_path(search: { user_agent_ilike: "*#{user_agent.os}*", user_agent: nil }, page: nil), title: user_event.user_agent %>
+                    on <%= link_to user_agent.os, current_page_path(search: { user_agent_matches: user_agent.platform }, page: nil), title: user_event.user_agent %>
                   <% end %>
                 <% end %>
 
-                <%= link_to "»", current_page_path(search: { user_agent: user_agent.raw_user_agent, user_agent_ilike: nil }, page: nil) %>
+                <%= link_to "»", current_page_path(search: { user_agent_matches: %{"#{user_agent.raw_user_agent}"} }, page: nil) %>
               </div>
 
               <div>

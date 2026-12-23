@@ -1,0 +1,7 @@
+<% if !show_user %>
+  <%= message.upcase_first %>
+<% elsif user_event.password_reset_request? %>
+  Someone requested a password reset for <%= link_to_user user_event.user %>.
+<% else %>
+  <%= link_to_user user_event.user %> <%= message %>
+<% end %>

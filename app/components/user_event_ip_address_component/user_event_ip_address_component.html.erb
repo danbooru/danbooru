@@ -1,0 +1,15 @@
+<div class="<%= class_names("flex items-center gap-1", classes) %>">
+  <% if show_details? && proxy? %>
+    <%= link_to "Proxy", current_page_path(search: { ip_geolocation: { is_proxy: true } }, page: nil), class: "chip-red text-error text-xxs" %>
+  <% end %>
+
+  <% if ip_addr.ipv6? %>
+    <%= link_to network, current_page_path(search: search.deep_merge(ip_addr: network), page: nil), title: ip_addr, class: "truncate" %>
+  <% else %>
+    <%= link_to ip_addr, current_page_path(search: search.deep_merge(ip_addr: network), page: nil), class: "truncate" %>
+  <% end %>
+
+  <% if show_details? %>
+    <%= link_to search_icon, ip_address_path(ip_addr) %>
+  <% end %>
+</div>

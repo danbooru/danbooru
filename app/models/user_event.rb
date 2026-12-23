@@ -106,8 +106,31 @@ class UserEvent < ApplicationRecord
     end
   end
 
+  # Search for a user agent containing the given text, like `Windows`. Text with wildcards, like `curl*`, or in quotes has
+  # to match the whole user agent.
+  #
+  # @rbs text: String
+  # @rbs return: UserEvent::ActiveRecord_Relation
+  def self.user_agent_matches(text)
+    if text == '""'
+      where(user_agent: [nil, ""])
+    elsif text.match?(/\A".+"\z/)
+      where(user_agent: text[1..-2])
+    elsif text.include?("*")
+      where_ilike(:user_agent, text)
+    else
+      where_ilike(:user_agent, "*#{text.escape_wildcards}*")
+    end
+  end
+
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
+
+    user_agent = parse_search_params!(params, user_agent_matches: :string)[:user_agent_matches]
+    if user_agent.present? && Pundit.policy!(current_user, UserEvent).can_see_session?
+      q = q.user_agent_matches(user_agent)
+    end
+
     q.apply_default_order(params)
   end
 
@@ -166,6 +189,11 @@ class UserEvent < ApplicationRecord
         UserEvent.create!(user:, category: :login_location_verified, ip_addr:, session_id:, user_agent:)
       end
     end
+  end
+
+  # The category, e.g. "login", or e.g. "unknown_1101" if the category isn't in the code.
+  def category_name #: String
+    category || "unknown_#{category_before_type_cast}"
   end
 
   memoize def parsed_user_agent
