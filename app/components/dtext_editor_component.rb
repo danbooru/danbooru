@@ -46,7 +46,7 @@ class DtextEditorComponent < ApplicationComponent
 
   # The maximum number of media embeds allowed in the field, or nil if there's no limit.
   def max_embeds #: Integer?
-    form.object.class.validators_on(input_name).grep(MediaEmbedValidator).first&.max_embeds
+    form.object.class.validators_on(input_name).grep(DtextValidator).filter_map(&:max_embeds).first
   end
 
   # The current length of the field's value, used to initialize the character counter.
