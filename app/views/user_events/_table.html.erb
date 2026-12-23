@@ -39,72 +39,7 @@
     <% end %>
 
     <% t.column "Message", td: { class: "col-expand" } do |user_event| %>
-      <% user = user_event.user %>
-
-      <% case user_event.category %>
-      <% when "login" %>
-        Logged in.
-      <% when "login_pending_verification" %>
-        Tried to login from a new location. Awaiting verification.
-      <% when "login_verification" %>
-        Verified a new login location.
-      <% when "login_location_verified" %>
-        Can now login from this location.
-      <% when "reauthenticate" %>
-        Reauthenticated.
-      <% when "failed_login" %>
-        Had a failed login attempt.
-      <% when "failed_reauthenticate" %>
-        Entered an incorrect password.
-      <% when "logout" %>
-        Logged out.
-      <% when "user_creation" %>
-        Created their account.
-      <% when "user_deletion" %>
-        Deleted their account.
-      <% when "user_undeletion" %>
-        Had their account undeleted.
-      <% when "password_reset_request" %>
-        Had a password reset requested.
-      <% when "password_reset" %>
-        Reset their password.
-      <% when "password_change" %>
-        Changed their password.
-      <% when "email_change" %>
-        Changed their email address.
-      <% when "email_verification" %>
-        Verified their email address.
-      <% when "account_verification" %>
-        Verified their account.
-      <% when "totp_enable" %>
-        Enabled 2FA.
-      <% when "totp_disable" %>
-        Disabled 2FA.
-      <% when "totp_update" %>
-        Changed their 2FA secret.
-      <% when "totp_login_pending_verification" %>
-        Entered their password. Awaiting 2FA verification.
-      <% when "totp_login" %>
-        Logged in with 2FA.
-      <% when "totp_reauthenticate" %>
-        Reauthenticated with 2FA.
-      <% when "totp_failed_login" %>
-        Entered an incorrect 2FA code.
-      <% when "totp_failed_reauthenticate" %>
-        Entered an incorrect 2FA code.
-      <% when "backup_code_generate" %>
-        Generated new backup codes.
-      <% when "backup_code_login" %>
-        Logged in with a backup code.
-      <% when "backup_code_reauthenticate" %>
-        Reauthenticated with a backup code.
-      <% when "api_key_create" %>
-        Created a new API key.
-      <% when "api_key_update" %>
-        Updated an API key.
-      <% when "api_key_delete" %>
-        Deleted an API key.
-      <% end %>
+      <%= render UserEventDescriptionComponent.new(user_event: user_event, show_user: false) %>
     <% end %>
 
     <% t.column "Category" do |user_event| %>

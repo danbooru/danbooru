@@ -111,7 +111,7 @@
           <% when "User" %>
             <%= link_to_user user %> created their account.
           <% when "UserEvent" %>
-            <%= render "user_events/description", user_event: model %>
+            <%= render UserEventDescriptionComponent.new(user_event: model) %>
           <% when "UserFeedback" %>
             <% case event_type %>
             <% when "create" %>

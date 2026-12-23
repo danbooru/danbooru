@@ -24,7 +24,7 @@
         <div class="flex justify-between gap-2 p-2">
           <div class="flex flex-col justify-center gap-1">
             <div>
-              <%= render "user_events/description", user_event: user_event %>
+              <%= render UserEventDescriptionComponent.new(user_event: user_event) %>
             </div>
 
             <div class="text-xs text-muted">
