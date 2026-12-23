@@ -444,6 +444,14 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       assert_includes(invalid_bur.errors[:reason], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS - 1} [bur], [ta], or [ti] embeds")
     end
 
+    should "not allow more than #{ForumPost::MAX_LINKS} links in the reason" do
+      reason = (0..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+      bur = build(:bulk_update_request, reason: reason, script: "create alias aaa -> bbb")
+
+      assert_equal(false, bur.save)
+      assert_equal(["can't include more than #{ForumPost::MAX_LINKS} links"], bur.errors[:reason])
+    end
+
     context "with an associated forum topic" do
       setup do
         @topic = create(:forum_topic, title: "[bulk] hoge", creator: @admin)

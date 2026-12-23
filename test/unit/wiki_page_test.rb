@@ -88,6 +88,14 @@ class WikiPageTest < ActiveSupport::TestCase
       subject { build(:wiki_page) }
 
       should validate_length_of(:body).is_at_most(80_000)
+
+      should "not allow more than #{WikiPage::MAX_LINKS} links" do
+        valid_body = (1..WikiPage::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+        assert_equal(true, build(:wiki_page, body: valid_body).valid?)
+
+        invalid_wiki_page = build(:wiki_page, body: "#{valid_body} topic #1").tap(&:validate)
+        assert_equal(["can't include more than #{WikiPage::MAX_LINKS} links"], invalid_wiki_page.errors[:body])
+      end
     end
 
     context "during other names validation" do

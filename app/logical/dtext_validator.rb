@@ -79,13 +79,14 @@ class DtextValidator < ActiveModel::EachValidator
     return if model.errors.include?(attribute)
 
     dtext = model.send("dtext_#{attribute}")
+    dtext_was = model.send("dtext_#{attribute}_was")
 
-    if max_links.present? && dtext.links.size > max_links
+    # Only check text that adds new links, so old text over these limits can still be edited.
+    if max_links.present? && dtext.links.size > max_links && (dtext.links - dtext_was.links).present?
       model.errors.add(attribute, "can't include more than #{max_links} links")
     end
 
-    # Only check text that adds new forum links, so old text over the limit can still be edited.
-    if max_forum_links.present? && forum_links(dtext).size > max_forum_links && (forum_links(dtext) - forum_links(model.send("dtext_#{attribute}_was"))).present?
+    if max_forum_links.present? && forum_links(dtext).size > max_forum_links && (forum_links(dtext) - forum_links(dtext_was)).present?
       model.errors.add(attribute, "can't include more than #{max_forum_links} links to forum posts or topics")
     end
   end

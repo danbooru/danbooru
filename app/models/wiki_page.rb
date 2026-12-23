@@ -4,6 +4,9 @@ class WikiPage < ApplicationRecord
   META_WIKIS = ["list_of_", "tag_group:", "pool_group:", "howto:", "about:", "help:", "template:", "api:"]
   MAX_WIKI_LENGTH = 80_000
 
+  # Max wiki, external, forum, and embed links in a single wiki page. A few list wikis have over 1,500.
+  MAX_LINKS = 2_500
+
   after_save :create_version
 
   normalizes :title, with: ->(title) { WikiPage.normalize_title(title) }
@@ -25,7 +28,7 @@ class WikiPage < ApplicationRecord
   has_many :versions, -> { order("wiki_page_versions.id ASC") }, class_name: "WikiPageVersion", dependent: :destroy
 
   deletable
-  has_dtext_links :body
+  has_dtext_links :body, validate: { max_links: MAX_LINKS, except_on: :revert }
 
   # XXX doesn't work; need to cast link_target from string to integer
   # has_many :embedded_posts, through: :dtext_links, source: :embedded_post
@@ -166,12 +169,15 @@ class WikiPage < ApplicationRecord
   # @rbs attributes: Array[Symbol] -- The attributes the user is allowed to change. The others are left as they are.
   # @rbs return: bool -- False if the old version is no longer valid.
   def revert_to(version, attributes:)
-    update({
+    assign_attributes({
       title: version.title,
       body: version.body,
       other_names: version.other_names,
       is_locked: version.is_locked,
     }.slice(*attributes))
+
+    # Old versions can be over the link limits, so they can still be restored after the links are removed.
+    save(context: :revert)
   end
 
   def self.normalize_title(title)

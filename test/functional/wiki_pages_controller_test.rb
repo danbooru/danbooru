@@ -501,6 +501,19 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("1", @wiki_page.body)
       end
 
+      should "allow reverting to a version that has too many links" do
+        body = (0..WikiPage::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+        wiki_page = build(:wiki_page, body: body)
+        as(@user) { wiki_page.save!(validate: false) }
+        travel(1.day)
+        as(@user) { wiki_page.update!(body: "vandalized") }
+
+        put_auth revert_wiki_page_path(wiki_page), @user, params: { version_id: wiki_page.versions.first.id }
+
+        assert_redirected_to wiki_page
+        assert_equal(body, wiki_page.reload.body)
+      end
+
       should "show an error if the old title is taken" do
         version = @wiki_page.versions.first
         as(@user) { @wiki_page.update!(title: "new_title") }

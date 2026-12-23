@@ -20,7 +20,7 @@ class BulkUpdateRequest < ApplicationRecord
   normalizes :script, with: ->(script) { script.to_s.unicode_normalize(:nfc).normalize_whitespace.strip }
 
   # XXX these validations must match the forum post validations
-  validates :reason, visible_string: true, length: { maximum: 20_000 }, on: :create
+  validates :reason, visible_string: true, length: { maximum: 20_000 }, dtext: { max_links: ForumPost::MAX_LINKS }, on: :create
   validates :title, visible_string: true, length: { maximum: 200 }, on: :create, if: ->(bur) { bur.forum_topic_id.blank? }
 
   validates :script, visible_string: true, length: { maximum: 20_000 }, if: -> { new_record? || script_changed? }
