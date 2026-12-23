@@ -11,6 +11,24 @@ class ModqueueSystemTest < ApplicationSystemTestCase
       visit modqueue_index_path
     end
 
+    should "approve and reject posts with the approval buttons" do
+      within("#post_#{@posts.first.id}") { click_link "Approve" }
+
+      assert_notice(/##{@posts.first.id} was approved/)
+      assert_no_selector "#post_#{@posts.first.id}"
+
+      within("#post_#{@posts.second.id}") do
+        find(".popup-menu-button").click
+        click_link "Poor quality"
+      end
+
+      assert_notice(/##{@posts.second.id} was rejected/)
+      assert_no_selector "#post_#{@posts.second.id}"
+
+      assert_equal(@approver, @posts.first.reload.approver)
+      assert_equal(["poor_quality"], @posts.second.disapprovals.map(&:reason))
+    end
+
     should "reject posts one after another with the detailed rejection dialog" do
       @posts.each do |post|
         within("#post_#{post.id}") do

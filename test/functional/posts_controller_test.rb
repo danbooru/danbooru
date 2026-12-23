@@ -1163,6 +1163,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".post-notice-child", text: /belongs to a parent \(deleted\)/
       end
 
+      should "only show the approval buttons to approvers" do
+        post = create(:post, is_pending: true)
+
+        get_auth post_path(post), create(:approver_user)
+        assert_response :success
+        assert_select ".post-notice-pending a[href=?]", post_approvals_path(post_id: post.id), text: "Approve", count: 1
+
+        get_auth post_path(post), create(:user)
+        assert_response :success
+        assert_select ".post-notice-pending", count: 1
+        assert_select ".post-notice-pending a[href=?]", post_approvals_path(post_id: post.id), count: 0
+      end
+
       should "use singular verbs when one approver disapproved of the post for each reason" do
         post = create(:pending_post)
         create(:post_disapproval, post: post, reason: "breaks_rules")
