@@ -135,6 +135,17 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "input#search_session_id", count: 1
       end
 
+      should "find the event when an OS is clicked in the list" do
+        event = create(:user_event, user: @user, user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        mod = create(:moderator_user)
+
+        get_auth user_user_events_path(@user), mod
+        link = css_select("#p-list-listing a").find { |a| a.text == "Windows 10" }
+
+        get_auth link["href"], mod
+        assert_select "a", text: event.session_id.first(7)
+      end
+
       should "show events with unknown categories" do
         event = create(:user_event, user: @user)
         UserEvent.where(id: event.id).update_all("category = 9999") # rubocop:disable Rails/SkipsModelValidations -- Rails cannot assign unknown categories
