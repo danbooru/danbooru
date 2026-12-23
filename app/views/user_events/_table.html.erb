@@ -12,6 +12,7 @@
     <%= f.input :ip_addr, label: "IP Address", input_html: { value: params.dig(:search, :ip_addr) } %>
     <% if policy(UserEvent).can_see_session? %>
       <%= f.input :session_id, label: "Session", input_html: { value: params.dig(:search, :session_id) } %>
+      <%= f.input :user_agent_matches, label: "User Agent", input_html: { value: params.dig(:search, :user_agent_matches) } %>
     <% end %>
     <%= f.simple_fields_for :ip_geolocation do |f1| %>
       <%= f1.input :city, input_html: { value: params.dig(:search, :ip_geolocation, :city) } %>
@@ -54,16 +55,16 @@
       <% t.column "Browser" do |user_event| %>
         <div>
           <% if user_event.parsed_user_agent.product_version.present? %>
-            <%= link_to user_event.parsed_user_agent.product_version, current_page_path(search: search_params.deep_merge(user_agent_ilike: "*#{user_event.parsed_user_agent.full_product_version}*", user_agent: nil), page: nil), title: user_event.user_agent %>
+            <%= link_to user_event.parsed_user_agent.product_version, current_page_path(search: search_params.deep_merge(user_agent_matches: user_event.parsed_user_agent.full_product_version), page: nil), title: user_event.user_agent %>
           <% end %>
-          <%= link_to "»", current_page_path(search: { user_agent: user_event.user_agent, user_agent_ilike: nil }, page: nil) %>
+          <%= link_to "»", current_page_path(search: { user_agent_matches: %{"#{user_event.user_agent}"} }, page: nil) %>
         </div>
       <% end %>
 
       <% t.column "OS" do |user_event| %>
         <% if user_event.parsed_user_agent.os.present? %>
           <div>
-            <%= link_to user_event.parsed_user_agent.os, current_page_path(search: search_params.deep_merge(user_agent_ilike: "*#{user_event.parsed_user_agent.platform}*", user_agent: nil), page: nil), title: user_event.user_agent %>
+            <%= link_to user_event.parsed_user_agent.os, current_page_path(search: search_params.deep_merge(user_agent_matches: user_event.parsed_user_agent.platform), page: nil), title: user_event.user_agent %>
           </div>
         <% end %>
       <% end %>

@@ -127,12 +127,35 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
-      should "only show the session search field to moderators" do
+      should "let moderators search for text anywhere in the user agent" do
+        mod = create(:moderator_user)
+        windows = create(:user_event, user: create(:user), user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        linux = create(:user_event, user: windows.user, user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
+
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "windows" }), mod, as: :json
+        assert_equal([windows.id], response.parsed_body.pluck("id"))
+
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "*linux*firefox*" }), mod, as: :json
+        assert_equal([linux.id], response.parsed_body.pluck("id"))
+
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "linux*" }), mod, as: :json
+        assert_equal([], response.parsed_body)
+
+        get_auth user_events_path(search: { user_agent_matches: ["windows"] }), mod, as: :json
+        assert_response 422
+
+        get_auth user_events_path(search: { user_agent_matches: "windows" }), windows.user, as: :json
+        assert_includes(response.parsed_body.pluck("id"), linux.id)
+      end
+
+      should "only show the session and user agent search fields to moderators" do
         get_auth user_events_path(mode: "table"), @user
         assert_select "input#search_session_id", count: 0
+        assert_select "input#search_user_agent_matches", count: 0
 
-        get_auth user_events_path(mode: "table"), create(:moderator_user)
+        get_auth user_events_path(mode: "table", search: { user_agent_matches: "Windows" }), create(:moderator_user)
         assert_select "input#search_session_id", count: 1
+        assert_select "input#search_user_agent_matches[value='Windows']", count: 1
       end
 
       should "find the event when an OS is clicked in the list" do
@@ -144,6 +167,21 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth link["href"], mod
         assert_select "a", text: event.session_id.first(7)
+      end
+
+      should "search for the exact user agent when the » after the browser is clicked" do
+        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        event = create(:user_event, user: @user, user_agent: user_agent)
+        other_event = create(:user_event, user: @user, user_agent: "#{user_agent} Grabber/7.5.1")
+        mod = create(:moderator_user)
+
+        get_auth user_events_path(mode: "table"), mod
+        link = css_select("tbody a").find { |a| a.text == "Firefox 128" }.next_element
+
+        get_auth link["href"], mod
+        assert_select "input#search_user_agent_matches[value=?]", %{"#{user_agent}"}
+        assert_select "tbody a", text: event.session_id.first(7), count: 1
+        assert_select "tbody a", text: other_event.session_id.first(7), count: 0
       end
 
       should "show events with unknown categories" do
