@@ -1,6 +1,6 @@
 # Logical
 
-This directory contains library code used through Danbooru. This includes things like defining API clients, dealing with
+This directory contains library code used throughout Danbooru. This includes things like defining API clients, dealing with
 sources, parsing tag searches, storing and resizing images, and so on.
 
 Many of the files here use the Service Object pattern. Instead of putting complex code in models or controllers, it goes
