@@ -120,7 +120,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     at_exit { FileUtils.rm_rf(@media_temp_dir) }
   end
 
-  class_attribute :warmed_up_drivers, default: Set.new
+  class_attribute :secure_context_drivers, default: Set.new
 
   def self.playwright_server_up?
     uri = URI(PLAYWRIGHT_SERVER_URL)
@@ -145,17 +145,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
     driver_name = :"playwright_#{[browser_type, *options.flatten].join("_")}"
 
-    # Warm up the worker by loading a page before the first test, to avoid the first test failing with a timeout on a
-    # cold start. Also verify that the secure context option was enabled.
+    # Check once per test worker that the browser didn't ignore `secure_origin_launch_options`.
     setup do
-      next if ApplicationSystemTestCase.warmed_up_drivers.include?(driver_name)
+      next if browser_type == :webkit || ApplicationSystemTestCase.secure_context_drivers.include?(driver_name)
 
-      visit posts_path
-      unless browser_type == :webkit
-        assert page.evaluate_script("window.isSecureContext"), "The app isn't a secure context in #{browser_name}. Recreate the playwright container with `bin/dev --profile test up playwright -d`, so it runs with `--unsafe`."
-      end
-
-      ApplicationSystemTestCase.warmed_up_drivers << driver_name
+      page.visit robots_path # Not `visit`, which waits for Alpine to load.
+      assert page.evaluate_script("window.isSecureContext"), "The app isn't a secure context in #{browser_name}. Recreate the playwright container with `bin/dev --profile test up playwright -d`, so it runs with `--unsafe`."
+      ApplicationSystemTestCase.secure_context_drivers << driver_name
     end
 
     Capybara.register_driver(driver_name) do |app|
