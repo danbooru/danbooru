@@ -902,8 +902,8 @@ html {
   --copyright-tag-hover-color: var(--purple-5);
   --character-tag-color: var(--green-5);
   --character-tag-hover-color: var(--green-4);
-  /* --general-tag-color: var(--link-color); */
-  /* --general-tag-hover-color: var(--link-hover-color); */
+  --general-tag-color: var(--blue-5);
+  --general-tag-hover-color: var(--blue-3);
   --meta-tag-color: var(--orange-3);
   --meta-tag-hover-color: var(--orange-2);
 
@@ -1178,8 +1178,8 @@ html {
   --copyright-tag-hover-color: var(--magenta-2);
   /* --character-tag-color: var(--green-3); */
   /* --character-tag-hover-color: var(--green-2); */
-  --general-tag-color: var(--link-color);
-  --general-tag-hover-color: var(--link-hover-color);
+  /* --general-tag-color: var(--azure-4); */
+  /* --general-tag-hover-color: var(--azure-3); */
   /* --meta-tag-color: var(--yellow-2); */
   /* --meta-tag-hover-color: var(--yellow-1); */
 
