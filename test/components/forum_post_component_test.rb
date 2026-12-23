@@ -58,6 +58,88 @@ class ForumPostComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for a locked and sticky topic" do
+      setup do
+        @original_post = @forum_post.topic.original_post
+        @forum_post.topic.update!(is_locked: true, is_sticky: true)
+      end
+
+      should "let moderators unlock and unsticky the topic" do
+        render_forum_post(@original_post, original_forum_post_id: @original_post.id, current_user: create(:moderator_user))
+
+        assert_css("a[data-method='put'][href*='is_locked%5D=false']", text: "Unlock")
+        assert_css("a[data-method='put'][href*='is_sticky%5D=false']", text: "Unsticky")
+      end
+
+      should "only let moderators reply" do
+        render_forum_post(@forum_post, current_user: create(:moderator_user))
+        assert_css("a", exact_text: "Reply")
+
+        render_forum_post(@forum_post, current_user: create(:user))
+        assert_no_css("a", exact_text: "Reply")
+      end
+    end
+
+    context "for a deleted topic" do
+      should "let moderators undelete the topic" do
+        @original_post = @forum_post.topic.original_post
+        as(create(:moderator_user)) { @forum_post.topic.soft_delete! }
+        render_forum_post(@original_post.reload, original_forum_post_id: @original_post.id, current_user: create(:moderator_user))
+
+        assert_css("a[data-method='post'][href='/forum_topics/#{@forum_post.topic_id}/undelete']", text: "Undelete")
+        assert_no_css("a[href='/forum_topics/#{@forum_post.topic_id}'][data-method='delete']")
+      end
+    end
+
+    context "for a deleted reply" do
+      setup do
+        @reply = as(create(:user)) { create(:forum_post, topic: @forum_post.topic) }
+        as(create(:moderator_user)) { @reply.delete! }
+      end
+
+      should "let moderators undelete the reply" do
+        render_forum_post(@reply, original_forum_post_id: @forum_post.id, current_user: create(:moderator_user))
+
+        assert_text("(deleted)")
+        assert_css("a[data-method='post'][href='/forum_posts/#{@reply.id}/undelete']", text: "Undelete")
+        assert_no_css("a[href='/forum_posts/#{@reply.id}'][data-method='delete']")
+      end
+
+      should "not be shown to members" do
+        render_forum_post(@reply, original_forum_post_id: @forum_post.id, current_user: create(:user))
+
+        assert_no_css("article")
+      end
+    end
+
+    context "for a bulk update request" do
+      setup do
+        @bur = create(:bulk_update_request)
+      end
+
+      should "let the requester edit and reject the request" do
+        render_forum_post(@bur.forum_post, current_user: @bur.user)
+
+        assert_css("a[href='/bulk_update_requests/#{@bur.id}/edit']", text: "Edit BUR")
+        assert_css("a[href='/bulk_update_requests/#{@bur.id}'][data-method='delete']", text: "Reject BUR")
+        assert_no_css("a", text: "Approve BUR")
+      end
+
+      should "let admins approve the request" do
+        render_forum_post(@bur.forum_post, current_user: create(:admin_user))
+
+        assert_css("a[href='/bulk_update_requests/#{@bur.id}/approve'][data-method='post']", text: "Approve BUR")
+      end
+
+      should "not let other members edit, approve, or reject the request" do
+        render_forum_post(@bur.forum_post, current_user: create(:user))
+
+        assert_no_css("a", text: "Edit BUR")
+        assert_no_css("a", text: "Approve BUR")
+        assert_no_css("a", text: "Reject BUR")
+      end
+    end
+
     context "for a forum post deleted by a moderator" do
       setup do
         @forum_post = as(create(:user)) { create(:forum_post) }

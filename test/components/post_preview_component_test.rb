@@ -68,6 +68,19 @@ class PostPreviewComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for a post with children" do
+      should "only have a child border if one of the children isn't deleted" do
+        @post = create(:post)
+        create(:post, parent: @post, is_deleted: true)
+        node = as(User.anonymous) { render_preview(@post.reload, current_user: User.anonymous) }
+        assert_equal(0, node.css("article.post-status-has-children").size)
+
+        create(:post, parent: @post)
+        node = as(User.anonymous) { render_preview(@post.reload, current_user: User.anonymous) }
+        assert_equal(1, node.css("article.post-status-has-children").size)
+      end
+    end
+
     context "for a post with restricted tags" do
       setup do
         @post = create(:post, tag_string: "touhou")
@@ -166,6 +179,66 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         node = render_preview(@post, current_user: User.anonymous)
 
         assert_equal("", node.to_s)
+      end
+    end
+
+    context "for a flash post" do
+      should "render the flash placeholder image" do
+        @post = create(:post, media_asset: build(:media_asset, file_ext: "swf"))
+        node = render_preview(@post, current_user: User.anonymous)
+
+        assert_equal("/images/flash-preview.png", node.css("article img").attr("src").value)
+      end
+    end
+
+    context "with a thumbnail size" do
+      setup do
+        @post = create(:post)
+      end
+
+      should "use the 180x180 thumbnail for small sizes" do
+        node = render_preview(@post, current_user: User.anonymous, size: "150")
+
+        assert_css("article.post-preview-150")
+        assert_equal(@post.media_asset.variant("180x180").file_url, node.css("article img").attr("src").value)
+        assert_equal("image/jpeg", node.css("article source").attr("type").value)
+      end
+
+      should "use the 360x360 thumbnail for medium sizes" do
+        node = render_preview(@post, current_user: User.anonymous, size: "225w")
+        assert_equal(@post.media_asset.variant("360x360").file_url, node.css("article img").attr("src").value)
+
+        node = render_preview(@post, current_user: User.anonymous, size: "270")
+        assert_equal(@post.media_asset.variant("360x360").file_url, node.css("article img").attr("src").value)
+
+        node = render_preview(@post, current_user: User.anonymous, size: "360")
+        assert_equal(@post.media_asset.variant("360x360").file_url, node.css("article img").attr("src").value)
+        assert_equal("image/webp", node.css("article source").attr("type").value)
+      end
+
+      should "use the 720x720 thumbnail for large sizes" do
+        node = render_preview(@post, current_user: User.anonymous, size: "720")
+
+        assert_equal(@post.media_asset.variant("720x720").file_url, node.css("article img").attr("src").value)
+        assert_no_css("article source", visible: :all)
+      end
+
+      should "use the 180x180 thumbnail for unknown sizes" do
+        node = render_preview(@post, current_user: User.anonymous, size: "9999")
+
+        assert_equal(@post.media_asset.variant("180x180").file_url, node.css("article img").attr("src").value)
+      end
+    end
+
+    context "for a user in data saver mode" do
+      should "not offer higher quality thumbnails" do
+        @post = create(:post)
+
+        render_preview(@post, current_user: User.anonymous, save_data: false)
+        assert_css("article source", visible: :all)
+
+        render_preview(@post, current_user: User.anonymous, save_data: true)
+        assert_no_css("article source", visible: :all)
       end
     end
   end

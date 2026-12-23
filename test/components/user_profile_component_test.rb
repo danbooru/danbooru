@@ -43,6 +43,41 @@ class UserProfileComponentTest < ViewComponent::TestCase
       assert_no_css("th", text: "Last IP")
     end
 
+    should "show that the email address is verified" do
+      render_user(@user)
+
+      assert_css(".user-email-address .user-verified-email-icon")
+      assert_no_css(".user-email-address .user-unverified-email-icon")
+    end
+
+    should "link users with an unverified email address to the verification page" do
+      @user.email_address.update!(is_verified: false)
+      render_user(@user)
+
+      assert_css(".user-email-address a[href='/users/#{@user.id}/email/verify'] .user-unverified-email-icon")
+      assert_no_css(".user-email-address .user-verified-email-icon")
+    end
+
+    should "not link to the verification or edit pages for another user's email address" do
+      @user.email_address.update!(is_verified: false)
+      render_user(@user, viewer: create(:admin_user))
+
+      assert_css(".user-email-address .user-unverified-email-icon")
+      assert_no_css(".user-email-address a")
+    end
+
+    should "only show saved searches to the user themselves" do
+      create(:saved_search, user: @user, labels: ["alpha"], query: "blue_hair")
+
+      render_user(@user)
+      assert_css("th", text: "Saved Searches")
+      assert_link("alpha")
+
+      render_user(@user, viewer: create(:user))
+      assert_no_css("th", text: "Saved Searches")
+      assert_no_link("alpha")
+    end
+
     should "not show personal information when a user views someone else's profile" do
       render_user(@user, viewer: create(:user))
 
