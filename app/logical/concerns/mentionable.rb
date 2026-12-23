@@ -27,20 +27,13 @@ module Mentionable
     # - visible_to: Whether a user can see the message. Users who can't see it aren't notified.
     def mentionable(options = {})
       @mentionable_options = options
-      validate :validate_mention_count, :validate_mention_author, :validate_mention_rate_limit, if: :check_mentions?
+      validates options[:message_field], dtext: { max_mentions: MAX_MENTIONS }, if: :check_mentions?
+      validate :validate_mention_author, :validate_mention_rate_limit, if: :check_mentions?
       after_save :queue_mention_messages
     end
 
     def mentionable_option(key)
       @mentionable_options[key]
-    end
-  end
-
-  # Old messages may have more mentions than the limit, so they can still be edited as long as no mentions are added.
-  def validate_mention_count
-    mentions = DText.new(send(mention_field)).mentions
-    if mentions.size > MAX_MENTIONS && (mentions - DText.new(attribute_in_database(mention_field)).mentions).any?
-      errors.add(mention_field, "can't mention more than #{MAX_MENTIONS} users")
     end
   end
 

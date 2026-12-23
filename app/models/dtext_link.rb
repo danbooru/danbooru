@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class DtextLink < ApplicationRecord
+  # The max length of a link in bytes. Postgres can't index values longer than 2712 bytes (1/3 of an 8kb page).
+  MAX_LINK_LENGTH = 2048
+
   belongs_to :model, polymorphic: true
   belongs_to :linked_wiki, primary_key: :title, foreign_key: :link_target, class_name: "WikiPage", optional: true
   belongs_to :linked_tag, primary_key: :name, foreign_key: :link_target, class_name: "Tag", optional: true
@@ -30,33 +33,7 @@ class DtextLink < ApplicationRecord
 
   # @rbs dtext: DText
   def self.new_from_dtext(dtext)
-    links = [] #: Array[DtextLink]
-
-    links += dtext.wiki_titles.map do |link|
-      DtextLink.new(link_type: :wiki_link, link_target: link)
-    end
-
-    links += dtext.external_links.map do |link|
-      DtextLink.new(link_type: :external_link, link_target: link)
-    end
-
-    links += dtext.embedded_post_ids.map do |post_id|
-      DtextLink.new(link_type: :embedded_post, link_target: post_id)
-    end
-
-    links += dtext.embedded_media_asset_ids.map do |media_asset_id|
-      DtextLink.new(link_type: :embedded_media_asset, link_target: media_asset_id)
-    end
-
-    links += dtext.linked_forum_post_ids.map do |forum_post_id|
-      DtextLink.new(link_type: :forum_post_link, link_target: forum_post_id)
-    end
-
-    links += dtext.linked_forum_topic_ids.map do |forum_topic_id|
-      DtextLink.new(link_type: :forum_topic_link, link_target: forum_topic_id)
-    end
-
-    links
+    dtext.links.map { |type, target| DtextLink.new(link_type: type, link_target: target) }
   end
 
   def self.search(params, current_user)
@@ -69,9 +46,8 @@ class DtextLink < ApplicationRecord
       self.link_target = WikiPage.normalize_title(link_target)
     end
 
-    # postgres will raise an error if the link is more than 2712 bytes long
-    # because it can't index values that take up more than 1/3 of an 8kb page.
-    self.link_target = link_target.truncate(2048, omission: "")
+    # Links can still be too long in old text, or in text that is saved without validations.
+    self.link_target = link_target.truncate_bytes(MAX_LINK_LENGTH, omission: "")
   end
 
   def self.attribute_restriction(*)

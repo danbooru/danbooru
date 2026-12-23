@@ -42,7 +42,7 @@ class ForumPost < ApplicationRecord
   after_create_commit :async_send_discord_notification
 
   deletable
-  has_dtext_links :body
+  has_dtext_links :body, validate: { max_links: MAX_LINKS, max_forum_links: MAX_FORUM_LINKS, unless: -> { updater&.is_system? }}
   mentionable(
     message_field: :body,
     title: -> { %{#{creator.name} mentioned you in topic ##{topic_id} (#{topic.title})} },
@@ -96,17 +96,6 @@ class ForumPost < ApplicationRecord
 
   def validate_body
     return if updater&.is_system?
-
-    if DtextLink.new_from_dtext(dtext_body).size > MAX_LINKS
-      errors.add(:body, "can't include more than #{MAX_LINKS} links")
-    end
-
-    # Only check posts that add new forum links, so old posts over the limit can still be edited.
-    forum_links = dtext_body.linked_forum_post_ids.map { [:post, it] } + dtext_body.linked_forum_topic_ids.map { [:topic, it] }
-    old_forum_links = dtext_body_was.linked_forum_post_ids.map { [:post, it] } + dtext_body_was.linked_forum_topic_ids.map { [:topic, it] }
-    if forum_links.size > MAX_FORUM_LINKS && (forum_links - old_forum_links).present?
-      errors.add(:body, "can't include more than #{MAX_FORUM_LINKS} links to forum posts or topics")
-    end
 
     # Don't let the BUR be removed from its forum post, otherwise the BUR can't be seen or voted on in the forum. Old BUR
     # posts from before BURs were embedded with [bur:id] don't contain it, so only check posts that already contain it.

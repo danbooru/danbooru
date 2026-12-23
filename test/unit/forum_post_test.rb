@@ -356,6 +356,28 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_includes(invalid_post.errors[:body], "can't include more than #{ForumPost::MAX_LINKS} links")
       end
 
+      should "not allow links longer than 2048 bytes" do
+        forum_post = build(:forum_post, body: "https://www.example.com/#{"a" * 3000}").tap(&:validate)
+        assert_equal(["can't include links longer than 2048 bytes"], forum_post.errors[:body])
+      end
+
+      should "only allow editing posts that already have more than #{ForumPost::MAX_LINKS} links if no links are added" do
+        links = (0..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+        forum_post = create(:forum_post, body: "hello")
+        forum_post.update_columns(body: links) # rubocop:disable Rails/SkipsModelValidations
+        forum_post.reload
+
+        assert_equal(true, forum_post.update(body: "#{links} abc"))
+        assert_equal(false, forum_post.update(body: "#{links} [[abc]]"))
+        assert_equal(["can't include more than #{ForumPost::MAX_LINKS} links"], forum_post.errors[:body])
+      end
+
+      should "not check the number of links when the body is too long" do
+        body = (0..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ") + ("a" * ForumPost::MAX_BODY_LENGTH)
+        forum_post = build(:forum_post, body: body).tap(&:validate)
+        assert_equal(["is too long (maximum is 200000 characters)"], forum_post.errors[:body])
+      end
+
       should "not allow more than #{ForumPost::MAX_FORUM_LINKS} forum post and topic links" do
         valid_body = (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" ")
         assert_equal(true, build(:forum_post, body: valid_body).valid?)

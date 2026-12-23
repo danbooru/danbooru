@@ -312,6 +312,19 @@ class PoolTest < ActiveSupport::TestCase
 
     context "when validating the description" do
       should validate_length_of(:description).is_at_most(20_000)
+
+      should "not allow more than #{Pool::MAX_LINKS} links" do
+        valid_description = (1..Pool::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+        assert_equal(true, build(:pool, description: valid_description).valid?)
+
+        invalid_pool = build(:pool, description: "#{valid_description} topic #1").tap(&:validate)
+        assert_equal(["can't include more than #{Pool::MAX_LINKS} links"], invalid_pool.errors[:description])
+      end
+
+      should "not allow links longer than 2048 bytes" do
+        pool = build(:pool, description: "https://www.example.com/#{"a" * 3000}").tap(&:validate)
+        assert_equal(["can't include links longer than 2048 bytes"], pool.errors[:description])
+      end
     end
 
     context "when normalizing the description" do

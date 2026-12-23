@@ -232,6 +232,18 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Pool reverted", flash[:notice])
       end
 
+      should "allow reverting to a version that has too many links" do
+        description = (0..Pool::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+        pool = build(:pool, description: description)
+        as(@user) { pool.save!(validate: false) }
+        as(@mod) { pool.update!(description: "vandalized") }
+
+        put_auth revert_pool_path(pool), @mod, params: { version_id: pool.versions.min_by(&:id).id }
+
+        assert_redirected_to pool
+        assert_equal(description, pool.reload.description)
+      end
+
       should "record a change saved after the pool was loaded in the new version" do
         version = @pool.versions.first
         stale_pool = Pool.find(@pool.id)

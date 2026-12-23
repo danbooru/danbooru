@@ -130,6 +130,28 @@ class DmailTest < ActiveSupport::TestCase
         assert_includes(invalid_dmail.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
       end
 
+      should "not allow more than #{Dmail::MAX_LINKS} links" do
+        valid_body = (1..Dmail::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+        assert_equal(true, build(:dmail, body: valid_body).valid?)
+        assert_equal(true, build(:dmail, from: User.system, body: "#{valid_body} topic #1").valid?)
+
+        invalid_dmail = build(:dmail, body: "#{valid_body} topic #1").tap(&:validate)
+        assert_includes(invalid_dmail.errors[:body], "can't include more than #{Dmail::MAX_LINKS} links")
+      end
+
+      should "not allow links longer than 2048 bytes, except in automated dmails" do
+        body = "https://www.example.com/#{"a" * 3000}"
+        dmail = build(:dmail, body: body).tap(&:validate)
+
+        assert_equal(["can't include links longer than 2048 bytes"], dmail.errors[:body])
+        assert_equal(true, build(:dmail, from: User.system, body: body).valid?)
+      end
+
+      should "not check the number of links when the body is too long" do
+        dmail = build(:dmail, body: (1..6_000).map { |i| "[[tag_#{i}]]" }.join(" ")).tap(&:validate)
+        assert_equal(["is too long (maximum is 50000 characters)"], dmail.errors[:body])
+      end
+
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")
         dmail = build(:dmail, body: "!post ##{post.id}").tap(&:validate)

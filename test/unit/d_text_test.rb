@@ -555,6 +555,25 @@ class DTextTest < ActiveSupport::TestCase
       end
     end
 
+    context "#links" do
+      should "return the type and target of each link and embed" do
+        dtext = "[[Foo Bar]] [[foo_bar#History]] https://www.example.com forum #1 forum #1 topic #2/p3\n\n!post #4\n\n!asset #5"
+
+        assert_equal([
+          [:wiki_link, "foo_bar"],
+          [:external_link, "https://www.example.com"],
+          [:embedded_post, "4"],
+          [:embedded_media_asset, "5"],
+          [:forum_post_link, "1"],
+          [:forum_topic_link, "2"],
+        ], DText.new(dtext, media_embeds: true).links)
+      end
+
+      should "return nothing for text without links" do
+        assert_equal([], DText.new("hello").links)
+      end
+    end
+
     context "#links_differ?" do
       should "detect changes to forum post and topic links" do
         assert_equal(true, DText.new("forum #1").links_differ?(DText.new("forum #2")))

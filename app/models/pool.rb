@@ -6,6 +6,9 @@ class Pool < ApplicationRecord
   MAX_DESCRIPTION_LENGTH = 20_000
   MAX_POST_COUNT = 25_000
 
+  # Max wiki, external, forum, and embed links in a single pool description.
+  MAX_LINKS = 1_000
+
   attribute :category, default: "series"
   array_attribute :post_ids, parse: /\d+/, cast: :to_i
   dtext_attribute :description # defines :dtext_description
@@ -25,7 +28,7 @@ class Pool < ApplicationRecord
   has_many :reactions, as: :model, dependent: :destroy
 
   deletable
-  has_dtext_links :description
+  has_dtext_links :description, validate: { max_links: MAX_LINKS, except_on: :revert }
 
   scope :series, -> { where(category: "series") }
   scope :collection, -> { where(category: "collection") }
@@ -136,11 +139,14 @@ class Pool < ApplicationRecord
   # @rbs attributes: Array[Symbol] -- The attributes the user is allowed to change. The others are left as they are.
   # @rbs return: bool -- False if the old version is no longer valid.
   def revert_to(version, attributes:)
-    update({
+    assign_attributes({
       post_ids: version.post_ids,
       name: version.name,
       description: version.description,
     }.slice(*attributes))
+
+    # Old versions can be over the link limits, so they can still be restored after the links are removed.
+    save(context: :revert)
   end
 
   def contains?(post_id)
