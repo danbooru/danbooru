@@ -98,6 +98,28 @@ class ApproverPrunerTest < ActiveSupport::TestCase
       assert_equal([], ApproverPruner.inactive_approvers.map(&:id))
     end
 
+    should "not demote approvers who were active enough on the 1st when the job runs late" do
+      first_post, *posts = create_list(:pending_post, ApproverPruner::MINIMUM_APPROVALS)
+
+      travel_to(Time.zone.parse("2019-12-18 12:00")) { create(:post_approval, post: first_post, user: @approver) }
+      travel_to(Time.zone.parse("2020-01-20")) { ApproverPruner.dmail_inactive_approvers! }
+      travel_to(Time.zone.parse("2020-01-25")) { posts.each { |post| create(:post_approval, post: post, user: @approver) } }
+      travel_to(Time.zone.parse("2020-02-01 20:00")) { ApproverPruner.prune! }
+
+      assert_equal(1, @approver.dmails.received.count)
+      assert_equal(User::Levels::APPROVER, @approver.reload.level)
+    end
+
+    should "demote approvers who only became active enough after the 1st when the job runs late" do
+      posts = create_list(:pending_post, ApproverPruner::MINIMUM_APPROVALS)
+
+      travel_to(Time.zone.parse("2020-01-20")) { ApproverPruner.dmail_inactive_approvers! }
+      travel_to(Time.zone.parse("2020-02-01 10:00")) { posts.each { |post| create(:post_approval, post: post, user: @approver) } }
+      travel_to(Time.zone.parse("2020-02-01 20:00")) { ApproverPruner.prune! }
+
+      assert_equal(User::Levels::CONTRIBUTOR, @approver.reload.level)
+    end
+
     should "not demote recently promoted approvers" do
       as(create(:admin_user)) do
         @user = create(:user)
