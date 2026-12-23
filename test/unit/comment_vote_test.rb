@@ -11,6 +11,7 @@ class CommentVoteTest < ActiveSupport::TestCase
       subject { build(:comment_vote, comment: as(@user) { create(:comment) }) }
 
       should validate_inclusion_of(:score).in_array([-1, 1]).with_message("must be 1 or -1")
+      should_not allow_value(0).for(:score).with_message("must be 1 or -1")
       should_not allow_value("1abc").for(:score).with_message("must be 1 or -1")
       should_not allow_value("1.9").for(:score).with_message("must be 1 or -1")
       should_not allow_value(true).for(:score).with_message("must be 1 or -1")
@@ -69,6 +70,17 @@ class CommentVoteTest < ActiveSupport::TestCase
 
           assert_equal(-1, @comment.reload.score)
         end
+      end
+    end
+
+    context "undeleting" do
+      should "restore the comment's score" do
+        vote = create(:comment_vote, comment: @comment, score: -1)
+        vote.soft_delete!(updater: vote.user)
+        vote.undelete!(updater: vote.user)
+
+        assert_equal(-1, @comment.reload.score)
+        assert_equal(false, vote.reload.is_deleted?)
       end
     end
 
