@@ -71,12 +71,7 @@
     <% end %>
 
     <% t.column "Location" do |user_event| %>
-      <% if user_event.ip_addr.is_tor? %>
-        <%= link_to "Tor", current_page_path(search: search_params.deep_merge(ip_addr: user_event.ip_addr.supernet(64)), page: nil) %>
-      <% elsif user_event.city.present? && user_event.country.present? %>
-        <%= link_to user_event.ip_geolocation.city, current_page_path(search: search_params.deep_merge(ip_geolocation: { city: user_event.ip_geolocation.city, country: user_event.ip_geolocation.country }), page: nil) %>,
-        <%= link_to user_event.ip_geolocation.country, current_page_path(search: search_params.deep_merge(ip_geolocation: { city: nil, country: user_event.ip_geolocation.country }), page: nil) %>
-      <% end %>
+      <%= render UserEventLocationComponent.new(user_event: user_event, search: search_params) %>
     <% end %>
 
     <% t.column "IP Address" do |user_event| %>

@@ -1,0 +1,6 @@
+<% if ip_addr.is_tor? %>
+  <%= link_to "Tor", current_page_path(search: search.deep_merge(ip_addr: ip_addr.supernet(64)), page: nil) %>
+<% else %>
+  <%= link_to city, current_page_path(search: search.deep_merge(ip_geolocation: { city: city, country: country }), page: nil) %>,
+  <%= link_to country, current_page_path(search: search.deep_merge(ip_geolocation: { city: nil, country: country }), page: nil) %>
+<% end %>

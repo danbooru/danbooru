@@ -16,9 +16,6 @@
 
     <div class="divide-y-1 card-outlined">
       <% @user_events.each do |user_event| %>
-        <% user = user_event.user %>
-        <% ip_addr = user_event.ip_addr %>
-        <% geolocation = user_event.ip_geolocation %>
         <% user_agent = user_event.parsed_user_agent %>
 
         <div class="flex justify-between gap-2 p-2">
@@ -43,16 +40,9 @@
           <div class="flex flex-col text-right text-xs max-w-1/2">
             <%= render UserEventIpAddressComponent.new(user_event: user_event, current_user: CurrentUser.user, classes: "justify-end") %>
 
-            <% if ip_addr&.is_tor? %>
-              <div>
-                <%= link_to "Tor", current_page_path(search: { ip_addr: ip_addr.supernet(64) }, page: nil) %>
-              </div>
-            <% elsif geolocation&.city.present? && geolocation&.country.present? %>
-              <div>
-                <%= link_to geolocation.city, current_page_path(search: { ip_geolocation: { city: geolocation.city, country: geolocation.country } }, page: nil) %>,
-                <%= link_to geolocation.country, current_page_path(search: { ip_geolocation: { country: geolocation.country } }, page: nil) %>
-              </div>
-            <% end %>
+            <div>
+              <%= render UserEventLocationComponent.new(user_event: user_event) %>
+            </div>
 
             <% if policy(user_event).can_see_session? %>
               <div>
