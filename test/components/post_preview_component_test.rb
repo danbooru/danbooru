@@ -73,7 +73,7 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         @post = create(:post, tag_string: "touhou")
       end
 
-      should "should be visible to Gold users" do
+      should "be visible to Gold users" do
         @post.stubs(:levelblocked?).returns(false)
         node = render_preview(@post, current_user: create(:gold_user))
 
@@ -93,14 +93,14 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         @post = create(:post, is_banned: true)
       end
 
-      should "should only be visible to approvers" do
+      should "only be visible to approvers" do
         node = render_preview(@post, current_user: create(:approver))
 
         assert_equal(post_path(@post), node.css("article a").attr("href").value)
         assert_equal(@post.media_asset.variant("180x180").file_url, node.css("article img").attr("src").value)
       end
 
-      should "should be not visible to Gold users" do
+      should "not be visible to Gold users" do
         node = render_preview(@post, current_user: create(:gold_user))
 
         assert_equal("", node.to_s)
@@ -117,7 +117,7 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         @post = create(:post, tag_string: "paid_reward", is_banned: true)
       end
 
-      should "should be visible to Approver users" do
+      should "be visible to Approver users" do
         node = render_preview(@post, current_user: create(:approver))
 
         assert_equal(post_path(@post), node.css("article a").attr("href").value)
@@ -135,7 +135,7 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         @post = create(:post, rating: "q")
       end
 
-      should "should be visible to users with safe mode off" do
+      should "be visible to users with safe mode off" do
         node = render_preview(@post, current_user: User.anonymous)
 
         assert_equal(post_path(@post), node.css("article a").attr("href").value)
@@ -155,7 +155,7 @@ class PostPreviewComponentTest < ViewComponent::TestCase
         @post = create(:deleted_post)
       end
 
-      should "should be visible when the show_deleted flag is set" do
+      should "be visible when the show_deleted flag is set" do
         node = render_preview(@post, current_user: User.anonymous, show_deleted: true)
 
         assert_equal(post_path(@post), node.css("article a").attr("href").value)

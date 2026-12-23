@@ -2179,7 +2179,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         as(@user) { @post.update(tag_string: "zzz") }
       end
 
-      should "work" do
+      should "restore the tags of the given version" do
         @version = @post.versions.first
         assert_equal("aaaa", @version.tags)
         put_auth revert_post_path(@post), @user, params: { version_id: @version.id }

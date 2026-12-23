@@ -468,7 +468,7 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "revert action" do
-      should "work" do
+      should "restore the artist to the given version" do
         as(@user) do
           @artist.update(name: "xyz")
           travel(2.hours) { @artist.update(name: "abc") }

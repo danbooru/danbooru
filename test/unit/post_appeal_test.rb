@@ -69,7 +69,7 @@ class PostAppealTest < ActiveSupport::TestCase
         end
 
         context "for users with unrestricted uploads" do
-          should "should not be able to appeal more than their limit" do
+          should "not be able to appeal more than their limit" do
             @user = create(:contributor, upload_points: UploadLimit::MAXIMUM_POINTS)
             create(:post, uploader: @user, created_at: 1.day.ago)
             create_list(:post_appeal, 13, creator: @user) # rubocop:disable FactoryBot/ExcessiveCreateList

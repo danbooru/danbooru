@@ -491,7 +491,7 @@ class PostQueryParserTest < ActiveSupport::TestCase
     end
 
     context "#to_infix" do
-      should "work" do
+      should "format the query in infix notation" do
         assert_equal("", to_infix(""))
         assert_equal("", to_infix(" "))
 

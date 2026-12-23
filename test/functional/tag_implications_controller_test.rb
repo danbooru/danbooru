@@ -70,7 +70,7 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work" do
+      should "render" do
         get tag_implication_path(@tag_implication)
         assert_response :success
       end

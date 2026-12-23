@@ -1032,7 +1032,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "uploading a .zip file from your computer" do
-        should "work" do
+        should "extract the files in order" do
           upload = assert_successful_upload("test/files/ugoira/ugoira.zip", user: @user)
 
           assert_equal(5, upload.media_asset_count)
@@ -1289,7 +1289,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "uploading a .rar file from your computer" do
-        should "work" do
+        should "upload every file" do
           upload = assert_successful_upload("test/files/archive/ugoira.rar", user: @user)
 
           assert_equal(5, upload.media_asset_count)
@@ -1299,7 +1299,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "uploading a .7z file from your computer" do
-        should "work" do
+        should "extract the files" do
           upload = assert_successful_upload("test/files/archive/ugoira.7z", user: @user)
 
           assert_equal(5, upload.media_asset_count)
@@ -1309,7 +1309,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "uploading multiple files from your computer" do
-        should "work" do
+        should "extract the files" do
           files = {
             "0" => Rack::Test::UploadedFile.new("test/files/jpg/test.jpg"),
             "1" => Rack::Test::UploadedFile.new("test/files/png/test.png"),

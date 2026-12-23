@@ -242,7 +242,7 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "revert action" do
-      should "work" do
+      should "restore the commentary of the given version" do
         original_title = @commentary.original_title
         @commentary.update(original_title: "foo")
         @commentary.reload

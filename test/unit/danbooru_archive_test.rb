@@ -146,14 +146,14 @@ class DanbooruArchiveTest < ActiveSupport::TestCase
     end
 
     context "#uncompressed_size method" do
-      should "work" do
+      should "return the total size of the extracted files" do
         archive = Danbooru::Archive.open!("test/files/ugoira/ugoira.zip")
         assert_equal(6161, archive.uncompressed_size)
       end
     end
 
     context "#exists? method" do
-      should "work" do
+      should "pass each entry and the number of entries so far to the block" do
         archive = Danbooru::Archive.open!("test/files/ugoira/ugoira.zip")
         assert_equal(true, archive.exists? { |_entry, count| count > 4 })
       end

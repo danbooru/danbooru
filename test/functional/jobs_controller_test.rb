@@ -123,7 +123,7 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "cancel action" do
-      should "work" do
+      should "discard the job" do
         GoodJob::Job.any_instance.stubs(:status).returns(:queued)
         put_auth cancel_job_path(@job), @user, xhr: true
         assert_response :success
@@ -138,7 +138,7 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "retry action" do
-      should "work" do
+      should "put the job back in the queue" do
         @job.discard_job("Canceled")
         @job.active_job.class.stubs(:queue_adapter).returns(GoodJob::Adapter.new)
         put_auth retry_job_path(@job), @user, xhr: true
@@ -155,7 +155,7 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "run action" do
-      should "work" do
+      should "schedule the job to run now" do
         GoodJob::Job.any_instance.stubs(:status).returns(:queued)
         put_auth run_job_path(@job), @user, xhr: true
         assert_response :success
@@ -170,7 +170,7 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "destroy action" do
-      should "work" do
+      should "delete the job" do
         delete_auth job_path(@job), @user, xhr: true
         assert_response :success
         assert_equal(false, GoodJob::Job.exists?(@job.id))

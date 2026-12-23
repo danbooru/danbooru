@@ -56,7 +56,7 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
-      should "render" do
+      should "create a disapproval" do
         assert_difference("PostDisapproval.count", 1) do
           post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: @post.id, reason: "breaks_rules" }, format: "js" }
           assert_response :success

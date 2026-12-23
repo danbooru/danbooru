@@ -458,7 +458,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "custom_style action" do
-      should "work" do
+      should "render" do
         @user.update!(custom_style: "span { color: red; }")
         get_auth custom_style_users_path(format: "css"), @user
         assert_response :success

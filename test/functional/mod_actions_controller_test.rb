@@ -23,7 +23,7 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "work" do
+      should "render" do
         create(:mod_action)
         get mod_actions_path
         assert_response :success
@@ -117,7 +117,7 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work" do
+      should "render" do
         @mod_action = create(:mod_action)
         get mod_action_path(@mod_action)
         assert_redirected_to mod_actions_path(search: { id: @mod_action.id })

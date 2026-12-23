@@ -171,7 +171,7 @@ class PostTest < ActiveSupport::TestCase
           @post = create(:pending_post)
         end
 
-        should "succeed" do
+        should "delete the post and add a flag with the reason" do
           @post.delete!("test")
 
           assert_equal(true, @post.is_deleted)
@@ -181,7 +181,7 @@ class PostTest < ActiveSupport::TestCase
       end
 
       context "that is still in cooldown after being flagged" do
-        should "succeed" do
+        should "delete the post and add a second flag" do
           flag = create(:post_flag)
           flag.post.delete!("test deletion")
 
@@ -3072,7 +3072,7 @@ class PostTest < ActiveSupport::TestCase
 
   context "Searching:" do
     context "the user_tag_match method" do
-      should "should not negate conditions before the search" do
+      should "not negate conditions before the search" do
         @post1 = create(:pending_post, tag_string: "solo")
         @post2 = create(:deleted_post, tag_string: "touhou")
 

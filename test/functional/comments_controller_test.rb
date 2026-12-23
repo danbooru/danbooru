@@ -500,7 +500,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "new action" do
-      should "work" do
+      should "render" do
         get_auth new_comment_path, @user
         assert_response :success
         assert_select "button[name=cancel]", false

@@ -59,7 +59,7 @@ class ArtistCommentaryVersionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work" do
+      should "render" do
         get artist_commentary_version_path(@commentary.versions.first)
         assert_redirected_to artist_commentary_versions_path(search: { post_id: @commentary.post_id })
 

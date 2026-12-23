@@ -586,7 +586,7 @@ class DTextTest < ActiveSupport::TestCase
     end
 
     context "#rewrite_wiki_links" do
-      should "work" do
+      should "replace links to the old title with the new title" do
         assert_rewrite_wiki_links("[[rabbit]]", "[[bunny]]", "bunny", "rabbit")
         assert_rewrite_wiki_links("[[rabbit|bun]]", "[[bunny|bun]]", "bunny", "rabbit")
 

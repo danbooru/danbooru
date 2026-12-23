@@ -580,7 +580,7 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
         @bur2 = create(:bulk_update_request, title: "bar", script: "create implication bbb -> ccc", user: @admin)
       end
 
-      should "work" do
+      should "search by creator, approver, and status" do
         assert_search_equals(@bur1, user_name: @admin.name, approver_name: @admin.name, status: "approved")
       end
 

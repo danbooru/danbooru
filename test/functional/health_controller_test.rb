@@ -3,7 +3,7 @@ require "test_helper"
 class HealthControllerTest < ActionDispatch::IntegrationTest
   context "The health controller" do
     context "/up action" do
-      should "work" do
+      should "render" do
         get rails_health_check_path
 
         assert_response 204

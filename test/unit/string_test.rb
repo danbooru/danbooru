@@ -2,7 +2,7 @@ require "test_helper"
 
 class StringTest < ActiveSupport::TestCase
   context "String#to_escaped_for_sql_like" do
-    should "work" do
+    should "escape SQL wildcards and convert * to %" do
       assert_equal('foo\%bar', "foo%bar".to_escaped_for_sql_like)
       assert_equal('foo\_bar', "foo_bar".to_escaped_for_sql_like)
       assert_equal("foo%bar", "foo*bar".to_escaped_for_sql_like)
@@ -94,7 +94,7 @@ class StringTest < ActiveSupport::TestCase
   end
 
   context "String#invisible?" do
-    should "work" do
+    should "only be true for strings with no visible characters" do
       assert_equal(true, "".invisible?)
       assert_equal(true, " ".invisible?)
       assert_equal(true, "\v\t\f\r\n".invisible?)
@@ -116,7 +116,7 @@ class StringTest < ActiveSupport::TestCase
   end
 
   context "String#startcase" do
-    should "work" do
+    should "capitalize the first letter of each word" do
       assert_equal("2Girls", "2girls".startcase)
       assert_equal("Bad Pixiv Id", "bad pixiv id".startcase) # XXX wrong, should be "Bad Pixiv ID"
       assert_equal("K-On!", "k-on!".startcase)

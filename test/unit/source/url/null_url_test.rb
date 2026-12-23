@@ -3,7 +3,7 @@ require "test_helper"
 module Source::Tests::URL
   class NullUrlTest < ActiveSupport::TestCase
     context "determining the site name" do
-      should "work" do
+      should "use the domain name, or the host for IPs and localhost" do
         assert_equal("Foo", Source::URL.parse("https://foo.com.").site_name)
         assert_equal("Foo", Source::URL.parse("https://user:pass@foo.com:80").site_name)
         assert_equal("Localhost", Source::URL.parse("https://localhost").site_name)

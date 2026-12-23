@@ -29,7 +29,7 @@ class DmailTest < ActiveSupport::TestCase
       end
     end
 
-    should "should parse user names" do
+    should "parse user names" do
       dmail = build(:dmail, owner: @user)
       dmail.to_id = nil
       dmail.to_name = @user.name

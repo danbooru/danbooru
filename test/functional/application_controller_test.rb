@@ -869,7 +869,7 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         login_as(@user)
       end
 
-      should "succeed" do
+      should "log the user in" do
         get profile_path
 
         assert_response :success
