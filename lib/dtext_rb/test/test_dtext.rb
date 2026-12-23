@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Style/StringLiterals -- Single quotes are easier to read for HTML with double-quoted attributes.
+
 require "dtext"
 require "cgi"
 require "minitest/autorun"
@@ -2363,3 +2365,5 @@ class DTextParserTest < Minitest::Test
     assert_fast_parse("[/a](b " * 30_000)
   end
 end
+
+# rubocop:enable Style/StringLiterals
