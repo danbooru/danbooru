@@ -21,7 +21,8 @@ class Pool < ApplicationRecord
   validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, if: :description_changed?
   validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
   validates :category, inclusion: { in: %w[series collection] }
-  validate :validate_no_posts_added_to_deleted_pool, on: :update, if: :post_ids_changed?
+  # Not `on: :update`, because that would skip it in `save(context: :revert)`.
+  validate :validate_no_posts_added_to_deleted_pool, if: -> { persisted? && post_ids_changed? }
   after_save :create_version, if: :saved_changes?
 
   has_many :mod_actions, as: :subject, dependent: :destroy
