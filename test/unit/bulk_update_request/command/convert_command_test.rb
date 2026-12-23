@@ -187,6 +187,7 @@ class ConvertCommandTest < ActiveSupport::TestCase
           assert_equal(@description, WikiPage.find_by_title("cute").body)
           assert_equal("bar cute", @post.reload.tag_string)
           assert_equal("This pool has been moved to [[cute]].", @pool.description)
+          assert_equal([], @pool.post_ids)
         end
 
         should "convert a pool to an existing tag" do
@@ -251,6 +252,18 @@ class ConvertCommandTest < ActiveSupport::TestCase
           assert_equal(false, @pool.reload.is_deleted?)
           assert_equal("bar", @post.reload.tag_string)
           assert_equal("bar", other_post.reload.tag_string)
+        end
+
+        should "fail if the pool was renamed after approval" do
+          bur = assert_can_approve_bur("convert pool:cute_pool -> cute", @admin)
+
+          travel(1.second) { @pool.update!(name: "other pool") }
+
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("Can't convert {{pool:cute_pool}} -> [[cute]] ({{pool:cute_pool}} does not exist)", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal(false, @pool.reload.is_deleted?)
+          assert_equal("bar", @post.reload.tag_string)
         end
       end
 

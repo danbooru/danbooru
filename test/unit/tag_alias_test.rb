@@ -101,6 +101,12 @@ class TagAliasTest < ActiveSupport::TestCase
       assert_equal(["hair_ribbon", "kirisama_marisa"], TagAlias.to_aliased(["/hr", "/km"]))
     end
 
+    should "not expand abbreviations of empty tags in TagAlias.to_aliased" do
+      create(:tag, name: "hair_ribbon", post_count: 0)
+
+      assert_equal(["/hr"], TagAlias.to_aliased(["/hr"]))
+    end
+
     context "saved searches" do
       should "move saved searches" do
         @ss1 = create(:saved_search, query: "123 ... 456", user: CurrentUser.user)
@@ -387,6 +393,7 @@ class TagAliasTest < ActiveSupport::TestCase
       create(:tag_alias, antecedent_name: "new_asuka", consequent_name: "asuka", status: "active")
 
       assert_equal("deleted", ti.reload.status)
+      assert_equal(0, ti.mod_actions.count)
     end
   end
 end

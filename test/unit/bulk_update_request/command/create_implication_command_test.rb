@@ -114,6 +114,27 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "fail for a child tag that makes up more than 90% of the parent tag" do
+        create_list(:post, 10, tag_string: "white_shirt shirt")
+        create(:post, tag_string: "shirt")
+        create(:wiki_page, title: "white_shirt")
+        create(:wiki_page, title: "shirt")
+
+        assert_invalid_bur(
+          script: "imply white_shirt -> shirt",
+          errors: ["Can't create implication [[white_shirt]] -> [[shirt]] ([[white_shirt]] can't make up more than 90% of [[shirt]])"],
+        )
+      end
+
+      should "allow a child tag that makes up less than 90% of the parent tag" do
+        create_list(:post, 10, tag_string: "white_shirt shirt")
+        create_list(:post, 2, tag_string: "shirt")
+        create(:wiki_page, title: "white_shirt")
+        create(:wiki_page, title: "shirt")
+
+        assert_equal(true, build(:bulk_update_request, script: "imply white_shirt -> shirt").valid?)
+      end
+
       should "display the correct amount of required posts" do
         create(:tag, name: "speech_bubble_censor", post_count: 20)
         create(:wiki_page, title: "speech_bubble_censor")

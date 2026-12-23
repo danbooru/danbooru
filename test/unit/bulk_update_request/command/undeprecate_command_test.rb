@@ -12,6 +12,13 @@ class UndeprecateCommandTest < ActiveSupport::TestCase
 
   context "the undeprecate command" do
     context "on creation" do
+      should "fail if the tag doesn't exist" do
+        assert_invalid_bur(
+          script: "undeprecate silver_hair",
+          errors: ["Can't undeprecate [[silver_hair]] (tag doesn't exist)"],
+        )
+      end
+
       should "fail if the tag is not deprecated" do
         create(:tag, name: "silver_hair")
 

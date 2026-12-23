@@ -289,9 +289,15 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       context "a bulk update request that is too long" do
         should "fail" do
           assert_invalid_bur(
-            script: "nuke touhou\n" * 200,
+            script: "nuke touhou\n" * 101,
             errors: ["Bulk update request is too long (maximum size: 100 lines). Split your request into smaller chunks and try again."],
           )
+        end
+      end
+
+      context "a bulk update request with the maximum number of lines" do
+        should "be valid" do
+          assert(build(:bulk_update_request, script: (1..100).map { |n| "update foo_#{n} -> bar" }.join("\n")).valid?)
         end
       end
 
