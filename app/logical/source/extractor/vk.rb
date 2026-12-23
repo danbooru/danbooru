@@ -11,21 +11,24 @@ class Source::Extractor::Vk < Source::Extractor
     elsif parsed_url.image_url?
       [parsed_url.to_s]
     elsif page_type == "wall" && !repost?
-      # .PhotoPrimaryAttachment__interactive grabs a single attached image. Ex: https://m.vk.com/wall-185765571_2635.
-      # .MediaGrid__interactive grabs multiple attached images. Ex: https://m.vk.com/wall-184253008_27.
-      # .SecondaryAttachment grabs attached files. Ex: https://m.vk.com/wall-184253008_27.
-      page&.css("a.PhotoPrimaryAttachment__interactive, a.MediaGrid__interactive, a.SecondaryAttachment").to_a.flat_map do |element|
-        url = element["data-src_big"] || element["href"]
-        url = Source::URL.parse(URI.join("https://vk.com", url))
+      post["attachments"].to_a.flat_map do |attachment|
+        case attachment["type"]
+        in "photo"
+          # Not `orig_photo`, because it's blurred in posts that aren't public. Ex: https://vk.com/wall194141788_4201
+          url = attachment.dig("photo", "sizes").to_a.max_by { it["width"].to_i }&.dig("url")
+          [Source::URL.parse(url).try(:full_image_url) || url].compact
+        in "doc"
+          # https://vk.com/doc421323995_596615352?hash=ZIeBbjgzqfpjhfgsezblBJ6YfNZnz48nrEeJOyHuGI8&api=1&no_preview=1
+          url = Source::URL.parse(attachment.dig("doc", "url"))
+          next [] unless url.is_a?(Source::URL::Vk) && url.page_type == "doc"
 
-        # Ignore attached links to other posts and other sites.
-        next [] unless url.is_a?(Source::URL::Vk) && (url.full_image_url.present? || url.image_url? || url.page_type.in?(%w[photo doc]))
-
-        # Resolve both sample image URLs and document URLs (https://vk.com/doc495199190_630536868) to full image URLs.
-        Source::Extractor.find(url, parent_extractor: self).image_urls
+          Source::Extractor.find(url, parent_extractor: self).image_urls
+        else
+          []
+        end
       end
     elsif page_type == "photo"
-      url = photo[:original_src]
+      url = photo["base_src"]
       [Source::URL.parse(url).try(:full_image_url) || url].compact
     elsif page_type == "doc"
       # https://m.vk.com/doc495199190_630536868 -> https://psv4.userapi.com/c235131/u495199190/docs/d59/b94c28ecfbf7/Strakh_Pakhnet_Lyubovyu.png
@@ -46,10 +49,12 @@ class Source::Extractor::Vk < Source::Extractor
   end
 
   def display_name
-    if page_type == "wall"
-      page&.at(".wall_item .pi_author")&.text
+    if page_type == "wall" && author["name"].present?
+      CGI.unescapeHTML(author["name"])
+    elsif page_type == "wall" && author.present?
+      CGI.unescapeHTML("#{author["first_name"]} #{author["last_name"]}".strip)
     elsif page_type == "photo"
-      photo["album_info_subtitle"]&.parse_html&.at("a")&.text
+      photo["author"]&.parse_html&.at("a")&.text
     end
   end
 
@@ -59,7 +64,7 @@ class Source::Extractor::Vk < Source::Extractor
     elsif parsed_referer&.username.present?
       parsed_referer.username
     elsif page_type == "wall"
-      page&.at(".wi_head .Avatar")&.attr("aria-label")
+      author["screen_name"]
     elsif page_type == "photo"
       photo["author_href"]&.delete_prefix("/")
     end
@@ -67,13 +72,9 @@ class Source::Extractor::Vk < Source::Extractor
 
   def tags
     if page_type == "wall" && !repost?
-      page&.css(".pi_text a").to_a.filter_map do |link|
-        if link.text.starts_with?("#")
-          # <a href="/feed?section=search&q=%23Hokuto_no_ken">#Hokuto_no_ken</a>
-          # <a href="/enigmasblog/Fullart">#Fullart@enigmasblog</a>
-          tag = link.text.delete_prefix("#").gsub(/@.*$/, "")
-          [tag, "https://vk.com#{link["href"]}"]
-        end
+      # "#Fullart@enigmasblog\n#Pixelart"
+      CGI.unescapeHTML(post["text"].to_s).scan(%r{(?<![[:word:]&\[/|])#([[:word:]]+)(?:@([a-zA-Z0-9_.]+))?}).map do |tag, screen_name|
+        [tag, hashtag_url(tag, screen_name)]
       end
     else
       []
@@ -82,17 +83,54 @@ class Source::Extractor::Vk < Source::Extractor
 
   def artist_commentary_desc
     if page_type == "wall" && !repost?
-      page&.at(".pi_text")&.to_html
+      post["text"]
     elsif page_type == "photo"
-      photo["description"]
+      photo["desc"]
     end
   end
 
+  # Wall posts are plain text with VK markup, with HTML characters escaped.
+  def html_artist_commentary_desc #: String?
+    return artist_commentary_desc unless page_type == "wall"
+
+    # Unescape and re-escape the text, so that the escaping is consistent.
+    text = CGI.escapeHTML(CGI.unescapeHTML(artist_commentary_desc.to_s))
+
+    # [#alias|goo.gl/rqpZFN|https://goo.gl/rqpZFN], [id194141788|Andrey Tkachenko], #Fullart@enigmasblog
+    text = text.gsub(%r{
+      \[\#alias\|[^\[\]|]*\|(?<alias_url>[^\[\]|]+)\]
+      | \[(?<target>[^\[\]|]+)\|(?<text>[^\[\]]+)\]
+      | (?<![[:word:]&\[/|])\#(?<tag>[[:word:]]+)(?:@(?<screen_name>[a-zA-Z0-9_.]+))?
+    }x) do
+      match = Regexp.last_match
+
+      case [match[:alias_url], match[:target], match[:tag]]
+
+      # [#alias|instagram.com/alexsandr_...|https://instagram.com/alexsandr_volkow]
+      in %r{\Ahttps?://} => url, _, _
+        %{<a href="#{url}">#{url}</a>}
+
+      # [id194141788|Andrey Tkachenko], [club111670353|Секретный гараж]
+      in nil, /\A[a-zA-Z0-9_.]+\z/ => target, _
+        %{<a href="https://vk.com/#{target}">#{match[:text]}</a>}
+
+      # #Fullart@enigmasblog, #Pixelart
+      in nil, nil, String => tag
+        %{<a href="#{CGI.escapeHTML(hashtag_url(tag, match[:screen_name]))}">#{match[0]}</a>}
+
+      else
+        match[0]
+      end
+    end
+
+    text.gsub("\n", "<br>")
+  end
+
   def dtext_artist_commentary_desc
-    DText.from_html(artist_commentary_desc, base_url: "https://vk.com") do |element|
+    DText.from_html(html_artist_commentary_desc, base_url: "https://vk.com") do |element|
       case element.name
 
-      # Replace emoji images with actual emoji. Ex: https://m.vk.com/wall-221992613_185
+      # Replace emoji images with actual emoji.
       in "img" if element["src"]&.starts_with?("/emoji")
         element.name = "span"
         element["src"] = nil
@@ -106,6 +144,16 @@ class Source::Extractor::Vk < Source::Extractor
       else
         nil
       end
+    end
+  end
+
+  # #Fullart@enigmasblog => https://vk.com/enigmasblog/Fullart
+  # #Pixelart => https://vk.com/feed?section=search&q=%23Pixelart
+  def hashtag_url(tag, screen_name = nil) #: String
+    if screen_name.present?
+      "https://vk.com/#{screen_name}/#{Danbooru::URL.escape(tag)}"
+    else
+      "https://vk.com/feed?section=search&q=#{Danbooru::URL.escape("##{tag}")}"
     end
   end
 
@@ -126,27 +174,54 @@ class Source::Extractor::Vk < Source::Extractor
   end
 
   def wall_id
-    parsed_url.wall_id || parsed_referer&.wall_id || photo["author_id"]
-  end
-
-  # The id of the original post, if this is a repost.
-  def original_post_id #: String?
-    page&.at(".wall_item")&.attr("data-copy") if page_type == "wall"
+    parsed_url.wall_id || parsed_referer&.wall_id
   end
 
   def repost? #: bool
-    original_post_id.present?
+    post["copy_history"].present?
+  end
+
+  # The user or group that made the post.
+  #
+  # { "id": 221992613, "name": "Tarry | Live2d artist", "screen_name": "tarry221992613", ... }
+  # { "id": 194141788, "first_name": "Andrey", "last_name": "Tkachenko", "screen_name": "id194141788", ... }
+  memoize def author
+    from_id = post["from_id"].to_i
+
+    if from_id < 0
+      wall_response["groups"].to_a.find { it["id"] == -from_id } || {}
+    else
+      wall_response["profiles"].to_a.find { it["id"] == from_id } || {}
+    end
+  end
+
+  # { "owner_id": -221992613, "from_id": -221992613, "id": 185, "text": "...", "attachments": [...], "copy_history": [...], ... }
+  memoize def post
+    wall_response["items"].to_a.first || {}
+  end
+
+  # The wall page loads the post with a `wall.getById` API call that is embedded in the page.
+  #
+  # <script>window.extend(window.cur,{"apiPrefetchCache":[{"method":"wall.getById","request":{...},"response":{"items":[...],"profiles":[...],"groups":[...]}}]});</script>
+  memoize def wall_response
+    script = page&.css("script")&.find { it.text.include?('{"apiPrefetchCache":') }
+    json = script&.text&.strip&.slice(/\Awindow\.extend\(window\.cur,(.*)\);\z/m, 1)&.parse_json || {}
+    json["apiPrefetchCache"].to_a.find { it["method"] == "wall.getById" }&.dig("response") || {}
   end
 
   memoize def page
-    http.cache(1.minute).parsed_get(mobile_url) unless page_type == "doc"
+    http.cache(1.minute).parsed_get(mobile_url) if page_type == "wall"
   end
 
+  # { "id": "-111670353_456283040", "author": "<a href=\"/sgips\" class=\"group_link\">Секретный гараж</a>", "author_href": "/sgips", "desc": "", "base_src": "https://sun9-50.userapi.com/s/v1/ig1/...", ... }
   memoize def photo
-    return {} unless page.present? && page_type == "photo"
+    return {} unless page_type == "photo"
 
-    json = page&.at("script#page_script")&.text&.slice(/"PHOTOS\\\/PHOTOVIEW_PAGE": ({.*?}) }\)\);}\);window.taggedInline/xm, 1)&.parse_json || {}
-    json["photos"].to_a.find { |photo| photo["id"] == json["initial_photo_id"] } || {}
+    # payload: [0, ["album-111670353_227001377", 244, 12, [{ "id": "-111670353_456283040", ... }, ...]]]
+    photo_id = id.delete_prefix("photo")
+    response = http.headers("X-Requested-With": "XMLHttpRequest").parsed_post("https://vk.com/al_photos.php", form: { act: "show", al: 1, photo: photo_id, list: parent_id }.compact)
+    photos = response&.dig("payload", 1, 3)
+    photos.is_a?(Array) ? photos.find { it["id"] == photo_id } || {} : {}
   end
 
   def http
