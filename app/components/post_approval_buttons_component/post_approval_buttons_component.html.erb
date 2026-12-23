@@ -1,0 +1,22 @@
+<div class="flex flex-wrap gap-1">
+  <%= link_to "Approve", post_approvals_path(post_id: post.id), method: :post, remote: true, class: "button-primary button-xs", disabled: !post.is_approvable?(current_user) %>
+  <%= link_to "Skip", disapprove_path("disinterest"), method: :post, remote: true, class: "button-primary button-xs", disabled: disapproval.present? %>
+
+  <%= render PopupMenuComponent.new(button_classes: "button-outline-danger button-xs align-top") do |menu| %>
+    <% menu.with_button do %>
+      Reject
+    <% end %>
+
+    <% menu.with_item do %>
+      <%= link_to "Poor quality", disapprove_path("poor_quality"), method: :post, remote: true %>
+    <% end %>
+
+    <% menu.with_item do %>
+      <%= link_to "Breaks rules", disapprove_path("breaks_rules"), method: :post, remote: true %>
+    <% end %>
+
+    <% menu.with_item do %>
+      <%= link_to "Detailed Rejection", detailed_rejection_path, data: { dialog: "rejection" } %>
+    <% end %>
+  <% end %>
+</div>

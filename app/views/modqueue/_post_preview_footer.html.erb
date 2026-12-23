@@ -9,7 +9,7 @@
     <% end %>
   </div>
 
-  <%= render "modqueue/approval_buttons", post: post %>
+  <%= render PostApprovalButtonsComponent.new(post: post, current_user: CurrentUser.user) %>
 
   <div class="text-center text-xs">
     <% %w[poor_quality breaks_rules].each do |reason| %>
