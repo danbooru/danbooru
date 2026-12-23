@@ -87,6 +87,43 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "link to the post of an upload with one file" do
+        upload = create(:completed_source_upload, uploader: @user)
+        post = create(:post, media_asset: upload.media_assets.first)
+
+        get_auth uploads_path, @user
+
+        assert_response :success
+        assert_select ".upload-preview[data-is-posted='true'] a[href='#{post_path(post)}']", text: "post ##{post.id}", count: 1
+      end
+
+      should "show how many files of an upload have been posted" do
+        assets = [build(:upload_media_asset, status: "active"), build(:upload_media_asset, status: "active")]
+        upload = create(:upload, uploader: @user, status: "completed", media_asset_count: 2, upload_media_assets: assets)
+        post = create(:post, media_asset: assets.first.media_asset)
+
+        get_auth uploads_path, @user
+
+        assert_response :success
+        assert_select ".upload-preview[data-is-posted='false']" do
+          assert_select "a[href='#{upload_upload_media_assets_path(upload)}'] .media-asset-image-count-icon", text: "2", count: 1
+          assert_select "a[href='#{posts_path(tags: "id:#{post.id}")}']", text: "1/2 posted", count: 1
+        end
+      end
+
+      should "show which uploads are still loading and which have failed" do
+        loading = create(:upload, uploader: @user, status: "pending")
+        failed = create(:upload, uploader: @user, status: "error", error: "File not found")
+
+        get_auth uploads_path(search: { status: "pending" }), @user
+        assert_response :success
+        assert_select ".upload-preview a[href='#{upload_path(loading)}'] .media-asset-placeholder", text: "Loading"
+
+        get_auth uploads_path(search: { status: "error" }), @user
+        assert_response :success
+        assert_select ".upload-preview a[href='#{upload_path(failed)}'] .media-asset-placeholder", text: "Upload failed"
+      end
+
       should "not show other users' uploads to members in the API" do
         create(:completed_source_upload, uploader: @user)
         get_auth uploads_path, create(:user), as: :json
@@ -899,6 +936,22 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "for a source that would put the user at the queued images limit" do
+        should "queue the images" do
+          create(:upload_media_asset, upload: create(:upload, uploader: @user), status: "pending")
+          Source::Extractor::Null.any_instance.stubs(:response).returns(nil)
+          Source::Extractor::Null.any_instance.stubs(:image_urls).returns(%w[https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg https://cdn.donmai.us/original/8d/81/8d819da4871c3ca39f428999df8220ce.jpg])
+
+          stub_const(Upload, :MAX_QUEUED_ASSETS, 3) do
+            create_upload!("https://example.com/post", user: @user)
+          end
+
+          assert_response 201
+          assert_nil(Upload.last.error)
+          assert_equal(2, Upload.last.upload_media_assets.count)
+        end
+      end
+
       should "work for a source URL containing unicode characters" do
         source = "https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg?one=東方&two=a%20b"
 
@@ -1125,6 +1178,21 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           end
         end
 
+        should "count the files in archives towards the file limit" do
+          files = { "0" => Rack::Test::UploadedFile.new("test/files/archive/directory.zip"), "1" => Rack::Test::UploadedFile.new("test/files/jpg/test.jpg") }
+
+          stub_const(Upload, :MAX_FILES_PER_UPLOAD, 2) do
+            post_auth uploads_path(format: :json), @user, params: { upload: { files: files }}
+            assert_response 422
+            assert_equal(["Can't upload more than 2 files at a time (total: 3)"], response.parsed_body.dig("errors", "base"))
+          end
+
+          stub_const(Upload, :MAX_FILES_PER_UPLOAD, 3) do
+            post_auth uploads_path(format: :json), @user, params: { upload: { files: files }}
+            assert_response 201
+          end
+        end
+
         should "report which archive is invalid when uploading multiple archives" do
           Danbooru::Tempfile.create(["danbooru-archive-", ".7z"]) do |corrupt|
             File.binwrite(corrupt.path, File.binread("test/files/archive/ugoira.7z").byteslice(0, 2000))
@@ -1289,7 +1357,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "uploading a .rar file from your computer" do
-        should "upload every file" do
+        should "extract the files" do
           upload = assert_successful_upload("test/files/archive/ugoira.rar", user: @user)
 
           assert_equal(5, upload.media_asset_count)
@@ -1309,7 +1377,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "uploading multiple files from your computer" do
-        should "extract the files" do
+        should "upload every file" do
           files = {
             "0" => Rack::Test::UploadedFile.new("test/files/jpg/test.jpg"),
             "1" => Rack::Test::UploadedFile.new("test/files/png/test.png"),
