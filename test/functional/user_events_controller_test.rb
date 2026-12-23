@@ -67,9 +67,13 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth user_events_path, @mod
         assert_response :success
+        assert_select "a[title='Chrome/131.0.0.0']"
+        assert_select "a[title='NSPlayer/abc']"
 
         get_auth user_user_events_path(@user), @mod
         assert_response :success
+        assert_select "a[title='Chrome/131.0.0.0']"
+        assert_select "a[title='NSPlayer/abc']"
       end
 
       should "describe every category of event in list mode" do

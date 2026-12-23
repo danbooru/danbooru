@@ -16,6 +16,18 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
       should "list all pools" do
         get pools_path
         assert_response :success
+        assert_select "tbody a[href='#{pool_path(@pool)}']", text: "Beautiful Smile"
+      end
+
+      should "link to the last page of pools with more than one page" do
+        user = create(:user, per_page: 2)
+        short_pool = as(@user) { create(:pool, post_ids: [1, 2]) }
+        as(@user) { @pool.update!(post_ids: [1, 2, 3]) }
+
+        get_auth pools_path, user
+        assert_response :success
+        assert_select "tbody a.last-page[href='#{pool_path(@pool, page: 2)}']", text: "page 2"
+        assert_select "#pool-#{short_pool.id} a.last-page", count: 0
       end
 
       should "render for a sitemap" do
@@ -33,6 +45,23 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name_matches: "smiling beauty").with { @pool }
       should respond_to_search(linked_to: "touhou").with { @pool }
       should respond_to_search(not_linked_to: "touhou").with { [] }
+
+      should "redirect a quick search for a pool's exact name to the pool" do
+        get pools_path(search: { name_contains: "beautiful smile" }, redirect: true)
+        assert_redirected_to pool_path(@pool)
+      end
+
+      should "not redirect a quick search that only matches part of a pool's name" do
+        get pools_path(search: { name_contains: "beautiful" }, redirect: true)
+
+        assert_response :success
+        assert_select "#pool-#{@pool.id}"
+      end
+
+      should "redirect other searches with one result to the pool" do
+        get pools_path(search: { linked_to: "touhou" }, redirect: true)
+        assert_redirected_to pool_path(@pool)
+      end
 
       context "with several pools" do
         setup do
@@ -63,6 +92,17 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get gallery_pools_path
         assert_response :success
+      end
+
+      should "only list series pools by default" do
+        collection = as(@user) { create(:pool, category: "collection") }
+
+        get gallery_pools_path, as: :json
+        assert_response :success
+        assert_equal([@pool.id], response.parsed_body.pluck("id"))
+
+        get gallery_pools_path(search: { category: "collection" }), as: :json
+        assert_equal([collection.id], response.parsed_body.pluck("id"))
       end
 
       should "use the first visible post as the cover" do

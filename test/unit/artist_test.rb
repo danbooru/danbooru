@@ -306,6 +306,14 @@ class ArtistTest < ActiveSupport::TestCase
       assert_artist_not_found("https://www.example.com/image.jpg")
     end
 
+    should "ignore a URL that matches four artists, but not three" do
+      create_list(:artist, 3, url_string: "https://www.example.com")
+      assert_equal(3, Artist.search({ url_matches: "https://www.example.com/image.jpg" }, current_user: User.anonymous).count)
+
+      create(:artist, url_string: "https://www.example.com")
+      assert_artist_not_found("https://www.example.com/image.jpg")
+    end
+
     should "not include duplicate urls" do
       artist = create(:artist, url_string: "http://foo.com http://foo.com")
       assert_equal(["http://foo.com"], artist.url_array)

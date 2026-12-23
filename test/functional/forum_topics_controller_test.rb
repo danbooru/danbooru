@@ -14,6 +14,27 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
       @forum_topic = create(:forum_topic, creator: @user, title: "my forum topic", original_post: build(:forum_post, creator: @user, topic: @forum_topic, body: "xxx"))
     end
 
+    context "when the forum is disabled" do
+      setup do
+        Danbooru.config.stubs(:forum_enabled?).returns(false)
+      end
+
+      should "redirect HTML pages to the home page" do
+        get forum_topics_path
+        assert_redirected_to root_path
+
+        get forum_topic_path(@forum_topic)
+        assert_redirected_to root_path
+      end
+
+      should "still allow API requests" do
+        get forum_topic_path(@forum_topic), as: :json
+
+        assert_response :success
+        assert_equal(@forum_topic.id, response.parsed_body["id"])
+      end
+    end
+
     context "for a level restricted topic" do
       setup do
         @forum_topic.update(min_level: User::Levels::MODERATOR, updater: @mod)
@@ -254,6 +275,13 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
       should "render for atom feed" do
         get forum_topics_path, params: { format: :atom }
         assert_response :success
+      end
+
+      should "search by the title param" do
+        get forum_topics_path, params: { title: @other_topic.title, format: :json }
+
+        assert_response :success
+        assert_equal([@other_topic.id], response.parsed_body.pluck(:id))
       end
 
       should "render the atom feed when a topic has no forum posts" do

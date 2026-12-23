@@ -134,20 +134,23 @@ class BackupCodesControllerTest < ActionDispatch::IntegrationTest
           get_auth confirm_recover_user_backup_codes_path(@user), create(:admin_user), reauthenticate: true
 
           assert_response :success
+          assert_select "button:not([disabled])", text: "Send backup code"
         end
 
-        should "show the confirm recover page for a user without backup codes" do
+        should "disable the button for a user without backup codes" do
           @user = create(:user, :with_email)
           get_auth confirm_recover_user_backup_codes_path(@user), create(:admin_user), reauthenticate: true
 
           assert_response :success
+          assert_select "button[disabled]", text: "Send backup code"
         end
 
-        should "show the confirm recover page for a user without an email" do
+        should "disable the button for a user without an email" do
           @user = create(:user, :with_2fa)
           get_auth confirm_recover_user_backup_codes_path(@user), create(:admin_user), reauthenticate: true
 
           assert_response :success
+          assert_select "button[disabled]", text: "Send backup code"
         end
       end
 

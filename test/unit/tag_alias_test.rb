@@ -330,6 +330,15 @@ class TagAliasTest < ActiveSupport::TestCase
         assert_equal(%w[-https://x.com/222 -https://x.com/333 https://x.com/111 https://x.com/444], @artist2.url_array)
       end
 
+      should "keep the new artist's group name if both artists have one" do
+        create(:artist, name: "aaa", group_name: "g_aaa")
+        @new_artist = create(:artist, name: "bbb", group_name: "g_bbb")
+
+        TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
+
+        assert_equal("g_bbb", @new_artist.reload.group_name)
+      end
+
       should "move the is_banned flag from the old artist entry to the new artist entry" do
         @old_artist = create(:artist, name: "old_artist", is_banned: true)
         @new_artist = create(:artist, name: "new_artist", is_banned: false)

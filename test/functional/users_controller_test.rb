@@ -210,11 +210,12 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         should "return the users who previously used the name when nobody is currently it and when multiple people used the same name in the past" do
           name = SecureRandom.uuid.first(20)
-          create(:user_name_change_request, original_name: name)
-          create(:user_name_change_request, original_name: name)
+          user1 = create(:user_name_change_request, original_name: name).user
+          user2 = create(:user_name_change_request, original_name: name).user
 
-          get_auth users_path, @other_user, params: { name: name }
+          get_auth users_path(format: :json), @other_user, params: { name: name }
           assert_response :success
+          assert_equal([user2.id, user1.id], response.parsed_body.pluck("id"))
         end
 
         should "not redirect to a deleted user when given their past name" do
@@ -234,6 +235,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         should "return an empty search when given a nonexistent name" do
           get users_path, params: { name: "nobody" }
           assert_response :success
+          assert_select "tbody tr", count: 0
         end
 
         context "for a user tooltip" do

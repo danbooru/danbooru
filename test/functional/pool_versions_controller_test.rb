@@ -93,6 +93,28 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "when the archive service isn't configured" do
+      should "return a 501 error" do
+        PoolVersion.stubs(:enabled?).returns(false)
+        get pool_versions_path
+
+        assert_response 501
+        assert_select "p", text: /This feature isn't available/
+      end
+    end
+
+    context "search action" do
+      should "keep the search params in the form" do
+        get search_pool_versions_path(search: { updater_name: "foo", name_contains: "bar" })
+
+        assert_response :success
+        assert_select "form[action='#{pool_versions_path}']" do
+          assert_select "input[name='search[updater_name]'][value=foo]"
+          assert_select "input[name='search[name_contains]'][value=bar]"
+        end
+      end
+    end
+
     context "diff action" do
       should "render" do
         @post = as(@user) { create(:post) }
@@ -101,6 +123,34 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
 
         get diff_pool_version_path(@pool.versions.last.id)
         assert_response :success
+      end
+
+      should "show the changes to the description" do
+        pool = as(@user) { create(:pool, description: "old text") }
+        as(create(:user)) { pool.update!(description: "new text") }
+
+        get diff_pool_version_path(pool.versions.last)
+        assert_response :success
+        assert_select ".diff-body del", text: "old"
+        assert_select ".diff-body ins", text: "new"
+      end
+
+      should "say when the description didn't change" do
+        pool = as(@user) { create(:pool) }
+        as(create(:user)) { pool.update!(name: "new name") }
+
+        get diff_pool_version_path(pool.versions.last)
+        assert_response :success
+        assert_select "#a-diff p", text: "No changes to description."
+        assert_select ".diff-body", count: 0
+      end
+
+      should "say when there is no earlier version" do
+        pool = as(@user) { create(:pool) }
+
+        get diff_pool_version_path(pool.versions.sole)
+        assert_response :success
+        assert_select "#a-diff p", text: "No versions to compare!"
       end
     end
   end
