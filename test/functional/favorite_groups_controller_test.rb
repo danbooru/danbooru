@@ -135,6 +135,11 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "rate limit invalid favgroups separately" do
+        post_auth favorite_groups_path, @user, params: { favorite_group: { name: "" }}
+        assert_rate_limit("favorite_group:create:invalid", per_minute: 60, burst: 10)
+      end
     end
 
     context "edit action" do
@@ -201,6 +206,16 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal(false, @member_favgroup.reload.is_private?)
+      end
+
+      should "rate limit edits by the API limit of the user's level" do
+        member = create(:user)
+
+        put_auth favorite_group_path(create(:favorite_group, creator: member)), member, params: { favorite_group: { name: "foo" }}
+        assert_rate_limit("favorite_groups:update", per_minute: 60, burst: 200)
+
+        put_auth favorite_group_path(@favgroup), @user, params: { favorite_group: { name: "foo" }}
+        assert_rate_limit("favorite_groups:update", per_minute: 240, burst: 200)
       end
     end
 

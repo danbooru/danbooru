@@ -603,6 +603,20 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "rate limit new topics by experience" do
+        post_auth forum_topics_path, @user, params: { forum_topic: { title: "test", original_post_attributes: { body: "test" }}}
+        assert_rate_limit("forum_topics:create", per_minute: 1.0 / 3, burst: 1)
+
+        travel(25.hours)
+        post_auth forum_topics_path, @user, params: { forum_topic: { title: "test", original_post_attributes: { body: "test" }}}
+        assert_rate_limit("forum_topics:create", per_minute: 1, burst: 2)
+      end
+
+      should "rate limit invalid topics separately" do
+        post_auth forum_topics_path, @user, params: { forum_topic: { title: "", original_post_attributes: { body: "test" }}}
+        assert_rate_limit("forum_topics:create:invalid", per_minute: 60, burst: 5)
+      end
     end
 
     context "update action" do

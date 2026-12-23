@@ -140,6 +140,14 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "let moderators give more feedbacks at once than other users" do
+        post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "positive", user_name: @user.name, body: "xxx" }}
+        assert_rate_limit("user_feedbacks:write", per_minute: 1, burst: 5)
+
+        post_auth user_feedbacks_path, @mod, params: { user_feedback: { category: "positive", user_name: @user.name, body: "xxx" }}
+        assert_rate_limit("user_feedbacks:write", per_minute: 1, burst: 60)
+      end
     end
 
     context "update action" do

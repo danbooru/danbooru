@@ -1889,6 +1889,29 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         post_auth posts_path, @user, params: { upload_media_asset_id: { a: asset.id }}
         assert_response 400
       end
+
+      should "rate limit new posts by level and upload history" do
+        create_post!(user: create(:contributor_user))
+        assert_rate_limit("posts:create", per_minute: 6, burst: 40)
+
+        member = create(:user)
+        post = create_post!(user: member)
+        assert_rate_limit("posts:create", per_minute: 0.5, burst: 15)
+
+        travel(2.hours)
+        create_post!(user: member)
+        assert_rate_limit("posts:create", per_minute: 1, burst: 15)
+
+        post.update!(is_pending: false)
+        create_post!(user: member)
+        assert_rate_limit("posts:create", per_minute: 2, burst: 30)
+      end
+
+      should "rate limit new posts for everyone when the next millionth post is close" do
+        create(:post, id: 1_999_950)
+        create_post!(user: create(:contributor_user))
+        assert_rate_limit("posts:create", per_minute: 1, burst: 1)
+      end
     end
 
     context "update action" do

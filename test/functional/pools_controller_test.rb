@@ -195,6 +195,21 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @pool.reload.is_deleted?)
         assert_equal(0, @pool.post_count)
       end
+
+      should "rate limit edits by level and experience" do
+        put_auth pool_path(@pool), @mod, params: { pool: { description: "aaa" }}
+        assert_rate_limit("pools:write", per_minute: 8, burst: 120)
+
+        put_auth pool_path(@pool), create(:builder_user), params: { pool: { description: "bbb" }}
+        assert_rate_limit("pools:write", per_minute: 4, burst: 60)
+
+        put_auth pool_path(@pool), @user, params: { pool: { description: "ccc" }}
+        assert_rate_limit("pools:write", per_minute: 2.0 / 3, burst: 10)
+
+        travel(25.hours)
+        put_auth pool_path(@pool), @user, params: { pool: { description: "ddd" }}
+        assert_rate_limit("pools:write", per_minute: 2, burst: 30)
+      end
     end
 
     context "destroy action" do

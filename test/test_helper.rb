@@ -187,6 +187,7 @@ end
 
 class ActionDispatch::IntegrationTest
   extend ControllerHelper
+  include ControllerHelper
 
   register_encoder :xml, response_parser: ->(body) { Nokogiri.XML(body) }
   register_encoder :atom, response_parser: ->(body) { Nokogiri.XML(body) }

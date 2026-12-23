@@ -303,6 +303,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
           should respond_to_search(url_count: ">0").with { [@artgerm, @masao] }
         end
       end
+
+      should "let logged-in users search faster than anonymous users" do
+        get artists_path
+        assert_rate_limit("artists:index", per_minute: 60, burst: 30)
+
+        get_auth artists_path, @user
+        assert_rate_limit("artists:index", per_minute: 120, burst: 40)
+      end
     end
 
     context "create action" do
@@ -393,6 +401,18 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
         assert_equal("", @artist.reload.group_name)
+      end
+
+      should "rate limit edits by level and experience" do
+        put_auth artist_path(@artist), create(:builder_user), params: { artist: { group_name: "aaa" }}
+        assert_rate_limit("artists:write", per_minute: 12, burst: 80)
+
+        put_auth artist_path(@artist), @user, params: { artist: { group_name: "bbb" }}
+        assert_rate_limit("artists:write", per_minute: 2.0 / 3, burst: 10)
+
+        travel(25.hours)
+        put_auth artist_path(@artist), @user, params: { artist: { group_name: "ccc" }}
+        assert_rate_limit("artists:write", per_minute: 2, burst: 30)
       end
     end
 

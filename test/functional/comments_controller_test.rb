@@ -619,6 +619,20 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         end
         assert_response 403
       end
+
+      should "rate limit new comments by experience" do
+        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah" }}
+        assert_rate_limit("comments:create", per_minute: 0.5, burst: 2)
+
+        travel(25.hours)
+        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah" }}
+        assert_rate_limit("comments:create", per_minute: 1, burst: 3)
+      end
+
+      should "rate limit invalid comments separately" do
+        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "" }}
+        assert_rate_limit("comments:create:invalid", per_minute: 60, burst: 1)
+      end
     end
 
     context "destroy action" do

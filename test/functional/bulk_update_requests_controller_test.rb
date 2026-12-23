@@ -159,6 +159,22 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "count requests by members against the forum limits, but not requests by builders" do
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request) }
+        assert_rate_limit("forum_topics:create", per_minute: 1.0 / 3, burst: 1)
+
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(forum_topic_id: @forum_topic.id) }
+        assert_rate_limit("forum_posts:create", per_minute: 0.5, burst: 2)
+
+        post_auth bulk_update_requests_path, @builder, params: { bulk_update_request: attributes_for(:bulk_update_request) }
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 20)
+      end
+
+      should "rate limit invalid requests separately" do
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(script: "create alis gray -> grey") }
+        assert_rate_limit("bulk_update_requests:write:invalid", per_minute: 60, burst: 1)
+      end
     end
 
     context "#update" do
@@ -221,6 +237,23 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         put_auth bulk_update_request_path(@bulk_update_request.id), @user, params: { bulk_update_request: { forum_topic_id: create(:forum_topic).id }}
         assert_response 403
         assert_equal(@forum_topic, @bulk_update_request.reload.forum_topic)
+      end
+
+      should "rate limit edits by level and experience" do
+        builder_request = create(:bulk_update_request, user: @builder)
+
+        put_auth bulk_update_request_path(@bulk_update_request), @admin, params: { bulk_update_request: { script: "create alias aaa -> ccc" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 60, burst: 50)
+
+        put_auth bulk_update_request_path(builder_request), @builder, params: { bulk_update_request: { script: "create alias aaa -> ddd" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 20)
+
+        put_auth bulk_update_request_path(@bulk_update_request), @user, params: { bulk_update_request: { script: "create alias aaa -> eee" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 5)
+
+        travel(5.hours)
+        put_auth bulk_update_request_path(@bulk_update_request), @user, params: { bulk_update_request: { script: "create alias aaa -> fff" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 20)
       end
     end
 

@@ -1367,6 +1367,35 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should_upload_successfully("https://panchokworkshop.com/520") # Tistory blog on a custom domain
         should_upload_successfully("https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
       end
+
+      should "rate limit uploads by level and upload history" do
+        source = "https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg"
+
+        post_auth uploads_path(format: :json), create(:builder_user), params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 24, burst: 60)
+
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 1, burst: 10)
+
+        create(:completed_source_upload, uploader: @user)
+        travel(5.hours)
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 2, burst: 15)
+
+        post = create(:deleted_post, uploader: @user)
+        travel(5.hours)
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 4, burst: 30)
+
+        post.update!(is_deleted: false)
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 8, burst: 60)
+      end
+
+      should "rate limit invalid uploads separately" do
+        post_auth uploads_path(format: :json), @user
+        assert_rate_limit("uploads:create:invalid", per_minute: 60, burst: 1)
+      end
     end
   end
 end

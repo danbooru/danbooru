@@ -424,6 +424,14 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_equal("new@danbooru.donmai.us", @restricted_user.reload.email_address.address)
         end
       end
+
+      should "let admins change other users' email addresses faster than users can change their own" do
+        put_auth user_email_path(@user), @user, params: { email_address: { address: "abc@ogres.net" }}, reauthenticate: true
+        assert_rate_limit("emails:update", per_minute: 0.1, burst: 3)
+
+        put_auth user_email_path(@user), create(:admin_user), params: { email_address: { address: "xyz@ogres.net" }}, reauthenticate: true
+        assert_rate_limit("emails:update", per_minute: 0.2, burst: 5)
+      end
     end
 
     context "#destroy" do

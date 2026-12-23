@@ -282,6 +282,18 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "rate limit dmails by level and experience" do
+        post_auth dmails_path, create(:builder_user), params: { dmail: { to_id: @user2.id, title: "abc", body: "abc" }}
+        assert_rate_limit("dmails:create", per_minute: 4, burst: 60)
+
+        post_auth dmails_path, @user, params: { dmail: { to_id: @user2.id, title: "abc", body: "abc" }}
+        assert_rate_limit("dmails:create", per_minute: 0.5, burst: 5)
+
+        travel(25.hours)
+        post_auth dmails_path, @user, params: { dmail: { to_id: @user2.id, title: "abc", body: "abc" }}
+        assert_rate_limit("dmails:create", per_minute: 1, burst: 5)
+      end
     end
 
     context "update action" do

@@ -252,6 +252,15 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
           end
         end
       end
+
+      should "rate limit votes by experience" do
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: 1), @user, xhr: true
+        assert_rate_limit("comment_votes:write", per_minute: 1, burst: 30)
+
+        travel(25.hours)
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: -1), @user, xhr: true
+        assert_rate_limit("comment_votes:write", per_minute: 8, burst: 60)
+      end
     end
 
     context "#destroy" do

@@ -220,6 +220,25 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
       end
+
+      should "rate limit commentaries on different posts by level and experience" do
+        member = create(:user)
+
+        put_auth create_or_update_post_artist_commentary_path(create(:post)), create(:builder_user), params: { artist_commentary: { original_title: "foo" }}
+        assert_rate_limit("artist_commentaries:write", per_minute: 24, burst: 60)
+
+        put_auth create_or_update_post_artist_commentary_path(create(:post)), member, params: { artist_commentary: { original_title: "foo" }}
+        assert_rate_limit("artist_commentaries:write", per_minute: 1, burst: 20)
+
+        travel(25.hours)
+        put_auth create_or_update_post_artist_commentary_path(create(:post)), member, params: { artist_commentary: { original_title: "foo" }}
+        assert_rate_limit("artist_commentaries:write", per_minute: 4, burst: 30)
+      end
+
+      should "rate limit invalid commentaries separately" do
+        put_auth create_or_update_post_artist_commentary_path(create(:post)), @user, params: { artist_commentary: { original_title: "x" * 601 }}
+        assert_rate_limit("artist_commentaries:write:invalid", per_minute: 60, burst: 1)
+      end
     end
 
     context "revert action" do

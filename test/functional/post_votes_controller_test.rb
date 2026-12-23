@@ -365,6 +365,21 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, vote.reload.is_deleted?)
         end
       end
+
+      should "rate limit upvotes and downvotes by experience" do
+        post_auth post_post_votes_path(post_id: @post.id, score: 1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 8, burst: 10)
+
+        post_auth post_post_votes_path(post_id: @post.id, score: -1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 1, burst: 5)
+
+        travel(25.hours)
+        post_auth post_post_votes_path(post_id: @post.id, score: 1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 60, burst: 20)
+
+        post_auth post_post_votes_path(post_id: @post.id, score: -1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 30, burst: 20)
+      end
     end
 
     context "destroy action" do

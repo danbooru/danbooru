@@ -124,6 +124,15 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
       end
+
+      should "rate limit votes by experience" do
+        post_auth forum_post_votes_path(format: :js), @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: 1 }}
+        assert_rate_limit("forum_post_votes:write", per_minute: 1, burst: 10)
+
+        travel(25.hours)
+        post_auth forum_post_votes_path(format: :js), @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: -1 }}
+        assert_rate_limit("forum_post_votes:write", per_minute: 4, burst: 20)
+      end
     end
 
     context "destroy action" do

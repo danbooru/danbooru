@@ -401,6 +401,11 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "rate limit invalid wiki pages separately" do
+        post_auth wiki_pages_path, @user, params: { wiki_page: { title: "", body: "abc" }}
+        assert_rate_limit("wiki_pages:write:invalid", per_minute: 60, burst: 1)
+      end
     end
 
     context "update action" do
@@ -460,6 +465,34 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should "warn about renaming a wiki page with a non-empty tag" do
         put_auth wiki_page_path(@wiki_page), @mod, params: { wiki_page: { title: "bar" }}
         assert_match(/still has 42 posts/, flash[:notice])
+      end
+
+      should "rate limit edits by level and experience" do
+        wiki_page = as(@mod) { create(:wiki_page) }
+        member = create(:user)
+
+        put_auth wiki_page_path(wiki_page), @builder, params: { wiki_page: { body: "aaa" }}
+        assert_rate_limit("wiki_pages:write", per_minute: 8, burst: 120)
+
+        put_auth wiki_page_path(wiki_page), member, params: { wiki_page: { body: "bbb" }}
+        assert_rate_limit("wiki_pages:write", per_minute: 2.0 / 3, burst: 10)
+
+        travel(25.hours)
+        put_auth wiki_page_path(wiki_page), member, params: { wiki_page: { body: "ccc" }}
+        assert_rate_limit("wiki_pages:write", per_minute: 2, burst: 30)
+      end
+
+      should "rate limit edits by new editors to the wikis of large tags separately" do
+        put_auth wiki_page_path(@wiki_page), @builder, params: { wiki_page: { body: "abc" }}
+        assert_rate_limit("wiki_pages:write", per_minute: 8, burst: 120)
+
+        put_auth wiki_page_path(@wiki_page), create(:user), params: { wiki_page: { body: "xyz" }}
+        assert_rate_limit("wiki_pages:write:large", per_minute: 2.0 / 3, burst: 1)
+      end
+
+      should "rate limit repeated edits to the same wiki page separately, even for builders" do
+        2.times { |n| put_auth wiki_page_path(@wiki_page), @builder, params: { wiki_page: { body: "edit #{n}" }} }
+        assert_rate_limit("wiki_pages:write:wiki-page-#{@wiki_page.id}", per_minute: 4, burst: 10)
       end
     end
 
