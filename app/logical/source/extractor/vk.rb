@@ -15,7 +15,9 @@ class Source::Extractor::Vk < Source::Extractor
         case attachment["type"]
         in "photo"
           # Not `orig_photo`, because it's blurred in posts that aren't public. Ex: https://vk.com/wall194141788_4201
-          url = attachment.dig("photo", "sizes").to_a.max_by { it["width"].to_i }&.dig("url")
+          # Photos from before 2012 have a width of 0 for every size, so rank those by type. Ex: https://vk.com/wall-1_3656
+          sizes = attachment.dig("photo", "sizes").to_a
+          url = sizes.max_by { [it["width"].to_i, %w[s m o p q r x y z w].index(it["type"]).to_i] }&.dig("url")
           [Source::URL.parse(url).try(:full_image_url) || url].compact
         in "doc"
           # https://vk.com/doc421323995_596615352?hash=ZIeBbjgzqfpjhfgsezblBJ6YfNZnz48nrEeJOyHuGI8&api=1&no_preview=1

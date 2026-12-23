@@ -84,6 +84,22 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A wall post with an old photo that doesn't have any dimensions listed" do
+      strategy_should_work(
+        "https://vk.com/wall-1_3656",
+        image_urls: %w[https://pp.userapi.com/c9360/u51376455/115309899/y_26bc5e21.jpg],
+        media_files: [{ file_size: 138_944 }],
+        page_url: "https://vk.com/wall-1_3656",
+        profile_url: "https://vk.com/vikikikikiksi",
+        profile_urls: %w[https://vk.com/vikikikikiksi https://vk.com/wall-1],
+        display_name: "Viktoria Kagirova",
+        username: "vikikikikiksi",
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Вы хотите нарисовать такой же узор?",
+      )
+    end
+
     context "A wall post with tags" do
       strategy_should_work(
         "https://vk.com/enigmasblog?w=wall-185765571_2635",
