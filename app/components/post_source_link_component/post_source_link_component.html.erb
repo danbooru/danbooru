@@ -2,7 +2,7 @@
   <%= external_link_to post.normalized_source, external_site_icon(post.parsed_source.site_name, class: site_icon_class), title: post.normalized_source, class: classes %>
 <% elsif post.file_source? %>
   <%= link_to file_lines_icon(class: "h-3"), source_search_path, title: post.source, class: classes %>
-<% elsif post.text_source? %>
+<% elsif post.source.present? %>
   <%= link_to file_pen_icon(class: "h-3"), source_search_path, title: post.source, class: classes %>
 <% else %>
   <%= link_to link_slash_icon(class: "h-2"), posts_path(tags: "source:none"), title: "no source", class: classes %>

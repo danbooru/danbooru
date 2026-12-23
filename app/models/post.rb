@@ -710,10 +710,6 @@ class Post < ApplicationRecord
       source.starts_with?("file://")
     end
 
-    def text_source?
-      source.present? && !web_source? && !file_source?
-    end
-
     def has_tag?(tag)
       tag_array.include?(tag)
     end

@@ -36,6 +36,15 @@ class PostSourceLinkComponentTest < ViewComponent::TestCase
       assert_css("a.source-link .file-pen-icon")
     end
 
+    should "link to a source search for an invalid URL" do
+      render_source_link("http://foo bar", classes: "source-link")
+
+      link = page.find("a.source-link")
+      assert_equal(Rails.application.routes.url_helpers.posts_path(tags: 'source:"http://foo bar"'), link[:href])
+      assert_equal("http://foo bar", link[:title])
+      assert_css("a.source-link .file-pen-icon")
+    end
+
     should "link to a source:none search for a missing source" do
       render_source_link("", classes: "source-link")
 
