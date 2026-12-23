@@ -1536,6 +1536,25 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("e", post1.rating)
       end
 
+      should "show the original post's warnings if the upload is a duplicate of an existing post" do
+        media_asset = create(:media_asset)
+        post = create_post!(tag_string: "post1", media_asset: media_asset)
+        create_post!(tag_string: "post1 newpool:foo,bar", media_asset: media_asset)
+
+        assert_redirected_to post
+        assert_match(/Duplicate of post ##{post.id}; merging tags.*Couldn't create pool: Name cannot contain commas/m, flash[:notice])
+      end
+
+      should "show the original post's errors if merging tags into a duplicate fails" do
+        media_asset = create(:media_asset)
+        post = create_post!(tag_string: "post1", media_asset: media_asset)
+        create_post!(tag_string: "post2 parent:abc", media_asset: media_asset)
+
+        assert_redirected_to post
+        assert_equal("Duplicate of post ##{post.id}; couldn't merge tags: Could not update parent (parent:abc is not a valid post ID)", flash[:notice])
+        assert_equal("post1", post.reload.tag_string)
+      end
+
       should "keep an edit saved after the original post was loaded when merging tags into a duplicate" do
         media_asset = create(:media_asset)
         post1 = create_post!(rating: "s", tag_string: "post1", media_asset: media_asset)
@@ -1812,6 +1831,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         @post.reload
         assert_equal("bbb", @post.tag_string)
+      end
+
+      should "show a warning when the post can't be added to a pool" do
+        pool = as(@user) { create(:pool, is_deleted: true) }
+        put_auth post_path(@post), @user, params: { post: { tag_string: "bbb pool:#{pool.id}" }}
+
+        assert_redirected_to post_path(@post)
+        assert_equal("bbb", @post.reload.tag_string)
+        assert_match(/Couldn't add post to pool ##{pool.id}: You can't add posts to a deleted pool/, flash[:notice])
       end
 
       should "not overflow the session cookie when adding many new tags" do

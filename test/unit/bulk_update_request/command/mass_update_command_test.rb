@@ -176,6 +176,16 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         assert_equal(true, build(:bulk_update_request, script: "update xyz -> parent:none").valid?)
       end
 
+      should "not allow too many metatags in mass update destinations" do
+        stub_const(Post, :MAX_METATAGS, 2) do
+          assert_invalid_bur(
+            script: "update xyz -> child:1 child:2 child:3",
+            errors: ["Can't mass update [[xyz]] -> {{child:1 child:2 child:3}} (can't use more than 2 metatags like pool: or child: in one update)"],
+          )
+          assert_equal(true, build(:bulk_update_request, script: "update xyz -> child:1 child:2").valid?)
+        end
+      end
+
       should "allow searches for pools and favgroups that exist" do
         pool = create(:pool, name: "Cute_Pool")
         favgroup = create(:favorite_group)
