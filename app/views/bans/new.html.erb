@@ -7,7 +7,7 @@
         <h1 class="text-center">New Ban</h1>
       <% end %>
 
-      <%= render "users/sockpuppets", user: @ban.user %>
+      <%= render SockpuppetListComponent.new(user: @ban.user, current_user: CurrentUser.user) %>
 
       <%= render "form", ban: @ban %>
     </div>

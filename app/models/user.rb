@@ -452,26 +452,17 @@ class User < ApplicationRecord
     def sockpuppet_accounts(viewer, limit: 100)
       shared_session_ids = UserEvent.visible(viewer).shared_session_ids_for(self).limit(limit).includes(:user)
       shared_ip_addresses = UserEvent.visible(viewer).shared_ip_addresses_for(self).limit(limit).includes(:user, :ip_geolocation)
-      events = (shared_session_ids + shared_ip_addresses).take(limit)
-      accounts = { session_ids: {}, ip_addresses: {}, ip_geolocations: {}}
+      events = (shared_session_ids + shared_ip_addresses).take(limit).uniq(&:user_id)
 
-      events.each do |event|
-        next if event.user.in?(accounts[:session_ids].values.flatten) || event.user.in?(accounts[:ip_addresses].values.flatten)
+      session_events, ip_events = events.partition { |event| event.has_attribute?(:session_id) }
+      events_by_session = session_events.group_by(&:session_id)
+      events_by_subnet = ip_events.group_by { |event| event.ip_addr.subnet }
 
-        if event.try(:session_id).present?
-          accounts[:session_ids][event.session_id] ||= []
-          accounts[:session_ids][event.session_id] << event.user
-        elsif event.try(:ip_addr).present?
-          accounts[:ip_addresses][event.ip_addr.subnet] ||= []
-          accounts[:ip_addresses][event.ip_addr.subnet] << event.user
-
-          if event.city.present? && event.country.present?
-            accounts[:ip_geolocations][event.ip_addr.subnet] = event.ip_geolocation
-          end
-        end
-      end
-
-      accounts
+      {
+        session_ids: events_by_session.transform_values { |events| events.map(&:user) },
+        ip_addresses: events_by_subnet.transform_values { |events| events.map(&:user) },
+        ip_geolocations: events_by_subnet.transform_values { |events| events.map(&:ip_geolocation).find { |ip| ip&.city.present? && ip&.country.present? } },
+      }
     end
   end
 
