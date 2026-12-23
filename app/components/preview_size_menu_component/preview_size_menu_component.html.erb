@@ -18,22 +18,22 @@
   <% end %>
 
   <%# Mobile only %>
-  <% menu.with_item do %>
-    <%= link_to "Huge", current_page_path(size: 360), class: ["mobile-only", ("font-bold" if current_size == 360)], rel: "nofollow" %>
+  <% menu.with_item(class: "mobile-only") do %>
+    <%= link_to "Huge", current_page_path(size: 360), class: ("font-bold" if current_size == 360), rel: "nofollow" %>
   <% end %>
 
   <%# Desktop only %>
-  <% menu.with_item do %>
-    <%= link_to "Huge", current_page_path(size: 270), class: ["desktop-only", ("font-bold" if current_size == 270)], rel: "nofollow" %>
+  <% menu.with_item(class: "desktop-only") do %>
+    <%= link_to "Huge", current_page_path(size: 270), class: ("font-bold" if current_size == 270), rel: "nofollow" %>
   <% end %>
 
   <%# Desktop only %>
-  <% menu.with_item do %>
-    <%= link_to "Gigantic", current_page_path(size: 360), class: ["desktop-only", ("font-bold" if current_size == 360)], rel: "nofollow" %>
+  <% menu.with_item(class: "desktop-only") do %>
+    <%= link_to "Gigantic", current_page_path(size: 360), class: ("font-bold" if current_size == 360), rel: "nofollow" %>
   <% end %>
 
   <%# Desktop only %>
-  <% menu.with_item do %>
-    <%= link_to "Absurd", current_page_path(size: 720), class: ["desktop-only", ("font-bold" if current_size == 720)], rel: "nofollow" %>
+  <% menu.with_item(class: "desktop-only") do %>
+    <%= link_to "Absurd", current_page_path(size: 720), class: ("font-bold" if current_size == 720), rel: "nofollow" %>
   <% end %>
 <% end %>

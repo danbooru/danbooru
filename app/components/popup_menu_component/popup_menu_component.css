@@ -41,3 +41,68 @@ div.popup-menu {
     }
   }
 }
+
+/* On touchscreens, follow Material Design's menu guidelines: https://m3.material.io/components/menus/specs. Menus with
+ * other things in their items, like the emoji picker or the video player's options, keep their own layout. */
+@media (pointer: coarse) {
+  .tippy-box:has(> .tippy-content > .popup-menu-content > li > a:only-child) {
+    border-color: var(--popup-menu-border-color);
+    border-radius: 0.5rem;
+    box-shadow: var(--popup-menu-shadow);
+
+    > .tippy-arrow {
+      display: none;
+    }
+
+    > .tippy-content {
+      padding: 0;
+      border-radius: inherit;
+    }
+
+    > .tippy-content > ul.popup-menu-content {
+      min-width: 8rem;
+      max-height: min(30rem, 70vh);
+      border-radius: inherit;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      user-select: none;
+    }
+
+    > .tippy-content > ul.popup-menu-content > li > a:only-child,
+    > .tippy-content > ul.popup-menu-content > li > label:only-child {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      height: 2.5rem;
+      padding: 0 0.75rem;
+      font-size: var(--text-md);
+      -webkit-tap-highlight-color: transparent;
+
+      &:active {
+        background-color: var(--popup-menu-active-background-color);
+      }
+
+      .icon, input {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+      }
+    }
+
+    > .tippy-content > ul.popup-menu-content > li:has(> a, > label) + li > a:only-child::before,
+    > .tippy-content > ul.popup-menu-content > li:has(> a, > label) + li > label:only-child::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0.75rem;
+      right: 0.75rem;
+      border-top: 1px solid var(--popup-menu-active-background-color);
+    }
+
+    > .tippy-content > ul.popup-menu-content > li > hr {
+      margin: 0.25rem 0;
+    }
+  }
+}

@@ -237,6 +237,10 @@ html {
   --post-tooltip-scrollbar-thumb-color: var(--grey-5);
   --post-tooltip-scrollbar-track-background: var(--grey-1);
 
+  --popup-menu-active-background-color: var(--grey-1);
+  --popup-menu-border-color: var(--post-tooltip-border-color);
+  --popup-menu-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px 2px rgb(0 0 0 / 15%);
+
   --user-tooltip-positive-feedback-color: var(--orange-3);
   --user-tooltip-negative-feedback-color: var(--red-5);
 
@@ -521,6 +525,9 @@ html {
   --post-tooltip-scrollbar-thumb-color: var(--grey-5);
   --post-tooltip-scrollbar-track-background: var(--grey-1);
 
+  --popup-menu-active-background-color: var(--grey-7);
+  --popup-menu-border-color: var(--grey-6);
+
   --user-tooltip-positive-feedback-color: var(--yellow-1);
   --user-tooltip-negative-feedback-color: var(--red-1);
 
@@ -801,6 +808,8 @@ html {
   --post-tooltip-scrollbar-thumb-color: var(--orange-5);
   --post-tooltip-scrollbar-track-background: var(--orange-1);
 
+  --popup-menu-active-background-color: var(--yellow-1);
+
   /* --user-tooltip-positive-feedback-color: var(--orange-3); */
   /* --user-tooltip-negative-feedback-color: var(--red-5); */
 
@@ -1080,6 +1089,9 @@ html {
   --post-tooltip-scrollbar-thumb-color: var(--orange-4);
   --post-tooltip-scrollbar-track-background: var(--purple-7);
 
+  --popup-menu-active-background-color: var(--purple-7);
+  --popup-menu-border-color: var(--post-tooltip-border-color);
+
   /* --user-tooltip-positive-feedback-color: var(--yellow-1); */
   /* --user-tooltip-negative-feedback-color: var(--red-1); */
 
@@ -1358,6 +1370,8 @@ html {
   --post-tooltip-scrollbar-background: var(--red-3);
   --post-tooltip-scrollbar-thumb-color: var(--red-5);
   --post-tooltip-scrollbar-track-background: var(--red-1);
+
+  --popup-menu-active-background-color: var(--red-1);
 
   /* --user-tooltip-positive-feedback-color: var(--orange-3); */
   /* --user-tooltip-negative-feedback-color: var(--red-5); */

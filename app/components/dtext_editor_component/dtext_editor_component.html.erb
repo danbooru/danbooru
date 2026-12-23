@@ -131,14 +131,41 @@
         <%= render PopupMenuComponent.new(button_html: { tabindex: -1 }) do |menu| %>
           <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleStrikethrough()" title="Strikethrough (Ctrl+S)" data-mac-title="Strikethrough (⌘S)"><%= strikethrough_icon %>Strikethrough</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleUnderline()" title="Underline (Ctrl+U)" data-mac-title="Underline (⌘U)"><%= underline_icon %>Underline</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleNamedLink()" title="External link (Ctrl+L)"><%= link_icon %>External link</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSearchLink()" title="Search link (Ctrl+{)"><%= search_icon %>Search link</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleSpoiler()" title="Spoiler (Ctrl+/)" data-mac-title="Spoiler (⌘/)"><%= exclamation_icon %>Spoiler</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleExpand()" title="Expand (Ctrl+E)" data-mac-title="Expand (⌘E)"><%= folder_open_icon %>Expand</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleQuote()" title="Quote (Ctrl+Q)"><%= quote_icon %>Quote</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleCode()" title="Code (Ctrl+M)"><%= code_icon %>Code</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.insertRule()" title="Horizontal rule"><%= horizontal_line_icon %>Horizontal rule</a>
+          <% end %>
+
+          <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleNoDText()" title="No formatting"><%= no_double_brackets_icon %>No formatting</a>
           <% end %>
         <% end %>
