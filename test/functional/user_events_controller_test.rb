@@ -225,6 +225,17 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_equal({ "ip_addr" => subnet }, Rack::Utils.parse_nested_query(URI(link["href"]).query)["search"])
       end
 
+      should "search for all proxies when the proxy label is clicked" do
+        event = create(:user_event, user: @user)
+        create(:ip_geolocation, ip_addr: event.ip_addr, is_proxy: true)
+
+        get_auth user_events_path(mode: "table", search: { ip_addr: event.ip_addr.to_s }), create(:moderator_user)
+        assert_response :success
+
+        link = css_select("#c-user-events a").find { |a| a.text == "Proxy" }
+        assert_equal({ "ip_geolocation" => { "is_proxy" => "true" }}, Rack::Utils.parse_nested_query(URI(link["href"]).query)["search"])
+      end
+
       should "show events with unknown categories" do
         event = create(:user_event, user: @user)
         UserEvent.where(id: event.id).update_all("category = 9999") # rubocop:disable Rails/SkipsModelValidations -- Rails cannot assign unknown categories
