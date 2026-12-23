@@ -135,6 +135,14 @@ class ArtistCommentaryTest < ActiveSupport::TestCase
         assert_equal("bar", @artcomm.versions.last.original_title)
       end
 
+      should "create a new version if another user makes an edit inside the merge window" do
+        other_user = create(:user)
+        as(other_user) { @artcomm.update!(original_title: "bar") }
+
+        assert_equal([@user, other_user], @artcomm.reload.versions.order(:id).map(&:updater))
+        assert_equal("bar", @artcomm.versions.last.original_title)
+      end
+
       context "during normalization" do
         subject { build(:artist_commentary) }
 

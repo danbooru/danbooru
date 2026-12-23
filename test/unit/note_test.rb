@@ -56,6 +56,12 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal(["Note must be inside the image"], @note.errors.full_messages)
       end
 
+      should "not validate if the note is wider than the image" do
+        @note = build(:note, x: 500, y: 500, height: 500, width: 501, post: @post)
+        assert_equal(false, @note.valid?)
+        assert_equal(["Note must be inside the image"], @note.errors.full_messages)
+      end
+
       should "not validate if the note has zero width" do
         @note = build(:note, x: 500, y: 500, width: 0, height: 100, post: @post)
 
