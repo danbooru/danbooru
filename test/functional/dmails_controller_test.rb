@@ -132,6 +132,7 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
       should "list only unread dmails in the unread folder" do
         unread_dmail = create(:dmail, owner: @user, to: @user, from: @unrelated_user)
+        create(:dmail, owner: @user, to: @user, from: @unrelated_user, is_deleted: true)
 
         get_auth dmails_path(search: { folder: "unread" }), @user, as: :json
         assert_equal([unread_dmail.id], response.parsed_body.pluck("id"))
@@ -300,6 +301,14 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
         perform_enqueued_jobs
         assert_performed_jobs(1, only: MailDeliveryJob)
+      end
+
+      should "not send an email if the recipient has email notifications turned off" do
+        recipient = create(:user, receive_email_notifications: false, email_address: build(:email_address))
+        post_auth dmails_path, @user, params: { dmail: { to_name: recipient.name, title: "test", body: "test" }}
+
+        assert_equal(1, recipient.dmails.received.count)
+        assert_enqueued_emails 0
       end
 
       should "not allow banned users to send dmails" do

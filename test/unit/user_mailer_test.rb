@@ -48,9 +48,15 @@ class UserMailerTest < ActionMailer::TestCase
     end
 
     context "dmail_notice method" do
-      should "work" do
-        @dmail = create(:dmail, owner: @user, to: @user)
+      should "send the message to the recipient, with an unsubscribe link" do
+        @dmail = create(:dmail, owner: @user, to: @user, title: "Hello", body: "How are you?")
         mail = UserMailer.dmail_notice(@dmail)
+
+        assert_equal([@user.email_address.address], mail.to)
+        assert_equal("#{Danbooru.config.canonical_app_name}: #{@dmail.from.name} sent you a message", mail.subject)
+        assert_includes(mail.body.to_s, "Hello")
+        assert_includes(mail.body.to_s, "How are you?")
+        assert_includes(mail.body.to_s, Routes.dmail_url(@dmail))
         assert_not_nil(mail.header["List-Unsubscribe"])
         assert_emails(1) { mail.deliver_now }
       end
@@ -95,15 +101,24 @@ class UserMailerTest < ActionMailer::TestCase
     end
 
     context "password_reset method" do
-      should "work" do
+      should "send a link that resets the user's password" do
         mail = UserMailer.password_reset(@user)
+        link = mail.body.to_s.parse_html.css("a").find { |a| a.text == "Reset password" }["href"]
+
+        assert_equal([@user.email_address.address], mail.to)
+        assert_equal(@user, User.find_by_token_for(:password_reset, Danbooru::URL.parse(link).params["user[signed_id]"]))
         assert_emails(1) { mail.deliver_now }
       end
     end
 
     context "email_change_confirmation method" do
-      should "work" do
+      should "send a verification link to the new address" do
+        @user.email_address.update!(address: "new@gmail.com")
         mail = UserMailer.email_change_confirmation(@user)
+        link = mail.body.to_s.parse_html.css("a").find { |a| a.text == "Verify email address" }["href"]
+
+        assert_equal(["new@gmail.com"], mail.to)
+        assert_equal(@user.email_address, EmailAddress.find_by_token_for(:verification, Danbooru::URL.parse(link).params["email_verification_key"]))
         assert_emails(1) { mail.deliver_now }
       end
 
@@ -115,7 +130,7 @@ class UserMailerTest < ActionMailer::TestCase
     end
 
     context "login_verification method" do
-      should "work" do
+      should "send a link that verifies the login" do
         @user_event = create(:user_event, user: @user, category: :login_pending_verification)
         mail = UserMailer.login_verification(@user_event)
         assert_emails(1) { mail.deliver_now }
@@ -124,8 +139,12 @@ class UserMailerTest < ActionMailer::TestCase
     end
 
     context "welcome_user method" do
-      should "work" do
+      should "send a verification link to the user" do
         mail = UserMailer.welcome_user(@user)
+        link = mail.body.to_s.parse_html.css("a").find { |a| a.text == "Verify email address" }["href"]
+
+        assert_equal([@user.email_address.address], mail.to)
+        assert_equal(@user.email_address, EmailAddress.find_by_token_for(:verification, Danbooru::URL.parse(link).params["email_verification_key"]))
         assert_emails(1) { mail.deliver_now }
       end
 
@@ -137,10 +156,13 @@ class UserMailerTest < ActionMailer::TestCase
     end
 
     context "send_backup_code method" do
-      should "work" do
-        @user.generate_backup_codes!
+      should "send the user one backup code, with any leading zeros" do
+        @user.update!(backup_codes: [123, 45_678_901])
         mail = UserMailer.send_backup_code(@user)
 
+        assert_equal([@user.email_address.address], mail.to)
+        assert_includes(mail.body.to_s, "00000123")
+        assert_not_includes(mail.body.to_s, "45678901")
         assert_emails(1) { mail.deliver_now }
       end
     end
