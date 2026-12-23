@@ -1,4 +1,8 @@
-<%= render "users/secondary_links" %>
+<% if policy(UserAction).index? %>
+  <%= render "user_actions/secondary_links" %>
+<% else %>
+  <%= render "users/secondary_links" %>
+<% end %>
 
 <div id="c-user-events">
   <div id="a-index">
