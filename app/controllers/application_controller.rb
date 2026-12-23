@@ -143,7 +143,7 @@ class ApplicationController < ActionController::Base
     end
 
     if notice.present? && (request.format.html? || request.format.js?)
-      if request.format.html? && !request.get?
+      if request.format.html? && !request.get? && !request.head?
         flash[:notice] = notice.truncate_bytes(500, omission: "...")
       elsif request.format.js?
         flash.now[:notice] = DText.new(notice.truncate_bytes(500, omission: "..."), inline: true).format_text
@@ -158,7 +158,7 @@ class ApplicationController < ActionController::Base
 
     # If the action rendered a page instead of redirecting (e.g. a form that failed validation), show the notice on this
     # page only, not again on the next page.
-    flash.discard(:notice) if request.format.html? && !request.get? && !response.redirect?
+    flash.discard(:notice) if request.format.html? && !request.get? && !request.head? && !response.redirect?
   end
 
   # Used to redirect a search directly to the result page when a search returns only one result.

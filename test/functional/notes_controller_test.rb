@@ -455,6 +455,16 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("<p>test</p> ", response.parsed_body["sanitized_body"])
       end
 
+      should "not show the validation error on the next page after a HEAD request" do
+        note = { x: 0, y: 0, width: 10, height: 10, body: "", post_id: @note.post_id }
+        method_authenticated(:head, preview_notes_path(note: note), @user)
+        assert_response 406
+
+        get notes_path
+        assert_response :success
+        assert_select "#notice", text: /Body can't be blank/, count: 0
+      end
+
       should "reject oversized bodies before sanitizing" do
         note = { x: 0, y: 0, width: 10, height: 10, body: "x" * 10_000, post_id: @note.post_id }
         post_auth preview_notes_path, @user, params: { note: note, format: "json" }
