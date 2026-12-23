@@ -48,6 +48,25 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
 
       should respond_to_search.with { [@deleted_commentary, @other_commentary, @commentary] }
       should respond_to_search(text_matches: "ot1").with { @commentary }
+      should "order commentaries by post" do
+        @commentary.update!(post: create(:post))
+
+        get artist_commentaries_path(search: { order: "post_id" }), as: :json
+        assert_equal([@commentary.id, @deleted_commentary.id, @other_commentary.id], response.parsed_body.pluck("id"))
+
+        get artist_commentaries_path(search: { order: "post_id_asc" }), as: :json
+        assert_equal([@other_commentary.id, @deleted_commentary.id, @commentary.id], response.parsed_body.pluck("id"))
+      end
+
+      should "order commentaries by when they were updated" do
+        @commentary.update!(updated_at: 1.hour.from_now)
+
+        get artist_commentaries_path(search: { order: "updated_at" }), as: :json
+        assert_equal([@commentary.id, @deleted_commentary.id, @other_commentary.id], response.parsed_body.pluck("id"))
+
+        get artist_commentaries_path(search: { order: "updated_at_asc" }), as: :json
+        assert_equal([@other_commentary.id, @deleted_commentary.id, @commentary.id], response.parsed_body.pluck("id"))
+      end
       should respond_to_search(original_present: "true").with { [@other_commentary, @commentary] }
       should respond_to_search(translated_present: "true").with { @commentary }
       should respond_to_search(is_deleted: "yes").with { @deleted_commentary }

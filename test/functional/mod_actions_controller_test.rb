@@ -72,6 +72,7 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should respond_to_search.with { [@promote_action, @mod_action] }
+        should respond_to_search(order: "created_at_asc").with { [@mod_action, @promote_action] }
         should respond_to_search(category: ModAction.categories["user_level_change"].to_s).with { @promote_action }
         should respond_to_search(description_matches: "blah").with { @mod_action }
 

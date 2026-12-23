@@ -243,6 +243,19 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(tags_include_any: "cirno").with { @other_bur }
       should respond_to_search(score: "99999999999999999999").with { [] }
       should respond_to_search(score: "-99999999999999999999").with { [] }
+      should respond_to_search(order: "id_asc").with { [@bulk_update_request, @other_bur, @rejected_bur, @approved_bur] }
+      should respond_to_search(can_approve: "true").as_user { @admin }.with { [@other_bur, @bulk_update_request] }
+      should respond_to_search(can_approve: "true", status: "rejected").as_user { @admin }.with { [] }
+
+      should "order requests by when they were updated" do
+        @other_bur.update!(updated_at: 1.hour.from_now)
+
+        get bulk_update_requests_path(search: { order: "updated_at_desc" }), as: :json
+        assert_equal([@other_bur.id, @approved_bur.id, @rejected_bur.id, @bulk_update_request.id], response.parsed_body.pluck("id"))
+
+        get bulk_update_requests_path(search: { order: "updated_at_asc" }), as: :json
+        assert_equal([@bulk_update_request.id, @rejected_bur.id, @approved_bur.id, @other_bur.id], response.parsed_body.pluck("id"))
+      end
 
       context "using includes" do
         should respond_to_search(forum_topic_id: -> { @forum_topic.id }).with { @bulk_update_request }

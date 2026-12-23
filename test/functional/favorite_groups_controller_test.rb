@@ -38,6 +38,19 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name_matches: "beautiful smile").with { @mod_favgroup }
       should respond_to_search(name_matches: "smiling beauty").with { @mod_favgroup }
 
+      should "order favgroups" do
+        @favgroup.update!(name: "a favgroup")
+
+        get favorite_groups_path(search: { order: "name" }), as: :json
+        assert_equal([@favgroup.id, @mod_favgroup.id], response.parsed_body.pluck("id"))
+
+        get favorite_groups_path(search: { order: "updated_at" }), as: :json
+        assert_equal([@favgroup.id, @mod_favgroup.id], response.parsed_body.pluck("id"))
+
+        get favorite_groups_path(search: { order: "created_at" }), as: :json
+        assert_equal([@mod_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+      end
+
       should respond_to_search(creator_name: -> { @mod_favgroup.creator.name }).with { @mod_favgroup }
       should respond_to_search(creator: { level: User::Levels::GOLD }).with { @favgroup }
 

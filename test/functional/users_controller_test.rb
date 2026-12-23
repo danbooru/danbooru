@@ -217,6 +217,37 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search.with { [@uploader, @other_user, @mod_user, @user, User.system] }
       should respond_to_search(min_level: User::Levels::BUILDER).with { [@other_user, @mod_user, User.system] }
       should respond_to_search(name_matches: -> { @mod_user.name }).with { @mod_user }
+      should respond_to_search(max_level: User::Levels::MEMBER).with { [@uploader, @user] }
+
+      should "search for banned users" do
+        banned_user = create(:ban).user
+
+        get users_path(search: { is_banned: true }), as: :json
+        assert_equal([banned_user.id], response.parsed_body.pluck("id"))
+
+        get users_path(search: { is_banned: false, max_level: User::Levels::MEMBER }), as: :json
+        assert_equal([@uploader.id, @user.id], response.parsed_body.pluck("id"))
+      end
+
+      should "search for users by their current and past names" do
+        renamed_user = create(:user, name: "new_name")
+        create(:user_name_change_request, user: renamed_user, original_name: "old_name", desired_name: "new_name")
+
+        get users_path(search: { any_name_matches: "new_name" }), as: :json
+        assert_equal([renamed_user.id], response.parsed_body.pluck("id"))
+
+        get_auth users_path(search: { any_name_matches: "old_name" }), @mod_user, as: :json
+        assert_equal([renamed_user.id], response.parsed_body.pluck("id"))
+      end
+
+      should "order users by name" do
+        user1 = create(:user, name: "order_a")
+        user3 = create(:user, name: "order_c")
+        user2 = create(:user, name: "order_b")
+
+        get users_path(search: { name_matches: "order_*", order: "name" }), as: :json
+        assert_equal([user1.id, user2.id, user3.id], response.parsed_body.pluck("id"))
+      end
 
       context "using includes" do
         setup do

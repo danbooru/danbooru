@@ -116,6 +116,17 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#user-upgrade-#{@gift_upgrade.id}", count: 0
       end
 
+      should "search for gifted and self upgrades" do
+        user = @self_upgrade.recipient
+        @gift_upgrade.update!(purchaser: user)
+
+        get_auth user_upgrades_path(search: { is_gifted: true }), user, as: :json
+        assert_equal([@gift_upgrade.id], response.parsed_body.pluck("id"))
+
+        get_auth user_upgrades_path(search: { is_gifted: false }), user, as: :json
+        assert_equal([@self_upgrade.id], response.parsed_body.pluck("id"))
+      end
+
       should "not show other users' upgrades to superadmins in the API" do
         get_auth user_upgrades_path(format: :json), create(:superadmin_user)
 

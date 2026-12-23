@@ -278,6 +278,10 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(is_deleted: "true").with { @deleted }
         should respond_to_search(any_name_matches: "masao", order: "post_count").with { @masao }
         should respond_to_search(url_matches: "https://www.pixiv.net/users/32777 https://example.com/1234").with { @masao }
+        should respond_to_search(any_name_matches: "mas*").with { @masao }
+        should respond_to_search(any_name_or_url_matches: "masao").with { @masao }
+        should respond_to_search(any_name_or_url_matches: "https://www.pixiv.net/users/32777").with { @masao }
+        should respond_to_search(order: "name").with { [@banned, @deleted, @artgerm, @masao, @artist].sort_by(&:name) }
 
         context "ignoring whitespace" do
           should respond_to_search(url_matches: " https://www.pixiv.net/users/32777 ").with { @masao }

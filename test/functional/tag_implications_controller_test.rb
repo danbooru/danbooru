@@ -34,6 +34,22 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(antecedent_name_matches: " CAT EARS ").with { @unrelated_implication }
       should respond_to_search(consequent_name_matches: " animal ears ").with { @unrelated_implication }
 
+      should "search for all implications above or below a tag" do
+        kemonomimi_implication = create(:tag_implication, antecedent_name: "animal_ears", consequent_name: "kemonomimi_mode")
+
+        get tag_implications_path(search: { implied_from: "cat_ears" }), as: :json
+        assert_equal([kemonomimi_implication.id, @unrelated_implication.id], response.parsed_body.pluck("id"))
+
+        get tag_implications_path(search: { implied_from: "animal_ears" }), as: :json
+        assert_equal([kemonomimi_implication.id], response.parsed_body.pluck("id"))
+
+        get tag_implications_path(search: { implied_to: "kemonomimi_mode" }), as: :json
+        assert_equal([kemonomimi_implication.id, @unrelated_implication.id], response.parsed_body.pluck("id"))
+
+        get tag_implications_path(search: { implied_to: "animal_ears" }), as: :json
+        assert_equal([@unrelated_implication.id], response.parsed_body.pluck("id"))
+      end
+
       context "using includes" do
         should respond_to_search(antecedent_tag: { post_count: 10 }).with { @other_implication }
         should respond_to_search(consequent_tag: { category: Tag.categories.copyright }).with { @other_implication }

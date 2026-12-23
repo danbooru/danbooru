@@ -78,6 +78,15 @@ class BansControllerTest < ActionDispatch::IntegrationTest
 
       should respond_to_search.with { [@ban2, @ban1] }
       should respond_to_search(reason_matches: "blah").with { @ban2 }
+      should respond_to_search(expired: "true").with { @ban1 }
+
+      should "order bans by when they expire" do
+        newest_ban = create(:ban, duration: 3.days)
+
+        get bans_path(search: { order: "expires_at_desc" }), as: :json
+        assert_equal([@ban2.id, newest_ban.id, @ban1.id], response.parsed_body.pluck("id"))
+      end
+
       should respond_to_search(expired: "false").with { @ban2 }
       should respond_to_search(duration: "<1w").with { @ban1 }
       should respond_to_search(duration_lt: "1w").with { @ban1 }

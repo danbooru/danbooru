@@ -90,6 +90,7 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search.with { [@picasso, @miku, @vocaloid, @deleted, @tagme] }
       should respond_to_search(title: "tagme").with { @tagme }
       should respond_to_search(title: "tagme", order: "post_count").with { @tagme }
+      should respond_to_search(order: "title").with { [@deleted, @miku, @picasso, @tagme, @vocaloid] }
       should respond_to_search(title_normalize: "TAGME  ").with { @tagme }
 
       should "sort wiki pages with the same post count by title" do

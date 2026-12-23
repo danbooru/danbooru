@@ -109,6 +109,29 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should uploads.search_params(media_assets: { file_size: 1_000_000 }).with { @upload }
         should uploads.search_params(media_assets: { md5: "blah" }).with { [] }
 
+        should "find uploads by any of their sources" do
+          referer_upload = create(:upload, uploader: @user, source: "https://example.com/1.jpg", referer_url: "https://example.com/page")
+
+          get_auth uploads_path(search: { any_source_matches: "http://example.com/*" }), @user, as: :json
+          assert_equal([@upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { any_source_matches: "https://example.com/1.jpg" }), @user, as: :json
+          assert_equal([referer_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { any_source_matches: "*/page" }), @user, as: :json
+          assert_equal([referer_upload.id], response.parsed_body.pluck("id"))
+        end
+
+        should "order uploads by ID" do
+          newer_upload = create(:completed_source_upload, uploader: @user)
+
+          get_auth uploads_path(search: { order: "id_asc" }), @user, as: :json
+          assert_equal([@upload.id, newer_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { order: "id_desc" }), @user, as: :json
+          assert_equal([newer_upload.id, @upload.id], response.parsed_body.pluck("id"))
+        end
+
         should "find uploads by their posts" do
           posted_upload = create(:completed_source_upload, uploader: @user)
           post = create(:post, media_asset: posted_upload.media_assets.first, tag_string: "touhou")
@@ -123,6 +146,12 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
 
           get_auth uploads_path(search: { has_posts: false }), @user, as: :json
+          assert_equal([@upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { is_posted: true }), @user, as: :json
+          assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { is_posted: false }), @user, as: :json
           assert_equal([@upload.id], response.parsed_body.pluck("id"))
 
           get_auth uploads_path(search: { has_posts: true }), create(:moderator_user), as: :json

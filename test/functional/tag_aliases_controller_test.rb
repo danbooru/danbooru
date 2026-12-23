@@ -58,6 +58,32 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(status: "deleted").with { @other_alias }
       should respond_to_search(antecedent_name_matches: " YELLOW HAIR ").with { @unrelated_alias }
       should respond_to_search(consequent_name_matches: " blonde hair ").with { @unrelated_alias }
+      should respond_to_search(name_matches: "*hair").with { @unrelated_alias }
+      should respond_to_search(name_matches: "bbb").with { @tag_alias }
+
+      should respond_to_search(order: "name").with { [@tag_alias, @other_alias, @unrelated_alias] }
+
+      should "order aliases by when they were created or updated" do
+        @tag_alias.update!(updated_at: 1.hour.from_now)
+        @other_alias.update!(created_at: 1.hour.from_now, updated_at: 1.hour.ago)
+
+        get tag_aliases_path(search: { order: "created_at" }), as: :json
+        assert_equal([@other_alias.id, @unrelated_alias.id, @tag_alias.id], response.parsed_body.pluck("id"))
+
+        get tag_aliases_path(search: { order: "updated_at" }), as: :json
+        assert_equal([@tag_alias.id, @unrelated_alias.id, @other_alias.id], response.parsed_body.pluck("id"))
+      end
+
+      should "order aliases by tag count" do
+        @tag_alias.antecedent_tag.update!(post_count: 1)
+        @tag_alias.consequent_tag.update!(post_count: 2000)
+
+        get tag_aliases_path(search: { order: "antecedent_tag_count" }), as: :json
+        assert_equal([@other_alias.id, @tag_alias.id, @unrelated_alias.id], response.parsed_body.pluck("id"))
+
+        get tag_aliases_path(search: { order: "consequent_tag_count" }), as: :json
+        assert_equal([@tag_alias.id, @other_alias.id, @unrelated_alias.id], response.parsed_body.pluck("id"))
+      end
 
       context "using includes" do
         should respond_to_search(antecedent_tag: { post_count: 1000 }).with { @other_alias }

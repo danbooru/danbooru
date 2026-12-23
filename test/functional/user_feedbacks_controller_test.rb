@@ -71,6 +71,18 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         should user_feedbacks.with { [@other_feedback, @user_feedback] }
         should user_feedbacks.search_params(body_matches: "blah").with { @other_feedback }
         should user_feedbacks.search_params(category: "positive").with { @user_feedback }
+
+        should "hide feedback for bans" do
+          ban = create(:ban)
+          ban_feedback = ban.user.feedback.sole
+
+          get_auth user_feedbacks_path, @user, as: :json
+          assert_equal([ban_feedback.id, @other_feedback.id, @user_feedback.id], response.parsed_body.pluck("id"))
+
+          get_auth user_feedbacks_path(search: { hide_bans: true }), @user, as: :json
+          assert_equal([@other_feedback.id, @user_feedback.id], response.parsed_body.pluck("id"))
+        end
+
         should user_feedbacks.search_params(is_deleted: "true").with { [] }
 
         should user_feedbacks.search_params(creator_name: -> { @critic.name }).with { @user_feedback }

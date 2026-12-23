@@ -60,6 +60,18 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#saved-search-#{@saved_search.id}"
       end
 
+      context "with several saved searches" do
+        setup do
+          @saved_search.update!(query: "touhou", labels: ["a"])
+          @other_search = create(:saved_search, user: @user, query: "vocaloid", labels: ["b"])
+        end
+
+        searches = respond_to_search.as_user { @user }
+        should searches.search_params(label: "b").with { @other_search }
+        should searches.search_params(order: "query").with { [@saved_search, @other_search] }
+        should searches.search_params(order: "label").with { [@saved_search, @other_search] }
+      end
+
       should "not show another user's saved searches" do
         get_auth saved_searches_path, create(:user)
 

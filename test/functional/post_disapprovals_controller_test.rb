@@ -130,6 +130,13 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search.with { [@unrelated_disapproval, @user_disapproval, @post_disapproval] }
       should respond_to_search(message: "bad").with { @unrelated_disapproval }
 
+      should "order disapprovals by post" do
+        @post_disapproval.update!(post: create(:pending_post))
+
+        get post_disapprovals_path(search: { order: "post_id" }), as: :json
+        assert_equal([@post_disapproval.id, @unrelated_disapproval.id, @user_disapproval.id], response.parsed_body.pluck("id"))
+      end
+
       context "using includes" do
         should respond_to_search(post_tags_match: "touhou").with { @post_disapproval }
         should respond_to_search(post: { uploader_name: -> { @post.uploader.name }}).with { @post_disapproval }

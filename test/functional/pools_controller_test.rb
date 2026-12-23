@@ -33,6 +33,23 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name_matches: "smiling beauty").with { @pool }
       should respond_to_search(linked_to: "touhou").with { @pool }
       should respond_to_search(not_linked_to: "touhou").with { [] }
+
+      context "with several pools" do
+        setup do
+          as(@user) { @collection = create(:pool, name: "The Collection", category: "collection") }
+        end
+
+        should respond_to_search(category: "collection").with { @collection }
+        should respond_to_search(category: "series").with { @pool }
+        should respond_to_search(order: "name").with { [@pool, @collection] }
+
+        should "order pools by creation date" do
+          as(@user) { @pool.update!(updated_at: 1.hour.from_now) }
+
+          get pools_path(search: { order: "created_at" }), as: :json
+          assert_equal([@collection.id, @pool.id], response.parsed_body.pluck("id"))
+        end
+      end
     end
 
     context "show action" do
