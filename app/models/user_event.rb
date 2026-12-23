@@ -112,7 +112,9 @@ class UserEvent < ApplicationRecord
   # @rbs text: String
   # @rbs return: UserEvent::ActiveRecord_Relation
   def self.user_agent_matches(text)
-    if text.match?(/\A".+"\z/)
+    if text == '""'
+      where(user_agent: [nil, ""])
+    elsif text.match?(/\A".+"\z/)
       where(user_agent: text[1..-2])
     elsif text.include?("*")
       where_ilike(:user_agent, text)

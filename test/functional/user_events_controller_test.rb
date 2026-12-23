@@ -212,6 +212,17 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tbody a", text: other_event.session_id.first(7), count: 0
       end
 
+      should "find events without a user agent when searching for empty quotes" do
+        empty_event = create(:user_event, user: @user, user_agent: "")
+        missing_event = create(:user_event, user: @user, user_agent: nil)
+        create(:user_event, user: @user, user_agent: "curl/8.0")
+
+        get_auth user_events_path(search: { user_id: @user.id, user_agent_matches: '""' }), create(:moderator_user), as: :json
+
+        assert_response :success
+        assert_equal([missing_event.id, empty_event.id], response.parsed_body.pluck("id"))
+      end
+
       should "add to the current search when an IP address is clicked in the table, or replace it in the list" do
         event = create(:user_event, user: @user, category: :failed_login)
         subnet = event.ip_addr.subnet.to_s
