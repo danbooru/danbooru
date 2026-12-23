@@ -23,13 +23,14 @@ module ApproverPruner
   end
 
   # Get the list of inactive approvers.
+  # @rbs since: ActiveSupport::TimeWithZone -- count the approvals made in the 45 days after this time
   # @rbs return: Array[User] -- the list of inactive approvers
-  def inactive_approvers
-    recently_promoted_approvers = UserFeedback.where(created_at: APPROVAL_PERIOD.ago..).where_like(:body, "*You have been promoted to an Approver*").pluck(:user_id)
+  def inactive_approvers(since: APPROVAL_PERIOD.ago)
+    recently_promoted_approvers = UserFeedback.where(created_at: since..).where_like(:body, "*You have been promoted to an Approver*").pluck(:user_id)
 
     approvers = User.where(level: User::Levels::APPROVER).where.not(id: recently_promoted_approvers)
     approvers.select do |approver|
-      approver.post_approvals.where(created_at: APPROVAL_PERIOD.ago..).count < MINIMUM_APPROVALS
+      approver.post_approvals.where(created_at: since...(since + APPROVAL_PERIOD)).count < MINIMUM_APPROVALS
     end
   end
 
@@ -37,7 +38,10 @@ module ApproverPruner
   # week ago (and not so long ago that it's stale).
   # @rbs return: Array[User] -- the list of inactive approvers due for demotion
   def warned_inactive_approvers
-    inactive_approvers.select do |approver|
+    # Count back from the 1st, when approvers were told they'd be demoted, because the job may run late.
+    since = Time.zone.now.beginning_of_month - APPROVAL_PERIOD
+
+    inactive_approvers(since: since).select do |approver|
       approver.dmails.received.exists?(title: WARNING_TITLE, created_at: WARNING_PERIOD.ago..MINIMUM_WARNING_PERIOD.ago)
     end
   end
