@@ -88,6 +88,17 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
         assert_not_equal(true, response.cache_control[:public])
       end
 
+      should "not publicly cache searches of the user's private favorites" do
+        user = create(:user, enable_private_favorites: true)
+        create(:favorite, user: user, post: Post.last)
+
+        get_auth related_tag_path(format: :json), user, params: { query: "fav:#{user.name}" }
+
+        assert_response :success
+        assert_equal(["touhou"], response.parsed_body["related_tags"].map { |related_tag| related_tag.dig("tag", "name") })
+        assert_not_equal(true, response.cache_control[:public])
+      end
+
       should "not cache error pages" do
         RelatedTagQuery.any_instance.stubs(:related_tags).raises(ActiveRecord::QueryCanceled)
 

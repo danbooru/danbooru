@@ -97,5 +97,18 @@ class RelatedTagCalculatorTest < ActiveSupport::TestCase
         assert_equal(%w[bunny dog cat], similar_tags_for_search("rabbit", @user))
       end
     end
+
+    context "#cached_similar_tags_for_search" do
+      should "not show other users the tags of a user's private favorites" do
+        user = create(:user, enable_private_favorites: true)
+        as(user) { create(:post, tag_string: "aaa fav:#{user.name}") }
+
+        owner_query = PostQuery.normalize("fav:#{user.name}", current_user: user)
+        other_query = PostQuery.normalize("fav:#{user.name}", current_user: @user)
+
+        assert_equal(%w[aaa], RelatedTagCalculator.new(owner_query).cached_similar_tags_for_search(10).map(&:name))
+        assert_equal([], RelatedTagCalculator.new(other_query).cached_similar_tags_for_search(10).map(&:name))
+      end
+    end
   end
 end

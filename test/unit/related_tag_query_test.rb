@@ -79,6 +79,21 @@ class RelatedTagQueryTest < ActiveSupport::TestCase
         query = RelatedTagQuery.new(query: "wiki")
         assert_equal(%w[cat], query.wiki_page_tags.pluck(:name))
       end
+
+      should "not return deprecated tags" do
+        create(:tag, name: "old_tag", is_deprecated: true)
+        create(:wiki_page, title: "wiki", body: "[[old_tag]] [[bbb]]")
+
+        assert_equal(%w[bbb], RelatedTagQuery.new(query: "wiki").wiki_page_tags.pluck(:name))
+      end
+
+      should "not return general tags for characters" do
+        create(:character_tag, name: "miku")
+        create(:copyright_tag, name: "vocaloid", post_count: 1)
+        create(:wiki_page, title: "miku", body: "[[bbb]] [[vocaloid]]")
+
+        assert_equal(%w[vocaloid], RelatedTagQuery.new(query: "miku").wiki_page_tags.pluck(:name))
+      end
     end
   end
 
