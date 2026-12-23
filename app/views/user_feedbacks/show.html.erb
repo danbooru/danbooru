@@ -17,6 +17,6 @@
       </li>
     </ul>
 
-    <%= render "application/update_notice", record: @user_feedback, interval: 0.minutes, current_user: CurrentUser.user %>
+    <%= render UpdateNoticeComponent.new(record: @user_feedback, interval: 0.minutes, current_user: CurrentUser.user) %>
   </div>
 </div>
