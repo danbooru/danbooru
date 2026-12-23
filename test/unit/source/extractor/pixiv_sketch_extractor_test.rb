@@ -160,5 +160,20 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A nonexistent post" do
+      strategy_should_work(
+        "https://sketch.pixiv.net/items/1",
+        image_urls: [],
+        page_url: "https://sketch.pixiv.net/items/1",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

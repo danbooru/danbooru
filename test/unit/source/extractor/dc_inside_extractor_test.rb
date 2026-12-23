@@ -285,5 +285,20 @@ module Source::Tests::Extractor
         EOS
       )
     end
+
+    context "A deleted or nonexistent post" do
+      strategy_should_work(
+        "https://gall.dcinside.com/mgallery/board/view/?id=mibj&no=999999999",
+        image_urls: [],
+        page_url: "https://gall.dcinside.com/mgallery/board/view/?id=mibj&no=999999999",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

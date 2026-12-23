@@ -55,5 +55,20 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A deleted or nonexistent post" do
+      strategy_should_work(
+        "https://www.duitang.com/blog/?id=1",
+        image_urls: [],
+        page_url: "https://www.duitang.com/blog/?id=1",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

@@ -103,6 +103,20 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A wiki's home page" do
+      strategy_should_work(
+        "https://typemoon.fandom.com",
+        image_urls: [],
+        page_url: nil,
+        profile_urls: ["https://typemoon.fandom.com"],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A deleted or nonexistent wiki file" do
       strategy_should_work(
         "https://kancolle.fandom.com/wiki/File:bad.png",

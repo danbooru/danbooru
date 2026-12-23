@@ -31,5 +31,20 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 503_358 }],
       )
     end
+
+    context "A nonexistent post" do
+      strategy_should_work(
+        "https://rule34.us/index.php?r=posts/view&id=999999999",
+        image_urls: [],
+        page_url: "https://rule34.us/index.php?r=posts/view&id=999999999",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

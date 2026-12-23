@@ -124,5 +124,18 @@ module Source::Tests::Extractor
         )
       end
     end
+
+    context "A nonexistent post" do
+      strategy_should_work(
+        "https://yande.re/post/show/999999999",
+        image_urls: [],
+        page_url: "https://yande.re/post/show/999999999",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+      )
+    end
   end
 end

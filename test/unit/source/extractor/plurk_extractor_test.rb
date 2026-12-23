@@ -169,5 +169,20 @@ module Source::Tests::Extractor
         EOS
       )
     end
+
+    context "A nonexistent post" do
+      strategy_should_work(
+        "https://www.plurk.com/p/1",
+        image_urls: [],
+        page_url: "https://www.plurk.com/p/1",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

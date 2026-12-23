@@ -493,6 +493,48 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A full image URL without a referer" do
+      strategy_should_work(
+        "https://downloads.fanbox.cc/images/post/39714/JvjJal8v1yLgc5DPyEI05YpT.png",
+        image_urls: ["https://downloads.fanbox.cc/images/post/39714/JvjJal8v1yLgc5DPyEI05YpT.png"],
+        page_url: "https://www.fanbox.cc/manage/posts/39714",
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A profile URL in the old pixiv format" do
+      strategy_should_work(
+        "https://www.pixiv.net/fanbox/creator/1566167",
+        image_urls: [],
+        page_url: nil,
+        profile_urls: ["https://omu001.fanbox.cc"],
+        display_name: "むっしゅ",
+        username: "omu001",
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A nonexistent profile URL in the old pixiv format" do
+      strategy_should_work(
+        "https://www.pixiv.net/fanbox/creator/999999999",
+        image_urls: [],
+        page_url: nil,
+        profile_urls: ["https://www.pixiv.net/fanbox/creator/999999999"],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A deleted Fanbox post" do
       strategy_should_work(
         "https://wakura081.fanbox.cc/posts/4923490",

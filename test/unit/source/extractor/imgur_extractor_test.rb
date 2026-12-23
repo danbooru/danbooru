@@ -224,5 +224,20 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A nonexistent album" do
+      strategy_should_work(
+        "https://imgur.com/a/zzzzzzz",
+        image_urls: [],
+        page_url: "https://imgur.com/a/zzzzzzz",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

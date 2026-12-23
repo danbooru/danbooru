@@ -153,6 +153,15 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A video URL" do
+      strategy_should_work(
+        "https://sns-video-bd.xhscdn.com/pre_post/1040g0cg326jdl6vlkq005ohqnak0jie6tc29g5o",
+        image_urls: %w[https://sns-video-bd.xhscdn.com/pre_post/1040g0cg326jdl6vlkq005ohqnak0jie6tc29g5o],
+        media_files: [{ file_size: 17_787_642 }],
+        page_url: nil,
+      )
+    end
+
     context "A video post" do
       strategy_should_work(
         "https://www.xiaohongshu.com/explore/6ad8d03f00000000330358db?xsec_token=ABsQcc_jPv3Vsw8xAvfwBxUDlpvJILwrsva4iBqtKzjQ8=",

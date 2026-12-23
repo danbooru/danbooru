@@ -412,5 +412,35 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A deleted or nonexistent post by an existing user" do
+      strategy_should_work(
+        "https://bsky.app/profile/ixy.bsky.social/post/3aaaaaaaaaaaa",
+        image_urls: [],
+        page_url: "https://bsky.app/profile/did:plc:3jogsxcisdcdzwjobhxbav2w/post/3aaaaaaaaaaaa",
+        profile_url: "https://bsky.app/profile/ixy.bsky.social",
+        profile_urls: %w[https://bsky.app/profile/ixy.bsky.social https://bsky.app/profile/did:plc:3jogsxcisdcdzwjobhxbav2w],
+        display_name: nil,
+        username: "ixy",
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A post by a nonexistent user" do
+      strategy_should_work(
+        "https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social/post/3kkvo4d4jd32g",
+        image_urls: [],
+        page_url: "https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social/post/3kkvo4d4jd32g",
+        profile_url: "https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social",
+        profile_urls: %w[https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social],
+        display_name: nil,
+        username: "this-user-does-not-exist-123456",
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

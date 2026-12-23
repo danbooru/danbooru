@@ -154,5 +154,35 @@ module Source::Tests::Extractor
         EOS
       )
     end
+
+    context "A nonexistent post" do
+      strategy_should_work(
+        "https://nyxaurelia.gumroad.com/p/this-post-does-not-exist",
+        image_urls: [],
+        page_url: "https://nyxaurelia.gumroad.com/p/this-post-does-not-exist",
+        profile_url: "https://nyxaurelia.gumroad.com",
+        profile_urls: %w[https://nyxaurelia.gumroad.com],
+        display_name: nil,
+        username: "nyxaurelia",
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A nonexistent product" do
+      strategy_should_work(
+        "https://nyxaurelia.gumroad.com/l/zzzzzz",
+        image_urls: [],
+        page_url: "https://nyxaurelia.gumroad.com/l/zzzzzz",
+        profile_url: "https://nyxaurelia.gumroad.com",
+        profile_urls: %w[https://nyxaurelia.gumroad.com],
+        display_name: nil,
+        username: "nyxaurelia",
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

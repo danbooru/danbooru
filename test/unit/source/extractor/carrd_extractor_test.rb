@@ -583,5 +583,20 @@ module Source::Tests::Extractor
         )
       end
     end
+
+    context "A nonexistent site" do
+      strategy_should_work(
+        "https://this-page-does-not-exist-123456.carrd.co",
+        image_urls: [],
+        page_url: nil,
+        profile_url: "https://this-page-does-not-exist-123456.carrd.co",
+        profile_urls: %w[https://this-page-does-not-exist-123456.carrd.co],
+        display_name: nil,
+        username: "this-page-does-not-exist-123456",
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

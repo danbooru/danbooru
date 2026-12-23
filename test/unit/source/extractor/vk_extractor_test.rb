@@ -41,6 +41,15 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A pp.userapi.com full image URL" do
+      strategy_should_work(
+        "https://pp.userapi.com/c836729/v836729326/1f25a/N3g5QzPZBbM.jpg",
+        image_urls: %w[https://pp.userapi.com/c836729/v836729326/1f25a/N3g5QzPZBbM.jpg],
+        media_files: [{ file_size: 161_573 }],
+        page_url: nil,
+      )
+    end
+
     context "A document post" do
       strategy_should_work(
         "https://vk.com/doc495199190_630536868",
