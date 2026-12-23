@@ -1,0 +1,9 @@
+<p class="fineprint edit-notice my-2">
+  <%= action %>
+  <% if hide_updater? %>
+    by a moderator
+  <% elsif has_updater? %>
+    by <%= link_to_user record.updater %>
+  <% end %>
+  <%= time_ago_in_words_tagged(record.updated_at) %>
+</p>

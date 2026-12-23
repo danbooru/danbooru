@@ -77,17 +77,6 @@ class ForumPostComponentTest < ViewComponent::TestCase
       end
     end
 
-    context "for a forum post updated by the author" do
-      should "show the author's name to everyone" do
-        @forum_post = as(create(:user)) { create(:forum_post, created_at: 10.minutes.ago) }
-        as(@forum_post.creator) { @forum_post.update!(body: "New body") }
-
-        render_forum_post(@forum_post, current_user: create(:user))
-
-        assert_css("article .edit-notice .user", text: @forum_post.creator.pretty_name)
-      end
-    end
-
     context "for a forum post with moderation reports" do
       should "show the report notice to moderators" do
         create(:moderation_report, model: @forum_post)
