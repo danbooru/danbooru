@@ -42,7 +42,9 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
 
       should "render for a json response" do
         get tag_versions_path, as: :json
+
         assert_response :success
+        assert_equal(@tag.versions.ids.reverse, response.parsed_body.pluck("id"))
       end
 
       should "order versions by ID or date" do
@@ -132,7 +134,10 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
 
       should "render for a json response" do
         get tag_version_path(@tag.versions.last), as: :json
+
         assert_response :success
+        assert_equal(@tag.versions.last.id, response.parsed_body["id"])
+        assert_equal(Tag.categories.character, response.parsed_body["category"])
       end
     end
   end

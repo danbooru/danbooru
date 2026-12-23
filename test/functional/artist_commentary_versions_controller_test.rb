@@ -21,9 +21,23 @@ class ArtistCommentaryVersionsControllerTest < ActionDispatch::IntegrationTest
         @other_versions = @other_commentary.versions
       end
 
-      should "render" do
+      should "list the versions" do
         get artist_commentary_versions_path
+
         assert_response :success
+        assert_select "tbody tr", count: 4
+        assert_select "#artist-commentary-version-#{@versions.last.id}", text: /translated/
+      end
+
+      should "mark the first version as new and escape HTML in it" do
+        as(@user) { @new_commentary = create(:artist_commentary, original_title: "<b>title</b>", original_description: "a < b\nc") }
+        as(@builder) { @new_commentary.update!(original_title: "<i>title</i>") }
+        get artist_commentary_versions_path(search: { post_id: @new_commentary.post_id })
+
+        assert_response :success
+        assert_select "#artist-commentary-version-#{@new_commentary.versions.first.id}", text: %r{<b>title</b>.*a < b¶.*c.*New}m
+        assert_select "#artist-commentary-version-#{@new_commentary.versions.last.id}", text: /New/, count: 0
+        assert_select "tbody b, tbody i", text: "title", count: 0
       end
 
       should "return 422 for a text_matches param that isn't a string" do

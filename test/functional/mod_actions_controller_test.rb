@@ -24,11 +24,11 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
 
     context "index action" do
       should "list the mod actions" do
-        create(:mod_action)
+        mod_action = create(:mod_action)
         get mod_actions_path
 
         assert_response :success
-        assert_select "#mod-action-#{ModAction.last.id} a", text: ModAction.last.creator.pretty_name
+        assert_select "#mod-action-#{mod_action.id} .created-column a[href='#{user_path(mod_action.creator)}']", text: mod_action.creator.pretty_name
       end
 
       should "work for `Accept: */*`" do
@@ -83,6 +83,22 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal(0, response.parsed_body.count)
+      end
+
+      should "hide password, backup code, and 2FA actions from non-moderators" do
+        create(:mod_action, category: "user_password_change")
+        create(:mod_action, category: "user_password_reset")
+        create(:mod_action, category: "backup_code_send")
+        create(:mod_action, category: "user_2fa_disable")
+        create(:mod_action, category: "user_logout")
+
+        get mod_actions_path, as: :json
+        assert_response :success
+        assert_equal(0, response.parsed_body.count)
+
+        get_auth mod_actions_path, create(:moderator_user), as: :json
+        assert_response :success
+        assert_equal(5, response.parsed_body.count)
       end
 
       context "searching" do

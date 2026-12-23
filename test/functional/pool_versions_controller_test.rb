@@ -83,6 +83,30 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@versions.ids.sort.reverse, response.parsed_body.pluck("id"))
       end
 
+      should "show renamed pools and removed posts" do
+        as(@user) { @pool.update!(name: "new_name", post_ids: "1 2 4 5") }
+        version = @pool.versions.last
+
+        get pool_versions_path
+        assert_response :success
+        assert_select "#pool-version-#{version.id} td.diff-body", text: /Rename:/
+        assert_select "#pool-version-#{version.id} .diff-list ins a[href='#{post_path(5)}']", text: "5"
+        assert_select "#pool-version-#{version.id} .diff-list del a[href='#{post_path(3)}']", text: "3"
+        assert_select "#pool-version-#{@versions[2].id} td.diff-body", text: /Rename:/, count: 0
+      end
+
+      should "let members revert to a version when showing a single pool" do
+        revert_link = "a[data-method=put][href='#{revert_pool_path(@pool, version_id: @versions[0].id)}']"
+
+        get pool_versions_path(search: { pool_id: @pool.id })
+        assert_response :success
+        assert_select revert_link, count: 0
+
+        get_auth pool_versions_path(search: { pool_id: @pool.id }), @user
+        assert_response :success
+        assert_select revert_link, text: "Revert to"
+      end
+
       should "show reordered posts as a change" do
         as(@user) { @pool.update!(post_ids: "4 3 2 1") }
         version = @pool.versions.last

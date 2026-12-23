@@ -137,6 +137,46 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{@post.versions[1].id} del:not(.diff-obsolete)", text: "tagme"
       end
 
+      should "let members undo edits and revert to a version, except the first version's edit" do
+        versions = @post.versions
+        get post_versions_path(search: { post_id: @post.id })
+        assert_response :success
+        assert_select "a.post-version-undo-link", count: 0
+        assert_select "a", text: "Revert to", count: 0
+
+        get_auth post_versions_path(search: { post_id: @post.id }), @user
+        assert_response :success
+        assert_select "a[data-method=put][href='#{undo_post_version_path(versions[1])}']", text: "Undo"
+        assert_select "a[data-method=put][href='#{undo_post_version_path(versions[0])}']", count: 0
+        assert_select "a[data-method=put][href='#{revert_post_path(@post, version_id: versions[0].id)}']", text: "Revert to"
+
+        get_auth post_versions_path, @user
+        assert_response :success
+        assert_select "a.post-version-undo-link", text: "Undo", count: 2
+        assert_select "a", text: "Revert to", count: 0
+      end
+
+      should "not let banned users undo edits or revert to a version" do
+        get_auth post_versions_path(search: { post_id: @post.id }), create(:banned_user)
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[0].id}"
+        assert_select "a.post-version-undo-link", count: 0
+        assert_select "a", text: "Revert to", count: 0
+      end
+
+      should "let builders select several edits to undo" do
+        get_auth post_versions_path(search: { post_id: @post.id }), @user
+        assert_response :success
+        assert_select ".post-version-select-checkbox", count: 0
+
+        get_auth post_versions_path(search: { post_id: @post.id }), create(:builder_user)
+        assert_response :success
+        assert_select "#post-version-select-all-checkbox"
+        assert_select "#post-version-#{@post.versions[0].id} .post-version-select-checkbox[disabled]"
+        assert_select "#post-version-#{@post.versions[1].id} .post-version-select-checkbox:not([disabled])"
+      end
+
       should "show the tags added by the first version" do
         get post_versions_path(search: { post_id: @post.id })
 

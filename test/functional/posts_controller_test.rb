@@ -594,6 +594,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         should "use the best post the user can see as the preview image" do
           create(:post, tag_string: "aaa", rating: "s", score: 1)
           best_post = create(:post, tag_string: "aaa", rating: "s", score: 2)
+          create(:post, tag_string: "aaa", rating: "s", score: 0)
           create(:post, tag_string: "aaa", rating: "e", score: 3)
           create(:deleted_post, tag_string: "aaa", rating: "s", score: 4)
           create(:post, tag_string: "aaa", rating: "s", score: 5, is_banned: true)

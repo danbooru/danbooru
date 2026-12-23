@@ -40,6 +40,7 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "h1", text: "Events"
         assert_select "#c-post-events a[href='#{post_path(@post)}']"
         assert_select "input[name='search[creator_name]']"
+        assert_select ".category-column a", text: "Move Favorites"
       end
 
       should "not show the old md5 of a replacement on a post the user can't see" do
@@ -89,6 +90,9 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
 
         get post_events_path(search: { category: "Delete" }), as: :json
         assert_equal([["ModAction", ModAction.post_delete.first.id]], response.parsed_body.pluck("model_type", "model_id"))
+
+        get post_events_path(search: { category: "move favorites" }), as: :json
+        assert_equal([["ModAction", ModAction.post_move_favorites.first.id]], response.parsed_body.pluck("model_type", "model_id"))
       end
 
       should respond_to_search(category: "Blah").with { [] }
