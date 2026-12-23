@@ -37,6 +37,14 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
             get_auth upload_media_assets_path(search: { is_posted: false }), create(:moderator_user), as: :json
             assert_equal([@other_upload_media_asset.id], response.parsed_body.pluck("id"))
           end
+
+          should "search by the tags of the asset's post" do
+            create(:post, media_asset: @upload_media_asset.media_asset, tag_string: "touhou")
+            create(:post, media_asset: @other_upload_media_asset.media_asset, tag_string: "original")
+
+            get_auth upload_media_assets_path(search: { post_tags_match: "touhou" }), create(:moderator_user), as: :json
+            assert_equal([@upload_media_asset.id], response.parsed_body.pluck("id"))
+          end
         end
 
         context "as an anonymous user" do

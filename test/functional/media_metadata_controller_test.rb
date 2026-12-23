@@ -22,7 +22,7 @@ class MediaMetadataControllerTest < ActionDispatch::IntegrationTest
         setup do
           @jpg = create(:media_metadata, metadata: { "File:FileType" => "JPEG", "File:ColorComponents" => 3 }, commit_hash: "aaaa", committed_at: Time.utc(2026, 1, 1))
           @gif = create(:media_metadata, metadata: { "File:FileType" => "GIF", "GIF:GIFVersion" => "89a" }, commit_hash: "bbbb", committed_at: Time.utc(2026, 2, 1))
-          @png = create(:media_metadata, metadata: { "File:FileType" => "PNG", "PNG:ColorType" => "RGB" })
+          @png = create(:media_metadata, metadata: { "File:FileType" => "PNG", "PNG:ColorType" => "RGB", "PNG:Gamma" => 2.2 })
         end
 
         should respond_to_search(has_metadata: true).with { [@png, @gif, @jpg] }
@@ -38,6 +38,8 @@ class MediaMetadataControllerTest < ActionDispatch::IntegrationTest
 
         should respond_to_search(metadata_has_key: "PNG:ColorType").with { [@png] }
         should respond_to_search(metadata: { "PNG:ColorType": "RGB" }).with { [@png] }
+        should respond_to_search(metadata: { "PNG:Gamma": "2.2" }).with { [@png] }
+        should respond_to_search(metadata: { "PNG:Gamma": "2" }).with { [] }
       end
     end
   end

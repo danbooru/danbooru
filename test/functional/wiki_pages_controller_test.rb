@@ -107,6 +107,15 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(%w[tie_alpha tie_beta tie_delta tie_echo tie_zeta], response.parsed_body.pluck("title"))
       end
 
+      should "sort wiki pages by the tag's post count, with missing tags last" do
+        create(:tag, name: "tagme", post_count: 10)
+        create(:tag, name: "vocaloid", post_count: 20)
+
+        get wiki_pages_path, params: { search: { title_comma: "deleted,tagme,vocaloid", order: "post_count" }}, as: :json
+        assert_response :success
+        assert_equal(%w[vocaloid tagme deleted], response.parsed_body.pluck("title"))
+      end
+
       should respond_to_search(hide_deleted: "true").with { [@picasso, @miku, @vocaloid, @tagme] }
       should respond_to_search(linked_to: "vocaloid").with { @miku }
 

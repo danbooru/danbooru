@@ -78,6 +78,13 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
           get pools_path(search: { order: "created_at" }), as: :json
           assert_equal([@collection.id, @pool.id], response.parsed_body.pluck("id"))
         end
+
+        should "order pools by post count" do
+          as(@user) { @pool.update!(post_ids: [@post.id]) }
+
+          get pools_path(search: { order: "post_count" }), as: :json
+          assert_equal([@pool.id, @collection.id], response.parsed_body.pluck("id"))
+        end
       end
     end
 
