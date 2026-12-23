@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-# A custom validator that limits what a DText attribute can contain, like the number of lines, embeds, emojis, or links.
-# Usually set through the options of `dtext_attribute` and `has_dtext_links`.
+# A custom validator that limits what a DText attribute can contain, like the number of lines, embeds, emojis, links,
+# or mentions. Usually set through the options of `dtext_attribute` and `has_dtext_links`, or by `mentionable`.
 #
 # @example
 #   validates :body, dtext: { max_embeds: 5, max_links: 1_000 }
 #
 # @see https://guides.rubyonrails.org/active_record_validations.html#custom-validators
 class DtextValidator < ActiveModel::EachValidator
-  attr_reader :max_lines, :max_embeds, :max_tag_request_embeds, :max_video_size, :max_large_emojis, :max_small_emojis, :sfw_only, :max_links, :max_forum_links
+  attr_reader :max_lines, :max_embeds, :max_tag_request_embeds, :max_video_size, :max_large_emojis, :max_small_emojis, :sfw_only, :max_links, :max_forum_links, :max_mentions
 
   def initialize(options)
     super
@@ -21,6 +21,7 @@ class DtextValidator < ActiveModel::EachValidator
     @sfw_only = options[:sfw_only]
     @max_links = options[:max_links]
     @max_forum_links = options[:max_forum_links]
+    @max_mentions = options[:max_mentions]
   end
 
   # @rbs model: ApplicationRecord -- The comment, forum post, or other model being validated.
@@ -28,7 +29,7 @@ class DtextValidator < ActiveModel::EachValidator
   # @param _value [String] The value of the attribute being validated.
   def validate_each(model, attribute, _value)
     validate_embeds(model, attribute)
-    validate_links(model, attribute)
+    validate_links_and_mentions(model, attribute)
   end
 
   private
@@ -74,14 +75,14 @@ class DtextValidator < ActiveModel::EachValidator
     end
   end
 
-  def validate_links(model, attribute)
-    # Don't parse the links in text that is already invalid, because it's slow for huge text.
+  def validate_links_and_mentions(model, attribute)
+    # Don't parse the links or mentions in text that is already invalid, because it's slow for huge text.
     return if model.errors.include?(attribute)
 
     dtext = model.send("dtext_#{attribute}")
     dtext_was = model.send("dtext_#{attribute}_was")
 
-    # Only check text that adds new links, so old text over these limits can still be edited.
+    # Only check text that adds new links or mentions, so old text over these limits can still be edited.
     if max_links.present? && dtext.links.size > max_links && (dtext.links - dtext_was.links).present?
       model.errors.add(attribute, "can't include more than #{max_links} links")
     end
@@ -92,6 +93,10 @@ class DtextValidator < ActiveModel::EachValidator
 
     if max_links.present? && long_links(dtext).present? && (long_links(dtext) - long_links(dtext_was)).present?
       model.errors.add(attribute, "can't include links longer than #{DtextLink::MAX_LINK_LENGTH} bytes")
+    end
+
+    if max_mentions.present? && dtext.mentions.size > max_mentions && (dtext.mentions - dtext_was.mentions).present?
+      model.errors.add(attribute, "can't mention more than #{max_mentions} users")
     end
   end
 
