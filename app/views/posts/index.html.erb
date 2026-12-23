@@ -67,34 +67,8 @@
 <% end %>
 
 <% content_for(:content) do %>
-  <menu id="post-sections" class="flex items-center mb-2">
-    <li class="flex-grow-1 space-x-2">
-      <a href="#" id="show-posts-link" class="active">Posts</a>
-
-      <% if @post_set.artist.present? && @post_set.artist.is_banned? && !CurrentUser.user.is_approver? %>
-        <%# no-op %>
-      <% elsif @post_set.artist.present? %>
-        <%= link_to "Artist", artist_path(@post_set.artist), id: "show-excerpt-link", class: "artist-excerpt-link" %>
-      <% elsif @post_set.deleted_artist.present? %>
-        <%= link_to "Artist", artist_path(@post_set.deleted_artist), id: "show-excerpt-link", class: "artist-excerpt-link" %>
-      <% elsif @post_set.tag&.artist? %>
-        <%= link_to "Artist", new_artist_path(artist: { name: @post_set.tag.name }), id: "show-excerpt-link", class: "artist-excerpt-link", rel: "nofollow" %>
-      <% elsif @post_set.wiki_page.present? %>
-        <%= link_to "Wiki", wiki_page_path(@post_set.wiki_page), id: "show-excerpt-link", class: "wiki-excerpt-link" %>
-      <% elsif @post_set.pool.present? %>
-        <%= link_to "Pool", pool_path(@post_set.pool), id: "show-excerpt-link", class: "pool-excerpt-link" %>
-      <% elsif @post_set.favgroup.present? %>
-        <%= link_to "Favorite Group", favorite_group_path(@post_set.favgroup), id: "show-excerpt-link", class: "favgroup-excerpt-link" %>
-      <% elsif @post_set.deleted_wiki_page.present? %>
-        <%= link_to "Wiki", wiki_page_path(@post_set.deleted_wiki_page), id: "show-excerpt-link", class: "wiki-excerpt-link" %>
-      <% elsif @post_set.has_blank_wiki? %>
-        <%= link_to "Wiki", new_wiki_page_path(wiki_page: { title: @post_set.tag.name }), id: "show-excerpt-link", class: "blank-wiki-excerpt-link" %>
-      <% end %>
-
-      <a class="mobile-only" href="#search-box">Search &raquo;</a>
-    </li>
-
-    <li class="flex items-center gap-2">
+  <%= render PostSearchExcerptComponent.new(post_set: @post_set, current_user: CurrentUser.user) do |excerpt| %>
+    <% excerpt.with_menu do %>
       <%= render PreviewSizeMenuComponent.new(current_size: preview_size) %>
 
       <%= render PopupMenuComponent.new(classes: "post-preview-options-menu") do |menu| %>
@@ -106,109 +80,21 @@
           <% end %>
         <% end %>
       <% end %>
-    </li>
-  </menu>
-
-  <% if policy(Post).can_use_mode_menu? %>
-    <div id="quick-edit-div" style="display: none;">
-      <h2>Edit</h2>
-
-      <%= edit_form_for(:post, html: { id: "quick-edit-form" }) do |f| %>
-        <%= f.input :old_tag_string, as: :hidden %>
-        <%= render TagEditorComponent.new(form: f) %>
-        <%= f.submit_button "Update", data: { disable_with: false } %>
-        <%= f.cancel_button %>
-      <% end %>
-    </div>
-  <% end %>
-
-  <div id="excerpt" style="display: none;">
-    <% if @post_set.artist.present? && @post_set.artist.is_banned? && !CurrentUser.user.is_approver? %>
-      <p>This page has been removed because of a takedown request.</p>
-    <% elsif @post_set.artist.present? %>
-      <% if policy(@post_set.artist).update? %>
-        <%= link_to "", edit_artist_path(@post_set.artist), "data-shortcut": "e", style: "display: none;" %>
-      <% end %>
-      <%= render "artists/summary", artist: @post_set.artist %>
-    <% elsif @post_set.deleted_artist.present? %>
-      <p>The artist entry for <%= @post_set.tag.name %> was deleted. <%= link_to "View deleted artist entry", artist_path(@post_set.deleted_artist) %>.</p>
-
-      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
-    <% elsif @post_set.tag&.artist? %>
-      <p>There is no artist entry yet for the artist <%= link_to @post_set.tag.name, new_artist_path(artist: { name: @post_set.tag.name }), rel: "nofollow" %>. <%= link_to "Create new artist entry", new_artist_path(artist: { name: @post_set.tag.name }), rel: "nofollow" %>.</p>
-
-      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
-    <% elsif @post_set.wiki_page.present? %>
-      <% @post_set.wiki_page.tap do |wiki_page| %>
-        <% if policy(wiki_page).edit? %>
-          <%= link_to "", edit_wiki_page_path(wiki_page.id), "data-shortcut": "e", style: "display: none;" %>
-        <% end %>
-        <% if wiki_page.other_names.present? %>
-          <%= wiki_page_other_names_list(wiki_page) %>
-        <% end %>
-        <div class="prose">
-          <%= wiki_page.dtext_body.format_text %>
-          <%= render TagRelationshipsComponent.new(tag: wiki_page.tag) %>
-
-          <% if wiki_page.tag&.is_deprecated? %>
-            <p class="fineprint">This tag is <%= link_to "deprecated", wiki_page_path("help:deprecation_notice") %> and can't be added to new posts.</p>
-          <% end %>
-
-          <%= render_tag_change_notice(tag: wiki_page.tag, current_user: CurrentUser.user) %>
-
-          <p class="mt-4">
-            <%= link_to_wiki "View wiki", wiki_page.title, id: "view-wiki-link" %>
-          </p>
-        </div>
-      <% end %>
-    <% elsif @post_set.pool.present? %>
-      <% @post_set.pool.tap do |pool| %>
-        <% if policy(pool).update? %>
-          <%= link_to "", edit_pool_path(pool), "data-shortcut": "e", style: "display: none;" %>
-        <% end %>
-        <h2>
-          <%= pool.pretty_category %>:
-          <%= link_to pool.pretty_name, pool_path(pool), :class => "pool-category-#{pool.category}" %>
-          <% if pool.is_deleted? %>
-            <span class="inactive">(deleted)</span>
-          <% end %>
-        </h2>
-
-        <div id="description" class="prose">
-          <%= @post_set.pool.dtext_description.format_text %>
-        </div>
-
-        <p class="mt-4">
-          <%= link_to "View pool", pool_path(@post_set.pool.id) %>
-        </p>
-      <% end %>
-    <% elsif @post_set.favgroup.present? %>
-      <% if policy(@post_set.favgroup).update? %>
-        <%= link_to "", edit_favorite_group_path(@post_set.favgroup), "data-shortcut": "e", style: "display: none;" %>
-      <% end %>
-      <h2>
-        Favorite Group:
-        <%= link_to @post_set.favgroup.pretty_name, favorite_group_path(@post_set.favgroup) %>
-      </h2>
-      Creator: <%= link_to_user @post_set.favgroup.creator %>
-    <% elsif @post_set.deleted_wiki_page.present? %>
-      <p>The wiki page for the tag <%= @post_set.tag.pretty_name %> was deleted. <%= link_to "View deleted wiki page", wiki_page_path(@post_set.deleted_wiki_page) %>.</p>
-
-      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
-    <% elsif @post_set.has_blank_wiki? %>
-      <p>There is no wiki page yet for the tag <%= link_to_wiki @post_set.tag.pretty_name %>. <%= link_to "Create new wiki page", new_wiki_page_path(wiki_page: { title: @post_set.tag.name }), rel: "nofollow" %>.</p>
-
-      <%= render TagRelationshipsComponent.new(tag: @post_set.tag) %>
-
-      <% if @post_set.tag&.is_deprecated? %>
-        <p class="fineprint">This tag is <%= link_to "deprecated", wiki_page_path("help:deprecation_notice") %> and can't be added to new posts.</p>
-      <% end %>
-
-      <%= render_tag_change_notice(tag: @post_set.tag, current_user: CurrentUser.user) %>
     <% end %>
-  </div>
 
-  <div id="posts">
+    <% if policy(Post).can_use_mode_menu? %>
+      <div id="quick-edit-div" style="display: none;">
+        <h2>Edit</h2>
+
+        <%= edit_form_for(:post, html: { id: "quick-edit-form" }) do |f| %>
+          <%= f.input :old_tag_string, as: :hidden %>
+          <%= render TagEditorComponent.new(form: f) %>
+          <%= f.submit_button "Update", data: { disable_with: false } %>
+          <%= f.cancel_button %>
+        <% end %>
+      </div>
+    <% end %>
+
     <%= render_post_gallery(@post_set.posts, show_deleted: @post_set.show_deleted?, tags: @post_set.tag_string, show_votes: show_votes?, size: preview_size) do |gallery, posts| %>
       <% gallery.with_footer do %>
         <% if @post_set.hidden_posts.present? %>
@@ -234,7 +120,7 @@
         <%= numbered_paginator(posts) %>
       <% end %>
     <% end %>
-  </div>
+  <% end %>
 <% end %>
 
 <% if params[:tags] =~ /search:/ %>
