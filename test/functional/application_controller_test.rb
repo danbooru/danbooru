@@ -422,6 +422,18 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "on a PaginationError" do
+      should "only suggest upgrading to users below Gold" do
+        get_auth posts_path(page: 999_999_999), create(:user)
+        assert_response 410
+        assert_select "p", text: /to go beyond page 1000/
+        assert_select "a[href='#{new_user_upgrade_path}']", text: "upgrade your account"
+
+        get_auth posts_path(page: 999_999_999), create(:gold_user)
+        assert_response 410
+        assert_select "p", text: /Try narrowing your search terms\./
+        assert_select "a[href='#{new_user_upgrade_path}']", text: "upgrade your account", count: 0
+      end
+
       should "return 410 Gone even with a bad file extension" do
         get posts_path(page: 999_999_999), as: :json
         assert_response 410
@@ -431,6 +443,19 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
         get posts_path(page: 999_999_999), as: :blah
         assert_response 410
+      end
+    end
+
+    context "on a search with too many tags" do
+      should "suggest signing up to anonymous users and upgrading to members" do
+        get posts_path(tags: "a b c")
+        assert_response 422
+        assert_select "a[href='#{new_user_path}']", text: "Sign up"
+
+        get_auth posts_path(tags: "a b c d"), create(:user)
+        assert_response 422
+        assert_select "a[href='#{new_user_path}']", text: "Sign up", count: 0
+        assert_select "a[href='#{new_user_upgrade_path}']", text: "Upgrade your account"
       end
     end
 
@@ -478,6 +503,18 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 500
         assert_match(/NoMethodError/, response.body.to_s)
+      end
+    end
+
+    context "when the database is down" do
+      should "return a 503 error" do
+        without_database { get post_path(1) }
+        assert_response 503
+        assert_select "p", text: /The database is unavailable\. Try again later\./
+
+        without_database { get post_path(1, format: :json) }
+        assert_response 503
+        assert_equal("The database is unavailable. Try again later.", response.parsed_body["message"])
       end
     end
 
@@ -1184,6 +1221,19 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_redirected_to tags_path(search: { name: "touhou" })
     end
 
+    should "remove nested `search` params that only contain blank values from the URL" do
+      get tags_path(search: { name: "touhou", wiki_page: { title: "" }}), as: :json
+
+      assert_redirected_to tags_path(search: { name: "touhou" })
+    end
+
+    should "allow API requests from other sites" do
+      get tags_path, as: :json
+
+      assert_response :success
+      assert_equal("*", response.headers["Access-Control-Allow-Origin"])
+    end
+
     should "ignore invalid `search` params" do
       get tags_path(search: "foo"), as: :json
       assert_response :success
@@ -1227,6 +1277,17 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal(["id"], response.parsed_body.sole.keys)
+      end
+
+      should "support nested includes that are only nil for some of the records" do
+        approver = create(:approver)
+        create(:post, parent: @post, approver: nil)
+        create(:post, parent: @post, approver: approver)
+
+        get post_path(@post, only: "id,children[approver[id]]"), as: :json
+
+        assert_response :success
+        assert_equal([{ "id" => approver.id }], response.parsed_body["children"].pluck("approver").compact)
       end
 
       should "support API attributes" do

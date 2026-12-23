@@ -1280,6 +1280,28 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           end
         end
 
+        should "suggest faster searches" do
+          PostSets::Post.any_instance.stubs(:posts).raises(ActiveRecord::QueryCanceled)
+
+          get posts_path(tags: "touhou")
+          assert_response 500
+          assert_select "a[href='#{posts_url(tags: "touhou age:<1month")}']"
+          assert_select "a[href='#{posts_url(tags: "touhou order:score")}']"
+          assert_select "a[href='#{posts_url(tags: "touhou limit:5")}']"
+        end
+
+        should "only suggest upgrading to users below Gold" do
+          PostSets::Post.any_instance.stubs(:posts).raises(ActiveRecord::QueryCanceled)
+
+          get_auth posts_path, create(:user)
+          assert_response 500
+          assert_select "a[href='#{new_user_upgrade_path}']", text: "upgrade to Gold"
+
+          get_auth posts_path, create(:gold_user)
+          assert_response 500
+          assert_select "a[href='#{new_user_upgrade_path}']", text: "upgrade to Gold", count: 0
+        end
+
         context "during sequential pagination" do
           should "show the search timeout error page" do
             PostSets::Post.any_instance.stubs(:posts).raises(ActiveRecord::QueryCanceled)
@@ -1373,7 +1395,10 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     context "show action" do
       should "render" do
         get post_path(@post), params: { id: @post.id }
+
         assert_response :success
+        assert_select ".image-container[data-id='#{@post.id}']"
+        assert_select "#post-info-id", text: /ID: #{@post.id}/
       end
 
       should "tell crawlers not to follow the Find similar link" do
@@ -1871,6 +1896,8 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get_auth post_path(@post), @user, as: :json
 
           assert_response :success
+          assert_equal(@post.id, response.parsed_body["id"])
+          assert_equal(@post.tag_string, response.parsed_body["tag_string"])
         end
       end
 

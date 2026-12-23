@@ -35,6 +35,18 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_response 429
       end
 
+      should "not include the rate limit in publicly cached responses" do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+        get autocomplete_index_path(format: :json, search: { query: "azur", type: "tag_query" })
+        assert_equal(true, response.cache_control[:public])
+        assert_nil(response.headers["X-Rate-Limit"])
+
+        get autocomplete_index_path(search: { query: "azur", type: "tag_query" })
+        assert_nil(response.cache_control[:public])
+        assert_not_nil(response.headers["X-Rate-Limit"])
+      end
+
       should "return an error for search params that aren't strings" do
         get autocomplete_index_path(format: :json, search: { query: ["hair"], type: "tag" })
         assert_response 400
