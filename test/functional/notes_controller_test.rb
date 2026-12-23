@@ -223,10 +223,12 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       should "create a note" do
         assert_difference("Note.count", 1) do
           post = create(:post)
-          post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id }, format: :json }
+          post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id, html_id: "x1" }, format: :json }
 
           assert_response :success
           assert_equal(1, post.notes.count)
+          assert_equal(post.notes.first.id, response.parsed_body["id"])
+          assert_equal("x1", response.parsed_body["html_id"])
         end
       end
 

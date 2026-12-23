@@ -601,6 +601,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         put_auth dmca_request_path(@dmca_request), @superadmin, params: { dmca_request: { status: "handled" }}, reauthenticate: true
 
         assert_redirected_to dmca_requests_path
+        assert_equal("DMCA request ##{@dmca_request.id} marked as handled", flash[:notice])
         assert_equal("handled", @dmca_request.reload.status)
         assert_equal("dmca_request_handled", ModAction.last.category)
         assert_equal(@superadmin, ModAction.last.creator)

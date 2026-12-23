@@ -767,6 +767,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       should "treat a totp[user_id] param that isn't a string as an invalid signature" do
         post verify_totp_session_path, params: { totp: { user_id: "x", code: "123456" }}
         assert_redirected_to login_path
+        assert_equal("Login expired. Login again to continue", flash[:notice])
 
         post verify_totp_session_path, params: { totp: { user_id: ["x"], code: "123456" }}
         assert_redirected_to login_path

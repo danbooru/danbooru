@@ -191,6 +191,41 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_response 400
     end
 
+    should "title pages after the controller and action by default" do
+      user = create(:user)
+      tag = create(:tag)
+
+      get tags_path
+      assert_select "title", text: "Tags | #{Danbooru.config.app_name}"
+
+      get media_asset_path(create(:media_asset))
+      assert_select "title", text: "Media Asset | #{Danbooru.config.app_name}"
+
+      get_auth new_forum_topic_path, user
+      assert_select "title", text: "New Forum Topic | #{Danbooru.config.app_name}"
+
+      get_auth edit_tag_path(tag), user
+      assert_select "title", text: "Edit Tag | #{Danbooru.config.app_name}"
+
+      get search_post_versions_path
+      assert_select "title", text: "Search Post Versions | #{Danbooru.config.app_name}"
+    end
+
+    should "leave the limit and the first page number out of the canonical URL" do
+      Danbooru.config.stubs(:canonical_url).returns("https://example.com")
+
+      get tags_path(page: 1, limit: 5)
+      assert_equal("https://example.com/tags", css_select("link[rel=canonical]").first["href"])
+
+      get tags_path(page: 2, limit: 5)
+      assert_equal("https://example.com/tags?page=2", css_select("link[rel=canonical]").first["href"])
+    end
+
+    should "keep the limit when searching from a page with a limit" do
+      get tags_path(limit: 5)
+      assert_select "form.search-form input[type=hidden][name=limit][value='5']"
+    end
+
     context "for parameters containing null bytes" do
       should "return 400 for GET requests" do
         get posts_path(tags: "a\0b"), as: :json

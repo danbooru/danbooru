@@ -38,28 +38,28 @@ class MetricsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "work for text format" do
+      should "show the metrics in Prometheus format by default" do
         get metrics_path
 
         assert_response :success
+        assert_equal("text/plain", response.media_type)
+        assert_match(/^# TYPE danbooru_artists_total gauge$/, response.body)
+        assert_match(/^danbooru_artists_total\{status="active"\} 2$/, response.body)
       end
 
-      should "work for json format" do
+      should "show the metrics as JSON" do
         get metrics_path(format: :json)
 
         assert_response :success
+        values = response.parsed_body.dig("metrics", "danbooru_artists_total", "values")
+        assert_includes(values.map { it.slice("labels", "value") }, { "labels" => { "status" => "active" }, "value" => 2 })
       end
 
-      should "work for xml format" do
-        get metrics_path(format: :json)
-
-        assert_response :success
-      end
-
-      should "work for html format" do
+      should "show the metrics as tables on the statistics page" do
         get statistics_path
 
         assert_response :success
+        assert_select ".card", text: /Artists.*Active\s+2/m
       end
 
       should "leave out a count that times out" do
