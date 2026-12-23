@@ -389,6 +389,19 @@ class CommentTest < ActiveSupport::TestCase
         assert_includes(comment.errors[:body], "can't be more than 1000 lines long")
       end
 
+      should "not allow more than #{Comment::MAX_LINKS} links" do
+        valid_body = (1..Comment::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
+        assert_equal(true, build(:comment, body: valid_body).valid?)
+
+        invalid_comment = build(:comment, body: "#{valid_body} topic #1").tap(&:validate)
+        assert_includes(invalid_comment.errors[:body], "can't include more than #{Comment::MAX_LINKS} links")
+      end
+
+      should "not check the number of links when the body is too long" do
+        comment = build(:comment, body: (1..6_000).map { |i| "[[tag_#{i}]]" }.join(" ")).tap(&:validate)
+        assert_equal(["is too long (maximum is 15000 characters)"], comment.errors[:body])
+      end
+
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")
         comment = build(:comment, post: build(:post, rating: "g"), body: "!post ##{post.id}").tap(&:validate)

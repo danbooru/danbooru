@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class Comment < ApplicationRecord
+  # Max wiki, external, forum, and embed links in a single comment.
+  MAX_LINKS = 1_000
+
   belongs_to :post
   belongs_to :creator, class_name: "User"
   belongs_to :updater, class_name: "User", default: -> { creator }
@@ -28,6 +31,8 @@ class Comment < ApplicationRecord
 
   deletable
   dtext_attribute :body, media_embeds: { max_lines: 1000, max_embeds: 1, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte } # defines :dtext_body
+
+  validates :body, dtext: { max_links: MAX_LINKS }, if: :body_changed?
 
   mentionable(
     message_field: :body,
