@@ -23,6 +23,20 @@ form.simple_form {
       }
     }
 
+    input:user-invalid ~ .hint.validation-hint {
+      color: var(--form-input-validation-error-text-color);
+    }
+
+    /* Only shown while the field is invalid. */
+    .hint.error-hint {
+      display: none;
+      color: var(--form-input-validation-error-text-color);
+    }
+
+    input:user-invalid ~ .hint.error-hint {
+      display: block;
+    }
+
     &.field_with_errors {
       input, select, textarea {
         border: 1px solid var(--form-input-validation-error-border-color);
