@@ -140,12 +140,56 @@ class DanbooruDomainTest < ActiveSupport::TestCase
     end
 
     context "#dotless? method" do
-      should "work" do
+      should "return true for domains with only one label" do
         assert_equal(false, parse("www.google.com").dotless?)
         assert_equal(false, parse("co.uk").dotless?)
         assert_equal(true, parse("localhost").dotless?)
         assert_equal(true, parse("com").dotless?)
         assert_equal(true, parse("com.").dotless?)
+      end
+    end
+
+    context "#inspect" do
+      should "show the normalized domain" do
+        assert_equal("#<Danbooru::Domain www.google.com>", parse("WWW.google.com.").inspect)
+      end
+    end
+
+    context ".parse!" do
+      should "raise an error for invalid domains" do
+        error = assert_raises(Danbooru::Domain::Error) { Danbooru::Domain.parse!("google..com") }
+        assert_equal("google..com is not a valid domain name", error.message)
+      end
+
+      should "accept other Domain objects" do
+        assert_equal(parse("google.com"), Danbooru::Domain.parse!(parse("google.com")))
+      end
+    end
+
+    context "equality" do
+      should "compare the original domains with ==" do
+        assert_equal(parse("foo.com"), parse("foo.com"))
+        assert_not_equal(parse("foo.com"), parse("FOO.com"))
+        assert_not_equal(parse("foo.com"), "foo.com")
+        assert_equal(1, [parse("foo.com"), parse("foo.com")].uniq.size)
+      end
+
+      should "compare the normalized domains with ===" do
+        assert_operator(parse("foo.com"), :===, parse("FOO.com."))
+        assert_operator(parse("foo.com"), :===, " FOO.com. ")
+        assert_operator(parse("www.foo.com"), :===, /foo\.com\z/)
+        assert_not_operator(parse("foo.com"), :===, "bar.com")
+        assert_not_operator(parse("foo.com"), :===, /bar/)
+        assert_not_operator(parse("foo.com"), :===, "")
+      end
+    end
+
+    context "#<=>" do
+      should "sort by the base domain first, then by the subdomain" do
+        domains = %w[www.b.com a.b.com c.com b.com z.a.com].map { |domain| parse(domain) }
+
+        assert_equal(%w[z.a.com b.com a.b.com www.b.com c.com], domains.sort.map(&:to_s))
+        assert_nil(parse("a.com") <=> "a.com")
       end
     end
   end
