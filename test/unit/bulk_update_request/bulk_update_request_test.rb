@@ -452,6 +452,13 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       assert_equal(["can't include more than #{ForumPost::MAX_LINKS} links"], bur.errors[:reason])
     end
 
+    should "not allow links longer than 2048 bytes in the reason" do
+      bur = build(:bulk_update_request, reason: "https://www.example.com/#{"a" * 3000}", script: "create alias aaa -> bbb")
+
+      assert_equal(false, bur.save)
+      assert_equal(["can't include links longer than 2048 bytes"], bur.errors[:reason])
+    end
+
     context "with an associated forum topic" do
       setup do
         @topic = create(:forum_topic, title: "[bulk] hoge", creator: @admin)

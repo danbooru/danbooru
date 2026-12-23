@@ -397,6 +397,11 @@ class CommentTest < ActiveSupport::TestCase
         assert_includes(invalid_comment.errors[:body], "can't include more than #{Comment::MAX_LINKS} links")
       end
 
+      should "not allow links longer than 2048 bytes" do
+        comment = build(:comment, body: "https://www.example.com/#{"a" * 3000}").tap(&:validate)
+        assert_equal(["can't include links longer than 2048 bytes"], comment.errors[:body])
+      end
+
       should "not check the number of links when the body is too long" do
         comment = build(:comment, body: (1..6_000).map { |i| "[[tag_#{i}]]" }.join(" ")).tap(&:validate)
         assert_equal(["is too long (maximum is 15000 characters)"], comment.errors[:body])

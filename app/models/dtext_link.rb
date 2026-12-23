@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class DtextLink < ApplicationRecord
+  # The max length of a link in bytes. Postgres can't index values longer than 2712 bytes (1/3 of an 8kb page).
+  MAX_LINK_LENGTH = 2048
+
   belongs_to :model, polymorphic: true
   belongs_to :linked_wiki, primary_key: :title, foreign_key: :link_target, class_name: "WikiPage", optional: true
   belongs_to :linked_tag, primary_key: :name, foreign_key: :link_target, class_name: "Tag", optional: true
@@ -43,9 +46,8 @@ class DtextLink < ApplicationRecord
       self.link_target = WikiPage.normalize_title(link_target)
     end
 
-    # postgres will raise an error if the link is more than 2712 bytes long
-    # because it can't index values that take up more than 1/3 of an 8kb page.
-    self.link_target = link_target.truncate(2048, omission: "")
+    # Links can still be too long in old text, or in text that is saved without validations.
+    self.link_target = link_target.truncate_bytes(MAX_LINK_LENGTH, omission: "")
   end
 
   def self.attribute_restriction(*)

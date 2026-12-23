@@ -96,6 +96,33 @@ class WikiPageTest < ActiveSupport::TestCase
         invalid_wiki_page = build(:wiki_page, body: "#{valid_body} topic #1").tap(&:validate)
         assert_equal(["can't include more than #{WikiPage::MAX_LINKS} links"], invalid_wiki_page.errors[:body])
       end
+
+      should "not allow links longer than 2048 bytes" do
+        url = "https://www.example.com/".ljust(2048, "a")
+        assert_equal(true, build(:wiki_page, body: url).valid?)
+
+        wiki_page = build(:wiki_page, body: "#{url}a").tap(&:validate)
+        assert_equal(["can't include links longer than 2048 bytes"], wiki_page.errors[:body])
+
+        wiki_page = build(:wiki_page, body: "https://www.example.com/#{"あ" * 700}").tap(&:validate)
+        assert_equal(["can't include links longer than 2048 bytes"], wiki_page.errors[:body])
+
+        wiki_page = build(:wiki_page, body: "[[#{"a" * 3000}]]").tap(&:validate)
+        assert_equal(["can't include links longer than 2048 bytes"], wiki_page.errors[:body])
+      end
+
+      should "allow editing pages that already have a link that is too long" do
+        url = "https://www.example.com/#{"a" * 3000}"
+        wiki_page = build(:wiki_page, body: url)
+
+        as(create(:user)) do
+          wiki_page.save!(validate: false)
+          assert_equal(true, wiki_page.update(body: "#{url} touhou"))
+          assert_equal(false, wiki_page.update(body: "#{url} #{url}b"))
+        end
+
+        assert_equal(["can't include links longer than 2048 bytes"], wiki_page.errors[:body])
+      end
     end
 
     context "during other names validation" do

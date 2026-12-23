@@ -320,6 +320,11 @@ class PoolTest < ActiveSupport::TestCase
         invalid_pool = build(:pool, description: "#{valid_description} topic #1").tap(&:validate)
         assert_equal(["can't include more than #{Pool::MAX_LINKS} links"], invalid_pool.errors[:description])
       end
+
+      should "not allow links longer than 2048 bytes" do
+        pool = build(:pool, description: "https://www.example.com/#{"a" * 3000}").tap(&:validate)
+        assert_equal(["can't include links longer than 2048 bytes"], pool.errors[:description])
+      end
     end
 
     context "when normalizing the description" do

@@ -89,6 +89,14 @@ class DtextValidator < ActiveModel::EachValidator
     if max_forum_links.present? && forum_links(dtext).size > max_forum_links && (forum_links(dtext) - forum_links(dtext_was)).present?
       model.errors.add(attribute, "can't include more than #{max_forum_links} links to forum posts or topics")
     end
+
+    if max_links.present? && long_links(dtext).present? && (long_links(dtext) - long_links(dtext_was)).present?
+      model.errors.add(attribute, "can't include links longer than #{DtextLink::MAX_LINK_LENGTH} bytes")
+    end
+  end
+
+  def long_links(dtext)
+    dtext.links.select { |_type, target| target.bytesize > DtextLink::MAX_LINK_LENGTH }
   end
 
   def forum_links(dtext)

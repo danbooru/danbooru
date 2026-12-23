@@ -11,6 +11,7 @@ module HasDtextLinks
     #
     # @rbs attribute: Symbol
     # @rbs validate: Hash[Symbol, untyped] -- Options for DtextValidator, including `max_links` and `max_forum_links`.
+    #   Links over `DtextLink::MAX_LINK_LENGTH` aren't allowed if `max_links` is set, and are truncated if it isn't.
     def has_dtext_links(attribute, validate: {})
       has_many :dtext_links, as: :model, dependent: :destroy
       before_save :update_dtext_links, if: :dtext_links_changed?

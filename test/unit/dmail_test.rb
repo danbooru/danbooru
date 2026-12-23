@@ -139,6 +139,14 @@ class DmailTest < ActiveSupport::TestCase
         assert_includes(invalid_dmail.errors[:body], "can't include more than #{Dmail::MAX_LINKS} links")
       end
 
+      should "not allow links longer than 2048 bytes, except in automated dmails" do
+        body = "https://www.example.com/#{"a" * 3000}"
+        dmail = build(:dmail, body: body).tap(&:validate)
+
+        assert_equal(["can't include links longer than 2048 bytes"], dmail.errors[:body])
+        assert_equal(true, build(:dmail, from: User.system, body: body).valid?)
+      end
+
       should "not check the number of links when the body is too long" do
         dmail = build(:dmail, body: (1..6_000).map { |i| "[[tag_#{i}]]" }.join(" ")).tap(&:validate)
         assert_equal(["is too long (maximum is 50000 characters)"], dmail.errors[:body])
