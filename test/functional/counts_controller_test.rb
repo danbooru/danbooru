@@ -55,21 +55,47 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "ignore estimate_count and skip_cache for non-builders" do
-        PostQuery.any_instance.expects(:fast_count).with(has_entries(estimate_count: true, skip_cache: false)).twice.returns(0)
+      should "ignore skip_cache for non-builders" do
+        user = create(:gold_user)
+        get_auth posts_counts_path(format: :json, tags: "touhou solo", skip_cache: "true"), user
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
 
-        get posts_counts_path(format: :json, tags: "touhou", estimate_count: "false", skip_cache: "true")
-        assert_response :success
-
-        get_auth posts_counts_path(format: :json, tags: "touhou", estimate_count: "false", skip_cache: "true"), create(:gold_user)
-        assert_response :success
+        create(:post, tag_string: "touhou solo")
+        get_auth posts_counts_path(format: :json, tags: "touhou solo", skip_cache: "true"), user
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
       end
 
-      should "respect estimate_count and skip_cache for builders" do
-        PostQuery.any_instance.expects(:fast_count).with(has_entries(estimate_count: false, skip_cache: true)).returns(0)
+      should "ignore estimate_count for non-builders" do
+        create(:tag, name: "touhou", post_count: 1000) # The estimate is 1000, and the exact count is 0.
 
-        get_auth posts_counts_path(format: :json, tags: "touhou", estimate_count: "false", skip_cache: "true"), create(:builder)
+        get posts_counts_path(format: :json, tags: "touhou", estimate_count: "false")
         assert_response :success
+        assert_equal(1000, response.parsed_body.dig("counts", "posts"))
+
+        get_auth posts_counts_path(format: :json, tags: "touhou", estimate_count: "false"), create(:gold_user)
+        assert_response :success
+        assert_equal(1000, response.parsed_body.dig("counts", "posts"))
+      end
+
+      should "respect estimate_count for builders" do
+        create(:tag, name: "touhou", post_count: 1000)
+
+        get_auth posts_counts_path(format: :json, tags: "touhou", estimate_count: "false"), create(:builder)
+        assert_response :success
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+      end
+
+      should "respect skip_cache for builders" do
+        user = create(:builder)
+        get_auth posts_counts_path(format: :json, tags: "touhou", estimate_count: "false"), user
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+
+        create(:post, tag_string: "touhou")
+        get_auth posts_counts_path(format: :json, tags: "touhou", estimate_count: "false"), user
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+
+        get_auth posts_counts_path(format: :json, tags: "touhou", estimate_count: "false", skip_cache: "true"), user
+        assert_equal(1, response.parsed_body.dig("counts", "posts"))
       end
 
       should "ignore estimate_count and skip_cache params that are arrays or hashes" do

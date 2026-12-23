@@ -28,7 +28,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render if the user is not logged in" do
         get new_session_path
+
         assert_response :success
+        assert_select "input[name='session[name]']"
+        assert_select "input[type=password][name='session[password]']"
       end
 
       should "not pass javascript: URLs to the login form" do
@@ -1198,12 +1201,17 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, Time.zone.parse(session[:last_authenticated_at]) < 1.second.ago)
         end
 
-        should "not count a wrong password as a 2FA attempt" do
+        should "only count a wrong code as a 2FA attempt if the password was right" do
           travel_to(1.day.ago) { login_as(@user) }
-          User.any_instance.expects(:limit_2fa_attempts!).never
-          post reauthenticate_session_path, params: { session: { password: "wrong", verification_code: "wrong", url: users_path }}
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
 
+          post reauthenticate_session_path, params: { session: { password: "wrong", verification_code: "wrong", url: users_path }}
           assert_response :success
+          assert_equal(false, RateLimit.exists?(action: "users:verify_2fa", key: @user.cache_key))
+
+          post reauthenticate_session_path, params: { session: { password: "password", verification_code: "wrong", url: users_path }}
+          assert_response :success
+          assert_equal(true, RateLimit.exists?(action: "users:verify_2fa", key: @user.cache_key))
         end
       end
 
