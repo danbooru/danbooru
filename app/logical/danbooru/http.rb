@@ -128,8 +128,8 @@ module Danbooru
 
       Addressable::URI.new(
         scheme: parsed_uri.normalized_scheme,
-        user: parsed_uri.user,
-        password: parsed_uri.password,
+        user: Addressable::URI.encode_component(parsed_uri.user, "[[:ascii:]&&[^ ]]"),
+        password: Addressable::URI.encode_component(parsed_uri.password, "[[:ascii:]&&[^ ]]"),
         host: parsed_uri.normalized_host,
         port: parsed_uri.port,
         path: normalized_path.presence || "/",
@@ -390,6 +390,8 @@ module Danbooru
       Response.new(status: response.code, headers: response.headers, body: response.body, uri: response.uri, mime_type: Mime::Type.lookup_by_extension(format).to_s)
     rescue *ERROR_STATUSES.keys => e
       Response.new(status: Danbooru::Http.error_status(e), uri: url.to_s)
+    rescue Addressable::URI::InvalidURIError, URI::Error
+      Response.new(status: 599, uri: "") # The response can't have the URL, because it can't be parsed.
     end
 
     # Perform a HTTP request for the given URL, raising an error on 4xx or 5xx

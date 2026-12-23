@@ -329,9 +329,24 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(599, Danbooru::Http.get("ftp://example.com/file.txt").status)
       end
 
+      should "return a 599 error for invalid URLs" do
+        assert_equal(599, Danbooru::Http.get("http://").status)
+        assert_equal(599, Danbooru::Http.get("http:foo").status)
+        assert_equal(599, Danbooru::Http.get("http://foo bar/").status)
+        assert_equal(599, Danbooru::Http.get("http://[::1/").status)
+        assert_equal(599, Danbooru::Http.get("http://example.com:99999/").status)
+        assert_nil(Danbooru::Http.parsed_get("http://foo bar/"))
+      end
+
       should "work for a URL with an uppercase scheme" do
         with_scripted_server([200, {}, "ok"]) do |url|
           assert_equal(200, Danbooru::Http.get(url.sub("http://", "HTTP://")).status)
+        end
+      end
+
+      should "work for a URL with Unicode characters in the username" do
+        with_scripted_server([200, {}, "ok"]) do |url|
+          assert_equal(200, Danbooru::Http.get(url.sub("http://", "http://usér:pässword@")).status)
         end
       end
 
@@ -601,6 +616,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
         with_scripted_server([302, { "Location" => "http:foo" }, ""]) do |url|
           assert_equal(596, Danbooru::Http.get(url).status)
+        end
+      end
+
+      should "follow redirects to URLs with Unicode characters in the username" do
+        with_scripted_server([200, {}, "ok"]) do |to|
+          with_scripted_server([302, { "Location" => to.sub("http://", "http://usér@") }, ""]) do |url|
+            assert_equal(200, Danbooru::Http.get(url).status)
+          end
         end
       end
 
