@@ -227,7 +227,7 @@
 
       <% if CurrentUser.user.is_approver? %>
         <div class="mt-1">
-          <%= render "modqueue/approval_buttons", post: @post %>
+          <%= render PostApprovalButtonsComponent.new(post: @post, current_user: CurrentUser.user) %>
         </div>
       <% end %>
     </div>
