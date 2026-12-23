@@ -46,7 +46,7 @@ class Source::Extractor::Postype < Source::Extractor
 
   def artist_commentary_desc
     subtitle = post[:subTitle].presence
-    content = post_content.dig(:data, :html) || post_content_from_html
+    content = post_content_from_html
     return content unless subtitle
     "<p>#{CGI.escapeHTML(subtitle)}</p>#{content}"
   end
@@ -113,14 +113,11 @@ class Source::Extractor::Postype < Source::Extractor
       site_credential.success!(**metadata)
     in "false" # The "Viewing adult content by foreigners" setting is disabled.
       site_credential.error!(:invalid, **metadata)
-    in nil
+    in nil if response.to_s.include?('href="/login"') # Logged out: <a class="..." href="/login">로그인</a>
       site_credential.error!(:expired, **metadata)
+    in nil # Not a page that shows whether we're logged in.
+      nil
     end
-  end
-
-  memoize def post_content
-    api_url = "https://www.postype.com/api/post/content/#{post_id}" if post_id.present?
-    parsed_get(api_url) || {}
   end
 
   memoize def post

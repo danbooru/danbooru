@@ -84,7 +84,8 @@ class Source::Extractor
     end
 
     def http
-      super.cookies(MSID: credentials[:session_cookie])
+      # Requests without a VGUID cookie get an AWS WAF bot challenge instead of the page. Any value works.
+      super.cookies(MSID: credentials[:session_cookie], VGUID: "")
     end
   end
 end

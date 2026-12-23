@@ -124,17 +124,18 @@ module Source
         return nil if url.blank?
 
         response = http.cache(1.minute).get(url)
-        return nil if response.status != 200
 
         # When logged out, view.php shows a login prompt (#login_illust) instead of the artist, commentary, and tags.
-        if response.parse&.at("#login_illust").present?
+        if response.status == 200 && response.parse&.at("#login_illust").present?
           site_credential&.error!(:expired)
-          nil
-        else
-          update_credentials!(response)
-          save_nijie_tok!(response)
-          response.parse
+          return nil
         end
+
+        update_credentials!(response) if response.code.in?([200, 401, 429])
+        return nil if response.status != 200
+
+        save_nijie_tok!(response)
+        response.parse
       end
 
       def http

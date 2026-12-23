@@ -8,6 +8,9 @@ class Source::Extractor::Skima < Source::Extractor
   memoize def image_urls
     if parsed_url.full_image_url.present?
       [parsed_url.full_image_url]
+    elsif parsed_url.image_url? && parent_extractor.is_a?(Source::Extractor::Skima)
+      # The parent page already tried to find the full image, so this sample is the best we have.
+      [url]
     elsif parsed_url.image_url?
       # If we have the page the sample came from, take the full image from the page instead of guessing its extension.
       page_image = page_image_urls.find { |image_url| Source::URL.parse(image_url).try(:image_id) == parsed_url.image_id } if parsed_url.image_id.present?
