@@ -80,25 +80,7 @@
     <% end %>
 
     <% t.column "IP Address" do |user_event| %>
-      <div class="flex items-center gap-1 leading-none">
-        <% ip_addr = user_event.ip_addr %>
-
-        <% if IpAddressPolicy.new(CurrentUser.user, ip_addr).show? && (user_event.ip_geolocation&.is_proxy? || ip_addr.is_tor?) %>
-          <%= link_to "Proxy", current_page_path(search: search_params.deep_merge(ip_geolocation: { is_proxy: true }), page: nil), class: "chip-red text-error text-xxs" %>
-        <% end %>
-
-        <% if ip_addr.is_tor? %>
-          <%= link_to ip_addr.supernet(64), current_page_path(search: search_params.deep_merge(ip_addr: ip_addr.supernet(64)), page: nil), title: ip_addr %>
-        <% elsif ip_addr.ipv6? %>
-          <%= link_to ip_addr.subnet, current_page_path(search: search_params.deep_merge(ip_addr: ip_addr.subnet), page: nil), title: ip_addr %>
-        <% else %>
-          <%= link_to ip_addr, current_page_path(search: search_params.deep_merge(ip_addr: ip_addr.subnet), page: nil) %>
-        <% end %>
-
-        <% if IpAddressPolicy.new(CurrentUser.user, ip_addr).show? %>
-          <%= link_to search_icon, ip_address_path(ip_addr) %>
-        <% end %>
-      </div>
+      <%= render UserEventIpAddressComponent.new(user_event: user_event, current_user: CurrentUser.user, search: search_params, classes: "leading-none") %>
     <% end %>
 
     <% t.column "Date" do |user_event| %>

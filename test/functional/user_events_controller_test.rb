@@ -158,6 +158,34 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "input#search_user_agent_matches[value='Windows']", count: 1
       end
 
+      should "only show the session, browser, and proxy status to moderators" do
+        user = create(:user)
+        event = create(:user_event, user: user, user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        create(:ip_geolocation, ip_addr: event.ip_addr, is_proxy: true, city: "Tokyo", country: "JP")
+
+        get_auth user_user_events_path(user), user
+        assert_select "#p-list-listing a", text: event.ip_addr.to_s
+        assert_select "#p-list-listing a", text: "Tokyo"
+        assert_select "#p-list-listing a", text: "Proxy", count: 0
+        assert_select "#p-list-listing a", text: "Firefox 128", count: 0
+        assert_select "#p-list-listing a", text: event.session_id.first(7), count: 0
+        assert_select "a[href=?]", ip_address_path(event.ip_addr), count: 0
+
+        get_auth user_events_path(mode: "table"), user
+        assert_select "tbody a", text: event.ip_addr.to_s
+        assert_select "tbody a", text: "Tokyo"
+        assert_select "tbody a", text: "Proxy", count: 0
+        assert_select "tbody a", text: "Firefox 128", count: 0
+        assert_select "tbody a", text: event.session_id.first(7), count: 0
+        assert_select "a[href=?]", ip_address_path(event.ip_addr), count: 0
+
+        get_auth user_user_events_path(user), create(:moderator_user)
+        assert_select "#p-list-listing a", text: "Proxy"
+        assert_select "#p-list-listing a", text: "Firefox 128"
+        assert_select "#p-list-listing a", text: event.session_id.first(7)
+        assert_select "a[href=?]", ip_address_path(event.ip_addr)
+      end
+
       should "find the event when an OS is clicked in the list" do
         event = create(:user_event, user: @user, user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
         mod = create(:moderator_user)
@@ -182,6 +210,19 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "input#search_user_agent_matches[value=?]", %{"#{user_agent}"}
         assert_select "tbody a", text: event.session_id.first(7), count: 1
         assert_select "tbody a", text: other_event.session_id.first(7), count: 0
+      end
+
+      should "add to the current search when an IP address is clicked in the table, or replace it in the list" do
+        event = create(:user_event, user: @user, category: :failed_login)
+        subnet = event.ip_addr.subnet.to_s
+
+        get_auth user_events_path(mode: "table", search: { category: "failed_login" }), @user
+        link = css_select("tbody a").find { |a| a.text == event.ip_addr.to_s }
+        assert_equal({ "category" => "failed_login", "ip_addr" => subnet }, Rack::Utils.parse_nested_query(URI(link["href"]).query)["search"])
+
+        get_auth user_user_events_path(@user, search: { category: "failed_login" }), @user
+        link = css_select("#p-list-listing a").find { |a| a.text == event.ip_addr.to_s }
+        assert_equal({ "ip_addr" => subnet }, Rack::Utils.parse_nested_query(URI(link["href"]).query)["search"])
       end
 
       should "show events with unknown categories" do

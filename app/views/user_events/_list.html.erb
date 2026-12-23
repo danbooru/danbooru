@@ -41,23 +41,7 @@
           </div>
 
           <div class="flex flex-col text-right text-xs max-w-1/2">
-            <div class="flex items-center justify-end gap-1">
-              <% if IpAddressPolicy.new(CurrentUser.user, ip_addr).show? && (geolocation&.is_proxy? || ip_addr.is_tor?) %>
-                <%= link_to "Proxy", current_page_path(search: { ip_geolocation: { is_proxy: true } }, page: nil), class: "chip-red text-error text-xxs" %>
-              <% end %>
-
-              <% if ip_addr.is_tor? %>
-                <%= link_to ip_addr.supernet(64), current_page_path(search: { ip_addr: ip_addr.supernet(64) }, page: nil), title: ip_addr, class: "inline-block truncate" %>
-              <% elsif ip_addr.ipv6? %>
-                <%= link_to ip_addr.subnet, current_page_path(search: { ip_addr: ip_addr.subnet }, page: nil), title: ip_addr, class: "inline-block truncate" %>
-              <% else %>
-                <%= link_to ip_addr, current_page_path(search: { ip_addr: ip_addr.subnet }, page: nil), class: "inline-block truncate" %>
-              <% end %>
-
-              <% if IpAddressPolicy.new(CurrentUser.user, ip_addr).show? %>
-                <%= link_to search_icon, ip_address_path(ip_addr) %>
-              <% end %>
-            </div>
+            <%= render UserEventIpAddressComponent.new(user_event: user_event, current_user: CurrentUser.user, classes: "justify-end") %>
 
             <% if ip_addr&.is_tor? %>
               <div>
