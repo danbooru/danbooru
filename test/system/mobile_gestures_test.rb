@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class MobileGesturesSystemTest < ApplicationSystemTestCase
-  run_in :mobile_chromium
+  run_in :chromium, **MOBILE
 
   # Swipe across the screen with real touch events. `dx` < 0 swipes left, `dx` > 0 swipes right.
   #

@@ -70,19 +70,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   PLAYWRIGHT_SERVER_URL = "ws://playwright:3000/"
 
-  # The browsers that tests can run in, and the Playwright options for each one.
-  BROWSERS = {
-    chromium: { browser_type: :chromium },
-    firefox: { browser_type: :firefox },
-    webkit: { browser_type: :webkit },
-    mobile_chromium: {
-      browser_type: :chromium,
-      viewport: { width: 412, height: 915 },
-      deviceScaleFactor: 2.625,
-      isMobile: true,
-      hasTouch: true,
-      userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.48 Mobile Safari/537.36",
-    },
+  # The Playwright options for emulating a phone. Use them with `run_in :chromium, **MOBILE`.
+  MOBILE = {
+    viewport: { width: 412, height: 915 },
+    deviceScaleFactor: 2.625,
+    isMobile: true,
+    hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.48 Mobile Safari/537.36",
   }.freeze
 
   # The browsers given to `run_in`.
@@ -93,12 +87,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # Run the tests in this class in each of the given browsers.
   #
-  # @rbs *names: Symbol -- The keys of BROWSERS to run the tests in.
-  def self.run_in(*names)
+  # @rbs *names: Symbol -- The browsers to run the tests in (`:chromium`, `:firefox`, or `:webkit`).
+  # @rbs **options: untyped -- Extra Playwright options for the browsers, e.g. `deviceScaleFactor: 1.5`.
+  def self.run_in(*names, **options)
     self.browsers = names
 
     names.each do |name|
-      const_set(name.to_s.camelize, Class.new(self) { driven_by_remote_browser(name) })
+      const_set(name.to_s.camelize, Class.new(self) { driven_by_remote_browser(name, **options) })
     end
   end
 
@@ -138,11 +133,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # The playwright container is optional (`bin/dev --profile test up playwright`), so skip instead of hard-crashing
   # when it isn't running. Fail in CI instead, so the tests can't pass without running.
   #
-  # @rbs name: Symbol -- The key of the browser in BROWSERS.
-  def self.driven_by_remote_browser(name)
-    browser_type = BROWSERS.fetch(name)[:browser_type]
-    page_options = BROWSERS.fetch(name).except(:browser_type)
-
+  # @rbs browser_type: Symbol -- The browser to run the tests in.
+  # @rbs **options: untyped -- Extra Playwright options for the browser.
+  def self.driven_by_remote_browser(browser_type, **options)
     setup do
       next if ApplicationSystemTestCase.playwright_server_up?
 
@@ -150,7 +143,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       ENV["CI"].present? ? flunk(message) : skip(message)
     end
 
-    driver_name = :"playwright_#{name}"
+    driver_name = :"playwright_#{[browser_type, *options.flatten].join("_")}"
 
     # Warm up the worker by loading a page before the first test, to avoid the first test failing with a timeout on a
     # cold start. Also verify that the secure context option was enabled.
@@ -172,7 +165,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
         browser_server_endpoint_url: "#{PLAYWRIGHT_SERVER_URL}?launch-options=#{CGI.escape(secure_origin_launch_options(browser_type).to_json)}",
         headless: true,
         viewport: { width: 1920, height: 1080 },
-        **page_options,
+        **options,
       )
     end
 

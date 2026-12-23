@@ -8,19 +8,17 @@
     <span class="tag-count text-muted text-sm" x-text="editor.tagCountText"></span>
   </div>
 
-  <% tag_input = form.input :tag_string, as: :text, label: false, hint: helpers.submit_shortcut_hint, input_html: {
-    class: "text-sm !max-h-40",
-    value: value,
-    "data-autocomplete": "tag-edit",
-    **input_html,
-  } %>
-
+  <% tag_input_html = { value: value, "data-autocomplete": "tag-edit", **input_html } %>
   <% if BetaFeature.enabled?("colored_tag_input", helpers.cookies) %>
-    <div class="colored-tag-input colored-tag-input-disabled" x-data="coloredTagInput($root, <%= colored_tag_input_options.to_json %>)">
-      <div class="colored-tag-input-overlay" aria-hidden="true"></div>
-      <%= tag_input %>
-    </div>
+    <%= form.input :tag_string, as: :text, label: false, hint: helpers.submit_shortcut_hint do %>
+      <%# The overlay and the textarea need the same size, padding, border, and font, so their text lines up. %>
+      <% text_classes = "w-full h-full m-0 px-1 py-0.5 border text-sm whitespace-pre-wrap break-words overflow-auto" %>
+      <div class="colored-tag-input colored-tag-input-disabled relative resize overflow-hidden w-full !max-h-40" x-data="coloredTagInput($root, <%= colored_tag_input_options.to_json %>)">
+        <div class="colored-tag-input-overlay absolute top-0 left-0 <%= text_classes %> pointer-events-none select-none" aria-hidden="true" tabindex="-1"></div>
+        <%= form.text_area :tag_string, class: "block #{text_classes} resize-none", **tag_input_html %>
+      </div>
+    <% end %>
   <% else %>
-    <%= tag_input %>
+    <%= form.input :tag_string, as: :text, label: false, hint: helpers.submit_shortcut_hint, input_html: { class: "text-sm !max-h-40", **tag_input_html } %>
   <% end %>
 </div>

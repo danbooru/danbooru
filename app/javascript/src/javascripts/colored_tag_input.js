@@ -4,20 +4,13 @@ import { wordAtCaret } from "./utility";
 // Colors the tags in a tag textarea by category, and strikes through deprecated tags.
 //
 // A textarea can't color parts of its text, so its text is made transparent, and drawn again in colors by an overlay
-// behind it. The overlay copies the textarea's font, padding, size, and scroll position, so the text lines up.
+// behind it. Both fill the same resizable wrapper and have the same text styles, so the text lines up. See the
+// TagEditorComponent template.
 export default class ColoredTagInput {
   // Post tags, search tags, and related tags.
   static TAG_LIST_SELECTOR = ["#tag-list", "#tag-box", "#related-tags-container"]
     .map(list => `${list} [data-tag-name][data-is-deprecated][class*='tag-type-']`)
     .join(", ");
-
-  // The styles that decide where the text is drawn and where it wraps.
-  static COPIED_STYLES = [
-    "fontFamily", "fontSize", "fontStyle", "fontWeight", "lineHeight", "letterSpacing", "wordSpacing", "tabSize",
-    "textIndent", "textTransform", "whiteSpace", "overflowWrap", "wordBreak", "direction", "borderRadius",
-    "paddingTop", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth",
-    "borderLeftWidth",
-  ];
 
   // @param root [HTMLElement] The `.colored-tag-input` div, holding the textarea and the overlay.
   // @param options [Object] See TagEditorComponent#colored_tag_input_options.
@@ -49,7 +42,6 @@ export default class ColoredTagInput {
 
     this.bindEvents();
     this.addTagsFromPage();
-    this.syncLayout();
     this.update();
   }
 
@@ -87,14 +79,10 @@ export default class ColoredTagInput {
       }
     };
     $(document).on("danbooru:related-tags-updated.danbooru", this.onRelatedTagsUpdated);
-
-    this.resizeObserver = new ResizeObserver(() => this.syncLayout());
-    this.resizeObserver.observe(this.textarea);
   }
 
   destroy() {
     this.request?.abort();
-    this.resizeObserver.disconnect();
     $(this.textarea).off(".colored-tag-input");
     $(document).off("danbooru:related-tags-updated.danbooru", this.onRelatedTagsUpdated);
   }
@@ -147,9 +135,6 @@ export default class ColoredTagInput {
     }
 
     this.rewrapTextarea();
-
-    // Read the scrollbar width before changing the overlay, to avoid forcing a reflow.
-    this.fitScrollbar();
     this.wrapper.classList.remove("colored-tag-input-disabled");
     this.tagNames = tagNames;
     this.renderedValue = value;
@@ -216,38 +201,7 @@ export default class ColoredTagInput {
     return nodes;
   }
 
-  syncLayout() {
-    let style = window.getComputedStyle(this.textarea);
-    ColoredTagInput.COPIED_STYLES.forEach(name => { this.overlay.style[name] = style[name]; });
-
-    this.paddingRight = parseFloat(style.paddingRight);
-    this.borderWidth = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-
-    // offsetTop and offsetWidth round to whole pixels, which puts the text a pixel off at fractional positions.
-    let textareaRect = this.textarea.getBoundingClientRect();
-    let wrapperRect = this.wrapper.getBoundingClientRect();
-    this.overlay.style.top = `${textareaRect.top - wrapperRect.top}px`;
-    this.overlay.style.left = `${textareaRect.left - wrapperRect.left}px`;
-    this.overlay.style.width = `${textareaRect.width}px`;
-    this.overlay.style.height = `${textareaRect.height}px`;
-
-    this.fitScrollbar();
-    this.syncScroll();
-  }
-
-  // Leave room for the textarea's scrollbar, so the text wraps at the same place. Checked on every render, because the
-  // scrollbar appears when the text gets long, without the textarea changing size.
-  fitScrollbar() {
-    // `offsetWidth` and `clientWidth` are rounded, so round `borderWidth` too, or fractional zoom adds 1px of padding.
-    let scrollbarWidth = Math.max(0, this.textarea.offsetWidth - this.textarea.clientWidth - Math.round(this.borderWidth));
-    let paddingRight = `${this.paddingRight + scrollbarWidth}px`;
-    if (this.overlay.style.paddingRight !== paddingRight) {
-      this.overlay.style.paddingRight = paddingRight;
-    }
-  }
-
   // Safari doesn't rewrap a textarea after text is deleted, so force it to by changing a style that affects wrapping.
-  // `text-indent` doesn't change the textarea's size, so it doesn't trigger the ResizeObserver.
   rewrapTextarea() {
     this.textarea.style.textIndent = "1px";
     void this.textarea.offsetHeight;

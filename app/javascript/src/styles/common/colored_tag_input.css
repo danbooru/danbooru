@@ -15,17 +15,14 @@
   }
 }
 
+/* The same size as other textareas in forms. The textarea and the overlay both fill it. */
 .colored-tag-input {
-  position: relative;
+  height: 20vh;
+  max-width: 60rem;
 }
 
 .colored-tag-input-overlay {
-  position: absolute;
-  box-sizing: border-box;
-  overflow: hidden;
-  pointer-events: none;
-  user-select: none;
-  border-style: solid;
+  overflow-anchor: none; /* Textareas don't scroll to keep their place when resized, so the overlay shouldn't either. */
   border-color: transparent;
   background-color: var(--form-input-background);
 
