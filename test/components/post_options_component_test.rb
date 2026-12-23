@@ -120,11 +120,14 @@ class PostOptionsComponentTest < ViewComponent::TestCase
     end
 
     should "not show the flag or appeal options on posts in the modqueue" do
-      [create(:pending_post), create(:post_flag).post, create(:post_appeal).post].each do |post|
-        render_options(post, current_user: @user)
+      render_options(create(:pending_post), current_user: @user)
+      assert_no_options("flag", "appeal")
 
-        assert_no_options("flag", "appeal")
-      end
+      render_options(create(:post_flag).post, current_user: @user)
+      assert_no_options("flag", "appeal")
+
+      render_options(create(:post_appeal).post, current_user: @user)
+      assert_no_options("flag", "appeal")
     end
 
     should "show the approval options to approvers" do
