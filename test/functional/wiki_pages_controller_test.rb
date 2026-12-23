@@ -175,6 +175,14 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show the other names of a tag" do
+        as(@user) { @wiki_page.update!(other_names: ["初音ミク"]) }
+        get wiki_page_path(@wiki_page.title)
+
+        assert_response :success
+        assert_select ".wiki-other-name", text: "初音ミク"
+      end
+
       should "distinguish between an id and a title" do
         as(@user) { @wiki_page.update(title: "2019") }
 

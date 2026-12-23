@@ -27,6 +27,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "label banned users" do
+        banned = create(:banned_user)
+        get users_path(search: { name: banned.name })
+
+        assert_response :success
+        assert_select "tbody tr", text: /Banned/
+      end
+
       should "render for a sitemap" do
         get users_path(format: :sitemap)
         assert_response :success
@@ -458,6 +466,23 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get user_path(@user)
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "show who promoted the user" do
+        promoter = create(:moderator_user)
+        user = create(:contributor_user, inviter: promoter)
+        get user_path(user)
+
+        assert_response :success
+        assert_select ".user-statistics a[href='#{user_path(promoter)}']", text: promoter.name
+      end
+
+      should "show the ban reason of a banned user" do
+        ban = create(:ban, reason: "spamming")
+        get user_path(ban.user)
+
+        assert_response :success
+        assert_select ".user-statistics", text: /spamming\s+\(banned 7 days\)/
       end
 
       should "ignore array and hash show_votes and save_data params" do

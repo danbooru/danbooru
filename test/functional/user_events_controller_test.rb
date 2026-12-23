@@ -52,6 +52,15 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "describe every category of event in list mode" do
+        UserEvent.categories.each_key { |category| create(:user_event, user: @user2, category: category) }
+
+        get_auth user_user_events_path(@user2, limit: 100), create(:moderator_user)
+
+        assert_response :success
+        assert_select "#p-list-listing a[href='#{user_path(@user2)}']", text: @user2.name, count: @user2.user_events.count
+      end
+
       should "not show mods events by users of the same or higher level" do
         @mod = create(:moderator_user)
         create(:user_event, user: create(:moderator_user), category: :login)

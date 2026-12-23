@@ -66,6 +66,28 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".artist-wiki", count: 0
       end
 
+      should "show the artist's other names, group, and members" do
+        group = as(@user) { create(:artist, name: "circle", other_names: ["サークル"]) }
+        member = as(@user) { create(:artist, name: "member", group_name: "circle") }
+
+        get artist_path(group.id)
+        assert_response :success
+        assert_select "a.artist-other-name", text: "サークル"
+        assert_select "a.artist-other-name", text: "member"
+
+        get artist_path(member.id)
+        assert_response :success
+        assert_select "a.artist-other-name", text: "circle"
+      end
+
+      should "label deleted artists" do
+        as(@user) { @masao.update!(is_deleted: true) }
+        get artist_path(@masao.id)
+
+        assert_response :success
+        assert_select ".deleted-artist-label", text: "DELETED"
+      end
+
       should "mark banned artists as noindex" do
         @artist = create(:artist, is_banned: true)
         get artist_path(@artist.id)

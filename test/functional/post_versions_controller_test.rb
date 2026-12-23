@@ -132,6 +132,17 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{version.id} .tags-column a[href='#{posts_path(tags: "rating:none")}']", text: "none"
       end
 
+      should "collapse the tags of versions with a large number of tags" do
+        stub_const(PostVersion, :MAX_DISPLAY_TAGS, 1) do
+          get post_versions_path(search: { post_id: @post.id })
+        end
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[1].id} .tags-column details", text: /2 tags\s+1 2/
+        assert_select "#post-version-#{@post.versions[1].id} .edits-column details", text: /2 tags added\s+1 2/
+        assert_select "#post-version-#{@post.versions[1].id} .edits-column details", text: /1 tag removed\s+tagme/
+      end
+
       should "show edits to posts that don't exist" do
         version = @post.versions[1]
         Post.where(id: @post.id).delete_all

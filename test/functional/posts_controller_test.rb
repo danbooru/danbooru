@@ -917,6 +917,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal(Post.count, response.parsed_body.css("urlset url loc").size)
         end
+
+        should "include the video and thumbnail of video posts" do
+          post = create(:post_with_file, filename: "mp4/test-300x300.mp4")
+          get posts_path(format: :sitemap)
+
+          assert_response :success
+          assert_includes(response.body, "<video:content_loc>#{post.media_asset.variant("original").file_url}</video:content_loc>")
+          assert_includes(response.body, "<video:thumbnail_loc>#{post.media_asset.variant("360x360").file_url}</video:thumbnail_loc>")
+        end
       end
 
       context "with deleted posts" do
@@ -1340,6 +1349,51 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "a.post-tooltip-source[href=?]", posts_path(tags: 'source:"file://C:\\\\a \"b\"\\\\"')
+        end
+
+        should "show flags and disapproval messages in the tooltip to approvers, without who made them" do
+          post = create(:post)
+          flag = create(:post_flag, post: post, reason: "bad crop")
+          disapproval = create(:post_disapproval, post: post, message: "blurry")
+          get_auth post_path(post, variant: "tooltip"), create(:approver)
+
+          assert_response :success
+          assert_select ".post-tooltip-flag", text: /bad crop/
+          assert_select ".post-tooltip-disapprovals", text: /blurry/
+          assert_select "a[href='#{user_path(flag.creator)}']", count: 0
+          assert_select "a[href='#{user_path(disapproval.user)}']", count: 0
+        end
+
+        should "show who made flags and disapprovals in the tooltip to mods" do
+          post = create(:post)
+          flag = create(:post_flag, post: post, reason: "bad crop")
+          disapproval = create(:post_disapproval, post: post, message: "blurry")
+          get_auth post_path(post, variant: "tooltip"), create(:moderator_user)
+
+          assert_response :success
+          assert_select ".post-tooltip-flag a[href='#{user_path(flag.creator)}']", text: flag.creator.name
+          assert_select ".post-tooltip-disapprovals a[href='#{user_path(disapproval.user)}']", text: disapproval.user.name
+        end
+
+        should "not show flags or disapproval messages in the tooltip to members" do
+          post = create(:post)
+          create(:post_flag, post: post, reason: "bad crop")
+          create(:post_disapproval, post: post, message: "blurry")
+          get_auth post_path(post, variant: "tooltip"), @user
+
+          assert_response :success
+          assert_select ".post-tooltip-flag", count: 0
+          assert_select ".post-tooltip-disapprovals", count: 0
+        end
+
+        should "show appeals in the tooltip to approvers" do
+          post = create(:deleted_post)
+          appeal = create(:post_appeal, post: post, reason: "good post")
+          get_auth post_path(post, variant: "tooltip"), create(:approver)
+
+          assert_response :success
+          assert_select ".post-tooltip-appeal", text: /good post/
+          assert_select ".post-tooltip-appeal a[href='#{user_path(appeal.creator)}']", text: appeal.creator.name
         end
 
         should "render the tooltip without the preview param" do

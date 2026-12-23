@@ -87,6 +87,16 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "show the status of each credential" do
+        create(:site_credential, is_enabled: false, status: :invalid)
+        get_auth site_credentials_path, @admin, reauthenticate: true
+
+        assert_response :success
+        assert_select ".chip-green", text: "Enabled", count: 1
+        assert_select ".chip-red", text: "Disabled", count: 1
+        assert_select ".chip-red", text: "Invalid", count: 1
+      end
+
       should "show the site name for credentials of sites that no longer exist" do
         @site_credential.update_columns(site: 12_345)
         get_auth site_credentials_path, @admin, reauthenticate: true
