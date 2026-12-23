@@ -65,6 +65,22 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "only show dmails to moderators if they were reported or sent by the moderator" do
+        moderator = create(:moderator_user)
+        own_dmail = create(:dmail, owner: moderator, from: moderator, to: @user)
+        private_dmail = create(:dmail, owner: @user, from: @user, to: create(:user))
+        reported_dmail = create(:dmail, owner: @user, from: @user, to: create(:user))
+        create(:moderation_report, model: reported_dmail)
+
+        get_auth user_actions_path(limit: 1000), moderator, as: :json
+
+        assert_response :success
+        dmail_ids = response.parsed_body.select { it["model_type"] == "Dmail" }.pluck("model_id")
+        assert_includes(dmail_ids, own_dmail.id)
+        assert_includes(dmail_ids, reported_dmail.id)
+        assert_not_includes(dmail_ids, private_dmail.id)
+      end
+
       should "fail for a normal user" do
         get_auth user_actions_path(limit: 1000), create(:user)
         assert_response 403

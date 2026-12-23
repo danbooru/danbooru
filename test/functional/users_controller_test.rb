@@ -542,6 +542,10 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_select ".user-tooltip-stat-value", text: "777", count: 0
         assert_select ".user-tooltip-stat-value", text: "?", count: 1
 
+        get_auth user_path(private_user), create(:gold_user)
+        assert_response :success
+        assert_select "a", text: "777", count: 0
+
         [private_user, create(:admin_user)].each do |user|
           get_auth user_path(private_user), user
           assert_response :success
@@ -595,6 +599,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal("1.2.3.4", response.parsed_body["last_ip_addr"])
+      end
+
+      should "show mods their own last_ip_addr" do
+        mod = create(:mod_user)
+        get_auth user_path(mod), mod, as: :json
+
+        assert_response :success
+        assert_equal(mod.reload.last_ip_addr.to_s, response.parsed_body["last_ip_addr"])
       end
 
       should "not show the last_ip_addr of a superadmin to admins" do

@@ -68,6 +68,14 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "render for moderators but not for members" do
+        get_auth ip_bans_path, create(:moderator_user)
+        assert_response :success
+
+        get_auth ip_bans_path, create(:user)
+        assert_response 403
+      end
+
       should "render" do
         get_auth ip_bans_path, @admin
         assert_response :success

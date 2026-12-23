@@ -72,6 +72,13 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([], response.parsed_body)
         end
 
+        should "not allow members to search by params" do
+          get_auth jobs_path(search: @search), create(:user), as: :json
+
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
+
         should "allow admins to search by params" do
           get_auth jobs_path(search: @search), @user, as: :json
 

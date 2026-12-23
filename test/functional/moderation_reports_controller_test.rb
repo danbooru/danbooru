@@ -123,6 +123,16 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         get_auth moderation_report_path(@report), @mod
         assert_redirected_to moderation_reports_path(search: { id: @report.id })
       end
+
+      should "redirect logged-in users to the index page, but not anonymous users" do
+        report = create(:moderation_report, model: @comment, creator: @user)
+
+        get moderation_report_path(report)
+        assert_response 403
+
+        get_auth moderation_report_path(report), @user
+        assert_redirected_to moderation_reports_path(search: { id: report.id })
+      end
     end
 
     context "create action" do

@@ -40,6 +40,26 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tbody tr", count: UserEvent.count
       end
 
+      should "not show builders events by lower-level users" do
+        builder = create(:builder_user)
+        create(:user_event, user: builder)
+
+        get_auth user_events_path, builder, as: :json
+
+        assert_response :success
+        assert_equal([builder.id], response.parsed_body.pluck("user_id").uniq)
+      end
+
+      should "only show session IDs and user agents to mods" do
+        get_auth user_events_path(search: { user_id: @user.id }), @user, as: :json
+        assert_response :success
+        assert_equal([false], response.parsed_body.map { |event| event.key?("session_id") || event.key?("user_agent") }.uniq)
+
+        get_auth user_events_path(search: { user_id: @user.id }), create(:moderator_user), as: :json
+        assert_response :success
+        assert_equal([true], response.parsed_body.map { |event| event.key?("session_id") && event.key?("user_agent") }.uniq)
+      end
+
       should "show mods events with user agents that can't be parsed" do
         @mod = create(:moderator_user)
         create(:user_event, user: @user, category: :failed_login, user_agent: "Chrome/131.0.0.0")

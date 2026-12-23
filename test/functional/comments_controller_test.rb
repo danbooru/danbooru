@@ -312,6 +312,15 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a deleted comment" do
+        should "show the creator, but not the body, to the creator themselves" do
+          comment = create(:comment, is_deleted: true)
+          get_auth comment_path(comment), comment.creator, as: :json
+
+          assert_response :success
+          assert_equal(comment.creator_id, response.parsed_body["creator_id"])
+          assert_nil(response.parsed_body["body"])
+        end
+
         should "not show the creator, updater, or body to non-Moderators" do
           @comment = create(:comment, post: @post, is_deleted: true)
           get comment_path(@comment.id), as: :json

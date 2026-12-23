@@ -55,6 +55,11 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_dmail = create(:dmail, owner: @unrelated_user, from: @unrelated_user)
       end
 
+      should "not be visible to anonymous users" do
+        get dmails_path
+        assert_response 403
+      end
+
       should "render" do
         get_auth dmails_path, @user
         assert_response :success

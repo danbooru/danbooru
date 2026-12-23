@@ -52,6 +52,14 @@ class UserProfileComponentTest < ViewComponent::TestCase
       assert_no_css("th", text: "Last IP")
     end
 
+    should "only link to the user's account activity for moderators" do
+      render_user(@user, viewer: create(:moderator_user))
+      assert_css("th", text: "User Activity")
+
+      render_user(@user, viewer: create(:user))
+      assert_no_css("th", text: "User Activity")
+    end
+
     should "show everything when an admin views a user's profile" do
       admin = create(:admin_user)
       create(:favorite, user: @user, post: create(:post))

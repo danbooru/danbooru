@@ -71,6 +71,16 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show other users' uploads to moderators but not to members" do
+        @upload_media_asset = create(:upload_media_asset)
+
+        get_auth upload_media_asset_path(@upload_media_asset), create(:moderator_user)
+        assert_response :success
+
+        get_auth upload_media_asset_path(@upload_media_asset), create(:user)
+        assert_response 403
+      end
+
       should "not show someone else's uploads" do
         @upload_media_asset = create(:upload_media_asset)
         get upload_media_asset_path(@upload_media_asset)

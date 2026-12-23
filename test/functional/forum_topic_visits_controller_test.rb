@@ -4,8 +4,8 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = create(:user)
     @visit = as(@user) { create(:forum_topic_visit, user: @user) }
-    @mod_user = create(:moderator_user)
-    @mod_visit = as(@mod_user) { create(:forum_topic_visit, user: @mod_user) }
+    @admin = create(:admin_user)
+    @admin_visit = as(@admin) { create(:forum_topic_visit, user: @admin) }
   end
 
   context "index action" do
@@ -17,17 +17,17 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
     end
 
     should "only show the current user's forum topic visits to other users" do
-      get_auth forum_topic_visits_path, @mod_user, as: :json
+      get_auth forum_topic_visits_path, @admin, as: :json
 
       assert_response :success
-      assert_equal([@mod_visit.id], response.parsed_body.pluck("id"))
+      assert_equal([@admin_visit.id], response.parsed_body.pluck("id"))
     end
 
     should "show all forum topic visits to a superadmin" do
       get_auth forum_topic_visits_path, create(:superadmin_user), as: :json
 
       assert_response :success
-      assert_equal([@mod_visit.id, @visit.id], response.parsed_body.pluck("id"))
+      assert_equal([@admin_visit.id, @visit.id], response.parsed_body.pluck("id"))
     end
 
     should "search visits by status" do
@@ -83,7 +83,7 @@ class ForumTopicVisitsControllerTest < ActionDispatch::IntegrationTest
     end
 
     should "not allow users to change visits for topics they can't see" do
-      @topic.update!(min_level: User::Levels::MODERATOR, updater: @mod_user)
+      @topic.update!(min_level: User::Levels::MODERATOR, updater: @admin)
 
       put_auth forum_topic_visit_path(@topic), @user, params: { forum_topic_visit: { status: "ignored" }}
 

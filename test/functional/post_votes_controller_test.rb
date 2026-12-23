@@ -65,6 +65,14 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
           assert_select "tbody tr", 2
         end
 
+        should "not show the user their removed votes" do
+          @downvote.update!(is_deleted: true)
+
+          get_auth post_votes_path, @user, as: :json
+          assert_response :success
+          assert_equal([@upvote.id], response.parsed_body.pluck("id"))
+        end
+
         should "not show private upvotes to other users" do
           get_auth post_votes_path, create(:user)
           assert_response :success

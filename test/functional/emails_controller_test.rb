@@ -49,6 +49,11 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "not show email addresses to higher-level users below moderator level" do
+        get_auth user_email_path(@user), create(:contributor_user), as: :json
+        assert_response 403
+      end
+
       should "return 403 for an anonymous user whether or not the user has an email address" do
         get user_email_path(@user)
         assert_response 403

@@ -203,6 +203,12 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "show uploads to moderators" do
+        get_auth upload_path(create(:completed_source_upload, uploader: @user)), create(:moderator_user), as: :json
+
+        assert_response :success
+      end
+
       should "render a completed source upload for the uploader" do
         upload = create(:completed_source_upload, uploader: @user)
         get_auth upload_path(upload), @user

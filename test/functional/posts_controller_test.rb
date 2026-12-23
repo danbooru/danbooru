@@ -432,6 +432,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response 451
         end
 
+        should "only show posts for a banned artist tag to approvers" do
+          artist = create(:artist, is_banned: true)
+          create(:post, tag_string: artist.name)
+
+          get_auth posts_path(tags: artist.name), create(:user)
+          assert_response 451
+
+          get_auth posts_path(tags: artist.name), create(:approver)
+          assert_response :success
+        end
+
         should "not show the takedown artist notice for a non-artist search where all posts are banned" do
           artist = create(:artist, is_banned: true)
           create(:post, tag_string: "#{artist.name} character_a")
@@ -806,6 +817,9 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response 422
 
           get users_path(search: { posts: { md5_not_regex: "^0" }}), as: :json
+          assert_response 422
+
+          get_auth users_path(search: { posts: { md5_like: "0*" }}), create(:user), as: :json
           assert_response 422
         end
 

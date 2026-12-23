@@ -128,6 +128,14 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "show the user their own personal credentials" do
+        personal_credential = create(:site_credential, creator: @admin, is_public: false)
+        get_auth site_credentials_path, @admin, as: :json, reauthenticate: true
+
+        assert_response :success
+        assert_equal([personal_credential.id, @site_credential.id], response.parsed_body.pluck("id"))
+      end
+
       should "not show personal credentials belonging to other admins" do
         @personal_credential = create(:site_credential, creator: create(:admin_user), is_public: false, credential: { phpsessid: "secret" })
         get_auth site_credentials_path, @admin, as: :json, reauthenticate: true
@@ -160,6 +168,13 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         get_auth site_credential_path(@site_credential), @member, reauthenticate: true
 
         assert_response 403
+      end
+
+      should "show the user their own personal credential" do
+        @site_credential = create(:site_credential, creator: @admin, is_public: false)
+        get_auth site_credential_path(@site_credential), @admin, as: :json, reauthenticate: true
+
+        assert_response :success
       end
 
       should "not show personal credentials belonging to other admins" do

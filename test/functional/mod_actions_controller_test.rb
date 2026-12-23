@@ -56,6 +56,24 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, response.parsed_body.count)
       end
 
+      should "only show DMCA request actions to superadmins" do
+        mod_action = create(:mod_action, category: "dmca_request_handled")
+
+        get_auth mod_actions_path, create(:admin_user), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get_auth mod_action_path(mod_action), create(:admin_user), as: :json
+        assert_response 403
+
+        get_auth mod_actions_path, create(:superadmin_user), as: :json
+        assert_response :success
+        assert_equal([mod_action.id], response.parsed_body.pluck("id"))
+
+        get_auth mod_action_path(mod_action), create(:superadmin_user), as: :json
+        assert_response :success
+      end
+
       should "hide email address update actions from non-moderators" do
         create(:mod_action, category: "email_address_update")
 

@@ -313,6 +313,17 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "not show the md5 or pixel_hash of a deleted asset" do
+        @media_asset = create(:media_asset, status: "deleted")
+
+        get_auth media_asset_path(@media_asset), create(:admin_user), as: :json
+
+        assert_response :success
+        assert_equal(@media_asset.id, response.parsed_body[:id])
+        assert_nil(response.parsed_body[:md5])
+        assert_nil(response.parsed_body[:pixel_hash])
+      end
+
       should "show a user their own upload ID" do
         get_auth media_asset_path(@upload1.media_assets.first), @user1
         assert_select "a[href='/uploads/#{@upload1.id}']", count: 1, text: "##{@upload1.id}"

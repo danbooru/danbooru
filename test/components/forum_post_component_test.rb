@@ -77,6 +77,26 @@ class ForumPostComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for a forum post edited by a moderator" do
+      setup do
+        @moderator = create(:moderator_user)
+        as(@moderator) { @forum_post.update!(body: "edited", updater: @moderator) }
+      end
+
+      should "show the moderator's name to other moderators" do
+        render_forum_post(@forum_post, current_user: create(:moderator_user))
+
+        assert_css("article .edit-notice .user", text: @moderator.pretty_name)
+      end
+
+      should "say it was updated by a moderator to members" do
+        render_forum_post(@forum_post, current_user: create(:user))
+
+        assert_css("article .edit-notice", text: /Updated\s+by a moderator/)
+        assert_no_css("article .edit-notice .user")
+      end
+    end
+
     context "for a forum post with moderation reports" do
       should "show the report notice to moderators" do
         create(:moderation_report, model: @forum_post)

@@ -423,6 +423,14 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "only allow moderators to search for partial md5s" do
+        get_auth post_replacements_path(search: { old_md5_like: "*" }), create(:user), as: :json
+        assert_response 422
+
+        get_auth post_replacements_path(search: { old_md5_like: "*" }), create(:moderator_user), as: :json
+        assert_response :success
+      end
+
       should respond_to_search.with { [@admin_replacement, @post_replacement] }
       should respond_to_search(post_tags_match: "touhou").with { @post_replacement }
       should respond_to_search(creator: { level: User::Levels::ADMIN }).with { @admin_replacement }

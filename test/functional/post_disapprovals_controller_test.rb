@@ -178,6 +178,7 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
 
       context "when a non-mod searches by disapprover name" do
         should respond_to_search(user_name: -> { @approver.name }).with { [] }
+        should respond_to_search(user_name: -> { @approver.name }).as_user { create(:approver) }.with { [] }
       end
 
       context "when a mod searches by disapprover name" do

@@ -24,6 +24,17 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name_contains: "smiling beauty").with { [] }
       should respond_to_search(name_matches: "eautiful").with { [] }
 
+      should "only show private favgroups to their creator and superadmins" do
+        get_auth favorite_groups_path, create(:admin_user), as: :json
+        assert_equal([@mod_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+
+        get_auth favorite_groups_path, @user, as: :json
+        assert_equal([@mod_favgroup.id, @private_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+
+        get_auth favorite_groups_path, create(:superadmin_user), as: :json
+        assert_equal([@mod_favgroup.id, @private_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+      end
+
       should "return 422 for post IDs that aren't integers" do
         get favorite_groups_path, params: { search: { post_ids_include_any_array: ["x"] }}, as: :json
         assert_response 422
@@ -74,7 +85,7 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not show private favgroups to other users" do
-        get_auth favorite_group_path(@private_favgroup), create(:user)
+        get_auth favorite_group_path(@private_favgroup), create(:admin_user)
         assert_response 403
       end
     end

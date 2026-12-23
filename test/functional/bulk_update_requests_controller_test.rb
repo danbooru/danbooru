@@ -325,6 +325,45 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_includes(response.body, "+1 /")
       end
 
+      should "not show a BUR without a forum post in a private topic to users who can't see the topic" do
+        private_topic = create(:mod_up_forum_topic)
+        private_bur = as(@mod) { create(:bulk_update_request, user: @mod, forum_topic: private_topic) }
+        private_bur.update!(forum_post: nil)
+
+        get_auth bulk_update_requests_path(search: { id: private_bur.id }), @user, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get_auth bulk_update_requests_path(search: { id: private_bur.id }), @mod, as: :json
+        assert_response :success
+        assert_equal([private_bur.id], response.parsed_body.pluck("id"))
+
+        get_auth bulk_update_request_path(private_bur), @user, as: :json
+        assert_response 403
+
+        get_auth bulk_update_request_path(private_bur), @mod, as: :json
+        assert_response :success
+      end
+
+      should "only show a BUR without a forum post in a deleted topic to moderators" do
+        deleted_topic = create(:forum_topic)
+        deleted_bur = as(@mod) { create(:bulk_update_request, user: @mod, forum_topic: deleted_topic) }
+        deleted_bur.update!(forum_post: nil)
+        deleted_topic.soft_delete!(updater: @mod)
+
+        get_auth bulk_update_requests_path(search: { id: deleted_bur.id }), @user, as: :json
+        assert_equal([], response.parsed_body)
+
+        get_auth bulk_update_requests_path(search: { id: deleted_bur.id }), @mod, as: :json
+        assert_equal([deleted_bur.id], response.parsed_body.pluck("id"))
+
+        get_auth bulk_update_request_path(deleted_bur), @user, as: :json
+        assert_response 403
+
+        get_auth bulk_update_request_path(deleted_bur), @mod, as: :json
+        assert_response :success
+      end
+
       should "not show a BUR in a deleted topic to users who can't see deleted posts" do
         deleted_topic = create(:forum_topic, title: "Deleted topic title")
         deleted_bur = as(@mod) { create(:bulk_update_request, user: @mod, forum_topic: deleted_topic, script: "create alias del_a -> del_b") }

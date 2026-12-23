@@ -23,7 +23,7 @@ class RateLimitsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not show users rate limits belonging to other users" do
-        get_auth rate_limits_path, create(:user)
+        get_auth rate_limits_path, create(:admin_user)
 
         assert_response :success
         assert_select "tbody tr", count: 0
