@@ -58,6 +58,14 @@ module Source::Tests::URL
       should parse_url("https://ko-fi.com/T6T41FDFF/gallery/?action=gallery").into(
         profile_url: "https://ko-fi.com/T6T41FDFF",
       )
+
+      should parse_url("https://ko-fi.com/i/IU7U5SS0YZ").into(extractor_class: Source::Extractor::KofiGalleryItem)
+      should parse_url("https://ko-fi.com/s/5fc8f89b6e").into(extractor_class: Source::Extractor::KofiShopItem)
+      should parse_url("https://ko-fi.com/c/780f9a88f9").into(extractor_class: Source::Extractor::KofiCommission)
+      should parse_url("https://ko-fi.com/post/Hooligans-Update-3-May-30th-2024-S6S0YPT5K").into(extractor_class: Source::Extractor::KofiPost)
+      should parse_url("https://ko-fi.com/johndaivid").into(extractor_class: Source::Extractor::Kofi)
+      should parse_url("https://ko-fi.com/album/Q5Q2JPOWH").into(album_id: "Q5Q2JPOWH", page_url: nil, profile_url: nil)
+      should parse_url("https://ko-fi.com", "https://ko-fi.com/Gallery").into(page_url: nil, profile_url: nil)
     end
 
     should parse_url("https://storage.ko-fi.com/cdn/useruploads/post/6132206b-945b-42e9-8326-b4de510bb1da_ilustraci%C3%B3n9_2.png").into(site_name: "Ko-fi")

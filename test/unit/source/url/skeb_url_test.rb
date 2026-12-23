@@ -44,6 +44,9 @@ module Source::Tests::URL
         animated?: false,
         watermarked?: false,
       )
+
+      should parse_url("https://skeb.jp/@OrvMZ/works/3").into(api_url: "https://skeb.jp/api/users/OrvMZ/works/3")
+      should parse_url("https://skeb.jp/@OrvMZ").into(api_url: nil)
     end
 
     should parse_url("https://skeb.imgix.net/requests/229088_2?bg=%23fff&auto=format&w=800&s=9cac8b76c0838f2df4f19ebc41c1ae0a").into(site_name: "Skeb")

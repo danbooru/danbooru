@@ -26,6 +26,8 @@ module Source::Tests::URL
         "https://galleria.emotionflow.com/40775/創作/",
         "http://temp.emotionflow.com/7289/",
       )
+
+      should parse_url("http://galleria.emotionflow.com/IllustDetailV.jsp", "http://galleria.emotionflow.com/IllustDetailV.jsp?TD=abc").into(page_url: nil, profile_url: nil)
     end
 
     should parse_url("https://galleria-img.emotionflow.com/user_img9/40775/i660870_869.jpeg").into(site_name: "Galleria")

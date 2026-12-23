@@ -119,6 +119,8 @@ module Source::Tests::URL
       should parse_url("https://www.fb.com/sinyu.tang.9").into(
         profile_url: "https://www.facebook.com/sinyu.tang.9",
       )
+
+      should parse_url("https://scontent.fsgn5-9.fna.fbcdn.net/v/t39.30808-6/309323819_508092881325063_3405094124539311476_n.jpg").into(image_url?: true, bad_link?: nil)
     end
 
     should parse_url("https://scontent-sin1-1.xx.fbcdn.net/hphotos-xtp1/t31.0-8/11254493_576443445841777_7716273903390212288_o.jpg").into(site_name: "Facebook")

@@ -104,6 +104,17 @@ module Source::Tests::URL
         page_url: nil,
         profile_url: nil,
       )
+
+      should parse_url("https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s540x810/6433414944c280dfd6e8bb482e1d9f6466433901.pnj").into(full_image_url: "https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s21000x21000/6433414944c280dfd6e8bb482e1d9f6466433901.png")
+      should parse_url("https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_720.mp4").into(candidate_full_image_urls: %w[1280 720 640 540 500h 500 400 250 100].map { |size| "https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_#{size}.mp4" })
+      should parse_url("https://at.tumblr.com/everythingfox/everythingfox-so-sleepy/d842mqsx8lwd").into(blog_name: "everythingfox", profile_url: "https://everythingfox.tumblr.com")
+      should parse_url("https://www.tumblr.com/blog/view/artofelaineho/187614935612").into(blog_name: "artofelaineho", work_id: "187614935612", page_url: "https://artofelaineho.tumblr.com/post/187614935612")
+      should parse_url("https://tmblr.co/ZdPV4t2OHwdv5").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://www.tumblr.com/post/123").into(blog_name: nil, page_url: nil, profile_url: nil)
+
+      should "use the site as the profile URL for a blog with a custom domain" do
+        assert_equal("https://yra.sixc.me", Source::URL::Tumblr.new("https://yra.sixc.me/post/188329187312").profile_url)
+      end
     end
 
     should parse_url("http://data.tumblr.com/07e7bba538046b2b586433976290ee1f/tumblr_o3gg44HcOg1r9pi29o1_raw.jpg").into(site_name: "Tumblr")

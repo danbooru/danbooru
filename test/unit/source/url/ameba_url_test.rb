@@ -14,7 +14,9 @@ module Source::Tests::URL
         "https://s.ameblo.jp/hanauta-os/entry-11860045489.html",
       )
 
-      should_eventually be_image_url("http://stat.ameba.jp/user_images/20130802/21/moment1849/38/bd/p")
+      should be_image_url(
+        "http://stat.ameba.jp/user_images/20140618/04/hanauta-os/d9/9d/j/o0480069212976538309.jpg?caw=1125",
+      )
 
       should parse_url("http://marilyn77.ameblo.jp/").into(
         username: "marilyn77",
@@ -36,6 +38,11 @@ module Source::Tests::URL
       should parse_url("http://stat.ameba.jp/user_images/20130802/21/moment1849/38/bd/p").into(
         username: "moment1849",
         profile_url: "https://ameblo.jp/moment1849",
+      )
+
+      should parse_url("http://stat001.ameba.jp/user_images/20100212/15/weekend00/74/31/j/").into(
+        username: "weekend00",
+        profile_url: "https://ameblo.jp/weekend00",
       )
 
       should parse_url("https://profile.ameba.jp/ameba/kbnr32rbfs").into(

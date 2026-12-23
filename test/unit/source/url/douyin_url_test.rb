@@ -64,6 +64,8 @@ module Source::Tests::URL
       should parse_url("https://www.douyin.com/user/MS4w..%2F..%2Fx").into(sec_uid: nil, profile_url: nil)
       should parse_url("https://www.douyin.com/discover?modal_id=1%26x=2").into(post_id: nil, page_url: nil)
       should parse_url("https://www.douyin.com/discover?modal_id[]=1").into(post_id: nil, page_url: nil)
+
+      should parse_url("https://v.douyin.com/znwIiWQwdiU/").into(extractor_class: Source::Extractor::URLShortener)
     end
 
     should parse_url("https://www.douyin.com/video/7127940372856114467").into(site_name: "Douyin")

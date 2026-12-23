@@ -8,6 +8,8 @@ module Source::Tests::URL
         "https://m.ask.fm/kiminaho",
         "http://ask.fm/cyoooooon/best",
       )
+
+      should parse_url("https://ask.fm/").into(page_url: nil, profile_url: nil, bad_source?: true)
     end
 
     should parse_url("https://ask.fm/kiminaho").into(site_name: "Ask.fm")

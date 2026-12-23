@@ -19,6 +19,8 @@ module Source::Tests::URL
         "https://caminukai-art.carrd.co#",
         "https://otonokj.crd.co",
       )
+
+      should parse_url("https://carrd.co/assets/images/image01.jpg", "https://www.carrd.co/assets/images/image01.jpg").into(page_url: nil, profile_url: nil)
     end
 
     should parse_url("https://rosymiz.carrd.co/assets/images/gallery01/1a19b400.jpg?v=c6f079b5").into(site_name: "Carrd")

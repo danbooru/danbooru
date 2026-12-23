@@ -89,6 +89,10 @@ module Source::Tests::URL
       should parse_url("https://i0.hdslb.com/bfs/article/watermark/dccf0575ae604b5f96e9593a38241b897e10fc4b.png").into(
         full_image_url: "https://i0.hdslb.com/bfs/article/watermark/dccf0575ae604b5f96e9593a38241b897e10fc4b.png",
       )
+
+      should parse_url("https://www.bilibili.com/s/video/BV18b4y1X7av").into(video_id: "BV18b4y1X7av", page_url: "https://www.bilibili.com/video/BV18b4y1X7av/")
+      should parse_url("https://i0.hdslb.com/bfs/activity-plat/static/2cf2b9af5d3c5781d611d6e36f405144/E738vcDvd3.png").into(image_url?: true, full_image_url: nil)
+      should parse_url("https://b23.tv/h5v55co").into(extractor_class: Source::Extractor::URLShortener)
     end
 
     should parse_url("https://i0.hdslb.com/bfs/new_dyn/675526fd8baa2f75d7ea0e7ea957bc0811742550.jpg").into(site_name: "Bilibili")

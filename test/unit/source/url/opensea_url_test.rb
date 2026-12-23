@@ -29,6 +29,8 @@ module Source::Tests::URL
       should_not be_secondary_url(
         "https://opensea.io/tororotororo",
       )
+
+      should parse_url("https://i2c.seadn.io/ethereum/0x495f947276749ce646f68ac8c248420045cb7b5e/61c60eeae8d8b9bccb53223b1c4d1f/9361c60eeae8d8b9bccb53223b1c4d1f.jpeg?w=1000").into(chain: "ethereum", contract_id: "0x495f947276749ce646f68ac8c248420045cb7b5e", page_url: nil, full_image_url: "https://raw2.seadn.io/ethereum/0x495f947276749ce646f68ac8c248420045cb7b5e/61c60eeae8d8b9bccb53223b1c4d1f/9361c60eeae8d8b9bccb53223b1c4d1f.jpeg")
     end
 
     should parse_url("https://i.seadn.io/s/raw/files/473d8a4978c86ede320b8372dfe2a8b3.png?auto=format&dpr=1&w=384").into(site_name: "OpenSea")

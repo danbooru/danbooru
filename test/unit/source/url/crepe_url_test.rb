@@ -105,6 +105,8 @@ module Source::Tests::URL
       should parse_url("https://crepe.cm/@yolrsona/t71oz0uls%3Fx=1").into(commission_slug: nil, page_url: nil)
       should parse_url("https://crepe.cm/@yolrsona/portfolios/..%2F..%2Fadmin").into(portfolio_slug: nil, page_url: nil)
       should parse_url("https://kre.pe/..%2Fx").into(redirect_id: nil)
+
+      should parse_url("https://kre.pe/E0f0").into(extractor_class: Source::Extractor::URLShortener)
     end
 
     should parse_url("HTTPS://I.CREPE.LAND/http://CREPE.LAND/portfolio/6/6h/6hwx89nokxxdag7n24ee1yfhndsu0nan_%EB%82%99%EC%84%AF%21.jpg?h=640").into(full_image_url: "https://crepe.land/portfolio/6/6h/6hwx89nokxxdag7n24ee1yfhndsu0nan_%EB%82%99%EC%84%AF%21.jpg")

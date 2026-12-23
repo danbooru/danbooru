@@ -62,6 +62,8 @@ module Source::Tests::URL
         album_id: "81953329",
         page_url: nil,
       )
+
+      should parse_url("https://www.duitang.com/blog/?id=1311160131").into(profile_url: nil)
     end
 
     should parse_url("https://www.duitang.com/blog/?id=1%26x%3D1").into(blog_id: nil)

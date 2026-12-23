@@ -20,6 +20,13 @@ module Source::Tests::URL
       should be_bad_source(
         "https://naver.me/FABhCw8Z",
       )
+
+      should parse_url("https://post-phinf.pstatic.net/MjAyMDAyMTVfMjQy/MDAxNTgxNzE2NTY5Njg0.ozzkHtgYHjePRKofX6NbJ_f4gA_4xha9OuLFELr9iAIg.Dm3x5uVIUY0DMlL2vf2JvT3hIucI8gE2lKnTIXcf3Awg.JPEG/%EB%8F%8C1.jpg?type=w1200").into(image_url?: true, bad_link?: true, full_image_url: "https://post-phinf.pstatic.net/MjAyMDAyMTVfMjQy/MDAxNTgxNzE2NTY5Njg0.ozzkHtgYHjePRKofX6NbJ_f4gA_4xha9OuLFELr9iAIg.Dm3x5uVIUY0DMlL2vf2JvT3hIucI8gE2lKnTIXcf3Awg.JPEG/돌1.jpg")
+      should parse_url("https://post.naver.com/viewer/image.nhn?src=https://post-phinf.pstatic.net/MjAxODEyMjZfMiAg/MDAxNTQ1NzgzMzAwMDkz.uFFOHZ8HeFnn-9_qpr3kl4QAt4pvMBi1O1evmSIp8Y4g.PMJ-2dLbfuqMxzEg62Bc84vUn7v0Cjttfaxd8HaY9TIg.JPEG/%25EA%25B0%259C%25EC%259D%25B8%25EC%259E%2591_%25EB%25B8%2594%25EC%2586%258C%25EB%25A6%25B0%25EC%25A1%25B1.jpg").into(full_image_url: "https://post-phinf.pstatic.net/MjAxODEyMjZfMiAg/MDAxNTQ1NzgzMzAwMDkz.uFFOHZ8HeFnn-9_qpr3kl4QAt4pvMBi1O1evmSIp8Y4g.PMJ-2dLbfuqMxzEg62Bc84vUn7v0Cjttfaxd8HaY9TIg.JPEG/개인작_블소린족.jpg")
+      should parse_url("https://post.naver.com/viewer/image.nhn?src=https%3A%2F%2Fexample.com%2F1.jpg").into(full_image_url: nil)
+      should parse_url("https://naver.me/FABhCw8Z").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://post.naver.com/viewer/postView.naver?volumeNo=33304944&memberNo=7662880").into(extractor_class: nil, mobile_page_url: "https://m.post.naver.com/viewer/postView.naver?volumeNo=33304944&memberNo=7662880")
+      should parse_url("https://post.naver.com/my.naver?memberNo=7662880").into(mobile_page_url: nil)
     end
 
     should parse_url("https://m.post.naver.com/viewer/postView.naver?volumeNo=33304944&memberNo=7662880").into(site_name: "Naver Post")

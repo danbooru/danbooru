@@ -16,6 +16,9 @@ module Source::Tests::URL
       should be_profile_url(
         "https://picdig.net/ema/portfolio",
       )
+
+      should parse_url("https://picdig.net/supercanoyan/projects/71c55605-3eca-4660-991c-ee24b9a7b684").into(api_page_url: "https://picdig.net/api/users/supercanoyan/projects/71c55605-3eca-4660-991c-ee24b9a7b684")
+      should parse_url("https://picdig.net/supercanoyan/portfolio").into(api_page_url: nil)
     end
 
     should parse_url("https://picdig.net/images/e2fc48ae-7391-44a3-993a-ce093f797510/45057c9b-2709-4c1f-b00c-d9b44898db98/2021/11/7954f986-e471-4d41-9d06-16a1a695b42d.png").into(site_name: "Picdig")

@@ -22,6 +22,8 @@ module Source::Tests::URL
         "https://danbooru.donmai.us/users/1",
         "https://danbooru.donmai.us/users/1.json",
       )
+
+      should parse_url("https://cdn.donmai.us/sample/8d/81/sample-8d819da4871c3ca39f428999df8220ce.jpg").into(candidate_full_image_urls: %w[jpg png gif mp4 webm webp avif zip swf].map { |ext| "https://cdn.donmai.us/original/8d/81/8d819da4871c3ca39f428999df8220ce.#{ext}" })
     end
 
     should parse_url("https://cdn.donmai.us/sample/8d/81/__sonetto_reverse_1999_drawn_by_beishang_yutou__sample-8d819da4871c3ca39f428999df8220ce.jpg").into(site_name: "Danbooru")

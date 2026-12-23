@@ -29,6 +29,10 @@ module Source::Tests::URL
         "https://xhslink.cn/WNd9gI",
         "https://xhslink.com/o/3y3uwYYeyHn",
       )
+
+      should parse_url("https://img.xiaohongshu.com/avatar/5b56be0014de415b2db830a6.jpg@160w_160h_92q_1e_1c_1x.jpg").into(full_image_url: "https://img.xiaohongshu.com/avatar/5b56be0014de415b2db830a6.jpg")
+      should parse_url("https://xhslink.com/WNd9gI").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://www.xiaohongshu.com/explore/6421b331000000002702901f").into(extractor_class: Source::Extractor::Xiaohongshu, full_image_url: nil)
     end
 
     should parse_url("http://sns-webpic-qc.xhscdn.com/202405050857/60985d4963cfb500a9b0838667eb3adc/1000g00828idf6nofk05g5ohki5uk137o8beqcv8!nd_dft_wgth_webp_3").into(site_name: "Xiaohongshu")

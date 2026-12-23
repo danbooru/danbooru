@@ -14,6 +14,8 @@ module Source::Tests::URL
       should parse_url("http://yfrog.com/user/0128sinonome/photos").into(
         profile_url: "http://yfrog.com/user/0128sinonome/photos",
       )
+
+      should parse_url("http://yfrog.com/gyi2smoj").into(profile_url: nil)
     end
 
     should parse_url("http://yfrog.com/gyi1smoj").into(site_name: "Yfrog")

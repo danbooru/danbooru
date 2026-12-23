@@ -39,6 +39,13 @@ module Source::Tests::URL
       should be_bad_source(
         "https://vk.com/away.php?to=https%3A%2F%2Fwww.google.com",
       )
+
+      should parse_url("https://sun9-82.userapi.com/s/v1/ig2/AFxC0mg2RFaJNkKI-2SZI0MRJh7j3LPA3IxwyR3NWjv7c-ORpcoUAqPIRM-q1agdATTZAQDhKWosNajAOieOQG5O.jpg?quality=96").into(full_image_url: "https://sun9-82.userapi.com/s/v1/ig2/AFxC0mg2RFaJNkKI-2SZI0MRJh7j3LPA3IxwyR3NWjv7c-ORpcoUAqPIRM-q1agdATTZAQDhKWosNajAOieOQG5O.jpg?quality=96&cs=99999x99999")
+      should parse_url("http://sun4.dataix-kz-akkol.userapi.com/c854320/v854320725/772f0/W3F-BmEDE5c.jpg").into(full_image_url: "https://pp.userapi.com/c854320/v854320725/772f0/W3F-BmEDE5c.jpg")
+      should parse_url("https://vk.com/away.php?to=https%3A%2F%2Fwww.google.com").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://vk.com/wall-185765571_2635").into(extractor_class: Source::Extractor::Vk, wall_id: "-185765571", mobile_url: "https://m.vk.com/wall-185765571_2635")
+      should parse_url("https://vk.com/photo-143305139_457245182?list=wall-143305139_11133").into(wall_id: nil, mobile_url: "https://m.vk.com/photo-143305139_457245182?list=wall-143305139_11133")
+      should parse_url("https://vk.com/enigmasblog").into(mobile_url: nil, wall_id: nil)
     end
 
     should parse_url("https://sun9-69.userapi.com/impg/VJBWV0vYZJLRhFBkQxaVtVo9_givXP6BycJJow/RBoOQ0nHMNc.jpg?size=1200x1600&quality=96&sign=73e562b2f74629cba714f7a348d0e815&type=album").into(site_name: "Vk")
@@ -51,7 +58,7 @@ module Source::Tests::URL
     should parse_url("https://vk.com/event111347180").into(profile_url: "https://vk.com/wall-111347180")
     should parse_url("https://vk.com/id194141788").into(profile_url: "https://vk.com/id194141788")
 
-    should parse_url("https://vk.com/doc-111670353_502376172?hash=TTii3BdlGkIC4jg5gogivpeGzfVnO641Tm1XojRZ5yk").into(doc_hash: "TTii3BdlGkIC4jg5gogivpeGzfVnO641Tm1XojRZ5yk")
+    should parse_url("https://vk.com/doc-111670353_502376172?hash=TTii3BdlGkIC4jg5gogivpeGzfVnO641Tm1XojRZ5yk").into(doc_hash: "TTii3BdlGkIC4jg5gogivpeGzfVnO641Tm1XojRZ5yk", mobile_url: "https://m.vk.com/doc-111670353_502376172?hash=TTii3BdlGkIC4jg5gogivpeGzfVnO641Tm1XojRZ5yk")
     should parse_url("https://vk.com/doc-111670353_502376172?hash=1%26x%3D1").into(doc_hash: nil)
 
     context "Malformed URLs" do

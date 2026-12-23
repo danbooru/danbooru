@@ -26,6 +26,10 @@ module Source::Tests::URL
         "https://poipiku.com/IllustListGridPcV.jsp?ID=9056",
         "https://poipiku.com/6849873",
       )
+
+      should parse_url("https://cdn.poipiku.com/009416896/010718302_W0EFku4aW.jpeg_640.jpg").into(full_image_url: "https://cdn.poipiku.com/009416896/010718302_W0EFku4aW.jpeg")
+      should parse_url("https://cdn.poipiku.com/000003310/000007036.jpeg_640.jpg").into(full_image_url: "https://cdn.poipiku.com/000003310/000007036.jpeg")
+      should parse_url("https://cdn.poipiku.com/000003310/000007036.jpeg_640.jpg?Expires=1700000000&Signature=abc~&Key-Pair-Id=XYZ").into(full_image_url: "https://cdn.poipiku.com/000003310/000007036.jpeg?Expires=1700000000&Signature=abc~&Key-Pair-Id=XYZ")
     end
 
     should parse_url("https://cdn.poipiku.com/009416896/010718302_023702506_X5LNftu5w.jpeg?Expires=XXX&Signature=XXX&Key-Pair-Id=XXX").into(site_name: "Poipiku")

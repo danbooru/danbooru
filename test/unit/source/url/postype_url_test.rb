@@ -29,6 +29,13 @@ module Source::Tests::URL
       should be_bad_source(
         "https://posty.pe/343rpc",
       )
+
+      should parse_url("https://nanbongman0.postype.com/series/964724/타투리소스").into(blogname: "nanbongman0", series_id: "964724", page_url: nil)
+      should parse_url("https://www.postype.com/@fruitsnoir/series/450088").into(series_id: "450088", profile_url: "https://www.postype.com/@fruitsnoir", page_url: nil)
+      should parse_url("https://d33pksfia2a94m.cloudfront.net/assets/img/brand/favicon.png").into(image_url?: true, full_image_url: nil)
+      should parse_url("https://posty.pe/343rpc").into(redirect_id: "343rpc", extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://www.postype.com/@fruitsnoir/post/5776600").into(extractor_class: Source::Extractor::Postype)
+      should parse_url("https://www.postype.com/post/12206917").into(profile_url: nil)
     end
 
     should parse_url("https://d3mcojo3jv0dbr.cloudfront.net/2021/03/19/20/57/7e8c74bfe4a77f6a037ed8b02194955c.webp?w=240&h=180&q=65").into(site_name: "Postype")

@@ -53,6 +53,9 @@ module Source::Tests::URL
       )
 
       should parse_url("https://www.tiktok.com/@ajmarekart?_t=ZM-8wmxRtoZXjq&_r=1").into(site_name: "TikTok")
+
+      should parse_url("https://vt.tiktok.com/ZSa9V7ert/").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://www.tiktok.com/@ajmarekart").into(extractor_class: Source::Extractor::Tiktok)
     end
 
     should parse_url("https://vm.tiktok.com/ZSa9V7ert/").into(redirect_id: "ZSa9V7ert")

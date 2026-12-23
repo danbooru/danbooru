@@ -27,6 +27,8 @@ module Source::Tests::URL
       should_not be_profile_url(
         "https://www.plurk.com/search?q=blah",
       )
+
+      should parse_url("https://www.plurk.com/m/p/okxzae?r=7590694648").into(response_id: "7590694648")
     end
 
     should parse_url("https://images.plurk.com/5wj6WD0r6y4rLN0DL3sqag.jpg").into(site_name: "Plurk")

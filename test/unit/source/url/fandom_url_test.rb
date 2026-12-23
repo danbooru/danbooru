@@ -186,6 +186,9 @@ module Source::Tests::URL
         page_url: nil,
         profile_url: nil,
       )
+
+      should parse_url("https://static.wikia.nocookie.net/74a9f058-f816-4856-8aad-c398aa8a4c81/thumbnail/width/400/height/400").into(full_image_url: "https://static.wikia.nocookie.net/74a9f058-f816-4856-8aad-c398aa8a4c81?format=original")
+      should parse_url("http://images3.wikia.nocookie.net/fireemblem/images/archive/2/2b/20080623085034%21Dorothy.JPG").into(full_image_url: nil, page_url: nil)
     end
 
     should parse_url("https://vignette.wikia.nocookie.net/valkyriecrusade/images/c/c5/Crimson_Hatsune_H.png/revision/latest?cb=20180702031954").into(site_name: "Fandom")

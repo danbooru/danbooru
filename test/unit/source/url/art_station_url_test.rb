@@ -55,6 +55,8 @@ module Source::Tests::URL
       should parse_url("https://artstation.com/artist/sa-dui").into(
         profile_url: "https://www.artstation.com/sa-dui",
       )
+
+      should parse_url("https://www.artstation.com/artwork/04XA4").into(full_image_url: nil)
     end
 
     should parse_url("http://cdna.artstation.com/p/assets/images/images/005/804/224/large/titapa-khemakavat-sa-dui-srevere.jpg?1493887236").into(site_name: "ArtStation")

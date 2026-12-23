@@ -25,6 +25,8 @@ module Source::Tests::URL
         "https://p3-bcy.bcyimg.com/banciyuan/4aad9c6849ca46da86532cdef8b12e42~tplv-banciyuan-obj.image",
         "https://img-bcy-qn.pstatp.com/user/3026810/item/c0r0r/9639565bfd064e078f79cb74f0f88cbb.jpg",
       )
+
+      should parse_url("https://bcy.net/item/detail/6576655701886632206").into(profile_url: nil)
     end
 
     should parse_url("https://img5.bcyimg.com/drawer/103785/post/178q3/88fdb790392d11e7b58d17da09c22716.jpg/w650").into(site_name: "BCY")

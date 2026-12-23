@@ -7,6 +7,8 @@ module Source::Tests::URL
         "http://hi.baidu.com/new/mocaorz",
         "http://hi.baidu.com/longbb1127/home",
       )
+
+      should parse_url("http://hi.baidu.com/").into(page_url: nil, profile_url: nil, bad_source?: true)
     end
 
     should parse_url("http://hi.baidu.com/new/mocaorz").into(site_name: "Baidu")

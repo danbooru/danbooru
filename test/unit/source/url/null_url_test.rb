@@ -26,6 +26,8 @@ module Source::Tests::URL
         assert_equal("Circle.ms", Source::URL.parse("https://portal.circle.ms/Circle/Index/10084525").site_name)
         assert_equal("Class101", Source::URL.parse("https://class101.net/products/315Q19v2UzhkELv2X4Xa").site_name)
         assert_equal("Colors Live", Source::URL.parse("https://www.colorslive.com/artist/nasubino").site_name)
+        assert_equal("Mixi.jp", Source::URL.parse("http://mixi.jp/show_friend.pl?id=310102").site_name)
+        assert_equal("Strikingly", Source::URL.parse("https://sasimekk.mystrikingly.com").site_name)
         assert_equal("Curious Cat", Source::URL.parse("https://curiouscat.live/LOPPromptbot").site_name)
         assert_equal("Danbooru", Source::URL.parse("https://danbooru.donmai.us/users/1176221").site_name)
         assert_equal("Doujinshi.org", Source::URL.parse("http://www.doujinshi.org/browse/author/92838/Ojo").site_name)
@@ -201,5 +203,35 @@ module Source::Tests::URL
     end
 
     should parse_url("https://foo.com.").into(site_name: "Foo")
+
+    context "URLs of known sites that aren't fully handled" do
+      should parse_url("https://curiouscat.me/azurane").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://crepu.net/user/Mizunouchilucia").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://derpibooru.org/tags/artist-colon-checkerboardazn").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://drawcrowd.com/agussw").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://drawr.net/matsu310").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://www.geocities.jp/nanp002001").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://www.inprnt.com/gallery/zuyuancesartoo/").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://ecchi.iwara.tv/users/marumega").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://mblg.tv/ikusanin01/").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://mega.nz/file/9zxwxCDD#TJn7S7sPag30wDVD-kaVhFkeROzz-fE7_ZOb3gIZPTA").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://mixi.jp/show_friend.pl?id=310102").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://monappy.jp/u/abara_bone").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://peing.net/ja/scape0505kigkig").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://www.pictaram.com/user/5ish/3048385011/1350040096769940245_3048385011").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://www7.plala.or.jp/reirei").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://www.pornhub.com/model/mizzpeachy").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://www.redbubble.com/people/limb").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://society6.com/serafleur/").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://soundgasm.net/MilkteaMomoko").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("https://twitcasting.tv/satecoon").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://www.ustream.tv/channel/633b").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://spibal.webclap.com").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+      should parse_url("http://yaplog.jp/niyang53").into(recognized?: true, page_url?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+    end
+
+    context "URLs of unknown sites" do
+      should parse_url("https://foo.com/bar.jpg").into(recognized?: false, bad_source?: nil, bad_link?: nil, image_sample?: nil)
+    end
   end
 end

@@ -82,6 +82,8 @@ module Source::Tests::URL
           full_image_url: "https://image-assets.mihuashi.com/2016/06/17/23/thpe8pgsekfzw23ammqnmdmtpdj6me22/Q板天子.png",
         )
       end
+
+      should parse_url("https://www.mihuashi.com/works/13895001").into(parsed_date: nil)
     end
 
     should parse_url("https://image-assets.mihuashi.com/permanent/29105|-2024/05/29/16/FuE-9jWo-aPKXOq2KP2ZsR5Nxnqa.jpg").into(site_name: "Mihuashi")
