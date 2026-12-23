@@ -31,8 +31,9 @@ class EmailsController < ApplicationController
   end
 
   def update
-    @email_address = authorize email_address
+    @email_address = email_address
     @email_address.assign_attributes(request: request, updater: current_user, **permitted_attributes(@email_address))
+    authorize @email_address
     @email_address.save(context: :deliverable)
     @user = @email_address.user
 
