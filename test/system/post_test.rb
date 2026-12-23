@@ -9,11 +9,9 @@ class PostSystemTest < ApplicationSystemTestCase
   end
 
   def assert_current_post_scrolled_into_view
-    scrolled = page.document.synchronize do
+    page.document.synchronize do
       page.evaluate_script("document.querySelector('.post-relationship-previews .posts-container').scrollLeft > 0") or raise Capybara::ExpectationNotMet, "The current post wasn't scrolled into view"
     end
-
-    assert(scrolled)
   end
 
   context "Post:" do
@@ -125,6 +123,20 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_visible ".post-relationship-previews"
     end
 
+    should "keep the parent and child post previews hidden after pressing the back button" do
+      child = create(:post, parent: @post)
+      visit post_path(@post)
+      assert_visible ".post-relationship-previews"
+
+      visit post_path(child)
+      click_link "« hide"
+      assert_hidden ".post-relationship-previews"
+
+      page.go_back
+      assert_current_path post_path(@post)
+      assert_hidden ".post-relationship-previews"
+    end
+
     should "scroll the parent and child post previews to the current post" do
       parent = create(:post_with_file, filename: "jpg/test.jpg")
       create(:post_with_file, filename: "png/test.png", parent: parent)
@@ -137,6 +149,7 @@ class PostSystemTest < ApplicationSystemTestCase
 
       click_link "« hide"
       click_link "show »"
+      assert_visible ".post-relationship-previews"
       assert_current_post_scrolled_into_view
     end
 

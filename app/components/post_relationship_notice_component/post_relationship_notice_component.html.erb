@@ -1,4 +1,4 @@
-<div class="post-relationship-notice-component notice notice-small post-notice <%= notice_class %>" x-data="postRelationshipNotice(<%= open? %>)">
+<div class="post-relationship-notice-component notice notice-small post-notice <%= notice_class %>" x-data="postRelationshipNotice">
   <% if viewing_parent? %>
     This post has <%= link_to pluralize(children.length, "child"), posts_path(tags: search), rel: "nofollow" %>
   <% else %>

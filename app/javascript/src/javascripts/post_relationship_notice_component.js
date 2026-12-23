@@ -1,23 +1,17 @@
 import Alpine from "@alpinejs/csp";
-import Cookie from "./cookie";
+import AlpineCookieStorage from "./alpine_cookie_storage";
 
 // The parent and child post notices on the post page. Remembers whether the previews are hidden in a cookie.
-Alpine.data("postRelationshipNotice", (open) => ({
-  open,
+Alpine.data("postRelationshipNotice", () => ({
+  open: Alpine.$persist(1).as("show-relationship-previews").using(AlpineCookieStorage),
 
   init() {
     this.scrollToCurrentPost();
   },
 
   toggle() {
-    this.open = !this.open;
-
-    if (this.open) {
-      Cookie.put("show-relationship-previews", "1");
-      this.$nextTick(() => this.scrollToCurrentPost());
-    } else {
-      Cookie.put("show-relationship-previews", "0");
-    }
+    this.open = Number(!this.open);
+    this.$nextTick(() => this.scrollToCurrentPost());
   },
 
   // Scroll the previews so that the current post is visible, along with half of the post before it.
