@@ -8,9 +8,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://blog.kakaocdn.net/dn/RA1tu/btsFf2xGLbg/VzHK4tqMEWkeqUgDBxSkkK/img.jpg],
         media_files: [{ file_size: 12_774_450 }],
         page_url: nil,
+        profile_url: nil,
         profile_urls: [],
         display_name: nil,
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: nil,
         dtext_artist_commentary_desc: nil,
@@ -23,9 +26,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://t1.daumcdn.net/cfile/tistory/99EE76395C27CAF80B?original],
         media_files: [{ file_size: 74_214 }],
         page_url: nil,
+        profile_url: nil,
         profile_urls: [],
         display_name: nil,
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: nil,
         dtext_artist_commentary_desc: nil,
@@ -38,9 +44,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://blog.kakaocdn.net/dn/biaXrk/btsFefq3Y8k/YYadjg46g5ui1xzeY06GKk/img.jpg],
         media_files: [{ file_size: 383_245 }],
         page_url: nil,
+        profile_url: nil,
         profile_urls: [],
         display_name: nil,
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: nil,
         dtext_artist_commentary_desc: nil,
@@ -61,6 +70,7 @@ module Source::Tests::Extractor
           { file_size: 252_949 },
         ],
         page_url: "https://lessmore.tistory.com/889",
+        profile_url: "https://lessmore.tistory.com",
         profile_urls: %w[https://lessmore.tistory.com],
         display_name: "바카롱",
         username: "lessmore",
@@ -166,6 +176,7 @@ module Source::Tests::Extractor
           { file_size: 19_912 },
         ],
         page_url: "https://caswac1.tistory.com/419",
+        profile_url: "https://caswac1.tistory.com",
         profile_urls: %w[https://caswac1.tistory.com],
         display_name: "caswc",
         username: "caswac1",
@@ -262,9 +273,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://t1.daumcdn.net/cfile/tistory/99EE76395C27CAF80B?original],
         media_files: [{ file_size: 74_214 }],
         page_url: "https://stella-krysmas.tistory.com/6",
+        profile_url: "https://stella-krysmas.tistory.com",
         profile_urls: %w[https://stella-krysmas.tistory.com],
         display_name: "딤라이트",
         username: "stella-krysmas",
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["COLOURFUL", "https://stella-krysmas.tistory.com/tag/COLOURFUL"],
           ["창작", "https://stella-krysmas.tistory.com/tag/창작"],
@@ -336,9 +350,12 @@ module Source::Tests::Extractor
           { file_size: 5_371_728 },
         ],
         page_url: "https://stella-krysmas.tistory.com/13",
+        profile_url: "https://stella-krysmas.tistory.com",
         profile_urls: %w[https://stella-krysmas.tistory.com],
         display_name: "딤라이트",
         username: "stella-krysmas",
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["나루토", "https://stella-krysmas.tistory.com/tag/나루토"],
           ["리그오브레전드", "https://stella-krysmas.tistory.com/tag/리그오브레전드"],
@@ -398,9 +415,12 @@ module Source::Tests::Extractor
         "http://lamoncandy1248.tistory.com/16",
         image_urls: [],
         page_url: "https://lamoncandy1248.tistory.com/16",
+        profile_url: "https://lamoncandy1248.tistory.com",
         profile_urls: %w[https://lamoncandy1248.tistory.com],
         display_name: "래몬사탕",
         username: "lamoncandy1248",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "세리카 성장 뭐 그런거",
         dtext_artist_commentary_desc: "",
@@ -412,9 +432,12 @@ module Source::Tests::Extractor
         "https://primemeeting.tistory.com/9999",
         image_urls: [],
         page_url: "https://primemeeting.tistory.com/9999",
+        profile_url: "https://primemeeting.tistory.com",
         profile_urls: %w[https://primemeeting.tistory.com],
         display_name: nil,
         username: "primemeeting",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -429,9 +452,12 @@ module Source::Tests::Extractor
           image_urls: [%r{https://blog.kakaocdn.net/dna/S2xgM/btsdPLPqB9a/AAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV/img.jpg\?credential=.*&expires=.*&allow_ip=&allow_referer=&signature=.*}],
           media_files: [{ file_size: 160_368 }],
           page_url: "https://panchokworkshop.com/520",
+          profile_url: "https://panchokworkshop.com",
           profile_urls: %w[https://panchokworkshop.com],
           display_name: "거친펜촉",
           username: nil,
+          published_at: nil,
+          updated_at: nil,
           tags: [
             ["panchokworkshop", "https://panchokworkshop.com/tag/panchokworkshop"],
             ["거친펜촉", "https://panchokworkshop.com/tag/거친펜촉"],
@@ -440,6 +466,11 @@ module Source::Tests::Extractor
             ["포토샵", "https://panchokworkshop.com/tag/포토샵"],
           ],
           dtext_artist_commentary_title: "202110 Mask",
+          dtext_artist_commentary_desc: <<~EOS.chomp,
+            "[image]":[https://blog.kakaocdn.net/dna/S2xgM/btsdPLPqB9a/AAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV/img.jpg]
+
+            2023
+          EOS
         )
       end
 
@@ -451,9 +482,12 @@ module Source::Tests::Extractor
           image_urls: %w[https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg],
           media_files: [{ file_size: 160_368 }],
           page_url: "https://panchokworkshop.com/520",
+          profile_url: "https://panchokworkshop.com",
           profile_urls: %w[https://panchokworkshop.com],
           display_name: "거친펜촉",
           username: nil,
+          published_at: nil,
+          updated_at: nil,
           tags: [
             ["panchokworkshop", "https://panchokworkshop.com/tag/panchokworkshop"],
             ["거친펜촉", "https://panchokworkshop.com/tag/거친펜촉"],
@@ -462,6 +496,11 @@ module Source::Tests::Extractor
             ["포토샵", "https://panchokworkshop.com/tag/포토샵"],
           ],
           dtext_artist_commentary_title: "202110 Mask",
+          dtext_artist_commentary_desc: <<~EOS.chomp,
+            "[image]":[https://blog.kakaocdn.net/dna/S2xgM/btsdPLPqB9a/AAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV/img.jpg]
+
+            2023
+          EOS
         )
       end
 
@@ -473,9 +512,12 @@ module Source::Tests::Extractor
           image_urls: %w[https://blog.kakaocdn.net/dn/S2xgM/btsdPLPqB9a/dE5Z7C9TuybOkAUOL0btf0/img.jpg],
           media_files: [{ file_size: 160_368 }],
           page_url: "https://panchokworkshop.com/520",
+          profile_url: "https://panchokworkshop.com",
           profile_urls: %w[https://panchokworkshop.com],
           display_name: "거친펜촉",
           username: nil,
+          published_at: nil,
+          updated_at: nil,
           tags: [
             ["panchokworkshop", "https://panchokworkshop.com/tag/panchokworkshop"],
             ["거친펜촉", "https://panchokworkshop.com/tag/거친펜촉"],
@@ -484,6 +526,11 @@ module Source::Tests::Extractor
             ["포토샵", "https://panchokworkshop.com/tag/포토샵"],
           ],
           dtext_artist_commentary_title: "202110 Mask",
+          dtext_artist_commentary_desc: <<~EOS.chomp,
+            "[image]":[https://blog.kakaocdn.net/dna/S2xgM/btsdPLPqB9a/AAAAAAAAAAAAAAAAAAAAABUg4uPZoC9IVFUvx0lVyPj5nsbqpC1pbGaNA3PAXzKV/img.jpg]
+
+            2023
+          EOS
         )
       end
     end

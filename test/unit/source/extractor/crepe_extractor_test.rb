@@ -77,6 +77,11 @@ module Source::Tests::Extractor
           https://crepe.land/commission_type/u/u0/u06v9w1pi6yu8g97u4fuoyrsq4nyoy91_%EB%9D%A0%EB%A1%B1.png
           https://crepe.land/commission_type/9/9b/9b635kxdepnt3pp7rta96hywtkvfhln5_%ED%95%9C%ED%8C%90%EB%B3%B4%EC%A0%952.png
         ],
+        media_files: [
+          { file_size: 5_963_288 },
+          { file_size: 4_796_542 },
+          { file_size: 5_485_435 },
+        ],
         page_url: "https://crepe.cm/@yolrsona/t71oz0uls",
         profile_url: "https://crepe.cm/@yolrsona",
         profile_urls: %w[https://crepe.cm/@yolrsona],

@@ -12,10 +12,14 @@ module Source::Tests::Extractor
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/000/705/368/4k/jey-rain-one1.jpg?1443931773"],
         page_url: "https://jeyrain.artstation.com/projects/04XA4",
         profile_url: "https://www.artstation.com/jeyrain",
+        profile_urls: %w[https://www.artstation.com/jeyrain],
         display_name: "Jey Rain",
         username: "jeyrain",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_title: "pink",
+        dtext_artist_commentary_title: "pink",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -26,8 +30,11 @@ module Source::Tests::Extractor
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/006/066/534/4k/yinan-cui-reika.jpg?1495781565"],
         page_url: "https://dantewontdie.artstation.com/projects/YZK5q",
         profile_url: "https://www.artstation.com/dantewontdie",
+        profile_urls: %w[https://www.artstation.com/dantewontdie],
         display_name: "Yinan Cui",
         username: "dantewontdie",
+        published_at: nil,
+        updated_at: nil,
         tags: %w[gantz Reika],
         artist_commentary_title: "Reika ",
         dtext_artist_commentary_desc: "From Gantz.",
@@ -41,8 +48,11 @@ module Source::Tests::Extractor
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/000/144/922/4k/cassio-yoshiyaki-cody2backup2-yoshiyaki.jpg?1406314198"],
         display_name: "Cassio Yoshiyaki",
         username: "yoshiyaki",
+        published_at: nil,
+        updated_at: nil,
         tags: ["Street Fighter", "Cody", "SF", "NoAI"],
         artist_commentary_title: "Cody from SF",
+        dtext_artist_commentary_title: "Cody from SF",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -53,6 +63,9 @@ module Source::Tests::Extractor
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/006/029/978/4k/amama-l-z.jpg"],
         page_url: nil,
         profile_url: nil,
+        profile_urls: [],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -63,8 +76,11 @@ module Source::Tests::Extractor
         referer: "https://www.artstation.com/artwork/4BWW2",
         page_url: "https://amama.artstation.com/projects/4BWW2",
         profile_url: "https://www.artstation.com/amama",
+        profile_urls: %w[https://www.artstation.com/amama],
         display_name: "Amama L",
         username: "amama",
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -72,6 +88,8 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://cdna.artstation.com/p/assets/covers/images/007/262/828/large/monica-kyrie-1.jpg?1504865060",
         image_urls: ["https://cdn.artstation.com/p/assets/covers/images/007/262/828/original/monica-kyrie-1.jpg?1504865060"],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -81,7 +99,10 @@ module Source::Tests::Extractor
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/006/037/253/4k/astri-lohne-sjursen-eva.jpg?1495573664"],
         display_name: "Astri Lohne",
         username: "sjursen",
+        published_at: nil,
+        updated_at: nil,
         artist_commentary_title: "Akealor",
+        dtext_artist_commentary_title: "Akealor",
         dtext_artist_commentary_desc: "Demon hunter commissionnnn",
       )
     end
@@ -102,7 +123,10 @@ module Source::Tests::Extractor
         ],
         display_name: "ucupumar",
         username: "ucupumar",
+        published_at: nil,
+        updated_at: nil,
         artist_commentary_title: "Workout",
+        dtext_artist_commentary_title: "Workout",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Workout. Created using Blender 2.93 and rendered using Eevee.
           Blend file is available on:
@@ -117,6 +141,8 @@ module Source::Tests::Extractor
         "https://cdn.artstation.com/p/video_sources/000/466/622/workout.mp4",
         image_urls: ["https://cdn.artstation.com/p/video_sources/000/466/622/workout.mp4"],
         media_files: [{ file_size: 377_969 }],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -127,7 +153,10 @@ module Source::Tests::Extractor
         image_urls: [],
         display_name: nil,
         username: "fiship",
+        published_at: nil,
+        updated_at: nil,
         profile_url: "https://www.artstation.com/fiship",
+        profile_urls: %w[https://www.artstation.com/fiship],
         page_url: "https://fiship.artstation.com/projects/x8n8XT",
       )
     end
@@ -137,6 +166,8 @@ module Source::Tests::Extractor
         "https://cdnb3.artstation.com/p/assets/images/images/003/716/071/small/aoi-ogata-hate-city.jpg?1476754974",
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/003/716/071/4k/aoi-ogata-hate-city.jpg?1476754974"],
         media_files: [{ file_size: 1_816_628 }],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -145,6 +176,8 @@ module Source::Tests::Extractor
         "https://cdnb.artstation.com/p/assets/images/images/003/716/071/large/aoi-ogata-hate-city.jpg?1476754974",
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/003/716/071/4k/aoi-ogata-hate-city.jpg?1476754974"],
         media_files: [{ file_size: 1_816_628 }],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -153,6 +186,8 @@ module Source::Tests::Extractor
         "https://cdna.artstation.com/p/assets/images/images/004/730/278/large/mendel-oh-dragonll.jpg",
         image_urls: ["https://cdn.artstation.com/p/assets/images/images/004/730/278/4k/mendel-oh-dragonll.jpg"],
         media_files: [{ file_size: 452_985 }],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -161,7 +196,10 @@ module Source::Tests::Extractor
         "https://hosi_na.artstation.com/projects/3oEk3B",
         display_name: "somi kim",
         username: "hosi_na",
+        published_at: nil,
+        updated_at: nil,
         artist_commentary_title: "The Queen 여왕",
+        dtext_artist_commentary_title: "The Queen 여왕",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           The keywords of this concept are absolute Power, The Queen, and a cool-headed person.
           컨셉 키워드는 '힘,여왕,냉정함'
@@ -174,7 +212,10 @@ module Source::Tests::Extractor
         "https://sa-dui.artstation.com/projects/DVERn",
         display_name: "Titapa Khemakavat (Sa-Dui)",
         username: "sa-dui",
+        published_at: nil,
+        updated_at: nil,
         artist_commentary_title: "Commission : Srevere",
+        dtext_artist_commentary_title: "Commission : Srevere",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Commission for Srevere.
           Cover image for her Pokemon-based fandom series.
@@ -195,9 +236,13 @@ module Source::Tests::Extractor
         display_name: "Kent Davis",
         username: "idrawbagman",
         other_names: ["Kent Davis", "idrawbagman"],
+        published_at: nil,
+        updated_at: nil,
         profile_url: "https://www.artstation.com/idrawbagman",
+        profile_urls: %w[https://www.artstation.com/idrawbagman],
         tags: [],
         artist_commentary_title: "Landscapes of Tal'dorei Part 1",
+        dtext_artist_commentary_title: "Landscapes of Tal'dorei Part 1",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           "Wildemount Castle"
           "The Insatiable Sanctuary"

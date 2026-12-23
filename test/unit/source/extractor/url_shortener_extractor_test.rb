@@ -20,9 +20,12 @@ module Source::Tests::Extractor
           { file_size: 7_223_404 },
         ],
         page_url: "https://fantia.jp/posts/2679869",
+        profile_url: "https://fantia.jp/fanclubs/63436",
         profile_urls: %w[https://fantia.jp/fanclubs/63436],
         display_name: "師走ほりお",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["オリジナル", "https://fantia.jp/posts?tag=オリジナル"],
           ["無料公開", "https://fantia.jp/posts?tag=無料公開"],

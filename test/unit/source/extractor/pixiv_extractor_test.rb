@@ -15,6 +15,7 @@ module Source::Tests::Extractor
         ],
         page_url: "https://www.pixiv.net/artworks/49270482",
         profile_url: "https://www.pixiv.net/users/341433",
+        profile_urls: %w[https://www.pixiv.net/users/341433 https://www.pixiv.net/stacc/nardack],
         display_name: "Nardack",
         username: "nardack",
         published_at: Time.parse("2015-03-14T08:53:00.000000Z"),
@@ -34,6 +35,7 @@ module Source::Tests::Extractor
         ],
         page_url: "https://www.pixiv.net/artworks/62247364",
         profile_url: "https://www.pixiv.net/users/22252953",
+        profile_urls: %w[https://www.pixiv.net/users/22252953 https://www.pixiv.net/stacc/user_myeg3558],
         display_name: "uroobnad2",
         username: "user_myeg3558",
         published_at: Time.parse("2017-04-03T23:57:00.000000Z"),
@@ -63,6 +65,7 @@ module Source::Tests::Extractor
         ],
         page_url: "https://www.pixiv.net/artworks/62247364",
         profile_url: "https://www.pixiv.net/users/22252953",
+        profile_urls: %w[https://www.pixiv.net/users/22252953 https://www.pixiv.net/stacc/user_myeg3558],
         display_name: "uroobnad2",
         username: "user_myeg3558",
         published_at: Time.parse("2017-04-03T23:57:38.000000Z"),
@@ -82,6 +85,7 @@ module Source::Tests::Extractor
         ],
         page_url: "https://www.pixiv.net/artworks/62247364",
         profile_url: "https://www.pixiv.net/users/22252953",
+        profile_urls: %w[https://www.pixiv.net/users/22252953 https://www.pixiv.net/stacc/user_myeg3558],
         display_name: "uroobnad2",
         username: "user_myeg3558",
         published_at: Time.parse("2017-04-03T23:57:38.000000Z"),
@@ -98,6 +102,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://i.pximg.net/img-original/img/2024/07/24/08/46/41/120834265_ugoira1.png],
         media_files: [{ file_size: 10_155 }],
         page_url: "https://www.pixiv.net/artworks/120834265",
+        profile_url: "https://www.pixiv.net/users/1802419",
         profile_urls: %w[https://www.pixiv.net/users/1802419 https://www.pixiv.net/stacc/thejunebug],
         published_at: Time.parse("2024-07-23T23:46:41.000000Z"),
         updated_at: nil,
@@ -215,6 +220,7 @@ module Source::Tests::Extractor
         image_urls: ["https://i.pximg.net/img-original/img/2017/08/18/00/09/21/64476642_p0.jpg"],
         page_url: "https://www.pixiv.net/artworks/64476642",
         profile_url: "https://www.pixiv.net/users/27207",
+        profile_urls: %w[https://www.pixiv.net/users/27207 https://www.pixiv.net/stacc/itiri],
         display_name: "イチリ",
         username: "itiri",
         published_at: Time.parse("2017-08-17T15:09:00.000000Z"),
@@ -231,6 +237,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://i.pximg.net/img-original/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p0.jpg],
         media_files: [{ file_size: 360_831 }],
         page_url: "https://www.pixiv.net/artworks/141762848",
+        profile_url: "https://www.pixiv.net/users/213128",
         profile_urls: %w[https://www.pixiv.net/users/213128 https://www.pixiv.net/stacc/witch_shootingstar],
         display_name: "みーちゃ",
         username: "witch_shootingstar",
@@ -258,6 +265,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 11_689_271, width: 720, height: 1280, frame_delays: [32] * 115, pixel_hash: "3b77ebb7c1e7ca13bb9a3610cc518c9e", md5: "77e7756cb6ddd50efc5ae3d441a306c9", error: nil }],
         # media_files: [{ file_size: 17_320_728 , width: 608, height: 1080 }],
         page_url: "https://www.pixiv.net/artworks/142520613",
+        profile_url: "https://www.pixiv.net/users/1851972",
         profile_urls: %w[https://www.pixiv.net/users/1851972 https://www.pixiv.net/stacc/t-tumekiri],
         display_name: "ｔつめきり",
         username: "t-tumekiri",
@@ -288,6 +296,7 @@ module Source::Tests::Extractor
         image_urls: [%r{\Ahttps://i\.pximg\.net/img-original/img/2021/06/01/00/45/05/90237981-\h{32}_p0\.jpg\z}],
         page_url: "https://www.pixiv.net/artworks/unlisted/ntQchboUi1CsqMhDpo5j",
         profile_url: "https://www.pixiv.net/users/44859333",
+        profile_urls: %w[https://www.pixiv.net/users/44859333 https://www.pixiv.net/stacc/user_xmfa7574],
         display_name: "33回転",
         username: "user_xmfa7574",
         published_at: Time.parse("2021-05-31T15:45:00.000000Z"),
@@ -301,6 +310,7 @@ module Source::Tests::Extractor
         image_urls: ["https://i.pximg.net/img-original/img/2018/12/30/01/04/55/72373728_p0.png"],
         page_url: "https://www.pixiv.net/artworks/72373728",
         profile_url: nil,
+        profile_urls: [],
         display_name: nil,
         username: nil,
         published_at: Time.parse("2018-12-29T16:04:55.000000Z"),
@@ -488,6 +498,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 16_275 }],
         page_url: "https://www.pixiv.net/artworks/62247350",
         profile_url: "https://www.pixiv.net/users/22252953",
+        profile_urls: %w[https://www.pixiv.net/users/22252953 https://www.pixiv.net/stacc/user_myeg3558],
         display_name: "uroobnad2",
         username: "user_myeg3558",
         published_at: Time.parse("2017-04-03T23:54:00.000000Z"),
@@ -505,6 +516,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 16_275 }],
         page_url: "https://www.pixiv.net/artworks/62247350",
         profile_url: "https://www.pixiv.net/users/22252953",
+        profile_urls: %w[https://www.pixiv.net/users/22252953 https://www.pixiv.net/stacc/user_myeg3558],
         display_name: "uroobnad2",
         username: "user_myeg3558",
         published_at: Time.parse("2017-04-03T23:54:15.000000Z"),
@@ -522,6 +534,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 16_275 }],
         page_url: "https://www.pixiv.net/artworks/62247350",
         profile_url: "https://www.pixiv.net/users/22252953",
+        profile_urls: %w[https://www.pixiv.net/users/22252953 https://www.pixiv.net/stacc/user_myeg3558],
         display_name: "uroobnad2",
         username: "user_myeg3558",
         published_at: Time.parse("2017-04-03T23:54:15.000000Z"),
@@ -594,6 +607,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 26_040 }],
         page_url: nil,
         profile_url: nil,
+        profile_urls: [],
         display_name: nil,
         username: nil,
         published_at: Time.parse("2014-12-18T01:31:23.000000Z"),
@@ -610,6 +624,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://i.pximg.net/background/img/2024/11/08/13/57/28/16699330_6c8a2ddee87ea8584a83f51301552f62.jpg],
         media_files: [{ file_size: 1_657_731 }],
         page_url: nil,
+        profile_url: "https://www.pixiv.net/users/16699330",
         profile_urls: %w[https://www.pixiv.net/users/16699330],
         display_name: nil,
         username: nil,
@@ -628,6 +643,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 266_948 }],
         page_url: nil,
         profile_url: nil,
+        profile_urls: [],
         display_name: nil,
         username: nil,
         published_at: Time.parse("2015-10-24T23:45:27.000000Z"),
@@ -644,8 +660,52 @@ module Source::Tests::Extractor
         image_urls: %w[https://i.pximg.net/novel-cover-original/img/2017/07/27/23/14/17/8465454_80685d10e6df4d7d53ad347ddc18a36b.jpg],
         media_files: [{ file_size: 532_037 }],
         page_url: "https://www.pixiv.net/novel/show.php?id=8465454",
+        profile_url: "https://www.pixiv.net/users/2255721",
+        profile_urls: %w[https://www.pixiv.net/users/2255721],
+        display_name: "緋錬",
+        username: nil,
         published_at: Time.parse("2017-07-27T14:14:17.000000Z"),
         updated_at: nil,
+        tags: [
+          ["ガールズ&パンツァー", "https://www.pixiv.net/tags/ガールズ%26パンツァー/novels"],
+          ["ガルパン", "https://www.pixiv.net/tags/ガルパン/novels"],
+          ["西住みほ", "https://www.pixiv.net/tags/西住みほ/novels"],
+          ["逸見エリカ", "https://www.pixiv.net/tags/逸見エリカ/novels"],
+          ["エリみほ", "https://www.pixiv.net/tags/エリみほ/novels"],
+          ["みほエリ", "https://www.pixiv.net/tags/みほエリ/novels"],
+          ["百合", "https://www.pixiv.net/tags/百合/novels"],
+          ["ガルパン小説100users入り", "https://www.pixiv.net/tags/ガルパン小説100users入り/novels"],
+        ],
+        dtext_artist_commentary_title: "さよならのその先へ 後編",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          前回[b]"novel/8414084":[https://www.pixiv.net/novel/show.php?id=8414084][/b]の続きです。
+
+          エリカさんとみほさんの半同棲もこれでお終い……でしょうか。
+
+          最初の投稿から一年と幾月……全９話（書き下ろしを含めれば１０話）長々とお付き合いくださりましてありがとうございました。
+
+          前編にも書いてありますが、こちらのお話を含んだ本を夏コミ（Ｃ９２）で頒布致します。
+
+          収録するお話は
+          幸せの形（[b]"novel/7132764":[https://www.pixiv.net/novel/show.php?id=7132764][/b]）
+          あなたは私だけのもの（[b]"novel/7382096":[https://www.pixiv.net/novel/show.php?id=7382096][/b]）
+          永遠に咲く桜（[b]"novel/8383409":[https://www.pixiv.net/novel/show.php?id=8383409][/b]）
+          さよならのその先へ 前編（[b]"novel/8414084":[https://www.pixiv.net/novel/show.php?id=8414084][/b]）
+          さよならのその先へ 後編（この作品）
+          二人の証明（書き下ろし。二人が新しい生活に向けて家具などを見に行くお話）
+          です。
+
+          表紙挿絵はうーろんさん（[b]"user/1778852":[https://www.pixiv.net/users/1778852] "»":[/artists?search%5Burl_matches%5D=https%3A%2F%2Fwww.pixiv.net%2Fusers%2F1778852][/b]）、章末挿絵は栗林さんに描いて頂きました。
+          とても素敵な表紙と挿絵なのでそれだけでも楽しみにして頂けたらと思います。
+          フルカラーカバー付き ２２６Ｐ 予価１０００円です。
+          当日は８月１２日土曜日 東Ｂ－０９ｂ にてお待ちしております。
+
+          メロンブックスさんで委託もして頂いているのでよろしければー！
+          <https://www.melonbooks.co.jp/detail/detail.php?product_id=229407>
+
+          一冊目の既刊も是非に……！
+          <https://www.melonbooks.co.jp/detail/detail.php?product_id=203181>
+        EOS
       )
     end
 
@@ -852,8 +912,31 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 1_770_646 }],
         page_url: "https://www.pixiv.net/novel/series/9593812",
         profile_url: "https://www.pixiv.net/users/66091066",
+        profile_urls: %w[https://www.pixiv.net/users/66091066],
+        display_name: "しゅか",
+        username: nil,
         published_at: Time.parse("2022-10-23T08:31:13.000000Z"),
         updated_at: nil,
+        tags: [
+          ["original", "https://www.pixiv.net/tags/オリジナル/novels"],
+          ["pixivファンタジアSOZ", "https://www.pixiv.net/tags/pixivファンタジアSOZ/novels"],
+          ["オリキャラ", "https://www.pixiv.net/tags/オリキャラ/novels"],
+          ["ファンタジー", "https://www.pixiv.net/tags/ファンタジー/novels"],
+          ["アラディア院", "https://www.pixiv.net/tags/アラディア院/novels"],
+          ["エイリル教団", "https://www.pixiv.net/tags/エイリル教団/novels"],
+          ["イスリアド家", "https://www.pixiv.net/tags/イスリアド家/novels"],
+          ["【SOZアロイスとユーゴ】", "https://www.pixiv.net/tags/【SOZアロイスとユーゴ】/novels"],
+          ["創作", "https://www.pixiv.net/tags/創作/novels"],
+        ],
+        dtext_artist_commentary_title: "ユーゴとアロイス",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          PFSOZの自キャラのSS。傾向はブロマンス。友情と家族愛。魔術師リーリンの息子であるユーゴは正体を隠した父親に育てられるが、彼との関係に行き詰まり、外の世界を知ろうとアラディア院の門をたたくのだった。
+          詳しくはプロローグとキャラシをどうぞ
+          アロイスhttps://www.pixiv.net/artworks/101966594
+          幼少期ユーゴhttps://www.pixiv.net/artworks/101966826
+          成人後ユーゴhttps://www.pixiv.net/artworks/101966594
+          プロローグ１https://www.pixiv.net/artworks/101966734 プロローグ０https://www.pixiv.net/artworks/101966965
+        EOS
       )
     end
 

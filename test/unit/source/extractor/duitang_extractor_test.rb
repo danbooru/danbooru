@@ -65,6 +65,8 @@ module Source::Tests::Extractor
         profile_urls: [],
         display_name: nil,
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",

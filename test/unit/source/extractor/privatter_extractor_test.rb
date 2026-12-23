@@ -19,9 +19,12 @@ module Source::Tests::Extractor
             { file_size: 577_777 },
           ],
           page_url: "https://privatter.net/i/7184521",
+          profile_url: "https://privatter.net/u/GLK_Sier",
           profile_urls: ["https://privatter.net/u/GLK_Sier"],
           display_name: "GLKS🥐",
           username: "GLK_Sier",
+          published_at: nil,
+          updated_at: nil,
           tags: [],
           dtext_artist_commentary_title: "【斥罪 Penance】Saturday Night",
           dtext_artist_commentary_desc: "",
@@ -37,6 +40,16 @@ module Source::Tests::Extractor
           media_files: [
             { file_size: 648_090 },
           ],
+          page_url: nil,
+          profile_url: nil,
+          profile_urls: [],
+          display_name: nil,
+          username: nil,
+          published_at: nil,
+          updated_at: nil,
+          tags: [],
+          dtext_artist_commentary_title: "",
+          dtext_artist_commentary_desc: "",
         )
       end
 
@@ -49,6 +62,16 @@ module Source::Tests::Extractor
           media_files: [
             { file_size: 648_090 },
           ],
+          page_url: nil,
+          profile_url: nil,
+          profile_urls: [],
+          display_name: nil,
+          username: nil,
+          published_at: nil,
+          updated_at: nil,
+          tags: [],
+          dtext_artist_commentary_title: "",
+          dtext_artist_commentary_desc: "",
         )
       end
 
@@ -80,9 +103,12 @@ module Source::Tests::Extractor
             { file_size: 168_482 },
           ],
           page_url: "https://privatter.net/p/8037485",
+          profile_url: "https://privatter.net/u/yakko_ss",
           profile_urls: ["https://privatter.net/u/yakko_ss"],
           display_name: "ヤッコ",
           username: "yakko_ss",
+          published_at: nil,
+          updated_at: nil,
           tags: [],
           dtext_artist_commentary_title: "#ウィザーズシンフォニー　初見プレイ記録⑤　クリア後　※ネタバレ有",
           dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -146,9 +172,15 @@ module Source::Tests::Extractor
           "https://privatter.net/i/7308463",
           image_urls: [],
           page_url: "https://privatter.net/i/7308463",
+          profile_url: "https://privatter.net/u/GLK_Sier",
           profile_urls: ["https://privatter.net/u/GLK_Sier"],
           display_name: "GLKS🥐",
           username: "GLK_Sier",
+          published_at: nil,
+          updated_at: nil,
+          tags: [],
+          dtext_artist_commentary_title: "",
+          dtext_artist_commentary_desc: "",
         )
       end
 

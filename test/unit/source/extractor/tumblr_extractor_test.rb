@@ -12,6 +12,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/7c4d2c6843466f92c3dd0516e749ec35/tumblr_orwwptNBCE1wsfqepo2_1280.jpg],
         media_files: [{ file_size: 10_129 }],
         page_url: "https://noizave.tumblr.com/post/162094447052",
+        profile_url: "https://noizave.tumblr.com",
         profile_urls: %w[https://noizave.tumblr.com https://www.tumblr.com/blog/view/t:-NWtxLPYlvb8uKCgZEI3WA],
         display_name: nil,
         username: "noizave",
@@ -36,6 +37,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/fc328250915434e66e8e6a92773f79d0/tumblr_mf4nshfibc1s0oswoo1_1280.jpg],
         media_files: [{ file_size: 113_909 }],
         page_url: "https://nagian.tumblr.com/post/38061868112",
+        profile_url: "https://nagian.tumblr.com",
         profile_urls: %w[https://nagian.tumblr.com https://www.tumblr.com/blog/view/t:GTTZPyVdPg0FbtDTDrhR1A],
         display_name: nil,
         username: "nagian",
@@ -53,8 +55,41 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_1280.png],
         media_files: [{ file_size: 3_652 }],
         page_url: "https://noizave.tumblr.com/post/162206271767",
+        profile_url: "https://noizave.tumblr.com",
+        profile_urls: %w[https://noizave.tumblr.com https://www.tumblr.com/blog/view/t:-NWtxLPYlvb8uKCgZEI3WA],
+        display_name: nil,
+        username: "noizave",
         published_at: nil,
         updated_at: nil,
+        tags: [
+          ["tag", "https://tumblr.com/tagged/tag"],
+          ["red hair", "https://tumblr.com/tagged/red%20hair"],
+          ["red-hair", "https://tumblr.com/tagged/red-hair"],
+          ["red_hair", "https://tumblr.com/tagged/red_hair"],
+        ],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          h2. header
+
+          [hr]
+
+          plain [b]bold[/b] [i]italics[/i] [s]strike[/s]
+
+          1. one
+          2. two
+
+          * one
+
+          ** two
+
+          [quote]
+          quote
+          [/quote]
+
+          "link":[http://www.google.com]
+
+          "#tag":[https://tumblr.com/tagged/tag] "#red hair":[https://tumblr.com/tagged/red%20hair] "#red-hair":[https://tumblr.com/tagged/red-hair] "#red_hair":[https://tumblr.com/tagged/red_hair]
+        EOS
       )
     end
 
@@ -64,6 +99,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/4b7fecf9a5a8284fbaefb051a2369b55/tumblr_npozqfwc9h1rt6u7do1_r1_1280.gif],
         media_files: [{ file_size: 1_234_017 }],
         page_url: "https://jonroru.tumblr.com/post/121126557895",
+        profile_url: "https://jonroru.tumblr.com",
         profile_urls: %w[https://jonroru.tumblr.com https://www.tumblr.com/blog/view/t:FNJgmeeUQTvAtz6Fah5D6Q],
         display_name: nil,
         username: "jonroru",
@@ -101,6 +137,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/ee02048f5578595badc95905e17154b4/tumblr_inline_ofbr4452601sk4jd9_1280.gif],
         media_files: [{ file_size: 110_348 }],
         page_url: nil,
+        display_name: nil,
         published_at: nil,
         updated_at: nil,
       )
@@ -112,6 +149,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/tumblr_lxbzel2H5y1r9yjhso1_1280.jpg],
         media_files: [{ file_size: 41_803 }],
         page_url: nil,
+        display_name: nil,
         published_at: nil,
         updated_at: nil,
       )
@@ -123,6 +161,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/tumblr_m24kbxqKAX1rszquso1_1280.jpg],
         media_files: [{ file_size: 101_869 }],
         page_url: nil,
+        display_name: nil,
         published_at: nil,
         updated_at: nil,
       )
@@ -134,6 +173,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/tumblr_m2dxb8aOJi1rop2v0o1_1280.png],
         media_files: [{ file_size: 64_176 }],
         page_url: nil,
+        display_name: nil,
         published_at: nil,
         updated_at: nil,
       )
@@ -145,6 +185,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/701a535af224f89684d2cfcc097575ef/tumblr_pjsx70RakC1y0gqjko1_1280.png],
         media_files: [{ file_size: 291_074, file_ext: :jpg }],
         page_url: nil,
+        display_name: nil,
         published_at: nil,
         updated_at: nil,
       )
@@ -156,6 +197,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/3dfdab77d913ad1ea59f22407d6ac6f3/b1764aa0f9c378d0-23/s21000x21000/402eb21f2ae48d0d3822cb2cb943eb247e735f2f.jpg],
         media_files: [{ file_size: 6_724_025 }],
         page_url: "https://make-do5.tumblr.com/post/619663949657423872",
+        profile_url: "https://make-do5.tumblr.com",
         profile_urls: %w[https://make-do5.tumblr.com https://www.tumblr.com/blog/view/t:mfLnbjMXZg93S_W11dlP5w],
         display_name: nil,
         username: "make-do5",
@@ -178,6 +220,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s21000x21000/05f92acb893af4b0f738f1518b49d624038c9c5e.png],
         media_files: [{ file_size: 326_871 }],
         page_url: "https://esper-eclipse.tumblr.com/post/686575447718395904",
+        profile_url: "https://esper-eclipse.tumblr.com",
         profile_urls: %w[https://esper-eclipse.tumblr.com https://www.tumblr.com/blog/view/t:cmKtU69WgOIxnNlff3kjaw],
         display_name: nil,
         username: "esper-eclipse",
@@ -207,6 +250,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4],
         media_files: [{ file_size: 7_960_082 }],
         page_url: nil,
+        display_name: nil,
         published_at: nil,
         updated_at: nil,
       )
@@ -218,6 +262,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://static.tumblr.com/923d3a1b85bdabcb6276ea921911497f/w3ze2u2/mdHpc3im5/tumblr_static_cd6gq50ia8oc8s04kcok44gkc.jpg],
         media_files: [{ file_size: 1_711_890 }],
         page_url: nil,
+        display_name: nil,
         published_at: nil,
         updated_at: nil,
       )
@@ -229,6 +274,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_1280.png],
         media_files: [{ file_size: 3_652 }],
         page_url: "https://noizave.tumblr.com/post/162206271767",
+        profile_url: "https://noizave.tumblr.com",
         profile_urls: %w[https://noizave.tumblr.com https://www.tumblr.com/blog/view/t:-NWtxLPYlvb8uKCgZEI3WA],
         display_name: nil,
         username: "noizave",
@@ -278,6 +324,7 @@ module Source::Tests::Extractor
           { file_size: 10_129 },
         ],
         page_url: "https://noizave.tumblr.com/post/162221502947",
+        profile_url: "https://noizave.tumblr.com",
         profile_urls: %w[https://noizave.tumblr.com https://www.tumblr.com/blog/view/t:-NWtxLPYlvb8uKCgZEI3WA],
         display_name: nil,
         username: "noizave",
@@ -307,6 +354,7 @@ module Source::Tests::Extractor
           { file_size: 7_603 },
         ],
         page_url: "https://noizave.tumblr.com/post/162222617101",
+        profile_url: "https://noizave.tumblr.com",
         profile_urls: %w[https://noizave.tumblr.com https://www.tumblr.com/blog/view/t:-NWtxLPYlvb8uKCgZEI3WA],
         display_name: nil,
         username: "noizave",
@@ -330,6 +378,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_720.mp4],
         media_files: [{ file_size: 1_073_148 }],
         page_url: "https://cloudstation.tumblr.com/post/697975577362251776",
+        profile_url: "https://cloudstation.tumblr.com",
         profile_urls: %w[https://cloudstation.tumblr.com https://www.tumblr.com/blog/view/t:mjWQSYEXzLzJLcA1Q5IP6w],
         display_name: nil,
         username: "cloudstation",
@@ -358,6 +407,7 @@ module Source::Tests::Extractor
         "https://ebith1969.tumblr.com/post/48214164804",
         image_urls: [],
         page_url: "https://ebith1969.tumblr.com/post/48214164804",
+        profile_url: "https://ebith1969.tumblr.com",
         profile_urls: %w[https://ebith1969.tumblr.com https://www.tumblr.com/blog/view/t:ndoUOsFsn0g70eGr4iDEhg],
         display_name: nil,
         username: "ebith1969",
@@ -375,6 +425,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://va.media.tumblr.com/tumblr_s5g5gyT1oY1rnax4f_720.mp4],
         media_files: [{ file_size: 11_506_357 }],
         page_url: "https://yraa.tumblr.com/post/736364675654123520",
+        profile_url: "https://yraa.tumblr.com",
         profile_urls: %w[https://yraa.tumblr.com https://www.tumblr.com/blog/view/t:uztwIfGSTcBJw5KGNQNV1A],
         display_name: nil,
         username: "yraa",
@@ -407,6 +458,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/cb481f031010e8ddad564b2150149c9a/tumblr_inline_p4nxoyLrSh1v11u29_1280.png],
         media_files: [{ file_size: 724 }],
         page_url: "https://noizave.tumblr.com/post/171237880542",
+        profile_url: "https://noizave.tumblr.com",
         profile_urls: %w[https://noizave.tumblr.com https://www.tumblr.com/blog/view/t:-NWtxLPYlvb8uKCgZEI3WA],
         display_name: nil,
         username: "noizave",
@@ -432,6 +484,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/fd6b4692f6e902af861fbc242736ae61/010fd31ffbc70e84-a8/s21000x21000/e0587516e05bae4cec244921f220b45bed08335c.jpg],
         media_files: [{ file_size: 349_820 }],
         page_url: "https://munespice.tumblr.com/post/683613396085719040",
+        profile_url: "https://munespice.tumblr.com",
         profile_urls: %w[https://munespice.tumblr.com https://www.tumblr.com/blog/view/t:49Dp_RHWG5GIJtWlR4BFFQ],
         display_name: nil,
         username: "munespice",
@@ -469,6 +522,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/591b370b9deb7c6ef33d8c18dc2c8db5/tumblr_ph5huubDdz1w0f6yio1_1280.jpg],
         media_files: [{ file_size: 332_709 }],
         page_url: "https://compllege.tumblr.com/post/179415753146",
+        profile_url: "https://compllege.tumblr.com",
         profile_urls: %w[https://compllege.tumblr.com https://www.tumblr.com/blog/view/t:qaph3Ovl5GDlN4ReON15rg],
         display_name: nil,
         username: "compllege",
@@ -524,6 +578,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/68e6c4db6bac37cf9d6a166c133cf758/b81004325e350a36-c3/s21000x21000/4d7ef161fe11d1395fd86890a3680b6313352d63.png],
         media_files: [{ file_size: 216_049 }],
         page_url: "https://yraa.tumblr.com/post/188271069189",
+        profile_url: "https://yraa.tumblr.com",
         profile_urls: %w[https://yraa.tumblr.com https://www.tumblr.com/blog/view/t:uztwIfGSTcBJw5KGNQNV1A],
         display_name: nil,
         username: "yraa",
@@ -552,6 +607,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/68e6c4db6bac37cf9d6a166c133cf758/b81004325e350a36-c3/s21000x21000/4d7ef161fe11d1395fd86890a3680b6313352d63.png],
         media_files: [{ file_size: 216_049 }],
         page_url: "https://yraa.tumblr.com/post/188271069189",
+        profile_url: "https://yraa.tumblr.com",
         profile_urls: %w[https://yraa.tumblr.com https://www.tumblr.com/blog/view/t:uztwIfGSTcBJw5KGNQNV1A],
         display_name: nil,
         username: "yraa",
@@ -584,9 +640,11 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/faab3d1d9537b9e4e3fe8f04487a1210/42ecfb675692be33-70/s21000x21000/16b1914c6c4834363f30782eebbe045a3721de3b.png],
         media_files: [{ file_size: 470_221 }],
         page_url: "https://d-floe.tumblr.com/post/190738927749",
+        profile_url: "https://d-floe.tumblr.com",
         profile_urls: %w[https://d-floe.tumblr.com],
         display_name: nil,
         username: "d-floe",
+        updated_at: nil,
         tags: [
           ["2x2F3", "https://tumblr.com/tagged/2x2F3"],
           ["d-floe", "https://tumblr.com/tagged/d-floe"],
@@ -609,6 +667,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://media.tumblr.com/605632aa2d218410edaa2f9e2f3a1646/tumblr_ots53vjhn61s5nooco1_1280.png],
         media_files: [{ file_size: 466_730 }],
         page_url: "https://techsupportdog.tumblr.com/post/163509337669",
+        profile_url: "https://techsupportdog.tumblr.com",
         profile_urls: %w[https://techsupportdog.tumblr.com https://www.tumblr.com/blog/view/t:jjqr0ixl1eRiqW61tMZ9Sg],
         display_name: nil,
         username: "techsupportdog",
@@ -634,6 +693,7 @@ module Source::Tests::Extractor
         "https://www.tumblr.com/lizalfosrise/731136514455666688/can-you-draw-shiki-from-senran-kagura",
         image_urls: [],
         page_url: "https://lizalfosrise.tumblr.com/post/731136514455666688",
+        profile_url: "https://lizalfosrise.tumblr.com",
         profile_urls: %w[https://lizalfosrise.tumblr.com https://www.tumblr.com/blog/view/t:ECdB8dg1DcscOTXTV6mYEQ],
         display_name: nil,
         username: "lizalfosrise",
@@ -671,6 +731,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/29f28e784f0c37b28546dddfab759b66/683448bbce5cf754-41/s21000x21000/febb7581082b418f8ced5fa5f3d65eb7d1773680.jpg],
         media_files: [{ file_size: 350_886 }],
         page_url: "https://dee-toraburu.tumblr.com/post/697041312401309696",
+        profile_url: "https://dee-toraburu.tumblr.com",
         profile_urls: %w[https://dee-toraburu.tumblr.com https://www.tumblr.com/blog/view/t:D-IDgNoiVo_TVSh4fnmW9g],
         display_name: nil,
         username: "dee-toraburu",
@@ -733,6 +794,7 @@ module Source::Tests::Extractor
           { file_size: 523_602 },
         ],
         page_url: "https://timestables.tumblr.com/post/672495082090430464",
+        profile_url: "https://timestables.tumblr.com",
         profile_urls: %w[https://timestables.tumblr.com https://www.tumblr.com/blog/view/t:4KxzyV-5bH7nO52C4LeebQ],
         display_name: nil,
         username: "timestables",
@@ -783,6 +845,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/b823b6e057a6cca109a0b081d541b1e2/e6da9f752eeebab0-96/s21000x21000/64688ba897ef51f3928c4e24ac4901531c6f5144.png],
         media_files: [{ file_size: 543_995 }],
         page_url: "https://dumpsterf11re.tumblr.com/post/745620363722047488",
+        profile_url: "https://dumpsterf11re.tumblr.com",
         profile_urls: %w[https://dumpsterf11re.tumblr.com https://www.tumblr.com/blog/view/t:vPXd0r79e463nDNNLOuQ0w],
         display_name: nil,
         username: "dumpsterf11re",
@@ -818,6 +881,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/51b05501aa7e3c7aaac9f355b6ce326f/fc3ea454fa03226e-5d/s21000x21000/7f14258a4ebff9531ea85328393f8a991a12d925.png],
         media_files: [{ file_size: 1_098_332 }],
         page_url: "https://mokadevs.tumblr.com/post/809014356759248896",
+        profile_url: "https://mokadevs.tumblr.com",
         profile_urls: %w[https://mokadevs.tumblr.com https://www.tumblr.com/blog/view/t:HImJ2f8IKL_30f9aVMLPLA],
         display_name: nil,
         username: "mokadevs",
@@ -864,6 +928,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://64.media.tumblr.com/a2d9051a56877325cc97dd1d4a44b335/29c31c5d4773345f-37/s21000x21000/e01081a0c6cf5a6f4bd78862130e1b7cef0d861d.jpg],
         media_files: [{ file_size: 878_445 }],
         page_url: "https://shortgremlinman.tumblr.com/post/707877745599905792",
+        profile_url: "https://shortgremlinman.tumblr.com",
         profile_urls: %w[https://shortgremlinman.tumblr.com],
         display_name: nil,
         username: "shortgremlinman",
@@ -959,6 +1024,7 @@ module Source::Tests::Extractor
         "https://caffichai.tumblr.com/post/743006177203535872",
         image_urls: %w[https://64.media.tumblr.com/093b7b2dba761db89d5c5f5eff7fe456/915afacdf5372215-92/s21000x21000/8e57fae3d6096c0aa7e604365f45831c18182aa8.png],
         page_url: "https://caffichai.tumblr.com/post/743006177203535872",
+        profile_url: "https://caffichai.tumblr.com",
         profile_urls: %w[https://caffichai.tumblr.com https://www.tumblr.com/blog/view/t:UInRyN6I050v-qgmAeJszQ],
         display_name: nil,
         username: "caffichai",
@@ -984,6 +1050,7 @@ module Source::Tests::Extractor
         "http://shimetsukage.tumblr.com/post/176805588268/20180809-ssb-coolboy",
         image_urls: [],
         page_url: "https://shimetsukage.tumblr.com/post/176805588268",
+        profile_url: "https://shimetsukage.tumblr.com",
         profile_urls: %w[https://shimetsukage.tumblr.com],
         display_name: nil,
         username: "shimetsukage",
@@ -1000,6 +1067,7 @@ module Source::Tests::Extractor
         "https://www.tumblr.com/blog/view/t:7I5Cq_DolqS08wVfIm7Asg",
         image_urls: [],
         page_url: nil,
+        profile_url: "https://thisismygirlfriendatkaguya.tumblr.com",
         profile_urls: %w[https://thisismygirlfriendatkaguya.tumblr.com https://www.tumblr.com/blog/view/t:7I5Cq_DolqS08wVfIm7Asg],
         display_name: nil,
         username: "thisismygirlfriendatkaguya",

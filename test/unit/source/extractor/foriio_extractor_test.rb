@@ -14,6 +14,8 @@ module Source::Tests::Extractor
         username: "mokoxmoko2",
         other_names: ["moko", "mokoxmoko2"],
         published_at: Time.parse("2022-10-04T23:32:25.451Z"),
+        updated_at: nil,
+        tags: [],
         dtext_artist_commentary_title: "221004 2",
         dtext_artist_commentary_desc: "",
       )
@@ -33,11 +35,13 @@ module Source::Tests::Extractor
           { file_size: 641_547 },
         ],
         page_url: "https://www.foriio.com/works/698354",
+        profile_url: "https://www.foriio.com/yumenkmc",
         profile_urls: %w[https://www.foriio.com/yumenkmc https://twitter.com/yumenkmc],
         display_name: "𝗇𝖾𝗄𝗈𝗆𝗈🐾",
         username: "yumenkmc",
         tags: [],
         published_at: Time.parse("2023-08-09T12:10:20.499Z"),
+        updated_at: nil,
         dtext_artist_commentary_title: "おどロボ / 海茶 feat. 琴葉姉妹 with ずんだもん - MV用イラスト・ドットアニメーション",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           海茶さんの「おどロボ / 琴葉姉妹 with ずんだもん」のMV用イラストとピクセルアートを制作させていただきました。
@@ -71,6 +75,8 @@ module Source::Tests::Extractor
         username: "piyu-ruru",
         other_names: ["ぴゆるる", "piyu-ruru"],
         published_at: Time.parse("2023-03-09T07:34:33.249Z"),
+        updated_at: nil,
+        tags: [],
         dtext_artist_commentary_title: "●●★●●●●● / Sample",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Skeb向けサンプル① / 脱ぎ差分
@@ -110,6 +116,8 @@ module Source::Tests::Extractor
         username: nil,
         other_names: [],
         published_at: nil,
+        updated_at: nil,
+        tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
       )

@@ -41,6 +41,8 @@ module Source::Tests::Extractor
         username: "Akechannogohan",
         tag_name: "akechannogohan",
         other_names: ["みんなのごはん", "Akechannogohan"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
         ],
@@ -64,6 +66,8 @@ module Source::Tests::Extractor
         username: "senra_spiral",
         tag_name: "senra_spiral",
         other_names: ["senra_spiral"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
           ["ＳＧイラスト", "https://piapro.jp/content_list/?view=image&tag=ＳＧイラスト"],
@@ -85,6 +89,8 @@ module Source::Tests::Extractor
         username: "urushizawa",
         tag_name: "urushizawa",
         other_names: ["漆沢貴之", "urushizawa"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["巡音ルカ", "https://piapro.jp/content_list/?view=image&tag=巡音ルカ"],
           ["おっぱい", "https://piapro.jp/content_list/?view=image&tag=おっぱい"],
@@ -109,6 +115,8 @@ module Source::Tests::Extractor
         username: "to_you_no",
         tag_name: "to_you_no",
         other_names: ["ツユノサクラ", "to_you_no"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["可不", "https://piapro.jp/content_list/?view=image&tag=可不"],
           ["オリジナル曲", "https://piapro.jp/content_list/?view=image&tag=オリジナル曲"],
@@ -129,6 +137,8 @@ module Source::Tests::Extractor
         username: "mkuk210403",
         tag_name: "mkuk210403",
         other_names: ["雨輝", "mkuk210403"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["応募用", "https://piapro.jp/content_list/?view=image&tag=応募用"],
         ],
@@ -149,6 +159,8 @@ module Source::Tests::Extractor
         username: "muuubu",
         tag_name: "muuubu",
         other_names: ["む～ぶ", "muuubu"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
           ["ＭＭＤ", "https://piapro.jp/content_list/?view=image&tag=ＭＭＤ"],
@@ -177,6 +189,8 @@ module Source::Tests::Extractor
         username: "DAYsaodayo",
         tag_name: "daysaodayo",
         other_names: ["DAY", "DAYsaodayo"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
           ["２０２５年雪ミク衣装", "https://piapro.jp/content_list/?view=image&tag=２０２５年雪ミク衣装"],
@@ -198,6 +212,19 @@ module Source::Tests::Extractor
         image_urls: [],
         page_url: "https://piapro.jp/content/74w6x4s2s39aag5q",
         profile_url: "https://piapro.jp/Akechannogohan",
+        profile_urls: %w[https://piapro.jp/Akechannogohan],
+        display_name: "みんなのごはん",
+        username: "Akechannogohan",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
+        ],
+        dtext_artist_commentary_title: "涙",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          泣いちゃった、みくさん
+          泣いてない差分あり(別投稿)
+        EOS
       )
     end
 
@@ -207,6 +234,20 @@ module Source::Tests::Extractor
         options: { credentials: { session_cookie: "expired" }},
         image_urls: [],
         page_url: "https://piapro.jp/content/74w6x4s2s39aag5q",
+        profile_url: "https://piapro.jp/Akechannogohan",
+        profile_urls: %w[https://piapro.jp/Akechannogohan],
+        display_name: "みんなのごはん",
+        username: "Akechannogohan",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["初音ミク", "https://piapro.jp/content_list/?view=image&tag=初音ミク"],
+        ],
+        dtext_artist_commentary_title: "涙",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          泣いちゃった、みくさん
+          泣いてない差分あり(別投稿)
+        EOS
       )
     end
 
@@ -221,6 +262,8 @@ module Source::Tests::Extractor
         username: nil,
         tag_name: nil,
         other_names: [],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",

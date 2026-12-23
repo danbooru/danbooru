@@ -8,6 +8,15 @@ module Source::Tests::Extractor
         image_urls: %w[http://blogfiles.naver.net/MjAyMzA3MTFfMjkz/MDAxNjg5MDQ2NTMwMTkw.2bAkaa4r8P5vcbpyyNH3X5ysDig6q_sJ2llYrNHQ_3Ag.7b3Pxl-DcaqTAM69oiYsGHGWKOlgwWXp5BbOpVDZ98Ag.PNG.kkid9624/230623%C6%F7%B5%F0%BE%C6%B4%D4.PNG],
         media_files: [{ file_size: 69_205 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -17,6 +26,15 @@ module Source::Tests::Extractor
         image_urls: %w[http://blogfiles.naver.net/MjAyNDA0MjBfMzQg/MDAxNzEzNjIyMjM5MjY1.bA-t3pRhCcZ6t4TJKGCChhTFaO-ddv9m1tyLcdMW-4Ug.KvTzrwFNrFuB9AgQYuk0dBIGwAzeg1c3QVSrXC7TeB0g.PNG/240420푸르늬님_2.png],
         media_files: [{ file_size: 8_644_035 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -26,6 +44,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://blogpfthumb-phinf.pstatic.net/MjAyMzAzMThfMzIg/MDAxNjc5MDY4MjkxNzUz.ODdLT6VGaauXq9_jT-TpO878xZ--5lv0llIDclJvvTYg.yqLsxucKuBCz-auOTjpX2RRyLV_0WLCcBwb206KeCSIg.PNG.kkid9624/제본.PNG/%25EC%25A0%259C%25EB%25B3%25B8.PNG],
         media_files: [{ file_size: 1_104_897 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -35,6 +62,15 @@ module Source::Tests::Extractor
         image_urls: %w[http://blogfiles.naver.net/MjAyNDA0MjBfMzQg/MDAxNzEzNjIyMjM5MjY1.bA-t3pRhCcZ6t4TJKGCChhTFaO-ddv9m1tyLcdMW-4Ug.KvTzrwFNrFuB9AgQYuk0dBIGwAzeg1c3QVSrXC7TeB0g.PNG/240420푸르늬님_2.png],
         media_files: [{ file_size: 8_644_035 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -72,6 +108,8 @@ module Source::Tests::Extractor
         username: "sjhsh352",
         tag_name: "sjhsh352",
         other_names: ["비얌Biyam", "sjhsh352"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["대문", "https://blog.naver.com/PostList.naver?blogId=sjhsh352&categoryName=대문"],
         ],
@@ -184,6 +222,8 @@ module Source::Tests::Extractor
         username: "sungho5080",
         tag_name: "sungho5080",
         other_names: ["쌍둥이 큐레무", "sungho5080"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["ANI「일러스트」", "https://blog.naver.com/PostList.naver?blogId=sungho5080&categoryName=ANI「일러스트」"],
         ],
@@ -244,9 +284,12 @@ module Source::Tests::Extractor
           { file_size: 101_310 },
         ],
         page_url: "https://blog.naver.com/mazingcaizer/40199782739",
+        profile_url: "https://blog.naver.com/mazingcaizer",
         profile_urls: %w[https://blog.naver.com/mazingcaizer],
         display_name: "마신황제",
         username: "mazingcaizer",
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["메카무스메", "https://m.blog.naver.com/BlogTagView.naver?tagName=메카무스메"],
           ["모바일게임", "https://m.blog.naver.com/BlogTagView.naver?tagName=모바일게임"],
@@ -307,6 +350,8 @@ module Source::Tests::Extractor
         username: "juderland",
         tag_name: "juderland",
         other_names: ["쥬더", "juderland"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["만화·애니", "https://m.blog.naver.com/BlogTagView.naver?tagName=만화·애니"],
           ["일러스트 ", "https://blog.naver.com/PostList.naver?blogId=juderland&categoryName=일러스트%20"],
@@ -363,6 +408,8 @@ module Source::Tests::Extractor
         display_name: nil,
         username: "nobody",
         other_names: ["nobody"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
