@@ -109,6 +109,8 @@ class User < ApplicationRecord
     dark: 100,
     pumpkin_spice: 150,
     halloween_night: 200,
+    candy_cane: 250,
+    christmas_night: 300,
   }, suffix: true, validate: { if: -> { new_record? || theme_changed? }}
 
   attr_reader :password

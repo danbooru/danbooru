@@ -3,7 +3,7 @@
 class NavbarComponent < ApplicationComponent
   attr_reader :current_user
 
-  delegate :li_link_to, :unread_dmail_indicator, :close_icon, :menu_icon, :main_app, :image_pack_tag, :halloween?, to: :helpers
+  delegate :li_link_to, :unread_dmail_indicator, :close_icon, :menu_icon, :main_app, :image_pack_tag, :halloween?, :christmas?, to: :helpers
 
   #: (current_user: User) -> void
   def initialize(current_user:)
@@ -14,6 +14,8 @@ class NavbarComponent < ApplicationComponent
   def app_name
     if halloween? && Danbooru.config.app_name.include?("booru")
       Danbooru.config.app_name.gsub("booru", "-BOO-ru")
+    elsif christmas? && Danbooru.config.app_name.include?("booru")
+      Danbooru.config.app_name.gsub("booru", "b-HOHOHO-ru")
     else
       Danbooru.config.app_name
     end
@@ -22,6 +24,8 @@ class NavbarComponent < ApplicationComponent
   def logo_filename
     if halloween?
       "halloween-logo-128x128.png"
+    elsif christmas?
+      "christmas-logo-128x128.png"
     else
       "danbooru-logo-128x128.png"
     end
