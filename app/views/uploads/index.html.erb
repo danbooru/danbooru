@@ -13,23 +13,11 @@
       <%= f.submit "Search" %>
     <% end %>
 
-    <div class="tab-panel-component horizontal-tab-panel">
-      <div class="tab-list">
-        <%= link_to "All", current_page_path(search: search_params.to_h.without("is_posted")), class: [(search_params[:is_posted].nil? ? "tab active-tab" : "tab")] %>
-        <%= link_to "Posted", current_page_path(search: search_params.merge(is_posted: true)), class: [(search_params[:is_posted].to_s.truthy? ? "tab active-tab" : "tab")] %>
-        <%= link_to "Unposted", current_page_path(search: search_params.merge(is_posted: false)), class: [(search_params[:is_posted].to_s.falsy? ? "tab active-tab" : "tab")] %>
-
-        <span class="flex-1"></span>
-
-        <%= render PreviewSizeMenuComponent.new(current_size: preview_size) %>
-
-        <% if @mode == "table" %>
-          <%= link_to grid_icon, current_page_path(mode: nil), title: "Gallery", class: "tab" %>
-        <% else %>
-          <%= link_to list_icon, current_page_path(mode: "table"), title: "Table", class: "tab" %>
-        <% end %>
-      </div>
-    </div>
+    <%= render GalleryToolbarComponent.new(preview_size: preview_size, mode: @mode, alternate_mode: "table") do |toolbar| %>
+      <% toolbar.with_tab("All", current_page_path(search: search_params.to_h.without("is_posted")), active: search_params[:is_posted].nil?) %>
+      <% toolbar.with_tab("Posted", current_page_path(search: search_params.merge(is_posted: true)), active: search_params[:is_posted].to_s.truthy?) %>
+      <% toolbar.with_tab("Unposted", current_page_path(search: search_params.merge(is_posted: false)), active: search_params[:is_posted].to_s.falsy?) %>
+    <% end %>
 
     <% if @mode == "gallery" %>
       <%= render "uploads/gallery", uploads: @uploads, size: preview_size %>

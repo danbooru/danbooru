@@ -36,7 +36,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select ".post-gallery", count: 0
-        assert_select "a.tab[title=Gallery]"
+        assert_select "a[title=Gallery]"
       end
 
       should "render in list mode when there are no posts" do
