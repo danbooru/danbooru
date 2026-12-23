@@ -34,7 +34,7 @@
             <%= link_to_user user %> <%= link_to "updated", model %> the <%= link_to_wiki model.title %> wiki.
           <% when "Ban" %>
             <div class="prose">
-              <%= link_to_user user %> was <%= link_to (model.forever? ? "banned forever" : "banned for #{model.humanized_duration}"), model %> by <%= link_to_user model.banner %> (<%= format_text(model.reason.chomp(".").strip, inline: true) %>).
+              <%= link_to_user user %> was <%= link_to (model.forever? ? "banned forever" : "banned for #{model.humanized_duration}"), model %> by <%= link_to_user model.banner %> (<%= format_text(model.reason, inline: true, strip_trailing_period: true) %>).
             </div>
           <% when "BulkUpdateRequest" %>
             <% if model.forum_post.present? %>
@@ -57,7 +57,7 @@
           <% when "FavoriteGroup" %>
             <%= link_to_user user %> created <%= model.is_public? ? "public" : "private" %> favgroup <%= link_to model.pretty_name, model %>.
           <% when "ForumPost" %>
-            <%= link_to_user user %> <%= link_to "posted", model %> in topic <%= link_to model.topic.title.chomp(".").strip, model.topic %>.
+            <%= link_to_user user %> <%= link_to "posted", model %> in topic <%= link_to model.topic.title.strip.sub(/(?<=[^.])\.\z/, ""), model.topic %>.
           <% when "ForumTopic" %>
             <%= link_to_user user %> created topic "<%= link_to model.title.strip, model %>".
           <% when "ForumPostVote" %>
@@ -68,11 +68,11 @@
             <% end %>
           <% when "ModAction" %>
             <div class="prose">
-              <%= link_to_user user %> <%= format_text(model.description.chomp(".").strip, inline: true) %>.
+              <%= link_to_user user %> <%= format_text(model.description, inline: true, strip_trailing_period: true) %>.
             </div>
           <% when "ModerationReport" %>
             <div class="prose">
-              <%= link_to_user user %> <%= link_to "reported", model %> a <%= link_to model.model.class.name.titleize.downcase, model.model %> by <%= link_to_user model.reported_user %> (<%= format_text(model.reason.chomp(".").strip, inline: true) %>).
+              <%= link_to_user user %> <%= link_to "reported", model %> a <%= link_to model.model.class.name.titleize.downcase, model.model %> by <%= link_to_user model.reported_user %> (<%= format_text(model.reason, inline: true, strip_trailing_period: true) %>).
             </div>
           <% when "TagAlias" %>
             <%= link_to_user user %> aliased <%= link_to_search model.antecedent_tag %> to <%= link_to_search model.consequent_tag %>.
@@ -87,17 +87,17 @@
           <% when "PostDisapproval" %>
             <div class="prose">
               <% if policy(model).can_view_creator? %>
-                <%= link_to_user user %> disapproved <%= link_to model.post.dtext_shortlink, model.post %> (<%= model.reason.titleize.downcase %><%= ": ".html_safe + format_text(model.message.chomp(".").strip, inline: true) if model.message.present? %>).
+                <%= link_to_user user %> disapproved <%= link_to model.post.dtext_shortlink, model.post %> (<%= model.reason.titleize.downcase %><%= ": ".html_safe + format_text(model.message, inline: true, strip_trailing_period: true) if model.message.present? %>).
               <% else %>
-                <%= link_to model.post.dtext_shortlink, model.post %> was disapproved (<%= model.reason.titleize.downcase %><%= ": ".html_safe + format_text(model.message.chomp(".").strip, inline: true) if model.message.present? %>).
+                <%= link_to model.post.dtext_shortlink, model.post %> was disapproved (<%= model.reason.titleize.downcase %><%= ": ".html_safe + format_text(model.message, inline: true, strip_trailing_period: true) if model.message.present? %>).
               <% end %>
             </div>
           <% when "PostFlag" %>
             <div class="prose">
               <% if policy(model).can_view_flagger? %>
-                <%= link_to_user user %> flagged <%= link_to model.post.dtext_shortlink, model.post %> (<%= format_text(model.reason.chomp(".").strip, inline: true) %>).
+                <%= link_to_user user %> flagged <%= link_to model.post.dtext_shortlink, model.post %> (<%= format_text(model.reason, inline: true, strip_trailing_period: true) %>).
               <% else %>
-                <%= link_to model.post.dtext_shortlink, model.post %> was flagged (<%= format_text(model.reason.chomp(".").strip, inline: true) %>).
+                <%= link_to model.post.dtext_shortlink, model.post %> was flagged (<%= format_text(model.reason, inline: true, strip_trailing_period: true) %>).
               <% end %>
             </div>
           <% when "PostReplacement" %>
