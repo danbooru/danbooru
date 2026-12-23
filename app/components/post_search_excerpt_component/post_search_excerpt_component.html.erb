@@ -1,0 +1,98 @@
+<div x-data="postSearchExcerpt(<%= open? %>)">
+  <menu id="post-sections" class="flex items-center mb-2">
+    <li class="flex-grow-1 space-x-2">
+      <a href="#" id="show-posts-link" class="<%= class_names(active: !open?) %>" x-bind:class="{ active: !open }" x-on:click.prevent="open = false">Posts</a>
+      <%= excerpt_link %>
+      <a class="mobile-only" href="#search-box">Search &raquo;</a>
+    </li>
+
+    <li class="flex items-center gap-2">
+      <%= menu %>
+    </li>
+  </menu>
+
+  <div id="excerpt" class="<%= class_names(hidden: !open?) %>" x-bind:class="{ hidden: !open }">
+    <% case excerpt_type %>
+    <% when :artist %>
+      <% if policy(artist).update? %>
+        <%= link_to "", edit_artist_path(artist), "data-shortcut": "e", "data-shortcut-when": "#excerpt:not(.hidden) *", style: "display: none;" %>
+      <% end %>
+      <%= render "artists/summary", artist: artist %>
+    <% when :deleted_artist %>
+      <p>The artist entry for <%= post_set.tag.name %> was deleted. <%= link_to "View deleted artist entry", artist_path(deleted_artist) %>.</p>
+
+      <%= render TagRelationshipsComponent.new(tag: post_set.tag) %>
+    <% when :missing_artist %>
+      <p>There is no artist entry yet for the artist <%= link_to post_set.tag.name, new_artist_path(artist: { name: post_set.tag.name }), rel: "nofollow" %>. <%= link_to "Create new artist entry", new_artist_path(artist: { name: post_set.tag.name }), rel: "nofollow" %>.</p>
+
+      <%= render TagRelationshipsComponent.new(tag: post_set.tag) %>
+    <% when :wiki_page %>
+      <% if policy(wiki_page).edit? %>
+        <%= link_to "", edit_wiki_page_path(wiki_page.id), "data-shortcut": "e", "data-shortcut-when": "#excerpt:not(.hidden) *", style: "display: none;" %>
+      <% end %>
+      <% if wiki_page.other_names.present? %>
+        <%= wiki_page_other_names_list(wiki_page) %>
+      <% end %>
+      <div class="prose">
+        <%= wiki_page.dtext_body.format_text %>
+        <%= render TagRelationshipsComponent.new(tag: wiki_page.tag) %>
+
+        <% if wiki_page.tag&.is_deprecated? %>
+          <p class="fineprint">This tag is <%= link_to "deprecated", wiki_page_path("help:deprecation_notice") %> and can't be added to new posts.</p>
+        <% end %>
+
+        <%= render_tag_change_notice(tag: wiki_page.tag, current_user: current_user) %>
+
+        <p class="mt-4">
+          <%= link_to_wiki "View wiki", wiki_page.title, id: "view-wiki-link" %>
+        </p>
+      </div>
+    <% when :pool %>
+      <% if policy(pool).update? %>
+        <%= link_to "", edit_pool_path(pool), "data-shortcut": "e", "data-shortcut-when": "#excerpt:not(.hidden) *", style: "display: none;" %>
+      <% end %>
+      <h2>
+        <%= pool.pretty_category %>:
+        <%= link_to pool.pretty_name, pool_path(pool), :class => "pool-category-#{pool.category}" %>
+        <% if pool.is_deleted? %>
+          <span class="inactive">(deleted)</span>
+        <% end %>
+      </h2>
+
+      <div id="description" class="prose">
+        <%= pool.dtext_description.format_text %>
+      </div>
+
+      <p class="mt-4">
+        <%= link_to "View pool", pool_path(pool.id) %>
+      </p>
+    <% when :favgroup %>
+      <% if policy(favgroup).update? %>
+        <%= link_to "", edit_favorite_group_path(favgroup), "data-shortcut": "e", "data-shortcut-when": "#excerpt:not(.hidden) *", style: "display: none;" %>
+      <% end %>
+      <h2>
+        Favorite Group:
+        <%= link_to favgroup.pretty_name, favorite_group_path(favgroup) %>
+      </h2>
+      Creator: <%= link_to_user favgroup.creator %>
+    <% when :deleted_wiki_page %>
+      <p>The wiki page for the tag <%= post_set.tag.pretty_name %> was deleted. <%= link_to "View deleted wiki page", wiki_page_path(deleted_wiki_page) %>.</p>
+
+      <%= render TagRelationshipsComponent.new(tag: post_set.tag) %>
+    <% when :missing_wiki_page %>
+      <p>There is no wiki page yet for the tag <%= link_to_wiki post_set.tag.pretty_name %>. <%= link_to "Create new wiki page", new_wiki_page_path(wiki_page: { title: post_set.tag.name }), rel: "nofollow" %>.</p>
+
+      <%= render TagRelationshipsComponent.new(tag: post_set.tag) %>
+
+      <% if post_set.tag&.is_deprecated? %>
+        <p class="fineprint">This tag is <%= link_to "deprecated", wiki_page_path("help:deprecation_notice") %> and can't be added to new posts.</p>
+      <% end %>
+
+      <%= render_tag_change_notice(tag: post_set.tag, current_user: current_user) %>
+    <% end %>
+  </div>
+
+  <div id="posts" class="<%= class_names(hidden: open?) %>" x-bind:class="{ hidden: open }">
+    <%= content %>
+  </div>
+</div>

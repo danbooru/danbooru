@@ -21,7 +21,6 @@ Post.initialize_all = function() {
   }
 
   if ($("#c-posts").length && $("#a-index").length) {
-    this.initialize_excerpt();
     this.initialize_post_preview_options_menu();
   }
 
@@ -213,33 +212,6 @@ Post.initialize_post_image_resize_links = function() {
         Post.view_large();
       }
     });
-  }
-}
-
-Post.initialize_excerpt = function() {
-  $("#excerpt").hide();
-
-  $("#show-posts-link").on("click.danbooru", function(e) {
-    $("#show-posts-link").addClass("active");
-    $("#show-excerpt-link").removeClass("active");
-    $("#posts").show();
-    $("#excerpt").hide();
-    e.preventDefault();
-  });
-
-  $("#show-excerpt-link").on("click.danbooru", function(e) {
-    if ($(this).hasClass("active") || isModifiedClick(e)) {
-      return;
-    }
-    $("#show-posts-link").removeClass("active");
-    $("#show-excerpt-link").addClass("active");
-    $("#posts").hide();
-    $("#excerpt").show();
-    e.preventDefault();
-  });
-
-  if (!$(".post-preview").length && /No posts found/.test($("#posts").html())) {
-    $("#show-excerpt-link").click();
   }
 }
 
