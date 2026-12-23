@@ -7,9 +7,6 @@ end
 module ComponentsHelper : ActionView::Base
 end
 
-module ForumTopicsHelper : ActionView::Base
-end
-
 module IconHelper : ActionView::Base
 end
 

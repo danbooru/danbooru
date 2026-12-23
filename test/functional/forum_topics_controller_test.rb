@@ -399,6 +399,16 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           assert_select 'tr[data-is-read="false"]', count: 0
         end
 
+        should "show the number of pending BURs in the topic's status" do
+          create_list(:bulk_update_request, 2, forum_topic: @other_topic)
+          create(:bulk_update_request, forum_topic: @other_topic, status: "rejected")
+
+          get forum_topics_path
+
+          assert_response :success
+          assert_select "tr[data-id='#{@other_topic.id}'] a.topic-status.pending", text: /\A\s*2\s+pending\s*\z/
+        end
+
         should "show ignored topics as read and label them as ignored" do
           create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
 

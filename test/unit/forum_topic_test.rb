@@ -31,6 +31,49 @@ class ForumTopicTest < ActiveSupport::TestCase
       end
     end
 
+    context "#bulk_update_request_status" do
+      setup do
+        @topic.update!(category: "Tags")
+      end
+
+      should "be nil for a topic without any BURs" do
+        assert_nil(@topic.bulk_update_request_status)
+      end
+
+      should "be pending if any BUR is pending" do
+        create(:bulk_update_request, forum_topic: @topic, status: "approved")
+        create(:bulk_update_request, forum_topic: @topic, status: "pending")
+
+        assert_equal(:pending, @topic.reload.bulk_update_request_status)
+      end
+
+      should "be approved if every BUR is approved" do
+        create(:bulk_update_request, forum_topic: @topic, status: "approved")
+
+        assert_equal(:approved, @topic.reload.bulk_update_request_status)
+      end
+
+      should "be rejected if every BUR is rejected" do
+        create(:bulk_update_request, forum_topic: @topic, status: "rejected")
+
+        assert_equal(:rejected, @topic.reload.bulk_update_request_status)
+      end
+
+      should "be nil if some BURs are approved and others are rejected" do
+        create(:bulk_update_request, forum_topic: @topic, status: "approved")
+        create(:bulk_update_request, forum_topic: @topic, status: "rejected")
+
+        assert_nil(@topic.reload.bulk_update_request_status)
+      end
+
+      should "only be approved or rejected for topics in the Tags category" do
+        create(:bulk_update_request, forum_topic: @topic, status: "approved")
+        @topic.update!(category: "General")
+
+        assert_nil(@topic.reload.bulk_update_request_status)
+      end
+    end
+
     context "#mark_as_read!" do
       context "without a previous visit" do
         should "create a new visit" do
