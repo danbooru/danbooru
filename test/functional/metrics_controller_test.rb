@@ -13,7 +13,6 @@ class MetricsControllerTest < ActionDispatch::IntegrationTest
           create(:bulk_update_request)
           create(:comment)
           create(:comment_vote)
-          create(:dtext_link)
           create(:favorite_group)
           create(:forum_post)
           create(:forum_post_vote)
