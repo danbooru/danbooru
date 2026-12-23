@@ -179,9 +179,10 @@ module Danbooru
     canonical_url = Danbooru::URL.parse!(Danbooru.config.canonical_url)
     config.relative_url_root = canonical_url.path.presence
 
-    # The host for links generated outside of a request, in emails and by `Routes`. Don't set `default_url_options` on the
+    # The URL for links generated outside of a request, in emails and by `Routes`. Don't set `default_url_options` on the
     # routes instead, because then Rails uses a slower way of generating every link on the site.
     config.action_mailer.default_url_options = {
+      protocol: canonical_url.scheme,
       host: canonical_url.host,
       port: canonical_url.port,
     }
