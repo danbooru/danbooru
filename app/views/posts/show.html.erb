@@ -250,15 +250,11 @@
   <% end %>
 
   <% if @post.parent.present? %>
-    <div class="notice notice-small post-notice post-notice-child">
-      <%= render "posts/partials/show/parent_notice", parent: @post.parent, children: @sibling_posts.to_a %>
-    </div>
+    <%= render PostRelationshipNoticeComponent.new(post: @post, parent: @post.parent, children: @sibling_posts.to_a, current_user: CurrentUser.user, cookies: cookies) %>
   <% end %>
 
   <% if @post.has_visible_children? %>
-    <div class="notice notice-small post-notice post-notice-parent">
-      <%= render "posts/partials/show/child_notice", parent: @post, children: @child_posts.to_a %>
-    </div>
+    <%= render PostRelationshipNoticeComponent.new(post: @post, parent: @post, children: @child_posts.to_a, current_user: CurrentUser.user, cookies: cookies) %>
   <% end %>
 
   <% if policy(@post).visible? && @post.has_large? && !@post.is_ugoira? && @post.resize_percentage.floor < 100 %>

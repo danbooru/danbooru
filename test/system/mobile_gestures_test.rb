@@ -213,8 +213,8 @@ class MobileGesturesSystemTest < ApplicationSystemTestCase
       as(create(:user)) { create_list(:post, 6, parent: @posts[1], tag_string: "touhou") }
       visit post_path(@posts[1], q: "touhou")
 
-      assert_not_navigated_after_swipe(dx: -200, from: center_of("#has-children-relationship-preview"))
-      assert_operator page.evaluate_script("document.querySelector('#has-children-relationship-preview .posts-container').scrollLeft"), :>, 0
+      assert_not_navigated_after_swipe(dx: -200, from: center_of(".post-relationship-previews"))
+      assert_operator page.evaluate_script("document.querySelector('.post-relationship-previews .posts-container').scrollLeft"), :>, 0
     end
 
     should "go to the next post in the pool when swiping left" do

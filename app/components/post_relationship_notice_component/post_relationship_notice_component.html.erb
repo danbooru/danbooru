@@ -1,0 +1,30 @@
+<div class="post-relationship-notice-component notice notice-small post-notice <%= notice_class %>" x-data="postRelationshipNotice">
+  <% if viewing_parent? %>
+    This post has <%= link_to pluralize(children.length, "child"), posts_path(tags: search), rel: "nofollow" %>
+  <% else %>
+    This post belongs to a <%= link_to "parent", posts_path(tags: search), rel: "nofollow" %>
+
+    <% if parent.is_deleted? %>
+      (deleted)
+    <% end %>
+
+    <% if children.length > 1 %>
+      and has <%= link_to pluralize(children.length - 1, "sibling"), posts_path(tags: search), rel: "nofollow" %>
+    <% end %>
+  <% end %>
+
+  (<%= link_to_wiki "learn more", "help:post_relationships" %>)
+
+  <%= link_to "#", class: "post-relationship-toggle", "x-on:click.prevent": "toggle()" do %>
+    <%= tag.span "« hide", class: class_names(hidden: !open?), "x-bind:class": "{ hidden: !open }" %>
+    <%= tag.span "show »", class: class_names(hidden: open?), "x-bind:class": "{ hidden: open }" %>
+  <% end %>
+
+  <%= tag.div class: class_names("post-relationship-previews", hidden: !open?), "x-bind:class": "{ hidden: !open }", "x-on:load.capture": "scrollToCurrentPost()" do %>
+    <%= render PostGalleryComponent.new(inline: true, size: "150") do |gallery| %>
+      <% [parent, *children].each do |related_post| %>
+        <% gallery.with_post(post: related_post, size: gallery.size, tags: search, classes: preview_classes(related_post), show_deleted: true, current_user: current_user) %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

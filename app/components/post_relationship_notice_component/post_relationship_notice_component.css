@@ -1,0 +1,4 @@
+.post-relationship-notice-component article.post-preview.current-post {
+  border-radius: 0.25rem;
+  background-color: var(--preview-selected-color);
+}
