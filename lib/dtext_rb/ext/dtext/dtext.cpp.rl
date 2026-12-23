@@ -69,6 +69,10 @@ static unsigned char ascii_tolower(unsigned char c) {
   return (c >= 'A' && c <= 'Z') ? c ^ 0x20 : c;
 }
 
+static bool ascii_iequals(const std::string_view a, const std::string_view b) {
+  return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return ascii_tolower(x) == ascii_tolower(y); });
+}
+
 static bool ascii_isdigit(unsigned char c) {
   return c >= '0' && c <= '9';
 }
@@ -962,8 +966,9 @@ bool StateMachine::is_internal_url(const std::string_view url) {
   } else if (options.domain.empty() || url.empty()) {
     return false;
   } else {
-    // Get the domain name part of the URL (`https://user@danbooru.donmai.us:443/posts` => `danbooru.donmai.us`). This is
-    // done by hand instead of with std::regex because std::regex recurses once per character and overflows the stack on long URLs.
+    // Get the domain name part of the URL (`https://danbooru.donmai.us:443/posts` => `danbooru.donmai.us`). URLs with a
+    // username (`https://user@danbooru.donmai.us`) are external, like they are in append_unnamed_url. This is done by
+    // hand instead of with std::regex because std::regex recurses once per character and overflows the stack on long URLs.
     auto starts_with_ignore_case = [&](std::string_view prefix) {
       return url.size() >= prefix.size() && std::equal(prefix.begin(), prefix.end(), url.begin(), [](char a, char b) { return a == ascii_tolower(b); });
     };
@@ -974,11 +979,16 @@ bool StateMachine::is_internal_url(const std::string_view url) {
     }
 
     auto authority = url.substr(scheme_size, url.find_first_of("/\\?#", scheme_size) - scheme_size);
-    auto userinfo_end = authority.find_last_of('@');
-    auto host = userinfo_end == std::string_view::npos ? authority : authority.substr(userinfo_end + 1);
+    if (authority.find('@') != std::string_view::npos) {
+      return false;
+    }
 
-    return host.substr(0, host.find(':')) == options.domain;
+    return is_current_domain(authority.substr(0, authority.find(':')));
   }
+}
+
+bool StateMachine::is_current_domain(const std::string_view domain) {
+  return !options.domain.empty() && ascii_iequals(domain, options.domain);
 }
 
 void StateMachine::append(const auto c) {
@@ -1092,6 +1102,11 @@ void StateMachine::append_id_link(const char * title, const char * id_name, cons
   append("</a>");
 }
 
+// True for `/posts` or `#dtext-see-also`, but not for protocol-relative URLs like `//evil.com` or `/\evil.com`.
+static bool is_relative_url(const std::string_view url) {
+  return url.starts_with('#') || (url.starts_with('/') && !url.starts_with("//") && !url.starts_with("/\\"));
+}
+
 void StateMachine::append_bare_unnamed_url(const std::string_view url) {
   auto [trimmed_url, leftovers] = trim_url(url);
   append_unnamed_url(trimmed_url);
@@ -1101,14 +1116,14 @@ void StateMachine::append_bare_unnamed_url(const std::string_view url) {
 void StateMachine::append_unnamed_url(const std::string_view url) {
   DText::URL parsed_url(url);
 
-  if (std::ranges::find(options.internal_domains, parsed_url.domain) != options.internal_domains.end()) {
+  if (std::ranges::any_of(options.internal_domains, [&](auto domain) { return ascii_iequals(domain, parsed_url.domain); })) {
     append_internal_url(parsed_url);
-  } else if (parsed_url.scheme == "mailto") {
+  } else if (ascii_iequals(parsed_url.scheme, "mailto")) {
     auto title = url;
     title.remove_prefix(sizeof("mailto"));
-    append_absolute_link(url, title, parsed_url.domain == options.domain);
+    append_absolute_link(url, title, is_current_domain(parsed_url.domain));
   } else {
-    append_absolute_link(url, url, parsed_url.domain == options.domain);
+    append_absolute_link(url, url, is_relative_url(url) || is_current_domain(parsed_url.domain));
   }
 }
 
@@ -1165,7 +1180,7 @@ void StateMachine::append_internal_url(const DText::URL& url) {
     }
   }
 
-  append_absolute_link(url.url, url.url, url.domain == options.domain);
+  append_absolute_link(url.url, url.url, is_current_domain(url.domain));
 }
 
 void StateMachine::append_named_url(const std::string_view url, const std::string_view title) {
@@ -1446,13 +1461,9 @@ bool StateMachine::dstack_close_element(element_t type, const std::string_view t
     g_debug("out-of-order close %s; closing %s instead", element_names[type], element_names[dstack_peek()]);
     dstack_rewind();
     return true;
-  } else if (type >= INLINE) {
-    g_debug("out-of-order closing %s", element_names[type]);
-    append_html_escaped(tag_name);
-    return false;
   } else {
     g_debug("out-of-order closing %s", element_names[type]);
-    append_block_html_escaped(tag_name);
+    append_html_escaped(tag_name);
     return false;
   }
 }

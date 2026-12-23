@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Style/StringLiterals -- Single quotes are easier to read for HTML with double-quoted attributes.
+
 require "dtext"
 require "cgi"
 require "minitest/autorun"
@@ -877,6 +879,13 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', 'https://danbooru.donmai.us/login', domain: "danbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', 'https://danbooru.donmai.us/login', domain: "testbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', 'https://danbooru.donmai.us/login', domain: "")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://evil.com:x/">http://evil.com:x/</a></p>', '<http://evil.com:x/>')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://evil.com:x/">http://evil.com:x/</a></p>', '<http://evil.com:x/>', domain: "")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//evil.com">//evil.com</a></p>', '[url]//evil.com[/url]')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="/\\evil.com">/\\evil.com</a></p>', '[url]/\\evil.com[/url]')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//evil.com">//evil.com</a></p>', '[url]//evil.com[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="/posts">/posts</a></p>', '[url]/posts[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="#dtext-see-also">#dtext-see-also</a></p>', '[url]#dtext-see-also[/url]', domain: "danbooru.donmai.us")
 
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us">https://danbooru.donmai.us</a></p>', '<https://danbooru.donmai.us>', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/login">https://danbooru.donmai.us/login</a></p>', '<https://danbooru.donmai.us/login>', domain: "danbooru.donmai.us")
@@ -905,10 +914,16 @@ class DTextParserTest < Minitest::Test
 
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us:443/posts">x</a></p>', '"x":[https://danbooru.donmai.us:443/posts]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="HTTPS://danbooru.donmai.us/posts">x</a></p>', '"x":[HTTPS://danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
-    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://DANBOORU.donmai.us/posts">x</a></p>', '"x":[https://DANBOORU.donmai.us/posts]', domain: "danbooru.donmai.us")
-    assert_parse('<p><a class="dtext-link" href="https://user@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
-    assert_parse('<p><a class="dtext-link" href="https://user:pass@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user:pass@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
-    assert_parse('<p><a class="dtext-link" href="https://evil.com@danbooru.donmai.us/posts">x</a></p>', '"x":[https://evil.com@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://DANBOORU.donmai.us/posts">x</a></p>', '"x":[https://DANBOORU.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://DANBOORU.donmai.us/posts">https://DANBOORU.donmai.us/posts</a></p>', 'https://DANBOORU.donmai.us/posts', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts">x</a></p>', '"x":[https://danbooru.donmai.us/posts]', domain: "Danbooru.Donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts">https://danbooru.donmai.us/posts</a></p>', 'https://danbooru.donmai.us/posts', domain: "Danbooru.Donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://user@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://user:pass@danbooru.donmai.us/posts">x</a></p>', '"x":[https://user:pass@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://evil.com@danbooru.donmai.us/posts">x</a></p>', '"x":[https://evil.com@danbooru.donmai.us/posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://evil.com@danbooru.donmai.us/posts">x</a></p>', '"x"://evil.com@danbooru.donmai.us/posts', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://user@danbooru.donmai.us/posts">https://user@danbooru.donmai.us/posts</a></p>', '<https://user@danbooru.donmai.us/posts>', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://user@danbooru.donmai.us/posts">https://user@danbooru.donmai.us/posts</a></p>', '[url]https://user@danbooru.donmai.us/posts[/url]', domain: "danbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://danbooru.donmai.us@evil.com/posts">x</a></p>', '"x":[https://danbooru.donmai.us@evil.com/posts]', domain: "danbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://danbooru.donmai.us.evil.com/posts">x</a></p>', '"x":[https://danbooru.donmai.us.evil.com/posts]', domain: "danbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://evil.com/danbooru.donmai.us">x</a></p>', '"x":[https://evil.com/danbooru.donmai.us]', domain: "danbooru.donmai.us")
@@ -930,6 +945,9 @@ class DTextParserTest < Minitest::Test
 
     assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us/posts/1234?q=touhou', internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us:443/posts/1234', internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://Danbooru.Donmai.us/posts/1234', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us/posts/1234', internal_domains: %w[Danbooru.Donmai.us])
+    assert_parse('<p><a class="dtext-link" href="https://Danbooru.Donmai.us/posts/1234#comment-5678">https://Danbooru.Donmai.us/posts/1234#comment-5678</a></p>', 'https://Danbooru.Donmai.us/posts/1234#comment-5678', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts/1234#comment-5678">https://danbooru.donmai.us/posts/1234#comment-5678</a></p>', 'https://danbooru.donmai.us/posts/1234#comment-5678', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
 
     assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', 'https://danbooru.donmai.us/posts/1234', internal_domains: %w[danbooru.donmai.us])
@@ -1314,6 +1332,8 @@ class DTextParserTest < Minitest::Test
 
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user@gmail.com</a>', "mailto:user@gmail.com")
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user@gmail.com</a>', "<mailto:user@gmail.com>")
+    assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="MAILTO:user@gmail.com">user@gmail.com</a>', "MAILTO:user@gmail.com")
+    assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="Mailto:user@gmail.com">user@gmail.com</a>', "<Mailto:user@gmail.com>")
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user@gmail.com</a>', '[url]mailto:user@gmail.com[/url]')
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user</a>', '"user":mailto:user@gmail.com')
     assert_inline_parse('<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:user@gmail.com">user</a>', '"user":[mailto:user@gmail.com]')
@@ -1564,6 +1584,11 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>[/expand]<br>blah</p>', "[/expand]\nblah\n")
 
     assert_parse("<p>[/quote]<br>blah</p>", "[/quote]\nblah\n")
+
+    assert_inline_parse("foo [/td] bar", "foo [/td] bar")
+    assert_inline_parse("foo [/th] bar", "foo [/th] bar")
+    assert_inline_parse("foo [/tn] bar", "foo [/tn] bar")
+    assert_inline_parse("foo &lt;/td&gt; bar", "foo </td> bar")
 
     assert_parse('<blockquote><ul><li>foo</li><li>bar</li></ul></blockquote>', "[quote]\n* foo\n* bar\n[/quote]")
     assert_parse('<blockquote><p>[/expand]<br>blah</p></blockquote>', "[quote][/expand]\nblah\n")
@@ -2340,3 +2365,5 @@ class DTextParserTest < Minitest::Test
     assert_fast_parse("[/a](b " * 30_000)
   end
 end
+
+# rubocop:enable Style/StringLiterals
