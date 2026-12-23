@@ -1,0 +1,21 @@
+<span class="forum-post-votes inline-flex flex-wrap gap-2" id="forum-post-votes-for-<%= forum_post.id %>">
+  <% if can_vote? && !voted? %>
+    <span class="vote-buttons chip-primary flex items-center gap-1">
+      <%= link_to upvote_icon, forum_post_votes_path(forum_post_id: forum_post.id, format: "js"), remote: true, method: :post, data: { params: "forum_post_vote[score]=1" }, title: "Vote up" %>
+      <%= link_to meh_icon, forum_post_votes_path(forum_post_id: forum_post.id, format: "js"), remote: true, method: :post, data: { params: "forum_post_vote[score]=0" }, title: "Vote meh" %>
+      <%= link_to downvote_icon, forum_post_votes_path(forum_post_id: forum_post.id, format: "js"), remote: true, method: :post, data: { params: "forum_post_vote[score]=-1" }, title: "Vote down" %>
+    </span>
+  <% end %>
+
+  <% votes.each do |vote| %>
+    <span class="vote-score-<%= vote.vote_type %> truncate flex items-center gap-1 <%= vote_color(vote) %>">
+      <% if can_vote? && own_vote?(vote) %>
+        <%= link_to vote_icon(vote), forum_post_vote_path(vote, format: "js"), remote: true, method: :delete %>
+      <% else %>
+        <%= vote_icon(vote) %>
+      <% end %>
+
+      <%= link_to_user vote.creator %>
+    </span>
+  <% end %>
+</span>

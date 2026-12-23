@@ -175,6 +175,18 @@ class ForumTopic < ApplicationRecord
     end
   end
 
+  # The combined status of the topic's bulk update requests, as shown on the forum index.
+  #: () -> Symbol?
+  def bulk_update_request_status
+    if bulk_update_requests.any?(&:is_pending?)
+      :pending
+    elsif category == "Tags" && bulk_update_requests.present? && bulk_update_requests.all?(&:is_approved?)
+      :approved
+    elsif category == "Tags" && bulk_update_requests.present? && bulk_update_requests.all?(&:is_rejected?)
+      :rejected
+    end
+  end
+
   def last_page
     (response_count / Danbooru.config.posts_per_page.to_f).ceil
   end
