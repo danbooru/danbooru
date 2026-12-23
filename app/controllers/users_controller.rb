@@ -37,22 +37,6 @@ class UsersController < ApplicationController
     respond_with(@user)
   end
 
-  def edit
-    @user = authorize User.find(params[:id])
-    respond_with(@user)
-  end
-
-  def settings
-    @user = authorize current_user
-
-    if @user.is_anonymous?
-      redirect_to login_path(url: helpers.current_path_with(tab: params[:tab]))
-    else
-      params[:action] = "edit"
-      respond_with(@user, template: "users/edit")
-    end
-  end
-
   def profile
     @user = authorize current_user
 
@@ -77,19 +61,11 @@ class UsersController < ApplicationController
   end
 
   def update
-    if params[:id].present?
-      @user = authorize User.find(params.expect(:id))
-    else
-      authorize current_user
-      @user = User.find(current_user.id)
-    end
-
+    @user = authorize User.find(params.expect(:id))
     @user.update(permitted_attributes(@user))
 
     respond_with(@user, notice: "Settings updated") do |format|
-      if @user.errors.none?
-        format.html { redirect_back fallback_location: edit_user_path(@user) }
-      end
+      format.html { redirect_back_or_to(settings_path) }
     end
   end
 

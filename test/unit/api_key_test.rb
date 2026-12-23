@@ -126,6 +126,7 @@ class ApiKeyTest < ActiveSupport::TestCase
         assert_not_includes(ApiKey.read_permissions, "backup_codes:index")
         assert_not_includes(ApiKey.read_permissions, "api_keys:index")
         assert_not_includes(ApiKey.read_permissions, "emails:show")
+        assert_not_includes(ApiKey.read_permissions, "settings:show")
       end
     end
 

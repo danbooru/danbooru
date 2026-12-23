@@ -13,12 +13,8 @@ class UserPolicy < ApplicationPolicy
     record == user
   end
 
-  def edit?
-    record.id == user.id || user.is_superadmin?
-  end
-
   def update?
-    record.id == user.id && !user.is_anonymous?
+    record.id == user.id
   end
 
   def deactivate?
@@ -148,6 +144,5 @@ class UserPolicy < ApplicationPolicy
   end
 
   alias_method :profile?, :show?
-  alias_method :settings?, :edit?
   alias_method :demote?, :promote?
 end

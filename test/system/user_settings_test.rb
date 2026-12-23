@@ -7,7 +7,7 @@ class UserSettingsSystemTest < ApplicationSystemTestCase
     setup do
       @user = create(:user, theme: "light")
       fast_signin @user
-      visit edit_user_path(@user)
+      visit settings_path
     end
 
     should "set the current theme when the theme setting is changed" do
@@ -33,7 +33,7 @@ class UserSettingsSystemTest < ApplicationSystemTestCase
       find("a.security-tab").click
 
       assert_selector ".tab-panel.security-tab.active-tab"
-      assert_current_path edit_user_path(@user, tab: "security")
+      assert_current_path settings_path(tab: "security")
     end
 
     should "stay on the same tab after saving the settings" do
@@ -44,34 +44,36 @@ class UserSettingsSystemTest < ApplicationSystemTestCase
       assert_selector ".tab-panel.advanced-tab.active-tab"
     end
 
-    should "show the error on the same tab when the settings are invalid" do
-      find("a.advanced-tab").click
+    should "show the error on the same tab and keep /settings in the URL when the settings are invalid" do
+      visit settings_path(tab: "advanced")
       fill_in "Frequent tags", with: "tag " * 1001
       within(".tab-panel.advanced-tab") { click_button "Update" }
 
       assert_selector ".tab-panel.advanced-tab.active-tab .notice-error", text: "Favorite tags can't have more than 1000 favorite tags"
+      assert_current_path settings_path(tab: "advanced")
 
       fill_in "Frequent tags", with: "tag"
       within(".tab-panel.advanced-tab") { click_button "Update" }
 
       assert_selector "#notice", text: "Settings updated"
       assert_selector ".tab-panel.advanced-tab.active-tab"
+      assert_current_path settings_path(tab: "advanced")
     end
 
     should "enable and disable a beta feature in the Beta tab" do
       stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
-        visit edit_user_path(@user)
+        visit settings_path
 
         find("a.beta-tab").click
         find("input[data-beta-feature='test_feature']").click
         assert_selector "#notice", text: "Settings updated"
-        visit edit_user_path(@user)
+        visit settings_path
         assert_selector "body[data-beta-features='test_feature']"
 
         find("a.beta-tab").click
         find("input[data-beta-feature='test_feature']").click
         assert_selector "#notice", text: "Settings updated"
-        visit edit_user_path(@user)
+        visit settings_path
         assert_selector "body[data-beta-features='']"
       end
     end

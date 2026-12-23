@@ -24,9 +24,11 @@ module UsersHelper
     verify_user_email_url(user, email_verification_key: user.email_address&.verification_key)
   end
 
-  # @param user [User] The user whose settings are being edited.
-  # @param tab [String] The settings tab the form is in.
-  # @return [String] The path the settings form is submitted to.
+  # Superadmins can view other users' settings, but the form must not submit to /settings, which saves their own.
+  #
+  # @rbs user: User -- The user whose settings are shown.
+  # @rbs tab: String -- The settings tab the form is in.
+  # @rbs return: String -- The URL the settings form submits to.
   def settings_form_path(user, tab)
     if user == CurrentUser.user
       settings_path(tab: tab)

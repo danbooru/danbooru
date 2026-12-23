@@ -1111,101 +1111,9 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "edit action" do
-      should "render" do
-        get_auth edit_user_path(@user), @user
-        assert_response :success
-        assert_select "a[href='#{api_keys_path}']", text: "View"
-      end
-
-      should "show the configured sample width in the default image size option" do
-        Danbooru.config.stubs(:large_image_width).returns(1000)
-        get_auth edit_user_path(@user), @user
-
-        assert_response :success
-        assert_select "select#user_default_image_size option[value=large]", text: "1000px"
-      end
-
-      should "link to the 2FA settings for a user with 2FA" do
-        user = create(:user_with_2fa)
-        get_auth edit_user_path(user), user
-
-        assert_response :success
-        assert_select "a[href='#{edit_user_totp_path(user)}']", text: "Manage"
-      end
-
-      should "allow a superadmin to view another user's settings" do
-        get_auth edit_user_path(@user), create(:superadmin_user)
-        assert_response :success
-        assert_equal("no-store", response.headers["Cache-Control"])
-      end
-
-      should "not allow a user to view another user's settings" do
-        get_auth edit_user_path(@user), create(:admin_user)
-        assert_response 403
-      end
-
-      should "show the beta features in the Beta tab" do
-        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
-          cookies[:beta_feature_test_feature] = "true"
-          get_auth edit_user_path(@user), @user
-
-          assert_response :success
-          assert_select "a.tab.beta-tab", text: "Beta"
-          assert_select "input[type=checkbox][data-beta-feature='test_feature'][checked]"
-        end
-      end
-
-      should "not show the Beta tab when a superadmin views another user's settings" do
-        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
-          get_auth edit_user_path(@user), create(:superadmin_user)
-
-          assert_response :success
-          assert_select ".beta-tab", count: 0
-          assert_select "input[data-beta-feature]", count: 0
-        end
-      end
-
-      should "not show the Beta tab when there aren't any beta features" do
-        stub_const(BetaFeature, :FEATURES, []) do
-          get_auth edit_user_path(@user), @user
-
-          assert_response :success
-          assert_select ".beta-tab", count: 0
-        end
-      end
-
-      should "not show beta features that aren't released to this site" do
-        BetaFeature.stubs(:release_stage).returns("production")
-        stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "testbooru")]) do
-          get_auth edit_user_path(@user), @user
-
-          assert_response :success
-          assert_select ".beta-tab", count: 0
-          assert_select "input[data-beta-feature]", count: 0
-        end
-      end
-    end
-
-    context "settings action" do
-      should "render" do
-        get_auth settings_path, @user
-
-        assert_response :success
-        assert_equal("no-store", response.headers["Cache-Control"])
-        assert_select "#page h1", "Settings"
-      end
-
-      should "redirect anonymous users to the sign in page" do
-        get settings_path
-        assert_redirected_to login_path(url: "/settings")
-      end
-
-      should "keep the tab when redirecting anonymous users to the sign in page" do
-        get settings_path(tab: "advanced")
-        assert_redirected_to login_path(url: "/settings?tab=advanced")
-
-        get settings_path(tab: ["advanced"])
-        assert_redirected_to login_path(url: "/settings")
+      should "redirect to the user's settings" do
+        get "/users/#{@user.id}/edit?tab=advanced"
+        assert_redirected_to user_settings_path(@user, tab: "advanced")
       end
     end
 
@@ -1213,46 +1121,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should "update a user" do
         put_auth user_path(@user), @user, params: { user: { favorite_tags: "xyz" }}
 
-        assert_redirected_to edit_user_path(@user)
+        assert_redirected_to settings_path
         assert_equal("xyz", @user.reload.favorite_tags)
-      end
-
-      should "update the current user from the settings page" do
-        put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "xyz" }}
-
-        assert_redirected_to edit_user_path(@user)
-        assert_equal("xyz", @user.reload.favorite_tags)
-      end
-
-      should "show the error on the same tab and keep the form input when the settings are invalid" do
-        put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "tag " * 1001 }}
-
-        assert_response :success
-        assert_select ".tab-panel.advanced-tab.active-tab .notice-error", text: /Favorite tags can't have more than 1000 favorite tags/
-        assert_select ".tab-panel.advanced-tab textarea[name='user[favorite_tags]']", text: /tag tag/
-        assert_select "a.tab.basic-tab[href='/settings?tab=basic']"
-        assert_equal("", @user.reload.favorite_tags.to_s)
-      end
-
-      should "not apply the unsaved settings to the page when the settings are invalid" do
-        put_auth settings_path(tab: "advanced"), @user, params: { user: { custom_style: "body { color: red; }", favorite_tags: "tag " * 1001 }}
-
-        assert_response :success
-        assert_select "link[href*=custom_style]", count: 0
-        assert_select "textarea[name='user[custom_style]']", text: /color: red/
-      end
-
-      should "return an error when the id is an array" do
-        put_auth settings_path, @user, params: { id: [@user.id], user: { favorite_tags: "xyz" }}
-
-        assert_response 400
-        assert_equal("", @user.reload.favorite_tags.to_s)
-      end
-
-      should "not allow anonymous users to update settings" do
-        put settings_path, params: { user: { per_page: 123 }}
-
-        assert_response 403
       end
 
       should "return an error for an unknown theme" do
@@ -1274,7 +1144,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           @user = create(:user, enable_private_favorites: true)
           put_auth user_path(@user), @user, params: { user: { enable_private_favorites: false }}
 
-          assert_redirected_to edit_user_path(@user)
+          assert_redirected_to settings_path
           assert_equal(false, @user.reload.enable_private_favorites)
         end
 
@@ -1282,7 +1152,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           @user = create(:user, enable_private_favorites: false)
           put_auth user_path(@user), @user, params: { user: { enable_private_favorites: true }}
 
-          assert_response :success
+          assert_redirected_to settings_path
           assert_equal(false, @user.reload.enable_private_favorites)
         end
       end
@@ -1292,7 +1162,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           @user = create(:gold_user, enable_private_favorites: false)
           put_auth user_path(@user), @user, params: { user: { enable_private_favorites: true }}
 
-          assert_redirected_to edit_user_path(@user)
+          assert_redirected_to settings_path
           assert_equal(true, @user.reload.enable_private_favorites)
         end
       end
