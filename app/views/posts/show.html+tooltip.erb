@@ -59,7 +59,7 @@
             <ul class="post-disapproval-reason">
               <li>
                 <strong>Disapproval</strong>
-                <span class="prose"><%= format_text(disapproval.message.strip.chomp("."), inline: true) %></span>
+                <span class="prose"><%= format_text(disapproval.message, inline: true, strip_trailing_period: true) %></span>
 
                 <% if policy(disapproval).can_view_creator? %>
                   (<%= link_to_user(disapproval.user) %>, <%= time_ago_in_words_tagged(disapproval.created_at) %>)

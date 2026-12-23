@@ -55,6 +55,19 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show reasons that are only a period" do
+        @flag.update!(reason: ".")
+        @appeal.update!(reason: ".")
+        @disapproval.update!(reason: "poor_quality", message: ".")
+        get post_post_events_path(@post.id)
+
+        assert_response :success
+        text = response.parsed_body.text.squish
+        assert_includes(text, "was flagged (.).")
+        assert_includes(text, "was appealed by #{@user.name} (.).")
+        assert_includes(text, "was disapproved (poor quality: .).")
+      end
+
       should "render for a json response" do
         get post_events_path, as: :json
 

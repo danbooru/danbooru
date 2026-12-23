@@ -1,5 +1,5 @@
 <span class="post-flag-reason prose">
-  <%= format_text(flag.reason.strip.chomp("."), inline: true) %>
+  <%= format_text(flag.reason, inline: true, strip_trailing_period: true) %>
 
   <% if policy(flag).edit? %>
     (<%= link_to "edit", edit_post_flag_url(flag), data: { dialog: "flag" } %>)

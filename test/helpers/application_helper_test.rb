@@ -9,6 +9,18 @@ class ApplicationHelperTest < ActionView::TestCase
         assert_nothing_raised { format_text(dtext) }
         assert_equal("", format_text(dtext))
       end
+
+      should "remove the period at the end of the text with the strip_trailing_period option" do
+        assert_equal("Bad quality", format_text("Bad quality. ", inline: true, strip_trailing_period: true))
+        assert_equal("Bad quality", format_text("Bad quality", inline: true, strip_trailing_period: true))
+        assert_equal("Bad quality.", format_text("Bad quality.", inline: true))
+      end
+
+      should "not remove periods from text that is only periods or ends in an ellipsis" do
+        assert_equal(".", format_text(".", inline: true, strip_trailing_period: true))
+        assert_equal("...", format_text("...", inline: true, strip_trailing_period: true))
+        assert_equal("Bad quality...", format_text("Bad quality...", inline: true, strip_trailing_period: true))
+      end
     end
 
     context "diff_body_html method" do

@@ -1,6 +1,6 @@
 <span class="post-appeal-reason prose">
   <% if appeal.reason.present? %>
-    <span class="prose"><%= format_text(appeal.reason.strip.chomp("."), inline: true) %></span>
+    <span class="prose"><%= format_text(appeal.reason, inline: true, strip_trailing_period: true) %></span>
   <% else %>
     <span class="prose"><em>no reason</em></span>
   <% end %>
