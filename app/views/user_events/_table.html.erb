@@ -5,7 +5,7 @@
     <h1 class="mb-2">User Events</h1>
   <% end %>
 
-  <%= render "users/sockpuppets", user: @user %>
+  <%= render SockpuppetListComponent.new(user: @user, current_user: CurrentUser.user) %>
 
   <%= search_form_for(user_events_path) do |f| %>
     <%= f.input :user_name, label: "User", input_html: { value: params[:search][:user_name], "data-autocomplete": "user" } %>

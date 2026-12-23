@@ -1,0 +1,33 @@
+<strong>Other Accounts</strong>
+
+<div class="flex flex-wrap sm:flex-col gap-2 mb-2 fixed-width-container">
+  <% session_ids.each do |session_id, users| %>
+    <span class="chip-primary-bg rounded border flex flex-col items-stretch">
+      <span class="m-1 text-sm leading-normal"><%= user_links(users) %></span>
+
+      <span class="chip-secondary-bg px-1 font-monospace text-muted">
+        <%= link_to session_id[0..6], user_events_path(search: { session_id: session_id }), class: "leading-normal inactive-link text-xs" %>
+      </span>
+    </span>
+  <% end %>
+
+  <% ip_addresses.each do |ip_address, users| %>
+    <% location = accounts[:ip_geolocations][ip_address] %>
+
+    <span class="chip-primary-bg rounded border flex flex-col items-stretch">
+      <span class="m-1 text-sm leading-normal"><%= user_links(users) %></span>
+
+      <span class="chip-secondary-bg px-1 font-monospace text-muted">
+        <%= link_to ip_address, user_events_path(search: { ip_addr: ip_address }), class: "leading-normal inactive-link text-xs" %>
+
+        <% if location.present? %>
+          <%= link_to "#{location.city}, #{location.country}", user_events_path(search: { ip_geolocation: { city: location.city, country: location.country } }), class: "leading-normal inactive-link text-xs" %>
+        <% end %>
+      </span>
+    </span>
+  <% end %>
+</div>
+
+<% if ip_addresses.present? %>
+  <p class="fineprint">Accounts with the same IP may not be the same user.</p>
+<% end %>
