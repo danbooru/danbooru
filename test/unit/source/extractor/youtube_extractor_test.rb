@@ -139,6 +139,35 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A community post with a truncated external link" do
+      strategy_should_work(
+        "https://www.youtube.com/post/UgkxLbD8u72F2lGR4HpmdianBopl1B7vhTPt",
+        image_urls: [],
+        page_url: "https://www.youtube.com/post/UgkxLbD8u72F2lGR4HpmdianBopl1B7vhTPt",
+        profile_urls: %w[https://www.youtube.com/@hololiveEnglish https://www.youtube.com/channel/UCotXwY6s8pWmuWd_snKYjhg],
+        display_name: "hololive English",
+        username: "hololiveEnglish",
+        tags: [
+          ["holoserendipity", "https://www.youtube.com/hashtag/holoserendipity"],
+        ],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          🎉"#holoSerendipity":[https://www.youtube.com/hashtag/holoserendipity] Reminder Post🎉
+
+          Less than 2 days to go until the EN Concert! 🥳
+
+          📌If you're heading to the venue, be sure to keep an eye out for the latest announcements from our EN X : <https://x.com/hololive_En>
+
+          📌And if you're planning to cheer on the talents from home, be sure to get your Streaming Tickets ready early too!
+          <https://serendipity.hololivepro.com/ticket/>
+
+          And last but not least, loop the Serendipity MV once more to get ready for the concert! ✨
+
+          One time, in a lifetime! ✨
+        EOS
+      )
+    end
+
     context "A Youtube video with hashtags, mentions, and external links" do
       strategy_should_work(
         "https://www.youtube.com/watch?v=YZV4d6Ssqdo",

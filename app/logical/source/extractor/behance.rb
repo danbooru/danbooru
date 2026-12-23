@@ -111,12 +111,27 @@ module Source
         challenge = response.body.to_s[/js_challenge_value=(\h{1,256});/, 1] if response.status == 403
         response = http.cookies(**session_cookies, js_challenge_value: challenge).cache(1.minute).get(url) if challenge.present?
 
+        return response.parse if response.status.success?
+
         update_credentials!(response)
-        response.parse if response.status.success?
+        nil
       end
 
       memoize def api_response
-        page&.at("script#beconfig-store_state")&.text&.parse_json || {}
+        state = page&.at("script#beconfig-store_state")&.text&.parse_json
+        update_login_status!(state) if state.present?
+        state || {}
+      end
+
+      # Behance shows logged out pages with a 200, and with `"user": { "loggedInUser": null, ... }` in the page's state.
+      def update_login_status!(state)
+        return if site_credential.nil?
+
+        if state.dig("user", "loggedInUser").present?
+          site_credential.success!
+        else
+          site_credential.error!(:expired)
+        end
       end
 
       def http

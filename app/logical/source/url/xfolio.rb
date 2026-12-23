@@ -24,6 +24,10 @@ class Source::URL::Xfolio < Source::URL
       @work_id = params["work_id"]
       @image_id = params["work_image_id"]
 
+    # https://assets.xfolio.jp/secure/1359786657/creator/28923/works/329367/1110795_YInlKKd7K0.webp?hash=lED0nzhrPMQime3xYpWixQ&expires=1797919200
+    in "assets", "xfolio.jp", "secure", _, "creator", /\A\d+\z/, "works", /\A\d+\z/ => work_id, _
+      @work_id = work_id
+
     # https://xfolio.jp/en/portfolio/ben1shoga/works/237599
     # https://xfolio.jp/portfolio/ben1shoga/works/237599
     in _, "xfolio.jp", *, "portfolio", username, "works", /\A\d+\z/ => work_id
@@ -46,7 +50,7 @@ class Source::URL::Xfolio < Source::URL
   end
 
   def image_url?
-    path.starts_with?("/user_asset.php")
+    path.starts_with?("/user_asset.php") || host == "assets.xfolio.jp"
   end
 
   def page_url

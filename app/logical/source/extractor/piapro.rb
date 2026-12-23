@@ -9,8 +9,9 @@ class Source::Extractor::Piapro < Source::Extractor
   def image_urls
     if parsed_url.full_image_url.present?
       [parsed_url.full_image_url]
-    elsif download_url.present?
-      [download_url]
+    elsif downloads_enabled?
+      # Don't fall back to the sample if this fails, like when the login has expired.
+      [download_url].compact_blank
     elsif parsed_url.image_url?
       [parsed_url.to_s]
     elsif sample_image_url.present?
@@ -26,14 +27,15 @@ class Source::Extractor::Piapro < Source::Extractor
   end
 
   memoize def download_url #: String?
-    return nil unless content_id.present? && download_token.present? && post_type != "text" && downloads_enabled?
+    return nil unless content_id.present? && download_token.present? && post_type != "text"
 
-    http.cache(1.minute).post("https://piapro.jp/download/content/", form: {
+    # The response redirects to the file. Don't follow it, because the file can be larger than the response size limit.
+    http.cache(1.minute).redirect_url("https://piapro.jp/download/content/", method: "POST", form: {
       "DownloadContent[contentId]": content_id,
       "DownloadContent[subId]": sub_id,
       "DownloadContent[license]": 1,
       "DownloadContent[_token]": download_token,
-    })&.uri.to_s
+    })&.to_s
   end
 
   def page_url
@@ -92,7 +94,7 @@ class Source::Extractor::Piapro < Source::Extractor
   end
 
   memoize def content_id
-    parsed_url.content_id || parsed_referer&.content_id || page&.at("#DownloadContent_contentId")&.attr("value")
+    parsed_url.content_id || parsed_referer&.content_id || page&.at("#DownloadContent_contentId")&.attr("value") || Source::URL.parse(sample_image_url).try(:content_id)
   end
 
   memoize def sub_id

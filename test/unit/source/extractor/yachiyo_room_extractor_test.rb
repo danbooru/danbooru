@@ -5,7 +5,7 @@ module Source::Tests::Extractor
     context "An oekaki post" do
       strategy_should_work(
         "https://yachiyo-room.com/oekaki/1059",
-        image_urls: %w[https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png],
+        image_urls: %w[https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png],
         media_files: [{ file_size: 226_810 }],
         page_url: "https://yachiyo-room.com/oekaki/1059",
         profile_url: "https://yachiyo-room.com/gallery?name=んぽょ。",
@@ -39,7 +39,7 @@ module Source::Tests::Extractor
     context "An oekaki post without tags or commentary" do
       strategy_should_work(
         "https://yachiyo-room.com/oekaki/5732",
-        image_urls: %w[https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1779626778954-77gac5.png],
+        image_urls: %w[https://yachiyo-room.com/img/prod/oekaki/1779626778954-77gac5.png],
         media_files: [{ file_size: 18_151 }],
         page_url: "https://yachiyo-room.com/oekaki/5732",
         profile_url: "https://yachiyo-room.com/gallery?name=やっちょ推し",
@@ -108,7 +108,7 @@ module Source::Tests::Extractor
     context "An image URL" do
       strategy_should_work(
         "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png",
-        image_urls: %w[https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png],
+        image_urls: %w[https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png],
         media_files: [{ file_size: 226_810 }],
         page_url: nil,
         profile_url: nil,
@@ -126,7 +126,7 @@ module Source::Tests::Extractor
     context "A yachiyo-room.com image URL" do
       strategy_should_work(
         "https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png",
-        image_urls: %w[https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1774796101015-w8euiu.png],
+        image_urls: %w[https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png],
         media_files: [{ file_size: 226_810 }],
         page_url: nil,
         published_at: Time.parse("2026-03-29T14:55:01.000000+00:00"),
@@ -136,7 +136,7 @@ module Source::Tests::Extractor
     context "An image URL for a different post" do
       strategy_should_work(
         "https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1775314224027-0ql3na.png",
-        image_urls: %w[https://d3icawwrjcmhat.cloudfront.net/prod/oekaki/1775314224027-0ql3na.png],
+        image_urls: %w[https://yachiyo-room.com/img/prod/oekaki/1775314224027-0ql3na.png],
         media_files: [{ file_size: 55_578 }],
         page_url: nil,
         profile_url: nil,

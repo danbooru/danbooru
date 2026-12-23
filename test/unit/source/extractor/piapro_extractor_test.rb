@@ -191,6 +191,25 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A downloadable Piapro post when the session cookie is expired" do
+      strategy_should_work(
+        "https://piapro.jp/t/Oq1h",
+        options: { credentials: { session_cookie: "expired" }},
+        image_urls: [],
+        page_url: "https://piapro.jp/content/74w6x4s2s39aag5q",
+        profile_url: "https://piapro.jp/Akechannogohan",
+      )
+    end
+
+    context "A sample image URL for a downloadable Piapro post when the session cookie is expired" do
+      strategy_should_work(
+        "https://cdn.piapro.jp/thumb_i/74/74w6x4s2s39aag5q_20240325172302_0860_0600.png",
+        options: { credentials: { session_cookie: "expired" }},
+        image_urls: [],
+        page_url: "https://piapro.jp/content/74w6x4s2s39aag5q",
+      )
+    end
+
     context "A deleted or nonexistent Piapro post" do
       strategy_should_work(
         "https://piapro.jp/t/ZZZZZ",

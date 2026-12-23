@@ -586,5 +586,31 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "The Behance site credential" do
+      setup do
+        @url = "https://www.behance.net/gallery/10784599/The-Garden"
+      end
+
+      should "be marked as valid when the cookie is logged in" do
+        skip "Behance credentials not configured" if Danbooru.config.behance_session_cookie.blank?
+
+        credential = create(:site_credential, site: "Behance", credential: { session_cookie: Danbooru.config.behance_session_cookie })
+        extractor = Source::Extractor.find(@url)
+        extractor.stubs(:site_credentials).returns([credential])
+
+        assert_equal(1, extractor.image_urls.size)
+        assert_equal("valid", credential.reload.status)
+      end
+
+      should "be marked as expired when the cookie is logged out" do
+        credential = create(:site_credential, site: "Behance", credential: { session_cookie: "invalid" })
+        extractor = Source::Extractor.find(@url)
+        extractor.stubs(:site_credentials).returns([credential])
+
+        assert_equal([], extractor.image_urls)
+        assert_equal("expired", credential.reload.status)
+      end
+    end
   end
 end

@@ -31,11 +31,23 @@ module Source::Tests::URL
       )
 
       should parse_url("https://c-ssl.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.thumb.400_0.jpg").into(
-        full_image_url: "https://c-ssl.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg",
+        full_image_url: "https://a-ho-img.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg",
       )
 
       should parse_url("https://c-ssl.dtstatic.com/uploads/avatar/202012/15/20201215234506_75e25.thumb.200_200_c.jpg").into(
-        full_image_url: "https://c-ssl.dtstatic.com/uploads/avatar/202012/15/20201215234506_75e25.jpg",
+        full_image_url: "https://a-ho-img.dtstatic.com/uploads/avatar/202012/15/20201215234506_75e25.jpg",
+      )
+
+      should parse_url("https://a-ho-img.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg").into(
+        full_image_url: "https://a-ho-img.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpg",
+      )
+
+      should parse_url("https://a-ssl.dtstatic.com/uploads/blog/202201/10/20220110201344_a992a.jpg").into(
+        full_image_url: "https://a-ho-img.dtstatic.com/uploads/blog/202201/10/20220110201344_a992a.jpg",
+      )
+
+      should parse_url("https://img4.duitang.com/uploads/item/201812/02/20181202220613_cqgwb.jpeg").into(
+        full_image_url: "https://a-ho-img.dtstatic.com/uploads/item/201812/02/20181202220613_cqgwb.jpeg",
       )
 
       should parse_url("https://www.duitang.com/blog/?id=1026135391").into(
