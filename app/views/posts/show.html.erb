@@ -201,53 +201,7 @@
     <%= render_post_navbar(@post, current_user: CurrentUser.user, search: params[:q]) %>
   <% end %>
 
-  <% if @post.is_banned? %>
-    <div class="notice notice-small post-notice post-notice-banned">
-      This page has been removed because of a takedown request or rule violation.
-    </div>
-  <% end %>
-
-  <% if @post.in_modqueue? %>
-    <div class="notice notice-small post-notice post-notice-pending">
-      <% if @post.is_pending? %>
-        This post is pending approval. (<%= link_to_wiki "learn more", "help:mod_queue" %>)
-      <% elsif @post.is_flagged? %>
-        This post was flagged and is pending approval (<%= link_to_wiki "learn more", "howto:flag" %>)
-        <ul class="list-bulleted">
-          <li><%= render "post_flags/reasons", flag: @post.flags.select(&:pending?).last %></li>
-        </ul>
-      <% elsif @post.is_appealed? %>
-        This post was appealed and is pending approval (<%= link_to_wiki "learn more", "help:mod_queue" %>)
-        <ul class="list-bulleted">
-          <li><%= render "post_appeals/reasons", appeal: @post.appeals.select(&:pending?).last %></li>
-        </ul>
-      <% end %>
-
-      <%= render "post_disapprovals/counts", disapprovals: @post.disapprovals.order(id: :asc), post: @post %>
-
-      <% if CurrentUser.user.is_approver? %>
-        <div class="mt-1">
-          <%= render PostApprovalButtonsComponent.new(post: @post, current_user: CurrentUser.user) %>
-        </div>
-      <% end %>
-    </div>
-  <% elsif @post.is_deleted? %>
-    <div class="notice notice-small post-notice post-notice-deleted">
-      <% if @post.flags.succeeded.last.present? %>
-        <p>This post was deleted for the following reason: </p>
-        <%= render "post_flags/reasons", flag: @post.flags.succeeded.last %>
-      <% else %>
-        <p>This post was deleted</p>
-      <% end %>
-
-      <%= render "post_disapprovals/counts", disapprovals: @post.disapprovals.order(id: :asc), post: @post %>
-
-      <% if CurrentUser.id == @post.uploader_id %>
-        <p>If you don't understand why your upload was deleted, you can ask for
-        advice in the Upload Feedback Thread on the forum.</p>
-      <% end %>
-    </div>
-  <% end %>
+  <%= render PostModerationNoticeComponent.new(post: @post, current_user: CurrentUser.user) %>
 
   <% if @post.parent.present? %>
     <%= render PostRelationshipNoticeComponent.new(post: @post, parent: @post.parent, children: @sibling_posts.to_a, current_user: CurrentUser.user, cookies: cookies) %>

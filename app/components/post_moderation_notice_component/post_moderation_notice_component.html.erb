@@ -1,0 +1,56 @@
+<% if post.is_banned? %>
+  <div class="notice notice-small post-notice post-notice-banned">
+    This page has been removed because of a takedown request or rule violation.
+  </div>
+<% end %>
+
+<% if !post.is_active? %>
+  <div class="notice notice-small post-notice <%= notice_class %>">
+    <% if post.is_pending? %>
+      This post is pending approval. (<%= link_to_wiki "learn more", "help:mod_queue" %>)
+    <% elsif post.is_flagged? %>
+      This post was flagged and is pending approval (<%= link_to_wiki "learn more", "howto:flag" %>)
+      <ul class="list-bulleted">
+        <li><%= render "post_flags/reasons", flag: post.flags.select(&:pending?).last %></li>
+      </ul>
+    <% elsif post.is_appealed? %>
+      This post was appealed and is pending approval (<%= link_to_wiki "learn more", "help:mod_queue" %>)
+      <ul class="list-bulleted">
+        <li><%= render "post_appeals/reasons", appeal: post.appeals.select(&:pending?).last %></li>
+      </ul>
+    <% elsif deletion_flag.present? %>
+      <p>This post was deleted for the following reason: </p>
+      <%= render "post_flags/reasons", flag: deletion_flag %>
+    <% else %>
+      <p>This post was deleted</p>
+    <% end %>
+
+    <% if show_disapprovals? %>
+      <p>
+        It has been reviewed by <%= pluralize disapprovals.length, "approver" %>.
+
+        <% if disapproval_count("breaks_rules") > 0 %>
+          <%= pluralize(disapproval_count("breaks_rules"), "believes", plural: "believe") %> it breaks the rules.
+        <% end %>
+
+        <% if disapproval_count("poor_quality") > 0 %>
+          <%= pluralize(disapproval_count("poor_quality"), "believes", plural: "believe") %> it has poor quality.
+        <% end %>
+
+        <% if disapproval_messages.present? %>
+          Messages:
+          <span class="prose"><%= disapproval_messages %>.</span>
+        <% end %>
+      </p>
+    <% end %>
+
+    <% if post.in_modqueue? && current_user.is_approver? %>
+      <div class="mt-1">
+        <%= render PostApprovalButtonsComponent.new(post: post, current_user: current_user) %>
+      </div>
+    <% elsif !post.in_modqueue? && current_user.id == post.uploader_id %>
+      <p>If you don't understand why your upload was deleted, you can ask for
+      advice in the Upload Feedback Thread on the forum.</p>
+    <% end %>
+  </div>
+<% end %>
