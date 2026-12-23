@@ -957,6 +957,19 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("a\n\ne", DText.new("a<blockquote>b[quote]c[/quote]d</blockquote>e").strip_blocks("quote"))
       end
 
+      should "not strip quote tags inside code and nodtext blocks" do
+        assert_equal("[code]<blockquote>[/code]\n\na", DText.new("[code]<blockquote>[/code]\n\na").strip_blocks("quote"))
+        assert_equal("[code=html]\n<quote>b</quote>\n[/code]\n\na", DText.new("[code=html]\n<quote>b</quote>\n[/code]\n\na").strip_blocks("quote"))
+        assert_equal("<nodtext>[quote]</nodtext> a", DText.new("<nodtext>[quote]</nodtext> a").strip_blocks("quote"))
+        assert_equal("```\n<blockquote>\n```\na", DText.new("```\n<blockquote>\n```\na").strip_blocks("quote"))
+        assert_equal("a\n\nc", DText.new("a[quote][code][/quote][/code]b[/quote]c").strip_blocks("quote"))
+      end
+
+      should "not strip text after a closing tag that doesn't close anything" do
+        assert_equal("a </blockquote> b\n\nc", DText.new("a </blockquote> b\n\nc").strip_blocks("quote"))
+        assert_equal("a [/quote] b\n\nd", DText.new("a [/quote] b\n\n[quote]c[/quote]\n\nd").strip_blocks("quote"))
+      end
+
       should "not strip wiki links or text that isn't a quote" do
         assert_equal("[[quote]] <q>b</q> [blockquote]c[/blockquote]", DText.new("[[quote]] <q>b</q> [blockquote]c[/blockquote]").strip_blocks("quote"))
       end
@@ -965,6 +978,15 @@ class DTextTest < ActiveSupport::TestCase
     context "#extract_mention" do
       should "ignore mentions inside <quote> blocks" do
         assert_equal("hi @foo", DText.new("<quote>@foo said:\n\nbye</quote>\n\nhi @foo").extract_mention("@foo"))
+      end
+
+      should "include mentions after quote tags that aren't quotes" do
+        assert_equal("Close it with </blockquote>.\n\nThanks @foo", DText.new("Close it with </blockquote>.\n\nThanks @foo").extract_mention("@foo"))
+        assert_equal("[code]<blockquote>[/code]\n\nThanks @foo", DText.new("[code]<blockquote>[/code]\n\nThanks @foo").extract_mention("@foo"))
+      end
+
+      should "return an empty string if the mention isn't found" do
+        assert_equal("", DText.new("[quote]@foo[/quote]").extract_mention("@foo"))
       end
     end
 
