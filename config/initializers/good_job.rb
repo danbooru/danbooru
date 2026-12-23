@@ -5,7 +5,8 @@ Rails.application.config.good_job.smaller_number_is_higher_priority = true
 Rails.application.config.good_job.dequeue_query_sort = :scheduled_at
 
 # Periodic maintenance jobs, queued by the job workers (`bin/good_job`). Every worker runs the schedule, and GoodJob
-# queues each run only once. They can be run by hand or disabled on the Cron page of the /good_job dashboard.
+# queues each run only once. They can be run by hand or disabled on the Cron page of the /good_job dashboard. Missed runs,
+# including runs held while a job was disabled, are queued by QueueMissedCronJobsJob.
 time_zone = ActiveSupport::TimeZone[Rails.configuration.time_zone].tzinfo.name
 hourly = "0 * * * * #{time_zone}"
 daily = "0 0 * * * #{time_zone}"
@@ -13,8 +14,6 @@ weekly = "0 0 * * 0 #{time_zone}"
 monthly = "0 0 1 * * #{time_zone}"
 
 Rails.application.config.good_job.enable_cron = true
-# Queue the runs that were due while the workers were restarting for a deploy.
-Rails.application.config.good_job.cron_graceful_restart_period = 10.minutes
 Rails.application.config.good_job.cron = {
   prune_posts: { cron: hourly, class: "PrunePostsJob" },
   prune_rate_limits: { cron: hourly, class: "PruneRateLimitsJob" },
@@ -32,6 +31,8 @@ Rails.application.config.good_job.cron = {
   dmail_inactive_approvers: { cron: weekly, class: "DmailInactiveApproversJob" },
 
   prune_approvers: { cron: monthly, class: "PruneApproversJob" },
+
+  queue_missed_cron_jobs: { cron: "*/3 * * * *", class: "QueueMissedCronJobsJob" },
 }
 
 # Called when a background job raises an unhandled exception. Only called for background jobs run with `perform_later`,
