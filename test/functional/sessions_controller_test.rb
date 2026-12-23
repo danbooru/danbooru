@@ -209,7 +209,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not allow inactive accounts without 2FA to login from a proxy" do
-        user = create(:user, password: "password", last_logged_in_at: 1.year.ago)
+        user = create(:user, password: "password", last_logged_in_at: 7.months.ago)
         Danbooru::IpAddress.any_instance.stubs(:is_proxy?).returns(true)
 
         post session_path, params: { session: { name: user.name, password: "password" }}
@@ -218,6 +218,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(session[:user_id])
         assert_nil(session[:login_id])
         assert_nil(session[:last_authenticated_at])
+      end
+
+      should "allow active accounts without 2FA to login from a proxy" do
+        user = create(:user, password: "password", last_logged_in_at: 5.months.ago)
+        Danbooru::IpAddress.any_instance.stubs(:is_proxy?).returns(true)
+
+        post session_path, params: { session: { name: user.name, password: "password" }}
+
+        assert_equal(user.id, session[:user_id])
       end
 
       should "treat accounts with no last login time as inactive" do

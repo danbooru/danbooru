@@ -265,6 +265,16 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name_matches: -> { @mod_user.name }).with { @mod_user }
       should respond_to_search(max_level: User::Levels::MEMBER).with { [@uploader, @user] }
 
+      should "order users by the number of note edits" do
+        user1 = create(:user, note_update_count: 3, post_update_count: 10)
+        user2 = create(:user, note_update_count: 2, post_update_count: 20)
+        user3 = create(:user, note_update_count: 1, post_update_count: 30)
+
+        get users_path(search: { id: "#{user1.id},#{user2.id},#{user3.id}", order: "note_count" }), as: :json
+        assert_response :success
+        assert_equal([user1.id, user2.id, user3.id], response.parsed_body.pluck("id"))
+      end
+
       should "search for banned users" do
         banned_user = create(:ban).user
 
@@ -714,6 +724,28 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_nil(response.parsed_body["last_logged_in_at"])
         assert_nil(response.parsed_body["last_ip_addr"])
         assert_nil(response.parsed_body["totp_secret"])
+      end
+
+      should "not count deleted feedback" do
+        create(:user_feedback, user: @user, category: "negative")
+        create(:user_feedback, user: @user, category: "negative", is_deleted: true)
+
+        get user_path(@user), as: :json
+
+        assert_response :success
+        assert_equal(1, response.parsed_body["negative_feedback_count"])
+      end
+
+      should "count private favorite groups only for the user themselves" do
+        user = create(:gold_user)
+        create(:favorite_group, creator: user, is_public: true)
+        create(:favorite_group, creator: user, is_public: false)
+
+        get user_path(user), as: :json
+        assert_equal(1, response.parsed_body["favorite_group_count"])
+
+        get_auth user_path(user), user, as: :json
+        assert_equal(2, response.parsed_body["favorite_group_count"])
       end
 
       should "show only the amount of visible commented posts to a normal user" do
@@ -1210,9 +1242,34 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
         end
 
+        should "not mark accounts registered from an IP that another account used days ago as restricted" do
+          self.remote_addr = @valid_ip
+
+          create(:user, last_logged_in_at: 2.days.ago, last_ip_addr: @valid_ip)
+          create(:user_event, created_at: 2.days.ago, category: :login, ip_addr: @valid_ip)
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
+
+          assert_redirected_to User.last
+          assert_equal(true, User.last.is_member?)
+          assert_equal(false, User.last.requires_verification)
+        end
+
+        should "not mark accounts registered after a failed login to another account as restricted" do
+          self.remote_addr = @valid_ip
+
+          get new_user_path # create a session
+          create(:user_event, category: :failed_login, session_id: session[:session_id])
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
+
+          assert_redirected_to User.last
+          assert_equal(true, User.last.is_member?)
+          assert_equal(false, User.last.requires_verification)
+        end
+
         should "not mark users signing up from localhost as restricted" do
           self.remote_addr = "127.0.0.1"
 
+          create(:user, last_logged_in_at: 1.hour.ago, last_ip_addr: "127.0.0.1")
           post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}
 
           assert_redirected_to User.last

@@ -198,6 +198,14 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         assert_equal("negative", UserFeedback.last.category)
       end
 
+      should "tell users how to appeal negative feedbacks" do
+        post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "neutral", user_name: @user.name, body: "xxx" }}
+        assert_no_match(/You can appeal this feedback/, Dmail.last.body)
+
+        post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "negative", user_name: @user.name, body: "xxx" }}
+        assert_match(/You can appeal this feedback/, Dmail.last.body)
+      end
+
       should "not allow users to create feedbacks for themselves" do
         assert_no_difference("UserFeedback.count") do
           post_auth user_feedbacks_path, @critic, params: { user_feedback: { user_id: @critic.id, category: "positive", body: "xxx" }}
