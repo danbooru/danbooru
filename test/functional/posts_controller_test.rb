@@ -56,6 +56,137 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#quick-edit-form", count: 0
       end
 
+      context "the page layout" do
+        should "link to the site's source code, Twitter, and Discord" do
+          Danbooru.config.stubs(:source_code_url).returns("https://github.com/example/booru")
+          Danbooru.config.stubs(:twitter_username).returns("examplebooru")
+          Danbooru.config.stubs(:discord_server_url).returns("https://discord.gg/example")
+          get posts_path
+
+          assert_response :success
+          assert_select "#page-footer a[href='https://github.com/example/booru']"
+          assert_select "#page-footer a[href='https://twitter.com/examplebooru']"
+          assert_select "#page-footer a[href='https://discord.gg/example']"
+          assert_select "meta[name='twitter:site'][content='@examplebooru']"
+        end
+
+        should "not have social links when they aren't configured" do
+          Danbooru.config.stubs(:source_code_url).returns(nil)
+          get posts_path
+
+          assert_response :success
+          assert_select "#page-footer .social-icon", count: 0
+          assert_select "meta[name='twitter:site']", count: 0
+        end
+
+        should "not use a mobile viewport for users with desktop mode enabled" do
+          get_auth posts_path, @user
+          assert_select "meta[name=viewport]"
+
+          @user.update!(enable_desktop_mode: true)
+          get_auth posts_path, @user
+          assert_response :success
+          assert_select "meta[name=viewport]", count: 0
+        end
+
+        should "only follow the system's dark mode for users with the auto theme" do
+          get_auth posts_path, @user
+          assert_match(/prefers-color-scheme/, response.body)
+
+          @user.update!(theme: "dark")
+          get_auth posts_path, @user
+          assert_response :success
+          assert_select "body[data-current-user-theme=dark]"
+          assert_no_match(/prefers-color-scheme/, response.body)
+        end
+
+        should "use the Halloween themes on Halloween" do
+          Danbooru.config.stubs(:enable_easter_eggs?).returns(true)
+          stub_request(:get, %r{\Ahttp://localhost:1234/post_searches/rank}).to_return_json(body: [])
+
+          travel_to(Time.zone.local(2022, 10, 30, 12)) { get posts_path }
+          assert_response :success
+          assert_no_match(/halloween_night/, response.body)
+
+          travel_to(Time.zone.local(2022, 10, 31, 12)) { get posts_path }
+          assert_response :success
+          assert_match(/halloween_night/, response.body)
+        end
+
+        should "use the site's tagline in the title of the home page" do
+          Danbooru.config.stubs(:app_name).returns("Examplebooru")
+          get posts_path
+          assert_select "title", text: "Examplebooru"
+
+          Danbooru.config.stubs(:site_tagline).returns("Anime Image Board")
+          get posts_path
+          assert_select "title", text: "Examplebooru: Anime Image Board"
+        end
+      end
+
+      context "the Reportbooru beacon" do
+        setup do
+          Danbooru.config.stubs(:reportbooru_key).returns("secret")
+        end
+
+        should "count searches for a single tag" do
+          get posts_path(tags: "aaaa")
+
+          assert_response :success
+          assert_select "meta[name=reportbooru-beacon][content='http://localhost:1234/post_searches']"
+        end
+
+        should "count searches with no results as missed searches" do
+          get posts_path(tags: "nonexistent")
+
+          assert_response :success
+          assert_select "meta[name=reportbooru-beacon][content='http://localhost:1234/missed_searches']"
+        end
+
+        should "not count other searches or later pages" do
+          get posts_path(tags: "aaaa rating:s")
+          assert_response :success
+          assert_select "meta[name=reportbooru-beacon]", count: 0
+
+          get posts_path(tags: "aaaa", page: 2)
+          assert_response :success
+          assert_select "meta[name=reportbooru-beacon]", count: 0
+        end
+      end
+
+      should "link to the popular pages when searching for order:rank" do
+        get posts_path(tags: "order:rank")
+        assert_response :success
+        assert_select "#related-list a[href=?]", popular_explore_posts_path, text: "Popular"
+        assert_select "#related-list a[href=?]", searches_explore_posts_path, text: "Searches"
+        assert_select "#related-list a[href=?]", viewed_explore_posts_path, text: "Viewed"
+
+        get posts_path(tags: "aaaa")
+        assert_response :success
+        assert_select "#related-list a", text: "Popular", count: 0
+      end
+
+      should "only link to a tag's forum discussions when the forum is enabled" do
+        get posts_path(tags: "aaaa")
+        assert_select "#related-list a[href=?]", forum_posts_path(search: { linked_to: "aaaa" }), text: "Discussions"
+
+        Danbooru.config.stubs(:forum_enabled?).returns(false)
+        get posts_path(tags: "aaaa")
+        assert_response :success
+        assert_select "#related-list a", text: "Discussions", count: 0
+      end
+
+      should "mark pages with explicit posts as adult" do
+        create(:post, tag_string: "bbbb", rating: "e")
+
+        get posts_path(tags: "aaaa")
+        assert_select "meta[name=rating]", count: 0
+
+        get posts_path(tags: "bbbb")
+        assert_response :success
+        assert_select "meta[name=rating][content=adult]"
+      end
+
       context "the deleted sidebar link" do
         should "append status:deleted to searches without a deleted metatag" do
           get posts_path
@@ -424,6 +555,32 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#view-artist-link", count: 0
         end
 
+        should "show the tag's wiki, with an edit shortcut for users who can edit it" do
+          wiki = as(@user) { create(:wiki_page, title: "aaaa", body: "about aaaa", other_names: ["ああ"]) }
+
+          get posts_path(tags: "aaaa")
+          assert_response :success
+          assert_select "#excerpt .prose", text: /about aaaa/
+          assert_select "#excerpt .wiki-other-name", text: "ああ"
+          assert_select "#excerpt a[data-shortcut=e]", count: 0
+
+          get_auth posts_path(tags: "aaaa"), @user
+          assert_select "#excerpt a[data-shortcut=e][href=?]", edit_wiki_page_path(wiki.id)
+        end
+
+        should "say when the tag is deprecated" do
+          Tag.find_by_name("aaaa").update!(is_deprecated: true, updater: @user)
+
+          get posts_path(tags: "aaaa")
+          assert_response :success
+          assert_select "#excerpt .fineprint", count: 1, text: /This tag is deprecated and can't be added to new posts/
+
+          as(@user) { create(:wiki_page, title: "aaaa") }
+          get posts_path(tags: "aaaa")
+          assert_response :success
+          assert_select "#excerpt .prose .fineprint", count: 1, text: /This tag is deprecated and can't be added to new posts/
+        end
+
         should "render for a banned artist tag" do
           artist = create(:artist, is_banned: true)
           create(:post, tag_string: artist.name)
@@ -725,6 +882,23 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "#show-excerpt-link", count: 0
         end
+
+        should "show the pool, with an edit shortcut for users who can edit it" do
+          pool = create(:pool, name: "cool pool", description: "about the pool")
+
+          get posts_path(tags: "pool:#{pool.id}")
+          assert_response :success
+          assert_select "#excerpt h2", text: /Series:\s+cool pool/
+          assert_select "#excerpt #description", text: /about the pool/
+          assert_select "#excerpt .inactive", count: 0
+          assert_select "#excerpt a[data-shortcut=e]", count: 0
+
+          pool.update!(is_deleted: true)
+          get_auth posts_path(tags: "pool:#{pool.id}"), @user
+          assert_response :success
+          assert_select "#excerpt h2 .inactive", text: "(deleted)"
+          assert_select "#excerpt a[data-shortcut=e][href=?]", edit_pool_path(pool)
+        end
       end
 
       context "with a favgroup: search" do
@@ -757,6 +931,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get posts_path(tags: "favgroup:#{favgroup1.id} -favgroup:#{favgroup2.id}")
           assert_response :success
           assert_select "#show-excerpt-link", count: 0
+        end
+
+        should "show the favgroup, with an edit shortcut for its creator" do
+          favgroup = create(:favorite_group, name: "cool group", creator: @user)
+
+          get_auth posts_path(tags: "favgroup:#{favgroup.id}"), create(:user)
+          assert_response :success
+          assert_select "#excerpt a[href=?]", favorite_group_path(favgroup), text: "cool group"
+          assert_select "#excerpt a[data-shortcut=e]", count: 0
+
+          get_auth posts_path(tags: "favgroup:#{favgroup.id}"), @user
+          assert_response :success
+          assert_select "#excerpt a[data-shortcut=e][href=?]", edit_favorite_group_path(favgroup)
         end
       end
 
@@ -1017,6 +1204,24 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get posts_path(tags: "fate/grand_order", safe_mode: true)
           assert_select "title", text: "Fate/Grand Order | Safebooru"
         end
+
+        should "not show tags from hidden posts in the sidebar" do
+          create(:post, tag_string: "aaaa explicit_tag", rating: "e")
+          create(:post, tag_string: "aaaa general_tag", rating: "g")
+          get posts_path(tags: "aaaa", safe_mode: true)
+
+          assert_select ".search-tag-list a.search-tag", text: "general tag"
+          assert_select ".search-tag-list a.search-tag", text: "explicit tag", count: 0
+        end
+
+        should "only show posts rated General" do
+          general_post = create(:post, tag_string: "aaaa", rating: "g")
+          get posts_path(tags: "aaaa", safe_mode: true)
+
+          assert_response :success
+          assert_select "article.post-preview", count: 1
+          assert_select "#post_#{general_post.id}"
+        end
       end
 
       context "for a search that times out" do
@@ -1176,6 +1381,28 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".post-notice-parent .post-preview", count: 4
       end
 
+      should "only show deleted child posts when the parent is deleted or the user chose to see them" do
+        create(:deleted_post, parent: @post)
+
+        get post_path(@post)
+        assert_response :success
+        assert_select ".post-notice-parent", count: 0
+
+        get_auth post_path(@post), create(:user, show_deleted_children: true)
+        assert_response :success
+        assert_select ".post-notice-parent .post-preview", count: 2
+
+        create(:post, parent: @post)
+        get_auth post_path(@post), create(:user)
+        assert_response :success
+        assert_select ".post-notice-parent .post-preview", count: 2
+
+        as(@user) { @post.delete!("test", user: @user) }
+        get_auth post_path(@post), create(:user)
+        assert_response :success
+        assert_select ".post-notice-parent .post-preview", count: 3
+      end
+
       should "say when the parent post is deleted" do
         parent = create(:deleted_post)
         child = create(:post, parent: parent)
@@ -1217,6 +1444,136 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select ".post-notice-pending p", text: /reviewed by 4 approvers\.\s+2 believe it breaks the rules\.\s+2 believe it has poor quality\./
+      end
+
+      should "show who approved the post" do
+        approver = create(:approver)
+        @post.update!(approver: approver)
+        get post_path(@post)
+
+        assert_response :success
+        assert_select "#post-info-approver a[href=?]", user_path(approver), text: approver.name
+        assert_select "#post-info-approver a[href=?]", posts_path(tags: "approver:#{approver.name}")
+      end
+
+      should "show the appeal reason for an appealed post" do
+        appeal = create(:post_appeal, reason: "good post")
+        get post_path(appeal.post)
+
+        assert_response :success
+        assert_select "#post-info-status", text: /Status:\s+Appealed/
+        assert_select ".post-notice-pending", text: /This post was appealed and is pending approval/
+        assert_select ".post-notice-pending .post-appeal-reason", text: /good post/
+      end
+
+      should "show the number of sibling posts" do
+        create_list(:post, 3, parent: @post)
+        get post_path(@post.children.first)
+
+        assert_response :success
+        assert_select ".post-notice-child", text: /belongs to a parent\s+and has 2 siblings/
+      end
+
+      should "only show deleted sibling posts when the parent is deleted or the user chose to see them" do
+        child = create(:post, parent: @post)
+        create(:post, parent: @post)
+        create(:deleted_post, parent: @post)
+
+        get post_path(child)
+        assert_select ".post-notice-child", text: /has 1 sibling/
+        assert_select ".post-notice-child .post-preview", count: 3
+
+        get_auth post_path(child), create(:user, show_deleted_children: true)
+        assert_select ".post-notice-child", text: /has 2 siblings/
+        assert_select ".post-notice-child .post-preview", count: 4
+
+        @post.update!(is_deleted: true)
+        get_auth post_path(child), create(:user)
+        assert_select ".post-notice-child", text: /has 2 siblings/
+        assert_select ".post-notice-child .post-preview", count: 4
+      end
+
+      should "only show the Move favorites option to approvers on deleted posts with favorites and a parent" do
+        child = create(:deleted_post, parent: @post)
+        approver = create(:approver)
+
+        get_auth post_path(child), approver
+        assert_response :success
+        assert_select "#post-option-move-favorites", count: 0
+
+        create(:favorite, post: child)
+        get_auth post_path(child), approver
+        assert_select "#post-option-move-favorites a[href=?]", confirm_move_favorites_moderator_post_post_path(post_id: child.id)
+
+        get_auth post_path(child), @user
+        assert_response :success
+        assert_select "#post-option-move-favorites", count: 0
+      end
+
+      should "not show the Approve option to approvers on their own posts" do
+        approver = create(:approver)
+        admin = create(:admin_user)
+
+        get_auth post_path(create(:pending_post)), approver
+        assert_response :success
+        assert_select "#post-option-approve", count: 1
+
+        get_auth post_path(create(:pending_post, uploader: approver)), approver
+        assert_response :success
+        assert_select "#post-option-approve", count: 0
+
+        get_auth post_path(create(:pending_post, uploader: admin)), admin
+        assert_response :success
+        assert_select "#post-option-approve", count: 1
+      end
+
+      should "show the navigation bar above the image for users who prefer it there" do
+        as(@user) { create(:pool).add!(@post) }
+
+        get_auth post_path(@post), @user
+        assert_select ".image-container ~ .post-notice-search", count: 1
+
+        @user.update!(new_post_navigation_layout: false)
+        get_auth post_path(@post), @user
+        assert_response :success
+        assert_select ".post-notice-search", count: 1
+        assert_select ".post-notice-search ~ .image-container", count: 1
+      end
+
+      should "not show the comment section when comments are disabled" do
+        create(:comment, post: @post)
+        get post_path(@post)
+        assert_select "#comments article.comment"
+        assert_select "link[type='application/atom+xml']"
+
+        Danbooru.config.stubs(:comments_enabled?).returns(false)
+        get post_path(@post)
+        assert_response :success
+        assert_select "#comments", count: 0
+        assert_select "a[href='#comments']", count: 0
+        assert_select "link[type='application/atom+xml']", count: 0
+      end
+
+      should "embed the notes in the image for posts with embedded notes" do
+        get post_path(@post)
+        assert_select ".embedded-notes", count: 0
+
+        @post.update!(has_embedded_notes: true)
+        get post_path(@post)
+        assert_response :success
+        assert_select ".image-container .embedded-notes"
+        assert_select "meta[name=post-has-embedded-notes][content=true]"
+      end
+
+      should "send a Reportbooru beacon to count post views" do
+        get post_path(@post)
+        assert_select "meta[name=reportbooru-beacon]", count: 0
+
+        Danbooru.config.stubs(:reportbooru_server).returns("http://localhost:1234")
+        Danbooru.config.stubs(:reportbooru_key).returns("secret")
+        get post_path(@post)
+        assert_response :success
+        assert_select "meta[name=reportbooru-beacon][content='http://localhost:1234/post_views']"
       end
 
       should "embed Flash files in a sandboxed iframe" do
@@ -1410,6 +1767,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-tooltip-appeal a[href='#{user_path(appeal.creator)}']", text: appeal.creator.name
         end
 
+        should "link to a search for posts without a source in the tooltip" do
+          @post.update!(source: "")
+          get_auth post_path(@post, variant: "tooltip"), @user
+
+          assert_response :success
+          assert_select "a.post-tooltip-source[title='no source'][href=?]", posts_path(tags: "source:none")
+        end
+
         should "render the tooltip without the preview param" do
           get_auth post_path(@post, variant: "tooltip"), @user
 
@@ -1436,6 +1801,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get_auth post_path(@post), @user
 
           assert_response 451
+        end
+
+        should "show the post to approvers, with the option to unban it" do
+          get_auth post_path(@post), create(:approver)
+
+          assert_response :success
+          assert_select "#post-info-status", text: /Active\s+Banned/
+          assert_select ".post-notice-banned", text: /This page has been removed because of a takedown request or rule violation/
+          assert_select "#post-option-unban a[href=?]", unban_moderator_post_post_path(@post)
+          assert_select "#post-option-ban", count: 0
         end
 
         should "render for tooltip" do
@@ -1667,6 +2042,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         assert_equal("e", post1.reload.rating)
         assert_equal("post1", post1.tag_string)
+      end
+
+      should "set the parent of a duplicate" do
+        media_asset = create(:media_asset)
+        post1 = create_post!(media_asset: media_asset)
+        create_post!(media_asset: media_asset, parent_id: @post.id)
+
+        assert_redirected_to post1
+        assert_equal(@post, post1.reload.parent)
       end
 
       should "not clobber the parent_id of a duplicate" do
@@ -2163,6 +2547,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @post.reload.is_deleted?)
       end
 
+      should "only offer to move favorites in the delete dialog if the post has a parent" do
+        delete_auth post_path(@post), @approver, xhr: true
+        assert_response :success
+        assert_no_match(/Move favorites to parent/, response.body)
+
+        @post.update!(parent: create(:post))
+        delete_auth post_path(@post), @approver, xhr: true
+        assert_response :success
+        assert_match(/Move favorites to parent/, response.body)
+      end
+
       should "not raise an exception and should show an error notice if the reason is blank" do
         delete_auth post_path(@post), @approver, xhr: true, params: { commit: "Delete", post: { reason: "" }}
 
@@ -2266,6 +2661,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @dst.reload.notes.active.length)
         assert_equal(true, @dst.has_embedded_notes)
         assert_equal("lowres partially_translated translated", @dst.tag_string)
+      end
+
+      should "start the version history of copied notes from version 1" do
+        note = @src.notes.active.first
+        as(create(:user)) { note.update!(body: "edited") }
+        assert_equal(2, note.reload.version)
+
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+        assert_response :success
+        assert_equal(1, @dst.notes.sole.version)
+        assert_equal([1], @dst.notes.sole.versions.pluck(:version))
       end
 
       should "keep an edit to the destination post saved after it was loaded" do

@@ -170,6 +170,35 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(is_posted: "false").with { @media_asset }
       end
 
+      should "show the metadata being searched for in the search form" do
+        get media_assets_path(search: { metadata: { "File:ColorComponents" => 3 }})
+
+        assert_response :success
+        assert_select "form input[name='search[metadata][File:ColorComponents]'][value='3']"
+      end
+
+      should "highlight the tab for the current is_posted filter" do
+        get media_assets_path
+        assert_select ".active-tab", count: 1, text: "All"
+
+        get media_assets_path(search: { is_posted: true })
+        assert_select ".active-tab", count: 1, text: "Posted"
+
+        get media_assets_path(search: { is_posted: false })
+        assert_select ".active-tab", count: 1, text: "Unposted"
+      end
+
+      should "show the assets in a table with mode=table" do
+        get media_assets_path(mode: "table")
+
+        assert_response :success
+        assert_select "#media-asset-#{@media_asset.id}" do
+          assert_select ".image-width-column", text: "1000"
+          assert_select ".file-ext-column", text: "jpg"
+          assert_select ".metadata-column a[href=?]", media_asset_path(@media_asset)
+        end
+      end
+
       should "follow the show page's prev/next pagination links" do
         @asset1, @asset2, @asset3, @asset4, @asset5 = create_list(:media_asset, 5).sort_by(&:id)
 
@@ -204,6 +233,49 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         get media_asset_path(@media_asset)
 
         assert_response :success
+      end
+
+      should "link AI tags to their wiki or artist page" do
+        @media_asset = create(:media_asset)
+        create(:ai_tag, media_asset: @media_asset, tag: create(:general_tag, name: "solo"))
+        create(:ai_tag, media_asset: @media_asset, tag: create(:general_tag, name: "2019"))
+        create(:ai_tag, media_asset: @media_asset, tag: create(:artist_tag, name: "bkub"))
+        get media_asset_path(@media_asset)
+
+        assert_response :success
+        assert_select "li[data-tag-name='solo'] a[href=?]", wiki_page_path("solo"), text: "?"
+        assert_select "li[data-tag-name='2019'] a[href=?]", wiki_page_path("~2019"), text: "?"
+        assert_select "li[data-tag-name='bkub'] a[href=?]", show_or_new_artists_path(name: "bkub"), text: "?"
+      end
+
+      should "show the asset's sources" do
+        @media_asset = create(:media_asset)
+        create(:upload_media_asset, media_asset: @media_asset, source_url: "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png")
+        get media_asset_path(@media_asset)
+
+        assert_response :success
+        assert_select "tr", text: %r{Source\s+https://www\.pixiv\.net/artworks/46324488}
+        assert_select ".media-asset-component a[title='https://www.pixiv.net/artworks/46324488']"
+      end
+
+      should "not show the sources of an asset whose post the user can't see" do
+        @media_asset = create(:media_asset)
+        create(:upload_media_asset, media_asset: @media_asset, source_url: "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png")
+        create(:post, md5: @media_asset.md5, media_asset: @media_asset, is_banned: true)
+        get media_asset_path(@media_asset)
+
+        assert_response :success
+        assert_no_match(/46324488/, response.body)
+      end
+
+      should "show the duration of videos" do
+        get media_asset_path(create(:media_asset, file_ext: "mp4", duration: 65.5))
+        assert_response :success
+        assert_select "tr", text: /Duration\s+1:05\.5/
+
+        get media_asset_path(create(:media_asset))
+        assert_response :success
+        assert_select "tr", text: /Duration/, count: 0
       end
 
       should "show the delete file link at the end of the menu for admins" do
@@ -344,6 +416,42 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         get_auth media_asset_path(@upload1.media_assets.first), create(:moderator_user)
         assert_select "a[href='/uploads/#{@upload1.id}']", count: 1, text: "##{@upload1.id}"
         assert_select "a[href='/uploads/#{@upload2.id}']", count: 1, text: "##{@upload2.id}"
+      end
+    end
+
+    context "image action" do
+      setup do
+        @media_asset = create(:media_asset)
+      end
+
+      should "redirect to the file for the variant" do
+        get media_asset_image_path(@media_asset, "180x180")
+        assert_redirected_to @media_asset.variant("180x180").file_url
+
+        get media_asset_image_path(@media_asset, "original")
+        assert_redirected_to @media_asset.variant("original").file_url
+      end
+
+      should "return 404 for a variant that doesn't exist" do
+        get media_asset_image_path(@media_asset, "foo")
+        assert_response 404
+      end
+
+      should "not show the file for a post the user can't see" do
+        create(:post, md5: @media_asset.md5, media_asset: @media_asset, is_banned: true)
+
+        get media_asset_image_path(@media_asset, "original")
+        assert_response 403
+
+        get_auth media_asset_image_path(@media_asset, "original"), create(:approver)
+        assert_redirected_to @media_asset.variant("original").file_url
+      end
+
+      should "not show the file of a deleted asset" do
+        @media_asset.update!(status: "deleted")
+        get_auth media_asset_image_path(@media_asset, "original"), create(:admin_user)
+
+        assert_response 403
       end
     end
 

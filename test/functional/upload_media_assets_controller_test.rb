@@ -44,6 +44,38 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "for the assets in an upload" do
+        setup do
+          @upload = create(:upload, status: "completed", source: "https://www.pixiv.net/artworks/46324488", media_asset_count: 2)
+          @asset1 = create(:upload_media_asset, upload: @upload)
+          @asset2 = create(:upload_media_asset, upload: @upload)
+          create(:upload_media_asset, upload: create(:upload, uploader: @upload.uploader))
+        end
+
+        should "only show the upload's assets, from first to last" do
+          get_auth upload_upload_media_assets_path(@upload), @upload.uploader, as: :json
+
+          assert_response :success
+          assert_equal([@asset1.id, @asset2.id], response.parsed_body.pluck("id"))
+        end
+
+        should "render a gallery of the upload's assets" do
+          get_auth upload_upload_media_assets_path(@upload), @upload.uploader
+
+          assert_response :success
+          assert_select ".media-asset-preview", count: 2
+          assert_select ".active-tab", count: 1, text: "All"
+        end
+
+        should "not show the upload to other users" do
+          get_auth upload_upload_media_assets_path(@upload), create(:user)
+
+          assert_response :success
+          assert_select ".media-asset-preview", count: 0
+          assert_no_match(/46324488/, response.body)
+        end
+      end
+
       should "ignore array and hash size params" do
         @upload_media_asset = create(:upload_media_asset)
         @user = @upload_media_asset.upload.uploader
@@ -69,6 +101,24 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_media_asset_path(@upload_media_asset), @upload_media_asset.upload.uploader
 
         assert_response :success
+      end
+
+      should "redirect to the post if the file was already posted" do
+        @upload_media_asset = create(:upload_media_asset)
+        post = create(:post, md5: @upload_media_asset.media_asset.md5, media_asset: @upload_media_asset.media_asset)
+        get_auth upload_media_asset_path(@upload_media_asset), @upload_media_asset.upload.uploader
+
+        assert_redirected_to post
+        assert_equal("Duplicate of post ##{post.id}", flash[:notice])
+      end
+
+      should "return the upload in the API even if the file was already posted" do
+        @upload_media_asset = create(:upload_media_asset)
+        create(:post, md5: @upload_media_asset.media_asset.md5, media_asset: @upload_media_asset.media_asset)
+        get_auth upload_media_asset_path(@upload_media_asset), @upload_media_asset.upload.uploader, as: :json
+
+        assert_response :success
+        assert_equal(@upload_media_asset.id, response.parsed_body["id"])
       end
 
       should "show other users' uploads to moderators but not to members" do
