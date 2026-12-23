@@ -1386,7 +1386,7 @@ ALTER SEQUENCE public.pool_versions_id_seq OWNED BY public.pool_versions.id;
 CREATE TABLE public.pools (
     id integer NOT NULL,
     name text NOT NULL,
-    description text,
+    description text DEFAULT ''::text NOT NULL,
     is_active boolean DEFAULT true NOT NULL,
     post_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     is_deleted boolean DEFAULT false NOT NULL,
@@ -7061,6 +7061,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261221000002'),
 ('20261221000001'),
 ('20261221000000'),
+('20261219000000'),
 ('20261216120000'),
 ('20261216000002'),
 ('20261216000001'),

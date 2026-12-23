@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class PoolVersion < ApplicationRecord
+  self.ignored_columns += [:boolean]
+
   dtext_attribute :description # defines :dtext_description
 
   belongs_to :updater, class_name: "User"
