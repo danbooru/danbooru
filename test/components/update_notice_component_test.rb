@@ -39,5 +39,19 @@ class UpdateNoticeComponentTest < ViewComponent::TestCase
       assert_css(".edit-notice", text: "Updated")
       assert_no_css(".edit-notice a")
     end
+
+    should "say who deleted a deleted record" do
+      deleter = create(:user)
+      comment = create(:comment, creator: @user, updater: deleter, is_deleted: true)
+      render_inline(UpdateNoticeComponent.new(record: comment, current_user: @user))
+
+      assert_css(".edit-notice", text: /Deleted\s+by #{Regexp.escape(deleter.pretty_name)}/)
+    end
+
+    should "not show anything if there is no record" do
+      render_inline(UpdateNoticeComponent.new(record: nil, current_user: @user))
+
+      assert_no_css(".edit-notice")
+    end
   end
 end
