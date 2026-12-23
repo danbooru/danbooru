@@ -79,3 +79,48 @@
     --paragraph-spacing: 1lh;
   }
 }
+
+/* Make the toolbar buttons easier to tap on touchscreens. They share the space that's left, so they fit on narrow phones. */
+@media (pointer: coarse) {
+  .dtext-editor .dtext-editor-menu {
+    flex-wrap: wrap;
+
+    > div > a, .popup-menu-button {
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+
+      &:active {
+        background-color: var(--popup-menu-active-background-color);
+      }
+    }
+
+    > div:first-child > a {
+      height: 2.75rem;
+    }
+
+    > div:last-child {
+      flex: 1 1 auto;
+      justify-content: flex-end;
+
+      > :not(.border-l) {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.75rem;
+        max-width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+      }
+
+      > .border-l {
+        margin: 0 0.25rem;
+      }
+
+      .popup-menu, .popup-menu-button {
+        justify-content: center;
+        width: 100%;
+      }
+    }
+  }
+}
