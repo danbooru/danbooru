@@ -24,10 +24,10 @@ class IpAddressesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "return 403 for an invalid IP address to non-mods" do
-        get_auth ip_address_path("abc"), @user
+        get ip_address_path("abc")
         assert_response 403
 
-        get ip_address_path("abc")
+        get_auth ip_address_path("abc"), @user
         assert_response 403
       end
 

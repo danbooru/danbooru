@@ -252,7 +252,7 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_nil(session[:user_id])
-          assert_equal(false, @user.authenticate_password("password").present?)
+          assert_equal(false, @user.reload.authenticate_password("password").present?)
           assert_equal(false, @user.user_events.login.exists?)
           assert_equal(false, @user.user_events.password_reset.exists?)
           assert_equal(false, @user.login_sessions.exists?)
@@ -303,7 +303,7 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to password_reset_path
           assert_nil(session[:user_id])
-          assert_equal(false, @user.authenticate_password("password").present?)
+          assert_equal(false, @user.reload.authenticate_password("password").present?)
           assert_equal(false, @user.user_events.login.exists?)
           assert_equal(false, @user.user_events.password_reset.exists?)
           assert_equal(false, @user.login_sessions.exists?)
@@ -320,7 +320,7 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to password_reset_path
           assert_nil(session[:user_id])
-          assert_equal(false, @user.authenticate_password("password").present?)
+          assert_equal(false, @user.reload.authenticate_password("password").present?)
           assert_equal(false, @user.user_events.login.exists?)
           assert_equal(false, @user.user_events.password_reset.exists?)
           assert_equal(false, @user.login_sessions.exists?)
@@ -349,7 +349,7 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to password_reset_path
           assert_nil(session[:user_id])
-          assert_equal(false, @user.authenticate_password("password").present?)
+          assert_equal(false, @user.reload.authenticate_password("password").present?)
           assert_equal(false, @user.user_events.login.exists?)
           assert_equal(false, @user.user_events.password_reset.exists?)
           assert_equal(false, @user.login_sessions.exists?)
@@ -365,7 +365,7 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to profile_path
           assert_equal(@user2.id, session[:user_id])
-          assert_equal(false, @user.authenticate_password("password").present?)
+          assert_equal(false, @user.reload.authenticate_password("password").present?)
           assert_equal(false, @user.user_events.login.exists?)
           assert_equal(false, @user.user_events.password_reset.exists?)
           assert_equal(false, @user.login_sessions.exists?)

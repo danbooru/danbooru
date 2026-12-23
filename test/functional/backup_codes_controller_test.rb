@@ -109,7 +109,7 @@ class BackupCodesControllerTest < ActionDispatch::IntegrationTest
           post_auth user_backup_codes_path(@user), create(:user), reauthenticate: true
 
           assert_response 403
-          assert_equal([1111_1111, 2222_2222, 3333_3333], @user.backup_codes)
+          assert_equal([1111_1111, 2222_2222, 3333_3333], @user.reload.backup_codes)
           assert_equal(false, @user.user_events.backup_code_generate.exists?)
           assert_nil(flash[:notice])
         end

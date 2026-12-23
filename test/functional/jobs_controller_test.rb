@@ -124,9 +124,11 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
 
     context "cancel action" do
       should "discard the job" do
-        GoodJob::Job.any_instance.stubs(:status).returns(:queued)
         put_auth cancel_job_path(@job), @user, xhr: true
+
         assert_response :success
+        assert_equal(:discarded, @job.reload.status)
+        assert_match(/Canceled/, @job.error)
       end
 
       should "not allow moderators to cancel jobs" do
@@ -142,7 +144,9 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         @job.discard_job("Canceled")
         @job.active_job.class.stubs(:queue_adapter).returns(GoodJob::Adapter.new)
         put_auth retry_job_path(@job), @user, xhr: true
+
         assert_response :success
+        assert_nil(@job.reload.finished_at)
       end
 
       should "not allow moderators to retry jobs" do
@@ -156,9 +160,11 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
 
     context "run action" do
       should "schedule the job to run now" do
-        GoodJob::Job.any_instance.stubs(:status).returns(:queued)
+        @job.update!(scheduled_at: 1.day.from_now)
         put_auth run_job_path(@job), @user, xhr: true
+
         assert_response :success
+        assert_in_delta(Time.zone.now, @job.reload.scheduled_at, 1.minute)
       end
 
       should "not allow moderators to run jobs" do
