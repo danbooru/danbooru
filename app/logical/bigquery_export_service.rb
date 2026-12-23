@@ -11,7 +11,7 @@ require "google/cloud/storage"
 # `gs://danbooru_public/data/{table}.json`. The storage bucket contains the data
 # in newline-delimited JSON format.
 #
-# @see DanbooruMaintenance#daily
+# @see config/initializers/good_job.rb
 # @see https://console.cloud.google.com/storage/browser/danbooru_public
 # @see https://console.cloud.google.com/bigquery?d=danbooru_public&p=danbooru1&t=posts&page=table
 # @see https://cloud.google.com/bigquery/docs

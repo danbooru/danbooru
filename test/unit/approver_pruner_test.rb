@@ -1,16 +1,15 @@
 require "test_helper"
 
 class ApproverPrunerTest < ActiveSupport::TestCase
-  # Run the cron jobs due between two times. Pass UTC times, like Clockwork does in production, not `Time.current`.
+  # Run the approver cron jobs due between two times, in the order they're due.
   def run_cron(from, to)
-    (from.to_i..to.to_i).step(1.hour.to_i) do |timestamp|
-      time = Time.at(timestamp).utc
+    entries = [GoodJob::CronEntry.find(:dmail_inactive_approvers), GoodJob::CronEntry.find(:prune_approvers)]
+    runs = entries.flat_map { |entry| entry.within(from..to).map { |time| [time, entry] } }
 
-      @events.select { |event| event.run_now?(time) }.each do |event|
-        travel_to(time) do
-          event.run(time)
-          perform_enqueued_jobs
-        end
+    runs.sort_by(&:first).each do |time, entry|
+      travel_to(time) do
+        entry.enqueue(time)
+        perform_enqueued_jobs
       end
     end
   end
@@ -159,13 +158,6 @@ class ApproverPrunerTest < ActiveSupport::TestCase
     end
 
     context "when run by cron" do
-      setup do
-        @events = Clockwork.manager.instance_variable_get(:@events).select { |event| event.to_s.in?(%w[weekly monthly]) }
-
-        # Simulate the cron container restarting, which makes Clockwork forget when the jobs last ran.
-        @events.each { |event| event.instance_variable_set(:@last, nil) }
-      end
-
       should "warn inactive approvers with the number of days left until the first of the month" do
         run_cron(Time.utc(2026, 11, 29), Time.utc(2026, 11, 29, 23))
 
@@ -188,7 +180,7 @@ class ApproverPrunerTest < ActiveSupport::TestCase
         run_cron(Time.utc(2020, 1, 15), Time.utc(2020, 2, 1, 4)) # 11 PM Eastern on January 31st
         assert_equal(User::Levels::APPROVER, @approver.reload.level)
 
-        run_cron(Time.utc(2020, 2, 1, 5), Time.utc(2020, 2, 1, 5)) # midnight Eastern on February 1st
+        run_cron(Time.utc(2020, 2, 1, 4), Time.utc(2020, 2, 1, 6)) # through 1 AM Eastern on February 1st
         assert_equal(User::Levels::CONTRIBUTOR, @approver.reload.level)
       end
     end

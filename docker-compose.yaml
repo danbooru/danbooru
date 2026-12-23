@@ -168,13 +168,6 @@ services:
       interval: 10s
       retries: 1
 
-  cron:
-    <<: *base-template
-    depends_on:
-      migrations:
-        condition: service_completed_successfully
-    command: ["bin/rails", "danbooru:cron"]
-
   jobs:
     <<: *base-template
     depends_on:

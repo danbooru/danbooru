@@ -4,13 +4,6 @@
 # @see https://guides.rubyonrails.org/command_line.html#rake
 # @see https://guides.rubyonrails.org/command_line.html#custom-rake-tasks
 namespace :danbooru do
-  # Usage: bin/rails danbooru:cron
-  desc "Run the cronjob scheduler"
-  task cron: :environment do
-    RackMetricsServer.new.start
-    Clockwork.run
-  end
-
   # These tasks are kept for backwards compatibility. Use bin/booructl instead.
   namespace :images do
     desc "Reindex posts in IQDB (deprecated, use `bin/booructl iqdb reindex`)"
@@ -55,33 +48,6 @@ namespace :danbooru do
     desc "Build a Docker image for ARM"
     task :"build-arm" do
       system("bin/build-docker-image danbooru linux/arm64")
-    end
-  end
-
-  # @see app/logical/danbooru_maintenance.rb
-  namespace :maintenance do
-    # Usage: bin/rails danbooru:maintenance:hourly
-    desc "Run hourly maintenance jobs"
-    task hourly: :environment do
-      DanbooruMaintenance.hourly
-    end
-
-    # Usage: bin/rails danbooru:maintenance:daily
-    desc "Run daily maintenance jobs"
-    task daily: :environment do
-      DanbooruMaintenance.daily
-    end
-
-    # Usage: bin/rails danbooru:maintenance:weekly
-    desc "Run weekly maintenance jobs"
-    task weekly: :environment do
-      DanbooruMaintenance.weekly
-    end
-
-    # Usage: bin/rails danbooru:maintenance:monthly
-    desc "Run monthly maintenance jobs"
-    task monthly: :environment do
-      DanbooruMaintenance.monthly
     end
   end
 

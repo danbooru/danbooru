@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 # This starts a background thread that serves process metrics at http://0.0.0.0:9090/metrics. It's used by GoodJob
-# workers (`bin/good_job start`) and by the cron process (`bin/rails danbooru:cron`) to expose internal metrics.
+# workers (`bin/good_job start`) to expose internal metrics.
 #
 # @see config/initializers/good_job.rb
-# @see lib/tasks/danbooru.rake
 class RackMetricsServer
   attr_reader :host, :port, :options, :server, :thread
 

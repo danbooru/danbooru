@@ -7,7 +7,7 @@
 # Runs weekly. Posts a message to the forum when aliases or implications are
 # retired.
 #
-# @see DanbooruMaintenance#weekly
+# @see config/initializers/good_job.rb
 module TagRelationshipRetirementService
   module_function
 
