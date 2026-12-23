@@ -49,11 +49,15 @@ class DTextParserTest < Minitest::Test
   end
 
   def assert_fast_parse(input, max_time: 0.5)
-    # Measure CPU time instead of real time, so that the test doesn't fail when other processes are using the CPU.
+    # Measure CPU time instead of real time, so that the test doesn't fail when other processes are using the CPU. Turn
+    # off garbage collection, because it counts as CPU time and is slow when run with the rest of the Rails tests.
+    GC.disable
     start = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
     parse(input)
     elapsed = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID) - start
     assert_operator(elapsed, :<, max_time, "Parsing #{input[0, 20].inspect}... (#{input.size} chars) took #{elapsed.round(3)}s")
+  ensure
+    GC.enable
   end
 
   def test_relative_urls
