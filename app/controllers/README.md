@@ -1,7 +1,7 @@
 # Controllers
 
 Controllers are the entry points to Danbooru. Every URL on the site corresponds to a controller action. When a request
-for an URL is made, the corresponding controller action is called to handle the request.
+for a URL is made, the corresponding controller action is called to handle the request.
 
 Controllers follow a convention where, for example, the URL <https://danbooru.donmai.us/posts/1234> is handled by the
 `#show` method inside the `PostsController` living at [app/controllers/posts_controller.rb](posts_controller.rb).
@@ -61,7 +61,7 @@ end
 
 # Routes
 
-Each controller action above corresponds to an URL:
+Each controller action above corresponds to a URL:
 
 | Controller Action      | URL                                         | Route               | Route Helper        | View                          |
 |------------------------|---------------------------------------------|---------------------|---------------------|-------------------------------|
