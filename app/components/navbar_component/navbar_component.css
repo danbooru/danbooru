@@ -15,3 +15,63 @@
 #subnav-menu {
   background: var(--subnav-menu-background-color);
 }
+
+/* Each layer is one repeating tile bigger than the navbar, and moves by exactly one tile per loop so it doesn't jump. */
+#top {
+  &::before, &::after {
+    --snowflake: var(--snow-color) var(--snowflake-size), transparent calc(var(--snowflake-size) + 0.5px);
+
+    content: "";
+    display: var(--snow-display);
+    position: absolute;
+    z-index: -1;
+    inset: calc(-2 * var(--snow-tile-width)) 0 0 calc(-1 * var(--snow-tile-width));
+    background-image:
+      radial-gradient(circle at 8% 6%, var(--snowflake)),
+      radial-gradient(circle at 62% 13%, var(--snowflake)),
+      radial-gradient(circle at 33% 24%, var(--snowflake)),
+      radial-gradient(circle at 86% 31%, var(--snowflake)),
+      radial-gradient(circle at 15% 42%, var(--snowflake)),
+      radial-gradient(circle at 54% 49%, var(--snowflake)),
+      radial-gradient(circle at 90% 60%, var(--snowflake)),
+      radial-gradient(circle at 28% 67%, var(--snowflake)),
+      radial-gradient(circle at 70% 76%, var(--snowflake)),
+      radial-gradient(circle at 11% 85%, var(--snowflake)),
+      radial-gradient(circle at 46% 94%, var(--snowflake));
+    background-size: var(--snow-tile-width) calc(2 * var(--snow-tile-width));
+    animation: navbar-snowfall linear infinite;
+  }
+
+  &::before {
+    --snowflake-size: 1px;
+    --snow-tile-width: 8rem;
+
+    animation-duration: 20s;
+    opacity: 0.3;
+  }
+
+  &::after {
+    --snowflake-size: 2px;
+    --snow-tile-width: 11rem;
+
+    animation-duration: 16s;
+    opacity: 0.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before, &::after {
+      animation: none;
+    }
+  }
+}
+
+#top.christmas::before,
+#top.christmas::after {
+  display: block;
+}
+
+@keyframes navbar-snowfall {
+  to {
+    transform: translate(var(--snow-tile-width), calc(2 * var(--snow-tile-width)));
+  }
+}

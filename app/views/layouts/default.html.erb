@@ -58,6 +58,8 @@
       function applySystemTheme(darkMode) {
         <% if halloween? %>
           document.body.dataset.currentUserTheme = darkMode.matches ? "halloween_night" : "pumpkin_spice";
+        <% elsif christmas? %>
+          document.body.dataset.currentUserTheme = darkMode.matches ? "christmas_night" : "candy_cane";
         <% else %>
           document.body.dataset.currentUserTheme = darkMode.matches ? "dark" : "light";
         <% end %>

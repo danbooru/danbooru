@@ -358,6 +358,11 @@ module ApplicationHelper
     Danbooru.config.enable_easter_eggs?.to_s.truthy? && date.month == 10 && date.day == 31
   end
 
+  def christmas?
+    date = Time.zone.today
+    Danbooru.config.enable_easter_eggs?.to_s.truthy? && date.month == 12 && date.day.in?(24..25)
+  end
+
   def body_attributes(current_user, params, current_item, exception)
     if exception
       controller_param = "static"

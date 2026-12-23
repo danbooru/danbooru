@@ -30,5 +30,18 @@ class NavbarComponentTest < ViewComponent::TestCase
 
       assert_css("#app-logo img[src*='halloween-logo-128x128']")
     end
+
+    should "render the Christmas logo, name, and snow on Christmas" do
+      Danbooru.config.stubs(:enable_easter_eggs?).returns(true)
+      Danbooru.config.stubs(:app_name).returns("Danbooru")
+
+      travel_to(Time.zone.local(2026, 12, 25)) do
+        render_inline(NavbarComponent.new(current_user: User.anonymous))
+      end
+
+      assert_css("#app-logo img[src*='christmas-logo-128x128']")
+      assert_css("#app-name", text: "Danb-HOHOHO-ru")
+      assert_css("header#top.christmas")
+    end
   end
 end
