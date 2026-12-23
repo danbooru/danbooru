@@ -980,6 +980,15 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert(ModAction.exists?(category: "forum_topic_undelete", subject: @forum_topic, creator: @mod))
       end
 
+      should_when_fixed "not undelete posts that were deleted before the topic was (#7210)" do
+        deleted_post = as(@user) { create(:forum_post, topic: @forum_topic) }
+        delete_auth forum_post_path(deleted_post), @mod
+        delete_auth forum_topic_path(@forum_topic), @mod
+        post_auth undelete_forum_topic_path(@forum_topic), @mod
+
+        assert_equal(true, deleted_post.reload.is_deleted?)
+      end
+
       should "not allow undeleting a topic that is not deleted" do
         post_auth undelete_forum_topic_path(@forum_topic), @mod
 

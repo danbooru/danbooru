@@ -77,6 +77,17 @@ module Source::Tests::URL
         page_url: "https://pizza-and-ramen.tumblr.com/post/118684413624",
       )
 
+      should_when_fixed "recognize dashboard links to posts (#7014)" do
+        assert_equal("https://kohirasan.tumblr.com/post/136686983240", Source::URL.parse("https://www.tumblr.com/dashboard/blog/kohirasan/136686983240").page_url)
+      end
+
+      should_when_fixed "recognize old video links on vtt.tumblr.com (#7014)" do
+        url = Source::URL.parse("https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4")
+
+        assert_equal(true, url.image_url?)
+        assert_nil(url.profile_url)
+      end
+
       should parse_url("https://octrain1020.tumblr.com/").into(
         page_url: nil,
         blog_name: "octrain1020",

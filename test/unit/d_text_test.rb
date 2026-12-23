@@ -482,6 +482,17 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1" href="/artists/show_or_new?name=m%26m">m&amp;m</a></p>', format_text("[[m&m]]"))
       end
 
+      should_when_fixed "not drop the text after block markup in a table cell (#7011)" do
+        html = format_text("[table][tr][td]x\n[hr]\nafter[/td][/tr][/table]\nvisible")
+
+        assert_match(/after/, html)
+        assert_match(/visible/, html)
+      end
+
+      should_when_fixed "show the names of pools made of pipes (#6021)" do
+        assert_equal("pool:||||", Nokogiri::HTML5.fragment(format_text("{{pool:||||}}")).text)
+      end
+
       should "not link general tags to artist pages" do
         create(:tag, name: "cat")
         create(:artist, name: "cat", is_deleted: true)
@@ -694,6 +705,12 @@ class DTextTest < ActiveSupport::TestCase
     context "#from_html" do
       should "convert basic html to dtext" do
         assert_equal("[b]abc[/b] [i]def[/i] [u]ghi[/u]", DText.from_html("<b>abc</b> <i>def</i> <u>ghi</u>"))
+      end
+
+      should_when_fixed "escape DText in the text (#6966)" do
+        html = format_text(DText.from_html("<p>[b]not bold[/b]</p>"))
+
+        assert_equal("[b]not bold[/b]", Nokogiri::HTML5.fragment(html).text)
       end
 
       should "not fail for HTML with too many attributes on one element" do

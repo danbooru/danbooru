@@ -1706,6 +1706,14 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([posts.first], "id:#{posts.first.id} order:none")
     end
 
+    should_when_fixed "sort posts with the same tag count by ID (#7201)" do
+      post1 = create(:post, tag_string: "aaa")
+      post2 = create(:post, tag_string: "bbb")
+      post3 = create(:post, tag_string: "ccc")
+
+      assert_tag_match([post3, post2, post1], "order:tagcount")
+    end
+
     should "order date: and age: searches by upload date instead of ID" do
       p1 = create(:post, created_at: 1.day.ago)
       p2 = create(:post, created_at: 3.days.ago)
@@ -1940,6 +1948,10 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_search_error("order:score ordpool:a")
       assert_search_error("ordfav:a ordpool:b")
       assert_search_error("ordvote:a ordpool:b")
+    end
+
+    should_when_fixed "not allow unknown orders (#7006)" do
+      assert_search_error("order:width")
     end
 
     should "not allow metatags that can't be used more than once" do

@@ -284,6 +284,17 @@ class CommentTest < ActiveSupport::TestCase
         assert_equal(c1.created_at.to_s, post.last_comment_bumped_at.to_s)
       end
 
+      should_when_fixed "clear the post's last comment times when all comments are deleted, oldest first (#7208)" do
+        post = create(:post)
+        c1 = travel_to(2.hours.ago) { create(:comment, post: post) }
+        c2 = travel_to(1.hour.ago) { create(:comment, post: post) }
+
+        c1.update!(is_deleted: true)
+        c2.update!(is_deleted: true)
+        assert_nil(post.reload.last_commented_at)
+        assert_nil(post.last_comment_bumped_at)
+      end
+
       should "be searchable" do
         c1 = create(:comment, body: "aaa bbb ccc")
         c2 = create(:comment, body: "aaa ddd")

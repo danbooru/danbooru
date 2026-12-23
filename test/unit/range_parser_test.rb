@@ -74,6 +74,10 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_equal("'foo' is not a valid MD5", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :md5) }.message)
       assert_equal("'foo' is not a valid file size", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :filesize) }.message)
     end
+
+    should_when_fixed "raise ParseError for a file size that ends with a newline (#7211)" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("5k\n", :filesize) }
+    end
   end
 
   context "RangeParser.parse with type :duration" do

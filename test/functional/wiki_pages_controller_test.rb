@@ -202,6 +202,16 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_select ".wiki-other-name", text: "初音ミク"
       end
 
+      should_when_fixed "show deleted posts in the post previews if the user shows deleted posts (#6990)" do
+        as(@user) { @wiki_page.update!(title: "touhou") }
+        active_post = create(:post, tag_string: "touhou")
+        deleted_post = create(:post, tag_string: "touhou", is_deleted: true)
+        get_auth wiki_page_path("touhou"), create(:user, show_deleted_posts: true)
+
+        assert_select "article[data-id='#{active_post.id}']"
+        assert_select "article[data-id='#{deleted_post.id}']"
+      end
+
       should "distinguish between an id and a title" do
         as(@user) { @wiki_page.update(title: "2019") }
 
