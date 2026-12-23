@@ -31,6 +31,19 @@ class ApplicationHelperTest < ActionView::TestCase
       end
     end
 
+    context "humanized_time method" do
+      should "format times relative to now" do
+        travel_to(Time.zone.local(2024, 6, 15, 12, 0, 0)) do
+          assert_equal("unknown", strip_tags(humanized_time(nil)))
+          assert_equal("5 minutes ago", strip_tags(humanized_time(5.minutes.ago)))
+          assert_equal("June 1st", strip_tags(humanized_time(2.weeks.ago)))
+          assert_equal("June 15th, 2022", strip_tags(humanized_time(2.years.ago)))
+          assert_equal("in 5 minutes", strip_tags(humanized_time(5.minutes.from_now)))
+          assert_equal("June 22nd, 2024", strip_tags(humanized_time(1.week.from_now)))
+        end
+      end
+    end
+
     context "duration_to_hhmmssms method" do
       should "format durations" do
         assert_equal("0:00.000", duration_to_hhmmssms(0))

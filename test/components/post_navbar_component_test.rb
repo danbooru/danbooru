@@ -73,6 +73,18 @@ class PostNavbarComponentTest < ViewComponent::TestCase
         assert_css(".favgroup-name", text: "Favgroup: #{@favgroup2.pretty_name}")
       end
 
+      should "link to the previous and next posts in the favgroup" do
+        previous_post = create(:post)
+        next_post = create(:post)
+        as(@user) { @favgroup1.update!(post_ids: [create(:post).id, previous_post.id, @post.id, next_post.id]) }
+
+        render_post_navbar(@post, current_user: @user, search: "favgroup:#{@favgroup1.id}")
+
+        assert_css(".favgroup-navbar[data-selected=true] a[rel~=prev][href^='/posts/#{previous_post.id}?']")
+        assert_css(".favgroup-navbar[data-selected=true] a[rel~=next][href^='/posts/#{next_post.id}?']")
+        assert_no_css(".favgroup-navbar[data-selected=false] a[href^='/posts/']")
+      end
+
       should "highlight the selected favgroup when doing a favgroup:<id> search" do
         render_post_navbar(@post, current_user: @user, search: "favgroup:#{@favgroup1.id}")
 

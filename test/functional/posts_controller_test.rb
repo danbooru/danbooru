@@ -2257,6 +2257,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @dst.reload.has_tag?("translated"))
       end
 
+      should "not copy notes from a post to itself" do
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @src.id }
+
+        assert_response 400
+        assert_equal("Source and destination posts are the same", response.parsed_body["reason"])
+        assert_equal(1, @src.reload.notes.active.length)
+      end
+
+      should "not copy notes from a post without notes" do
+        put_auth copy_notes_post_path(@dst), @user, params: { other_post_id: @src.id }
+
+        assert_response 400
+        assert_equal("Post has no notes", response.parsed_body["reason"])
+        assert_equal("lowres partially_translated translated", @src.reload.tag_string)
+      end
+
       should "copy notes from a banned post" do
         @src.update!(is_banned: true)
         put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
@@ -2311,6 +2327,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       should "return 400 if the post param is missing" do
         put_auth mark_as_translated_post_path(@post), @user
         assert_response 400
+      end
+
+      should "keep the translation request when the translation needs more work" do
+        as(@user) { @post.update!(tag_string: "translated") }
+
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: true, partially_translated: false }}
+        assert_redirected_to @post
+        assert_equal(%w[check_translation translation_request], @post.reload.tag_array & %w[check_translation partially_translated translated translation_request])
+
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: false, partially_translated: true }}
+        assert_redirected_to @post
+        assert_equal(%w[partially_translated translation_request], @post.reload.tag_array & %w[check_translation partially_translated translated translation_request])
       end
 
       should "return 400 if the post param doesn't have any translation options" do

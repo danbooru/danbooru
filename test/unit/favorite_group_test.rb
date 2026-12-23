@@ -89,15 +89,16 @@ class FavoriteGroupTest < ActiveSupport::TestCase
     should normalize_attribute(:name).from(" _A\t\r\n\u3000_\nB_ ").to("A_B")
     should normalize_attribute(:name).from("pokémon".unicode_normalize(:nfd)).to("pokémon".unicode_normalize(:nfc))
 
-    should_not allow_value("foo,bar").for(:name)
-    should_not allow_value("foo*bar").for(:name)
-    should_not allow_value("123").for(:name)
+    should_not allow_value("foo,bar").for(:name).with_message("cannot contain commas")
+    should_not allow_value("foo*bar").for(:name).with_message("cannot contain asterisks")
+    should_not allow_value("123").for(:name).with_message("cannot contain only digits")
     should_not allow_value("_").for(:name)
-    should_not allow_value("any").for(:name)
-    should_not allow_value("none").for(:name)
+    should_not allow_value("any").for(:name).with_message("cannot be 'any'")
+    should_not allow_value("none").for(:name).with_message("cannot be 'none'")
     should_not allow_value("").for(:name)
     should_not allow_value("   ").for(:name)
     should_not allow_value("\u200B").for(:name)
+    should_not allow_value("foo\u0001bar").for(:name).with_message("cannot contain non-printable characters")
     should_not allow_value("x" * 171).for(:name)
 
     should "not allow the same user to reuse a name, ignoring case" do

@@ -278,6 +278,29 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("http://blah.com", @post.source)
       end
 
+      should "undo adding a parent" do
+        as(@user) { travel(6.hours) { @post.update!(parent_id: @post2.id) } }
+
+        put_auth undo_post_version_path(@post.versions.last), @user
+
+        assert_response :redirect
+        assert_nil(@post.reload.parent_id)
+        assert_equal("2 3", @post.tag_string)
+      end
+
+      should "undo removing a parent" do
+        as(@user) do
+          travel(6.hours) { @post.update!(parent_id: @post2.id) }
+          travel(8.hours) { @post.update!(parent_id: nil) }
+        end
+
+        put_auth undo_post_version_path(@post.versions.last), @user
+
+        assert_response :redirect
+        assert_equal(@post2.id, @post.reload.parent_id)
+        assert_equal("2 3", @post.tag_string)
+      end
+
       should "show the validation errors if undoing the edit would make the post invalid" do
         version = @post.versions.second
         @post.versions.first.tap { |first| first.source = "http://blah.com/#{"x" * 1200}" }.save!(validate: false)
