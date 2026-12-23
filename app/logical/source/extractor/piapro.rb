@@ -9,8 +9,9 @@ class Source::Extractor::Piapro < Source::Extractor
   def image_urls
     if parsed_url.full_image_url.present?
       [parsed_url.full_image_url]
-    elsif download_url.present?
-      [download_url]
+    elsif downloads_enabled?
+      # Don't fall back to the sample if this fails, like when the login has expired.
+      [download_url].compact_blank
     elsif parsed_url.image_url?
       [parsed_url.to_s]
     elsif sample_image_url.present?
@@ -26,7 +27,7 @@ class Source::Extractor::Piapro < Source::Extractor
   end
 
   memoize def download_url #: String?
-    return nil unless content_id.present? && download_token.present? && post_type != "text" && downloads_enabled?
+    return nil unless content_id.present? && download_token.present? && post_type != "text"
 
     # The response redirects to the file. Don't follow it, because the file can be larger than the response size limit.
     http.cache(1.minute).redirect_url("https://piapro.jp/download/content/", method: "POST", form: {
