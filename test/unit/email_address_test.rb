@@ -36,6 +36,14 @@ class EmailAddressTest < ActiveSupport::TestCase
       should allow_value("webmaster@danbooru.donmai.us").for(:address).on(:deliverable) # valid MX record
       should_not allow_value("nobody@betabooru.donmai.us").for(:address).on(:deliverable) # no MX record
       should_not allow_value("nobody@invalid.donmai.us").for(:address).on(:deliverable) # domain doesn't exist
+
+      should "not allow a different spelling of an address used by another user" do
+        create(:email_address, address: "foo.bar@gmail.com")
+        email_address = build(:email_address, address: "foobar@gmail.com")
+
+        assert_equal(false, email_address.valid?)
+        assert_equal(["has already been taken"], email_address.errors[:normalized_address])
+      end
     end
 
     context "normalization" do

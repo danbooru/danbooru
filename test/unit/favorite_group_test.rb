@@ -99,6 +99,59 @@ class FavoriteGroupTest < ActiveSupport::TestCase
     should_not allow_value("   ").for(:name)
     should_not allow_value("\u200B").for(:name)
     should_not allow_value("x" * 171).for(:name)
+
+    should "not allow the same user to reuse a name, ignoring case" do
+      create(:favorite_group, name: "Foo", creator: @fav_group.creator)
+      favgroup = build(:favorite_group, name: "foo", creator: @fav_group.creator)
+
+      assert_equal(false, favgroup.valid?)
+      assert_equal(["has already been taken"], favgroup.errors[:name])
+    end
+
+    should "allow different users to use the same name" do
+      create(:favorite_group, name: "foo")
+
+      assert_equal(true, build(:favorite_group, name: "foo").valid?)
+    end
+  end
+
+  context "when validating the number of favgroups" do
+    setup do
+      User.stubs(:favorite_group_limit).returns(1)
+    end
+
+    should "not allow members to have more favgroups than the limit" do
+      favgroup = build(:favorite_group, creator: @fav_group.creator)
+
+      assert_equal(false, favgroup.valid?)
+      assert_equal(["You can only keep up to 1 favorite groups. Upgrade your account to create more."], favgroup.errors.full_messages)
+    end
+
+    should "allow editing favgroups when the creator is at the limit" do
+      assert_equal(true, @fav_group.update(name: "new name"))
+    end
+  end
+
+  context "when validating privacy" do
+    should "not allow members to make a favgroup private" do
+      @fav_group.is_public = false
+
+      assert_equal(false, @fav_group.valid?)
+      assert_equal(["Can't enable privacy without a Gold account"], @fav_group.errors.full_messages)
+    end
+
+    should "allow Gold users to make a favgroup private" do
+      favgroup = create(:favorite_group, creator: create(:gold_user))
+
+      assert_equal(true, favgroup.update(is_public: false))
+    end
+
+    should "allow former Gold users to edit favgroups that are already private" do
+      favgroup = create(:private_favorite_group)
+      favgroup.creator.update!(level: User::Levels::MEMBER)
+
+      assert_equal(true, favgroup.update(name: "new name"))
+    end
   end
 
   context "when validating post_ids" do

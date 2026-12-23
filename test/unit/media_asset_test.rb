@@ -12,6 +12,9 @@ class MediaAssetTest < ActiveSupport::TestCase
       should define_enum_for(:status).with_default(:active)
       should allow_value("jpg").for(:file_ext)
       should_not allow_value("exe").for(:file_ext).with_message("File is not an image or video")
+      should validate_comparison_of(:file_size).is_greater_than(0)
+      should validate_comparison_of(:image_width).is_greater_than(0)
+      should validate_comparison_of(:image_height).is_greater_than(0)
     end
 
     context "the file key" do

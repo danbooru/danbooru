@@ -411,12 +411,13 @@ class PostTest < ActiveSupport::TestCase
           assert_equal(false, p1.has_children?)
         end
 
-        should "update the parent's has_children flag" do
+        should "keep the has_children flag of the parent if it has other children" do
           p1 = create(:post)
           c1 = create(:post_with_file, parent_id: p1.id)
+          create(:post, parent_id: p1.id)
           c1.expunge!
           p1.reload
-          assert_equal(false, p1.has_children?)
+          assert_equal(true, p1.has_children?)
         end
       end
 

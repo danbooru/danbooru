@@ -45,6 +45,15 @@ class CommentVoteTest < ActiveSupport::TestCase
       assert_equal(-1, @comment.reload.score)
     end
 
+    should "not allow undeleting a vote when the user has another active vote on the comment" do
+      deleted_vote = create(:comment_vote, comment: @comment, user: @user, is_deleted: true)
+      create(:comment_vote, comment: @comment, user: @user)
+      deleted_vote.is_deleted = false
+
+      assert_equal(false, deleted_vote.valid?)
+      assert_equal(["have already voted for this comment"], deleted_vote.errors[:user])
+    end
+
     context "creating" do
       context "an upvote" do
         should "increment the comment's score" do

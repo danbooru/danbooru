@@ -187,7 +187,7 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         put_auth favorite_group_path(@member_favgroup), @member, params: { favorite_group: { is_private: true }}
 
         assert_response :success
-        assert_equal(false, @member_favgroup.is_private?)
+        assert_equal(false, @member_favgroup.reload.is_private?)
       end
     end
 

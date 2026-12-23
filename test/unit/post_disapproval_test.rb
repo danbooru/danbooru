@@ -24,6 +24,14 @@ class PostDisapprovalTest < ActiveSupport::TestCase
         assert_equal(["is already active and cannot be disapproved"], @post_disapproval.errors[:post])
       end
 
+      should "not allow disapproving the same post twice" do
+        create(:post_disapproval, post: @post1, user: @alice)
+        disapproval = build(:post_disapproval, post: @post1, user: @alice)
+
+        assert_equal(false, disapproval.valid?)
+        assert_equal(["have already hidden this post"], disapproval.errors[:user])
+      end
+
       context "made by alice" do
         setup do
           @disapproval = create(:post_disapproval, user: @alice, post: @post1)
