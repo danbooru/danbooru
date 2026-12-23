@@ -20,6 +20,42 @@ class BigqueryExportServiceTest < ActiveSupport::TestCase
       end
     end
 
+    context "the dump_records! method" do
+      should "write the records visible to anonymous users as gzipped JSON lines" do
+        public_groups = create_list(:favorite_group, 2, is_public: true)
+        create(:private_favorite_group)
+
+        file = BigqueryExportService.new(FavoriteGroup, credentials: nil).dump_records!
+        records = Zlib::GzipReader.open(file.path) { |gzip| gzip.readlines.map { |line| JSON.parse(line) } }
+
+        assert_equal(public_groups.map(&:id), records.pluck("id"))
+        assert_equal(public_groups.map(&:name), records.pluck("name"))
+      ensure
+        file&.close
+      end
+
+      should "leave out attributes that anonymous users can't see" do
+        flag = create(:post_flag)
+        file = as(create(:moderator_user)) { BigqueryExportService.new(PostFlag, credentials: nil).dump_records! }
+        record = JSON.parse(Zlib::GzipReader.open(file.path, &:read))
+
+        assert_equal(flag.id, record["id"])
+        assert_not_includes(record.keys, "creator_id")
+      ensure
+        file&.close
+      end
+    end
+
+    context "the export! method" do
+      should "do nothing when Google Cloud credentials aren't configured" do
+        Danbooru.config.stubs(:google_cloud_credentials).returns(nil)
+        create(:tag)
+
+        assert_equal(false, BigqueryExportService.new(Tag).enabled?)
+        assert_nil(BigqueryExportService.new(Tag).export!)
+      end
+    end
+
     context "#async_export_all! method" do
       should "export all tables to BigQuery" do
         @post = create(:post, tag_string: "tagme")

@@ -73,6 +73,33 @@ class ApplicationMetricsTest < ActiveSupport::TestCase
       end
     end
 
+    context "#application_metrics" do
+      should "count records by status and type" do
+        create(:artist, is_deleted: true)
+        create(:comment, is_deleted: true)
+        create(:private_favorite_group)
+        as(create(:user)) { create(:pool, is_deleted: true, category: "collection") }
+        create(:media_asset, file_ext: "mp4", duration: 12.5)
+        create(:media_asset, file_ext: "jpg")
+        create(:wiki_page, is_deleted: true)
+        create(:comment_vote, score: 1)
+        create(:comment_vote, score: -1)
+        create(:comment_vote, score: -1)
+
+        prom = ApplicationMetrics.new.application_metrics.to_prom
+
+        assert_match(/^danbooru_artists_total\{status="deleted"\} 1$/, prom)
+        assert_match(/^danbooru_comments_total\{status="deleted"\} 1$/, prom)
+        assert_match(/^danbooru_comment_votes_total\{type="up"\} 1$/, prom)
+        assert_match(/^danbooru_comment_votes_total\{type="down"\} 2$/, prom)
+        assert_match(/^danbooru_favorite_groups_total\{status="private"\} 1$/, prom)
+        assert_match(/^danbooru_pools_total\{status="deleted", category="collection"\} 1$/, prom)
+        assert_match(/^danbooru_media_assets_duration_seconds_total\{file_ext="mp4"\} 12.5$/, prom)
+        assert_no_match(/^danbooru_media_assets_duration_seconds_total\{file_ext="jpg"\}/, prom)
+        assert_match(/^danbooru_wiki_pages_total\{status="deleted"\} 1$/, prom)
+      end
+    end
+
     context "#update_process_metrics" do
       should "work when YJIT is disabled" do
         RubyVM::YJIT.stubs(:runtime_stats).returns(nil)
@@ -118,6 +145,38 @@ class ApplicationMetricsTest < ActiveSupport::TestCase
         assert_includes(master_prom, %{rails_http_request_queue_duration_seconds_sum 0.203})
         assert_includes(master_prom, %{rails_http_request_queue_duration_seconds_count 2})
         assert_no_match(/^rails_http_request_queue_duration_seconds/, worker_prom)
+      end
+    end
+
+    context "#instance_process_metrics" do
+      should "include the counters when the process isn't part of a Puma server" do
+        metrics = ApplicationMetrics.new
+        metrics.stubs(:puma_running?).returns(false)
+        metrics[:rails_http_requests_total][@labels].increment(5)
+
+        assert_equal(5, metrics.instance_process_metrics[:rails_http_requests_total][@labels].value)
+      end
+    end
+
+    context "#instance_metrics" do
+      should "combine the metrics from the master and the workers" do
+        @worker[:rails_http_requests_total][@labels].increment(5)
+        @master.poll_worker_counters
+
+        prom = @worker.instance_metrics.to_prom
+
+        assert_match(/^ruby_pid\{worker="master"\} \d+$/, prom)
+        assert_match(/^ruby_pid\{worker="3"\} \d+$/, prom)
+        assert_match(/^rails_http_requests_total\{.*\} 5$/, prom)
+      end
+
+      should "leave out workers that can't be reached" do
+        DRbObject.stubs(:new_with_uri).with("drbunix:tmp/drb-process-metrics-#{Process.pid}-3.sock").raises(DRb::DRbConnError)
+
+        prom = @master.instance_metrics.to_prom
+
+        assert_match(/^ruby_pid\{worker="master"\} \d+$/, prom)
+        assert_no_match(/^ruby_pid\{worker="3"\}/, prom)
       end
     end
   end
