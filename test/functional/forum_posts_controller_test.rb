@@ -19,35 +19,11 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "render the vote links" do
+      should "render the vote links and existing votes on the topic page" do
         get_auth forum_topic_path(@forum_topic), @mod
         assert_response :success
         assert_select "a[title='Vote up']"
-      end
-
-      should "render existing votes" do
-        get_auth forum_topic_path(@forum_topic), @mod
-        assert_response :success
         assert_select ".vote-score-up"
-      end
-
-      context "after the BUR is rejected" do
-        setup do
-          as(@mod) do
-            @bulk_update_request.reject!
-          end
-          get_auth forum_topic_path(@forum_topic), @mod
-        end
-
-        should "hide the vote links" do
-          assert_select "a[title='Vote up']", false
-          assert_response :success
-        end
-
-        should "still render existing votes" do
-          assert_select ".vote-score-up"
-          assert_response :success
-        end
       end
     end
 

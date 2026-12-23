@@ -12,15 +12,4 @@ module ForumTopicsHelper
       nil
     end
   end
-
-  def forum_post_vote_icon(vote)
-    case vote.score
-    when 1
-      upvote_icon
-    when -1
-      downvote_icon
-    else
-      meh_icon
-    end
-  end
 end

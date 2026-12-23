@@ -50,7 +50,7 @@
       </div>
 
       <% if @bulk_update_request.forum_post.present? %>
-        <%= render "forum_post_votes/list", votes: @bulk_update_request.forum_post.votes, forum_post: @bulk_update_request.forum_post %>
+        <%= render ForumPostVotesComponent.new(forum_post: @bulk_update_request.forum_post, current_user: CurrentUser.user) %>
       <% end %>
     </div>
 

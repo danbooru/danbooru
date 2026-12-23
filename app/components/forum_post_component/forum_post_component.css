@@ -22,17 +22,3 @@ article.forum-post {
     color: var(--moderation-report-text-color);
   }
 }
-
-.forum-post-votes {
-  .vote-score-up .upvote-icon {
-    color: var(--forum-vote-up-color);
-  }
-
-  .vote-score-meh .meh-icon {
-    color: var(--forum-vote-meh-color);
-  }
-
-  .vote-score-down .downvote-icon {
-    color: var(--forum-vote-down-color);
-  }
-}

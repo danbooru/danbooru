@@ -175,7 +175,7 @@
       <% end %>
 
       <% if bur.present? %>
-        <%= render "forum_post_votes/list", votes: forum_post.votes, forum_post: forum_post %>
+        <%= render ForumPostVotesComponent.new(forum_post: forum_post, current_user: current_user) %>
       <% end %>
     </div>
 
