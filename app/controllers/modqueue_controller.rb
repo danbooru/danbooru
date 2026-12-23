@@ -16,7 +16,7 @@ class ModqueueController < ApplicationController
     post_ids = Post.where(id: post_ids).user_tag_match(@tags, current_user).reorder(nil).pluck("posts.id") if @tags.present?
 
     posts = Post.where(id: post_ids).includes(:media_asset)
-    posts = posts.includes(:vote_by_current_user, :uploader, appeals: [:creator], disapprovals: [:user], flags: [:creator]) if request.format.html?
+    posts = posts.includes(:vote_by_current_user, :uploader, :approvals, appeals: [:creator], disapprovals: [:user], flags: [:creator]) if request.format.html?
     # Post.search can't add the joins needed by some orders (e.g. `order:disapprovals`), so use user_tag_match instead.
     posts = posts.user_tag_match("order:#{@order}", current_user)
 

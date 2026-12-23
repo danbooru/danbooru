@@ -184,6 +184,32 @@ class PostOptionsComponentTest < ViewComponent::TestCase
       assert_options("undelete")
     end
 
+    should "not show the approve or undelete options to anyone who already approved the post, except admins" do
+      other_approver = create(:approver)
+      post = create(:pending_post)
+      create(:post_approval, post: post, user: @admin)
+      post.reload.update!(is_flagged: true)
+      create(:post_approval, post: post.reload, user: @approver)
+      post.reload.update!(is_flagged: true)
+      create(:post_approval, post: post.reload, user: other_approver)
+
+      post.reload.update!(is_flagged: true)
+      render_options(post, current_user: @approver)
+      assert_no_options("approve")
+      render_options(post, current_user: other_approver)
+      assert_no_options("approve")
+      render_options(post, current_user: @admin)
+      assert_options("approve")
+
+      post.reload.update!(is_flagged: false, is_deleted: true)
+      render_options(post, current_user: @approver)
+      assert_no_options("undelete")
+      render_options(post, current_user: other_approver)
+      assert_no_options("undelete")
+      render_options(post, current_user: @admin)
+      assert_options("undelete")
+    end
+
     should "only show the move favorites option on deleted child posts with favorites" do
       render_options(create(:deleted_post, parent: create(:post)), current_user: @approver)
       assert_no_options("move-favorites")

@@ -305,8 +305,9 @@ class Post < ApplicationRecord
       is_deleted? && !is_appealed?
     end
 
-    def is_approvable?(user = CurrentUser.user)
-      !is_active? && (uploader != user || Pundit.policy!(user, PostApproval).can_approve_own_uploads?)
+    # True if the user has ever approved the post, even if it was flagged or deleted afterwards.
+    def approved_by?(user) #: bool
+      approver_id == user.id || approvals.any? { |approval| approval.user_id == user.id }
     end
 
     def autoban

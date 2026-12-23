@@ -44,6 +44,6 @@ class PostOptionsComponent < ApplicationComponent
 
   # True if the user can approve the post, or undelete it if it's deleted.
   def can_approve? #: bool
-    policy(PostApproval).create? && post.is_approvable?(current_user)
+    policy(PostApproval).can_approve_post?(post)
   end
 end
