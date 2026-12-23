@@ -812,6 +812,21 @@ class UserTest < ActiveSupport::TestCase
         assert_equal([other], accounts[:ip_addresses][Danbooru::IpAddress.new("1.2.3.0/24")])
         assert_nil(accounts[:ip_addresses][Danbooru::IpAddress.new("5.6.7.0/24")])
       end
+
+      should "return the location of a subnet when only some of its IPs have a known location" do
+        user = create(:user)
+        mod = create(:moderator_user)
+        geolocation = create(:ip_geolocation, ip_addr: "1.2.3.4", is_proxy: false, city: "Paris", country: "FR")
+        create(:ip_geolocation, ip_addr: "1.2.3.3", is_proxy: false, city: nil, country: "FR")
+        create(:user_event, user: user, category: :login, ip_addr: "1.2.3.4")
+        create(:user_event, user: create(:user), category: :login, ip_addr: "1.2.3.3")
+        create(:user_event, user: create(:user), category: :login, ip_addr: "1.2.3.4")
+        create(:user_event, user: create(:user), category: :login, ip_addr: "1.2.3.5")
+
+        accounts = user.sockpuppet_accounts(mod)
+
+        assert_equal(geolocation, accounts[:ip_geolocations][Danbooru::IpAddress.new("1.2.3.0/24")])
+      end
     end
 
     context "#has_forum_been_updated?" do

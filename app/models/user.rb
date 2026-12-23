@@ -464,7 +464,10 @@ class User < ApplicationRecord
         elsif event.try(:ip_addr).present?
           accounts[:ip_addresses][event.ip_addr.subnet] ||= []
           accounts[:ip_addresses][event.ip_addr.subnet] << event.user
-          accounts[:ip_geolocations][event.ip_addr.subnet] = event.ip_geolocation
+
+          if event.city.present? && event.country.present?
+            accounts[:ip_geolocations][event.ip_addr.subnet] = event.ip_geolocation
+          end
         end
       end
 
