@@ -81,6 +81,18 @@ class UserAction < ApplicationRecord
     [:user, :model]
   end
 
+  # The DText explaining the action, like a flag's reason or a mod action's description. Nil if there isn't any.
+  def dtext #: String?
+    case model_type
+    when "Ban", "ModerationReport", "PostFlag"
+      model.reason
+    when "PostDisapproval"
+      model.message
+    when "ModAction"
+      model.description
+    end
+  end
+
   def readonly?
     true
   end
