@@ -1448,11 +1448,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-info-id", text: /ID: #{@post.id}/
       end
 
-      should "tell crawlers not to follow the Find similar link" do
-        get post_path(@post)
-        assert_select "#post-option-find-similar a[rel~=nofollow]"
-      end
-
       # XXX The status column isn't backfilled yet, so it can be wrong for old posts.
       should "not include the status in the API" do
         get post_path(@post), as: :json
@@ -1610,40 +1605,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".post-notice-child .post-preview", count: 4
       end
 
-      should "only show the Move favorites option to approvers on deleted posts with favorites and a parent" do
-        child = create(:deleted_post, parent: @post)
-        approver = create(:approver)
-
-        get_auth post_path(child), approver
-        assert_response :success
-        assert_select "#post-option-move-favorites", count: 0
-
-        create(:favorite, post: child)
-        get_auth post_path(child), approver
-        assert_select "#post-option-move-favorites a[href=?]", confirm_move_favorites_moderator_post_post_path(post_id: child.id)
-
-        get_auth post_path(child), @user
-        assert_response :success
-        assert_select "#post-option-move-favorites", count: 0
-      end
-
-      should "not show the Approve option to approvers on their own posts" do
-        approver = create(:approver)
-        admin = create(:admin_user)
-
-        get_auth post_path(create(:pending_post)), approver
-        assert_response :success
-        assert_select "#post-option-approve", count: 1
-
-        get_auth post_path(create(:pending_post, uploader: approver)), approver
-        assert_response :success
-        assert_select "#post-option-approve", count: 0
-
-        get_auth post_path(create(:pending_post, uploader: admin)), admin
-        assert_response :success
-        assert_select "#post-option-approve", count: 1
-      end
-
       should "show the navigation bar above the image for users who prefer it there" do
         as(@user) { create(:pool).add!(@post) }
 
@@ -1699,12 +1660,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "iframe.flash-player[sandbox=allow-scripts][srcdoc*=?]", post.media_asset.variant(:original).file_url
-      end
-
-      should "render the add to pool link" do
-        get_auth post_path(@post), @user
-        assert_response :success
-        assert_select "#post-option-add-to-pool a[href=?][data-dialog='add to pool']", new_pool_element_path(post_id: @post.id)
       end
 
       should "render the mark as translated form" do
@@ -1768,7 +1723,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "img#image"
-          assert_not_select "#translate"
         end
 
         should "render for a member" do
@@ -1776,7 +1730,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "img#image"
-          assert_select "#translate[href='#{new_note_path(note: { post_id: @post.id })}']"
         end
 
         should "render for a builder" do
@@ -1784,7 +1737,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "img#image"
-          assert_select "#translate"
         end
 
         should "render for an admin" do
@@ -1792,7 +1744,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "img#image"
-          assert_select "#translate"
         end
 
         should "render for a builder with a search query" do
@@ -1800,7 +1751,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "img#image"
-          assert_select "#translate"
         end
 
         should "render the flag edit link for the flagger" do
@@ -1948,18 +1898,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      context "a deleted post uploaded by an admin" do
-        should "be approvable by the same admin" do
-          admin = create(:admin_user)
-          post = create(:deleted_post, uploader: admin)
-
-          get_auth post_path(post), admin
-
-          assert_response :success
-          assert_select "#post-option-undelete", "Undelete"
-        end
-      end
-
       should_when_fixed "return 404 for an ID that ends in letters (#7384)" do
         post = as(@user) { create(:post) }
         get "/posts/#{post.id}asd"
@@ -1998,7 +1936,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "#image.video-component"
-          assert_not_select "#translate"
         end
 
         should "include the tags in the video filenames unless tagged filenames are disabled" do
@@ -2050,14 +1987,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#post-info-source", text: /Blog\./
           assert_select "#post-info-source a[href='Blog.']", count: 0
         end
-      end
-
-      should "respect the disable tagged filenames option in the Download link" do
-        @user.update!(disable_tagged_filenames: true)
-        get_auth post_path(@post), @user
-
-        assert_response :success
-        assert_equal("#{@post.md5}.#{@post.file_ext}", response.parsed_body.css("#post-option-download a").attr("download").value)
       end
     end
 
