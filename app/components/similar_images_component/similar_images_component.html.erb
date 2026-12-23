@@ -33,7 +33,8 @@
         <% preview.with_footer do %>
           <div class="text-xs text-center mt-1">
             <div>
-              <%= render "posts/partials/show/preview_source_footer", post: post %>
+              <%= render PostSourceLinkComponent.new(post: post, classes: "inline-block align-top") %>
+              <%= helpers.link_to_media_asset post.media_asset %>
             </div>
 
             <div>
