@@ -76,6 +76,19 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "show action for a request made on the forum" do
+      should "show the reason and link to the forum topic" do
+        topic = create(:forum_topic)
+        tag_implication = create(:tag_implication, forum_topic: topic)
+        tag_implication.update_columns(reason: "because [b]reasons[/b]") # rubocop:disable Rails/SkipsModelValidations
+
+        get tag_implication_path(tag_implication)
+        assert_response :success
+        assert_select "a[href='#{forum_topic_path(topic)}']", text: "topic ##{topic.id}"
+        assert_select ".prose strong", text: "reasons"
+      end
+    end
+
     context "destroy action" do
       should "allow admins to delete implications" do
         user = create(:admin_user)

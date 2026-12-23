@@ -419,6 +419,20 @@ class CommentTest < ActiveSupport::TestCase
         assert_equal(["is too long (maximum is 15000 characters)"], comment.errors[:body])
       end
 
+      should "not allow more than one image" do
+        assert_equal(true, build(:comment, body: "!post #1").valid?)
+
+        comment = build(:comment, body: "!post #1\n!asset #2").tap(&:validate)
+        assert_equal(["can't include more than 1 image"], comment.errors[:body])
+      end
+
+      should "not allow more than 5 stickers" do
+        assert_equal(true, build(:comment, body: ":smile:\n\n" * 5).valid?)
+
+        comment = build(:comment, body: ":smile:\n\n" * 6).tap(&:validate)
+        assert_equal(["can't include more than 5 stickers"], comment.errors[:body])
+      end
+
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")
         comment = build(:comment, post: build(:post, rating: "g"), body: "!post ##{post.id}").tap(&:validate)

@@ -134,6 +134,8 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         get search_forum_posts_path
 
         assert_response :success
+        assert_select "form[action='#{forum_posts_path}'] input[name='search[topic][title_matches]']"
+        assert_select "form input[name='search[body_matches]']"
       end
     end
 
@@ -148,6 +150,17 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
       should "redirect to the forum topic" do
         get forum_post_path(@forum_post)
         assert_redirected_to forum_topic_path(@forum_post.topic, anchor: "forum_post_#{@forum_post.id}")
+      end
+
+      should "redirect to the page of the topic that the forum post is on" do
+        Danbooru.config.stubs(:posts_per_page).returns(2)
+        posts = Array.new(2) { |n| create(:forum_post, topic: @forum_topic, creator: @user, created_at: (n + 1).minutes.from_now) }
+
+        get forum_post_path(posts.first)
+        assert_redirected_to forum_topic_path(@forum_topic, anchor: "forum_post_#{posts.first.id}")
+
+        get forum_post_path(posts.last)
+        assert_redirected_to forum_topic_path(@forum_topic, page: 2, anchor: "forum_post_#{posts.last.id}")
       end
 
       should "not allow viewing deleted posts" do
@@ -269,6 +282,16 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "textarea", text: "xxx"
       end
 
+      should "show who last replied to the topic in the topic list" do
+        post_auth forum_posts_path, @other_user, params: { forum_post: { body: "test", topic_id: @forum_topic.id }}
+        get forum_topics_path
+        assert_select "#forum-topic-#{@forum_topic.id} .updated-by-column a", text: @other_user.pretty_name
+
+        delete_auth forum_post_path(ForumPost.last), @mod
+        get forum_topics_path
+        assert_select "#forum-topic-#{@forum_topic.id} .updated-by-column a", text: @user.pretty_name
+      end
+
       should "create a new forum post" do
         assert_difference("ForumPost.count", 1) do
           post_auth forum_posts_path, @user, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
@@ -277,6 +300,14 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(@user, @forum_topic.forum_posts.last.creator)
           assert_equal(@user, @forum_topic.forum_posts.last.updater)
         end
+      end
+
+      should "redirect to the last page of the topic" do
+        Danbooru.config.stubs(:posts_per_page).returns(2)
+        create(:forum_post, topic: @forum_topic, creator: @user)
+
+        post_auth forum_posts_path, @user, params: { forum_post: { topic_id: @forum_topic.id, body: "xaxaxa" }}
+        assert_redirected_to forum_topic_path(@forum_topic, page: 2)
       end
 
       should "not allow unauthorized users to create posts in private topics" do

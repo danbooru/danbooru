@@ -9,6 +9,35 @@ class BulkUpdateRequest::PrunerTest < ActiveSupport::TestCase
       assert_equal("pending", bur.reload.status)
       assert_match(/pending automatic rejection/, ForumPost.last.body)
     end
+
+    should "only warn about a request once" do
+      bur = create(:bulk_update_request, status: "pending", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD - 1.day).ago)
+
+      BulkUpdateRequest::Pruner.warn_old
+      BulkUpdateRequest::Pruner.warn_old
+
+      assert_equal(1, bur.forum_topic.forum_posts.where_like(:body, "*pending automatic rejection in 5 days*").count)
+    end
+
+    should "ignore requests whose forum topic is missing" do
+      bur = create(:bulk_update_request, status: "pending", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD - 1.day).ago)
+      bur.update!(forum_topic: nil, forum_post: nil)
+
+      assert_no_difference("ForumPost.count") { BulkUpdateRequest::Pruner.warn_old }
+      assert_equal("pending", bur.reload.status)
+    end
+
+    should "not warn about requests that are newer, already expired, or no longer pending" do
+      new_bur = create(:bulk_update_request, status: "pending", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD - 6.days).ago)
+      expired_bur = create(:bulk_update_request, status: "pending", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD + 1.day).ago)
+      rejected_bur = create(:bulk_update_request, status: "rejected", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD - 1.day).ago)
+
+      BulkUpdateRequest::Pruner.warn_old
+
+      assert_equal(1, new_bur.forum_topic.forum_posts.count)
+      assert_equal(1, expired_bur.forum_topic.forum_posts.count)
+      assert_equal(1, rejected_bur.forum_topic.forum_posts.count)
+    end
   end
 
   context "#reject_expired" do
@@ -18,6 +47,26 @@ class BulkUpdateRequest::PrunerTest < ActiveSupport::TestCase
       BulkUpdateRequest::Pruner.reject_expired
       assert_equal("rejected", bur.reload.status)
       assert_match(/rejected because it was not approved within \d+ days/, ForumPost.second.body)
+    end
+
+    should "reject requests whose forum topic is missing" do
+      bur = create(:bulk_update_request, status: "pending", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD + 1.day).ago)
+      bur.update!(forum_topic: nil, forum_post: nil)
+
+      assert_no_difference("ForumPost.count") { BulkUpdateRequest::Pruner.reject_expired }
+      assert_equal("rejected", bur.reload.status)
+    end
+
+    should "not reject requests that are newer or already approved" do
+      new_bur = create(:bulk_update_request, status: "pending", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD - 1.day).ago)
+      approved_bur = create(:bulk_update_request, status: "approved", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD + 1.day).ago)
+
+      BulkUpdateRequest::Pruner.reject_expired
+
+      assert_equal("pending", new_bur.reload.status)
+      assert_equal("approved", approved_bur.reload.status)
+      assert_equal(1, new_bur.forum_topic.forum_posts.count)
+      assert_equal(1, approved_bur.forum_topic.forum_posts.count)
     end
   end
 end

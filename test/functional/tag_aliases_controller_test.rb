@@ -111,6 +111,19 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "show action for a request made on the forum" do
+      should "show the reason and link to the forum topic" do
+        topic = create(:forum_topic)
+        tag_alias = create(:tag_alias, forum_topic: topic)
+        tag_alias.update_columns(reason: "because [b]reasons[/b]") # rubocop:disable Rails/SkipsModelValidations
+
+        get tag_alias_path(tag_alias)
+        assert_response :success
+        assert_select "a[href='#{forum_topic_path(topic)}']", text: "topic ##{topic.id}"
+        assert_select ".prose strong", text: "reasons"
+      end
+    end
+
     context "including forum posts" do
       setup do
         @topic = create(:mod_up_forum_topic)
