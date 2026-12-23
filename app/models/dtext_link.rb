@@ -24,11 +24,12 @@ class DtextLink < ApplicationRecord
 
   scope :wiki_page, -> { where(model_type: "WikiPage") }
   scope :forum_post, -> { where(model_type: "ForumPost") }
-  scope :pool, -> { where(model_type: "Pool") }
+  scope :comment, -> { where(model_type: "Comment") }
+  scope :dmail, -> { where(model_type: "Dmail") }
   scope :embedded_media, -> { where(link_type: %i[embedded_post embedded_media_asset]) }
 
   def self.model_types
-    %w[WikiPage ForumPost Pool]
+    %w[WikiPage WikiPageVersion ForumPost Pool Comment Dmail]
   end
 
   # @rbs dtext: DText
@@ -42,10 +43,6 @@ class DtextLink < ApplicationRecord
   end
 
   def normalize_link_target
-    if wiki_link?
-      self.link_target = WikiPage.normalize_title(link_target)
-    end
-
     # Links can still be too long in old text, or in text that is saved without validations.
     self.link_target = link_target.truncate_bytes(MAX_LINK_LENGTH, omission: "")
   end

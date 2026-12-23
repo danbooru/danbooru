@@ -3,6 +3,7 @@
 class WikiPageVersion < ApplicationRecord
   array_attribute :other_names
   dtext_attribute :body, media_embeds: true # defines :dtext_body
+  has_dtext_links :body
 
   belongs_to :wiki_page
   belongs_to_updater

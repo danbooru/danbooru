@@ -32,7 +32,7 @@ class Comment < ApplicationRecord
   deletable
   dtext_attribute :body, media_embeds: { max_lines: 1000, max_embeds: 1, max_tag_request_embeds: DText::MAX_TAG_REQUEST_EMBEDS, max_large_emojis: 5, max_small_emojis: 100, max_video_size: 1.megabyte } # defines :dtext_body
 
-  validates :body, dtext: { max_links: MAX_LINKS }, if: :body_changed?
+  has_dtext_links :body, validate: { max_links: MAX_LINKS }
 
   mentionable(
     message_field: :body,

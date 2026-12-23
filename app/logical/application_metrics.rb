@@ -50,7 +50,6 @@ class ApplicationMetrics
       { name: :danbooru_bulk_update_requests_total,          type: :gauge,   help: "The total number of bulk update requests." },
       { name: :danbooru_comments_total,                      type: :gauge,   help: "The total number of comments." },
       { name: :danbooru_comment_votes_total,                 type: :gauge,   help: "The total number of comment votes." },
-      { name: :danbooru_dtext_links_total,                   type: :gauge,   help: "The total number of DText links in wikis, forum posts, etc." },
       { name: :danbooru_favorites_total,                     type: :gauge,   help: "The total number of favorites." },
       { name: :danbooru_favorite_groups_total,               type: :gauge,   help: "The total number of favorite groups." },
       { name: :danbooru_forum_posts_total,                   type: :gauge,   help: "The total number of forum posts." },
@@ -101,7 +100,6 @@ class ApplicationMetrics
     bulk_update_requests = async_query(deadline) { BulkUpdateRequest.group(:status).pluck(Arel.sql("status, COUNT(*)")) }
     comments = async_query(deadline) { Comment.group(:is_deleted).pluck(Arel.sql("is_deleted, COUNT(*)")) }
     comment_votes = async_query(deadline) { CommentVote.group(:score).active.pluck(Arel.sql("score, COUNT(*)")) }
-    dtext_links = async_query(deadline) { DtextLink.group(:link_type).pluck(Arel.sql("link_type, COUNT(*)")) }
     favorite_groups = async_query(deadline) { FavoriteGroup.group(:is_public).pluck(Arel.sql("is_public, COUNT(*)")) }
     forum_posts = async_query(deadline) { ForumPost.group(:is_deleted).pluck(Arel.sql("is_deleted, COUNT(*)")) }
     forum_post_votes = async_query(deadline) { ForumPostVote.group(:score).pluck(Arel.sql("score, COUNT(*)")) }
@@ -182,10 +180,6 @@ class ApplicationMetrics
     comment_votes.value!.each do |score, count|
       type = (score > 0) ? "up" : "down"
       metrics[:danbooru_comment_votes_total][type: type].set(count)
-    end
-
-    dtext_links.value!.each do |link_type, count|
-      metrics[:danbooru_dtext_links_total][link_type: link_type].set(count)
     end
 
     favorite_groups.value!.each do |is_public, count|

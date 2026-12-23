@@ -329,8 +329,8 @@ class DText
       # e.g. "/wiki_pages/touhou", "/wiki_pages/touhou#dtext-history", or "/artists/show_or_new?name=bkub"
       title = href[%r{(?:/wiki_pages/|/artists/show_or_new\?name=)([^#]*)}i, 1]
       title = CGI.unescape(title)
-      title = WikiPage.normalize_title(title)
-      title
+      # Keep titles like `~` or `_` as written, because normalizing them leaves nothing to link to.
+      WikiPage.normalize_title(title).presence || title
     end.uniq
   end
 
@@ -458,13 +458,6 @@ class DText
       *linked_forum_post_ids.map { |id| [:forum_post_link, id.to_s] },
       *linked_forum_topic_ids.map { |id| [:forum_topic_link, id.to_s] },
     ]
-  end
-
-  # Return whether the two pieces of DText have different sets of links and media embeds.
-  #
-  #: (DText other) -> bool
-  def links_differ?(other)
-    links.to_set != other.links.to_set
   end
 
   # Rewrite wiki links to [[old_name]] with [[new_name]]. We attempt to match the capitalization of the old tag when
