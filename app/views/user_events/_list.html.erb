@@ -35,7 +35,7 @@
               <span>|</span>
 
               <span>
-                <%= link_to user_event.category.titleize, current_page_path(search: { category: user_event.category }, page: nil), class: "inactive-link" %>
+                <%= link_to user_event.category_name.titleize, current_page_path(search: { category: user_event.category_before_type_cast }, page: nil), class: "inactive-link" %>
               </span>
             </div>
           </div>

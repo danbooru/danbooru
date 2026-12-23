@@ -43,7 +43,7 @@
     <% end %>
 
     <% t.column "Category" do |user_event| %>
-      <%= link_to user_event.category.humanize, current_page_path(search: search_params.deep_merge(category: UserEvent.categories[user_event.category]), page: nil) %>
+      <%= link_to user_event.category_name.humanize, current_page_path(search: search_params.deep_merge(category: user_event.category_before_type_cast), page: nil) %>
     <% end %>
 
     <% if policy(UserEvent).can_see_session? %>

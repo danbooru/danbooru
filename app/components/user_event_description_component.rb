@@ -48,6 +48,6 @@ class UserEventDescriptionComponent < ApplicationComponent
   end
 
   def message #: String
-    MESSAGES[user_event.category].to_s
+    MESSAGES.fetch(user_event.category, "triggered an unknown event.")
   end
 end

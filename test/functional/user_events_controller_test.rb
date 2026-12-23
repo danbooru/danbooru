@@ -135,6 +135,19 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "input#search_session_id", count: 1
       end
 
+      should "show events with unknown categories" do
+        event = create(:user_event, user: @user)
+        UserEvent.where(id: event.id).update_all("category = 9999") # rubocop:disable Rails/SkipsModelValidations -- Rails cannot assign unknown categories
+
+        get_auth user_events_path(mode: "table"), @user
+        assert_response :success
+        assert_select "tbody a", text: "Unknown 9999"
+
+        get_auth user_user_events_path(@user), @user
+        assert_response :success
+        assert_select "#p-list-listing a", text: "Unknown 9999"
+      end
+
       should "show users their own events" do
         get_auth user_events_path, @user
 

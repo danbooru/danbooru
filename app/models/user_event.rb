@@ -168,6 +168,11 @@ class UserEvent < ApplicationRecord
     end
   end
 
+  # The category, e.g. "login", or e.g. "unknown_1101" if the category isn't in the code.
+  def category_name #: String
+    category || "unknown_#{category_before_type_cast}"
+  end
+
   memoize def parsed_user_agent
     Danbooru::UserAgent.new(user_agent)
   end
