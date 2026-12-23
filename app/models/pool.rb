@@ -21,7 +21,7 @@ class Pool < ApplicationRecord
   validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, if: :description_changed?
   validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
   validates :category, inclusion: { in: %w[series collection] }
-  validate :updater_can_edit_deleted
+  validate :validate_no_posts_added_to_deleted_pool, on: :update, if: :post_ids_changed?
   after_save :create_version, if: :saved_changes?
 
   has_many :mod_actions, as: :subject, dependent: :destroy
@@ -157,9 +157,9 @@ class Pool < ApplicationRecord
     post_ids.find_index(post_id).to_i + 1
   end
 
-  def updater_can_edit_deleted
-    if is_deleted? && !Pundit.policy!(CurrentUser.user, self).update?
-      errors.add(:base, "You cannot update pools that are deleted")
+  def validate_no_posts_added_to_deleted_pool
+    if is_deleted? && (post_ids - post_ids_was).present?
+      errors.add(:base, "You can't add posts to a deleted pool")
     end
   end
 
@@ -173,7 +173,6 @@ class Pool < ApplicationRecord
 
   def add!(post)
     return if contains?(post.id)
-    return if is_deleted?
 
     with_lock do
       update(post_ids: post_ids + [post.id])

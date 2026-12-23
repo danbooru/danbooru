@@ -77,13 +77,6 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], @pool.reload.post_ids)
       end
 
-      should "not allow members to add a post to a deleted pool" do
-        as(@mod) { @pool.update!(is_deleted: true) }
-        post_auth pool_element_path, @user, params: { pool_id: @pool.id, post_id: @post.id, format: "json" }
-        assert_response 403
-        assert_equal([], @pool.reload.post_ids)
-      end
-
       should "show an error when the pool is full" do
         pool = as(@user) { create(:pool, post_ids: ((@post.id + 1)..(@post.id + Pool::MAX_POST_COUNT)).to_a) }
         post_auth pool_element_path(format: "js"), @user, params: { pool_name: pool.name, post_id: @post.id }
@@ -96,6 +89,24 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[name=pool_name][value=?]", pool.name
 
         assert_not_includes(pool.reload.post_ids, @post.id)
+      end
+
+      should "return an error when adding a post to a deleted pool" do
+        as(@mod) { @pool.update!(is_deleted: true) }
+
+        post_auth pool_element_path, @user, params: { pool_id: @pool.id, post_id: @post.id, format: "json" }
+        assert_response 422
+        assert_equal(["You can't add posts to a deleted pool"], response.parsed_body.dig("errors", "base"))
+
+        post_auth pool_element_path, @user, params: { pool_id: @pool.id, post_id: @post.id, format: "js" }
+        assert_js_notice(:error, "You can't add posts to a deleted pool")
+
+        post_auth pool_element_path, @user, params: { pool_id: @pool.id, post_id: @post.id }
+        assert_response :success
+        assert_equal("You can't add posts to a deleted pool", flash[:notice])
+        assert_select "input[name=post_id][value=?]", @post.id.to_s
+
+        assert_equal([], @pool.reload.post_ids)
       end
     end
   end

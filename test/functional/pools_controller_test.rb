@@ -119,15 +119,56 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], @pool.versions.last.removed_post_ids)
       end
 
-      should "not allow members to update a pool that was deleted after it was loaded" do
+      should "allow members to edit, reorder, and remove posts from a deleted pool" do
+        post2 = as(@user) { create(:post) }
+        as(@mod) { @pool.update!(post_ids: [@post.id, post2.id]) }
+        as(@mod) { @pool.update!(is_deleted: true) }
+
+        put_auth pool_path(@pool), @user, params: { pool: { name: "xyz", post_ids: [post2.id, @post.id] }}
+        assert_redirected_to @pool
+        assert_equal("xyz", @pool.reload.name)
+        assert_equal([post2.id, @post.id], @pool.post_ids)
+
+        put_auth pool_path(@pool), @user, params: { pool: { post_ids: [post2.id] }}
+        assert_redirected_to @pool
+        assert_equal([post2.id], @pool.reload.post_ids)
+        assert_equal(true, @pool.is_deleted?)
+      end
+
+      should "not allow builders to add posts to a deleted pool" do
+        as(@mod) { @pool.update!(is_deleted: true) }
+        put_auth pool_path(@pool), create(:builder_user), params: { pool: { post_ids: [@post.id] }, format: "json" }
+
+        assert_response 422
+        assert_equal(["You can't add posts to a deleted pool"], response.parsed_body.dig("errors", "base"))
+        assert_equal([], @pool.reload.post_ids)
+      end
+
+      should "not allow members to add posts to a pool that was deleted after it was loaded" do
         stale_pool = Pool.find(@pool.id)
         Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
         as(@mod) { @pool.update!(is_deleted: true) }
 
-        put_auth pool_path(@pool), @user, params: { pool: { name: "xyz" }}
+        put_auth pool_path(@pool), @user, params: { pool: { post_ids: [@post.id] }, format: "json" }
+
+        assert_response 422
+        assert_equal([], @pool.reload.post_ids)
+      end
+
+      should "not allow banned users to update a deleted pool" do
+        as(@mod) { @pool.update!(is_deleted: true) }
+        put_auth pool_path(@pool), create(:banned_user), params: { pool: { name: "xyz" }}
 
         assert_response 403
         assert_equal("Beautiful_Smile", @pool.reload.name)
+      end
+
+      should "not allow members to undelete a pool by updating it" do
+        as(@mod) { @pool.update!(is_deleted: true) }
+        put_auth pool_path(@pool), @user, params: { pool: { is_deleted: false }}
+
+        assert_response 403
+        assert_equal(true, @pool.reload.is_deleted?)
       end
 
       should "not allow updating unpermitted attributes" do
@@ -186,17 +227,17 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Pool undeleted", flash[:notice])
       end
 
-      should "keep posts added after the pool was loaded" do
-        @pool = as(@mod) { create(:pool, is_deleted: true) }
+      should "not restore posts removed after the pool was loaded" do
+        @pool = as(@mod) { create(:pool, post_ids: [@post.id], is_deleted: true) }
         stale_pool = Pool.find(@pool.id)
         Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
-        as(create(:moderator_user)) { @pool.update!(post_ids: [@post.id]) }
+        as(create(:moderator_user)) { @pool.update!(post_ids: []) }
 
         post_auth undelete_pool_path(@pool), @mod
 
         assert_equal(false, @pool.reload.is_deleted?)
-        assert_equal([@post.id], @pool.versions.last.post_ids)
-        assert_equal([], @pool.versions.last.removed_post_ids)
+        assert_equal([], @pool.versions.last.post_ids)
+        assert_equal([], @pool.versions.last.added_post_ids)
       end
 
       should "not allow members to undelete a pool" do
@@ -257,12 +298,22 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("collection", @pool.versions.last.category)
       end
 
-      should "not allow members to revert a deleted pool" do
+      should "allow members to revert a deleted pool" do
         as(@mod) { @pool.update!(is_deleted: true) }
         put_auth revert_pool_path(@pool), @user, params: { version_id: @pool.versions.first.id }
 
-        assert_response 403
-        assert_equal([@post.id, @post2.id], @pool.reload.post_ids)
+        assert_redirected_to @pool
+        assert_equal([@post.id], @pool.reload.post_ids)
+        assert_equal(true, @pool.is_deleted?)
+      end
+
+      should "not add posts back when reverting a deleted pool" do
+        version = @pool.versions.last
+        as(create(:moderator_user)) { @pool.update!(post_ids: [@post.id], is_deleted: true) }
+        put_auth revert_pool_path(@pool), @user, params: { version_id: version.id, format: "json" }
+
+        assert_response 422
+        assert_equal([@post.id], @pool.reload.post_ids)
       end
 
       should "show an error if the old name is taken" do

@@ -141,9 +141,6 @@ class PostTest < ActiveSupport::TestCase
 
       context "that belongs to a pool" do
         setup do
-          # must be a builder to update deleted pools. must be >1 week old to remove posts from pools.
-          CurrentUser.user = create(:builder_user, created_at: 1.month.ago)
-
           SqsService.any_instance.stubs(:send_message)
           @pool = create(:pool)
           @pool.add!(@post)
@@ -1194,6 +1191,16 @@ class PostTest < ActiveSupport::TestCase
             @pool = create(:pool, name: "abc", post_ids: [@post.id])
             @post.update(tag_string: "aaa -pool:abc")
 
+            assert_equal([], @pool.reload.post_ids)
+          end
+
+          should "remove the post from a deleted pool, but not add it back" do
+            @pool = create(:pool, post_ids: [@post.id], is_deleted: true)
+
+            @post.update(tag_string: "aaa -pool:#{@pool.id}")
+            assert_equal([], @pool.reload.post_ids)
+
+            @post.update(tag_string: "aaa pool:#{@pool.id}")
             assert_equal([], @pool.reload.post_ids)
           end
 
