@@ -11,8 +11,11 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         "test/files/webm/test-16x16-extreme-aspect.webm" => [150, 15, "16feb2d719f0fec27d76a7588b74c175"],
         "test/files/webm/test-16x16-fake-dimensions.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/webm/test-16x16-fake-duration.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
+        "test/files/webm/test-16x16-matroska.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/webm/test-16x16-one-frame-fake-duration.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/webm/test-16x16-squished-aspect.webm" => [28, 150, "ef5997ce5e02d70b6d24fe22bb88d42c"],
+        "test/files/webm/test-16x16-two-audio-tracks.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
+        "test/files/webm/test-16x16-vorbis.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/webm/test-512x512-fake-dimensions.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
         "test/files/webm/test-512x512-anamorphic.webm" => [150, 75, "411563e4f0c5065b011fe2d35c327316"],
         "test/files/webm/test-512x512-unknown-size.webm" => [150, 150, "63fd4ca2f76cdb1dc548bff4c11d2028"],
@@ -37,8 +40,11 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         "test/files/webm/test-16x16-extreme-aspect.webm" => [720, 72, "898874ff7f747c785913f1d19913e3a0"],
         "test/files/webm/test-16x16-fake-dimensions.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
         "test/files/webm/test-16x16-fake-duration.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
+        "test/files/webm/test-16x16-matroska.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
         "test/files/webm/test-16x16-one-frame-fake-duration.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
         "test/files/webm/test-16x16-squished-aspect.webm" => [135, 720, "54fa92e27fa942f3e3a0bc2ff905c87e"],
+        "test/files/webm/test-16x16-two-audio-tracks.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
+        "test/files/webm/test-16x16-vorbis.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
         "test/files/webm/test-512x512-anamorphic.webm" => [720, 360, "ed13ad8fcb48effc25d8a7a16d9c8ec9"],
         "test/files/webm/test-512x512-fake-dimensions.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
         "test/files/webm/test-512x512-unknown-size.webm" => [720, 720, "3f474891c1a7f020be95c0d110480a65"],
@@ -973,6 +979,37 @@ class MediaFileWebmTest < ActiveSupport::TestCase
 
         assert_match(/File ended prematurely/, file.error)
       end
+    end
+  end
+
+  context "a WebM file with Vorbis audio" do
+    should "be supported" do
+      file = MediaFile.open("test/files/webm/test-16x16-vorbis.webm")
+
+      assert_equal(:webm, file.file_ext)
+      assert_equal("vorbis", file.audio_codec)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(true, file.is_supported?)
+    end
+  end
+
+  context "a WebM file with more than one audio track" do
+    should "not be supported" do
+      file = MediaFile.open("test/files/webm/test-16x16-two-audio-tracks.webm")
+
+      assert_equal("opus", file.audio_codec)
+      assert_equal(false, file.is_corrupt?)
+      assert_equal(false, file.is_supported?)
+    end
+  end
+
+  context "a Matroska file with a .webm extension" do
+    should "not be supported" do
+      file = MediaFile.open("test/files/webm/test-16x16-matroska.webm")
+
+      assert_equal("matroska", file.metadata["Matroska:DocType"])
+      assert_equal("vp8", file.video_codec)
+      assert_equal(false, file.is_supported?)
     end
   end
 end
