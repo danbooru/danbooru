@@ -105,13 +105,13 @@ class ExternalCommand
   # The command isn't run through a shell, and it only gets the variables in ENVIRONMENT, so it can't see secrets like
   # database passwords or API keys.
   #
-  # Takes the same arguments as `new`.
+  # Takes the same arguments as `new`, and returns the combined stdout and stderr of the command, and its exit status.
   #
-  # @rbs return: [String, Process::Status] -- The combined stdout and stderr of the command, and its exit status.
   # @raise [TimeoutError] If the command ran longer than the timeout.
   # @raise [OutputLimitError] If the command printed more than the output limit.
   # @raise [SyscallError] If the command was killed for using a blocked system call.
   # @raise [Error] If the command couldn't be started, or if Landlock isn't supported and the sandbox isn't disabled.
+  #: (String command, ?read: Array[String], ?write: Array[String], ?timeout: Integer, ?memory_limit: Integer, ?output_limit: Integer, ?file_size_limit: Integer?, ?profile_name: String?) -> [String, Process::Status]
   def self.run(...)
     new(...).run
   end
@@ -170,7 +170,8 @@ class ExternalCommand
     # Commands are killed if the Rails process dies, because only the Rails process enforces the timeout.
     command = ["setpriv", "--pdeathsig", "KILL", *(sandbox ? sandbox_args : []), "--", *argv]
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-    output = output_writer = stdin = stdin_writer = pid = exited = status = nil
+    output = output_writer = stdin = stdin_writer = exited = nil
+    pid = status = nil #: untyped
 
     begin
       output, output_writer = IO.pipe
@@ -189,7 +190,7 @@ class ExternalCommand
           # kill the command before Rails finishes with it.
           pgroup: true,
           # Disable core dumps, otherwise a command that crashes when it hits the memory limit can fill the disk.
-          rlimit_as: memory_limit.to_i, rlimit_core: 0, **(file_size_limit ? { rlimit_fsize: file_size_limit.to_i } : {}),
+          rlimit_as: memory_limit.to_i, rlimit_core: 0, **{ rlimit_fsize: file_size_limit&.to_i }.compact,
         )
       rescue SystemCallError => e
         raise Error, "can't run #{program}: #{e.message}"

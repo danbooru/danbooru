@@ -9,6 +9,7 @@ class ForumPostComponent < ApplicationComponent
 
   with_collection_parameter :forum_post
 
+  #: (ForumPost::ActiveRecord_Relation forum_posts, forum_topic: ForumTopic, current_user: User) -> ViewComponent::Collection
   def self.with_collection(forum_posts, forum_topic:, current_user:)
     forum_posts = forum_posts.includes(:creator, :updater, :bulk_update_request, votes: :creator)
     forum_posts = forum_posts.includes(:pending_moderation_reports) if Pundit.policy(current_user, ModerationReport).can_see_moderation_reports?

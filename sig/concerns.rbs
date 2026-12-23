@@ -26,6 +26,11 @@ end
 module Mentionable : ActiveRecord::Base
 end
 
+# `load` is Relation#load. Steep finds Kernel#load first.
+module PaginationExtension : ActiveRecord::Relation, ActiveRecord::Base::ClassMethods[untyped, untyped, untyped], ActiveRecord::ModelSchema::ClassMethods
+  def load: () -> self
+end
+
 module VersionFor : ApplicationRecord
 end
 

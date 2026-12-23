@@ -41,6 +41,7 @@ class SiteCredentialPolicy < ApplicationPolicy
     [:is_enabled]
   end
 
+  #: (SiteCredential::ActiveRecord_Relation relation) -> SiteCredential::ActiveRecord_Relation
   def visible(relation)
     if user.is_admin?
       relation.where(creator: user).or(relation.is_public)

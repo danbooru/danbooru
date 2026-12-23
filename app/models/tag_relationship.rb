@@ -24,7 +24,7 @@ class TagRelationship < ApplicationRecord
   # TagAlias.artist, TagAlias.general, TagAlias.character, TagAlias.copyright, TagAlias.meta
   # TagImplication.artist, TagImplication.general, TagImplication.character, TagImplication.copyright, TagImplication.meta
   TagCategory.categories.each do |category|
-    scope category, -> { joins(:consequent_tag).where(consequent_tag: { category: TagCategory.mapping[category] }) }
+    scope category.to_sym, -> { joins(:consequent_tag).where(consequent_tag: { category: TagCategory.mapping[category] }) }
   end
 
   normalizes :antecedent_name, :consequent_name, with: ->(name) { Tag.normalize_name(name) }

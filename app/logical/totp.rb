@@ -46,8 +46,8 @@ class TOTP
 
   # Verify whether the given 6-digit code is correct.
   #
-  # @rbs code: String -- The 6-digit code to verify.
-  # @rbs after: Time? -- If given, only accept codes newer than the code used at this time. Used to stop codes from
+  # @rbs code: String? -- The 6-digit code to verify.
+  # @rbs after: (Time | ActiveSupport::TimeWithZone)? -- If given, only accept codes newer than the code used at this time. Used to stop codes from
   #   being reused.
   # @rbs window: Integer -- How long to allow codes to be accepted before or after the current time,
   #   to account for clock drift between the server and client, or users entering codes just before they expire.

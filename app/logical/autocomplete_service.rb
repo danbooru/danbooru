@@ -41,10 +41,15 @@ class AutocompleteService
 
   # A Result represents a single autocomplete entry. `label` is the pretty name to
   # display in the autocomplete menu and `value` is the actual string to insert.
-  Result = Struct.new(:type, :label, :value, :category, :post_count, :id, :level, :antecedent, :tag, keyword_init: true) do
+  #
+  # @rbs skip
+  Result = Struct.new(:type, :label, :value, :category, :post_count, :id, :level, :antecedent, :tag, keyword_init: true)
+
+  class Result
     include ActiveModel::Serializers::JSON
     include ActiveModel::Serializers::Xml
 
+    #: (?) -> untyped
     def serializable_hash(...)
       to_h.compact_blank
     end
@@ -61,7 +66,8 @@ class AutocompleteService
   end
 
   # Return the results of the completion.
-  # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
+  # @rbs return: Array[Result] | [String, Array[String]] -- the autocomplete results, in the OpenSearch format if the
+  #   type is `:opensearch`
   def autocomplete_results
     return [] if !enabled?
     return autocomplete_opensearch(query) if type == :opensearch

@@ -26,7 +26,7 @@ class PostQuery
   alias_method :safe_mode?, :safe_mode
   alias_method :to_s, :to_infix
 
-  # @rbs search: String -- The search string.
+  # @rbs search: String? -- The search string. nil is the same as an empty search.
   # @rbs apply_aliases: bool -- Whether aliased tags should be resolved.
   # @rbs return: PostQuery -- A new PostQuery for the search.
   def self.normalize(search, apply_aliases: true, **options)
@@ -185,8 +185,8 @@ class PostQuery
     metatags.any? do |metatag|
       # XXX date: is user dependent because it depends on the current user's time zone
       metatag.name.in?(%w[date upvoter upvote downvoter downvote commenter comm comment search flagger fav ordfav ordvote favgroup ordfavgroup]) ||
-      metatag.name.in?(%w[status is]) && metatag.value.downcase == "unmoderated" ||
-      metatag.name == "disapproved" && !metatag.value.downcase.in?(PostDisapproval::REASONS)
+      metatag.name.in?(%w[status is]) && metatag.value.to_s.downcase == "unmoderated" ||
+      metatag.name == "disapproved" && !metatag.value.to_s.downcase.in?(PostDisapproval::REASONS)
     end
   end
 

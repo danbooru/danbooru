@@ -41,6 +41,7 @@ class UserFeedbackPolicy < ApplicationPolicy
     super + [:category]
   end
 
+  #: (UserFeedback::ActiveRecord_Relation relation) -> UserFeedback::ActiveRecord_Relation
   def visible(relation)
     if user.is_moderator?
       relation

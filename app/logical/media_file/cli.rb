@@ -161,7 +161,7 @@ class MediaFile::CLI
   end
 
   # The file entries after being grouped and sorted.
-  def grouped_entries #: Hash[String, Array[Entry]]
+  def grouped_entries #: Hash[Array[untyped], Array[Entry]]
     @grouped_entries ||= entries.group_by { |entry| entry.attributes.values_at(*groups) }.transform_values(&:sort).sort_by(&:first).to_h
   end
 
@@ -318,9 +318,11 @@ class MediaFile::CLI
       when "type"
         media&.file_ext&.to_s || "dir"
       when "dimensions"
-        "#{media.width} x #{media.height}" if media&.width.to_i > 0 && media&.height.to_i > 0
+        width, height = media&.width.to_i, media&.height.to_i
+        "#{width} x #{height}" if width > 0 && height > 0
       when "mpixels"
-        (media.width * media.height) / 1_000_000.0 if media&.width.to_i > 0 && media&.height.to_i > 0
+        resolution = media&.resolution.to_i
+        resolution / 1_000_000.0 if resolution > 0
       when "video_streams", "audio_streams"
         media.try(column)&.size
       when "codecs"

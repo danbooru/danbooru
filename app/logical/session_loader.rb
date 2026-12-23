@@ -183,6 +183,7 @@ class SessionLoader
   #
   # @see ApplicationController#set_current_user
   # @see CurrentUser
+  #: (?) -> untyped
   def load
     CurrentUser.user = User.anonymous
 
@@ -199,9 +200,9 @@ class SessionLoader
     set_safe_mode
     set_save_data_mode
     initialize_session_cookies
-    CurrentUser.user.unban! if CurrentUser.user.ban_expired?
+    current_user.unban! if current_user.ban_expired?
   ensure
-    DanbooruLogger.add_session_attributes(request, session, CurrentUser.user)
+    DanbooruLogger.add_session_attributes(request, session, current_user)
   end
 
   # True if the current request has an API key.
@@ -233,8 +234,13 @@ class SessionLoader
     user.present? && user.authorized_ip?(ip_address) && !ip_address.is_proxy?
   end
 
+  # The current user. It's never nil here, because `load` starts by setting it to the anonymous user.
+  def current_user #: User
+    CurrentUser.user #: User
+  end
+
   def set_statement_timeout
-    ApplicationRecord.set_timeout(CurrentUser.user.statement_timeout)
+    ApplicationRecord.set_timeout(current_user.statement_timeout)
   end
 
   # Sets the current API user based on either the `login` + `api_key` URL params,
@@ -269,7 +275,7 @@ class SessionLoader
 
   # Sets the current user if their API key is valid.
   #
-  #: (String name, String key) -> untyped
+  #: (String? name, String? key) -> untyped
   # @raise AuthenticationFailure if the API key is invalid
   # @raise User::PrivilegeError if the API key doesn't have the required
   #   permissions for this endpoint
@@ -307,15 +313,17 @@ class SessionLoader
   end
 
   def update_last_logged_in_at
-    return if CurrentUser.is_anonymous?
-    return if CurrentUser.last_logged_in_at && CurrentUser.last_logged_in_at > 1.hour.ago
-    CurrentUser.user.update_attribute(:last_logged_in_at, Time.now)
+    last_logged_in_at = current_user.last_logged_in_at
+
+    return if current_user.is_anonymous?
+    return if last_logged_in_at && last_logged_in_at > 1.hour.ago
+    current_user.update_attribute(:last_logged_in_at, Time.now)
   end
 
   def update_last_ip_addr
-    return if CurrentUser.is_anonymous?
-    return if CurrentUser.user.last_ip_addr == @request.remote_ip
-    CurrentUser.user.update_attribute(:last_ip_addr, @request.remote_ip)
+    return if current_user.is_anonymous?
+    return if current_user.last_ip_addr == @request.remote_ip
+    current_user.update_attribute(:last_ip_addr, @request.remote_ip)
   end
 
   def update_api_key(api_key)
@@ -324,11 +332,11 @@ class SessionLoader
   end
 
   def set_time_zone
-    Time.zone = Time.find_zone(CurrentUser.user.time_zone)
+    Time.zone = Time.find_zone(current_user.time_zone)
   end
 
   def set_safe_mode
-    safe_mode = request.host.in?(Danbooru.config.safe_mode_hostnames) || params[:safe_mode].to_s.truthy? || CurrentUser.user.enable_safe_mode?
+    safe_mode = request.host.in?(Danbooru.config.safe_mode_hostnames) || params[:safe_mode].to_s.truthy? || current_user.enable_safe_mode?
     CurrentUser.safe_mode = safe_mode
   end
 

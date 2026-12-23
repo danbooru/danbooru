@@ -3,7 +3,7 @@
 # A null StorageManager that doesn't store files at all. Used for testing or
 # disabling backups.
 class StorageManager::Null < StorageManager
-  def initialize
+  def initialize #: void
     super(base_url: nil)
   end
 
@@ -15,6 +15,7 @@ class StorageManager::Null < StorageManager
     # no-op
   end
 
+  # @rbs return: nil
   def open(path)
     # no-op
   end

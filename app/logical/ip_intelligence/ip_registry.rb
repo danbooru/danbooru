@@ -33,6 +33,7 @@ class IpIntelligence::IpRegistry < IpIntelligence
   # The most specific type wins. IPs with a carrier are mobile IPs. The abuser, attacker, threat, and bogon flags are
   # ignored, since they don't say what kind of IP it is.
   def ip_type
+    # @type var security: Array[String]
     security = response[:security].is_a?(Hash) ? response[:security].select { |_, value| value == true }.keys : []
     connection_type = response.dig(:connection, :type)
 

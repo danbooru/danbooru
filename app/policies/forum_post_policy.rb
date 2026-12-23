@@ -76,6 +76,7 @@ class ForumPostPolicy < ApplicationPolicy
     super + [[:topic, :is_deleted?]]
   end
 
+  #: (ForumPost::ActiveRecord_Relation relation) -> ForumPost::ActiveRecord_Relation
   def visible(relation)
     if show_deleted?
       relation.where(topic_id: ForumTopic.visible(user))

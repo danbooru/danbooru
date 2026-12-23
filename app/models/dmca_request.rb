@@ -114,7 +114,7 @@ class DmcaRequest < ApplicationRecord
     site_hosts = [Danbooru.config.canonical_url, Danbooru.config.storage_manager.base_url].filter_map { |url| Danbooru::URL.parse(url)&.host }
     site_hosts = (site_hosts + Danbooru.config.alternate_domains).map(&:downcase)
 
-    urls = infringing_urls.scan(Danbooru::URL::TEXT_URL_REGEX).uniq
+    urls = infringing_urls.scan(Danbooru::URL::TEXT_URL_REGEX).uniq #: Array[String]
     urls = urls.select { |url| site_hosts.any? { |host| url.downcase.include?(host) } }
     urls = urls.filter_map { |url| Danbooru::URL.parse(url) }.select { |url| url.host.downcase.in?(site_hosts) }
     urls = urls.map { |url| Source::URL::Danbooru2.new(url) } # Parse the URL as a Danbooru URL, even if the site isn't on donmai.us.
@@ -141,7 +141,8 @@ class DmcaRequest < ApplicationRecord
   end
 
   def confirmation_email_limited?
-    canonical_email = submitter_email.canonicalized_address.to_s
+    email = submitter_email #: Danbooru::EmailAddress
+    canonical_email = email.canonicalized_address.to_s
     RateLimiter.new("dmca_requests:email", ["email/#{Digest::SHA256.hexdigest(canonical_email)}"], rate: 1.0 / 15.minutes, burst: 3).limited?
   end
 end

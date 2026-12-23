@@ -74,7 +74,7 @@ module Jemalloc
     size.write(:size_t, stat.size)
 
     mallctl!(name, stat, size, nil, 0)
-    stat.read(type)
+    stat.read(type) #: untyped
   rescue Error
     nil
   end
@@ -88,7 +88,7 @@ module Jemalloc
     size.write(:size_t, stat.size)
 
     mallctl!("epoch", stat, size, stat, size.size)
-    stat.read(:uint64_t)
+    stat.read(:uint64_t) #: untyped
   rescue Error
     nil
   end

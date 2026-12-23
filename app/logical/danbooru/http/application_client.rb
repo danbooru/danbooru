@@ -15,7 +15,7 @@ module Danbooru
       def perform(request, options)
         features = options.features.values.reverse.select do |feature|
           feature.respond_to?(:perform)
-        end
+        end #: Array[untyped]
 
         perform = proc do |req|
           super(req, options)
@@ -31,6 +31,7 @@ module Danbooru
 
       # Override `branch` to return an ApplicationClient instead of a
       # HTTP::Client so that chaining works.
+      #: (?) -> untyped
       def branch(...)
         ApplicationClient.new(...)
       end

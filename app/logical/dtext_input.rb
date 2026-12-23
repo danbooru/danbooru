@@ -26,7 +26,7 @@ class DtextInput < SimpleForm::Inputs::Base
     end
   end
 
-  def input(wrapper_options)
+  def input(wrapper_options = nil)
     t = template
     input_options = merge_wrapper_options(input_html_options, wrapper_options)
     input_options[:maxlength] ||= maximum_length

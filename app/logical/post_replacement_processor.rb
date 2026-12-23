@@ -15,7 +15,7 @@ class PostReplacementProcessor
     media_file, image_url = get_file_for_upload(replacement.replacement_url, nil, replacement.replacement_file&.tempfile)
 
     if Post.where.not(id: post.id).exists?(md5: media_file.md5)
-      raise Error, "Duplicate of post ##{Post.find_by_md5(media_file.md5).id}"
+      raise Error, "Duplicate of post ##{Post.find_by_md5(media_file.md5)&.id}"
     end
 
     if media_file.md5 == post.md5
@@ -74,7 +74,7 @@ class PostReplacementProcessor
     return MediaFile.open(file) if file.present?
     raise Error, "No file or source URL provided" if source_url.blank?
 
-    extractor = Source::Extractor.find(source_url, referer_url, fetch_unknown_sites: true)
+    extractor = Source::Extractor.find(source_url, referer_url, fetch_unknown_sites: true) #: Source::Extractor
     raise Error, "No login credentials configured for #{extractor.site_name}." unless extractor.class.enabled?
 
     image_urls = extractor.image_urls
@@ -83,7 +83,8 @@ class PostReplacementProcessor
 
     # Download with the image URL's own extractor so the page site's credentials aren't sent to other sites.
     image_url = image_urls.first
-    file = Source::Extractor.find(image_url, source_url, fetch_unknown_sites: true).download_file!(image_url)
+    image_extractor = Source::Extractor.find(image_url, source_url, fetch_unknown_sites: true) #: Source::Extractor
+    file = image_extractor.download_file!(image_url)
 
     [file, image_url]
   end

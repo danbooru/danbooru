@@ -135,13 +135,14 @@ class Artist < ApplicationRecord
     end
 
     def merge_version
-      prev = versions.last
+      prev = versions.last #: ArtistVersion
       prev.update(name: name, urls: url_array, is_deleted: is_deleted, is_banned: is_banned, other_names: other_names, group_name: group_name)
     end
 
     def merge_version?
       prev = versions.last
-      prev && prev.updater_id == CurrentUser.user.id && prev.updated_at > 1.hour.ago
+      user = CurrentUser.user #: User
+      prev && prev.updater_id == user.id && prev.updated_at > 1.hour.ago
     end
 
     # Revert to a previous version.
@@ -168,7 +169,8 @@ class Artist < ApplicationRecord
       end
 
       if source.present?
-        artist = Source::Extractor.find(source).new_artist
+        extractor = Source::Extractor.find(source) #: Source::Extractor
+        artist = extractor.new_artist
         artist.attributes = params
       else
         artist = Artist.new(params)
@@ -190,8 +192,8 @@ class Artist < ApplicationRecord
         errors.add(:name, "'#{name}' is an ambiguous tag; try another name")
       end
 
-      if tag_alias.present?
-        errors.add(:name, "'#{name}' is aliased to '#{tag_alias.consequent_name}'")
+      if (active_alias = tag_alias)
+        errors.add(:name, "'#{name}' is aliased to '#{active_alias.consequent_name}'")
       end
     end
 
@@ -269,7 +271,8 @@ class Artist < ApplicationRecord
       query = query.strip
 
       if query =~ %r{\Ahttps?://}i
-        Source::Extractor.find(query).artists
+        extractor = Source::Extractor.find(query) #: Source::Extractor
+        extractor.artists
       else
         where(id: ArtistURL.url_matches(query).select(:artist_id))
       end

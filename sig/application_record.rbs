@@ -3,3 +3,49 @@
 class ApplicationRecord
   extend ::ActiveRecord::Base::ClassMethods[ApplicationRecord, ActiveRecord::Relation, Integer]
 end
+
+# The gem signatures don't say what `self` is in these methods' lambdas and blocks. The scope of an association runs
+# in a relation of the associated model, which isn't known here, so AssociationScope stands in for it. It doesn't
+# exist at runtime. Add the scopes that associations use to it.
+class ApplicationRecord
+  class AssociationScope < ActiveRecord::Relation
+    def active: () -> untyped
+    def embedded_media_asset: () -> untyped
+    def embedded_post: () -> untyped
+    def forum_post: () -> untyped
+    def pending: () -> untyped
+    def post: () -> untyped
+  end
+
+  def self.belongs_to: (Symbol name, ?default: ^() [self: instance] -> untyped, **untyped options) -> void
+                     | ...
+  def self.has_many: (Symbol name, ^() [self: AssociationScope] -> untyped scope, **untyped options) -> void
+                   | ...
+  def self.has_one: (Symbol name, ^() [self: AssociationScope] -> untyped scope, **untyped options) -> void
+                  | ...
+  def self.enum: (Symbol name, untyped values, ?validate: bool | { if: ^() [self: instance] -> boolish }, **untyped options) -> void
+               | ...
+  def self.after_save: (?if: ^(instance) [self: instance] -> boolish) { (instance) [self: instance] -> untyped } -> void
+                     | ...
+  def self.after_update: (?if: ^(instance) [self: instance] -> boolish) { (instance) [self: instance] -> untyped } -> void
+                       | ...
+
+  # The Mentionable macro.
+  def self.mentionable: (
+    message_field: Symbol,
+    title: ^() [self: instance] -> String,
+    body: ^() [self: instance] -> String,
+    visible_to: ^(User) [self: instance] -> boolish,
+    **untyped options
+  ) -> void
+
+  # ActiveSupport::Concern's `included`, for `concerning` blocks.
+  def self.included: () { () -> untyped } -> void
+
+  def self.new: () { (instance record) -> void } -> instance
+              | ...
+
+  # Not in every model, but most have them.
+  def created_at: () -> ActiveSupport::TimeWithZone
+  def updated_at: () -> ActiveSupport::TimeWithZone
+end

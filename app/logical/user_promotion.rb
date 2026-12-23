@@ -8,7 +8,7 @@ class UserPromotion
   attr_reader :user, :promoter, :new_level
 
   # Initialize a new promotion.
-  #: (User user, User promoter, Integer new_level) -> void
+  #: ((User | User::LevelMethods) user, User promoter, Integer new_level) -> void
   def initialize(user, promoter, new_level)
     @user = user
     @promoter = promoter

@@ -18,7 +18,7 @@ class AITag < ApplicationRecord
   delegate :name, :pretty_name, :post_count, :category, :category_name, :to_aliased_tag, :is_deprecated?, :empty?, :is_aliased?, :metatag?, to: :tag
 
   def self.named(name)
-    name = $1.downcase if name =~ /\A(rating:.)/i
+    name = $1.to_s.downcase if name =~ /\A(rating:.)/i
     where(tag: Tag.find_by_name_or_alias(name))
   end
 
@@ -59,12 +59,14 @@ class AITag < ApplicationRecord
 
   # True if the AI tag is present on the post; false if the AI tag is not on the post, or the asset isn't a post yet.
   def post_tagged?
-    if media_asset.post.nil?
+    post = media_asset.post
+
+    if post.nil?
       false
     elsif tag.name =~ /\Arating:(.)\z/
-      media_asset.post.rating == $1
+      post.rating == $1
     else
-      media_asset.post.has_tag?(tag.name)
+      post.has_tag?(tag.name)
     end
   end
 

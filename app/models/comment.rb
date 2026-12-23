@@ -103,18 +103,10 @@ class Comment < ApplicationRecord
 
   def update_last_commented_at_on_destroy
     other_comments = Comment.where("post_id = ? and id <> ?", post_id, id).order(id: :desc)
-    if other_comments.count == 0
-      Post.where(id: post_id).update_all(last_commented_at: nil)
-    else
-      Post.where(id: post_id).update_all(last_commented_at: other_comments.first.created_at)
-    end
+    Post.where(id: post_id).update_all(last_commented_at: other_comments.first&.created_at)
 
     other_comments = other_comments.where("do_not_bump_post = FALSE")
-    if other_comments.count == 0
-      Post.where(id: post_id).update_all(last_comment_bumped_at: nil)
-    else
-      Post.where(id: post_id).update_all(last_comment_bumped_at: other_comments.first.created_at)
-    end
+    Post.where(id: post_id).update_all(last_comment_bumped_at: other_comments.first&.created_at)
   end
 
   def handle_reports_on_deletion

@@ -3,4 +3,19 @@
 class Routes
   include _RbsRailsPathHelpers
   extend _RbsRailsPathHelpers
+
+  def self.url_for: (untyped options) -> String
+end
+
+# Rails adds the route helpers to views, components, and mailers.
+class ActionView::Base
+  include _RbsRailsPathHelpers
+end
+
+class ApplicationComponent
+  include _RbsRailsPathHelpers
+end
+
+class ApplicationMailer
+  include _RbsRailsPathHelpers
 end

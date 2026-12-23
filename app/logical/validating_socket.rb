@@ -11,6 +11,7 @@ require "resolv"
 class ValidatingSocket < TCPSocket
   class ProhibitedIpError < StandardError; end
 
+  #: (String hostname, Integer port, *untyped args, **untyped options) -> void
   def initialize(hostname, port, *args, **options)
     ip = validate_hostname!(hostname)
     super(ip, port, *args, **options)

@@ -1,0 +1,70 @@
+# Classes made with `Struct.new` and `Data.define`, which inline RBS can't see. Their assignments are marked
+# `# @rbs skip`, so inline RBS doesn't declare them as plain constants. Methods go in a reopened `class`, not in the
+# block, because inline RBS reads methods defined in a block as methods of the enclosing class.
+
+class PostEdit
+  class Tag < Struct[untyped]
+    def self.new: (name: String, negated: bool) -> instance
+
+    attr_accessor name: String
+    attr_accessor negated: bool
+  end
+
+  class Metatag < Struct[String]
+    def self.new: (name: String, value: String) -> instance
+
+    attr_accessor name: String
+    attr_accessor value: String
+  end
+end
+
+class RelatedTagCalculator
+  class RelatedTag < Data
+    def self.new: (tag: Tag, overlap_count: Integer, search_count: Integer, sample_count: Integer) -> instance
+
+    attr_reader tag: Tag
+    attr_reader overlap_count: Integer
+    attr_reader search_count: Integer
+    attr_reader sample_count: Integer
+
+    # Delegated to the tag.
+    def name: () -> String
+    def pretty_name: () -> String
+    def category: () -> Integer
+    def post_count: () -> Integer
+    def general?: () -> bool
+    def is_deprecated?: () -> bool
+  end
+end
+
+module Danbooru
+  class Archive
+    class Entry < Data
+      def self.new: (pathname: String, pathname_too_long: bool, size: Integer, filetype: String) -> instance
+                  | (**untyped) -> instance
+
+      attr_reader pathname: String
+      attr_reader pathname_too_long: bool
+      attr_reader size: Integer
+      attr_reader filetype: String
+
+      def pathname_too_long?: () -> bool
+    end
+  end
+end
+
+class AutocompleteService
+  class Result < Struct[untyped]
+    def self.new: (Hash[Symbol, untyped]) -> instance
+
+    attr_accessor type: String
+    attr_accessor label: String
+    attr_accessor value: String
+    attr_accessor category: Integer?
+    attr_accessor post_count: Integer?
+    attr_accessor id: Integer?
+    attr_accessor level: String?
+    attr_accessor antecedent: String?
+    attr_accessor tag: Tag?
+  end
+end

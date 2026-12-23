@@ -106,40 +106,14 @@ module ApplicationHelper
     DText.new(text, **options).format_text(references:)
   end
 
+  #: (untyped content, untyped time, **untyped options) -> ActiveSupport::SafeBuffer
   def time_tag(content, time, **options)
     datetime = time.strftime("%Y-%m-%dT%H:%M%:z")
 
     tag.time content || datetime, datetime: datetime, title: time.to_fs, **options
   end
 
-  def duration_to_hhmmss(seconds)
-    hh = seconds.div(1.hour)
-    mm = (seconds.seconds - hh.hours.seconds).div(1.minute)
-    ss = "%.2d" % (seconds % 1.minute)
-
-    if seconds >= 1.hour
-      "#{hh}:#{mm}:#{ss}"
-    elsif seconds >= 1.second
-      "#{mm}:#{ss}"
-    else
-      "0:01"
-    end
-  end
-
-  def duration_to_hhmmssms(seconds)
-    seconds = seconds.round(3)
-    hh = seconds.div(1.hour).to_s
-    mm = seconds.div(1.minute).to_s
-    ss = "%.2d" % (seconds % 1.minute)
-    ms = ("%.3f" % (seconds % 1.second)).delete_prefix("0.")
-
-    if seconds >= 1.hour
-      mm = "%.2d" % (seconds % 1.hour).div(1.minute)
-      "#{hh}:#{mm}:#{ss}.#{ms}"
-    else
-      "#{mm}:#{ss}.#{ms}"
-    end
-  end
+  delegate :duration_to_hhmmss, :duration_to_hhmmssms, to: Danbooru::Helpers
 
   def humanized_number(number, million: "M", thousand: "k")
     if number >= 1_000_000

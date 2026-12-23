@@ -135,7 +135,7 @@ class PoolVersion < ApplicationRecord
   end
 
   def pretty_name
-    name.tr("_", " ")
+    name.to_s.tr("_", " ")
   end
 
   def self.available_includes

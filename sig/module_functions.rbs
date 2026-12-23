@@ -1,0 +1,29 @@
+# Modules that use `module_function` without arguments, which inline RBS doesn't support.
+
+module ApproverPruner
+  def self.dmail_inactive_approvers!: () -> void
+  def self.prune!: () -> void
+end
+
+module BulkUpdateRequest::Pruner
+  def self.warn_old: () -> void
+  def self.reject_expired: () -> void
+end
+
+module PostPruner
+  def self.prune!: () -> void
+end
+
+module TagRelationshipRetirementService
+  def self.find_and_retire!: () -> void
+end
+
+module Danbooru::Helpers
+  def self.time_from_ms_since_epoch: (untyped milliseconds) -> Time?
+  def self.duration_to_hhmmss: (untyped seconds) -> String
+  def self.duration_to_hhmmssms: (untyped seconds) -> String
+end
+
+module ArtistFinder
+  def self.find_artists: ((String | Array[String]) urls) -> Artist::ActiveRecord_Relation
+end

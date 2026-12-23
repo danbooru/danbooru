@@ -60,7 +60,7 @@ class Post < ApplicationRecord
   validate :validate_changed_tags
   validate :validate_tag_count
   validate :validate_metatag_count
-  validates :md5, uniqueness: { message: ->(post, _data) { "Duplicate of post ##{Post.find_by_md5(post.md5).id}" }}, on: :create
+  validates :md5, uniqueness: { message: ->(post, _data) { "Duplicate of post ##{Post.find_by_md5(post.md5)&.id}" }}, on: :create
   validates :rating, presence: { message: "not selected" }
   validates :rating, inclusion: { in: RATINGS.keys, message: "must be #{RATINGS.keys.map(&:upcase).to_sentence(last_word_connector: ", or ")}" }, if: -> { rating.present? }
   validates :source, length: { maximum: 1200 }
@@ -172,12 +172,12 @@ class Post < ApplicationRecord
       media_asset.variant(type).open_file!
     end
 
-    def tagged_file_url(tagged_filenames: !CurrentUser.user.disable_tagged_filenames?)
+    def tagged_file_url(tagged_filenames: !CurrentUser.disable_tagged_filenames?)
       slug = seo_tags if tagged_filenames
       media_asset.variant(:original).file_url(slug)
     end
 
-    def tagged_large_file_url(tagged_filenames: !CurrentUser.user.disable_tagged_filenames?)
+    def tagged_large_file_url(tagged_filenames: !CurrentUser.disable_tagged_filenames?)
       slug = seo_tags if tagged_filenames
 
       if media_asset.has_variant?(:sample)
@@ -357,7 +357,7 @@ class Post < ApplicationRecord
     end
 
     def tag_array_was
-      tag_string_was.split
+      tag_string_was.to_s.split
     end
 
     def tags
@@ -406,23 +406,26 @@ class Post < ApplicationRecord
       end
 
       if old_source == source.to_s
-        self.source = source_before_last_save || source_was
+        current_source = source_before_last_save || source_was #: String
+        self.source = current_source
       end
 
       if old_rating == rating
-        self.rating = rating_before_last_save || rating_was
+        current_rating = rating_before_last_save || rating_was #: String
+        self.rating = current_rating
       end
 
-      @post_edit = PostEdit.new(self, tag_string_was, old_tag_string || tag_string_was, tag_string)
+      @post_edit = PostEdit.new(self, tag_string_was.to_s, old_tag_string || tag_string_was.to_s, tag_string)
     end
 
     # XXX should be a `validate` hook instead of `before_validation` hook
     def validate_new_tags
-      return if CurrentUser.user.nil? || CurrentUser.user.is_builder?
+      user = CurrentUser.user
+      return if user.nil? || user.is_builder?
 
       new_tags = post_edit.effective_added_tag_names.reject { |name| Tag.exists?(name: name) }
 
-      if RateLimiter.limited?(action: "post:validate_new_tags", user: CurrentUser.user, cost: new_tags.size, rate: MAX_NEW_TAGS.to_f / MAX_NEW_TAGS_INTERVAL, burst: MAX_NEW_TAGS, minimum_points: -0.1)
+      if RateLimiter.limited?(action: "post:validate_new_tags", user: user, cost: new_tags.size, rate: MAX_NEW_TAGS.to_f / MAX_NEW_TAGS_INTERVAL, burst: MAX_NEW_TAGS, minimum_points: -0.1)
         errors.add(:base, "You can't create more than #{MAX_NEW_TAGS.to_i} new tags per #{MAX_NEW_TAGS_INTERVAL.inspect}. Wait a while and try again")
         throw :abort # XXX This causes a transaction rollback which means the rate limit doesn't get properly updated.
       end
@@ -741,6 +744,7 @@ class Post < ApplicationRecord
 
     TagCategory.categories.each do |category|
       define_method("tag_string_#{category}") do
+        # @type self: Post
         typed_tags(category).join(" ")
       end
     end
@@ -807,8 +811,9 @@ class Post < ApplicationRecord
       super
 
       # Allow reversing a parent-child relationship by making the child into the parent without creating a loop.
-      if parent != self && parent&.parent == self
-        parent.parent_id = nil
+      child = parent
+      if child && child != self && child.parent == self
+        child.parent_id = nil
       end
     end
 
@@ -870,8 +875,9 @@ class Post < ApplicationRecord
     def update_parent_on_save
       return unless saved_change_to_parent_id? || saved_change_to_is_deleted?
 
-      parent.update_has_children_flag if parent.present?
-      Post.find(parent_id_before_last_save).update_has_children_flag if parent_id_before_last_save.present?
+      previous_parent_id = parent_id_before_last_save
+      parent&.update_has_children_flag
+      Post.find(previous_parent_id).update_has_children_flag if previous_parent_id
     rescue StandardError
       # XXX Ignore errors, because failing here would leave a new post version for an edit that didn't go through.
       nil
@@ -887,12 +893,12 @@ class Post < ApplicationRecord
         end
       end
 
-      ModAction.log("moved favorites from post ##{id} to post ##{parent.id}", :post_move_favorites, subject: self, user: current_user)
+      ModAction.log("moved favorites from post ##{id} to post ##{parent_id}", :post_move_favorites, subject: self, user: current_user)
     end
 
     def has_visible_children?
       return true if has_active_children?
-      return true if has_children? && CurrentUser.user.show_deleted_children?
+      return true if has_children? && CurrentUser.show_deleted_children?
       return true if has_children? && is_deleted?
       false
     end
@@ -990,7 +996,8 @@ class Post < ApplicationRecord
 
     def merge_version?
       prev = versions.last
-      prev && prev.updater_id == CurrentUser.user.id && prev.updated_at > 1.hour.ago
+      user = CurrentUser.user #: User
+      prev && prev.updater_id == user.id && prev.updated_at > 1.hour.ago
     end
 
     def create_new_version
@@ -1898,7 +1905,7 @@ class Post < ApplicationRecord
       return unless parent&.parent_id_changed? && CurrentUser.user.present?
       return if Pundit.policy!(CurrentUser.user, parent).update?
 
-      errors.add(:base, "Could not set post ##{parent.id} as parent (you don't have permission to edit post ##{parent.id})")
+      errors.add(:base, "Could not set post ##{parent_id} as parent (you don't have permission to edit post ##{parent_id})")
     end
 
     def validate_no_parent_cycles
@@ -1919,9 +1926,10 @@ class Post < ApplicationRecord
     end
 
     def validate_child_count
-      return unless parent_id_changed? && parent.present?
+      new_parent = parent
+      return unless parent_id_changed? && new_parent
 
-      if parent.children.count >= MAX_CHILD_POSTS
+      if new_parent.children.count >= MAX_CHILD_POSTS
         errors.add(:base, "post ##{parent_id} cannot have more than #{MAX_CHILD_POSTS} child posts")
       end
     end
@@ -1944,7 +1952,8 @@ class Post < ApplicationRecord
     end
 
     def validate_changed_tags
-      return if CurrentUser.user.nil? || uploader == CurrentUser.user || CurrentUser.user.is_builder?
+      user = CurrentUser.user
+      return if user.nil? || uploader == user || user.is_builder?
 
       changed_tags = added_tags + removed_tags
 

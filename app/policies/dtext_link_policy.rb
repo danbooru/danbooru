@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class DtextLinkPolicy < ApplicationPolicy
+  #: (DtextLink::ActiveRecord_Relation relation) -> DtextLink::ActiveRecord_Relation
   def visible(relation)
     # XXX the double negation is to prevent postgres from choosing a bad query
     # plan (it doesn't know that most forum posts aren't mod-only posts).

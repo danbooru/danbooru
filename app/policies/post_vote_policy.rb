@@ -32,6 +32,7 @@ class PostVotePolicy < ApplicationPolicy
     end
   end
 
+  #: (PostVote::ActiveRecord_Relation relation) -> PostVote::ActiveRecord_Relation
   def visible(relation)
     if user.is_admin?
       relation

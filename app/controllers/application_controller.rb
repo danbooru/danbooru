@@ -70,6 +70,8 @@ class ApplicationController < ActionController::Base
   # anonymous user. The session cookie won't be sent back, so the response can't overwrite a newer login cookie.
   #
   # The user is set before any other callbacks run, so that error pages raised by earlier callbacks have a current user.
+  #
+  #: (*untyped _actions, **(Symbol | Array[Symbol] | ^() [self: instance] -> boolish) options) -> void
   def self.anonymous_only(*_actions, **options)
     skip_before_action :reset_current_user, **options
     skip_before_action :set_current_user, **options

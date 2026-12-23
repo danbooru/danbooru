@@ -22,38 +22,41 @@ class RelatedTagCalculator
 
   attr_reader :post_query, :search_sample_size, :tag_sample_size, :categories
 
-  RelatedTag = Data.define(:tag, :overlap_count, :search_count, :sample_count) do
+  # @rbs skip
+  RelatedTag = Data.define(:tag, :overlap_count, :search_count, :sample_count)
+
+  class RelatedTag
     include ActiveModel::Serializers::JSON
     include ActiveModel::Serializers::Xml
 
     delegate :name, :pretty_name, :category, :post_count, :general?, :is_deprecated?, to: :tag
 
     # https://en.wikipedia.org/wiki/Cosine_similarity#Otsuka%E2%80%93Ochiai_coefficient
-    def cosine_similarity
+    def cosine_similarity #: Float
       overlap / Math.sqrt(tag.post_count * search_count.to_f)
     end
 
     # https://en.wikipedia.org/wiki/Jaccard_index
-    def jaccard_similarity
+    def jaccard_similarity #: Float
       overlap / (tag.post_count + search_count - overlap)
     end
 
     # https://en.wikipedia.org/wiki/Overlap_coefficient
-    def overlap_coefficient
+    def overlap_coefficient #: Float
       overlap / [tag.post_count, search_count].min
     end
 
     # The estimated number of posts in common between tag A and tag B; that is, the intersection between A and B.
-    def overlap
+    def overlap #: Float
       [frequency * search_count, tag.post_count].min.to_f
     end
 
     # The estimated percentage of posts in common between tag A and tag B; that is, how frequently tag A appears together with tag B.
-    def frequency
+    def frequency #: Float
       overlap_count.to_f / sample_count.to_f
     end
 
-    def attributes
+    def attributes #: Hash[Symbol, untyped]
       %i[tag cosine_similarity jaccard_similarity overlap_coefficient frequency].index_with { |name| send(name) }
     end
   end
@@ -93,7 +96,7 @@ class RelatedTagCalculator
   # Return the set of tags most frequently appearing in the given set of posts.
   #
   # @rbs posts: Post::ActiveRecord_Relation -- the set of posts
-  # @rbs search_count: Integer -- The total number of posts in the search
+  # @rbs search_count: Integer? -- The total number of posts in the search, or nil if counting timed out
   # @rbs return: Array[RelatedTag] -- The set of related tags, ordered by most frequent first.
   def frequent_tags_for_post_relation(posts, search_count)
     return [] if search_count.nil?

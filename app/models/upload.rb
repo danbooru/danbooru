@@ -94,7 +94,7 @@ class Upload < ApplicationRecord
     def validate_source
       if source.to_s.length > 2000
         errors.add(:source, "is too long (maximum is 2000 characters)")
-      elsif source.present? && (!source.match?(%r{\Ahttps?://}i) || Danbooru::URL.parse(source).nil?)
+      elsif source.present? && (!source.to_s.match?(%r{\Ahttps?://}i) || Danbooru::URL.parse(source).nil?)
         errors.add(:source, "is not a valid URL")
       end
     end

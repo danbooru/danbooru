@@ -65,7 +65,7 @@ class UploadPostComponent < ApplicationComponent
   end
 
   # The list of pixel-perfect duplicates.
-  memoize def duplicates #: Array[Post]
+  memoize def duplicates #: Post::ActiveRecord_Relation
     Post.joins(:media_asset).where("media_assets.pixel_hash": media_asset.pixel_hash).load
   end
 end

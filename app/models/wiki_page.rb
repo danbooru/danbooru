@@ -224,7 +224,7 @@ class WikiPage < ApplicationRecord
   end
 
   def merge_version
-    prev = versions.last
+    prev = versions.last #: WikiPageVersion
     prev.update(title: title, body: body, is_locked: is_locked, is_deleted: is_deleted, other_names: other_names)
   end
 

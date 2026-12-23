@@ -70,7 +70,7 @@ class FavoriteGroup < ApplicationRecord
   end
 
   def validate_posts
-    added_post_ids = post_ids - post_ids_was
+    added_post_ids = post_ids - post_ids_was.to_a
     existing_post_ids = Post.where(id: added_post_ids).pluck(:id)
     nonexisting_post_ids = added_post_ids - existing_post_ids
 
@@ -159,19 +159,19 @@ class FavoriteGroup < ApplicationRecord
   def previous_post_id(post_id)
     return nil if first_post?(post_id) || !contains?(post_id)
 
-    n = post_ids.index(post_id) - 1
-    post_ids[n]
+    n = post_ids.index(post_id) #: Integer
+    post_ids[n - 1]
   end
 
   def next_post_id(post_id)
     return nil if last_post?(post_id) || !contains?(post_id)
 
-    n = post_ids.index(post_id) + 1
-    post_ids[n]
+    n = post_ids.index(post_id) #: Integer
+    post_ids[n + 1]
   end
 
   def last_page
-    (post_count / CurrentUser.user.per_page.to_f).ceil
+    (post_count / CurrentUser.per_page.to_f).ceil
   end
 
   def contains?(post_id)

@@ -110,11 +110,13 @@ class ArtistCommentary < ApplicationRecord
     end
 
     def merge_version?
-      previous_version && previous_version.updater == CurrentUser.user && previous_version.updated_at > 1.hour.ago
+      prev = previous_version
+      prev && prev.updater == CurrentUser.user && prev.updated_at > 1.hour.ago
     end
 
     def merge_version
-      previous_version.update(
+      prev = previous_version #: ArtistCommentaryVersion
+      prev.update(
         original_title: original_title,
         original_description: original_description,
         translated_title: translated_title,

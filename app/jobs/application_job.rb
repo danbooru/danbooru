@@ -30,9 +30,10 @@ class ApplicationJob < ActiveJob::Base
     if background_job?
       # We have to use wall time here rather than a monotonic clock because the job could come from a different machine.
       # This could be inaccurate due to clocks moving forward or backwards, or machines having unsynchronized clocks.
+      enqueued_at = self.enqueued_at #: Time
       queue_duration = Time.zone.now - enqueued_at
       ApplicationMetrics[:rails_jobs_queue_duration_seconds][job_labels].increment(queue_duration)
-      ApplicationMetrics[:rails_jobs_queue_latency_seconds].observe(queue_duration.clamp(0..), job: self.class.name)
+      ApplicationMetrics[:rails_jobs_queue_latency_seconds].observe(queue_duration.clamp(0..).to_f, job: self.class.name)
     end
 
     ApplicationMetrics[:rails_jobs_duration_seconds][job_labels].increment_duration(&block)
@@ -42,7 +43,7 @@ class ApplicationJob < ActiveJob::Base
   around_perform do |_job, block|
     CurrentUser.scoped(User.system) do
       ApplicationRecord.without_timeout do
-        Timeout.timeout(job_timeout, JobTimeoutError) do
+        Timeout.timeout(job_timeout.to_f, JobTimeoutError) do
           block.call
         end
       end

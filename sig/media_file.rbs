@@ -1,0 +1,44 @@
+# Methods MediaFile and ExifTool::Metadata define with `delegate` and `delegate_missing_to`, which inline RBS can't see.
+
+class MediaFile
+  # Delegated to `file`, like the other File methods.
+  def path: () -> String
+end
+
+# Delegated to `video`, an FFmpeg object.
+class MediaFile::Video
+  def duration: () -> Float?
+  def playback_duration: () -> Float?
+  def frame_durations: () -> Array[Integer]
+  def frame_count: () -> Integer?
+  def frame_rate: () -> Float?
+  def has_audio?: () -> bool
+  def is_corrupt?: () -> bool
+  def major_brand: () -> String?
+  def pix_fmt: () -> String?
+  def video_codec: () -> String?
+  def video_bit_rate: () -> Integer?
+  def video_stream: () -> Hash[untyped, untyped]
+  def video_streams: () -> Array[Hash[untyped, untyped]]
+  def audio_codec: () -> String?
+  def audio_bit_rate: () -> Integer?
+  def audio_stream: () -> Hash[untyped, untyped]
+  def audio_streams: () -> Array[Hash[untyped, untyped]]
+  def silence_duration: () -> Float?
+  def silence_percentage: () -> Float?
+  def average_loudness: () -> Float?
+  def peak_loudness: () -> Float?
+  def loudness_range: () -> Float?
+  def error: () -> String?
+  def packet_count: () -> Integer
+end
+
+# Delegated to `metadata`, the Hash of ExifTool tags.
+class ExifTool::Metadata
+  def []: (String key) -> untyped
+  def key?: (String key) -> bool
+  def fetch: (String key, ?untyped default) -> untyped
+  def keys: () -> Array[String]
+  def find: () { ([String, untyped]) -> boolish } -> [String, untyped]?
+  def to_h: () -> Hash[String, untyped]
+end

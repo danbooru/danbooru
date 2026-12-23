@@ -55,11 +55,13 @@ class IqdbClient
 
     def download_file(url)
       url = Danbooru::URL.parse(url)&.to_normalized_s || url
-      extractor = Source::Extractor.find(url, fetch_unknown_sites: true)
+      extractor = Source::Extractor.find(url, fetch_unknown_sites: true) #: Source::Extractor
 
-      if extractor.parsed_url.nil?
+      parsed_url = extractor.parsed_url
+
+      if parsed_url.nil?
         raise Error, "#{url} is an invalid URL"
-      elsif extractor.parsed_url.image_url?
+      elsif parsed_url.image_url?
         download_url = url
       elsif extractor.image_urls.size > 1
         raise Error, "#{url} has multiple images. Enter the URL of a single image"
@@ -69,7 +71,8 @@ class IqdbClient
         download_url = extractor.image_urls.first
       end
 
-      Source::Extractor.find(download_url, fetch_unknown_sites: true).download_file!(download_url)
+      download_extractor = Source::Extractor.find(download_url, fetch_unknown_sites: true) #: Source::Extractor
+      download_extractor.download_file!(download_url)
     rescue Danbooru::Http::Error => e
       raise Error, e.message
     end

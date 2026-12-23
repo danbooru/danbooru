@@ -48,9 +48,9 @@ class SetDiff
     # The edit distance is at least the difference in length, so skip candidates that can never match.
     candidates
       .reject { |candidate| (candidate.size - string.size).abs > max_distance }
-      .map { |candidate| [candidate, ::DidYouMean::Levenshtein.distance(string, candidate)] }
+      .to_h { |candidate| [candidate, ::DidYouMean::Levenshtein.distance(string, candidate)] }
       .select { |_candidate, distance| distance <= max_distance }
-      .min_by(&:second)
+      .min_by { |_candidate, distance| distance }
       &.first
   end
 end

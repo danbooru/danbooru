@@ -5,12 +5,12 @@
 # Subclasses must implement:
 # * `#self.regex` — a Regexp with named captures matching the command syntax
 # * `initialize(params)` — accepts a hash of named capture values from the regex match
-# * `validate(context:, errors:)` — adds validation errors to `errors`
+# * `validate(context:, errors:, approver:)` — adds validation errors to `errors`
 # * `to_dtext` — returns a dtext string representation of the command
 # * `affected_tags` — returns an array of tag names touched by this command
 # * `searched_pools` (optional) — returns an array of pools whose posts are searched by this command
 # * `edited_pools` (optional) — returns an array of pools changed by this command
-# * `process!(**opts)` — executes the command
+# * `process!(approver:, forum_topic:, approved_at:)` — executes the command
 #
 # The `self.parse` factory method tries each subclass regex against a raw script line
 # and returns a new instance on the first match, or an `InvalidLine` if none match.
@@ -36,17 +36,17 @@ class BulkUpdateRequest::Command
   # @rbs context: :request | :approval -- `:request` when the BUR is created or edited; `:approval` when it is approved.
   #   Some validations only run on `:request`.
   # @rbs errors: ActiveModel::Errors -- error collector to add messages to
-  # @rbs **: untyped -- `approver:`, the user approving the BUR, when `context` is `:approval`
-  def validate(context:, errors:, **)
+  # @rbs approver: untyped -- the user approving the BUR when `context` is `:approval`, otherwise nil
+  def validate(context:, errors:, approver:)
     raise NotImplementedError
   end
 
   # Execute the command.
   #
-  # @rbs **: untyped -- `approver:` (User), the user approving the BUR, and `forum_topic:` (ForumTopic), the forum topic
-  #   associated with the BUR, which some commands require; and `approved_at:` (Time, nil), when the BUR was approved,
-  #   which some commands use to detect post-approval modifications.
-  def process!(**)
+  # @rbs approver: User -- the user approving the BUR
+  # @rbs forum_topic: ForumTopic? -- the forum topic associated with the BUR
+  # @rbs approved_at: Time? -- when the BUR was approved, which some commands use to detect post-approval modifications
+  def process!(approver:, forum_topic:, approved_at:)
     raise NotImplementedError
   end
 
@@ -102,6 +102,6 @@ class BulkUpdateRequest::Command
   # Returns a random negative ID for rows inserted during BUR validation, so PostgreSQL sequences aren't advanced
   # before the validation transaction rolls back and concurrent validations don't contend on the same ID.
   def self.next_simulated_id
-    -rand(1..2_147_483_647)
+    -Random.rand(1..2_147_483_647)
   end
 end

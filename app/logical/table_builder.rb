@@ -85,8 +85,8 @@ class TableBuilder
   # For example, `post-1234`, `tag-4567`, etc. Each <tr> tag also gets a set of
   # data attributes for each model; see #html_data_attributes in app/policies.
   #
-  # @rbs items: Array[ApplicationRecord] -- The list of ActiveRecord objects to
-  #   build the table for. One item per table row.
+  # @rbs items: untyped -- The array or relation of ActiveRecord objects to build
+  #   the table for. One item per table row.
   # @rbs tr: Hash[untyped, untyped] -- optional HTML attributes for the <tr> tag for each row
   # @rbs **table_attributes: untyped -- optional HTML attributes for the <table> tag
   # @rbs &: ? (TableBuilder table) -> void -- given the table being built

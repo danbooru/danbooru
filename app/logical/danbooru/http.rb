@@ -22,6 +22,7 @@ module Danbooru
     class Error < StandardError
       attr_reader :response
 
+      #: (?String? message, ?response: untyped) -> void
       def initialize(message = nil, response: nil)
         super(message)
         @response = response
@@ -100,7 +101,7 @@ module Danbooru
     # Normalizes the URI before performing a request. Percent-encodes special characters to avoid "URI must be ascii only"
     # and "bad URI(is not URI?)" errors.
     def self.normalize_uri(uri)
-      parsed_uri = Addressable::URI.parse(uri)
+      parsed_uri = Addressable::URI.parse(uri) #: Addressable::URI
 
       normalized_path = parsed_uri.path.split(%r{(/)}).map do |segment|
         next segment if segment == "/"

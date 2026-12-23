@@ -64,6 +64,8 @@ class StringParser
   #
   # @rbs message: String? -- The parse error message. Can be given as a block instead, so it's only built when it's
   #   raised.
+  # @rbs &block: ? () -> String -- Builds the message, if it isn't given as an argument.
+  # @rbs return: bot
   # @raise [Error]
   def error(message = nil)
     throw self if @backtrack_depth > 0

@@ -16,7 +16,7 @@ class Danbooru::CLI::DtextCommand < Danbooru::CLI::Command
   option :type, type: :string, default: "all", enum: %w[all forum wiki pool], desc: "The records to reindex"
   option :dry_run, type: :boolean, default: false, desc: "List the records to reindex without reindexing them"
   def reindex(text = nil)
-    errors = []
+    errors = [] #: Array[String?]
     errors << reindex_each(ForumPost, :body, "forum post", text, &:dtext_body) if options[:type].in?(%w[all forum])
     errors << reindex_each(WikiPage, :body, "wiki page", text, &:dtext_body) if options[:type].in?(%w[all wiki])
     errors << reindex_each(Pool, :description, "pool", text, &:dtext_description) if options[:type].in?(%w[all pool])
@@ -28,7 +28,7 @@ class Danbooru::CLI::DtextCommand < Danbooru::CLI::Command
 
   # Rebuild the links of every record of one model. Records whose links are the same are left alone.
   #
-  # @rbs &: (ApplicationRecord record) -> DText -- The record's DText.
+  # @rbs &: (untyped record) -> DText -- The record's DText.
   # @rbs return: String? -- The error message, if any records failed.
   def reindex_each(model, attribute, name, text)
     relation = model.includes(:dtext_links)

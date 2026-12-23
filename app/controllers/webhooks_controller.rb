@@ -24,7 +24,7 @@ class WebhooksController < ApplicationController
     end
     return head 401 unless authenticated
 
-    EmailWebhook.process!(provider, JSON.parse(request.raw_post))
+    EmailWebhook.process!(provider, JSON.parse(request.raw_post.to_s))
     head 200
   rescue JSON::ParserError, EmailWebhook::InvalidBodyError
     head 400

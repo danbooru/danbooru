@@ -30,12 +30,13 @@ class DText
   # Preprocess a set of DText messages and collect all tag, artist, wiki page, post, and media asset references. Called
   # before rendering a collection of DText messages (e.g. comments or forum posts) to do all database lookups in one batch.
   #
-  # @rbs dtext_messages: Array[String] -- a list of DText strings
+  # @rbs dtext_messages: Array[String] | String | nil -- a list of DText strings
   # @rbs return: Hash[Symbol, Hash[untyped, untyped]] -- The referenced wiki pages, tags, artists, posts, media assets,
   #   and tag requests, indexed by title, name, or id.
   def self.preprocess(dtext_messages)
     references = Hash.new { |hash, key| hash[key] = [] }
-    Array.wrap(dtext_messages).each do |message|
+    messages = Array.wrap(dtext_messages) #: Array[String]
+    messages.each do |message|
       parse_dtext_references(message).each { |key, values| references[key].concat(values) }
     end
     references.transform_values!(&:uniq)
@@ -132,8 +133,8 @@ class DText
 
   # Replace an <a class="dtext-wiki-link"> tag with a colorized link.
   def replace_wiki_link!(node, wiki_pages:, tags:, artists:)
-    url = Addressable::URI.parse(node["href"])
-    name = url.path[%r!/wiki_pages/(.*)\z!i, 1]
+    url = Addressable::URI.parse(node["href"]) #: Addressable::URI
+    name = url.path[%r!/wiki_pages/(.*)\z!i, 1].to_s
     name = CGI.unescape(name)
     name = WikiPage.normalize_title(name)
     wiki = wiki_pages[name]
@@ -325,7 +326,7 @@ class DText
 
   # Return a list of wiki pages mentioned in a string of DText.
   memoize def wiki_titles #: Array[String]
-    DText.parse_html(format_text).xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link", prefix: "descendant::").first).pluck("href").map do |href|
+    DText.parse_html(format_text.to_s).xpath(Nokogiri::CSS.xpath_for("a.dtext-wiki-link", prefix: "descendant::").first).pluck("href").map do |href|
       # e.g. "/wiki_pages/touhou", "/wiki_pages/touhou#dtext-history", or "/artists/show_or_new?name=bkub"
       title = href[%r{(?:/wiki_pages/|/artists/show_or_new\?name=)([^#]*)}i, 1]
       title = CGI.unescape(title)
@@ -397,7 +398,7 @@ class DText
     embed_ids = ->(name, type) { nodes.select { |node| node.name == name && node["data-type"] == type }.pluck("data-id").map(&:to_i).uniq }
 
     wiki_pages = nodes.select { |node| node.name == "a" }.map do |node|
-      title = node["href"][%r{/wiki_pages/([^#]*)}i, 1]
+      title = node["href"].to_s[%r{/wiki_pages/([^#]*)}i, 1].to_s
       title = CGI.unescape(title)
       title = WikiPage.normalize_title(title)
       title
@@ -429,7 +430,7 @@ class DText
   memoize def linked_forum_post_ids
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-post-id-link", prefix: "descendant::").first).filter_map do |node|
       # e.g. "/forum_posts/1234" or "/danbooru/forum_posts/1234"
-      id = node["href"][%r{/forum_posts/(\d+)}, 1]&.to_i
+      id = node["href"].to_s[%r{/forum_posts/(\d+)}, 1]&.to_i
       id if id&.positive?
     end.uniq
   end
@@ -441,7 +442,7 @@ class DText
   memoize def linked_forum_topic_ids
     parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-forum-topic-id-link", prefix: "descendant::").first).filter_map do |node|
       # e.g. "/forum_topics/1234", "/forum_topics/1234?page=2", or "/danbooru/forum_topics/1234"
-      id = node["href"][%r{/forum_topics/(\d+)}, 1]&.to_i
+      id = node["href"].to_s[%r{/forum_topics/(\d+)}, 1]&.to_i
       id if id&.positive?
     end.uniq
   end
@@ -480,7 +481,7 @@ class DText
     rewritten_dtext = dtext.gsub(/\[\[((?:[^\[\]|\n]|\[(?!\[))*)(?:\|((?:[^\[\]|\n]|\[(?!\[))*))?\]\]/) do |match|
       title = $2
       # Split the anchor from the name, e.g. `[[Touhou#See also]]` => `Touhou`, `#See also`
-      name, anchor = $1.match(/\A(.*?)(#[A-Z](?:[a-zA-Z0-9 _-]*[a-zA-Z0-9])?[ \t]*)?\z/).captures
+      name, anchor = $1.to_s.match(/\A(.*?)(#[A-Z](?:[a-zA-Z0-9 _-]*[a-zA-Z0-9])?[ \t]*)?\z/).captures
 
       # Skip this link if it isn't the tag we're trying to replace.
       normalized_name = name.downcase.tr("_", " ").squeeze(" ").strip
@@ -499,7 +500,7 @@ class DText
       elsif unqualified_name == unqualified_name.split.map(&:capitalize).join(" ")
         new_base_name, qualifiers = new_name.split(/(?=\()/, 2) # split on first qualifier
         # Keep the letter after a `#` lowercase, because DText parses `[[Foo #Bar]]` as a link to a section of `foo`.
-        final_name = "#{new_base_name.titleize.gsub(/(?<=.)#[A-Z]/, &:downcase)}#{qualifiers}"
+        final_name = "#{new_base_name.to_s.titleize.gsub(/(?<=.)#[A-Z]/, &:downcase)}#{qualifiers}"
       # If we can't determine how to capitalize the new tag, then keep the old tag.
       # e.g. [[Suzumiya Haruhi no Yuuutsu]] -> [[The Melancholy of Haruhi Suzumiya]]
       else
@@ -521,7 +522,7 @@ class DText
 
   # Wrap a DText message in a [quote] block.
   #
-  # @rbs object: String -- the object being quoted (a forum post, a comment, etc)
+  # @rbs object: untyped -- the object being quoted (a forum post, a comment, etc)
   # @rbs return: String -- the quoted DText
   def quote(object)
     stripped_body = strip_blocks("quote")
@@ -610,7 +611,7 @@ class DText
   #
   # @rbs return: String -- the Markdown output
   def to_markdown
-    html = DText.parse_html(format_text)
+    html = DText.parse_html(format_text.to_s)
     DText.html_to_markdown(html)
   end
 
@@ -731,7 +732,7 @@ class DText
 
   # Convert HTML to DText.
   #
-  # @rbs html: Nokogiri::HTML5::DocumentFragment | String -- The HTML input.
+  # @rbs html: Nokogiri::HTML5::DocumentFragment | String | nil -- The HTML input.
   # @rbs base_url: String? -- The base URL to use for relative URLs.
   # @rbs inline: bool -- If true, convert <img> tags to plaintext.
   # @rbs allowed_shortlinks: Array[String] -- The list of shortlinks to allow in the DText (e.g. ["pixiv"] to not escape
@@ -927,7 +928,7 @@ class DText
   #   `pixiv #1234` shortlinks).
   def self.escape(text, allowed_shortlinks: [])
     # post #1234 -> post &num;1234
-    text.gsub(/(#{Regexp.union(SHORTLINKS).source}) #([a-z0-9]+)/io) { $1.downcase.in?(allowed_shortlinks) ? $& : "#{$1} &num;#{$2}" }
+    text.gsub(/(#{Regexp.union(SHORTLINKS).source}) #([a-z0-9]+)/io) { $1.to_s.downcase.in?(allowed_shortlinks) ? $& : "#{$1} &num;#{$2}" }
   end
 
   # Return the first paragraph the search string `needle` occurs in, or an empty string if it's not found.
@@ -1003,7 +1004,7 @@ class DText
   # @rbs dtext: String -- The DText input.
   # @rbs return: String -- The HTML-formatted DText output.
   def self.format_inline(dtext)
-    DText.new(dtext, inline: true).format_text
+    DText.new(dtext, inline: true).format_text #: String
   end
 
   def to_s

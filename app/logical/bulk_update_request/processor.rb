@@ -39,10 +39,12 @@ class BulkUpdateRequest::Processor
   # On approval, each line's approval level is checked again after simulating the lines before it, since an earlier
   # line (e.g. a category change or implication) can change what a later line does.
   def validate_script
+    approver = self.approver
+
     CurrentUser.scoped(User.system) do
       BulkUpdateRequest.transaction(requires_new: true) do
         commands.each do |command|
-          if validation_context == :approval && approver.level < command.approval_level
+          if validation_context == :approval && (approver.nil? || approver.level < command.approval_level)
             errors.add(:base, "Can't approve #{command.to_dtext} (requires #{User.level_string(command.approval_level)})")
           end
 

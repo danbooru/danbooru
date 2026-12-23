@@ -5,6 +5,9 @@ class TagListComponent < ApplicationComponent
 
   delegate :humanized_number, to: :helpers
 
+  # @rbs tags: untyped -- The Tags to list.
+  # @rbs current_query: untyped -- The current search, from the URL params.
+  # @rbs search_params: Hash[Symbol, untyped]
   def initialize(tags: [], current_query: nil, search_params: {})
     super
     @tags = tags
