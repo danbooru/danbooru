@@ -35,6 +35,50 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_select "tbody tr", text: /Banned/
       end
 
+      should "show moderators the IPs of lower-level users" do
+        @user.update!(last_ip_addr: "8.8.8.8")
+        @uploader.update!(last_ip_addr: "2600:1700::1234")
+        @other_mod = create(:moderator_user, last_ip_addr: "1.1.1.1")
+        get_auth users_path, @mod_user
+
+        assert_response :success
+        assert_select "tr[data-id='#{@user.id}'] td.ip-column a[href='#{user_events_path(search: { ip_addr: "8.8.8.0/24" })}']", text: "8.8.8.8"
+        assert_select "tr[data-id='#{@user.id}'] td.ip-column a[href='#{ip_address_path("8.8.8.8")}']"
+        assert_select "tr[data-id='#{@uploader.id}'] td.ip-column a[title='2600:1700::1234']", text: "2600:1700::/64"
+        assert_select "tr[data-id='#{@mod_user.id}'] td.ip-column a", text: "127.0.0.1"
+        assert_select "tr[data-id='#{@other_mod.id}'] td.ip-column a", count: 0
+      end
+
+      should "not show IPs or last seen times to regular users" do
+        @user.update!(last_ip_addr: "8.8.8.8")
+        get_auth users_path, @user
+
+        assert_response :success
+        assert_select "td.ip-column", count: 0
+        assert_select "td.last-seen-column", count: 0
+        assert_no_match(/8\.8\.8\.8/, response.body)
+      end
+
+      should "only link to actions the current user can take" do
+        get_auth users_path, @user
+        assert_response :success
+        assert_select "tr[data-id='#{@uploader.id}'] a[href='#{new_dmail_path(dmail: { to_id: @uploader.id })}']"
+        assert_select "tbody a", text: /Give Feedback/, count: 0
+        assert_select "tbody a", text: /Edit User/, count: 0
+        assert_select "tbody a", text: /Ban User/, count: 0
+
+        get_auth users_path, create(:gold_user)
+        assert_response :success
+        assert_select "tr[data-id='#{@uploader.id}'] a[href='#{new_user_feedback_path(user_feedback: { user_id: @uploader.id })}']", text: /Give Feedback/
+        assert_select "tbody a", text: /Ban User/, count: 0
+
+        get_auth users_path, @mod_user
+        assert_response :success
+        assert_select "tr[data-id='#{@uploader.id}'] a[href='#{edit_admin_user_path(@uploader)}']", text: /Edit User/
+        assert_select "tr[data-id='#{@uploader.id}'] a[href='#{new_ban_path(ban: { user_id: @uploader.id })}']", text: /Ban User/
+        assert_select "tr[data-id='#{@mod_user.id}'] a", text: /Ban User/, count: 0
+      end
+
       should "render for a sitemap" do
         get users_path(format: :sitemap)
         assert_response :success

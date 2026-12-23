@@ -16,6 +16,17 @@ class DiscordNotificationJobTest < ActiveJob::TestCase
       assert_performed_jobs(3, only: DiscordNotificationJob)
     end
 
+    should "post the message as plain Markdown, shortened to the most Discord allows" do
+      stub_request(:post, %r{\Ahttps://discord\.com/api/webhooks/1234/secret}).to_return_json(body: {})
+      @forum_post.update!(body: "[b]long_hair[/b] #{"x" * 3000}")
+      DiscordNotificationJob.perform_now(forum_post: @forum_post)
+
+      assert_requested(:post, %r{\Ahttps://discord\.com/api/webhooks/1234/secret}) do |request|
+        description = JSON.parse(request.body).dig("embeds", 0, "description")
+        description.start_with?("long\\_hair xxx") && description.length == 2000
+      end
+    end
+
     should "fail without retrying if Discord rejects the message" do
       stub_request(:post, %r{\Ahttps://discord\.com/api/webhooks/1234/secret}).to_return(status: 404)
 

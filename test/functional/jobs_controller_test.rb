@@ -28,8 +28,22 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name: "prune bans").with { @job }
       should respond_to_search(name: "prune posts").with { [] }
 
+      should "filter jobs by status" do
+        finished_job = create(:good_job, performed_at: 1.minute.ago, finished_at: 1.minute.ago)
+        discarded_job = create(:good_job, performed_at: 1.minute.ago, finished_at: 1.minute.ago, error: "RuntimeError: failed")
+
+        get jobs_path(search: { status: "queued" }), as: :json
+        assert_equal([@job.id], response.parsed_body.pluck("id"))
+
+        get jobs_path(search: { status: "finished" }), as: :json
+        assert_equal([discarded_job.id, finished_job.id], response.parsed_body.pluck("id"))
+
+        get jobs_path(search: { status: "discarded" }), as: :json
+        assert_equal([discarded_job.id], response.parsed_body.pluck("id"))
+      end
+
       should "order jobs by date" do
-        other_job = create(:good_job, created_at: 1.day.ago, updated_at: 1.day.from_now, scheduled_at: 1.day.ago, performed_at: 1.hour.ago, finished_at: 1.hour.ago)
+        other_job = create(:good_job, created_at: 1.day.ago, updated_at: 1.day.from_now, scheduled_at: 1.day.from_now, performed_at: 1.hour.ago, finished_at: 1.hour.ago)
         @job.update!(performed_at: 1.day.ago, finished_at: 1.minute.ago)
 
         get jobs_path(search: { order: "created_at" }), as: :json
@@ -39,7 +53,7 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([other_job.id, @job.id], response.parsed_body.pluck("id"))
 
         get jobs_path(search: { order: "scheduled_at" }), as: :json
-        assert_equal([@job.id, other_job.id], response.parsed_body.pluck("id"))
+        assert_equal([other_job.id, @job.id], response.parsed_body.pluck("id"))
 
         get jobs_path(search: { order: "performed_at" }), as: :json
         assert_equal([other_job.id, @job.id], response.parsed_body.pluck("id"))

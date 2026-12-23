@@ -65,6 +65,12 @@ class ModerationReportTest < ActiveSupport::TestCase
       should allow_value("handled").for(:status)
       should_not allow_value("bogus").for(:status).with_message("is not included in the list")
 
+      should "allow reporting a comment and a forum post that have the same id" do
+        @forum_post = create(:forum_post, id: @comment.id, creator: @spammer)
+
+        assert_equal(true, build(:moderation_report, model: @forum_post, creator: @reporter).valid?)
+      end
+
       should "allow moderators to handle existing reports with longer reasons" do
         assert_nothing_raised do
           @report.update_column(:reason, "a" * 141) # rubocop:disable Rails/SkipsModelValidations -- simulate a report saved before the limit

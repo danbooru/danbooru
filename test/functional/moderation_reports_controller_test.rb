@@ -99,6 +99,13 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(@dmail.body, response.parsed_body.sole.dig("model", "body"))
         end
 
+        should "show the sender of a dmail as the reported user" do
+          get_auth moderation_reports_path(search: { id: @dmail_report.id }), @mod
+
+          assert_response :success
+          assert_select "a[href=?]", moderation_reports_path(search: { recipient_name: @spammer.name }), count: 1
+        end
+
         should "not show the reported dmail's share key" do
           get_auth moderation_reports_path, @mod
 

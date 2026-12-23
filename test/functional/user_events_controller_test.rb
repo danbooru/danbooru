@@ -81,6 +81,240 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#p-list-listing a[href='#{user_path(@user2)}']", text: @user2.name, count: @user2.user_events.count
       end
 
+      should "describe every category of event in table mode" do
+        messages = {
+          login: "Logged in.",
+          login_pending_verification: "Tried to login from a new location. Awaiting verification.",
+          login_verification: "Verified a new login location.",
+          login_location_verified: "Can now login from this location.",
+          reauthenticate: "Reauthenticated.",
+          failed_login: "Had a failed login attempt.",
+          failed_reauthenticate: "Entered an incorrect password.",
+          logout: "Logged out.",
+          user_creation: "Created their account.",
+          user_deletion: "Deleted their account.",
+          user_undeletion: "Had their account undeleted.",
+          password_reset_request: "Had a password reset requested.",
+          password_reset: "Reset their password.",
+          password_change: "Changed their password.",
+          email_change: "Changed their email address.",
+          email_verification: "Verified their email address.",
+          totp_enable: "Enabled 2FA.",
+          totp_update: "Changed their 2FA secret.",
+          totp_disable: "Disabled 2FA.",
+          totp_login_pending_verification: "Entered their password. Awaiting 2FA verification.",
+          totp_login: "Logged in with 2FA.",
+          totp_reauthenticate: "Reauthenticated with 2FA.",
+          totp_failed_login: "Entered an incorrect 2FA code.",
+          totp_failed_reauthenticate: "Entered an incorrect 2FA code.",
+          backup_code_generate: "Generated new backup codes.",
+          backup_code_login: "Logged in with a backup code.",
+          backup_code_reauthenticate: "Reauthenticated with a backup code.",
+          api_key_create: "Created a new API key.",
+          api_key_update: "Updated an API key.",
+          api_key_delete: "Deleted an API key.",
+          account_verification: "Verified their account.",
+        }
+
+        user = create(:user)
+        UserEvent.categories.each_key { |category| create(:user_event, user: user, category: category) }
+        get_auth user_events_path(limit: 100), user
+
+        assert_response :success
+        assert_equal(["Logged in.", *UserEvent.categories.keys.reverse.map { |category| messages[category.to_sym] }], css_select("td.message-column").map { |td| td.text.squish })
+      end
+
+      should "label events by banned users" do
+        banned_user = create(:banned_user)
+        create(:user_event, user: banned_user)
+
+        get_auth user_events_path, create(:moderator_user)
+        assert_response :success
+        assert_select "tbody tr", text: /Banned/, count: 1
+        assert_select "tr[data-user-id='#{banned_user.id}'] a", text: "Banned", count: 1
+
+        get_auth user_events_path, banned_user
+        assert_response :success
+        assert_select "tbody tr", count: 2
+        assert_select "tbody a", text: "Banned", count: 0
+      end
+
+      should "say so when a user has no events in list mode" do
+        get user_events_path(mode: "list")
+
+        assert_response :success
+        assert_select "#p-list-listing h1", text: "User Events"
+        assert_select "#p-list-listing p", text: "No events found."
+      end
+
+      context "for the location and browser of an event" do
+        setup do
+          @mod = create(:moderator_user)
+          @user3 = create(:user)
+        end
+
+        should "show the city and country, and label proxies to moderators" do
+          create(:user_event, user: @user3, ip_addr: "8.8.8.8")
+          create(:ip_geolocation, ip_addr: "8.8.8.8", city: "Mountain View", country: "US", is_proxy: true)
+
+          get_auth user_events_path(search: { user_id: @user3.id }), @mod
+          assert_response :success
+          assert_select "td.location-column", text: /Mountain View,\s+US/
+          assert_select "td.ip-address-column a", text: "8.8.8.8"
+          assert_select "td.ip-address-column a", text: "Proxy"
+          assert_select "td.ip-address-column a[href='#{ip_address_path("8.8.8.8")}']"
+
+          get_auth user_user_events_path(@user3), @mod
+          assert_response :success
+          assert_select "#p-list-listing a", text: "Mountain View"
+          assert_select "#p-list-listing a", text: "US"
+          assert_select "#p-list-listing a", text: "8.8.8.8"
+          assert_select "#p-list-listing a", text: "Proxy"
+          assert_select "#p-list-listing a[href='#{ip_address_path("8.8.8.8")}']"
+        end
+
+        should "not label proxies or link to the IP lookup for regular users" do
+          create(:user_event, user: @user3, ip_addr: "8.8.8.8")
+          create(:ip_geolocation, ip_addr: "8.8.8.8", city: "Mountain View", country: "US", is_proxy: true)
+
+          get_auth user_events_path, @user3
+          assert_response :success
+          assert_select "td.location-column", text: /Mountain View,\s+US/
+          assert_select "td.ip-address-column a", count: 1, text: "8.8.8.8"
+
+          get_auth user_user_events_path(@user3), @user3
+          assert_response :success
+          assert_select "#p-list-listing a", text: "Mountain View"
+          assert_select "#p-list-listing a", text: "8.8.8.8"
+          assert_select "#p-list-listing a", text: "Proxy", count: 0
+          assert_select "#p-list-listing a[href='#{ip_address_path("8.8.8.8")}']", count: 0
+        end
+
+        should "leave out the location when the city isn't known" do
+          create(:user_event, user: @user3, ip_addr: "8.8.8.8")
+          create(:ip_geolocation, ip_addr: "8.8.8.8", city: nil, country: "US")
+
+          get_auth user_events_path, @user3
+          assert_response :success
+          assert_select "td.location-column", text: ""
+
+          get_auth user_user_events_path(@user3), @user3
+          assert_response :success
+          assert_select "#p-list-listing a", text: "8.8.8.8"
+          assert_select "#p-list-listing a", text: "US", count: 0
+        end
+
+        should "show the subnet of IPv6 addresses" do
+          create(:user_event, user: @user3, ip_addr: "2600:1700::1234")
+
+          get_auth user_events_path, @user3
+          assert_response :success
+          assert_select "td.ip-address-column a[title='2600:1700::1234']", text: "2600:1700::/64"
+
+          get_auth user_user_events_path(@user3), @user3
+          assert_response :success
+          assert_select "#p-list-listing a[title='2600:1700::1234']", text: "2600:1700::/64"
+        end
+
+        should "label Tor addresses" do
+          create(:user_event, user: @user3, ip_addr: "2405:8100:8000::1")
+
+          get_auth user_events_path(search: { user_id: @user3.id }), @mod
+          assert_response :success
+          assert_select "td.location-column a", text: "Tor"
+          assert_select "td.ip-address-column a", text: "Proxy"
+          assert_select "td.ip-address-column a[title='2405:8100:8000::1']", text: "2405:8100:8000::/64"
+
+          get_auth user_user_events_path(@user3), @mod
+          assert_response :success
+          assert_select "#p-list-listing a", text: "Tor"
+          assert_select "#p-list-listing a", text: "Proxy"
+          assert_select "#p-list-listing a[title='2405:8100:8000::1']", text: "2405:8100:8000::/64"
+        end
+
+        should "link to other events with the same browser and OS" do
+          event = create(:user_event, user: @user3, user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
+          create(:user_event, user: @user3, user_agent: "curl/7.61.1")
+
+          get_auth user_events_path(search: { user_id: @user3.id }), @mod
+          assert_response :success
+          browser_link = css_select("td.browser-column a").find { |a| a.text == "Firefox 128" }
+          os_link = css_select("td.os-column a").find { |a| a.text == "Linux x86_64" }
+
+          get browser_link["href"]
+          assert_select "tbody tr", count: 1
+          assert_select "tr[data-id='#{event.id}']"
+
+          get os_link["href"]
+          assert_select "tbody tr", count: 1
+          assert_select "tr[data-id='#{event.id}']"
+        end
+
+        should "not show a browser or OS in list mode when the user agent is blank" do
+          create(:user_event, user: @user3, user_agent: "")
+          get_auth user_user_events_path(@user3), @mod
+
+          assert_response :success
+          assert_select "#p-list-listing a[title='']", count: 0
+          assert_select "#p-list-listing a", text: "»", count: 1
+        end
+      end
+
+      context "for users who share an IP or session with other users" do
+        setup do
+          @user3 = create(:user)
+          @shared_event = create(:user_event, user: @user3, ip_addr: "8.8.8.8")
+          @geolocation = create(:ip_geolocation, ip_addr: "8.8.8.8", city: "Mountain View", country: "US")
+        end
+
+        should "show moderators the accounts that share an IP" do
+          sockpuppet = create(:banned_user)
+          create(:user_event, user: sockpuppet, ip_addr: "8.8.8.9")
+          create(:ip_geolocation, ip_addr: "8.8.8.9", city: "Los Angeles", country: "US")
+
+          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user)
+
+          assert_response :success
+          assert_select "strong", text: "Other Accounts"
+          assert_select "a.user-banned-color[data-user-id='#{sockpuppet.id}']"
+          assert_select "a[href='#{user_events_path(search: { ip_addr: "8.8.8.0/24" })}']", text: "8.8.8.0/24"
+          assert_select "a", text: "Los Angeles, US"
+          assert_select "p.fineprint", text: /Accounts with the same IP may not be the same user/
+        end
+
+        should "not show a location for shared IPs without one" do
+          sockpuppet = create(:user)
+          create(:user_event, user: sockpuppet, ip_addr: "8.8.8.9")
+
+          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user)
+
+          assert_response :success
+          assert_select ".chip-primary-bg a[data-user-id='#{sockpuppet.id}']"
+          assert_select ".chip-secondary-bg a", count: 1, text: "8.8.8.0/24"
+        end
+
+        should "not warn that users may be different when they share a session" do
+          sockpuppet = create(:banned_user)
+          create(:user_event, user: sockpuppet, session_id: @shared_event.session_id)
+
+          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user)
+
+          assert_response :success
+          assert_select "a.user-banned-color[data-user-id='#{sockpuppet.id}']"
+          assert_select "a[href='#{user_events_path(search: { session_id: @shared_event.session_id })}']", text: @shared_event.session_id.first(7)
+          assert_select "p.fineprint", text: /Accounts with the same IP/, count: 0
+        end
+
+        should "not show other accounts to the user" do
+          create(:user_event, user: create(:user), ip_addr: "8.8.8.8")
+          get_auth user_user_events_path(@user3, mode: "table"), @user3
+
+          assert_response :success
+          assert_select "h1", text: "Account History: #{@user3.name}"
+          assert_select "strong", text: "Other Accounts", count: 0
+        end
+      end
+
       should "not show mods events by users of the same or higher level" do
         @mod = create(:moderator_user)
         create(:user_event, user: create(:moderator_user), category: :login)
