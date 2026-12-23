@@ -88,7 +88,7 @@ module Source
       end
 
       def http_downloader
-        super.disable_feature(:spoof_referrer)
+        super.disable_middleware(:spoof_referrer)
       end
 
       memoize def api_response

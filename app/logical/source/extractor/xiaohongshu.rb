@@ -89,6 +89,6 @@ class Source::Extractor::Xiaohongshu < Source::Extractor
   def http_downloader
     # http://sns-webpic-qc.xhs.cdn.com URLs fail with a spoofed referer. Ex: http://sns-webpic-qc.xhscdn.com/202405210748/f4ece3f93e230347cacc53e8628c35be/spectrum/1040g0k030p06mpo4k0005ovbk4n9t3fq5ms4iu0!nd_dft_wlteh_jpg_3
     # ci.xiaohongshu.com randomly drops connections.
-    super.disable_feature(:spoof_referrer).use(:retriable)
+    super.disable_middleware(:spoof_referrer).use(:retriable)
   end
 end

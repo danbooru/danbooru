@@ -257,6 +257,30 @@ gems:
     revision: eed5702c934b56f9694c2e7a75c9216cb8439446
     remote: https://github.com/ruby/gem_rbs_collection.git
     repo_dir: gems
+- name: faraday
+  version: '2.7'
+  source:
+    type: git
+    name: ruby/gem_rbs_collection
+    revision: 6d806dd26c8b3cbd468e1578bf71c49a3eca678f
+    remote: https://github.com/ruby/gem_rbs_collection.git
+    repo_dir: gems
+- name: faraday-multipart
+  version: '1.2'
+  source:
+    type: git
+    name: ruby/gem_rbs_collection
+    revision: 6ca2096d00eb5373fab698dfedd0275b9b2d2e53
+    remote: https://github.com/ruby/gem_rbs_collection.git
+    repo_dir: gems
+- name: faraday-net_http
+  version: '3.5'
+  source:
+    type: git
+    name: ruby/gem_rbs_collection
+    revision: 6d806dd26c8b3cbd468e1578bf71c49a3eca678f
+    remote: https://github.com/ruby/gem_rbs_collection.git
+    repo_dir: gems
 - name: ffi
   version: 1.17.4
   source:
@@ -449,8 +473,20 @@ gems:
   version: '0'
   source:
     type: stdlib
+- name: multipart-post
+  version: '2.4'
+  source:
+    type: git
+    name: ruby/gem_rbs_collection
+    revision: 6ca2096d00eb5373fab698dfedd0275b9b2d2e53
+    remote: https://github.com/ruby/gem_rbs_collection.git
+    repo_dir: gems
 - name: mutex_m
   version: 0.3.0
+  source:
+    type: rubygems
+- name: net-http
+  version: 0.11.0
   source:
     type: rubygems
 - name: net-imap

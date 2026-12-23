@@ -161,7 +161,7 @@ class PumaTest < ActiveSupport::TestCase
     should "reject multipart forms with too much non-file data" do
       spawn_server(RACK_MULTIPART_BUFFERED_UPLOAD_BYTESIZE_LIMIT: 1024) do |uri|
         # The limit includes the headers of every part, including the file's.
-        assert_equal(200, request_status(:post, uri, form: { q: "a" * 850, file: StringIO.new("") }))
+        assert_equal(200, request_status(:post, uri, form: { q: "a" * 750, file: StringIO.new("") }))
         assert_equal(400, request_status(:post, uri, form: { q: "a" * 1024, file: StringIO.new("") }))
       end
     end

@@ -13,6 +13,7 @@ gems:
   # Standard libraries that the app requires, which aren't gems in the Gemfile.lock.
   - name: open3
   - name: shellwords
+  - name: zlib
   # Its bundled signatures refer to a type that doesn't exist (`_Singleton`).
   - name: shakapacker
     ignore: true
