@@ -95,6 +95,16 @@ class PostQueryParserTest < ActiveSupport::TestCase
       assert_parse_equals("none", "(((((a)))))", max_nesting_depth: 4)
       assert_parse_equals("none", "a or (b or (c or (d or (e or (f or g)))))", max_nesting_depth: 4)
       assert_parse_equals("none", "a (b (c (d (e (f g)))))", max_nesting_depth: 4)
+
+      assert_parse_equals("a", "(((((a)))))")
+      assert_parse_equals("none", "((((((a))))))")
+    end
+
+    should "reject queries with more than 200 terms" do
+      terms = ("a001".."a200").to_a
+
+      assert_parse_equals("(or #{terms.join(" ")})", terms.join(" or "))
+      assert_parse_equals("none", "#{terms.join(" or ")} or b")
     end
 
     should "flatten long OR and AND chains without nested recursion" do

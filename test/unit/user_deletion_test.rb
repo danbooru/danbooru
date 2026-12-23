@@ -121,6 +121,19 @@ class UserDeletionTest < ActiveSupport::TestCase
       assert_nil(@user.totp_last_used_at)
     end
 
+    should "reset the user's settings and clear when they were last active" do
+      @user.update!(theme: "dark", custom_style: "body { color: red; }", per_page: 50, favorite_tags: "touhou", disable_tagged_filenames: true, last_logged_in_at: 1.day.ago, last_forum_read_at: 1.day.ago)
+      perform_enqueued_jobs { @deletion.delete! }
+
+      assert_equal("auto", @user.reload.theme)
+      assert_equal(true, @user.custom_style.blank?)
+      assert_equal(20, @user.per_page)
+      assert_equal(true, @user.favorite_tags.blank?)
+      assert_equal(false, @user.disable_tagged_filenames)
+      assert_nil(@user.last_logged_in_at)
+      assert_nil(@user.last_forum_read_at)
+    end
+
     should "not generate a modaction" do
       @deletion.delete!
 
@@ -261,6 +274,16 @@ class UserDeletionTest < ActiveSupport::TestCase
       assert_equal("user_undelete", ModAction.last.category)
       assert_equal(@deletion.deleter, ModAction.last.creator)
       assert_equal(@user, ModAction.last.subject)
+    end
+
+    should "restore the user's latest name if they had changed their name before" do
+      @user = create(:user, name: "old_name", password: "hunter22")
+      create(:user_name_change_request, user: @user, original_name: "old_name", desired_name: "new_name")
+      @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user), password: "hunter22")
+
+      @deletion.delete!
+      @deletion.undelete!
+      assert_equal("new_name", @user.reload.name)
     end
 
     should "not work without a new password" do

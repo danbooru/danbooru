@@ -501,8 +501,16 @@ class UserTest < ActiveSupport::TestCase
         assert_equal(["Name is a reserved name and can't be used"], user.errors.full_messages)
       end
 
+      should "not ask the system user to change their name" do
+        assert_equal(false, User.system.name_invalid?)
+      end
+
       should "not be in the same format as a deleted user" do
         user = build(:user, name: "user_1234")
+        user.save
+        assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
+
+        user = build(:user, name: "User_1234")
         user.save
         assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
       end
@@ -520,6 +528,9 @@ class UserTest < ActiveSupport::TestCase
       should_not allow_value("admin").for(:name)
       should_not allow_value("mod").for(:name)
       should_not allow_value("moderator").for(:name)
+
+      should allow_value("xy").for(:name)
+      should_not allow_value("x").for(:name).with_message("must be more than 1 character long")
 
       should_not allow_value("foo_\u115F").for(:name)
       should_not allow_value("foo_\u1160").for(:name)

@@ -442,7 +442,14 @@ class TagTest < ActiveSupport::TestCase
       should_not allow_value("café").for(:name).on(:create)
       should_not allow_value("東方").for(:name).on(:create)
       should_not allow_value("FAV:blah").for(:name).on(:create)
+      should allow_value("X" * 170).for(:name).on(:create)
       should_not allow_value("X" * 171).for(:name).on(:create)
+
+      should_not allow_value("new").for(:name).on(:create)
+      should_not allow_value("search").for(:name).on(:create)
+      should_not allow_value("and").for(:name).on(:create)
+      should_not allow_value("or").for(:name).on(:create)
+      should_not allow_value("not").for(:name).on(:create)
 
       should_not allow_value("foo)").for(:name).on(:create)
       should_not allow_value("foo(").for(:name).on(:create)
