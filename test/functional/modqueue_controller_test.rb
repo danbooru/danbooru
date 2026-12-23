@@ -60,6 +60,39 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post_#{appealed_post.id}", text: /good art/
       end
 
+      should "count the posts for each status, reason, rating, uploader, and tag in the sidebar" do
+        uploader = create(:user)
+        tag = create(:tag, name: "touhou", category: Tag.categories.copyright)
+        posts = create_list(:pending_post, 2, uploader: uploader, rating: "s", tag_string: "touhou")
+        create(:post_flag, post: create(:post, rating: "e"))
+        posts.each { |post| create(:post_disapproval, post: post, reason: "poor_quality") }
+
+        get_auth modqueue_index_path, @admin
+        assert_response :success
+
+        assert_select "#sidebar li", text: /status:pending\s+2/
+        assert_select "#sidebar li", text: /status:flagged\s+1/
+        assert_select "#sidebar li", text: /status:appealed\s+0/
+        assert_select "#sidebar li", text: /disapproved:poor_quality\s+2/
+        assert_select "#sidebar li", text: /rating:sensitive\s+2/
+        assert_select "#sidebar li", text: /rating:explicit\s+1/
+        assert_select "#sidebar li", text: /#{uploader.pretty_name}\s+2/
+        assert_select "#sidebar li", text: /#{tag.pretty_name}\s+2/
+      end
+
+      should "show problems with a post under its thumbnail" do
+        bad_post = create(:pending_post, source: "", tag_string: "bad_source")
+        create(:post_disapproval, post: bad_post, reason: "poor_quality")
+        good_post = create(:pending_post, source: "https://example.com")
+
+        get_auth modqueue_index_path, @admin
+        assert_response :success
+        assert_select "#post_#{bad_post.id} span", text: "Poor Quality: 1"
+        assert_select "#post_#{bad_post.id} span", text: "Bad Source"
+        assert_select "#post_#{bad_post.id} span", text: "No Source"
+        assert_select "#post_#{good_post.id} span", text: /Poor Quality|Bad Source|No Source/, count: 0
+      end
+
       should "only show the names of disapprovers to users who can see them" do
         disapproval = create(:post_disapproval, post: create(:pending_post), message: "bad anatomy")
 
@@ -125,6 +158,7 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         get_auth modqueue_index_path, @admin, as: :json
 
         assert_response :success
+        assert_equal([true], response.parsed_body.pluck("is_pending").uniq)
       end
 
       should "support the only= URL param" do
