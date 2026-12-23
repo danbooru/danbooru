@@ -23,10 +23,12 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render" do
+      should "list the mod actions" do
         create(:mod_action)
         get mod_actions_path
+
         assert_response :success
+        assert_select "#mod-action-#{ModAction.last.id} a", text: ModAction.last.creator.pretty_name
       end
 
       should "work for `Accept: */*`" do

@@ -116,9 +116,12 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_disapproval = create(:post_disapproval, message: "bad")
       end
 
-      should "render" do
+      should "list the disapprovals" do
         get post_disapprovals_path
+
         assert_response :success
+        assert_select "tbody tr", count: 3
+        assert_select "#post-disapproval-#{@unrelated_disapproval.id} td", text: /bad/
       end
 
       should "render the post link as dtext so it has a tooltip" do
@@ -217,6 +220,8 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
         get post_disapproval_path(@disapproval), as: :json
 
         assert_response :success
+        assert_equal(@disapproval.id, response.parsed_body["id"])
+        assert_equal(@disapproval.reason, response.parsed_body["reason"])
       end
     end
 

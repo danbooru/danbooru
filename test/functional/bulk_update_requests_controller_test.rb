@@ -45,14 +45,18 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
     context "#new" do
       should "render" do
         get_auth new_bulk_update_request_path, @user
+
         assert_response :success
+        assert_select "textarea[name='bulk_update_request[script]']"
       end
     end
 
     context "#edit" do
       should "render" do
         get_auth edit_bulk_update_request_path(@bulk_update_request), @user
+
         assert_response :success
+        assert_select "textarea[name='bulk_update_request[script]']", text: @bulk_update_request.script
       end
     end
 
@@ -404,9 +408,11 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#show" do
-      should "render" do
+      should "show the request" do
         get bulk_update_request_path(@bulk_update_request)
+
         assert_response :success
+        assert_select "#c-bulk-update-requests", text: /create alias aaa\s+->\s+bbb/
       end
 
       should "link to the forum post and show its votes" do

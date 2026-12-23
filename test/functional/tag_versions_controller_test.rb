@@ -11,19 +11,33 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
         travel_to(2.hours.ago) { @tag.update!(is_deprecated: false, updater: @user) }
       end
 
-      should "render" do
+      should "list the versions" do
         get tag_versions_path
+
         assert_response :success
+        assert_select "td", text: /test/
       end
 
-      should "render for a tag" do
+      should "show the versions of a single tag" do
+        other_tag = create(:tag, name: "other", created_at: 6.months.ago)
+        other_tag.update!(category: Tag.categories.character, updater: create(:user))
         get tag_versions_path(search: { name_matches: @tag.name })
+
         assert_response :success
+        assert_select "h1", text: "Tag History: test"
+        assert_select "td a", text: "test"
+        assert_select "td a", text: "other", count: 0
       end
 
-      should "render for a user" do
+      should "show the versions made by a single user" do
+        other_tag = create(:tag, name: "other", created_at: 6.months.ago)
+        other_tag.update!(category: Tag.categories.character, updater: create(:user))
         get tag_versions_path(search: { updater_id: @user.id })
+
         assert_response :success
+        assert_select "h1", text: "Tag History: #{@user.pretty_name}"
+        assert_select "td a", text: "test"
+        assert_select "td a", text: "other", count: 0
       end
 
       should "render for a json response" do

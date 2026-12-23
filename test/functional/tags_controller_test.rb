@@ -21,9 +21,11 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render" do
+      should "list the tags" do
         get tags_path
+
         assert_response :success
+        assert_select "td", text: /touhou/
       end
 
       should "render for a sitemap" do
@@ -63,11 +65,6 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
             create(:wiki_page, title: "hatsune_miku", body: "[[vocaloid]]")
             create(:artist, name: "wokada")
           end
-        end
-
-        should "render" do
-          get tags_path
-          assert_response :success
         end
 
         should respond_to_search.with { [@empty, @axe, @weapon, @vocaloid, @wokada, @hatsune_miku, @miku, @tag] }
@@ -131,9 +128,11 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show the tag" do
         get tag_path(@tag)
+
         assert_response :success
+        assert_select "h1", text: /touhou/
       end
 
       should "find the tag by name" do

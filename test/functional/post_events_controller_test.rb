@@ -37,6 +37,9 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         get post_events_path
 
         assert_response :success
+        assert_select "h1", text: "Events"
+        assert_select "#c-post-events a[href='#{post_path(@post)}']"
+        assert_select "input[name='search[creator_name]']"
       end
 
       should "not show the old md5 of a replacement on a post the user can't see" do
@@ -53,6 +56,8 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         get post_post_events_path(@post.id)
 
         assert_response :success
+        assert_select "h1", text: "Events: post ##{@post.id}"
+        assert_select "#c-post-events form", count: 0
       end
 
       should "show reasons that are only a period" do
@@ -72,6 +77,7 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         get post_events_path, as: :json
 
         assert_response :success
+        assert_includes(response.parsed_body.pluck("post_id"), @post.id)
       end
 
       should "allow searching by category" do
@@ -96,9 +102,12 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a moderator" do
-        should "render" do
+        should "show who flagged and disapproved posts" do
           get_auth post_events_path, create(:mod_user)
+
           assert_response :success
+          assert_select ".prose", text: /post ##{@post.id} was disapproved by #{@user.pretty_name}/
+          assert_select ".prose", text: /post ##{@post.id} was flagged by #{@user.pretty_name}/
         end
 
         should "allow searching flags by creator" do

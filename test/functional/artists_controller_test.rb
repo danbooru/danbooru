@@ -34,14 +34,19 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work for html responses" do
+      should "show the artist" do
         get artist_path(@masao.id)
+
         assert_response :success
+        assert_select "#a-show a.heading", text: "masao"
+        assert_select "a[href='#{posts_path(tags: "masao")}']"
       end
 
-      should "work for xml responses" do
+      should "return the artist as XML" do
         get artist_path(@masao.id), as: :xml
+
         assert_response :success
+        assert_equal("masao", response.parsed_body.at_xpath("/artist/name").text)
       end
 
       should "get the show page for a negated tag" do
@@ -161,7 +166,9 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render" do
         get_auth edit_artist_path(@artist.id), @user
+
         assert_response :success
+        assert_select "input[name='artist[name]'][value='#{@artist.name}']"
       end
 
       should "render for an invalid url" do

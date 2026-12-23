@@ -379,7 +379,10 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_post_replacement_path, create(:moderator_user), params: { post_id: create(:post).id }
+
         assert_response :success
+        assert_select "form input[type=file][name='post_replacement[replacement_file]']"
+        assert_select "form input[name='post_replacement[replacement_url]']"
       end
 
       should "return 400 for a missing post" do
@@ -418,9 +421,12 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         @admin_replacement = create(:post_replacement, creator: @admin)
       end
 
-      should "render" do
+      should "list the replacements" do
         get post_replacements_path
+
         assert_response :success
+        assert_select "tbody tr", count: 2
+        assert_select "#post-replacement-#{@post_replacement.id} a[href='#{post_path(@post_replacement.post)}']"
       end
 
       should "only allow moderators to search for partial md5s" do
@@ -517,6 +523,8 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         get post_replacement_path(@replacement), as: :json
 
         assert_response :success
+        assert_equal(@replacement.id, response.parsed_body["id"])
+        assert_equal(@replacement.post_id, response.parsed_body["post_id"])
       end
     end
   end

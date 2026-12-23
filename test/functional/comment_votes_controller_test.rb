@@ -16,9 +16,12 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "as a user" do
-        should "render" do
+        should "not show other users' votes" do
           get_auth comment_votes_path, @user
+
           assert_response :success
+          assert_select "h1", text: "Comment Votes"
+          assert_select "tbody tr", count: 0
         end
 
         should "not show the text or creator of a deleted comment the user voted on" do
@@ -71,9 +74,12 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "compact variant" do
-        should "render" do
+        should "list the votes and voters" do
           get_auth comment_votes_path(variant: "compact"), create(:moderator_user)
+
           assert_response :success
+          assert_select "tbody tr", count: 3
+          assert_select "#comment-vote-#{@vote.id} a", text: @voter.pretty_name
         end
       end
 
@@ -93,12 +99,16 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
 
       should "show the vote to the voter" do
         get_auth comment_vote_path(@comment_vote), @user, as: :json
+
         assert_response :success
+        assert_equal(@comment_vote.id, response.parsed_body["id"])
       end
 
       should "show the vote to moderators" do
         get_auth comment_vote_path(@comment_vote), create(:moderator_user), as: :json
+
         assert_response :success
+        assert_equal(@comment_vote.id, response.parsed_body["id"])
       end
 
       should "not show the vote to other users" do

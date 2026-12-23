@@ -12,18 +12,27 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
 
     context "posts action" do
       should "render" do
-        get posts_counts_path
+        create(:post, tag_string: "aaa")
+        get posts_counts_path(tags: "aaa")
+
         assert_response :success
+        assert_select "#a-posts", text: /Post count for aaa:\s+1/
       end
 
       should "render for json" do
-        get posts_counts_path(format: :json)
+        create(:post, tag_string: "aaa")
+        get posts_counts_path(format: :json, tags: "aaa")
+
         assert_response :success
+        assert_equal({ "counts" => { "posts" => 1 }}, response.parsed_body)
       end
 
       should "render for xml" do
-        get posts_counts_path(format: :xml)
+        create(:post, tag_string: "aaa")
+        get posts_counts_path(format: :xml, tags: "aaa")
+
         assert_response :success
+        assert_equal("1", response.parsed_body.at_xpath("/counts/posts").text)
       end
 
       should "return a 422 error for searches with too many tags" do

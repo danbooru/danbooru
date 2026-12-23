@@ -21,14 +21,18 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render" do
         get_auth edit_user_feedback_path(@user_feedback), @critic
+
         assert_response :success
+        assert_select "textarea[name='user_feedback[body]']", text: @user_feedback.body
       end
     end
 
     context "show action" do
       should "allow all users to see undeleted feedbacks" do
         get user_feedback_path(@user_feedback)
+
         assert_response :success
+        assert_select ".prose", text: @user_feedback.body
       end
 
       should "only link to the edit page for users who can edit the feedback" do
@@ -59,7 +63,9 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
       should "allow moderators to see deleted feedbacks" do
         @user_feedback = create(:user_feedback, is_deleted: true)
         get_auth user_feedback_path(@user_feedback), @mod
+
         assert_response :success
+        assert_select "body", text: /#{Regexp.escape(@user_feedback.body)}/
       end
 
       should "not allow members to see deleted feedbacks" do
@@ -75,9 +81,13 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         @unrelated_feedback = create(:user_feedback, is_deleted: true)
       end
 
-      should "render" do
+      should "list the feedbacks except deleted ones" do
         get_auth user_feedbacks_path, @user
+
         assert_response :success
+        assert_select "#user-feedback-#{@user_feedback.id}"
+        assert_select "#user-feedback-#{@other_feedback.id} td", text: /blah/
+        assert_select "#user-feedback-#{@unrelated_feedback.id}", count: 0
       end
 
       should "show moderators deleted feedbacks and links to change them" do

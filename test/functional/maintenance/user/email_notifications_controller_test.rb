@@ -11,9 +11,11 @@ module Maintenance
         end
 
         context "#show" do
-          should "render" do
+          should "ask the user to confirm that they want to unsubscribe" do
             get_auth maintenance_user_email_notification_path(user_id: @user.id), @user
+
             assert_response :success
+            assert_select "form[method=post][action='#{maintenance_user_email_notification_path}'] input[name=user_id][value='#{@user.id}']"
           end
         end
 

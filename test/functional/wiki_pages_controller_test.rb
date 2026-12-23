@@ -21,9 +21,11 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "render" do
+      should "list the wiki pages" do
         get wiki_pages_path
+
         assert_response :success
+        assert_select "a[href='#{wiki_page_path(@miku)}']", text: "hatsune miku"
       end
 
       should "return 422 for search params with the wrong type" do
@@ -206,9 +208,11 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response 404
       end
 
-      should "render for a title" do
+      should "find a wiki page by title" do
         get wiki_page_path(@wiki_page.title)
+
         assert_response :success
+        assert_select "h1", text: @wiki_page.pretty_title
       end
 
       should "render for a wiki without a tag" do

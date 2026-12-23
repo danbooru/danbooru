@@ -10,7 +10,9 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_ip_ban_path, @admin
+
         assert_response :success
+        assert_select "input[name='ip_ban[ip_addr]']"
       end
 
       should "render with an unknown category" do
@@ -76,9 +78,11 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "render" do
+      should "list the IP bans" do
         get_auth ip_bans_path, @admin
+
         assert_response :success
+        assert_select "td", text: /#{@ip_ban.ip_addr}/
       end
 
       should "ignore orders with Unicode characters" do

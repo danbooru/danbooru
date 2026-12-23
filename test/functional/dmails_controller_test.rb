@@ -10,9 +10,12 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "new action" do
-      should "get the page" do
+      should "render the form" do
         get_auth new_dmail_path, @user
+
         assert_response :success
+        assert_select "input[name='dmail[to_name]']"
+        assert_select "input[name='dmail[title]']"
       end
 
       should "render for json" do
@@ -28,13 +31,20 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
         should "prefill the fields" do
           get_auth new_dmail_path, @user, params: { respond_to_id: @dmail.id }
+
           assert_response :success
+          assert_select "#dmail_to_name[value='#{@user.name}']"
+          assert_select "#dmail_title[value='Re: #{@dmail.title}']"
+          assert_select "#dmail_body", text: %r{\[quote\]\s+#{@user.pretty_name} said:\s+#{@dmail.body}\s+\[/quote\]}
         end
 
         context "and a forward flag" do
           should "not populate the to field" do
             get_auth new_dmail_path, @user, params: { respond_to_id: @dmail.id, forward: true }
+
             assert_response :success
+            assert_select "#dmail_to_name:not([value])"
+            assert_select "#dmail_body", text: /#{@dmail.body}/
           end
         end
       end
@@ -167,7 +177,9 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
       should "show dmails not owned by the current user when given a valid key" do
         get_auth dmail_path(@dmail, key: @dmail.key), @unrelated_user
+
         assert_response :success
+        assert_select ".prose", text: @dmail.body
       end
 
       should "not show dmails not owned by the current user when given an invalid key" do

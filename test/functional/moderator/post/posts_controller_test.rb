@@ -18,7 +18,9 @@ module Moderator
         context "confirm_move_favorites action" do
           should "render" do
             get_auth confirm_move_favorites_moderator_post_post_path(@post), @admin
+
             assert_response :success
+            assert_select "form[action='#{move_favorites_moderator_post_post_path(@post)}'] input[value=Submit]"
           end
         end
 

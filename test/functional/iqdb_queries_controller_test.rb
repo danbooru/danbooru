@@ -87,7 +87,9 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
 
       should "allow members to view the search page" do
         get_auth iqdb_queries_path, @user
+
         assert_response :success
+        assert_select "form[action='#{iqdb_queries_path}'] input[name='search[url]']"
       end
 
       should "filter matches by the similarity param in the API" do

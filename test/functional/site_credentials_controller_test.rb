@@ -10,7 +10,9 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "be viewable by admins" do
         get_auth new_site_credential_path, @admin, reauthenticate: true
+
         assert_response :success
+        assert_select "select[name='site_credential[site]'] option", text: "Pixiv"
       end
 
       should "not be viewable by non-admins" do
@@ -229,6 +231,7 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         get_auth site_credential_path(@site_credential), @admin, as: :json, reauthenticate: true
 
         assert_response :success
+        assert_equal(@site_credential.id, response.parsed_body["id"])
       end
 
       should "not show personal credentials belonging to other admins" do

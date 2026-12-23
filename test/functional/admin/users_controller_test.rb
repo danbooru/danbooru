@@ -15,9 +15,12 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
-      should "render for a superadmin" do
+      should "show promote and demote buttons to a superadmin" do
         get_auth edit_admin_user_path(create(:builder_user)), create(:superadmin_user)
+
         assert_response :success
+        assert_select "a", text: "Promote"
+        assert_select "a", text: "Demote"
       end
 
       should "not render for a regular user" do

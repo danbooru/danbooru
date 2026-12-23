@@ -37,11 +37,14 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a user with 2FA disabled" do
-        should "work for the user" do
+        should "show a QR code and an Enable button" do
           @user = create(:user)
           get_auth edit_user_totp_path(user_id: @user.id), @user, reauthenticate: true
 
           assert_response :success
+          assert_select "#c-totp .card svg"
+          assert_select "form[action='#{user_totp_path(@user)}'] input[type=submit][value=Enable]"
+          assert_select "input[type=submit][value=Disable]", count: 0
         end
 
         should "not allow a user to view a different user's 2FA edit page" do

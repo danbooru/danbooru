@@ -94,8 +94,11 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
 
       context "as a user" do
         should "render" do
-          get_auth comment_votes_path, @user
+          get_auth forum_posts_path, @user
+
           assert_response :success
+          assert_select ".forum-post-topic-title a", text: @forum_topic.title
+          assert_select ".forum-post-excerpt a[href='#{forum_post_path(@forum_post)}']", text: @forum_post.body
         end
 
         forum_posts = respond_to_search.as_user { @user }
@@ -158,12 +161,16 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render if the editor is the creator of the topic" do
         get_auth edit_forum_post_path(@forum_post), @user
+
         assert_response :success
+        assert_select "textarea[name='forum_post[body]']", text: @forum_post.body
       end
 
       should "render if the editor is a moderator" do
         get_auth edit_forum_post_path(@forum_post), @mod
+
         assert_response :success
+        assert_select "textarea[name='forum_post[body]']", text: @forum_post.body
       end
 
       should "fail if the editor is not the creator of the topic and is not a moderator" do

@@ -173,24 +173,29 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         get_auth source_path, @user
 
         assert_response :success
+        assert_select "input[name='url']"
+        assert_select "#a-show .card", count: 1
       end
 
       should "work for a HTML response with a URL" do
         get_auth source_path, @user, params: { url: "https://twitter.com/ttguweiz/status/1794358058526892509" }
 
         assert_response :success
+        assert_select "#a-show .prose", text: %r{Source: https://.*/ttguweiz/status/1794358058526892509}
       end
 
       should "work for a HTML response with mode=json" do
         get_auth source_path, @user, params: { url: "https://twitter.com/ttguweiz/status/1794358058526892509", mode: "json" }
 
         assert_response :success
+        assert_select "#a-show .font-monospace", text: /"page_url": "[^"]*1794358058526892509"/
       end
 
       should "work for a HTML response with mode=test" do
         get_auth source_path, @user, params: { url: "https://twitter.com/ttguweiz/status/1794358058526892509", mode: "test" }
 
         assert_response :success
+        assert_select "#a-show .font-monospace", text: /page_url: "[^"]*1794358058526892509"/
       end
 
       should "show the file size for mode=test when the server doesn't send a Content-Length" do

@@ -16,12 +16,17 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
 
       should "render" do
         get post_votes_path
+
         assert_response :success
+        assert_select "h1", text: "Post Votes"
       end
 
       should "render for a compact view" do
         get post_votes_path(variant: "compact")
+
         assert_response :success
+        assert_select "h1", count: 0
+        assert_select "input[name='search[user_name]']"
       end
 
       should "show public upvotes to anonymous users" do
@@ -144,7 +149,10 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
 
         should "show the vote to admins" do
           get_auth post_vote_path(@post_vote), create(:admin_user), as: :json
+
           assert_response :success
+          assert_equal(@post_vote.id, response.parsed_body["id"])
+          assert_equal(@user.id, response.parsed_body["user_id"])
         end
       end
 

@@ -25,9 +25,12 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show the flag" do
         get post_flag_path(@post_flag), as: :json
+
         assert_response :success
+        assert_equal(@post_flag.id, response.parsed_body["id"])
+        assert_equal("xxx", response.parsed_body["reason"])
       end
     end
 
@@ -37,14 +40,19 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_flag = create(:post_flag, reason: "poor quality")
       end
 
-      should "render" do
+      should "list the flags" do
         get post_flags_path
+
         assert_response :success
+        assert_select "tbody tr", count: 3
+        assert_select "#post-flag-#{@post_flag.id} td", text: /xxx/
       end
 
       should "render for json" do
         get post_flags_path, as: :json
+
         assert_response :success
+        assert_equal([@unrelated_flag.id, @other_flag.id, @post_flag.id], response.parsed_body.pluck("id"))
       end
 
       should "hide flagger names from regular users" do
@@ -230,6 +238,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_post_flag_path(@post_flag), @flagger
 
         assert_response :success
+        assert_select "input[name='post_flag[reason]'][value='#{@post_flag.reason}']"
       end
 
       should "render as a dialog for the javascript format" do

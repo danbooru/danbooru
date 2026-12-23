@@ -33,27 +33,39 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
 
       should "render the gallery view for anonymous users" do
         get ai_tags_path
+
         assert_response :success
+        assert_select ".media-asset-preview"
       end
 
       should "render the gallery view for Members" do
         get_auth ai_tags_path, @user
+
         assert_response :success
+        assert_select ".media-asset-preview"
       end
 
       should "render the table view" do
         get_auth ai_tags_path(mode: "table"), @user
+
         assert_response :success
+        assert_select "td a", text: "post ##{@post1.id}"
+        assert_select "td a", text: "asset ##{@unposted_asset1.id}", count: 0
       end
 
-      should "render for search[is_posted]=true" do
-        get_auth ai_tags_path(search: { is_posted: true }), @user
+      should "show the tags of posted assets for search[is_posted]=true" do
+        get_auth ai_tags_path(search: { is_posted: true }), @user, as: :json
+
         assert_response :success
+        assert_equal([@posted_asset1.id, @posted_asset2.id], response.parsed_body.pluck("media_asset_id").uniq.sort)
       end
 
-      should "render for search[is_posted]=false" do
-        get_auth ai_tags_path(search: { is_posted: false }), @user
+      should "show the tags of unposted assets for search[is_posted]=false" do
+        get_auth ai_tags_path(search: { is_posted: false }, mode: "table"), @user
+
         assert_response :success
+        assert_select "td a", text: "asset ##{@unposted_asset1.id}"
+        assert_select "td a", text: "asset ##{@posted_asset1.id}", count: 0
       end
 
       should "work for search[has_post]" do

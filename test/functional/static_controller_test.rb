@@ -2,14 +2,21 @@ require "test_helper"
 
 class StaticControllerTest < ActionDispatch::IntegrationTest
   context "site_map action" do
-    should "work for anonymous users" do
+    should "not link to moderator pages for anonymous users" do
       get site_map_path
+
       assert_response :success
+      assert_select "#c-static a[href='#{posts_path}']"
+      assert_select "#c-static a[href='#{user_actions_path}']", count: 0
+      assert_select "#c-static a[href='#{ip_bans_path}']", count: 0
     end
 
-    should "work for admin users" do
+    should "link to moderator pages for admins" do
       get_auth site_map_path, create(:admin_user)
+
       assert_response :success
+      assert_select "#c-static a[href='#{user_actions_path}']"
+      assert_select "#c-static a[href='#{ip_bans_path}']"
     end
   end
 
@@ -168,14 +175,18 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
   context "colors action" do
     should "work" do
       get colors_path
+
       assert_response :success
+      assert_select "h1", text: "Colors"
     end
   end
 
   context "components action" do
     should "work" do
       get components_path
+
       assert_response :success
+      assert_select "h1", text: "Components"
     end
   end
 end

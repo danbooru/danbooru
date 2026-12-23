@@ -75,11 +75,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "grouped by comment" do
-        should "render" do
+        should "list the comments" do
           create(:comment)
 
           get comments_path(group_by: "comment")
+
           assert_response :success
+          assert_select "article.comment", count: 1
         end
 
         should "only keep the page and group_by params in the login links for anonymous users" do
@@ -262,11 +264,12 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_response 406
         end
 
-        should "render" do
+        should "list the comments in the atom feed" do
           @comment = create(:comment, post: @post)
           get comments_path(format: "atom")
 
           assert_response :success
+          assert_select "entry content", text: /#{@comment.body}/
         end
 
         should "title entries with the post's characters, copyrights and artists" do
@@ -347,6 +350,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_comment_path(@comment.id), @comment.creator
 
         assert_response :success
+        assert_select "textarea[name='comment[body]']", text: @comment.body
       end
 
       should "render for a moderator" do
@@ -354,6 +358,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_comment_path(@comment.id), @mod
 
         assert_response :success
+        assert_select "textarea[name='comment[body]']", text: @comment.body
       end
 
       should "not render for anyone else" do

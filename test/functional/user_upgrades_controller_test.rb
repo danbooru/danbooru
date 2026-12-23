@@ -24,6 +24,8 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         get_auth new_user_upgrade_path, @user
 
         assert_response :success
+        assert_select "h1", text: "Upgrade Account"
+        assert_select "form[action*='upgrade_type=gold'] button", text: "Upgrade to Gold"
       end
 
       should "render for a self upgrade to Platinum" do
@@ -31,6 +33,7 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         get_auth new_user_upgrade_path, @user
 
         assert_response :success
+        assert_select "form[action*='upgrade_type=gold']", count: 0
       end
 
       should "render for a gifted upgrade to Gold" do
@@ -38,6 +41,9 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         get_auth new_user_upgrade_path(user_id: @recipient.id), create(:user)
 
         assert_response :success
+        assert_select "h1", text: "Gift Account Upgrade"
+        assert_select "h6", text: "You are gifting this upgrade to #{@recipient.pretty_name}."
+        assert_select "form[action*='user_id=#{@recipient.id}'] button", text: "Upgrade to Gold"
       end
 
       should "render for a gifted upgrade to Platinum" do
@@ -45,6 +51,8 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         get_auth new_user_upgrade_path(user_id: @recipient.id), create(:user)
 
         assert_response :success
+        assert_select "#a-new p", text: "#{@recipient.pretty_name} is already Gold and can't be upgraded!"
+        assert_select "form[action*='upgrade_type=gold']", count: 0
       end
 
       should "render for an invalid gifted upgrade to a user who is already Platinum" do
@@ -52,24 +60,30 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         get_auth new_user_upgrade_path(user_id: @recipient.id), create(:user)
 
         assert_response :success
+        assert_select "#a-new p", text: "#{@recipient.pretty_name} is already above Gold and can't be upgraded!"
+        assert_select "form[action*='upgrade_type=gold']", count: 0
       end
 
-      should "render for the country param" do
-        get new_user_upgrade_path(country: "DE")
+      should "pass the country param on to the checkout" do
+        get_auth new_user_upgrade_path(country: "DE"), create(:user)
 
         assert_response :success
+        assert_select "form[action*='country=DE'] button", text: "Upgrade to Gold"
       end
 
-      should "render for the promo param" do
-        get new_user_upgrade_path(promo: "true")
+      should "pass the promo param on to the checkout" do
+        get_auth new_user_upgrade_path(promo: "true"), create(:user)
 
         assert_response :success
+        assert_select "form[action*='promo=true'] button", text: "Upgrade to Gold"
       end
 
       should "render for an anonymous user" do
         get new_user_upgrade_path
 
         assert_response :success
+        assert_select "a[href='#{new_user_path(url: new_user_upgrade_path)}']", text: "Create free account"
+        assert_select "form[action*='upgrade_type=gold']", count: 0
       end
 
       should "return 400 for a user_id param that is an array or hash" do
@@ -142,6 +156,7 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
           get_auth user_upgrade_path(@user_upgrade), @user_upgrade.purchaser
 
           assert_response :success
+          assert_select "#a-show p", text: /You are now a Gold user/
         end
 
         should "render for a gift upgrade for the purchaser" do
@@ -149,6 +164,7 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
           get_auth user_upgrade_path(@user_upgrade), @user_upgrade.purchaser
 
           assert_response :success
+          assert_select "#a-show p", text: /#{@user_upgrade.recipient.pretty_name} is now a Gold user/
         end
 
         should "render for a gift upgrade for the recipient" do
@@ -156,6 +172,7 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
           get_auth user_upgrade_path(@user_upgrade), @user_upgrade.recipient
 
           assert_response :success
+          assert_select "#a-show p", text: /#{@user_upgrade.purchaser.pretty_name} has upgraded your account to Gold/
         end
 
         should "be inaccessible to superadmins" do
@@ -179,6 +196,7 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
           get_auth user_upgrade_path(@user_upgrade), @user_upgrade.purchaser
 
           assert_response :success
+          assert_select "#a-show p", text: /This purchase has been refunded/
         end
       end
 
@@ -188,6 +206,7 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
           get_auth user_upgrade_path(@user_upgrade), @user_upgrade.purchaser
 
           assert_response :success
+          assert_select "#a-show p", text: /This order is still being processed/
         end
       end
     end

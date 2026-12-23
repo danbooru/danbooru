@@ -7,10 +7,12 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render for anonymous users" do
+      should "list the reports for anonymous users" do
         get reports_path
 
         assert_response :success
+        assert_select "a[href='#{report_path("posts", search: { period: "day" })}']", text: "Posts"
+        assert_select "a[href='#{report_path("users", search: { period: "day" })}']", text: "Users"
       end
     end
 
@@ -64,6 +66,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           get_auth report_path("posts"), @user
 
           assert_response :success
+          assert_select "h1", text: "Posts Report"
+          assert_select "form input[name='search[tags]']"
         end
 
         should "work with the period param" do

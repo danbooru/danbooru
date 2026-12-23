@@ -14,7 +14,10 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
     context "show action" do
       should "work for .json responses" do
         get related_tag_path(format: :json), params: { query: "touhou" }
+
         assert_response :success
+        assert_equal("touhou", response.parsed_body["query"])
+        assert_equal(["touhou"], response.parsed_body["related_tags"].map { |related| related["tag"]["name"] })
       end
 
       should "ignore array and hash sample size params" do
@@ -28,6 +31,8 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
       should "work for .js responses for copyright tags without a wiki" do
         get related_tag_path(format: :js), params: { query: "touhou" }, xhr: true
         assert_response :success
+        assert_includes(response.body, "all-related-tags-column")
+        assert_not_includes(response.body, "wiki-related-tags-column")
       end
 
       should "work for .js responses for character tags without a wiki" do
@@ -35,6 +40,8 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
 
         get related_tag_path(format: :js), params: { query: "chen" }, xhr: true
         assert_response :success
+        assert_includes(response.body, "general-related-tags-column")
+        assert_not_includes(response.body, "wiki-related-tags-column")
       end
 
       should "work for .js responses for character tags with a wiki" do
@@ -43,6 +50,8 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
 
         get related_tag_path(format: :js), params: { query: "chen" }, xhr: true
         assert_response :success
+        assert_includes(response.body, "wiki-related-tags-column")
+        assert_includes(response.body, 'data-tag-name=\"touhou\"')
       end
 
       should "return a 422 error for searches with too many tags" do

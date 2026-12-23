@@ -4,7 +4,9 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
   context "The status controller" do
     should "work for a html response" do
       get status_path
+
       assert_response :success
+      assert_select "h1", text: "Status"
     end
 
     should "work for a json response" do

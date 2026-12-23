@@ -162,9 +162,11 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "render" do
+      should "list the notes" do
         get notes_path
+
         assert_response :success
+        assert_select "td", text: "000"
       end
 
       should "show edit links to members" do
@@ -204,6 +206,8 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get note_path(@note), params: { format: "json" }
         assert_response :success
+        assert_equal(@note.id, response.parsed_body["id"])
+        assert_equal("000", response.parsed_body["body"])
       end
     end
 

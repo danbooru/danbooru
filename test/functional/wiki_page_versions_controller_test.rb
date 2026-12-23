@@ -58,25 +58,45 @@ class WikiPageVersionsControllerTest < ActionDispatch::IntegrationTest
 
     context "show action" do
       should "render" do
-        get wiki_page_version_path(@wiki_page.versions.first)
+        get wiki_page_version_path(@wiki_page.versions.second)
+
         assert_response :success
+        assert_select "#wiki-page-title", text: "supreme"
+        assert_select "#wiki-page-body", text: "blah"
+        assert_select ".fineprint a.user", text: @builder.pretty_name
       end
     end
 
     context "diff action" do
       should "render" do
         get diff_wiki_page_versions_path, params: { thispage: @wiki_page.versions.first.id, otherpage: @wiki_page.versions.last.id }
+
         assert_response :success
+        assert_select "h1", text: "supreme"
+        assert_select ".diff-body ins", text: /blah/
       end
 
-      should "work if only one version to diff is selected" do
+      should "compare with the previous version if only one version to diff is selected" do
+        get diff_wiki_page_versions_path, params: { thispage: @wiki_page.versions.last.id }
+
+        assert_response :success
+        assert_select ".fineprint a.user", text: @user.pretty_name
+        assert_select ".fineprint a.user", text: @builder.pretty_name
+        assert_select ".diff-body"
+      end
+
+      should "say there's nothing to compare if the only version selected is the first one" do
         get diff_wiki_page_versions_path, params: { thispage: @wiki_page.versions.first.id }
+
         assert_response :success
+        assert_select "em", text: "No versions to compare!"
       end
 
-      should "work if the first version to diff is blank" do
+      should "compare with the previous version if the first version to diff is blank" do
         get diff_wiki_page_versions_path, params: { thispage: "", otherpage: @wiki_page.versions.last.id }
+
         assert_response :success
+        assert_select ".fineprint a.user", text: @builder.pretty_name
       end
 
       should "fail if no version is selected" do

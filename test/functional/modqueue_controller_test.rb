@@ -8,16 +8,19 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render" do
+      should "show pending posts" do
         create(:pending_post)
         get_auth modqueue_index_path, @admin
 
         assert_response :success
+        assert_select ".mod-queue-preview", count: 1
       end
 
       should "render for approvers" do
         get_auth modqueue_index_path, create(:approver)
+
         assert_response :success
+        assert_select "h1", text: "Moderation Queue"
       end
 
       should "not render for members" do

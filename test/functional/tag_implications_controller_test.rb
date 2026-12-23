@@ -22,9 +22,11 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_implication = create(:tag_implication, antecedent_name: "cat_ears", consequent_name: "animal_ears")
       end
 
-      should "render" do
+      should "list the implications" do
         get tag_implications_path
+
         assert_response :success
+        assert_select "td", text: /animal_ears/
       end
 
       should respond_to_search.with { [@unrelated_implication, @other_implication, @tag_implication] }
@@ -65,9 +67,12 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show both tags" do
         get tag_implication_path(@tag_implication)
+
         assert_response :success
+        assert_select "a", text: "aaa"
+        assert_select "a", text: "bbb"
       end
     end
 

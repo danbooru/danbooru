@@ -7,10 +7,11 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         @media_asset = create(:media_asset)
       end
 
-      should "render" do
+      should "list the media assets" do
         get media_assets_path, as: :json
 
         assert_response :success
+        assert_equal([@media_asset.id], response.parsed_body.pluck("id"))
       end
 
       should "return 422 for a min_score param that isn't an integer" do
@@ -226,13 +227,14 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         @upload2 = create(:completed_source_upload, uploader: @user2, upload_media_assets: [build(:upload_media_asset, media_asset: @upload1.media_assets.first)])
       end
 
-      should "render" do
+      should "show the AI tags" do
         @media_asset = create(:media_asset)
         @ai_tags = create_list(:ai_tag, 10, media_asset: @media_asset)
 
         get media_asset_path(@media_asset)
 
         assert_response :success
+        assert_select "a", text: @ai_tags.first.tag.pretty_name
       end
 
       should "link AI tags to their wiki or artist page" do
@@ -383,6 +385,7 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         get media_asset_path(@media_asset)
 
         assert_response :success
+        assert_select "p", text: "Image deleted."
       end
 
       should "not show the md5 or pixel_hash of a deleted asset" do

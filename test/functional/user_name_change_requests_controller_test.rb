@@ -48,14 +48,19 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
-      should "render" do
+      should "show the name change form" do
         get_auth change_name_user_path(@user), @user, reauthenticate: true
+
         assert_response :success
+        assert_select "input[name='user_name_change_request[desired_name]']"
       end
 
       should "render for the current user" do
         get_auth new_user_name_change_request_path, @user, reauthenticate: true
+
         assert_response :success
+        assert_select "h1", text: "Change Name"
+        assert_select "input[name='user_name_change_request[user_id]'][value='#{@user.id}']"
       end
 
       should "render when the current user's name is invalid" do
@@ -63,6 +68,7 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         get_auth change_name_user_path(@user), @user, reauthenticate: true
 
         assert_response :success
+        assert_select "p", text: /Current name: foo__bar/
       end
 
       should "escape the current user's invalid name in the error message" do
@@ -77,6 +83,8 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         get_auth change_name_user_path(@user), create(:moderator_user), reauthenticate: true
 
         assert_response :success
+        assert_select "h1", text: "Change Name: #{@user.pretty_name}"
+        assert_select "input[name='user_name_change_request[user_id]'][value='#{@user.id}']"
       end
 
       should "not render for a regular user changing another user's name" do
@@ -224,14 +232,18 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         @user.update!(is_deleted: true)
       end
 
-      should "render" do
+      should "show the old and new names" do
         get_auth user_name_change_request_path(@change_request), @admin
+
         assert_response :success
+        assert_select "td", text: "#{@change_request.original_name} -> #{@change_request.desired_name}"
       end
 
       should "show a deleted user's name change to moderators" do
         get_auth user_name_change_request_path(@change_request), create(:moderator_user)
+
         assert_response :success
+        assert_select "strong", text: @change_request.desired_name
       end
 
       should "not show name changes to anonymous users" do

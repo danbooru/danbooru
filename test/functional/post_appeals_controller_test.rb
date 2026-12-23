@@ -17,7 +17,9 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_post_appeal_path, @user
+
         assert_response :success
+        assert_select "input[name='post_appeal[reason]']"
       end
     end
 
@@ -39,9 +41,12 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "render" do
+      should "list the appeals" do
         get_auth post_appeals_path, @user
+
         assert_response :success
+        assert_select "tbody tr", count: 3
+        assert_select "#post-appeal-#{@unrelated_appeal.id} td", text: /Good\./
       end
 
       should respond_to_search.with { [@resolved_appeal, @unrelated_appeal, @post_appeal] }
@@ -175,6 +180,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_post_appeal_path(@post_appeal), @appealer
 
         assert_response :success
+        assert_select "input[name='post_appeal[reason]'][value='xxx']"
       end
 
       should "render as a dialog for the javascript format" do

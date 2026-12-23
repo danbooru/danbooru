@@ -47,9 +47,11 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         @unrelated_alias = create(:tag_alias, antecedent_name: "yellow_hair", consequent_name: "blonde_hair")
       end
 
-      should "render" do
+      should "list the aliases" do
         get tag_aliases_path
+
         assert_response :success
+        assert_select "td", text: /touhou_project/
       end
 
       should respond_to_search.with { [@unrelated_alias, @other_alias, @tag_alias] }
@@ -100,9 +102,12 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show both tags" do
         get tag_alias_path(@tag_alias)
+
         assert_response :success
+        assert_select "a", text: "aaa"
+        assert_select "a", text: "bbb"
       end
     end
 

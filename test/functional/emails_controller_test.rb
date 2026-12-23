@@ -135,9 +135,11 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a restricted user" do
-        should "render" do
+        should "explain why the account is restricted" do
           get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+
           assert_response :success
+          assert_select "p", text: /Your account is restricted because you signed up from a proxy or VPN/
         end
 
         context "who was recently promoted from Restricted by verifying their email" do
@@ -185,9 +187,12 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for an admin editing another user's email address" do
-        should "render" do
+        should "warn the admin about changing someone else's email address" do
           get_auth edit_user_email_path(create(:approver_user)), create(:admin_user), reauthenticate: true
+
           assert_response :success
+          assert_select "h1", text: /Change Email: /
+          assert_select "p", text: /Don't change someone's email address unless/
         end
       end
 

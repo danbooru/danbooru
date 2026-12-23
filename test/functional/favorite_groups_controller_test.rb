@@ -13,9 +13,12 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         @mod_favgroup = create(:favorite_group, name: "Beautiful Smile", creator: build(:moderator_user))
       end
 
-      should "render" do
+      should "only list public favgroups for anonymous users" do
         get favorite_groups_path
+
         assert_response :success
+        assert_select "a[href='#{favorite_group_path(@favgroup)}']", text: @favgroup.pretty_name
+        assert_select "a[href='#{favorite_group_path(@private_favgroup)}']", count: 0
       end
 
       should respond_to_search.with { [@mod_favgroup, @favgroup] }
@@ -71,17 +74,23 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     context "show action" do
       should "show public favgroups to anonymous users" do
         get favorite_group_path(@favgroup)
+
         assert_response :success
+        assert_select "h1", text: /#{@favgroup.pretty_name}/
       end
 
       should "show private favgroups to the creator" do
         get_auth favorite_group_path(@private_favgroup), @user
+
         assert_response :success
+        assert_select "h1", text: /#{@private_favgroup.pretty_name}/
       end
 
       should "show private favgroups to a superadmin" do
         get_auth favorite_group_path(@private_favgroup), create(:superadmin_user)
+
         assert_response :success
+        assert_select "h1", text: /#{@private_favgroup.pretty_name}/
       end
 
       should "not show private favgroups to other users" do
@@ -156,7 +165,10 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render" do
         get_auth edit_favorite_group_path(@favgroup), @user
+
         assert_response :success
+        assert_select "input[name='favorite_group[name]'][value='#{@favgroup.pretty_name}']"
+        assert_select "textarea[name='favorite_group[post_ids_string]']", text: @favgroup.post_ids_string
       end
 
       should "not allow banned or restricted users to edit their own favgroups" do

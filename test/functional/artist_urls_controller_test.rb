@@ -8,9 +8,12 @@ class ArtistURLsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index page" do
-      should "render" do
+      should "list the URLs" do
         get artist_urls_path
+
         assert_response :success
+        assert_select "#artist-url-#{@artist.urls.first.id}", text: /bkub/
+        assert_select "#artist-url-#{@artist.urls.first.id} a[href='http://bkub.com']"
       end
 
       should "ignore orders with Unicode characters" do

@@ -581,6 +581,37 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#excerpt .prose .fineprint", count: 1, text: /This tag is deprecated and can't be added to new posts/
         end
 
+        should "only let search engines index searches for a single tag" do
+          create(:post, tag_string: "aaa bbb")
+
+          get posts_path(tags: "aaa")
+          assert_select "meta[name=robots][content=noindex]", count: 0
+
+          get posts_path(tags: "aaa bbb")
+          assert_select "meta[name=robots][content=noindex]"
+        end
+
+        should "use the best post the user can see as the preview image" do
+          create(:post, tag_string: "aaa", rating: "s", score: 1)
+          best_post = create(:post, tag_string: "aaa", rating: "s", score: 2)
+          create(:post, tag_string: "aaa", rating: "e", score: 3)
+          create(:deleted_post, tag_string: "aaa", rating: "s", score: 4)
+          create(:post, tag_string: "aaa", rating: "s", score: 5, is_banned: true)
+
+          get posts_path(tags: "aaa status:any")
+          assert_select "meta[property='og:image'][content=?]", best_post.media_asset.variant(:original).file_url
+        end
+
+        should "not let search engines index pages past 50" do
+          get posts_path(tags: "aaa", page: 50)
+          assert_response :success
+          assert_select "meta[name=robots][content=noindex]", count: 0
+
+          get posts_path(tags: "aaa", page: 51)
+          assert_response :success
+          assert_select "meta[name=robots][content=noindex]"
+        end
+
         should "render for a banned artist tag" do
           artist = create(:artist, is_banned: true)
           create(:post, tag_string: artist.name)
@@ -621,6 +652,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".hidden-posts-notice", text: /takedown request/, count: 1
         end
 
+        should "not show the takedown notice for an artist search where only some posts are banned" do
+          create(:artist, name: "bkub")
+          create(:post, tag_string: "bkub")
+          create(:post, tag_string: "bkub", is_banned: true)
+
+          get posts_path, params: { tags: "bkub" }
+
+          assert_response :success
+          assert_select ".hidden-posts-notice", count: 1
+          assert_select ".hidden-posts-notice", text: /takedown request/, count: 0
+        end
+
         should "render for a tag with a wiki page" do
           as(@user) { create(:post, tag_string: "char:fumimi", rating: "s") }
           get posts_path, params: { tags: "fumimi" }
@@ -659,7 +702,9 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         should "render for a search:all search" do
           create(:saved_search, user: @user)
           get posts_path(tags: "search:all")
+
           assert_response :success
+          assert_select "input[name=tags][value='search:all']"
         end
 
         should "return no posts for a search:all search when Redis is down" do
@@ -1784,11 +1829,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "a deleted post" do
-        should "render" do
+        should "say that the post was deleted" do
           @post.delete!("no", user: @user)
           get post_path(@post)
 
           assert_response :success
+          assert_select "#post-info-status", text: /Deleted/
+          assert_select ".post-notice-deleted", text: /This post was deleted/
         end
       end
 
@@ -1817,6 +1864,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get_auth post_path(@post, variant: "tooltip", preview: "true"), @user
 
           assert_response :success
+          assert_select ".post-tooltip-header"
         end
 
         should "render for json" do
@@ -1913,11 +1961,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "with a non-web source" do
-        should "render" do
+        should "show the source as text" do
           @post.update!(source: "Blog.")
           get post_path(@post)
 
           assert_response :success
+          assert_select "#post-info-source", text: /Blog\./
+          assert_select "#post-info-source a[href='Blog.']", count: 0
         end
       end
 
@@ -1977,9 +2027,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Rating not selected", flash[:notice])
       end
 
-      should "re-render the upload page if the parent ID is invalid" do
-        @post = create_post!(tag_string: "test parent:999999999")
+      should "re-render the upload page with the tags as they were typed if the parent ID is invalid" do
+        upload = create(:upload, uploader: @user, media_asset_count: 1, status: "completed")
+        asset = create(:upload_media_asset, upload: upload, status: "active")
+
+        assert_no_difference("Post.count") do
+          post_auth posts_path, @user, params: { upload_media_asset_id: asset.id, post: { rating: "q", tag_string: "test parent:999999999" }}
+        end
+
         assert_response :success
+        assert_select "textarea[name='post[tag_string]']", text: "test parent:999999999"
       end
 
       should "merge the tags and redirect to the original post if the upload is a duplicate of an existing post" do

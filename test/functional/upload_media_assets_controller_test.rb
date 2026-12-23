@@ -3,11 +3,12 @@ require "test_helper"
 class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
   context "The uploads media assets controller" do
     context "index action" do
-      should "render" do
-        create(:upload)
-        get upload_media_assets_path
+      should "show the user's uploads" do
+        upload_media_asset = create(:upload_media_asset)
+        get_auth upload_media_assets_path, upload_media_asset.upload.uploader
 
         assert_response :success
+        assert_select ".media-asset-preview", count: 1
       end
 
       context "with uploads by different users" do
@@ -105,10 +106,12 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
     context "show action" do
       should "show the uploader their own upload" do
-        @upload_media_asset = create(:upload_media_asset)
-        get_auth upload_media_asset_path(@upload_media_asset), @upload_media_asset.upload.uploader
+        user = create(:user)
+        @upload_media_asset = create(:upload_media_asset, status: "active", upload: create(:upload, uploader: user))
+        get_auth upload_media_asset_path(@upload_media_asset), user
 
         assert_response :success
+        assert_select "form[action='#{posts_path}'] input[name='upload_media_asset_id'][value='#{@upload_media_asset.id}']"
       end
 
       should "redirect to the post if the file was already posted" do

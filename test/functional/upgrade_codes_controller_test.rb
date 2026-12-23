@@ -36,18 +36,23 @@ class UpgradeCodesControllerTest < ActionDispatch::IntegrationTest
         get redeem_upgrade_codes_path
 
         assert_response :success
+        assert_select "a[href='#{login_path(url: redeem_upgrade_codes_path)}']", text: "login"
+        assert_select "input[name='upgrade_code[code]']", count: 0
       end
 
       should "render for a member user" do
         get_auth redeem_upgrade_codes_path, create(:user)
 
         assert_response :success
+        assert_select "input[name='upgrade_code[code]']"
       end
 
       should "render for a Gold user" do
         get_auth redeem_upgrade_codes_path, create(:gold_user)
 
         assert_response :success
+        assert_select "p", text: "Your account has already been upgraded."
+        assert_select "input[name='upgrade_code[code]']", count: 0
       end
     end
 

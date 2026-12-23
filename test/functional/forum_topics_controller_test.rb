@@ -64,9 +64,12 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show the topic and its posts" do
         get forum_topic_path(@forum_topic)
+
         assert_response :success
+        assert_select "h1", text: /my forum topic/
+        assert_select ".forum-post", text: /xxx/
       end
 
       should "not show the Mark all as read link" do
@@ -272,9 +275,11 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([@other_topic.id], response.parsed_body.pluck(:id))
       end
 
-      should "render for atom feed" do
+      should "list the topics in the atom feed" do
         get forum_topics_path, params: { format: :atom }
+
         assert_response :success
+        assert_select "entry title", text: /my forum topic/
       end
 
       should "search by the title param" do
@@ -505,12 +510,18 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render if the editor is the creator of the topic" do
         get_auth edit_forum_topic_path(@forum_topic), @user
+
         assert_response :success
+        assert_select "input[name='forum_topic[title]'][value='#{@forum_topic.title}']"
+        assert_select "input[name='forum_topic[is_sticky]']", count: 0
       end
 
       should "render if the editor is a moderator" do
         get_auth edit_forum_topic_path(@forum_topic), @mod
+
         assert_response :success
+        assert_select "input[name='forum_topic[title]'][value='#{@forum_topic.title}']"
+        assert_select "input[type=checkbox][name='forum_topic[is_sticky]']"
       end
 
       should "fail if the editor is not the creator of the topic and is not a moderator" do

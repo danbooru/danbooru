@@ -116,15 +116,6 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "diff action" do
-      should "render" do
-        @post = as(@user) { create(:post) }
-        @pool = as(@user) { create(:pool) }
-        as(@user) { @pool.update(name: "blah", description: "desc", post_ids: [@post.id]) }
-
-        get diff_pool_version_path(@pool.versions.last.id)
-        assert_response :success
-      end
-
       should "show the changes to the description" do
         pool = as(@user) { create(:pool, description: "old text") }
         as(create(:user)) { pool.update!(description: "new text") }

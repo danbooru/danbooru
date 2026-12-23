@@ -89,9 +89,12 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show the pool's name and description" do
         get pool_path(@pool)
+
         assert_response :success
+        assert_select "h1", text: /Beautiful Smile/
+        assert_select "#description a[href='#{wiki_page_path("touhou")}']", text: "touhou"
       end
     end
 
@@ -124,7 +127,9 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_pool_path, @user
+
         assert_response :success
+        assert_select "input[name='pool[name]']"
       end
     end
 
@@ -149,7 +154,10 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render" do
         get_auth edit_pool_path(@pool), @user
+
         assert_response :success
+        assert_select "input[name='pool[name]'][value='#{@pool.pretty_name}']"
+        assert_select "textarea[name='pool[description]']", text: @pool.description
       end
     end
 
@@ -304,6 +312,7 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @pool
         assert_equal(false, @pool.reload.is_deleted?)
         assert_equal("Pool undeleted", flash[:notice])
+        assert_equal(["pool_undelete", @mod, @pool], ModAction.last.values_at(:category, :creator, :subject))
       end
 
       should "not restore posts removed after the pool was loaded" do

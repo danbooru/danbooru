@@ -32,7 +32,9 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render for html and js" do
         get_auth edit_saved_search_path(@saved_search), @user
+
         assert_response :success
+        assert_select "input[name='saved_search[query]'][value='#{@saved_search.query}']"
 
         get_auth edit_saved_search_path(@saved_search), @user, xhr: true, as: :js
         assert_response :success
@@ -173,14 +175,6 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_no_match(/<img/, response.body)
         assert_match(/&lt;img/, response.body)
-      end
-    end
-
-    context "edit action" do
-      should "render" do
-        @saved_search = create(:saved_search, user: @user)
-        get_auth edit_saved_search_path(@saved_search), @user, params: { id: @saved_search.id }
-        assert_response :success
       end
     end
 
