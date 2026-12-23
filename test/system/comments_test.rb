@@ -189,6 +189,16 @@ class CommentsSystemTest < ApplicationSystemTestCase
         assert_selector "#comment_#{@comment.id}[data-is-deleted='true']"
       end
 
+      should "not jump to the comment when deleting it is cancelled" do
+        within "#comment_#{@comment.id}" do
+          find(".popup-menu-button").click
+          dismiss_confirm { click_link "Delete" }
+        end
+
+        assert_no_selector "#comment_#{@comment.id}:target"
+        assert_selector "#comment_#{@comment.id}[data-is-deleted='false']"
+      end
+
       should "ask for confirmation before stickying the comment" do
         within "#comment_#{@comment.id}" do
           find(".popup-menu-button").click

@@ -10,7 +10,8 @@ Links.initializeAll = function() {
 Links.initializeLinks = function(type) {
   const re = new RegExp(`${type}s/(\\d+)$`);
 
-  $(`a[href^='/${type}s/']`).on("click.danbooru", function(e) {
+  // Skip links that do something to the comment or forum post, like Delete, instead of linking to it.
+  $(`a[href^='/${type}s/']:not([data-remote], [data-method])`).on("click.danbooru", function(e) {
     if (isModifiedClick(e)) {
       return;
     }

@@ -170,6 +170,16 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
         assert_selector "#forum_post_#{@forum_post.id}[data-is-deleted='true']"
       end
 
+      should "not jump to the post when deleting it is cancelled" do
+        within "#forum_post_#{@forum_post.id}" do
+          find(".popup-menu-button").click
+          dismiss_confirm { click_link "Delete" }
+        end
+
+        assert_no_selector "#forum_post_#{@forum_post.id}:target"
+        assert_selector "#forum_post_#{@forum_post.id}[data-is-deleted='false']"
+      end
+
       should "ask for confirmation before locking the topic" do
         within "#forum_post_#{@topic.original_post.id}" do
           find(".popup-menu-button").click
