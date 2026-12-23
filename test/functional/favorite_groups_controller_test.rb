@@ -164,9 +164,15 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
-      should "render" do
-        post_auth favorite_groups_path, @user, params: { favorite_group: attributes_for(:favorite_group) }
-        assert_redirected_to favorite_group_path(FavoriteGroup.last)
+      should "create a favgroup owned by the user" do
+        post = create(:post)
+        post_auth favorite_groups_path, @user, params: { favorite_group: { name: "my favorites", post_ids_string: post.id.to_s }}
+
+        favgroup = FavoriteGroup.last
+        assert_redirected_to favorite_group_path(favgroup)
+        assert_equal("my_favorites", favgroup.name)
+        assert_equal(@user, favgroup.creator)
+        assert_equal([post.id], favgroup.post_ids)
       end
 
       should "not allow banned or restricted users to create favgroups" do
@@ -287,14 +293,16 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "destroy action" do
-      should "render" do
+      should "delete the favgroup" do
         delete_auth favorite_group_path(@favgroup), @user
         assert_redirected_to favorite_groups_path(search: { creator_name: @user.name })
+        assert_equal(false, FavoriteGroup.exists?(@favgroup.id))
       end
 
       should "not destroy favgroups belonging to other users" do
         delete_auth favorite_group_path(@favgroup), create(:user)
         assert_response 403
+        assert_equal(true, FavoriteGroup.exists?(@favgroup.id))
       end
 
       should "not allow banned or restricted users to destroy their own favgroups" do
@@ -321,7 +329,7 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
       end
 
-      should "render" do
+      should "add the post to the favgroup" do
         @post = create(:post)
         put_auth add_post_favorite_group_path(@favgroup), @user, params: { post_id: @post.id, format: "js" }
 
@@ -355,7 +363,7 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "remove_post action" do
-      should "render" do
+      should "remove the post from the favgroup" do
         @post = create(:post)
         @favgroup.add(@post)
         assert_equal([@post.id], @favgroup.reload.post_ids)

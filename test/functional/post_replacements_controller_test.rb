@@ -298,16 +298,25 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "a replacement without a file or URL" do
+        should "return an error" do
+          @post = create(:post)
+          post_auth post_replacements_path, create(:moderator_user), params: { post_id: @post.id, post_replacement: { replacement_url: "" }}
+
+          assert_redirected_to @post
+          assert_match(/No file or source URL provided/, flash[:notice])
+          assert_equal(0, PostReplacement.count)
+        end
+      end
+
       context "a replacement URL that contains multiple images" do
         should "return an error" do
-          skip "Twitter credentials not configured" unless Source::Extractor::Twitter.enabled?
-
           @post = create(:post)
 
           post_auth post_replacements_path, create(:moderator_user), params: {
             post_id: @post.id,
             post_replacement: {
-              replacement_url: "https://x.com/motty08111213/status/943446161586733056",
+              replacement_url: "https://bsky.app/profile/dylanmacri.bsky.social/post/3mqyyhlp6xc2i",
             },
           }
 
@@ -318,14 +327,12 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
 
       context "a replacement URL that doesn't contain any images" do
         should "return an error" do
-          skip "Twitter credentials not configured" unless Source::Extractor::Twitter.enabled?
-
           @post = create(:post)
 
           post_auth post_replacements_path, create(:moderator_user), params: {
             post_id: @post.id,
             post_replacement: {
-              replacement_url: "https://twitter.com/dril/status/384408932061417472",
+              replacement_url: "https://bsky.app/profile/ixy.bsky.social/post/3aaaaaaaaaaaa",
             },
           }
 

@@ -413,6 +413,15 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @vote.reload.is_deleted?)
       end
 
+      should "not leave a mod action when admins remove their own votes" do
+        vote = create(:post_vote, post: @post, user: create(:admin_user))
+        delete_auth post_vote_path(vote), vote.user, xhr: true
+
+        assert_response :success
+        assert_equal(true, vote.reload.is_deleted?)
+        assert_equal(0, ModAction.post_vote_delete.count)
+      end
+
       should "not allow regular users to remove votes by other users" do
         delete_auth post_vote_path(@vote), create(:user), xhr: true
 

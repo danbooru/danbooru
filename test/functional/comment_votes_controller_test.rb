@@ -151,11 +151,6 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "allow Members to vote" do
-        post_auth comment_comment_votes_path(comment_id: @comment.id, score: "1"), @user, xhr: true
-        assert_response :success
-      end
-
       should "create a upvote" do
         assert_difference("CommentVote.count", 1) do
           post_auth comment_comment_votes_path(comment_id: @comment.id, score: "1"), @user, xhr: true

@@ -242,6 +242,15 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("xxx", @post_appeal.reload.reason)
       end
 
+      should "not allow the appealer to update the appeal while banned" do
+        @appealer = create(:banned_user)
+        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
+        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "no" }}
+
+        assert_response 403
+        assert_equal("xxx", @post_appeal.reload.reason)
+      end
+
       should "not allow other users to update the appeal" do
         @post_appeal = create(:post_appeal, reason: "xxx")
         put_auth post_appeal_path(@post_appeal), create(:mod_user), params: { post_appeal: { reason: "no" }}

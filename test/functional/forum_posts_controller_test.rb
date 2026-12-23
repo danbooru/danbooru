@@ -332,7 +332,10 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
       should "allow moderators to create posts in locked topics" do
         as(@user) { @forum_post.topic.update!(is_locked: true) }
 
-        post_auth forum_posts_path, @mod, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+        assert_difference("@forum_topic.forum_posts.count", 1) do
+          post_auth forum_posts_path, @mod, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+        end
+
         assert_redirected_to(forum_topic_path(@forum_topic))
       end
 

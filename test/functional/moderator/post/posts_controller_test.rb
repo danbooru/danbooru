@@ -65,6 +65,15 @@ module Moderator
             assert_equal([], @parent.reload.favorites.to_a)
           end
 
+          should "not move the favorites of a post without a parent" do
+            create(:favorite, post: @post)
+
+            post_auth move_favorites_moderator_post_post_path(@post), @admin, params: { commit: "Submit" }
+
+            assert_response 403
+            assert_equal(1, @post.reload.favorites.count)
+          end
+
           should "not allow members to move favorites" do
             as(@user) do
               @parent = create(:post)
