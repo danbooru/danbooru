@@ -19,8 +19,10 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "render for json" do
-        get_auth new_dmail_path(format: :json), @user
+        get_auth new_dmail_path(dmail: { title: "hi" }, format: :json), @user
+
         assert_response :success
+        assert_equal("hi", response.parsed_body["title"])
       end
 
       context "with a respond_to_id" do
@@ -74,6 +76,16 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         get_auth dmails_path, @user
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "show the folder's name and let users report the dmails they received" do
+        dmail = create(:dmail, owner: @user, to: @user, from: create(:user))
+        get_auth dmails_path(search: { folder: "received" }), @user
+
+        assert_response :success
+        assert_select "h1", text: "Received Messages"
+        assert_select "#dmail-#{dmail.id} a[href='#{new_moderation_report_path(moderation_report: { model_type: "Dmail", model_id: dmail.id })}']", text: "Report"
+        assert_select "#dmail-#{@received_dmail.id} a", text: "Report", count: 0
       end
 
       should "keep the search terms in the search form" do

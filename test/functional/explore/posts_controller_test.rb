@@ -38,6 +38,15 @@ module Explore
           assert_select "h1", text: "Popular: December 07, 2020 - December 13, 2020"
         end
 
+        should "show the month and link to the months before and after it" do
+          get popular_explore_posts_path(date: "2020-01-31", scale: "month")
+
+          assert_response :success
+          assert_select "h1", text: "Popular: January 2020"
+          assert_select "a[href*='date=2019-12-31'][href*='scale=month']"
+          assert_select "a[href*='date=2020-02-29'][href*='scale=month']"
+        end
+
         should "fail for an invalid date" do
           get popular_explore_posts_path(date: "abc")
           assert_response 422

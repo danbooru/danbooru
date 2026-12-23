@@ -19,6 +19,18 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tbody a[href='#{pool_path(@pool)}']", text: "Beautiful Smile"
       end
 
+      should "only list deleted pools when searching for them" do
+        as(@user) { @pool.update!(is_deleted: true) }
+
+        get pools_path
+        assert_response :success
+        assert_select "#pool-#{@pool.id}", count: 0
+
+        get pools_path(search: { is_deleted: "true" })
+        assert_response :success
+        assert_select "#pool-#{@pool.id}", count: 1
+      end
+
       should "link to the last page of pools with more than one page" do
         user = create(:user, per_page: 2)
         short_pool = as(@user) { create(:pool, post_ids: [1, 2]) }
@@ -100,8 +112,11 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
 
     context "gallery action" do
       should "render" do
+        pool = as(@user) { create(:pool, name: "test_series", category: "series", post_ids: [create(:post).id]) }
         get gallery_pools_path
+
         assert_response :success
+        assert_select "a[href='#{pool_path(pool)}']", text: "test series"
       end
 
       should "only list series pools by default" do

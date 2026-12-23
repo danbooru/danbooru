@@ -28,6 +28,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_select "td", text: /touhou/
       end
 
+      should "show which alias matched the search" do
+        tag_alias = create(:tag_alias, antecedent_name: "toho", consequent_name: @tag.name)
+
+        get tags_path(search: { name_or_alias_matches: "toho" })
+        assert_response :success
+        assert_select "#tag-#{@tag.id} a[href='#{tag_alias_path(tag_alias)}']", text: "toho"
+      end
+
       should "render for a sitemap" do
         get tags_path(format: :sitemap)
         assert_response :success
@@ -143,6 +151,16 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_select "h1", text: "Tag: #{tag.name}"
       end
 
+      should "say when the tag is deprecated" do
+        get tag_path(@tag)
+        assert_select "li", text: /This tag is deprecated/, count: 0
+
+        @tag.update!(is_deprecated: true, updater: @user)
+        get tag_path(@tag)
+        assert_response :success
+        assert_select "li", text: /This tag is deprecated/
+      end
+
       should "find the tag by name with a format" do
         tag = create(:tag, name: "k.k.")
         get tag_path("k.k.", format: :json)
@@ -196,6 +214,34 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select("#tag_category")
+      end
+
+      should "explain how to deprecate a tag to users who can't do it themselves" do
+        tag = create(:tag, name: "log")
+        get_auth edit_tag_path(tag), @user
+        assert_response :success
+        assert_select "#tag_is_deprecated", count: 0
+        assert_select "a[href='#{new_wiki_page_path(wiki_page: { title: "log" })}']"
+
+        as(@user) { create(:wiki_page, title: "log") }
+        get_auth edit_tag_path(tag), @user
+        assert_response :success
+        assert_select "#tag_is_deprecated", count: 0
+        assert_select "a[href='#{new_bulk_update_request_path(bulk_update_request: { script: "deprecate log" })}']"
+
+        tag.update!(is_deprecated: true, updater: @user)
+        get_auth edit_tag_path(tag), @user
+        assert_response :success
+        assert_select "#tag_is_deprecated", count: 0
+        assert_select "a[href='#{new_bulk_update_request_path(bulk_update_request: { script: "undeprecate log" })}']"
+      end
+
+      should "let admins change whether a tag is deprecated" do
+        tag = create(:tag, name: "log", is_deprecated: true)
+        get_auth edit_tag_path(tag), create(:admin_user)
+
+        assert_response :success
+        assert_select "#tag_is_deprecated option[selected][value=true]", text: "Yes"
       end
 
       should "not give the option to change the category for a large tag" do

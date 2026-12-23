@@ -21,6 +21,26 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href='#{favorite_group_path(@private_favgroup)}']", count: 0
       end
 
+      should "only show the edit and delete links on the user's own favgroups" do
+        get_auth favorite_groups_path, @user
+
+        assert_response :success
+        assert_select "a[href='#{edit_favorite_group_path(@favgroup)}']", text: "Edit"
+        assert_select "a[data-method=delete][href='#{favorite_group_path(@favgroup)}']", text: "Delete"
+        assert_select "a[href='#{edit_favorite_group_path(@mod_favgroup)}']", count: 0
+        assert_select "a[data-method=delete][href='#{favorite_group_path(@mod_favgroup)}']", count: 0
+      end
+
+      should "link to the last page of favgroups with more than one page" do
+        @user.update!(per_page: 2)
+        @favgroup.update!(post_ids: create_list(:post, 3).pluck(:id))
+
+        get_auth favorite_groups_path, @user
+        assert_response :success
+        assert_select "a.last-page", count: 1
+        assert_select "a.last-page[href='#{favorite_group_path(@favgroup, page: 2)}']", text: "page 2"
+      end
+
       should respond_to_search.with { [@mod_favgroup, @favgroup] }
       should respond_to_search(name_contains: "eautiful").with { @mod_favgroup }
       should respond_to_search(name_contains: "beautiful smile").with { @mod_favgroup }
@@ -102,7 +122,10 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_favorite_group_path, @user
+
         assert_response :success
+        assert_select "input[name='favorite_group[name]']"
+        assert_select "input[type=checkbox][name='favorite_group[is_private]']"
       end
 
       should "render the add to favorite group dialog for a post" do
@@ -169,6 +192,27 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "input[name='favorite_group[name]'][value='#{@favgroup.pretty_name}']"
         assert_select "textarea[name='favorite_group[post_ids_string]']", text: @favgroup.post_ids_string
+      end
+
+      should "only let Gold users make a public favgroup private" do
+        get_auth edit_favorite_group_path(@favgroup), @user
+        assert_response :success
+        assert_select "input[type=checkbox][name='favorite_group[is_private]']:not([disabled])"
+
+        @user.update!(level: User::Levels::MEMBER)
+        get_auth edit_favorite_group_path(@favgroup), @user
+        assert_response :success
+        assert_select "input[type=checkbox][name='favorite_group[is_private]'][disabled]"
+        assert_select "a[href='#{new_user_upgrade_path}']", text: "Upgrade to Gold to enable private favgroups"
+      end
+
+      should "let users below Gold make a private favgroup public" do
+        @user.update!(level: User::Levels::MEMBER)
+
+        get_auth edit_favorite_group_path(@private_favgroup), @user
+        assert_response :success
+        assert_select "input[type=checkbox][name='favorite_group[is_private]'][checked]:not([disabled])"
+        assert_select "form", text: /you can't re-enable it without upgrading to Gold/
       end
 
       should "not allow banned or restricted users to edit their own favgroups" do
@@ -353,7 +397,26 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     context "edit order action" do
       should "render" do
         get_auth edit_favorite_group_order_path(@favgroup), @user
+
         assert_response :success
+        assert_select "h1", text: "Order Favorite Group: #{@favgroup.pretty_name}"
+        assert_select "#ordering-form input[type=submit]"
+      end
+
+      should "show a text box instead of thumbnails for a large favgroup" do
+        @favgroup.update!(post_ids: create_list(:post, 2).pluck(:id))
+
+        get_auth edit_favorite_group_order_path(@favgroup), @user
+        assert_response :success
+        assert_select "#sortable article.post-preview", count: 2
+        assert_select "textarea[name='favorite_group[post_ids_string]']", count: 0
+
+        stub_const(FavoriteGroup, :ORDER_LIMIT, 1) do
+          get_auth edit_favorite_group_order_path(@favgroup), @user
+          assert_response :success
+          assert_select "#sortable", count: 0
+          assert_select "textarea[name='favorite_group[post_ids_string]']", text: @favgroup.post_ids.join(" ")
+        end
       end
 
       should "not allow banned or restricted users to edit order of their own favgroups" do

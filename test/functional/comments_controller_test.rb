@@ -8,6 +8,16 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       @post = create(:post)
     end
 
+    should "redirect to the front page when comments are disabled" do
+      Danbooru.config.stubs(:comments_enabled?).returns(false)
+
+      get comments_path
+      assert_redirected_to root_path
+
+      get comments_path(format: :json)
+      assert_response :success
+    end
+
     context "index action" do
       should "return 400 for a post_id param that isn't a string or integer for .js" do
         get comments_path(post_id: [@post.id]), xhr: true
@@ -55,6 +65,17 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_select "div#post_#{@post.id} .show-all-comments-link", 0
 
           assert_select ".new-comment a", count: 1, text: "Leave a comment"
+        end
+
+        should "only show posts that match the tags param" do
+          other_post = create(:post, tag_string: "touhou")
+          create(:comment, post: @post)
+          create(:comment, post: other_post)
+          get comments_path(group_by: "post", tags: "touhou")
+
+          assert_response :success
+          assert_select "#p-index-by-post > div.post", count: 1
+          assert_select "div#post_#{other_post.id}", count: 1
         end
 
         should "not bump posts with nonbumping comments" do

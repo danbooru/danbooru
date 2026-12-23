@@ -56,6 +56,15 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 404
       end
 
+      should "show an email address by its ID" do
+        get_auth email_path(@user.email_address), @user, as: :json
+        assert_response :success
+        assert_equal("bob@ogres.net", response.parsed_body["address"])
+
+        get_auth email_path(@user.email_address), @other_user, as: :json
+        assert_response 403
+      end
+
       should "not show email addresses to other users" do
         get_auth user_email_path(@user), @other_user, as: :json
         assert_response 403

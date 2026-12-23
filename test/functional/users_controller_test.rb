@@ -370,12 +370,47 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "the user tooltip" do
+      should "show negative feedback when the user has no positive feedback" do
+        create(:user_feedback, user: @user, category: "negative")
+        get user_path(@user, variant: "tooltip")
+        assert_response :success
+        assert_select ".user-tooltip-badge-negative-feedback", text: "1"
+        assert_select ".user-tooltip-badge-positive-feedback", count: 0
+
+        create_list(:user_feedback, 2, user: @user, category: "positive")
+        get user_path(@user, variant: "tooltip")
+        assert_response :success
+        assert_select ".user-tooltip-badge-positive-feedback", text: "2"
+        assert_select ".user-tooltip-badge-negative-feedback", count: 0
+      end
+
+      should "link to the user's other names for users who can see them" do
+        name_change = create(:user_name_change_request, user: @user)
+        get_auth user_path(name_change.user, variant: "tooltip"), create(:moderator_user)
+
+        assert_response :success
+        assert_select "a[href='#{user_name_change_requests_path(search: { user_id: @user.id })}']", text: "1 other name"
+      end
+    end
+
     context "#deactivate action" do
       should "render /users/:id/deactivate for the current user" do
         get_auth deactivate_user_path(@user), @user, reauthenticate: true
 
         assert_response :success
         assert_select "form[action='#{user_path(@user)}'] input[type=password]"
+      end
+
+      should "only mention private favorites to users who have them" do
+        get_auth deactivate_user_path(@user), @user, reauthenticate: true
+        assert_response :success
+        assert_select "li", text: "Delete your private favorites and upvotes.", count: 0
+
+        @user.update!(level: User::Levels::GOLD, enable_private_favorites: true)
+        get_auth deactivate_user_path(@user), @user, reauthenticate: true
+        assert_response :success
+        assert_select "li", text: "Delete your private favorites and upvotes."
       end
 
       should "render /users/:id/deactivate for a superadmin" do
@@ -911,14 +946,21 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       should "return success for anonymous api calls" do
         get profile_path(format: :json)
+
         assert_response :success
+        assert_nil(response.parsed_body["id"])
+        assert_equal(User::Levels::ANONYMOUS, response.parsed_body["level"])
       end
     end
 
     context "new action" do
-      should "render" do
+      should "show the signup form" do
         get new_user_path
+
         assert_response :success
+        assert_select "input[name='user[name]']"
+        assert_select "input[type=password][name='user[password]']"
+        assert_select "input[type=password][name='user[password_confirmation]']"
       end
 
       should "show a message instead of the signup form when signups are disabled" do
