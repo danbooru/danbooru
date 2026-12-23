@@ -336,7 +336,10 @@ module Source::Tests::Extractor
         username: "banditelli",
         published_at: Time.parse("2025-05-13T10:08:43.344000Z"),
         updated_at: nil,
-        tags: [],
+        tags: [
+          ["birds", "https://bsky.app/hashtag/birds"],
+        ],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Hops for all. "#birds":[https://bsky.app/hashtag/birds]
 

@@ -245,7 +245,13 @@ module Source::Tests::Extractor
 
           旅パ会社の期待の新人。享年20歳(推定)のアンデッド。生前の記憶が殆ど無く彷徨っていた所をスカウトされ就職。霊符で式神的なモノを呼び出して戦う。お人好しで頼まれ事は断れないタイプ。
         EOS
-        tags: [],
+        tags: [
+          ["shieldPKG", "https://fanbox.cc/tags/shieldPKG"],
+          ["ポケモン擬人化", "https://fanbox.cc/tags/ポケモン擬人化"],
+          ["擬人化", "https://fanbox.cc/tags/擬人化"],
+          ["ポケモン", "https://fanbox.cc/tags/ポケモン"],
+          ["ポケ擬", "https://fanbox.cc/tags/ポケ擬"],
+        ],
       )
     end
 

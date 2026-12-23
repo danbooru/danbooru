@@ -222,7 +222,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://skeb.jp/@kz12_nb/works/13",
         image_urls: %w[https://si.imgix.net/ea5bad96/uploads/origins/18def21b-d39c-44f7-be5b-b5c2b7e9c467?bg=%23fff&auto=format&fm=webp&w=800&s=941a593992956f23f1812fb148809ad9],
-        media_files: [{ file_size: 173_954 }],
+        media_files: [{ file_size: 174_006 }],
         page_url: "https://skeb.jp/@kz12_nb/works/13",
         profile_urls: %w[https://skeb.jp/@kz12_nb],
         display_name: "弱。",

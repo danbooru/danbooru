@@ -27,7 +27,7 @@ module ExtractorTestHelper
         assert_not(strategy.image_urls.include?(nil), "image_urls should not contain nil")
         assert(strategy.image_urls.all?(String), "image_urls should contain only strings")
 
-        if media_files.present?
+        unless media_files.nil?
           # Downloads are allowed to be redirected to unknown sites, like when uploading.
           downloader = Source::Extractor.find(url, referer, **options, fetch_unknown_sites: true)
           files = strategy.image_urls.map { |image_url| downloader.download_file!(image_url) }
@@ -78,7 +78,9 @@ module ExtractorTestHelper
   end
 
   def should_handle_artists_correctly(strategy, profile_url)
-    if profile_url.present?
+    if profile_url.nil?
+      assert_nil(strategy.profile_url)
+    else
       artist = create(:artist, name: strategy.tag_name || SecureRandom.uuid, url_string: profile_url)
       assert_equal(profile_url, strategy.profile_url)
       assert_equal([artist], strategy.artists.to_a, "should find the artist with the same profile url")
@@ -90,11 +92,11 @@ module ExtractorTestHelper
     assert_equal(Array, actual_tags.class, "tags should be an Array")
     assert(actual_tags.all?(Array), "tags should be an Array of Arrays")
 
-    return unless expected_tags.present?
-
-    if expected_tags&.first.instance_of?(Array)
+    if expected_tags.blank?
+      assert_equal([], actual_tags, "tags should be empty")
+    elsif expected_tags.first.instance_of?(Array)
       assert_equal(expected_tags.sort, actual_tags.sort, "Tags expected but not found: #{expected_tags.difference(actual_tags)}. Tags found but not expected: #{actual_tags.difference(expected_tags)}")
-    elsif expected_tags&.first.instance_of?(String)
+    elsif expected_tags.first.instance_of?(String)
       expected = expected_tags.map(&:downcase).sort
       actual = actual_tags.map { it.first.downcase }.sort
       assert_equal(expected, actual, "Tags expected but not found: #{expected.difference(actual)}. Tags found but not expected: #{actual.difference(expected)}")
