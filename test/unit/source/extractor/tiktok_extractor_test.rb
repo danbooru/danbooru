@@ -109,7 +109,7 @@ module Source::Tests::Extractor
 
       should "get a new token and retry if the download fails because the token doesn't work" do
         @extractor.item
-        @extractor.http.http.default_options.features[:session].cookie_jar.parse("tt_chain_token=invalid; domain=.tiktok.com; path=/", "https://www.tiktok.com")
+        @extractor.http.middleware[:session][:cookie_jar].parse("tt_chain_token=invalid; domain=.tiktok.com; path=/", "https://www.tiktok.com")
 
         assert_equal(1_307_367, @extractor.download_file!(@video_url).file_size)
       end

@@ -1,38 +1,30 @@
 # frozen_string_literal: true
 
+# Middleware that logs each request and response, including the headers.
 module Danbooru
   class Http
-    class Logger < HTTP::Feature
-      attr_reader :logger
+    class Logger < Middleware
+      attr_reader :logger #: ::Logger
 
-      def initialize(logger: ::Logger.new($stderr))
-        super()
+      #: (Faraday::Middleware | Faraday::Adapter app, ?logger: ::Logger) -> void
+      def initialize(app, logger: ::Logger.new($stderr))
+        super(app)
         @logger = logger
       end
 
-      def self.register
-        HTTP::Options.register_feature :logger, self
-      end
-
-      def perform(request, &block)
-        log_request(request)
-        response = yield request
-        log_response(request, response)
-        response
-      end
-
-      def log_request(request)
+      #: (Faraday::Env env) -> void
+      def on_request(env)
         logger.info do
-          verb = request.verb.to_s.upcase
-          headers = request.headers.map { |name, value| "#{name}: #{value}" }.join("\n")
-          "> #{verb} #{request.uri}\n#{headers}\n"
+          headers = env.request_headers.map { |name, value| "#{name}: #{value}" }.join("\n")
+          "> #{env.method.to_s.upcase} #{env.url}\n#{headers}\n"
         end
       end
 
-      def log_response(request, response)
+      #: (Faraday::Env env) -> void
+      def on_complete(env)
         logger.info do
-          headers = response.headers.map { |name, value| "#{name}: #{value}" }.join("\n")
-          "< #{response.status.to_i} | #{request.uri}\n#{headers}\n"
+          headers = env.response_headers.map { |name, value| "#{name}: #{value}" }.join("\n")
+          "< #{env.status} | #{env.url}\n#{headers}\n"
         end
       end
     end

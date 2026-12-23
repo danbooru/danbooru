@@ -197,6 +197,11 @@ GEM
       logger
     faraday-follow_redirects (0.5.0)
       faraday (>= 1, < 3)
+    faraday-http (2.1.0)
+      faraday (~> 2.5)
+      http (>= 4.0, < 7)
+    faraday-multipart (1.2.0)
+      multipart-post (~> 2.0)
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
     ffi (1.17.4-x86_64-linux-gnu)
@@ -330,6 +335,7 @@ GEM
       redis (>= 5, < 7)
     msgpack (1.8.8)
     multi_json (1.21.2)
+    multipart-post (2.4.1)
     mutex_m (0.3.0)
     net-http (0.11.1)
       net-protocol (>= 0.3.0)
@@ -630,6 +636,9 @@ DEPENDENCIES
   ed25519 (~> 1.4)
   factory_bot (~> 6)
   faker (~> 3)
+  faraday (~> 2)
+  faraday-http (~> 2)
+  faraday-multipart (~> 1)
   ffi (~> 1)
   ffi-libarchive (~> 1)
   flamegraph (~> 0.9)
@@ -759,6 +768,8 @@ CHECKSUMS
   faker (3.8.0) sha256=c147b308df73a90f27a4fc84f18d4c22ef0ad9c2a64b2b61c86fd0ca71753efc
   faraday (2.16.0) sha256=61129eff2d33a61d95d659de0abc553f53a9b9cca876495498a8b1ed711666a6
   faraday-follow_redirects (0.5.0) sha256=5cde93c894b30943a5d2b93c2fe9284216a6b756f7af406a1e55f211d97d10ad
+  faraday-http (2.1.0) sha256=c91d87b883ffe6b19e3b646d5e8cb32105b7e3e3efe6ed30efd77dc9bebf8a5e
+  faraday-multipart (1.2.0) sha256=7d89a949693714176f612323ca13746a2ded204031a6ba528adee788694ef757
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
   ffi (1.17.4-x86_64-linux-gnu) sha256=9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d
   ffi-libarchive (1.1.14) sha256=a3e4ca9484ee4ad754ad04fcc14a12686d48d1463c264173d6f8ff0a4df816a6
@@ -812,6 +823,7 @@ CHECKSUMS
   mock_redis (0.56.0) sha256=23ee18b119bdb37950efa639bbbe2d9bf73af3bf5f16a3bfbe962db5f04d93af
   msgpack (1.8.8) sha256=c7eab4ba08d2b272bf1d8bf1c2f9342b90d8e7a230efd2bf66389052f123320e
   multi_json (1.21.2) sha256=245531eaf54bdba57aba515ff08b4503505c5e09911daa89c5a561e2f85bea8e
+  multipart-post (2.4.1) sha256=9872d03a8e552020ca096adadbf5e3cb1cd1cdd6acd3c161136b8a5737cdb4a8
   mutex_m (0.3.0) sha256=cfcb04ac16b69c4813777022fdceda24e9f798e48092a2b817eb4c0a782b0751
   net-http (0.11.1) sha256=2d9b4c8547220c22943efa35447b324a8f84151a98a15159ff62f608981aac48
   net-imap (0.7.0) sha256=9ae3951a7a293678b7270496024354c8aae77e1040a2bc78f7245439fe35c5f7

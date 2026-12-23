@@ -6,20 +6,16 @@
 # @see https://support.cloudflare.com/hc/en-us/articles/360000607372-Using-Cloudflare-Polish-to-compress-images
 module Danbooru
   class Http
-    class UnpolishCloudflare < HTTP::Feature
-      def self.register
-        HTTP::Options.register_feature :unpolish_cloudflare, self
-      end
+    class UnpolishCloudflare < Middleware
+      #: (Faraday::Env env) -> Faraday::Response
+      def call(env)
+        response = app.call(env)
+        return response if response.headers["CF-Polished"].blank?
 
-      def perform(request, &block)
-        response = yield request
-
-        if response.headers["CF-Polished"].present?
-          request.uri.query = [request.uri.query.presence, "danbooru_no_polish=#{SecureRandom.uuid}"].compact.join("&")
-          response = yield request
-        end
-
-        response
+        close_response(response)
+        url = env.url.dup
+        url.query = [url.query.presence, "danbooru_no_polish=#{SecureRandom.uuid}"].compact.join("&")
+        app.call(new_request(env, url:))
       end
     end
   end

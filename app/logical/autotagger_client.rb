@@ -25,7 +25,7 @@ class AutotaggerClient
   def evaluate(file, limit: 50, confidence: 0.01)
     return {} if autotagger_url.blank?
 
-    response = http.post("#{autotagger_url}/evaluate", form: { file: HTTP::FormData::File.new(file), threshold: confidence, format: "json" })
+    response = http.post("#{autotagger_url}/evaluate", form: { file: file, threshold: confidence, format: "json" })
     return {} if !response.status.success?
 
     response.parse.first["tags"].with_indifferent_access
@@ -41,7 +41,7 @@ class AutotaggerClient
   def evaluate!(file, limit: 50, confidence: 0.01)
     return [] if autotagger_url.blank?
 
-    response = http.post("#{autotagger_url}/evaluate", form: { file: HTTP::FormData::File.new(file), threshold: confidence, format: "json" })
+    response = http.post("#{autotagger_url}/evaluate", form: { file: file, threshold: confidence, format: "json" })
     raise Error, "Autotagger failed (code #{response.code})" if !response.status.success?
 
     tag_names_with_scores = response.parse.first["tags"]

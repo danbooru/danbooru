@@ -10,7 +10,8 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
   # Start a local server that answers the Nth request with the Nth response, or the last one once they run out, and
   # yield its URL and the requests it has received. Each response is `[status, headers, body]`, `:close` to close the
-  # connection without answering, or a proc that returns one of those. It's a plain TCP server because WEBrick changes
+  # connection without answering, or a proc that returns one of those. Set a larger Content-Length than the body to cut
+  # the response short, so that reading the body fails. It's a plain TCP server because WEBrick changes
   # some responses, like adding a Location header to every 3xx response.
   def with_scripted_server(*responses)
     server = TCPServer.new("127.0.0.1", 0)
@@ -31,7 +32,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
           status, headers, body = response
           client.write("HTTP/1.1 #{status} Status\r\n")
-          headers.to_h.merge("Content-Length" => body.to_s.bytesize, "Connection" => "close").each { |name, value| client.write("#{name}: #{value}\r\n") }
+          { "Content-Length" => body.to_s.bytesize, "Connection" => "close" }.merge(headers.to_h).each { |name, value| client.write("#{name}: #{value}\r\n") }
           client.write("\r\n#{body}")
         rescue IOError, SystemCallError
           nil
@@ -49,9 +50,10 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
   # Start a local server that returns the given body for every request, and yield its URL. With `ssl: true`, the server
   # uses HTTPS with a self-signed certificate.
-  def with_local_server(body, gzip: false, content_type: "text/html", ssl: false)
+  def with_local_server(body, gzip: false, content_type: "text/html", ssl: false, status: 200)
     server = WEBrick::HTTPServer.new(BindAddress: "127.0.0.1", Port: 0, Logger: WEBrick::Log.new(File::NULL), AccessLog: [], SSLEnable: ssl, SSLCertName: [["CN", "127.0.0.1"]])
     server.mount_proc("/") do |_request, response|
+      response.status = status
       response.content_type = content_type
       response["Content-Encoding"] = "gzip" if gzip
       response.body = gzip ? ActiveSupport::Gzip.compress(body) : body
@@ -82,6 +84,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       response.content_type = "application/json"
       response.body = {
         method: request.request_method,
+        path: request.unparsed_uri,
         headers: request.header.transform_values(&:first),
         body: request.body.to_s,
       }.to_json
@@ -141,6 +144,24 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "return headers as UTF-8 strings" do
+        with_redirect_server do |port|
+          response = Danbooru::Http.new.no_follow.get("http://127.0.0.1:#{port}/redirect?to=/signin")
+
+          assert_equal(Encoding::UTF_8, response.headers["Location"].encoding)
+          assert_nothing_raised { response.headers["Location"].parameterize }
+        end
+      end
+
+      should "decode JSON responses without a charset as UTF-8" do
+        with_local_server({ name: "東方" }.to_json, content_type: "application/json") do |url|
+          response = Danbooru::Http.get(url)
+
+          assert_equal(Encoding::UTF_8, response.body.encoding)
+          assert_equal({ "name" => "東方" }, response.parse)
+        end
+      end
+
       should "parse JSON responses with a charset that Ruby can't decode" do
         %w[utf-7 utf-16].each do |charset|
           with_local_server({ name: "touhou" }.to_json, content_type: "application/json; charset=#{charset}") do |url|
@@ -160,11 +181,11 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
       should "decompress highly compressed downloads in small chunks" do
         with_local_server("a" * 50_000_000, gzip: true, content_type: "image/png") do |url|
-          response = Danbooru::Http.max_size(100_000_000).send(:request, :get, url, buffer: false)
-          sizes = response.enum_for(:each_chunk).map(&:bytesize)
+          response = Danbooru::Http.max_size(100_000_000).send(:request, :get, url, stream: true)
+          sizes = response.each_chunk.map(&:bytesize)
 
           assert_equal(50_000_000, sizes.sum)
-          assert_operator(sizes.max, :<=, Danbooru::Http::MaxSize::Stream::INFLATE_SIZE * 1100) # gzip expands data at most about 1032x
+          assert_operator(sizes.max, :<=, Danbooru::Http::MaxSize::INFLATE_SIZE * 1100) # gzip expands data at most about 1032x
         end
       end
 
@@ -248,7 +269,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
 
       should "track cookies between requests" do
-        http = Danbooru::Http.use(:session)
+        http = Danbooru::Http.new
 
         resp1 = http.get(httpbin_url("cookies/set?abc=1"))
         resp2 = http.get(httpbin_url("cookies/set?def=2"))
@@ -257,6 +278,83 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
         resp4 = http.cookies(def: 3, ghi: 4).get(httpbin_url("cookies"))
         assert_equal({ abc: "1", def: "3", ghi: "4" }, resp4.parse["cookies"].symbolize_keys)
+      end
+
+      should "keep every cookie when a response sets several" do
+        response = Danbooru::Http.new.get(httpbin_url("cookies/set?abc=1&def=2"))
+        assert_equal({ abc: "1", def: "2" }, response.parse["cookies"].symbolize_keys)
+      end
+
+      should "keep repeated URL params" do
+        response = Danbooru::Http.get(httpbin_url("get?a=1&a=2"))
+        assert_equal(%w[1 2], response.parse.dig("args", "a"))
+      end
+
+      should "not change the URL's existing query string when adding params" do
+        resp = Danbooru::Http.get(httpbin_url("get?sig=a~b%20c&flag"), params: { page: "1 2" })
+
+        assert_equal(200, resp.status)
+        assert_equal(httpbin_url("get?sig=a~b%20c&flag&page=1+2"), resp.uri.to_s)
+      end
+
+      should "start a new session without cookies when enabling the session middleware again" do
+        http = Danbooru::Http.new
+        http.get(httpbin_url("cookies/set?abc=1"))
+        resp = http.use(:session).get(httpbin_url("cookies"))
+
+        assert_equal(200, resp.status)
+        assert_equal({}, resp.parse["cookies"])
+        assert_equal("1", http.get(httpbin_url("cookies")).parse["cookies"]["abc"])
+      end
+
+      should "send `.` and `..` path segments as they are" do
+        with_redirect_server do |port|
+          response = Danbooru::Http.get("http://127.0.0.1:#{port}/echo/a/./b/../c")
+          assert_equal("/echo/a/./b/../c", response.parse["path"])
+        end
+      end
+
+      # Cloudflare blocks some requests with lowercase header names, because browsers don't send them in HTTP/1.1.
+      should "capitalize header names like browsers do" do
+        with_scripted_server([200, {}, "ok"]) do |url, requests|
+          http = Danbooru::Http.headers("referer": "https://example.com", "X-Requested-With": "test", "x-custom" => "test").cookies(a: "1")
+          http.post(url, json: { b: 2 })
+
+          names = requests.first.split("\r\n\r\n").first.lines.drop(1).map { |line| line.split(":").first }
+          assert_equal(%w[Accept-Encoding Connection Content-Length Content-Type Cookie Host Referer User-Agent X-Requested-With x-custom], names.sort)
+        end
+      end
+
+      should "return a 599 error for URLs that aren't HTTP" do
+        assert_equal(599, Danbooru::Http.get("ftp://example.com/file.txt").status)
+      end
+
+      should "return a 599 error for invalid URLs" do
+        assert_equal(599, Danbooru::Http.get("http://").status)
+        assert_equal(599, Danbooru::Http.get("http:foo").status)
+        assert_equal(599, Danbooru::Http.get("http://foo bar/").status)
+        assert_equal(599, Danbooru::Http.get("http://[::1/").status)
+        assert_equal(599, Danbooru::Http.get("http://example.com:99999/").status)
+        assert_nil(Danbooru::Http.parsed_get("http://foo bar/"))
+      end
+
+      should "work for a URL with an uppercase scheme" do
+        with_scripted_server([200, {}, "ok"]) do |url|
+          assert_equal(200, Danbooru::Http.get(url.sub("http://", "HTTP://")).status)
+        end
+      end
+
+      should "work for a URL with Unicode characters in the username" do
+        with_scripted_server([200, {}, "ok"]) do |url|
+          assert_equal(200, Danbooru::Http.get(url.sub("http://", "http://usér:pässword@")).status)
+        end
+      end
+
+      should "send special characters in the query string as they are" do
+        with_redirect_server do |port|
+          response = Danbooru::Http.get("http://127.0.0.1:#{port}/echo?a[]=1&b=^{|}&c=%27%5B&d=100%")
+          assert_equal("/echo?a[]=1&b=^{|}&c=%27%5B&d=100%", response.parse["path"])
+        end
       end
 
       should "work for a URL with an invalid percent-escape in the query string" do
@@ -295,7 +393,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         resp = Danbooru::Http.get(httpbin_url("anything/foo 😃`~!@$%^&*()_-+={}[]|\\:;\"'<>,./?bar=baz 😃`~!@$^&*()_-+={}[]|\\:;',./&blah😃#hash"))
 
         assert_equal(200, resp.status)
-        assert_equal(httpbin_url("anything/foo%20%F0%9F%98%83%60~!@$%25%5E&*()_-+=%7B%7D%5B%5D%7C%5C:;%22'%3C%3E,./?bar=baz%20%F0%9F%98%83`~!@$^&*()_-+={}[]|\\:;',./&blah%F0%9F%98%83#hash"), resp.uri.to_s)
+        assert_equal(httpbin_url("anything/foo%20%F0%9F%98%83%60~!@$%25%5E&*()_-+=%7B%7D%5B%5D%7C%5C:;%22'%3C%3E,./?bar=baz%20%F0%9F%98%83%60~!@$^&*()_-+={}[]|\\:;%27,./&blah%F0%9F%98%83#hash"), resp.uri.to_s)
         assert_equal(resp.uri.omit(:fragment).to_s, resp.parse["url"])
       end
 
@@ -380,13 +478,51 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal(200, response.status)
       end
 
+      should "send the whole file when it was already read" do
+        with_redirect_server do |port|
+          file = StringIO.new("foo bar")
+          file.read
+          response = Danbooru::Http.post("http://127.0.0.1:#{port}/echo", form: { file: file })
+
+          assert_equal(200, response.status)
+          assert_includes(response.parse["body"], "\r\n\r\nfoo bar\r\n")
+        end
+      end
+
+      should "escape quotes and newlines in the field names and filenames of file uploads" do
+        with_scripted_server([200, {}, ""]) do |url, requests|
+          Dir.mktmpdir do |dir|
+            File.open("#{dir}/a\"b\r\nX-Foo: 1.txt", "w+") do |file|
+              response = Danbooru::Http.post(url, form: { "c\"d\r\nX-Bar: 1" => "e", file: file })
+
+              assert_equal(200, response.status)
+              assert_includes(requests.first, 'name="c%22d%0D%0AX-Bar: 1"')
+              assert_includes(requests.first, 'name="file"; filename="a%22b%0D%0AX-Foo: 1.txt"')
+            end
+          end
+        end
+      end
+
+      should "upload a MediaFile" do
+        with_scripted_server([200, {}, ""]) do |url, requests|
+          MediaFile.open("test/files/jpg/test.jpg") do |file|
+            response = Danbooru::Http.post(url, form: { file: file, format: "json" })
+
+            assert_equal(200, response.status)
+            assert_match(%r{^Content-Type: multipart/form-data; boundary=}i, requests.first)
+            assert_includes(requests.first.b, "\r\n\r\n".b + File.binread("test/files/jpg/test.jpg") + "\r\n".b)
+            assert_includes(requests.first.b, "name=\"format\"\r\n\r\njson\r\n".b)
+          end
+        end
+      end
+
       should "work for POST requests with JSON encoded bodies" do
         response = Danbooru::Http.post(httpbin_url("/post"), json: { foo: "bar" })
         assert_equal(200, response.status)
       end
     end
 
-    context "redirector feature" do
+    context "redirector middleware" do
       should "return 3xx responses without a Location header as they are" do
         with_scripted_server([300, {}, ""]) do |url|
           assert_equal(300, Danbooru::Http.get(url).status)
@@ -477,6 +613,38 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
           assert_equal(596, response.status)
         end
+
+        with_scripted_server([302, { "Location" => "http:foo" }, ""]) do |url|
+          assert_equal(596, Danbooru::Http.get(url).status)
+        end
+      end
+
+      should "follow redirects to URLs with Unicode characters in the username" do
+        with_scripted_server([200, {}, "ok"]) do |to|
+          with_scripted_server([302, { "Location" => to.sub("http://", "http://usér@") }, ""]) do |url|
+            assert_equal(200, Danbooru::Http.get(url).status)
+          end
+        end
+      end
+
+      should "follow redirects without reading the redirect's body" do
+        with_scripted_server([302, { "Location" => "/", "Content-Length" => 1_000 }, "cut short"], [200, {}, "ok"]) do |url|
+          assert_equal("ok", Danbooru::Http.get(url).body)
+        end
+
+        with_scripted_server([302, { "Location" => "/", "Content-Length" => 1.gigabyte }, "too large"], [200, {}, "ok"]) do |url|
+          assert_equal("ok", Danbooru::Http.get(url).body)
+        end
+
+        with_scripted_server([302, { "Location" => "/", "Content-Encoding" => "gzip" }, "not gzip"], [200, {}, "ok"]) do |url|
+          assert_equal("ok", Danbooru::Http.get(url).body)
+        end
+      end
+
+      should "return the redirect's body when redirects aren't followed" do
+        with_scripted_server([302, { "Location" => "/" }, "moved"]) do |url|
+          assert_equal("moved", Danbooru::Http.new.no_follow.get(url).body)
+        end
       end
 
       should "fail with a 596 error on cross-origin 307 and 308 redirects when the request has a body" do
@@ -505,6 +673,37 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "send the whole file again on a same-origin 307 redirect" do
+        with_scripted_server([307, { Location: "/next" }, ""], [200, {}, ""]) do |url, requests|
+          response = Danbooru::Http.post(url, form: { file: StringIO.new("foo bar") })
+
+          assert_equal(200, response.status)
+          assert_equal(2, requests.size)
+          assert_match(%r{\APOST /next }, requests.last)
+          assert_includes(requests.last, "\r\n\r\nfoo bar\r\n")
+        end
+      end
+
+      should "not send the file or its headers when a 302 redirect turns an upload into a GET" do
+        with_scripted_server([302, { Location: "/next" }, ""], [200, {}, ""]) do |url, requests|
+          response = Danbooru::Http.timeout(2).post(url, form: { file: StringIO.new("foo bar") })
+
+          assert_equal(200, response.status)
+          assert_match(%r{\AGET /next }, requests.last)
+          assert_no_match(/^content-(length|type):/i, requests.last)
+          assert_not_includes(requests.last, "foo bar")
+        end
+      end
+
+      should "fail with a 596 error on a cross-origin 307 redirect when uploading a file" do
+        with_redirect_server do |port|
+          to = Danbooru::URL.escape("http://localhost:#{port}/echo")
+          response = Danbooru::Http.post("http://127.0.0.1:#{port}/redirect?status=307&to=#{to}", form: { file: StringIO.new("foo bar") })
+
+          assert_equal(596, response.status)
+        end
+      end
+
       should "follow cross-origin 307 and 308 redirects when the request has no body" do
         with_redirect_server do |port|
           [307, 308].each do |status|
@@ -517,6 +716,15 @@ class DanbooruHttpTest < ActiveSupport::TestCase
             assert_equal("GET", data["method"])
             assert_nil(data.dig("headers", "x-api-key"))
           end
+        end
+      end
+
+      should "return a 599 error for redirects to URLs that aren't HTTP" do
+        with_redirect_server do |port|
+          to = Danbooru::URL.escape("ftp://example.com/file.txt")
+          response = Danbooru::Http.get("http://127.0.0.1:#{port}/redirect?to=#{to}")
+
+          assert_equal(599, response.status)
         end
       end
     end
@@ -535,7 +743,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
     end
 
-    context "cache feature" do
+    context "cache middleware" do
       should "cache multiple requests to the same url" do
         http = Danbooru::Http.cache(1.hour)
 
@@ -688,7 +896,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
     end
 
-    context "retriable feature" do
+    context "retriable middleware" do
       should "not retry if the Retry-After header is sent with a 2xx or 3xx response" do
         with_scripted_server([200, { "Retry-After" => "0" }, ""]) do |url, requests|
           response = Danbooru::Http.use(:retriable).get(url)
@@ -706,6 +914,16 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           end
 
           assert_includes(1.0..1.1, duration)
+        end
+      end
+
+      should "send the whole file again when an upload is retried" do
+        with_scripted_server([429, { "Retry-After": "0" }, ""], [200, {}, ""]) do |url, requests|
+          response = Danbooru::Http.use(:retriable).post(url, form: { file: StringIO.new("foo bar") })
+
+          assert_equal(200, response.status)
+          assert_equal(2, requests.size)
+          assert_includes(requests.last, "\r\n\r\nfoo bar\r\n")
         end
       end
 
@@ -727,6 +945,23 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           response = Danbooru::Http.use(:retriable).get(url)
 
           assert_equal(200, response.status)
+        end
+      end
+
+      should "retry if the response is cut short" do
+        with_scripted_server([200, { "Content-Length" => 1_000 }, "cut short"], [200, {}, "ok"]) do |url|
+          assert_equal("ok", Danbooru::Http.use(:retriable).get(url).body)
+        end
+
+        with_scripted_server([200, { "Content-Length" => 1_000 }, "cut short"], [200, {}, "ok"]) do |url|
+          assert_equal("ok", Danbooru::Http.use(:retriable).cache(1.hour).get(url).body)
+        end
+      end
+
+      should "not retry redirects because of the redirect's body" do
+        with_scripted_server([302, { "Location" => "/", "Content-Length" => 1_000 }, "cut short"], [200, {}, "ok"]) do |url, requests|
+          assert_equal("ok", Danbooru::Http.use(:retriable).get(url).body)
+          assert_equal(2, requests.size)
         end
       end
 
@@ -759,7 +994,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
     end
 
-    context "spoof referrer feature" do
+    context "spoof referrer middleware" do
       should "spoof the referer" do
         response = Danbooru::Http.use(:spoof_referrer).get(httpbin_url("anything"))
 
@@ -768,7 +1003,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
     end
 
-    context "unpolish cloudflare feature" do
+    context "unpolish cloudflare middleware" do
       should "return the original image for polished images" do
         skip if ENV["DANBOORU_SKIP_EXTRACTOR_TESTS"].present?
 
@@ -777,6 +1012,22 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
         assert_equal(200, response.status.to_i)
         assert_equal("622784", response.headers["Content-Length"])
+      end
+
+      should "not download the polished image before the original" do
+        with_scripted_server([200, { "CF-Polished" => "origSize=8", "Content-Length" => 1_000 }, "polished"], [200, {}, "original"]) do |url, requests|
+          response = Danbooru::Http.use(:unpolish_cloudflare).get(url)
+
+          assert_equal(200, response.status)
+          assert_equal("original", response.body)
+          assert_match(/danbooru_no_polish=/, requests.last)
+        end
+      end
+
+      should "return the image if it's still polished the second time" do
+        with_scripted_server([200, { "CF-Polished" => "origSize=8" }, "polished"]) do |url|
+          assert_equal("polished", Danbooru::Http.use(:unpolish_cloudflare).get(url).body)
+        end
       end
     end
 
@@ -886,6 +1137,38 @@ class DanbooruHttpTest < ActiveSupport::TestCase
 
         assert_raises(Danbooru::Http::DownloadError) do
           Danbooru::Http.download_media(httpbin_url("status/404"), file: file)
+        end
+
+        assert_equal(false, File.exist?(path))
+      end
+
+      should "not keep the body of an error response" do
+        with_local_server("a" * 1_000, status: 404) do |url|
+          error = assert_raises(Danbooru::Http::DownloadError) do
+            Danbooru::Http.download_media(url)
+          end
+
+          assert_equal(404, error.response.status)
+          assert_equal("", error.response.body)
+        end
+      end
+
+      should "not read the body of an error response" do
+        with_scripted_server([404, { "Content-Length" => 1_000 }, "cut short"]) do |url|
+          error = assert_raises(Danbooru::Http::DownloadError) do
+            Danbooru::Http.download_media(url)
+          end
+
+          assert_equal(404, error.response.status)
+        end
+      end
+
+      should "delete the temp file if the download is cut short" do
+        file = Danbooru::Tempfile.new
+        path = file.path
+
+        with_scripted_server([200, { "Content-Type" => "image/png", "Content-Length" => 1_000 }, "cut short"]) do |url|
+          assert_raises(Faraday::ConnectionFailed) { Danbooru::Http.download_media(url, file: file) }
         end
 
         assert_equal(false, File.exist?(path))

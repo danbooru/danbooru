@@ -56,17 +56,13 @@ class DanbooruHttpResponseTest < ActiveSupport::TestCase
       end
     end
 
+    context "#each_chunk" do
+      should "return an enumerator when called without a block" do
+        assert_equal(["abc"], response(body: "abc").each_chunk.to_a)
+      end
+    end
+
     context "#body" do
-      should "return the full body for a streamed response" do
-        assert_equal("abc", response(body: %w[a b c].each).body)
-        assert_equal("abc", response(body: %w[a b c].each).to_s)
-      end
-
-      should "stream the body in chunks" do
-        assert_equal(%w[a b c], response(body: %w[a b c].each).enum_for(:each_chunk).to_a)
-        assert_equal(%w[abc], response(body: "abc").enum_for(:each_chunk).to_a)
-      end
-
       should "be mutable" do
         assert_equal(Encoding::UTF_8, response(body: "abc".b.freeze).body.force_encoding("utf-8").encoding)
       end

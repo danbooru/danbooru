@@ -1,16 +1,12 @@
 # frozen_string_literal: true
 
+# Middleware that sends the URL itself as the Referer, unless the request already has one.
 module Danbooru
   class Http
-    class SpoofReferrer < HTTP::Feature
-      def self.register
-        HTTP::Options.register_feature :spoof_referrer, self
-      end
-
-      def perform(request, &block)
-        request.headers["Referer"] = request.uri unless request.headers["Referer"].present?
-        response = yield request
-        response
+    class SpoofReferrer < Middleware
+      #: (Faraday::Env env) -> void
+      def on_request(env)
+        env.request_headers["Referer"] = env.url.to_s if env.request_headers["Referer"].blank?
       end
     end
   end

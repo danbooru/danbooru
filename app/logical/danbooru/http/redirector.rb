@@ -1,75 +1,92 @@
 # frozen_string_literal: true
 
-# A HTTP::Feature that automatically follows HTTP redirects.
+# Middleware that automatically follows HTTP redirects.
 #
 # @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections
 module Danbooru
   class Http
-    class Redirector < HTTP::Feature
+    class Redirector < Middleware
       # The request headers that are kept when a redirect goes to a different origin.
       CROSS_ORIGIN_HEADERS = %w[host connection user-agent accept accept-encoding accept-language referer].freeze
 
+      class Error < StandardError; end
+
+      # Raised when a request is redirected more than `max_redirects` times.
+      class TooManyRedirectsError < Error; end
+
       # Raised instead of following a cross-origin redirect that would send the request body to the other host.
-      class CrossOriginRedirectError < HTTP::Error; end
+      class CrossOriginRedirectError < Error; end
 
       # Raised when the Location header isn't a valid URL.
-      class InvalidRedirectError < HTTP::Error; end
+      class InvalidRedirectError < Error; end
 
       # Raised instead of following a redirect that the `allow` option doesn't allow.
-      class ProhibitedRedirectError < HTTP::Error; end
+      class ProhibitedRedirectError < Error; end
 
-      attr_reader :max_redirects, :allow
+      attr_reader :max_redirects #: Integer
+      attr_reader :allow #: (^(Addressable::URI, Addressable::URI) -> bool)?
 
+      # @rbs app: Faraday::Middleware | Faraday::Adapter -- The next middleware, or the adapter.
       # @rbs max_redirects: Integer -- The maximum number of redirects to follow.
-      # @rbs allow: Proc? -- Called with the old and new URL of each redirect. Returns false to not follow it.
-      def initialize(max_redirects: 5, allow: nil)
-        super()
+      # @rbs allow: (^(Addressable::URI, Addressable::URI) -> bool)? -- Called with the old and new URL of
+      #   each redirect. Returns false to not follow it.
+      # @rbs return: void
+      def initialize(app, max_redirects: 5, allow: nil)
+        super(app)
         @max_redirects = max_redirects
         @allow = allow
       end
 
-      def self.register
-        HTTP::Options.register_feature :redirector, self
-      end
-
-      def perform(request, &block)
-        response = yield request
+      #: (Faraday::Env env) -> Faraday::Response
+      def call(env)
+        response = app.call(env)
 
         redirects = max_redirects
-        while response.status.redirect? && response.headers["Location"].present?
-          raise HTTP::Redirector::TooManyRedirectsError if redirects <= 0
+        while response.status.to_i.in?(300..399) && response.headers["Location"].present?
+          close_response(response)
+          raise TooManyRedirectsError, "Too many redirects" if redirects <= 0
 
-          request = build_redirect(request, response)
-          response = yield request
+          env = redirect(env, response)
+          response = app.call(env)
           redirects -= 1
         end
 
         response
       end
 
-      def build_redirect(request, response)
-        location = response.headers["Location"].to_s
-        uri = HTTP::URI.parse(location)
+      private
 
-        verb = request.verb
-        verb = :get if response.status.in?([301, 302, 303]) && !request.verb.in?([:get, :head])
+      # @rbs env: Faraday::Env -- The env of the request that was redirected.
+      # @rbs response: Faraday::Response -- The redirect response.
+      # @rbs return: Faraday::Env -- The env of the request to the redirect's URL.
+      def redirect(env, response)
+        method = env.method
+        method = :get if response.status.in?([301, 302, 303]) && !method.in?([:get, :head])
 
-        redirect = request.redirect(uri, verb)
-        raise ProhibitedRedirectError, "Refusing to follow redirect to #{redirect.uri.host}" if allow && !allow.call(request.uri, redirect.uri)
+        headers = env.request_headers.reject { |name, _| name.casecmp?("host") || (method == :get && name.downcase.in?(%w[content-type content-length])) }
+        body = env.request_body unless method == :get
 
-        if redirect.uri.origin != request.uri.origin
+        from = Addressable::URI.parse(env.url.to_s)
+        begin
+          to = Danbooru::Http.normalize_uri(from.join(response.headers["Location"].to_s))
+          url = URI.parse(to.to_s) #: URI::HTTP
+        rescue Addressable::URI::InvalidURIError, URI::Error => e
+          raise InvalidRedirectError, e.message
+        end
+        raise InvalidRedirectError, "Redirect URL doesn't have a host" if to.host.blank?
+        raise ProhibitedRedirectError, "Refusing to follow redirect to #{to.host}" if (allow = self.allow) && !allow.call(from, to)
+
+        if to.origin != from.origin
           # Don't follow cross-origin redirects that preserve the request body (like 307/308), so credentials in a POST
           # body aren't sent to other hosts.
-          raise CrossOriginRedirectError, "Refusing to follow cross-origin #{response.status.code} redirect with a request body" unless redirect.body.empty?
+          raise CrossOriginRedirectError, "Refusing to follow cross-origin #{response.status} redirect with a request body" unless body.to_s.empty?
 
-          # httprb only removes the Authorization and Cookie headers when redirecting to a different origin. Remove every
-          # header that isn't known to be safe, so custom credential headers like X-Api-Key aren't sent to other hosts.
-          (redirect.headers.keys.map(&:downcase) - CROSS_ORIGIN_HEADERS).each { |name| redirect.headers.delete(name) }
+          # Remove every header that isn't known to be safe, so credentials like the Authorization and Cookie headers,
+          # or custom ones like X-Api-Key, aren't sent to other hosts.
+          headers = headers.select { |name, _| name.downcase.in?(CROSS_ORIGIN_HEADERS) }
         end
 
-        redirect
-      rescue Addressable::URI::InvalidURIError => e
-        raise InvalidRedirectError, e.message
+        new_request(env, method:, url:, request_headers: headers, request_body: body)
       end
     end
   end

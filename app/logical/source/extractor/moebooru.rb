@@ -43,7 +43,7 @@ module Source
 
       def http_downloader
         # Yande.re redirects image URLs to the HTML page if we spoof the referer.
-        super.disable_feature(:spoof_referrer)
+        super.disable_middleware(:spoof_referrer)
       end
 
       concerning :HelperMethods do

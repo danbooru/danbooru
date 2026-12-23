@@ -32,6 +32,51 @@ class Addressable::URI
   def self.normalize_path: (String path) -> String
 end
 
+# Missing from the gem signature.
+class Faraday::Connection
+  def run_request: (Symbol method, String url, (String | Hash[untyped, untyped])? body, Hash[String | Symbol, untyped] headers) ?{ (Faraday::Request) -> void } -> Faraday::Response
+  def proxy=: (String? proxy) -> void
+end
+
+# faraday-http has no signatures.
+class Faraday::Adapter::HTTP < Faraday::Adapter
+  def initialize: (?untyped app, ?Hash[Symbol, untyped] opts) -> void
+
+  private
+
+  def setup_connection: (Faraday::Env env) -> HTTP::Client
+
+  def ssl_context: (untyped ssl) -> OpenSSL::SSL::SSLContext
+  def save_response: (Faraday::Env env, Integer status, Danbooru::Http::Adapter::Source body, Hash[String, untyped] headers, String? reason_phrase) -> Faraday::Response
+end
+
+# Missing from the gem signature.
+class Faraday::Response
+  def env: () -> Faraday::Env
+  def finish: (Faraday::Env env) -> Faraday::Response
+end
+
+# The gem signature only allows a Hash for the headers, and doesn't allow requests without a body.
+class Faraday::Env
+  def request_body: () -> (String | Faraday::Multipart::CompositeReadIO)? | ...
+  def request_body=: ((String | Faraday::Multipart::CompositeReadIO)? body) -> (String | Faraday::Multipart::CompositeReadIO)? | ...
+  def request_headers=: (Faraday::Utils::Headers headers) -> Faraday::Utils::Headers | ...
+end
+
+# Missing from the gem signature.
+class Faraday::Request
+  def options: () -> Faraday::RequestOptions
+end
+
+# Durations forward methods they don't have to their value, so they can be used like numbers.
+class ActiveSupport::Duration[out K = top]
+  def <=: (Numeric | ActiveSupport::Duration[top] other) -> bool
+end
+
+module Kernel
+  def sleep: (ActiveSupport::Duration[top] duration) -> Integer | ...
+end
+
 # Missing from the activemodel gem signature.
 module ActiveModel
   module Serializers

@@ -5,8 +5,6 @@
 module Danbooru
   class Http
     class Response
-      # @rbs @body: String | (Object & ::Enumerable[String])
-
       # A HTTP status code. Behaves like an Integer, with predicates for checking the status class.
       # @rbs skip
       class Status < DelegateClass(Integer)
@@ -51,10 +49,41 @@ module Danbooru
       # The MIME type of the response, without parameters (e.g. "text/html").
       attr_reader :mime_type #: String?
 
+      # The response body. Empty for downloads that were read with `each_chunk`.
+      def body #: String
+        @body.to_s
+      end
+
+      # Download the body of a streamed response, and yield each piece as it arrives, or return an enumerator if no block
+      # is given. The enumerator has to be read to the end, or the response closed with {#close}. Otherwise the connection
+      # stays open.
+      #
+      #: () { (String piece) -> void } -> void
+      #: () -> Enumerator[String, void]
+      def each_chunk(&)
+        return enum_for(:each_chunk) unless block_given?
+
+        body = @body
+        body.is_a?(Body) ? body.each_chunk(&) : yield(body)
+      end
+
+      # Close the connection without reading the body.
+      def close #: void
+        body = @body
+        body.close if body.is_a?(Body)
+      end
+
+      alias_method :to_s, :body
+
+      #: (Faraday::Response response) -> Response
+      def self.from_faraday(response)
+        new(status: response.status.to_i, headers: response.headers.to_h, body: response.body || "", uri: response.env.url.to_s)
+      end
+
       # @rbs status: Integer -- The HTTP status code.
       # @rbs uri: String | Addressable::URI -- The URI of the request.
       # @rbs headers: Hash[String, String | Array[String]] -- The response headers. Repeated headers have an array of values.
-      # @rbs body: String | (Object & ::Enumerable[String]) -- The response body, or an enumerator that streams it in chunks.
+      # @rbs body: String | Body -- The response body.
       # @rbs mime_type: String? -- The MIME type, if overriding the Content-Type header.
       # @rbs return: void
       def initialize(status:, uri:, headers: {}, body: "", mime_type: nil)
@@ -63,27 +92,6 @@ module Danbooru
         @body = body.is_a?(String) ? +body : body
         @uri = Addressable::URI.parse(uri.to_s)
         @mime_type = mime_type || @headers["content-type"].to_s.split(";").first&.strip&.downcase.presence
-      end
-
-      # @rbs return: String -- The full response body. Reads the whole body if the response is being streamed.
-      def body
-        case (body = @body)
-        when String then body
-        else @body = body.to_a.join
-        end
-      end
-
-      alias_method :to_s, :body
-
-      # Stream the response body in chunks, without reading it all into memory. Can only be called once for
-      # streamed responses.
-      #
-      #: () { (String chunk) -> void } -> void
-      def each_chunk(&)
-        case (body = @body)
-        when String then yield body
-        else body.each(&)
-        end
       end
 
       # Parse the response body as JSON or HTML, based on its MIME type, or as the given format. XML is only parsed
@@ -112,7 +120,7 @@ module Danbooru
       # @rbs return: Array[HTTP::Cookie] -- The cookies set by the Set-Cookie headers. Cookies that aren't valid for
       #   this URI (for example, cookies for other domains) are ignored.
       def cookies
-        Array(headers["set-cookie"]).flat_map { HTTP::Cookie.parse(it, uri) }
+        Array(headers["set-cookie"]).flat_map { HTTP::Cookie.parse(it.to_s, uri.to_s) }
       end
 
       private
