@@ -22,13 +22,6 @@
   }
 }
 
-#has-parent-relationship-preview, #has-children-relationship-preview {
-  article.post-preview.current-post {
-    border-radius: 0.25rem;
-    background-color: var(--preview-selected-color);
-  }
-}
-
 .post-count {
   color: var(--tag-count-color);
   margin-left: 0.2em;
