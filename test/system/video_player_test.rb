@@ -51,7 +51,8 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
     setup do
       @user = create(:user, created_at: 1.month.ago)
       @post = create(:post_with_file, filename: "webm/test-audio.webm", tag_string: "1girl solo")
-      @embed_post1 = create(:post_with_file, filename: "webm/test-silent-audio.webm", tag_string: "1boy solo")
+      # Not a video with audio, because WebKit sometimes resumes those by itself when they're paused right as they loop.
+      @embed_post1 = create(:post_with_file, filename: "webm/test-yuv420p10le-vp9.webm", tag_string: "1boy solo")
       @embed_post2 = create(:post_with_file, filename: "webm/test-512x512.webm", tag_string: "2girls")
 
       create(:comment, creator: @user, post: @post, body: "!post ##{@embed_post1.id}")
