@@ -150,7 +150,7 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "delete action" do
-      should "work" do
+      should "delete the news update" do
         @news_update = create(:news_update, creator: @admin)
         @other_admin = create(:admin_user)
 

@@ -121,7 +121,7 @@ class PostApprovalTest < ActiveSupport::TestCase
     end
 
     context "#search method" do
-      should "work" do
+      should "search by approver, post tags, and post ID" do
         as(@approver) do
           @post.update!(tag_string: "touhou")
           @approval = create(:post_approval, post: @post, user: @approver)

@@ -2052,7 +2052,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
     end
 
     context "a blank search" do
-      should "should execute a search" do
+      should "execute a search" do
         assert_fast_count(1, "", {}, { estimate_count: false })
         assert_nothing_raised { PostQuery.new("").fast_count(estimate_count: true) }
       end

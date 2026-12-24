@@ -458,7 +458,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "custom_style action" do
-      should "work" do
+      should "render" do
         @user.update!(custom_style: "span { color: red; }")
         get_auth custom_style_users_path(format: "css"), @user
         assert_response :success
@@ -637,6 +637,10 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         user = create(:user)
         create(:post_flag, creator: user)
 
+        get user_path(user), as: :json
+        assert_response :success
+        assert_equal(false, response.parsed_body.key?("flag_count"))
+
         get_auth user_path(user), user, as: :json
         assert_response :success
         assert_equal(1, response.parsed_body["flag_count"])
@@ -649,10 +653,6 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal(false, response.parsed_body.key?("flag_count"))
         assert_equal(0, response.parsed_body["appeal_count"])
-
-        get user_path(user), as: :json
-        assert_response :success
-        assert_equal(false, response.parsed_body.key?("flag_count"))
 
         get_auth user_path(user, only: "id,flag_count"), create(:user), as: :json
         assert_response :success

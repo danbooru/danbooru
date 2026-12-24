@@ -27,7 +27,7 @@ class TagSetPresenterTest < ActiveSupport::TestCase
     end
 
     context "the post page title" do
-      should "work" do
+      should "include the characters, copyright, and artist" do
         post_title = TagSetPresenter.new(%w[bkub cirno chen touhou]).humanized_essential_tag_string
         assert_equal("chen and cirno (touhou) drawn by bkub", post_title)
       end

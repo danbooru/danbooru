@@ -27,7 +27,7 @@ module Moderator
             @admin = create(:admin_user)
           end
 
-          should "render" do
+          should "move the favorites to the parent post" do
             as(@user) do
               @parent = create(:post)
               @child = create(:post, parent: @parent)
@@ -79,7 +79,7 @@ module Moderator
         end
 
         context "expunge action" do
-          should "render" do
+          should "expunge the post in a background job" do
             post_auth expunge_moderator_post_post_path(@post), @admin, params: { format: "js" }
 
             assert_response :success
@@ -110,7 +110,7 @@ module Moderator
         end
 
         context "ban action" do
-          should "render" do
+          should "ban the post" do
             post_auth ban_moderator_post_post_path(@post), @admin
 
             assert_redirected_to @post
@@ -134,7 +134,7 @@ module Moderator
         end
 
         context "unban action" do
-          should "render" do
+          should "unban the post" do
             @post.ban!(@admin)
             post_auth unban_moderator_post_post_path(@post), @admin
 

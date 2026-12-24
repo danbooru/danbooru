@@ -100,7 +100,7 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work" do
+      should "render" do
         get tag_alias_path(@tag_alias)
         assert_response :success
       end

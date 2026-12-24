@@ -282,7 +282,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
       }, file.metadata.to_h)
     end
 
-    should "should have its rotation ignored like browsers do" do
+    should "have its rotation ignored like browsers do" do
       assert_equal(false, MediaFile.open("test/files/webp/Exif2.webp").metadata.is_rotated?)
     end
   end
@@ -317,7 +317,7 @@ class MediaFileWebpTest < ActiveSupport::TestCase
       }, file.metadata.to_h)
     end
 
-    should "should have its rotation ignored like browsers do" do
+    should "have its rotation ignored like browsers do" do
       assert_equal(false, MediaFile.open("test/files/webp/Exif6.webp").metadata.is_rotated?)
     end
   end

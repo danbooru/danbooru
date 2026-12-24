@@ -79,7 +79,7 @@ class PostDisapprovalTest < ActiveSupport::TestCase
       end
 
       context "#search" do
-        should "work" do
+        should "search by reason and message" do
           @approver = create(:approver)
           @post1 = create(:pending_post)
           @post2 = create(:pending_post)

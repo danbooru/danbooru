@@ -65,7 +65,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_match(/456/, BulkUpdateRequest.last.forum_post.body)
       end
 
-      should "succeed" do
+      should "create the request" do
         assert_difference("BulkUpdateRequest.count", 1) do
           post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request) }
           assert_response :redirect
@@ -451,7 +451,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
 
     context "#destroy" do
       context "for the creator" do
-        should "succeed" do
+        should "reject the request" do
           delete_auth bulk_update_request_path(@bulk_update_request), @user
           assert_response :redirect
           assert_equal("rejected", @bulk_update_request.reload.status)
@@ -468,7 +468,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for an admin" do
-        should "succeed" do
+        should "reject the request" do
           delete_auth bulk_update_request_path(@bulk_update_request), @admin
           assert_response :redirect
           assert_equal("rejected", @bulk_update_request.reload.status)
@@ -886,7 +886,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for an admin" do
-        should "succeed" do
+        should "process and approve the request" do
           post_auth approve_bulk_update_request_path(@bulk_update_request), @admin
 
           assert_response :redirect

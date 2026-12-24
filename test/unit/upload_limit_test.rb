@@ -122,7 +122,7 @@ class UploadLimitTest < ActiveSupport::TestCase
     end
 
     context "maxed?" do
-      should "work" do
+      should "be true once the user has enough points for the highest level" do
         points_to_max = UploadLimit.level_to_points(UploadLimit.points_to_level(UploadLimit::MAXIMUM_POINTS))
 
         create(:post, uploader: @user, created_at: 10.days.ago)

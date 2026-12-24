@@ -2048,7 +2048,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         put_auth post_path(@post), @user, params: { post: { parent_id: @post.id }}
         assert_redirected_to post_path(@post)
 
-        assert_nil(@post.parent_id)
+        assert_nil(@post.reload.parent_id)
       end
 
       context "when another edit is saved after the post is loaded" do
@@ -2179,7 +2179,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         as(@user) { @post.update(tag_string: "zzz") }
       end
 
-      should "work" do
+      should "restore the tags of the given version" do
         @version = @post.versions.first
         assert_equal("aaaa", @version.tags)
         put_auth revert_post_path(@post), @user, params: { version_id: @version.id }

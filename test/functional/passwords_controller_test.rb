@@ -200,12 +200,17 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, @user.user_events.password_change.exists?)
         end
 
-        should "not count a wrong current password as a 2FA attempt" do
+        should "only count a wrong code as a 2FA attempt if the current password was right" do
           login_as(@user)
-          User.any_instance.expects(:limit_2fa_attempts!).never
-          put user_password_path(@user), params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: "wrong" }}
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
 
+          put user_password_path(@user), params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: "wrong" }}
           assert_response :success
+          assert_equal(false, RateLimit.exists?(action: "users:verify_2fa", key: @user.cache_key))
+
+          put user_password_path(@user), params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: "wrong" }}
+          assert_response :success
+          assert_equal(true, RateLimit.exists?(action: "users:verify_2fa", key: @user.cache_key))
         end
       end
     end

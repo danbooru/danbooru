@@ -72,7 +72,7 @@ class NoteVersionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work" do
+      should "render" do
         get note_version_path(@note.versions.first)
         assert_redirected_to note_versions_path(search: { note_id: @note.id })
 

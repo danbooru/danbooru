@@ -157,21 +157,21 @@ class PostVersionTest < ActiveSupport::TestCase
         assert_equal(2, @post.versions.size)
       end
 
-      should "should create a version if the rating changes" do
+      should "create a version if the rating changes" do
         assert_difference("@post.versions.size", 1) do
           @post.update(rating: "s")
           assert_equal("s", @post.versions.max_by(&:id).rating)
         end
       end
 
-      should "should create a version if the source changes" do
+      should "create a version if the source changes" do
         assert_difference("@post.versions.size", 1) do
           @post.update(source: "blah")
           assert_equal("blah", @post.versions.max_by(&:id).source)
         end
       end
 
-      should "should create a version if the parent changes" do
+      should "create a version if the parent changes" do
         assert_difference("@post.versions.size", 1) do
           @parent = create(:post)
           @post.update(parent_id: @parent.id)
@@ -179,7 +179,7 @@ class PostVersionTest < ActiveSupport::TestCase
         end
       end
 
-      should "should create a version if the tags change" do
+      should "create a version if the tags change" do
         assert_difference("@post.versions.size", 1) do
           @post.update(tag_string: "blah")
           assert_equal("blah", @post.versions.max_by(&:id).tags)

@@ -355,7 +355,7 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
       end
 
       context "the edit/preview toggle" do
-        should "work" do
+        should "switch between the editor and the preview" do
           @full_editor_field.set("[[1girl]]")
 
           find(".new-comment a[title^='Preview']").click

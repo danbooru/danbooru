@@ -3,7 +3,7 @@ require "test_helper"
 class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
   context "The uploads media assets controller" do
     context "index action" do
-      should "work" do
+      should "render" do
         create(:upload)
         get upload_media_assets_path
 

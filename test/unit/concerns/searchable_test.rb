@@ -271,7 +271,7 @@ class SearchableTest < ActiveSupport::TestCase
     end
 
     context "for a boolean attribute" do
-      should "work" do
+      should "accept every form of true and false" do
         assert_search_equals(@p1, is_deleted: "true")
         assert_search_equals(@p1, is_deleted: "yes")
         assert_search_equals(@p1, is_deleted: "on")
@@ -529,7 +529,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for an inet attribute" do
       subject { UserEvent }
 
-      should "work" do
+      should "match IP addresses, subnets, and lists" do
         @us1 = create(:user_event, ip_addr: "10.0.0.1")
         @us2 = create(:user_event, ip_addr: "11.0.0.1")
 
@@ -549,7 +549,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for an enum attribute" do
       subject { PostFlag }
 
-      should "work" do
+      should "match names and IDs" do
         @pf1 = create(:post_flag, status: :pending)
         @pf2 = create(:post_flag, status: :rejected)
 
@@ -602,7 +602,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for an enum attribute with spaces in its values" do
       subject { ForumTopic }
 
-      should "work" do
+      should "match names regardless of case" do
         @general = create(:forum_topic, category: "General")
         @bugs = create(:forum_topic, category: "Bugs & Features")
 
@@ -616,7 +616,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for an array attribute" do
       subject { WikiPage }
 
-      should "work" do
+      should "match any or all of the given values" do
         @wp1 = create(:wiki_page, other_names: ["a1", "b2"])
         @wp2 = create(:wiki_page, other_names: ["c3", "d4"])
 
@@ -644,7 +644,7 @@ class SearchableTest < ActiveSupport::TestCase
       context "of integers" do
         subject { FavoriteGroup }
 
-        should "work" do
+        should "match any or all of the given integers" do
           @p1, @p2, @p3 = create_list(:post, 3)
           @fg1 = create(:favorite_group, post_ids: [@p1.id, @p2.id])
           @fg2 = create(:favorite_group, post_ids: [@p3.id])
@@ -693,7 +693,7 @@ class SearchableTest < ActiveSupport::TestCase
 
     context "for a belongs_to association" do
       context "for a user association" do
-        should "work" do
+        should "search by the user's ID and name" do
           assert_search_equals(@p1, uploader_id: @p1.uploader_id)
           assert_search_equals(@p1, uploader_name: @p1.uploader.name)
 
@@ -706,7 +706,7 @@ class SearchableTest < ActiveSupport::TestCase
       end
 
       context "for a post association" do
-        should "work" do
+        should "search by the post's ID and tags" do
           @p1.update!(parent: @p2)
 
           assert_search_equals(@p1, parent_id: @p2.id)
@@ -726,7 +726,7 @@ class SearchableTest < ActiveSupport::TestCase
       context "for a polymorphic association" do
         subject { ModerationReport }
 
-        should "work" do
+        should "search by the type and attributes of the model" do
           as(create(:user)) do
             @mr1 = create(:moderation_report, model: create(:comment))
             @mr2 = create(:moderation_report, model: create(:forum_post))
@@ -754,7 +754,7 @@ class SearchableTest < ActiveSupport::TestCase
     end
 
     context "for a has_many association" do
-      should "work" do
+      should "search by whether records exist and by their attributes" do
         as(@p1.uploader) { create(:comment, post: @p1) }
 
         assert_search_equals(@p1, has_comments: true)
@@ -803,7 +803,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for a `has_many through: has_many` association" do
       subject { Upload }
 
-      should "work" do
+      should "search by the attributes of the associated records" do
         @user = create(:user)
         @media_asset = create(:media_asset)
         @upload1 = create(:upload, uploader: @user, upload_media_assets: [build(:upload_media_asset, media_asset: @media_asset)])
@@ -817,7 +817,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for a `has_one through: has_one` association" do
       subject { Post }
 
-      should "work" do
+      should "search by the attributes of the associated record" do
         @post1 = create(:post_with_file)
         @post2 = create(:post)
 
@@ -828,7 +828,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for a `has_one through: belongs_to` association" do
       subject { AITag }
 
-      should "work" do
+      should "search by the attributes of the associated record" do
         @post = create(:post_with_file)
         @ai_tag1 = create(:ai_tag, media_asset: @post.media_asset)
         @ai_tag2 = create(:ai_tag)
@@ -840,7 +840,7 @@ class SearchableTest < ActiveSupport::TestCase
     context "for an interval attribute" do
       subject { Ban }
 
-      should "work" do
+      should "match and compare durations" do
         @ban1 = create(:ban, duration: 1.day)
         @ban2 = create(:ban, duration: 1.week)
 

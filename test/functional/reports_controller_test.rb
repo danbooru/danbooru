@@ -60,7 +60,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           @post = create(:post)
         end
 
-        should "work" do
+        should "render" do
           get_auth report_path("posts"), @user
 
           assert_response :success
@@ -264,7 +264,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "post approvals report" do
-        should "work" do
+        should "render" do
           create(:post_approval)
           get_auth report_path("post_approvals"), @user
 
@@ -273,7 +273,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "post appeals report" do
-        should "work" do
+        should "render" do
           create(:post_appeal)
           get_auth report_path("post_appeals"), @user
 
@@ -282,7 +282,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "post flags report" do
-        should "work" do
+        should "render" do
           create(:post_flag)
           get_auth report_path("post_flags"), @user
 
@@ -291,7 +291,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "post replacements report" do
-        should "work" do
+        should "render" do
           create(:post_replacement)
           get_auth report_path("post_replacements"), @user
 
@@ -300,7 +300,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "post votes report" do
-        should "work" do
+        should "render" do
           create(:post_vote)
           get_auth report_path("post_votes"), @user
 
@@ -309,7 +309,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "media assets report" do
-        should "work" do
+        should "render" do
           create(:media_asset)
           get_auth report_path("media_assets"), @user
 
@@ -318,7 +318,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "pools report" do
-        should "work" do
+        should "render" do
           as(create(:user)) { create(:pool) }
           get_auth report_path("pools"), @user
 
@@ -327,7 +327,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "comments report" do
-        should "work" do
+        should "render" do
           as(create(:user)) { create(:comment) }
           get_auth report_path("comments"), @user
 
@@ -336,7 +336,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "comment votes report" do
-        should "work" do
+        should "render" do
           as(create(:user)) { create(:comment_vote) }
           get_auth report_path("comment_votes"), @user
 
@@ -345,7 +345,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "forum posts report" do
-        should "work" do
+        should "render" do
           as(create(:user)) { create(:forum_post) }
           get_auth report_path("forum_posts"), @user
 
@@ -354,7 +354,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "bulk update requests report" do
-        should "work" do
+        should "render" do
           create(:bulk_update_request)
           get_auth report_path("bulk_update_requests"), @user
 
@@ -363,7 +363,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "tag aliases report" do
-        should "work" do
+        should "render" do
           create(:tag_alias)
           get_auth report_path("tag_aliases"), @user
 
@@ -372,7 +372,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "artist versions report" do
-        should "work" do
+        should "render" do
           create(:artist)
           get_auth report_path("artist_versions"), @user
 
@@ -381,7 +381,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "artist commentary versions report" do
-        should "work" do
+        should "render" do
           create(:artist_commentary)
           get_auth report_path("artist_commentary_versions"), @user
 
@@ -390,7 +390,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "note versions report" do
-        should "work" do
+        should "render" do
           as(create(:user)) { create(:note) }
           get_auth report_path("note_versions"), @user
 
@@ -399,7 +399,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "wiki page versions report" do
-        should "work" do
+        should "render" do
           create(:wiki_page)
           get_auth report_path("wiki_page_versions"), @user
 
@@ -408,7 +408,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "mod actions report" do
-        should "work" do
+        should "render" do
           create(:mod_action)
           get_auth report_path("mod_actions"), @user
 
@@ -417,7 +417,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "bans report" do
-        should "work" do
+        should "render" do
           create(:ban)
           get_auth report_path("bans"), @user
 
@@ -557,7 +557,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "users report" do
-        should "work" do
+        should "render" do
           create(:user)
           get_auth report_path("users"), @user
 
@@ -566,7 +566,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "unknown report" do
-        should "work" do
+        should "return a 404 error" do
           get_auth report_path("unknown"), @user
 
           assert_response 404

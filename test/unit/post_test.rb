@@ -171,7 +171,7 @@ class PostTest < ActiveSupport::TestCase
           @post = create(:pending_post)
         end
 
-        should "succeed" do
+        should "delete the post and add a flag with the reason" do
           @post.delete!("test")
 
           assert_equal(true, @post.is_deleted)
@@ -181,7 +181,7 @@ class PostTest < ActiveSupport::TestCase
       end
 
       context "that is still in cooldown after being flagged" do
-        should "succeed" do
+        should "delete the post and add a second flag" do
           flag = create(:post_flag)
           flag.post.delete!("test deletion")
 
@@ -2693,10 +2693,12 @@ class PostTest < ActiveSupport::TestCase
     context "an existing post" do
       setup { @post = create(:post) }
 
-      should "call Tag.increment_post_counts with the correct params" do
-        @post.reload
-        Tag.expects(:increment_post_counts).once.with(["abc"])
-        @post.update(tag_string: "tag1 abc")
+      should "only change the post counts of tags that were added or removed" do
+        @post.reload.update!(tag_string: "tag1 abc")
+
+        assert_equal(1, Tag.find_by_name("tag1").post_count)
+        assert_equal(0, Tag.find_by_name("tag2").post_count)
+        assert_equal(1, Tag.find_by_name("abc").post_count)
       end
     end
 
@@ -2909,15 +2911,6 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(user2.name, post.uploader.name)
       end
 
-      context "tag post counts" do
-        setup { @post = build(:post) }
-
-        should "call Tag.increment_post_counts with the correct params" do
-          Tag.expects(:increment_post_counts).once.with(["tag1", "tag2"])
-          @post.save
-        end
-      end
-
       should "increment the uploaders post_upload_count" do
         assert_difference(-> { CurrentUser.user.post_upload_count }) do
           create(:post, uploader: CurrentUser.user)
@@ -3072,7 +3065,7 @@ class PostTest < ActiveSupport::TestCase
 
   context "Searching:" do
     context "the user_tag_match method" do
-      should "should not negate conditions before the search" do
+      should "not negate conditions before the search" do
         @post1 = create(:pending_post, tag_string: "solo")
         @post2 = create(:deleted_post, tag_string: "touhou")
 

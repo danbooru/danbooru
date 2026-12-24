@@ -88,7 +88,7 @@ class ArtistURLTest < ActiveSupport::TestCase
     end
 
     context "#search method" do
-      should "work" do
+      should "search by active status, artist, and URL" do
         @bkub = create(:artist, name: "bkub", is_deleted: false, url_string: "https://bkub.com")
         @masao = create(:artist, name: "masao", is_deleted: true, url_string: "-https://masao.com")
         @bkub_url = @bkub.urls.first

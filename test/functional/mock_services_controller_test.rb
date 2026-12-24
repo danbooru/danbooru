@@ -8,7 +8,7 @@ class MockServicesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "for all actions" do
-      should "work" do
+      should "render" do
         paths = [
           mock_reportbooru_missed_searches_path,
           mock_reportbooru_post_searches_path,

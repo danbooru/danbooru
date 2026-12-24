@@ -25,7 +25,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work" do
+      should "render" do
         get post_flag_path(@post_flag), as: :json
         assert_response :success
       end

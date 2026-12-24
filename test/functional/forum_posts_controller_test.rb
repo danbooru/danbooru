@@ -328,6 +328,7 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         put_auth forum_post_path(@forum_post), @user, params: { forum_post: { body: "test" }}
 
         assert_redirected_to(forum_topic_path(@forum_topic, anchor: "forum_post_#{@forum_post.id}"))
+        assert_equal("test", @forum_post.reload.body)
         assert_equal(@user, @forum_post.updater)
       end
 
@@ -342,6 +343,7 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         put_auth forum_post_path(@forum_post), @other_user, params: { forum_post: { body: "test" }}
 
         assert_response 403
+        assert_not_equal("test", @forum_post.reload.body)
         assert_equal(@forum_post.creator, @forum_post.updater)
       end
 
@@ -383,7 +385,7 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         delete_auth forum_post_path(@forum_topic.original_post), @mod
 
         assert_redirected_to(@forum_topic.original_post)
-        assert_equal(false, @forum_topic.original_post.is_deleted?)
+        assert_equal(false, @forum_topic.original_post.reload.is_deleted?)
         assert_equal(@forum_topic.original_post.creator, @forum_topic.original_post.updater)
       end
 

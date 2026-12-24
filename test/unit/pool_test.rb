@@ -226,7 +226,7 @@ class PoolTest < ActiveSupport::TestCase
       assert_equal(user3.id, @pool.versions.last.updater_id)
     end
 
-    should "should create a version if the name changes" do
+    should "create a version if the name changes" do
       as(create(:user)) { @pool.update!(name: "blah") }
       assert_equal("blah", @pool.versions.last.name)
       assert_equal(2, @pool.versions.size)

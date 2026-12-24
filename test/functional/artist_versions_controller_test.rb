@@ -67,7 +67,7 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work" do
+      should "render" do
         get artist_version_path(@artist.versions.first)
         assert_redirected_to artist_versions_path(search: { artist_id: @artist.id })
 
