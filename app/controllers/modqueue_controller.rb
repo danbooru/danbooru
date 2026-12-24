@@ -10,12 +10,14 @@ class ModqueueController < ApplicationController
     @order = params.dig(:search, :order) || "modqueue"
     @tags = params.dig(:search, :tags)
 
-    posts = Post.includes(:media_asset)
+    # Get the post IDs first, so searches that count things (e.g. `comment_count:>0` or `order:disapprovals`) only have to
+    # count them for posts in the modqueue, not for every post on the site.
+    post_ids = Post.available_for_moderation(current_user, search_params.fetch(:modqueue, :unseen)).search(search_params.except(:tags, :order, :modqueue), current_user).pluck(:id)
+    post_ids = Post.where(id: post_ids).user_tag_match(@tags, current_user).reorder(nil).pluck("posts.id") if @tags.present?
+
+    posts = Post.where(id: post_ids).includes(:media_asset)
     posts = posts.includes(:vote_by_current_user, :uploader, appeals: [:creator], disapprovals: [:user], flags: [:creator]) if request.format.html?
-    posts = posts.available_for_moderation(current_user, search_params.fetch(:modqueue, :unseen))
-    # Tags and order are handled by user_tag_match, because Post.search can't add the joins needed by some orders (e.g. `order:disapprovals`).
-    posts = posts.search(search_params.except(:tags, :order, :modqueue), current_user).unscope(:order)
-    posts = posts.user_tag_match(@tags, current_user) if @tags.present?
+    # Post.search can't add the joins needed by some orders (e.g. `order:disapprovals`), so use user_tag_match instead.
     posts = posts.user_tag_match("order:#{@order}", current_user)
 
     # Load every post in the modqueue once, and reuse it for the sidebar and the page count instead of searching again.

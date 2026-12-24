@@ -203,6 +203,32 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         assert_equal([post1.id, post2.id, post3.id], response.parsed_body.pluck("id"))
       end
 
+      should "support searching for tags that count disapprovals or comments" do
+        post1 = create(:pending_post)
+        post2 = create(:pending_post)
+        post3 = create(:pending_post)
+        create(:post_disapproval, post: post1)
+        create_list(:post_disapproval, 2, post: post2)
+        create(:comment, post: post1)
+        create(:comment, post: post2)
+
+        get_auth modqueue_index_path(search: { tags: "order:disapproval_count", order: "modqueue" }), @admin
+        assert_response :success
+        assert_equal([post3, post2, post1].map { it.id.to_s }, css_select(".mod-queue-preview").pluck("data-id"))
+
+        get_auth modqueue_index_path(search: { tags: "disapproval_count:>0", order: "score" }), @admin, as: :json
+        assert_response :success
+        assert_equal([post2.id, post1.id], response.parsed_body.pluck("id"))
+
+        get_auth modqueue_index_path(search: { tags: "comment_count:>0", order: "disapprovals_asc" }), @admin, as: :json
+        assert_response :success
+        assert_equal([post1.id, post2.id], response.parsed_body.pluck("id"))
+
+        get_auth modqueue_index_path(search: { tags: "comment_count:>0 width:>0", order: "disapprovals" }), @admin, as: :json
+        assert_response :success
+        assert_equal([post2.id, post1.id], response.parsed_body.pluck("id"))
+      end
+
       should "filter negated tags correctly" do
         post1 = create(:post, tag_string: "touhou")
         post2 = create(:pending_post, tag_string: "touhou")
