@@ -2983,6 +2983,18 @@ class PostTest < ActiveSupport::TestCase
         end
       end
     end
+
+    context "Uploading a file that isn't available" do
+      should "be invalid if the file failed to upload or has been deleted" do
+        failed_post = Post.new(uploader: create(:user), md5: create(:media_asset, status: "failed").md5, rating: "q", tag_string: "tagme")
+        deleted_post = Post.new(uploader: create(:user), md5: create(:media_asset, status: "deleted").md5, rating: "q", tag_string: "tagme")
+
+        assert_equal(false, failed_post.valid?)
+        assert_equal(["The file isn't available. It may have failed to upload or been deleted. Try uploading it again"], failed_post.errors[:base])
+        assert_equal(false, deleted_post.valid?)
+        assert_equal(["The file isn't available. It may have failed to upload or been deleted. Try uploading it again"], deleted_post.errors[:base])
+      end
+    end
   end
 
   context "Voting:" do

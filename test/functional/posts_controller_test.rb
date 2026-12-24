@@ -2093,6 +2093,27 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_match(/Duplicate of post ##{post.id}; merging tags.*Couldn't create pool: Name cannot contain commas/m, flash[:notice])
       end
 
+      should "show an error when posting a file that failed to upload" do
+        assert_no_difference("Post.count") do
+          create_post!(user: @user, media_asset: create(:media_asset, status: "failed"))
+        end
+
+        assert_response :success
+        assert_equal("The file isn't available. It may have failed to upload or been deleted. Try uploading it again", flash[:notice])
+      end
+
+      should "return a 422 error when posting a deleted file in the API" do
+        upload = create(:upload, uploader: @user, media_asset_count: 1, status: "completed")
+        asset = create(:upload_media_asset, upload: upload, media_asset: create(:media_asset, status: "deleted"))
+
+        assert_no_difference("Post.count") do
+          post_auth posts_path(format: :json), @user, params: { upload_media_asset_id: asset.id, post: { rating: "q", tag_string: "tagme" }}
+        end
+
+        assert_response 422
+        assert_equal(["The file isn't available. It may have failed to upload or been deleted. Try uploading it again"], response.parsed_body.dig("errors", "base"))
+      end
+
       should "show the original post's errors if merging tags into a duplicate fails" do
         media_asset = create(:media_asset)
         post = create_post!(tag_string: "post1", media_asset: media_asset)

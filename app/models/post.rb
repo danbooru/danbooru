@@ -45,6 +45,7 @@ class Post < ApplicationRecord
   has_bit_flags %w[has_embedded_notes _unused_has_cropped _unused_is_taken_down]
 
   normalizes :source, with: ->(source) { Post.normalize_source(source) }, apply_to_nil: true
+  before_validation :validate_media_asset_is_active, on: :create
   before_validation :merge_old_changes
   before_validation :apply_pre_metatags
   before_validation :validate_new_tags
@@ -414,6 +415,14 @@ class Post < ApplicationRecord
       end
 
       @post_edit = PostEdit.new(self, tag_string_was, old_tag_string || tag_string_was, tag_string)
+    end
+
+    # A `before_validation` hook because `normalize_tags` needs the media asset to add automatic tags.
+    def validate_media_asset_is_active
+      return if media_asset.present?
+
+      errors.add(:base, "The file isn't available. It may have failed to upload or been deleted. Try uploading it again")
+      throw :abort
     end
 
     # XXX should be a `validate` hook instead of `before_validation` hook
