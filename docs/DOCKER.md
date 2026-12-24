@@ -425,7 +425,7 @@ bin/dev up -d
 docker attach danbooru-danbooru-1
 ```
 
-Another trick is to write a test case that triggers the bug, then put `binding.break` in the test case or in the code where you think the bug lies. Then run your test with `bin/rails test test/unit/post_test.rb -n "/name of your test/"` to trigger the breakpoint.
+Another trick is to write a test case that triggers the bug, then put `binding.break` in the test case or in the code where you think the bug lies. Then run your test with `bin/rails test test/unit/post_test.rb -i "/name of your test/"` to trigger the breakpoint.
 
 See also [Debugging Rails Applications](https://edgeguides.rubyonrails.org/debugging_rails_applications.html#entering-a-debugging-session) and [How to use the debug gem](https://github.com/ruby/debug#how-to-use).
 
@@ -455,7 +455,7 @@ bin/dev run --rm danbooru bin/rails test test/unit/media_file_test.rb
 To only run specific tests:
 
 ```bash
-bin/dev run --rm danbooru bin/rails test test/unit/media_file_test.rb -n "/determine the correct dimensions/"
+bin/dev run --rm danbooru bin/rails test test/unit/media_file_test.rb -i "/determine the correct dimensions/"
 ```
 
 See also the [Testing Rails Applications](https://edgeguides.rubyonrails.org/testing.html) guide.

@@ -87,7 +87,7 @@ Run verification in order from narrow to broad. Stop and investigate at the firs
 
 ```bash
 # Targeted – one test by name
-bin/rails test <path/to/test_file.rb> -n '/relevant test name/'
+bin/rails test <path/to/test_file.rb> -i '/relevant test name/'
 
 # File-level
 bin/rails test <path/to/test_file.rb>

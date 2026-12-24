@@ -91,7 +91,7 @@ If the request is ambiguous, clarify whether the user wants:
    - Run targeted tests for the directly affected area when the impacted subsystem is clear.
    - Then run the project's standard verification command.
    - In this repository, prefer:
-     - `bin/rails test <file> -n '/test name/'` for targeted checks.
+     - `bin/rails test <file> -i '/test name/'` for targeted checks.
      - `bin/rails test <file>` for focused file-level verification.
      - `bin/rails test` for broader validation.
      - `bin/rubocop <file>` for files changed as part of the update when linting is relevant.

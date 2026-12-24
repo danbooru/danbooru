@@ -129,7 +129,7 @@ test/                               # Tests
 There are a few general techniques for debugging issues:
 
 - Run `bin/rails console` to open a console and run code directly to inspect its behavior.
-- Write a test that reproduces the issue, then use `bin/rails test -n '/test name/' <file>` to run the test.
+- Write a test that reproduces the issue, then use `bin/rails test -i '/test name/' <file>` to run the test.
 - Use `binding.break` to set breakpoints in the code, then use `bin/rails test` or `bin/rails console` to run the code, or `bin/rdbg -A danbooru 12345` to attach to the running server.
 - Use `puts` or `Rails.logger.debug("message")` to add logging statements, then use `bin/rails test` to run the code, or `bin/dev logs -f danbooru` to view the server logs.
 - Add `raise "blah"` statements to raise an exception, then use the Ruby console on the error page to inspect variables.
@@ -161,7 +161,7 @@ When working on controller tests in `test/functional`, you can use `DANBOORU_DEB
 | Command | Description |
 |---------|-------------|
 | `bin/rails test <file>` | Run tests for a single file. |
-| `bin/rails test -n '/test name/' <file>` | Run test(s) by name. |
+| `bin/rails test -i '/test name/' <file>` | Run test(s) by name. |
 | `DANBOORU_DEBUG_MODE=true bin/rails test` | Run tests with debug mode enabled (disable parallel tests and the error page, etc). |
 | `COVERAGE=1 bin/rails test` | Run tests with code coverage measurement. |
 
