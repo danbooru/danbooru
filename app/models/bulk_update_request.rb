@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class BulkUpdateRequest < ApplicationRecord
+  extend Memoist
+
   attribute :title, :string
   attribute :reason, :string
 
@@ -143,9 +145,12 @@ class BulkUpdateRequest < ApplicationRecord
   end
 
   def validate_script
-    if processor.invalid?(:request)
-      processor.errors.full_messages.each { |error| errors.add(:base, error) }
-    end
+    script_errors(script).each { |error| errors.add(:base, error) }
+  end
+
+  # Memoize because validating the script is slow and can happen multiple times when a BUR is created.
+  memoize def script_errors(_script) #: Array[String]
+    processor.invalid?(:request) ? processor.errors.full_messages : []
   end
 
   def validate_approval
