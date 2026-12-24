@@ -407,6 +407,24 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post1], "ordfav:#{CurrentUser.user.name} filetype:jpg")
     end
 
+    should "order ordfav: searches by when the posts were favorited instead of by ID" do
+      post1 = create(:post)
+      post2 = create(:post)
+      create(:favorite, post: post2, user: CurrentUser.user)
+      create(:favorite, post: post1, user: CurrentUser.user)
+
+      assert_tag_match([post1, post2], "ordfav:#{CurrentUser.user.name}")
+    end
+
+    should "order ordvote: searches by when the posts were voted on instead of by ID" do
+      post1 = create(:post)
+      post2 = create(:post)
+      create(:post_vote, post: post2, user: CurrentUser.user, score: 1)
+      create(:post_vote, post: post1, user: CurrentUser.user, score: 1)
+
+      assert_tag_match([post1, post2], "ordvote:#{CurrentUser.user.name}")
+    end
+
     should "return posts for the ordvote:<name> metatag" do
       post1 = create(:post)
       post2 = create(:post)
@@ -1688,6 +1706,18 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([posts.first], "id:#{posts.first.id} order:none")
     end
 
+    should "order date: and age: searches by upload date instead of ID" do
+      p1 = create(:post, created_at: 1.day.ago)
+      p2 = create(:post, created_at: 3.days.ago)
+      p3 = create(:post, created_at: 2.days.ago)
+
+      assert_tag_match([p1, p3, p2], "age:<1w")
+      assert_tag_match([p1, p3, p2], "age:<1w order:id_desc")
+      assert_tag_match([p2, p3, p1], "age:<1w order:id")
+      assert_tag_match([p1, p3, p2], "date:>=#{1.week.ago.to_date}")
+      assert_tag_match([p2, p3, p1], "date:>=#{1.week.ago.to_date} order:id_asc")
+    end
+
     should "ignore invalid category tag count orders" do
       p1 = create(:post, tag_string: "a b c")
       p2 = create(:post, tag_string: "a")
@@ -1740,6 +1770,7 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
         assert_tag_match([p2, p1, p3], "id:#{p2.id},#{p1.id},#{p3.id} order:Custom")
         assert_tag_match([], "id:>0 order:custom")
         assert_tag_match([], "id:1,2 id:2,3 order:custom")
+        assert_tag_match([], "(id:#{p1.id} or id:#{p2.id}) order:custom")
         assert_tag_match([], "order:custom")
       end
     end
@@ -1770,6 +1801,9 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "filesize:1mb")
       assert_tag_match([post], "filesize:1000kb")
       assert_tag_match([post], "filesize:1048576b")
+      assert_tag_match([post], "filesize:>=1mb")
+      assert_tag_match([], "filesize:>1mb")
+      assert_tag_match([], "filesize:>1024kb")
     end
 
     should "return posts for an unaliased:<tag> search" do

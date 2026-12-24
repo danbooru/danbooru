@@ -6,6 +6,19 @@ class NewsUpdateTest < ActiveSupport::TestCase
       assert_equal(14.days, NewsUpdate.new.duration)
     end
 
+    should "expire based on when they were created, not when they were last edited" do
+      news_update = create(:news_update, duration: 1.day)
+      travel(23.hours)
+      news_update.update!(message: "edited")
+
+      assert_equal("Active", news_update.status)
+      assert_equal([news_update], NewsUpdate.active.to_a)
+
+      travel(2.hours)
+      assert_equal("Expired", news_update.status)
+      assert_equal([], NewsUpdate.active.to_a)
+    end
+
     context "during validation" do
       should normalize_attribute(:message).from("  foo  ").to("foo")
 

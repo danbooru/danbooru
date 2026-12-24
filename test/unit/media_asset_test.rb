@@ -63,6 +63,65 @@ class MediaAssetTest < ActiveSupport::TestCase
       assert_equal(asset.variants.map { |variant| "#{@temp_dir}/trash#{variant.file_path}" }.sort, files.sort)
     end
 
+    context "when its files can't be deleted" do
+      setup do
+        @asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        Danbooru.config.storage_manager.define_singleton_method(:delete) { |_path| raise Errno::EACCES }
+      end
+
+      should "be marked as failed instead of expunged" do
+        assert_raises(Errno::EACCES) { @asset.expunge!(create(:admin_user)) }
+
+        assert_equal("failed", @asset.reload.status)
+        assert_equal(false, ModAction.exists?(category: "media_asset_expunge"))
+      end
+    end
+
+    context "the AI rating" do
+      setup do
+        @asset = create(:media_asset)
+      end
+
+      should "be the rating with the highest score" do
+        create(:ai_tag, media_asset: @asset, score: 100)
+        create(:ai_tag, media_asset: @asset, tag: build(:tag, name: "rating:s").tap { it.save!(validate: false) }, score: 20)
+        create(:ai_tag, media_asset: @asset, tag: build(:tag, name: "rating:q").tap { it.save!(validate: false) }, score: 70)
+
+        assert_equal({ "s" => 20, "q" => 70 }, @asset.ai_ratings)
+        assert_equal(["q", 70], @asset.ai_rating)
+        assert_equal(2, @asset.ai_rating_id)
+        assert_equal("Questionable", @asset.pretty_ai_rating)
+        assert_equal(true, @asset.is_ai_nsfw?)
+      end
+
+      should "be General for assets without AI tags" do
+        assert_equal(["g", 0], @asset.ai_rating)
+        assert_equal("General", @asset.pretty_ai_rating)
+        assert_equal(false, @asset.is_ai_nsfw?)
+      end
+    end
+
+    context "a variant" do
+      should "have a sample- prefix in the file name of samples" do
+        asset = build(:media_asset, md5: "ecef68c44edb8a0d6a3070b5f8e8ee76", file_ext: "png")
+
+        assert_equal("sample-ecef68c44edb8a0d6a3070b5f8e8ee76.jpg", asset.variant(:sample).file_name)
+        assert_equal("ecef68c44edb8a0d6a3070b5f8e8ee76.png", asset.variant(:original).file_name)
+        assert_equal("ecef68c44edb8a0d6a3070b5f8e8ee76.webp", asset.variant(:"720x720").file_name)
+      end
+    end
+
+    context "#source_urls" do
+      should "return the page URLs of recognized sites the asset was uploaded from" do
+        asset = create(:media_asset)
+        create(:upload_media_asset, media_asset: asset, source_url: "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png")
+        create(:upload_media_asset, media_asset: asset, source_url: "https://example.com/image.jpg")
+        create(:upload_media_asset, media_asset: asset, source_url: "file://image.jpg")
+
+        assert_equal(["https://www.pixiv.net/artworks/46324488"], asset.source_urls)
+      end
+    end
+
     context "stored by file key" do
       setup do
         # /original/iu/Q/iuQRl7d7nX2b.jpg
@@ -166,11 +225,62 @@ class MediaAssetTest < ActiveSupport::TestCase
         assert_tag_match([@asset2, @asset1], "is:active")
         assert_tag_match([@asset2, @asset1], "is:Active")
         assert_tag_match([@asset1], "is:JPG")
+        assert_tag_match([], "is:foo")
       end
 
       should "return assets for the exif: tag" do
         assert_tag_match([@asset2, @asset1], "exif:File:FileType")
         assert_tag_match([@asset1], "exif:File:FileType=JPEG")
+      end
+
+      should "only match tags with at least 50% confidence by default" do
+        tag = create(:tag, name: "solo")
+        create(:ai_tag, media_asset: @asset1, tag: tag, score: 50)
+        create(:ai_tag, media_asset: @asset2, tag: tag, score: 49)
+
+        assert_tag_match([@asset1], "solo")
+        assert_tag_match([@asset2], "-solo")
+      end
+
+      should "match tags with the given confidence" do
+        tag = create(:tag, name: "solo")
+        create(:ai_tag, media_asset: @asset1, tag: tag, score: 80)
+        create(:ai_tag, media_asset: @asset2, tag: tag, score: 20)
+
+        assert_tag_match([@asset1], "solo,80%")
+        assert_tag_match([@asset2], "solo,<30%")
+        assert_tag_match([@asset2, @asset1], "solo,>=20")
+        assert_tag_match([@asset2], "-solo,80%")
+      end
+
+      should "match every tag in a search with several tags" do
+        create(:ai_tag, media_asset: @asset1, tag: create(:tag, name: "solo"), score: 100)
+        create(:ai_tag, media_asset: @asset2, tag: @tag, score: 100)
+
+        assert_tag_match([@asset1], "rating:g solo")
+        assert_tag_match([@asset2], "rating:g -solo")
+        assert_tag_match([@asset2, @asset1], "solo or filetype:png")
+      end
+
+      should "not support wildcards" do
+        create(:ai_tag, media_asset: @asset1, tag: create(:tag, name: "solo"), score: 100)
+
+        assert_tag_match([], "sol*")
+      end
+
+      should "find assets with at least the given min_score" do
+        tag = create(:tag, name: "solo")
+        create(:ai_tag, media_asset: @asset1, tag: tag, score: 80)
+        create(:ai_tag, media_asset: @asset2, tag: tag, score: 20)
+
+        assert_search_equals([@asset1], ai_tags_match: "solo")
+        assert_equal([@asset1, @asset2], MediaAsset.search({ ai_tags_match: "solo", min_score: "20" }, User.anonymous).sort_by(&:id))
+        assert_search_equals([], ai_tags_match: "solo", min_score: "81")
+      end
+
+      should "sort by the given order" do
+        assert_search_equals([@asset2, @asset1], order: "id")
+        assert_search_equals([@asset1, @asset2], order: "id_asc")
       end
 
       should "treat unsupported metatags as regular tags" do
@@ -237,6 +347,15 @@ class MediaAssetTest < ActiveSupport::TestCase
 
           error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(video, create(:user)) }
           assert_equal("Image resolution is too large (resolution: 0.1 megapixels (300x200); max: 0 megapixels)", error.message)
+        end
+      end
+
+      should "fail for images that are too tall" do
+        stub_const(MediaAsset, :MAX_IMAGE_HEIGHT, 200) do
+          image = MediaFile.open("test/files/jpg/test.jpg")
+
+          error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(image, create(:user)) }
+          assert_equal("Image height is too large (height: 335; max height: 200)", error.message)
         end
       end
 

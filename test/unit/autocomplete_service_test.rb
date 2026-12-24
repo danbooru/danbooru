@@ -74,12 +74,16 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
 
     should "autocomplete artists" do
       create(:artist, name: "bkub")
-      assert_autocomplete_includes("bkub", "bk", :artist)
+      create(:artist, name: "bk_deleted", is_deleted: true)
+
+      assert_autocomplete_equals(["bkub"], "bk", :artist)
     end
 
     should "autocomplete wiki pages" do
       create(:wiki_page, title: "help:home")
-      assert_autocomplete_includes("help:home", "help", :wiki_page)
+      create(:wiki_page, title: "help:deleted", is_deleted: true)
+
+      assert_autocomplete_equals(["help:home"], "help", :wiki_page)
     end
 
     should "autocomplete users" do
@@ -95,9 +99,10 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
     should "autocomplete pools" do
       as(create(:user)) do
         create(:pool, name: "Disgustingly_Adorable")
+        create(:pool, name: "Disgusting_Deleted_Pool", is_deleted: true)
       end
 
-      assert_autocomplete_includes("Disgustingly_Adorable", "disgust", :pool)
+      assert_autocomplete_equals(["Disgustingly_Adorable"], "disgust", :pool)
       assert_autocomplete_includes("pool:Disgustingly_Adorable", "pool:disgust", :tag_query)
       assert_autocomplete_includes("pool:Disgustingly_Adorable", "-pool:disgust", :tag_query)
     end
@@ -179,6 +184,8 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
         create(:tag, name: "bkub", category: Tag.categories.artist)
         create(:wiki_page, title: "touhou", other_names: %w[東方 东方 동방])
         create(:artist, name: "bkub", other_names: %w[大川ぶくぶ フミンバイン])
+        create(:tag, name: "deleted_wiki", post_count: 1)
+        create(:wiki_page, title: "deleted_wiki", other_names: %w[東方], is_deleted: true)
 
         assert_autocomplete_equals(["touhou"], "東", :tag_query)
         assert_autocomplete_equals(["touhou"], "东", :tag_query)
@@ -224,10 +231,20 @@ class AutocompleteServiceTest < ActiveSupport::TestCase
         assert_autocomplete_equals(%w[mole_under_eye], "*eye", :tag_query)
       end
 
+      should "rank exact matches below bigger tags if they have 100 posts or less" do
+        create(:tag, name: "mole", post_count: 100)
+        create(:tag, name: "mole_under_eye", post_count: 500)
+        assert_autocomplete_equals(%w[mole_under_eye mole], "mole", :tag_query)
+
+        Tag.find_by!(name: "mole").update!(post_count: 101)
+        assert_autocomplete_equals(%w[mole mole_under_eye], "mole", :tag_query)
+      end
+
       should "autocorrect misspelled tags" do
         create(:tag, name: "touhou")
 
         assert_autocomplete_equals(%w[touhou], "touhuo", :tag_query)
+        assert_autocomplete_equals(%w[touhou], "touhuo*", :tag_query)
         assert_autocomplete_equals(%w[], ".....", :tag_query)
         assert_autocomplete_equals(%w[], "t___", :tag_query)
       end

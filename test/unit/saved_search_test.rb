@@ -125,6 +125,19 @@ class SavedSearchTest < ActiveSupport::TestCase
     end
   end
 
+  context "when Redis isn't configured" do
+    should "act as if searches have no results" do
+      SavedSearch.stubs(:redis).returns(nil)
+      saved_search = create(:saved_search, query: "a", user: @user)
+
+      freeze_time do
+        assert_no_enqueued_jobs { assert_equal([], SavedSearch.post_ids_for(@user.id)) }
+        assert_equal(Time.zone.now, saved_search.refreshed_at)
+        assert_equal(0, saved_search.cached_size)
+      end
+    end
+  end
+
   context "when Redis is loading its dataset after a restart" do
     setup do
       error = Redis::CommandError.new("LOADING Redis is loading the dataset in memory")

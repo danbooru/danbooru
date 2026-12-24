@@ -213,6 +213,7 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_style_stripped("border-image: attr(title url) 30")
         assert_style_stripped("width: env(safe-area-inset-top)")
         assert_style_stripped("width: calc(var(--x) + 1px)")
+        assert_style_stripped("width: calc((var(--x) + 1px) / 2)")
         assert_style_stripped("filter: blur(var(--x))")
         assert_style_stripped("color: rgb(var(--r), 0, 0)")
         assert_style_stripped('background: a\74tr(title url)')
@@ -270,6 +271,8 @@ class NoteSanitizerTest < ActiveSupport::TestCase
       end
 
       should "mark links as nofollow" do
+        assert_equal('<a rel="external noreferrer nofollow">google</a>', NoteSanitizer.sanitize('<a href="javascript:alert(1)">google</a>'))
+
         body = '<a href="http://www.google.com">google</a>'
         assert_equal('<a href="http://www.google.com" rel="external noreferrer nofollow">google</a>', NoteSanitizer.sanitize(body))
       end

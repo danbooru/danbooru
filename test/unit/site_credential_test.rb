@@ -37,5 +37,43 @@ class SiteCredentialTest < ActiveSupport::TestCase
       assert_not(credential.valid?)
       assert_equal(["phpsessid must be a string"], credential.errors[:credential])
     end
+
+    should "not allow missing or unrecognized fields" do
+      credential = build(:site_credential, site: "Pixiv", credential: { password: "foo" })
+
+      assert_not(credential.valid?)
+      assert_equal(["must include phpsessid", "contains unrecognized field 'password'"], credential.errors[:credential])
+    end
+  end
+
+  context "SiteCredential.for_site" do
+    should "return the enabled, public credentials for the site, least recently used first" do
+      recent = create(:site_credential, last_used_at: 1.hour.ago)
+      oldest = create(:site_credential, last_used_at: 1.day.ago)
+      create(:site_credential, is_enabled: false)
+      create(:site_credential, is_public: false)
+      create(:site_credential, site: "Fantia", credential: { session_id: "foo" })
+
+      assert_equal([oldest, recent], SiteCredential.for_site("Pixiv", default_credentials: nil))
+    end
+
+    should "use the default credentials instead of the database when they're configured" do
+      create(:site_credential)
+      credentials = SiteCredential.for_site("Pixiv", default_credentials: { phpsessid: "default" })
+
+      assert_equal(1, credentials.size)
+      assert_equal("default", credentials.first.credential["phpsessid"])
+    end
+
+    should "not save the default credentials when they're used" do
+      credential = SiteCredential.for_site("Pixiv", default_credentials: { phpsessid: "default" }).first
+
+      assert_no_difference("SiteCredential.count") do
+        credential.success!
+        credential.error!(:expired)
+      end
+
+      assert_equal("unknown", credential.status)
+    end
   end
 end

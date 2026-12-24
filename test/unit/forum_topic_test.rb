@@ -83,6 +83,13 @@ class ForumTopicTest < ActiveSupport::TestCase
         end
       end
 
+      should "mark the whole forum as read when the only unread topics left are ones the user can't see" do
+        create(:forum_topic, min_level: "Moderator", creator: create(:moderator_user))
+        @topic.mark_as_read!(@user)
+
+        assert_equal(Time.zone.now.to_i, @user.reload.last_forum_read_at.to_i)
+      end
+
       context "with a previous visit" do
         setup do
           create(:forum_topic_visit, user: @user, forum_topic: @topic, last_read_at: 1.day.ago)

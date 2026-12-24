@@ -171,6 +171,15 @@ class UserTest < ActiveSupport::TestCase
       assert_equal(false, @user.authenticate_api_key(api_key.key))
     end
 
+    context "User.owner" do
+      should "be the first superadmin" do
+        owner = create(:superadmin_user)
+        create(:superadmin_user)
+
+        assert_equal(owner, User.owner)
+      end
+    end
+
     context "User.system" do
       should "find the system user by name, ignoring case" do
         Danbooru.config.stubs(:system_user).returns(@user.name.upcase)
@@ -492,8 +501,16 @@ class UserTest < ActiveSupport::TestCase
         assert_equal(["Name is a reserved name and can't be used"], user.errors.full_messages)
       end
 
+      should "not ask the system user to change their name" do
+        assert_equal(false, User.system.name_invalid?)
+      end
+
       should "not be in the same format as a deleted user" do
         user = build(:user, name: "user_1234")
+        user.save
+        assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
+
+        user = build(:user, name: "User_1234")
         user.save
         assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
       end
@@ -511,6 +528,9 @@ class UserTest < ActiveSupport::TestCase
       should_not allow_value("admin").for(:name)
       should_not allow_value("mod").for(:name)
       should_not allow_value("moderator").for(:name)
+
+      should allow_value("xy").for(:name)
+      should_not allow_value("x").for(:name).with_message("must be more than 1 character long")
 
       should_not allow_value("foo_\u115F").for(:name)
       should_not allow_value("foo_\u1160").for(:name)
@@ -836,6 +856,20 @@ class UserTest < ActiveSupport::TestCase
         create(:forum_topic_visit, user: user, forum_topic: topic, last_read_at: 2.days.ago, status: :ignored)
 
         assert_equal(false, user.has_forum_been_updated?)
+      end
+
+      should "count every topic for Gold users who have never read the forum" do
+        user = create(:gold_user, last_forum_read_at: nil)
+        assert_equal(false, user.has_forum_been_updated?)
+
+        create(:forum_topic, updated_at: 1.year.ago)
+        assert_equal(true, user.has_forum_been_updated?)
+      end
+
+      should "always be false for users below Gold" do
+        create(:forum_topic)
+
+        assert_equal(false, create(:user, last_forum_read_at: nil).has_forum_been_updated?)
       end
 
       should "count old topics marked as unread" do

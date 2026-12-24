@@ -225,8 +225,9 @@ class CommentTest < ActiveSupport::TestCase
           @post.reload
         end
 
-        should "nullify the last_commented_at field" do
+        should "clear the post's last comment times" do
           assert_nil(@post.last_commented_at)
+          assert_nil(@post.last_comment_bumped_at)
         end
       end
 
@@ -270,6 +271,17 @@ class CommentTest < ActiveSupport::TestCase
           post.reload
           assert_equal(c2.created_at.to_s, post.last_commented_at.to_s)
         end
+      end
+
+      should "go back to the previous comments' times when the last comment is deleted" do
+        post = create(:post)
+        c1 = travel_to(3.hours.ago) { create(:comment, post: post) }
+        c2 = travel_to(2.hours.ago) { create(:comment, post: post, do_not_bump_post: true) }
+        c3 = travel_to(1.hour.ago) { create(:comment, post: post) }
+
+        c3.update!(is_deleted: true)
+        assert_equal(c2.created_at.to_s, post.reload.last_commented_at.to_s)
+        assert_equal(c1.created_at.to_s, post.last_comment_bumped_at.to_s)
       end
 
       should "be searchable" do

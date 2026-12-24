@@ -46,6 +46,57 @@ class UserUpgradeTest < ActiveSupport::TestCase
             end
           end
         end
+
+        context "to Platinum" do
+          should "upgrade a Member to Platinum" do
+            @user_upgrade = create(:self_platinum_upgrade)
+            @user_upgrade.process_upgrade!("paid")
+
+            assert_equal(User::Levels::PLATINUM, @user_upgrade.recipient.reload.level)
+          end
+
+          should "upgrade a Gold user to Platinum" do
+            @user_upgrade = create(:self_gold_to_platinum_upgrade)
+            @user_upgrade.process_upgrade!("paid")
+
+            assert_equal(User::Levels::PLATINUM, @user_upgrade.recipient.reload.level)
+          end
+        end
+      end
+
+      context "for a gifted upgrade" do
+        setup do
+          @user_upgrade = create(:gift_gold_upgrade)
+          @recipient = @user_upgrade.recipient
+          @purchaser = @user_upgrade.purchaser
+          @user_upgrade.process_upgrade!("paid")
+        end
+
+        should "upgrade the recipient, not the purchaser" do
+          assert_equal(User::Levels::GOLD, @recipient.reload.level)
+          assert_equal(User::Levels::MEMBER, @purchaser.reload.level)
+        end
+
+        should "tell the recipient who bought the upgrade" do
+          dmail = @recipient.dmails.received.last
+
+          assert_equal("You have been upgraded to Gold!", dmail.title)
+          assert_equal("Congratulations, your account has been upgraded to Gold by <@#{@purchaser.name}>. Enjoy!", dmail.body)
+        end
+
+        should "tell the purchaser that the recipient was upgraded" do
+          dmail = @purchaser.dmails.received.last
+
+          assert_equal("#{@recipient.name} has been upgraded to Gold!", dmail.title)
+        end
+      end
+    end
+
+    context "the #price method" do
+      should "charge the difference between Platinum and Gold for a Gold to Platinum upgrade" do
+        assert_equal(20, build(:self_gold_upgrade).price)
+        assert_equal(40, build(:self_platinum_upgrade).price)
+        assert_equal(20, build(:self_gold_to_platinum_upgrade).price)
       end
     end
 

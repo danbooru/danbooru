@@ -48,6 +48,15 @@ class RateLimitTest < ActiveSupport::TestCase
         assert_equal(-0.99, limiter.rate_limits.first.points)
       end
 
+      should "not go below the minimum number of points" do
+        freeze_time
+        create(:rate_limit, action: "write", key: "users/1", points: -29.5)
+        limiter = RateLimiter.new("write", ["users/1"], cost: 1, rate: 1)
+
+        assert_equal(true, limiter.limited?)
+        assert_equal(-30, limiter.rate_limits.first.points)
+      end
+
       should "refill the points at the correct rate" do
         freeze_time
         create(:rate_limit, action: "write", key: "users/1", points: -2)

@@ -43,6 +43,65 @@ class DanbooruEmailAddressTest < ActiveSupport::TestCase
       end
     end
 
+    context ".correct" do
+      should "fix mistakes from copying and pasting addresses" do
+        assert_equal("foo@example.com", Danbooru::EmailAddress.correct("Foo Bar <foo@example.com>").to_s)
+        assert_equal("foo@gmail.com", Danbooru::EmailAddress.correct("https://www.foo@gmail.com").to_s)
+        assert_equal("foo@web.de", Danbooru::EmailAddress.correct("foo@web.de/").to_s)
+        assert_equal("Foo@gmail.com", Danbooru::EmailAddress.correct("Foo@Gmail.com").to_s)
+      end
+
+      should "fix misspelled domains" do
+        assert_equal("foo@gmail.com", Danbooru::EmailAddress.correct("foo@gamil.com").to_s)
+        assert_equal("foo@gmail.com", Danbooru::EmailAddress.correct("foo@gmail.con").to_s)
+        assert_equal("foo@hotmail.com", Danbooru::EmailAddress.correct("foo@hotmai.com").to_s)
+        assert_equal("foo@yahoo.com", Danbooru::EmailAddress.correct("foo@yahoo").to_s)
+      end
+
+      should "not change valid addresses" do
+        assert_equal("foo+bar@example.co.jp", Danbooru::EmailAddress.correct("foo+bar@example.co.jp").to_s)
+        assert_equal("foo@mail.com", Danbooru::EmailAddress.correct("foo@mail.com").to_s)
+      end
+
+      should "return nil for addresses that can't be fixed" do
+        assert_nil(Danbooru::EmailAddress.correct("foo"))
+        assert_nil(Danbooru::EmailAddress.correct(nil))
+      end
+    end
+
+    context "#corrected_address" do
+      should "return the address with typos fixed" do
+        assert_equal("foo@gmail.com", Danbooru::EmailAddress.new("foo@gamil.com").corrected_address.to_s)
+      end
+    end
+
+    context "#subaddress" do
+      should "return the part of the name after the separator used by the site" do
+        assert_equal("spam", Danbooru::EmailAddress.new("foo+spam@gmail.com").subaddress)
+        assert_equal("spam", Danbooru::EmailAddress.new("foo-spam@yahoo.com").subaddress)
+        assert_nil(Danbooru::EmailAddress.new("foo-spam@gmail.com").subaddress)
+        assert_nil(Danbooru::EmailAddress.new("foo+spam@example.com").subaddress)
+      end
+    end
+
+    context "#is_nondisposable?" do
+      should "only return true for well-known email providers" do
+        assert_equal(true, Danbooru::EmailAddress.new("foo@gmail.com").is_nondisposable?)
+        assert_equal(false, Danbooru::EmailAddress.new("foo@example.com").is_nondisposable?)
+      end
+    end
+
+    context "equality" do
+      should "compare the addresses" do
+        address = Danbooru::EmailAddress.new("foo@gmail.com")
+
+        assert_equal(address, Danbooru::EmailAddress.new("foo@gmail.com"))
+        assert_not_equal(address, Danbooru::EmailAddress.new("bar@gmail.com"))
+        assert_not_equal(address, "foo@gmail.com")
+        assert_equal([address], [address, Danbooru::EmailAddress.new("foo@gmail.com")].uniq)
+      end
+    end
+
     context "#to_json" do
       should "accept options" do
         assert_equal('{"email":"foo@example.com"}', { email: Danbooru::EmailAddress.new("foo@example.com") }.to_json(only: [:email]))

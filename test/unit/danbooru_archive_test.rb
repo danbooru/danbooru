@@ -194,6 +194,18 @@ class DanbooruArchiveTest < ActiveSupport::TestCase
       assert_raises(Danbooru::Archive::Error) { archive.extract! }
     end
 
+    should "detect directory traversal in the middle of a path" do
+      Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+        Zip::File.open(file.path, create: true) do |zip|
+          zip.get_output_stream("images/../../test.txt") { |f| f.write("test") }
+          zip.get_output_stream("images/test..txt") { |f| f.write("test") }
+        end
+
+        archive = Danbooru::Archive.open!(file.path)
+        assert_equal({ "images/../../test.txt" => true, "images/test..txt" => false }, archive.entries.to_h { |entry| [entry.pathname, entry.directory_traversal?] })
+      end
+    end
+
     should "detect paths that are too long" do
       Dir.mktmpdir do |tmpdir|
         assert_raises(Danbooru::Archive::Error) { Danbooru::Archive.extract!("test/files/archive/long-path.tar.gz", tmpdir) }

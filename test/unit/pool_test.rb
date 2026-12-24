@@ -288,6 +288,7 @@ class PoolTest < ActiveSupport::TestCase
       should_not allow_value("x").for(:name)
       should_not allow_value("xx").for(:name)
       should_not allow_value("x" * 171).for(:name)
+      should_not allow_value("foo\u0001bar").for(:name).with_message("cannot contain non-printable characters")
     end
 
     context "when validating the name of an existing pool" do

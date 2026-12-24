@@ -44,6 +44,26 @@ class DmailTest < ActiveSupport::TestCase
       assert_equal(dmail.to_id, response.from_id)
     end
 
+    should "not add another Re: to the title when replying to a reply" do
+      dmail = create(:dmail, owner: @user, title: "Re: hello")
+
+      assert_equal("Re: hello", dmail.build_response.title)
+    end
+
+    should "leave the recipient blank when forwarding" do
+      dmail = create(:dmail, owner: @user)
+
+      assert_nil(dmail.build_response(forward: true).to_id)
+    end
+
+    should "only create one copy when sent to yourself" do
+      assert_difference("Dmail.count", 1) do
+        Dmail.create_split(from: @user, to: @user, title: "foo", body: "foo")
+      end
+
+      assert_equal(0, @user.reload.unread_dmail_count)
+    end
+
     should "create a copy for each user" do
       @new_user = create(:user)
       assert_difference("Dmail.count", 2) do
@@ -157,6 +177,16 @@ class DmailTest < ActiveSupport::TestCase
         dmail = build(:dmail, body: "!post ##{post.id}").tap(&:validate)
 
         assert_includes(dmail.errors[:body], "can't include NSFW images")
+      end
+
+      should "not allow media assets that look NSFW" do
+        asset = create(:media_asset)
+        dmail = build(:dmail, body: "!asset ##{asset.id}")
+        assert_equal(true, dmail.valid?)
+
+        create(:ai_tag, media_asset: asset, tag: build(:tag, name: "rating:e").tap { it.save!(validate: false) }, score: 90)
+        dmail = build(:dmail, body: "!asset ##{asset.id}").tap(&:validate)
+        assert_equal(["can't include NSFW images"], dmail.errors[:body])
       end
     end
   end

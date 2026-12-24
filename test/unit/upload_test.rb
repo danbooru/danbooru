@@ -87,10 +87,28 @@ class UploadTest < ActiveSupport::TestCase
         assert_tag_match([@upload1], "exif:File:FileType=JPEG")
       end
 
+      should "order uploads by ID" do
+        assert_search_equals([@upload2, @upload1], order: "id")
+      end
+
       should "return search for sources" do
         assert_equal([@upload1], Upload.any_source_matches("https://example.com/image.jpg"))
         assert_equal([@upload1], Upload.any_source_matches("https://example.com/posts/1"))
         assert_equal([@upload2], Upload.any_source_matches("file://image.png"))
+      end
+    end
+
+    context ".prune!" do
+      should "fail uploads that have been processing for more than 4 hours" do
+        stuck = create(:upload, status: "processing", created_at: 5.hours.ago)
+        recent = create(:upload, status: "processing", created_at: 3.hours.ago)
+        completed = create(:upload, status: "completed", created_at: 5.hours.ago)
+
+        Upload.prune!
+
+        assert_equal(["error", "Stuck processing for more than 4 hours"], [stuck.reload.status, stuck.error])
+        assert_equal("processing", recent.reload.status)
+        assert_equal("completed", completed.reload.status)
       end
     end
 

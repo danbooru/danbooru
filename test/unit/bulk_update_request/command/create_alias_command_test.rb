@@ -75,6 +75,15 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         assert_equal("bar", @wiki.reload.title)
       end
 
+      should "let admins alias banned artists" do
+        create(:tag, name: "art1a", category: Tag.categories.artist, post_count: 10)
+        create(:tag, name: "art1b", category: Tag.categories.artist, post_count: 10)
+        create(:artist, name: "art1a", is_banned: true)
+        create_bur!("create alias art1a -> art1b", @admin)
+
+        assert_equal(true, TagAlias.exists?(antecedent_name: "art1a", consequent_name: "art1b", status: "active"))
+      end
+
       should "move any active aliases from the old tag to the new tag" do
         create_bur!("alias aaa -> bbb", @admin)
         create_bur!("alias bbb -> ccc", @admin)
@@ -139,6 +148,14 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
 
         assert_equal(true, @alias.reload.deleted?)
         assert_equal(true, TagAlias.active.exists?(antecedent_name: "bbb", consequent_name: "aaa"))
+      end
+
+      should "remove an implication in the opposite direction" do
+        @implication = create(:tag_implication, antecedent_name: "bbb", consequent_name: "aaa")
+        create_bur!("create alias aaa -> bbb", @admin)
+
+        assert_equal(true, @implication.reload.deleted?)
+        assert_equal(true, TagAlias.active.exists?(antecedent_name: "aaa", consequent_name: "bbb"))
       end
 
       should "allow aliasing together two tags with the same implication" do

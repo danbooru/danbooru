@@ -93,10 +93,14 @@ class ApproverPrunerTest < ActiveSupport::TestCase
     end
 
     should "not demote active approvers" do
-      posts = create_list(:pending_post, ApproverPruner::MINIMUM_APPROVALS + 1)
+      posts = create_list(:pending_post, ApproverPruner::MINIMUM_APPROVALS)
       posts.each { |post| create(:post_approval, post: post, user: @approver) }
 
       assert_equal([], ApproverPruner.inactive_approvers.map(&:id))
+
+      # The approvals are too old to count now.
+      travel(ApproverPruner::APPROVAL_PERIOD + 1.day)
+      assert_equal([@approver.id], ApproverPruner.inactive_approvers.map(&:id))
     end
 
     should "not demote recently promoted approvers" do

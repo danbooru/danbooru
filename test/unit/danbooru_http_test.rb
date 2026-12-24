@@ -386,6 +386,67 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
     end
 
+    context "#post! method" do
+      should "raise an error if the request fails" do
+        with_scripted_server([200, {}, "ok"], [500, {}, "oops"]) do |url|
+          assert_equal("ok", Danbooru::Http.new.post!(url).to_s)
+
+          error = assert_raises(Danbooru::Http::Error) { Danbooru::Http.new.post!(url) }
+          assert_equal("POST #{url} failed (HTTP 500 Internal Server Error)", error.message)
+        end
+      end
+    end
+
+    context "#auth method" do
+      should "send the Authorization header" do
+        with_scripted_server([200, {}, ""]) do |url, requests|
+          Danbooru::Http.auth("Bearer token").get(url)
+
+          assert_match(/^Authorization: Bearer token\r$/, requests.sole)
+        end
+      end
+    end
+
+    context "#proxy method" do
+      should "send requests to the proxy with the proxy's username and password" do
+        with_scripted_server([200, {}, "from proxy"]) do |url, requests|
+          response = Danbooru::Http.proxy(url: url.sub("http://", "http://user:pass@")).get("http://example.com/foo")
+
+          assert_equal("from proxy", response.to_s)
+          assert_match(%r{\AGET http://example.com/foo HTTP/1.1\r$}, requests.sole)
+          assert_match(/^Proxy-Authorization: Basic #{Base64.strict_encode64("user:pass")}\r$/, requests.sole)
+        end
+      end
+
+      should "be used for external requests when the http_proxy setting is set" do
+        with_scripted_server([200, {}, "from proxy"]) do |url, requests|
+          Danbooru.config.stubs(:http_proxy).returns(url)
+
+          assert_equal("from proxy", Danbooru::Http.external.get("http://example.com/foo").to_s)
+          assert_includes(requests.sole, "User-Agent: #{Danbooru::Http::DEFAULT_USER_AGENT}\r\n")
+        end
+      end
+
+      should "send requests directly when there's no proxy" do
+        with_scripted_server([200, {}, "direct"]) do |url|
+          assert_equal("direct", Danbooru::Http.proxy(url: nil).get(url).to_s)
+        end
+      end
+    end
+
+    context "logger feature" do
+      should "log the headers of requests and responses" do
+        with_scripted_server([404, { "X-Foo": "bar" }, "body"]) do |url|
+          output = StringIO.new
+          response = Danbooru::Http.use(logger: { logger: Logger.new(output) }).headers("X-Api-Version": "2").post(url)
+
+          assert_equal(404, response.status)
+          assert_match(/> POST #{Regexp.escape(url)}\n(.+\n)*X-Api-Version: 2\n/, output.string)
+          assert_match(/< 404 \| #{Regexp.escape(url)}\n(.+\n)*X-Foo: bar\n/, output.string)
+        end
+      end
+    end
+
     context "redirector feature" do
       should "return 3xx responses without a Location header as they are" do
         with_scripted_server([300, {}, ""]) do |url|

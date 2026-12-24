@@ -253,6 +253,34 @@ class DTextTest < ActiveSupport::TestCase
         assert_match(/<img src=/, DText.new("!asset ##{old_asset.id}", media_embeds: true).format_text(current_user: create(:approver)))
       end
 
+      should "embed images, videos, and ugoiras" do
+        image = create(:media_asset, file_ext: "jpg")
+        video = create(:media_asset, file_ext: "mp4")
+        ugoira = create(:media_asset, file_ext: "zip", duration: 2)
+
+        html = Nokogiri::HTML5.fragment(format_text("!asset ##{image.id}: [b]caption[/b]", media_embeds: true))
+        assert_equal("/media_assets/#{image.id}", html.at(".media-embed-image a")["href"])
+        assert_equal(image.variant(:"720x720").file_url, html.at(".media-embed-image img")["src"])
+        assert_equal("<strong>caption</strong>", html.at(".media-embed-caption").inner_html.strip)
+
+        html = Nokogiri::HTML5.fragment(format_text("!asset ##{video.id}", media_embeds: true))
+        assert_equal(video.variant(:original).file_url, html.at(".media-embed-image video")["src"])
+        assert_nil(html.at(".media-embed-caption"))
+
+        html = Nokogiri::HTML5.fragment(format_text("!asset ##{ugoira.id}", media_embeds: true))
+        assert_equal(ugoira.variant(:sample).file_url, html.at(".media-embed-image video")["src"])
+      end
+
+      should "show a placeholder for embeds that are missing, deleted, or not images or videos" do
+        deleted = create(:media_asset, status: "deleted")
+        flash = create(:media_asset, file_ext: "swf")
+
+        html = Nokogiri::HTML5.fragment(format_text("!asset #0\n\n!asset ##{deleted.id}\n\n!asset ##{flash.id}\n\n!post #0: my caption", media_embeds: true))
+
+        assert_nil(html.at("img, video"))
+        assert_equal(["This asset is unavailable.", "This asset is unavailable.", "This asset is unavailable.", "my caption"], html.css(".media-embed-caption").map { |caption| caption.text.strip })
+      end
+
       should "add tag types to wiki links" do
         create(:tag, name: "bkub", category: Tag.categories.artist, post_count: 42)
         assert_match(/tag-type-#{Tag.categories.artist}/, format_text("[[bkub]]"))
@@ -362,18 +390,27 @@ class DTextTest < ActiveSupport::TestCase
         @ti = create(:tag_implication)
         @ta = create(:tag_alias)
 
-        BulkUpdateRequest.statuses.each_key do |status|
-          @bur.update!(status: status)
-          assert_match(/BUR ##{@bur.id}/, format_text("[bur:#{@bur.id}]"))
-        end
+        @bur.update!(status: "pending")
+        assert_match(/BUR ##{@bur.id}.* is pending approval\./, format_text("[bur:#{@bur.id}]"))
+        @bur.update!(status: "processing")
+        assert_match(/BUR ##{@bur.id}.* is being processed\./, format_text("[bur:#{@bur.id}]"))
+        @bur.update!(status: "approved")
+        assert_match(/BUR ##{@bur.id}.* has been approved by .*@#{@bur.approver.name}/, format_text("[bur:#{@bur.id}]"))
+        @bur.update!(status: "rejected")
+        assert_match(/BUR ##{@bur.id}.* has been rejected\./, format_text("[bur:#{@bur.id}]"))
+        @bur.update!(status: "failed")
+        assert_match(/BUR ##{@bur.id}.* has failed\./, format_text("[bur:#{@bur.id}]"))
 
-        TagAlias.statuses.each_key do |status|
-          @ta.update!(status: status)
-          @ti.update!(status: status)
-
-          assert_match(/implication ##{@ti.id}/, format_text("[ti:#{@ti.id}]"))
-          assert_match(/alias ##{@ta.id}/, format_text("[ta:#{@ta.id}]"))
-        end
+        assert_match(/alias ##{@ta.id}.* has been approved\./, format_text("[ta:#{@ta.id}]"))
+        assert_match(/implication ##{@ti.id}.* has been approved\./, format_text("[ti:#{@ti.id}]"))
+        @ta.update!(status: "retired")
+        @ti.update!(status: "retired")
+        assert_match(/alias ##{@ta.id}.* has been retired\./, format_text("[ta:#{@ta.id}]"))
+        assert_match(/implication ##{@ti.id}.* has been retired\./, format_text("[ti:#{@ti.id}]"))
+        @ta.update!(status: "deleted")
+        @ti.update!(status: "deleted")
+        assert_match(/alias ##{@ta.id}.* has been rejected\./, format_text("[ta:#{@ta.id}]"))
+        assert_match(/implication ##{@ti.id}.* has been rejected\./, format_text("[ti:#{@ti.id}]"))
       end
 
       should "not parse [bur:<id>] tags inside [code] blocks" do
@@ -659,6 +696,13 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("[b]abc[/b] [i]def[/i] [u]ghi[/u]", DText.from_html("<b>abc</b> <i>def</i> <u>ghi</u>"))
       end
 
+      should "not fail for HTML with too many attributes on one element" do
+        attributes = Array.new(500) { |n| "data-#{n}='1'" }.join(" ")
+
+        assert_equal("foo", DText.from_html("<p data-1='1'>foo</p>"))
+        assert_equal("", DText.from_html("<p #{attributes}>foo</p>"))
+      end
+
       should "not fail for deeply nested HTML" do
         assert_equal("foo", DText.from_html("#{"<div>" * 300}foo#{"</div>" * 300}"))
         assert_equal("", DText.from_html("#{"<div>" * 5_000}foo#{"</div>" * 5_000}"))
@@ -806,6 +850,40 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal("[expand=title]\nfoo\n\nbar\n[/expand]", DText.from_html("<details><p>foo</p><p>bar</p><summary>title</summary></details>"))
       end
 
+      should "convert the <summary> to a one-line plain text [expand] title" do
+        assert_equal("[expand=a [b c]\nfoo\n[/expand]", DText.from_html("<details><summary><b>a [b]</b>\nc</summary>foo</details>"))
+        assert_equal("[expand]\nfoo\n[/expand]", DText.from_html("<details><summary> </summary>foo</details>"))
+        assert_equal("", DText.from_html("<details><summary>title</summary></details>"))
+      end
+
+      should "convert <blockquote> tags to [quote] blocks" do
+        assert_equal("foo\n\n[quote]\nbar\n\nbaz\n[/quote]\n\nquux", DText.from_html("<p>foo</p><blockquote><p>bar</p><p>baz</p></blockquote><p>quux</p>"))
+      end
+
+      should "convert images to links when they have a description" do
+        assert_equal('"alt":[https://example.com/a.jpg]', DText.from_html('<img src="https://example.com/a.jpg" alt="alt">'))
+        assert_equal('"title":[https://example.com/a.jpg]', DText.from_html('<img src="https://example.com/a.jpg" alt="alt" title="title">'))
+        assert_equal('"alt":[https://example.com]', DText.from_html('<a href="https://example.com"><img src="https://example.com/a.jpg" alt="alt"></a>'))
+
+        assert_equal("", DText.from_html('<img src="https://example.com/a.jpg">'))
+        assert_equal("", DText.from_html('<img alt="alt">'))
+      end
+
+      should "omit empty tags" do
+        assert_equal("foobar", DText.from_html("foo<b></b><i> </i><u></u><s></s><small></small><code></code><inline-spoiler></inline-spoiler>bar"))
+        assert_equal("foo\n\nbar", DText.from_html("<p>foo</p><blockquote> </blockquote><pre></pre><block-spoiler></block-spoiler><p>bar</p>"))
+        assert_equal("* foo", DText.from_html("<ul><li></li><li>foo</li></ul>"))
+        assert_equal("2. foo", DText.from_html("<ol><li></li><li>foo</li></ol>"))
+      end
+
+      should "let the caller rewrite elements with a block" do
+        dtext = DText.from_html("<p><span class='bold'>foo</span> <span>bar</span></p>") do |element|
+          element.name = "b" if element["class"] == "bold"
+        end
+
+        assert_equal("[b]foo[/b] bar", dtext)
+      end
+
       should "convert <ul> and <ol> lists to DText" do
         assert_equal("* foo\n* bar", DText.from_html("<ul><li>foo</li><li>bar</li></ul>"))
         assert_equal("* foo bar", DText.from_html("<ul><li>foo\nbar</li></ul>"))
@@ -863,6 +941,24 @@ class DTextTest < ActiveSupport::TestCase
       should "strip <button> tags" do
         assert_equal("foo bar", DText.from_html("<p>foo<button>click me</button> bar</p>"))
         assert_equal("foo", DText.from_html("<p>foo</p><button><span>See more</span></button>"))
+      end
+    end
+
+    context "#to_markdown" do
+      should "keep the text of links and inline formatting" do
+        assert_equal("foo bar baz", DText.new("[b]foo[/b] [i]bar[/i] \"baz\":[https://example.com]").to_markdown.strip)
+      end
+
+      should "escape characters that Markdown treats as formatting" do
+        assert_equal('long\_hair \*wink\*', DText.new("long_hair *wink*").to_markdown.strip)
+      end
+
+      should "separate paragraphs and headers with blank lines and keep line breaks" do
+        assert_equal("Title\n\nfoo\nbar\n\nbaz", DText.new("h4. Title\n\nfoo\nbar\n\nbaz").to_markdown.strip)
+      end
+
+      should "leave out quotes and tables" do
+        assert_equal("foo\n\nbar", DText.new("foo\n\n[quote]\nquoted\n[/quote]\n\n[table]\n[tr]\n[td]cell[/td]\n[/tr]\n[/table]\n\nbar").to_markdown.strip)
       end
     end
 

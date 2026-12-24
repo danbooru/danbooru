@@ -68,7 +68,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
       should "create the request" do
         assert_difference("BulkUpdateRequest.count", 1) do
           post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request) }
-          assert_response :redirect
+          assert_redirected_to BulkUpdateRequest.last.forum_post
         end
       end
 
@@ -518,8 +518,8 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           create(:tag, name: "artist1b", category: Tag.categories.general, post_count: 0)
           create(:tag, name: "artist2a", category: Tag.categories.artist, post_count: 20)
 
-          assert_approve_succeeds("rename artist1a -> artist1b\ncreate alias artist2a -> artist2b", @builder)
-          assert_equal(true, TagAlias.exists?(antecedent_name: "artist2a", consequent_name: "artist2b", status: "active"))
+          bur = assert_approve_succeeds("rename artist1a -> artist1b\ncreate alias artist2a -> artist2b", @builder)
+          assert_equal(true, TagAlias.exists?(antecedent_name: "artist2a", consequent_name: "artist2b", status: "active", forum_topic: bur.forum_topic))
         end
 
         should "fail when approving a BUR with a mix of allowed and disallowed lines" do
@@ -562,6 +562,14 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
 
           assert_approve_fails("alias art1a -> art1b", @builder, "Can't approve create alias [[art1a]] -> [[art1b]] ([[art1a]] is a banned artist; requires Admin)")
           assert_equal(false, artist.reload.is_banned?)
+        end
+
+        should "fail when aliasing a small artist to a small tag that isn't an artist" do
+          create(:tag, name: "art1a", category: Tag.categories.artist, post_count: 10)
+          create(:tag, name: "char1a", category: Tag.categories.character, post_count: 10)
+
+          assert_approve_fails("alias art1a -> char1a", @builder)
+          assert_equal(false, TagAlias.exists?(antecedent_name: "art1a", consequent_name: "char1a"))
         end
 
         should "fail when renaming a small banned artist to an unused name" do

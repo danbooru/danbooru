@@ -100,6 +100,35 @@ class BanTest < ActiveSupport::TestCase
 
         assert_not(@comment.reload.is_deleted)
       end
+
+      should "not delete posts, forum posts, or votes more than 3 days old" do
+        post, topic, forum_post, post_vote, comment_vote = travel_to(4.days.ago) do
+          [
+            create(:post, uploader: @bannee, is_pending: true),
+            create(:forum_topic, creator: @bannee),
+            create(:forum_post, creator: @bannee),
+            create(:post_vote, user: @bannee),
+            create(:comment_vote, user: @bannee),
+          ]
+        end
+
+        create(
+          :ban,
+          user: @bannee,
+          banner: create(:admin_user),
+          delete_posts: true,
+          post_deletion_reason: "off-topic",
+          delete_forum_posts: true,
+          delete_post_votes: true,
+          delete_comment_votes: true,
+        )
+
+        assert_equal(false, post.reload.is_deleted?)
+        assert_equal(false, topic.reload.is_deleted?)
+        assert_equal(false, forum_post.reload.is_deleted?)
+        assert_equal(false, post_vote.reload.is_deleted?)
+        assert_equal(false, comment_vote.reload.is_deleted?)
+      end
     end
 
     should "set the is_banned flag on the user" do
@@ -319,6 +348,50 @@ class BanTest < ActiveSupport::TestCase
       ban = create(:ban)
 
       assert_search_equals(ban, user_name: ban.user.name, banner_name: ban.banner.name, reason: ban.reason, expired: false, order: :id_desc)
+    end
+
+    should "find bans by whether they've expired" do
+      expired = travel_to(25.hours.ago) { create(:ban, duration: 1.day) }
+      active = create(:ban, duration: 1.day)
+
+      assert_search_equals([expired], expired: "true")
+      assert_search_equals([active], expired: "false")
+    end
+
+    should "sort by expiration date" do
+      long = create(:ban, duration: 1.year)
+      short = create(:ban, duration: 1.day)
+      medium = create(:ban, duration: 1.month)
+
+      assert_search_equals([long, medium, short], order: "expires_at_desc")
+    end
+  end
+
+  context "#user_name=" do
+    should "set the user to ban by name" do
+      user = create(:user, name: "spammer")
+
+      assert_equal(user, build(:ban, user: nil, user_name: "Spammer").user)
+    end
+
+    should "not allow a user that doesn't exist" do
+      ban = build(:ban, user: nil, user_name: "nobody")
+
+      assert_equal(false, ban.valid?)
+      assert_equal(["User must exist"], ban.errors.full_messages)
+    end
+  end
+
+  context "#humanized_duration" do
+    should "show the duration in the largest unit that fits" do
+      assert_equal("3 days", build(:ban, duration: 3.days).humanized_duration)
+      assert_equal("3 months", build(:ban, duration: 3.months).humanized_duration)
+      assert_equal("1 year", build(:ban, duration: 1.year).humanized_duration)
+      assert_equal("forever", build(:ban, duration: 100.years).humanized_duration)
+    end
+
+    should "be unknown for old bans with a negative duration" do
+      assert_equal("unknown", build(:ban, duration: -3.days).humanized_duration)
     end
   end
 end

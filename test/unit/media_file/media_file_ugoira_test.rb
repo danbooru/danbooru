@@ -16,6 +16,13 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
     file.reopen(file.path, "rb")
   end
 
+  def ugoira_error(**options)
+    Danbooru::Tempfile.create(["danbooru-ugoira-", ".zip"]) do |file|
+      create_ugoira_zip(file, **options)
+      MediaFile.open(file, &:error)
+    end
+  end
+
   context "Previews" do
     should "be generated properly" do
       should_generate_previews(
@@ -496,6 +503,29 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
           assert_raises(MediaFile::Ugoira::Error) { ugoira.frames }
         end
       end
+    end
+
+    should "be rejected if the frames in animation.json don't match the files" do
+      assert_equal("number of files is inconsistent with animation.json", ugoira_error(frame_count: 3, animation_json: [{ file: "000000.jpg", delay: 100 }, { file: "000001.jpg", delay: 100 }].to_json))
+    end
+
+    should "be rejected if a frame in animation.json has a different name than the file" do
+      assert_equal("'000002.jpg' in animation.json doesn't match '000001.jpg' in zip file", ugoira_error(animation_json: [{ file: "000000.jpg", delay: 100 }, { file: "000002.jpg", delay: 100 }].to_json))
+    end
+
+    should "be rejected if it only has one frame" do
+      assert_equal("must have at least two frames", ugoira_error(frame_count: 1))
+    end
+
+    should "be rejected if a frame is corrupt" do
+      assert_equal("file '000000.jpg' is corrupt", ugoira_error(frame_data: File.binread("test/files/jpg/test-corrupt.jpg")))
+    end
+
+    should "be rejected if a frame is shown for less than 10 ms or more than 30 seconds" do
+      assert_equal("'000001.jpg' in animation.json has invalid delay", ugoira_error(animation_json: [{ file: "000000.jpg", delay: 100 }, { file: "000001.jpg", delay: 9 }].to_json))
+      assert_equal("'000000.jpg' in animation.json has invalid delay", ugoira_error(animation_json: [{ file: "000000.jpg", delay: 30_001 }, { file: "000001.jpg", delay: 100 }].to_json))
+
+      assert_nil(ugoira_error(animation_json: [{ file: "000000.jpg", delay: 10 }, { file: "000001.jpg", delay: 30_000 }].to_json))
     end
 
     should "be rejected without extracting a disguised nested Ugoira frame" do
