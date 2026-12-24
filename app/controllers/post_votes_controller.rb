@@ -9,8 +9,9 @@ class PostVotesController < ApplicationController
     if request.format.html?
       @post_votes = @post_votes.includes(:user, post: [:uploader, :media_asset])
       @tags_by_name = Tag.where(name: @post_votes.flat_map { it.post.tag_array }.uniq).index_by(&:name) if request.variant.empty?
-      @post = Post.find(params.dig(:search, :post_id)) if params.dig(:search, :post_id).present? && request.variant.tooltip?
     end
+
+    @post = Post.find(search_param(:post_id)) if request.variant.tooltip?
 
     respond_with(@post_votes) do |format|
       format.html.tooltip { render layout: false }
