@@ -31,9 +31,14 @@ class BulkUpdateRequest::Command::CreateAlias < BulkUpdateRequest::Command
     tag_alias.save(context: context)
     if tag_alias.errors.present?
       errors.add(:base, "Can't create alias [[#{tag_alias.antecedent_name}]] -> [[#{tag_alias.consequent_name}]] (#{tag_alias.errors.full_messages.join("; ")})")
+    else
+      # So that later lines see the wiki pages as they'll be when the BUR is processed.
+      TagMover.new(@old_name, @new_name).move_wiki!
     end
 
     validate_approver(context:, errors:, approver:)
+  rescue ActiveRecord::RecordInvalid => e # The wiki page can't be renamed.
+    errors.add(:base, "Can't #{to_dtext} (#{e.record.errors.full_messages.join("; ")})")
   end
 
   # Aliasing and renaming also move the old tag's implications and *_(cosplay) and *_(style) tags to the new tag. Only

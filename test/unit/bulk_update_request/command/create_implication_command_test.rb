@@ -39,6 +39,14 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "allow using a tag renamed by an earlier line as an umbrella tag" do
+        create(:tag, name: "a", post_count: 10)
+        create(:wiki_page, title: "a")
+
+        @bur = create(:bulk_update_request, script: "rename a -> b\nimply b -> a")
+        assert_equal(true, @bur.valid?)
+      end
+
       should "fail for an implication that is redundant with an existing implication" do
         create(:tag_implication, antecedent_name: "a", consequent_name: "b")
         create(:tag_implication, antecedent_name: "b", consequent_name: "c")
