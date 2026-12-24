@@ -75,8 +75,43 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_equal("'foo' is not a valid file size", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :filesize) }.message)
     end
 
-    should_when_fixed "raise ParseError for a file size that ends with a newline (#7211)" do
-      assert_raises(RangeParser::ParseError) { RangeParser.parse("5k\n", :filesize) }
+    should "ignore whitespace around the value" do
+      assert_equal(RangeParser.parse("5k", :filesize), RangeParser.parse("5k\n", :filesize))
+      assert_equal(RangeParser.parse(">5k", :filesize), RangeParser.parse(">5k\n", :filesize))
+      assert_equal(RangeParser.parse("1k..5k", :filesize), RangeParser.parse("1k..5k\r\n", :filesize))
+      assert_equal([:eq, 5], RangeParser.parse("\t5\u00A0", :integer))
+      assert_equal([:eq, 5], RangeParser.parse("5\u200B", :integer))
+      assert_equal([:in, [1, 2]], RangeParser.parse("1\u30002\n", :integer))
+      assert_equal([:in, [1, 2, 3]], RangeParser.parse("1,\n2,\r\n3", :integer))
+      assert_equal([:not_eq, nil], RangeParser.parse("any\n", :integer))
+      assert_equal(RangeParser.parse("2021-01-01", :date), RangeParser.parse("2021-01-01\n", :date))
+    end
+
+    should "raise ParseError for a newline inside the value" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("5k\n..", :filesize) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("5k\nfoo", :filesize) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("5\n6", :integer) }
+    end
+
+    should "raise ParseError for numbers with underscores or a hex prefix" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1_000", :integer) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1_0.5", :float) }
+      assert_equal("'0x1A' is not a valid number", assert_raises(RangeParser::ParseError) { RangeParser.parse("0x1A", :float) }.message)
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(".", :float) }
+    end
+
+    should "allow signs, decimal points, and exponents in numbers" do
+      assert_equal([:eq, 5], RangeParser.parse("+5", :integer))
+      assert_equal([:gt, -5], RangeParser.parse(">-5", :integer))
+      assert_equal([:gt, 5.0], RangeParser.parse(">5.", :float))
+      assert_equal([:gt, 0.5], RangeParser.parse(">.5", :float))
+      assert_equal([:gt, -1500.0], RangeParser.parse(">-1.5e3", :float))
+    end
+
+    should "raise ParseError for a range with text after a newline" do
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(">5\nfoo", :integer) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("<=5\nfoo", :integer) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("1..5\nfoo", :integer) }
     end
   end
 

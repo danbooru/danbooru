@@ -660,17 +660,15 @@ module Searchable
     # here because Postgres raises an error for intervals it can't parse, and Rails silently casts invalid numbers like
     # `1e30` or `foo` to `1` or `0`, casts invalid dates to NULL, and ignores the current time zone.
     def comparison_value(key, type, attr)
-      string = params[key].to_s.strip
+      string = params[key].to_s.normalize_whitespace.strip
 
       case type
       when :interval
         DurationParser.parse_duration(string)
       when :integer
-        relation.clamp_to_column_range(Integer(string, 10), attr)
-      when :float
-        Float(string)
-      when :datetime
-        RangeParser.new(string, :datetime).parse_value(string)
+        relation.clamp_to_column_range(RangeParser.new(string, :integer).parse_value(string), attr)
+      when :float, :datetime
+        RangeParser.new(string, type).parse_value(string)
       end
     rescue ArgumentError, RangeParser::ParseError
       expected = { interval: "a duration, like 1d or 2 weeks", integer: "an integer", float: "a number", datetime: "a date, like 2021-11-05" }

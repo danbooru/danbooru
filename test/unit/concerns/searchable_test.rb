@@ -444,6 +444,7 @@ class SearchableTest < ActiveSupport::TestCase
       should "raise a search error for invalid integers" do
         assert_raises(Searchable::SearchError) { Post.search({ id_eq: "abc" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ id_gt: "1e30" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ id_gt: "1_000" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ score_gt: "99999999999999999999.5" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Tag.search({ post_count_lt: "1e99" }, User.anonymous).load }
       end
