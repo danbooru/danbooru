@@ -271,6 +271,15 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".upload-container[data-media-asset-id='#{upload.media_assets.first.id}']"
       end
 
+      should "render a completed upload when its media asset isn't active" do
+        media_asset = create(:media_asset, status: "failed", file_ext: "jpg", image_width: 640, image_height: 480)
+        upload = create(:completed_source_upload, uploader: @user, upload_media_assets: [build(:upload_media_asset, media_asset: media_asset, status: "active")])
+        get_auth upload_path(upload), @user
+
+        assert_response :success
+        assert_select ".upload-container[data-media-asset-id='#{media_asset.id}']"
+      end
+
       should "render a failed upload" do
         upload = create(:upload, uploader: @user, status: "error", error: "Not an image or video")
         get_auth upload_path(upload), @user
