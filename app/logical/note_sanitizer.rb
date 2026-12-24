@@ -156,6 +156,9 @@ module NoteSanitizer
     ],
   }
 
+  # Marks where to put a `<br>` tag. This is a Unicode noncharacter, so it's never used in real text.
+  NEWLINE_MARKER = "\u{FDD0}"
+
   # Sanitize a string of HTML. Returns the empty string if the HTML can't be parsed.
   #
   # @rbs text: String -- The HTML to sanitize.
@@ -174,7 +177,7 @@ module NoteSanitizer
   # @rbs return: String -- The sanitized HTML.
   # @raise [Error] If the HTML is nested too deeply, or an element has too many attributes.
   def self.sanitize!(text, max_html_nesting_depth: 40, max_css_nesting_depth: 5)
-    Sanitize.clean(
+    html = Sanitize.clean(
       text,
       parser_options: { max_tree_depth: max_html_nesting_depth },
       elements: ALLOWED_ELEMENTS,
@@ -193,10 +196,14 @@ module NoteSanitizer
         properties: ALLOWED_PROPERTIES.keys,
       },
       transformers: [
+        # This must come first, because removing characters from an attribute after it's sanitized could make it unsafe again.
+        ->(**env) { mark_newlines!(**env) },
         ->(**env) { sanitize_css!(**env, max_css_nesting_depth:) },
         ->(**env) { sanitize_classes!(**env) },
       ],
     )
+
+    html.gsub(NEWLINE_MARKER, "<br>")
   rescue ArgumentError => e
     case e.message
     when /Document tree depth limit exceeded/
@@ -223,6 +230,21 @@ module NoteSanitizer
 
     classes = node["class"].split & ALLOWED_CLASSES
     classes.present? ? node["class"] = classes.join(" ") : node.delete("class")
+  end
+
+  # Mark newlines in the text, but not in attributes, so they can be converted to `<br>` tags afterwards. This is much
+  # faster than adding a `<br>` node for each one.
+  #
+  # @rbs node: Nokogiri::XML::Node
+  def self.mark_newlines!(node:, **_env)
+    # Remove existing markers first, because they can be written as `&#xFDD0;`.
+    if node.text?
+      node.content = node.content.delete(NEWLINE_MARKER).gsub("\n", NEWLINE_MARKER) if node.content.match?(/[\n#{NEWLINE_MARKER}]/o)
+    elsif node.element?
+      node.attribute_nodes.each { |attr| attr.value = attr.value.delete(NEWLINE_MARKER) if attr.value.include?(NEWLINE_MARKER) }
+    end
+
+    nil
   end
 
   # @rbs style: String -- The CSS style attribute.

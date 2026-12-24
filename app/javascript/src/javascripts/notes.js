@@ -541,7 +541,6 @@ class Note {
 
     set_text(text) {
       text = text ?? "";
-      text = text.replace(/\n/g, '<br>');
 
       if (this.note.embed) {
         this.note.box.$inner_border.html(text);
