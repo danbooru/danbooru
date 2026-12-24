@@ -30,6 +30,14 @@ class DeprecateCommandTest < ActiveSupport::TestCase
           errors: ["Can't deprecate [[deleted_wiki]] (wiki page is deleted)"],
         )
       end
+
+      should_when_fixed "not work if an earlier line moves the wiki page to another tag (#6603)" do
+        create(:tag, name: "olympus")
+        create(:wiki_page, title: "olympus")
+        bur = build(:bulk_update_request, script: "rename olympus -> mount_olympus\ndeprecate olympus")
+
+        assert_equal(false, bur.valid?)
+      end
     end
 
     context "on approval" do

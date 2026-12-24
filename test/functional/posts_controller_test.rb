@@ -1914,6 +1914,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should_when_fixed "return 404 for an ID that ends in letters (#7384)" do
+        post = as(@user) { create(:post) }
+        get "/posts/#{post.id}asd"
+
+        assert_response 404
+      end
+
       context "a nonexistent post id" do
         should "return 404" do
           get post_path(id: 9_999_999)
@@ -2491,6 +2498,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal(banned_child.id, @post.reload.parent_id)
         assert_nil(banned_child.reload.parent_id)
+      end
+
+      should_when_fixed "swap a post with its parent when the parent is tagged as its child (#7020)" do
+        parent = as(@user) { create(:post) }
+        child = as(@user) { create(:post, parent: parent) }
+        put_auth post_path(child), @user, params: { post: { tag_string: "aaa child:#{parent.id}" }}
+
+        assert_nil(child.reload.parent_id)
+        assert_equal(child.id, parent.reload.parent_id)
       end
 
       should "not allow unprivileged users to change the parent of restricted posts with the child: metatag" do

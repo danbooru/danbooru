@@ -3061,6 +3061,20 @@ class PostTest < ActiveSupport::TestCase
     end
   end
 
+  context "Copying notes:" do
+    should_when_fixed "leave a deleted note saying where the notes were copied from (#7358)" do
+      post = create(:post)
+      other_post = create(:post)
+      create(:note, post: post, body: "one")
+      create(:note, post: post, body: "two")
+      create(:note, post: post, body: "deleted", is_active: false)
+      post.reload.copy_notes_to(other_post)
+
+      assert_equal(["one", "two"], other_post.notes.active.map(&:body).sort)
+      assert_equal(["Copied 2 notes from post ##{post.id}."], other_post.notes.where(is_active: false).map(&:body))
+    end
+  end
+
   context "Reverting: " do
     context "a post that has been updated" do
       setup do

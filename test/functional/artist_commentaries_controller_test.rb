@@ -22,6 +22,13 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#artist-commentary-#{@commentary.id}", text: /ot1/
       end
 
+      should_when_fixed "find text enclosed in angle brackets with search[text_matches] (#7262)" do
+        commentary = create(:artist_commentary, original_title: "<Citrussian Moon>")
+        get artist_commentaries_path, params: { search: { text_matches: "Citrussian" }}, as: :json
+
+        assert_equal([commentary.id], response.parsed_body.pluck("id"))
+      end
+
       should "return 422 for a text_matches param that isn't a string" do
         get artist_commentaries_path, params: { search: { text_matches: ["a", "b"] }}, as: :json
         assert_response 422
@@ -183,6 +190,14 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("aaaa commentary zzzz", post.reload.tag_string)
         assert_equal(1, Tag.find_by_name("zzzz").post_count)
+      end
+
+      should_when_fixed "not create an empty commentary (#4852)" do
+        post = as(@user) { create(:post) }
+        commentary_params = { post_id: post.id, original_title: "", original_description: "", translated_title: "", translated_description: "" }
+        put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: commentary_params }
+
+        assert_nil(post.reload.artist_commentary)
       end
 
       should "show an error if the commentary is invalid" do

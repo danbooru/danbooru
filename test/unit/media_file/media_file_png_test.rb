@@ -62,10 +62,8 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "8aea457981c3bac825b50cf64b787398"],
         "test/files/png/test-truncated.png" => [150, 150, "35613c2e95624be33073b0afda16e252"],
         "test/files/png/test-wide-gamut-profile.png" => [64, 48, "fa59897bb249b05485379eb0b0847a28"],
+        "test/files/png/test-smpte-st-2084-profile.png" => :known_bug,
         "test/files/png/test.png" => [113, 150, "1601c102d365a1de190daec46301aeeb"],
-
-        # XXX: this is the wrong thumbnail. See issue #5621. When this changes, hopefully it means libvips will have fixed this issue.
-        "test/files/png/test-smpte-st-2084-profile.png" => [150, 150, "aae0d2490ff350bf7965e0bcf98959e2"],
       )
     end
 
@@ -94,7 +92,7 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-palette-4bit.png" => [64, 85, "cd211e8ee2e8d5052063ecfa0a56523e"],
         "test/files/png/test-rotation-bad-chunk.png" => [128, 96, "22af908360d7c1de4b718ec08f171d4d"],
         "test/files/png/test-rotation-good-chunk.png" => [64, 128, "13a80598169691c44211a5ee8585158c"],
-        "test/files/png/test-smpte-st-2084-profile.png" => [500, 500, "c94dc8fbdddc8f378a9fae838e6ac49a"],
+        "test/files/png/test-smpte-st-2084-profile.png" => :known_bug,
         "test/files/png/test-truncated.png" => [512, 512, "9b3a0627913259128ccb0dc8a6eb019f"],
         "test/files/png/test-wide-gamut-profile.png" => [64, 48, "0ca8dfbd7b76c4707fa865ac720494cd"],
         "test/files/png/test.png" => [540, 720, "04cc6060af7f88fbd8827343df83d80c"],
@@ -589,8 +587,15 @@ class MediaFilePngTest < ActiveSupport::TestCase
   end
 
   context "a PNG with a SMPTE ST 2084 (PQ) color profile" do
-    # The thumbnail is washed out, because libvips can't convert PQ to sRGB.
-    should_eventually "generate a thumbnail with the right colors (#6604)"
+    should_when_fixed "generate a thumbnail with the right colors (#6604)" do
+      file_name = "test/files/png/test-smpte-st-2084-profile.png"
+
+      # The thumbnail is washed out, because libvips can't convert PQ to sRGB.
+      assert_not_equal(
+        [[150, 150, "aae0d2490ff350bf7965e0bcf98959e2"], [500, 500, "c94dc8fbdddc8f378a9fae838e6ac49a"]],
+        [preview_summary(file_name, format: :jpeg), preview_summary(file_name, format: :webp)],
+      )
+    end
 
     should "be parsed correctly" do
       file = MediaFile.open("test/files/png/test-smpte-st-2084-profile.png")

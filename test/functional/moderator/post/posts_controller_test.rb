@@ -50,6 +50,18 @@ module Moderator
             end
           end
 
+          should_when_fixed "keep the order of each user's favorites (#2936)" do
+            parent = as(@user) { create(:post) }
+            child = as(@user) { create(:post, parent: parent) }
+            other_post = as(@user) { create(:post) }
+            create(:favorite, post: child, user: @user)
+            create(:favorite, post: other_post, user: @user)
+
+            post_auth move_favorites_moderator_post_post_path(child), @admin, params: { commit: "Submit" }
+
+            assert_equal([other_post.id, parent.id], @user.favorites.order(id: :desc).pluck(:post_id))
+          end
+
           should "not allow banned approvers to move favorites" do
             as(@user) do
               @parent = create(:post)

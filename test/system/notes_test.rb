@@ -220,6 +220,13 @@ class NotesSystemTest < ApplicationSystemTestCase
         assert_selector %{.note-body > b[title="a <tn> b"]}, text: "line one"
       end
 
+      should_when_fixed "leave newlines inside attributes alone (#7007)" do
+        as(@user) { create(:note, post: @post, body: "<b title=\"foo\nbar\">text</b>") }
+        visit post_path(@post)
+
+        assert_equal("foo\nbar", find(".note-body > b[title^=foo]", visible: :all)[:title])
+      end
+
       should "not turn text inside attributes into elements" do
         html = %{<b title="<tn><i class=inner>">text</i></b>}
         evaluate_script("Array.from(Danbooru.Note.notes)[0].body.display_text(#{html.to_json})")
