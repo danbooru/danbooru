@@ -7,7 +7,7 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
       @builder = create(:builder_user)
       as(@builder) { @artist = create(:artist, name: "masao", url_string: "https://masao.deviantart.com") }
       as(@user) { @artist.update(name: "masao_(deleted)", is_deleted: true) }
-      as(@builder) { @artist.update(name: "masao", is_deleted: false, group_name: "the_best", url_string: "https://www.deviantart.com/masao") }
+      as(@builder) { @artist.update(name: "masao", is_deleted: false, group_name: "the_best", url_string: "https://www.deviantart.com/masao_art") }
     end
 
     context "index action" do
@@ -15,9 +15,49 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
         @versions = @artist.versions
       end
 
-      should "render" do
+      should "list the versions" do
         get artist_versions_path
+
         assert_response :success
+        assert_select "tbody tr", count: 3
+        assert_select "#artist-version-#{@versions[1].id} a", text: "masao_(deleted)"
+      end
+
+      should "show what changed in each version" do
+        get artist_versions_path
+
+        assert_response :success
+        assert_select "#artist-version-#{@versions[1].id} td.diff-body", text: /Rename:/
+        assert_select "#artist-version-#{@versions[2].id} td.diff-body", text: /Group:[[:space:]]*the_best/
+        assert_select "#artist-version-#{@versions[2].id} li.changed .removed", text: "https://www.deviantart.com/masao"
+        assert_select "#artist-version-#{@versions[2].id} li.changed .added", text: "https://www.deviantart.com/masao_art"
+      end
+
+      should "show when the artist was deleted, banned, or lost a URL" do
+        as(create(:user)) { @artist.update!(url_string: "") }
+        as(create(:user)) { @artist.update!(is_banned: true) }
+        as(create(:user)) { @artist.update!(is_banned: false) }
+        get artist_versions_path
+
+        assert_response :success
+        statuses = @artist.versions.order(:id).map { |version| css_select("#artist-version-#{version.id} .version-statuses").map { |div| div.children.map(&:text).compact_blank } }
+        assert_equal([[], [%w[Renamed Deleted]], [%w[Renamed URLs GroupName Undeleted]], [%w[URLs]], [%w[Banned]], [%w[Unbanned]]], statuses)
+      end
+
+      should "let members revert to a version when showing a single artist" do
+        revert_link = "a[data-method=put][href='#{revert_artist_path(@artist, version_id: @versions[0].id)}']"
+
+        get artist_versions_path(search: { artist_id: @artist.id })
+        assert_response :success
+        assert_select revert_link, count: 0
+
+        get_auth artist_versions_path, @user
+        assert_response :success
+        assert_select revert_link, count: 0
+
+        get_auth artist_versions_path(search: { artist_id: @artist.id }), @user
+        assert_response :success
+        assert_select revert_link, text: "Revert to"
       end
 
       should "display reordered other names" do
@@ -40,7 +80,7 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search.with { @versions.reverse }
       should respond_to_search(name: "masao").with { [@versions[2], @versions[0]] }
       should respond_to_search(group_name: "the_best").with { @versions[2] }
-      should respond_to_search(urls_include_any: "https://www.deviantart.com/masao").with { [@versions[2], @versions[1], @versions[0]] }
+      should respond_to_search(urls_include_any: "https://www.deviantart.com/masao").with { [@versions[1], @versions[0]] }
       should respond_to_search(is_deleted: "true").with { @versions[1] }
       should respond_to_search(order: "id_asc").with { @versions.to_a }
       should respond_to_search(order: "name").with { [@versions[1], @versions[2], @versions[0]] }

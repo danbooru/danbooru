@@ -16,12 +16,17 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
 
       should "render" do
         get post_votes_path
+
         assert_response :success
+        assert_select "h1", text: "Post Votes"
       end
 
       should "render for a compact view" do
         get post_votes_path(variant: "compact")
+
         assert_response :success
+        assert_select "h1", count: 0
+        assert_select "input[name='search[user_name]']"
       end
 
       should "show public upvotes to anonymous users" do
@@ -144,7 +149,10 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
 
         should "show the vote to admins" do
           get_auth post_vote_path(@post_vote), create(:admin_user), as: :json
+
           assert_response :success
+          assert_equal(@post_vote.id, response.parsed_body["id"])
+          assert_equal(@user.id, response.parsed_body["user_id"])
         end
       end
 
@@ -403,6 +411,15 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, @post.up_score)
         assert_equal(0, @post.votes.active.count)
         assert_equal(true, @vote.reload.is_deleted?)
+      end
+
+      should "not leave a mod action when admins remove their own votes" do
+        vote = create(:post_vote, post: @post, user: create(:admin_user))
+        delete_auth post_vote_path(vote), vote.user, xhr: true
+
+        assert_response :success
+        assert_equal(true, vote.reload.is_deleted?)
+        assert_equal(0, ModAction.post_vote_delete.count)
       end
 
       should "not allow regular users to remove votes by other users" do

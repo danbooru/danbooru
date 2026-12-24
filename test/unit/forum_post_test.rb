@@ -431,6 +431,49 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_equal(true, build(:forum_post, body: "#{forum_links} [[touhou]] [[kantai_collection]]").valid?)
       end
 
+      should "not allow more than 5 images" do
+        assert_equal(true, build(:forum_post, body: "!post #1\n!post #2\n!post #3\n!asset #4\n!asset #5").valid?)
+
+        forum_post = build(:forum_post, body: "!post #1\n!post #2\n!post #3\n!asset #4\n!asset #5\n!asset #6").tap(&:validate)
+        assert_equal(["can't include more than 5 images"], forum_post.errors[:body])
+      end
+
+      should "not allow more than 5 stickers" do
+        assert_equal(true, build(:forum_post, body: ":smile:\n\n" * 5).valid?)
+
+        forum_post = build(:forum_post, body: ":smile:\n\n" * 6).tap(&:validate)
+        assert_equal(["can't include more than 5 stickers"], forum_post.errors[:body])
+      end
+
+      should "not allow more than 100 emoji" do
+        assert_equal(true, build(:forum_post, body: "hi #{":smile: " * 100}").valid?)
+
+        forum_post = build(:forum_post, body: "hi #{":smile: " * 101}").tap(&:validate)
+        assert_equal(["can't include more than 100 emojis"], forum_post.errors[:body])
+      end
+
+      should "not allow videos larger than 1 MB" do
+        small_video = create(:post, rating: "g", file_ext: "mp4", file_size: 1.megabyte)
+        large_video = create(:post, rating: "g", file_ext: "mp4", file_size: 1.megabyte + 1)
+        large_image = create(:post, rating: "g", file_ext: "jpg", file_size: 10.megabytes)
+
+        assert_equal(true, build(:forum_post, body: "!post ##{small_video.id}").valid?)
+        assert_equal(true, build(:forum_post, body: "!post ##{large_image.id}").valid?)
+
+        forum_post = build(:forum_post, body: "!post ##{large_video.id}").tap(&:validate)
+        assert_equal(["can't include videos larger than 1 MB"], forum_post.errors[:body])
+      end
+
+      should "not allow media assets that are videos larger than 1 MB" do
+        small_video = create(:media_asset, file_ext: "mp4", file_size: 1.megabyte)
+        large_video = create(:media_asset, file_ext: "mp4", file_size: 1.megabyte + 1)
+
+        assert_equal(true, build(:forum_post, body: "!asset ##{small_video.id}").valid?)
+
+        forum_post = build(:forum_post, body: "!asset ##{large_video.id}").tap(&:validate)
+        assert_equal(["can't include videos larger than 1 MB"], forum_post.errors[:body])
+      end
+
       should "not allow NSFW media embeds" do
         post = create(:post, rating: "e")
         forum_post = build(:forum_post, body: "!post ##{post.id}").tap(&:validate)

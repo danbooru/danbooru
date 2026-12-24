@@ -15,7 +15,7 @@ class PostRegenerationsControllerTest < ActionDispatch::IntegrationTest
         assert_no_enqueued_jobs(only: RegeneratePostJob)
       end
 
-      should "render" do
+      should "regenerate the post in a background job" do
         post_auth post_regenerations_path, @mod, params: { post_id: @post.id, category: "iqdb" }
 
         assert_redirected_to @post
@@ -28,11 +28,16 @@ class PostRegenerationsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for an IQDB regeneration" do
-        should "regenerate IQDB" do
+        should "add the post to IQDB again" do
+          Danbooru.config.stubs(:iqdb_url).returns("http://localhost:5588")
+          request = stub_request(:post, "http://localhost:5588/images/#{@post.id}").to_return_json(body: {})
+
           post_auth post_regenerations_path, @mod, params: { post_id: @post.id, category: "iqdb" }
-          perform_enqueued_jobs
+          perform_enqueued_jobs(only: RegeneratePostJob)
+          perform_enqueued_jobs(only: IqdbAddPostJob)
 
           assert_redirected_to @post
+          assert_requested(request)
         end
 
         should "log a mod action" do

@@ -104,14 +104,21 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "render when filtering on a single user" do
+      should "only show the actions of a single user when filtering on a user" do
+        comment = create(:comment, creator: @user)
+        other_comment = create(:comment)
         get_auth user_actions_path(user_id: @user.id, limit: 1000), create(:moderator_user)
+
         assert_response :success
+        assert_select "a[href='#{comment_path(comment)}']", text: "commented"
+        assert_select "a[href='#{comment_path(other_comment)}']", count: 0
       end
 
       should "render for /user/:id/actions" do
         get_auth user_user_actions_path(@user, limit: 1000), create(:moderator_user)
+
         assert_response :success
+        assert_select "h1", text: "User Actions: #{@user.pretty_name}"
       end
 
       should "link saved searches to their search" do
@@ -184,6 +191,8 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
           get_auth user_actions_path(search: { model_type: "BulkUpdateRequest", user_id: @admin.id }), @admin
 
           assert_response :success
+          assert_select "td", text: "#{@admin.pretty_name} created a new BUR."
+          assert_select "a[href='#{bulk_update_request_path(@bur)}']", text: "new BUR"
         end
       end
 

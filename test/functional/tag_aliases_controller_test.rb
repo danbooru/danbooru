@@ -47,9 +47,11 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         @unrelated_alias = create(:tag_alias, antecedent_name: "yellow_hair", consequent_name: "blonde_hair")
       end
 
-      should "render" do
+      should "list the aliases" do
         get tag_aliases_path
+
         assert_response :success
+        assert_select "td", text: /touhou_project/
       end
 
       should respond_to_search.with { [@unrelated_alias, @other_alias, @tag_alias] }
@@ -100,9 +102,25 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show both tags" do
         get tag_alias_path(@tag_alias)
+
         assert_response :success
+        assert_select "a", text: "aaa"
+        assert_select "a", text: "bbb"
+      end
+    end
+
+    context "show action for a request made on the forum" do
+      should "show the reason and link to the forum topic" do
+        topic = create(:forum_topic)
+        tag_alias = create(:tag_alias, forum_topic: topic)
+        tag_alias.update_columns(reason: "because [b]reasons[/b]") # rubocop:disable Rails/SkipsModelValidations
+
+        get tag_alias_path(tag_alias)
+        assert_response :success
+        assert_select "a[href='#{forum_topic_path(topic)}']", text: "topic ##{topic.id}"
+        assert_select ".prose strong", text: "reasons"
       end
     end
 

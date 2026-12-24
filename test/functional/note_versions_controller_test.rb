@@ -16,9 +16,23 @@ class NoteVersionsControllerTest < ActionDispatch::IntegrationTest
         @versions = @note.versions
       end
 
-      should "render" do
+      should "list the versions" do
+        get note_versions_path
+
+        assert_response :success
+        assert_select "tbody tr", count: 3
+        assert_select "#note-version-#{@versions.last.id} td", text: /1 2 3/
+      end
+
+      should "show when a note was moved or resized" do
+        as(@user2) { @note.update!(x: 5, y: 6, width: 20, height: 30) }
+
         get note_versions_path
         assert_response :success
+        assert_select "#note-version-#{@note.versions.last.id} td", text: "1,1 -> 5,6"
+        assert_select "#note-version-#{@note.versions.last.id} td", text: "10x10 -> 20x30"
+        assert_select "#note-version-#{@note.versions.first.id} td", text: "1,1"
+        assert_select "#note-version-#{@note.versions.first.id} td", text: "10x10"
       end
 
       should "link to the edit page when showing a single note" do

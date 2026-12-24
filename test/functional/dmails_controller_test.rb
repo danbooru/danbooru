@@ -10,14 +10,19 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "new action" do
-      should "get the page" do
+      should "render the form" do
         get_auth new_dmail_path, @user
+
         assert_response :success
+        assert_select "input[name='dmail[to_name]']"
+        assert_select "input[name='dmail[title]']"
       end
 
       should "render for json" do
-        get_auth new_dmail_path(format: :json), @user
+        get_auth new_dmail_path(dmail: { title: "hi" }, format: :json), @user
+
         assert_response :success
+        assert_equal("hi", response.parsed_body["title"])
       end
 
       context "with a respond_to_id" do
@@ -28,13 +33,20 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
         should "prefill the fields" do
           get_auth new_dmail_path, @user, params: { respond_to_id: @dmail.id }
+
           assert_response :success
+          assert_select "#dmail_to_name[value='#{@user.name}']"
+          assert_select "#dmail_title[value='Re: #{@dmail.title}']"
+          assert_select "#dmail_body", text: %r{\[quote\]\s+#{@user.pretty_name} said:\s+#{@dmail.body}\s+\[/quote\]}
         end
 
         context "and a forward flag" do
           should "not populate the to field" do
             get_auth new_dmail_path, @user, params: { respond_to_id: @dmail.id, forward: true }
+
             assert_response :success
+            assert_select "#dmail_to_name:not([value])"
+            assert_select "#dmail_body", text: /#{@dmail.body}/
           end
         end
       end
@@ -64,6 +76,16 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         get_auth dmails_path, @user
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "show the folder's name and let users report the dmails they received" do
+        dmail = create(:dmail, owner: @user, to: @user, from: create(:user))
+        get_auth dmails_path(search: { folder: "received" }), @user
+
+        assert_response :success
+        assert_select "h1", text: "Received Messages"
+        assert_select "#dmail-#{dmail.id} a[href='#{new_moderation_report_path(moderation_report: { model_type: "Dmail", model_id: dmail.id })}']", text: "Report"
+        assert_select "#dmail-#{@received_dmail.id} a", text: "Report", count: 0
       end
 
       should "keep the search terms in the search form" do
@@ -110,6 +132,7 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
       should "list only unread dmails in the unread folder" do
         unread_dmail = create(:dmail, owner: @user, to: @user, from: @unrelated_user)
+        create(:dmail, owner: @user, to: @user, from: @unrelated_user, is_deleted: true)
 
         get_auth dmails_path(search: { folder: "unread" }), @user, as: :json
         assert_equal([unread_dmail.id], response.parsed_body.pluck("id"))
@@ -167,7 +190,9 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
       should "show dmails not owned by the current user when given a valid key" do
         get_auth dmail_path(@dmail, key: @dmail.key), @unrelated_user
+
         assert_response :success
+        assert_select ".prose", text: @dmail.body
       end
 
       should "not show dmails not owned by the current user when given an invalid key" do
@@ -276,6 +301,14 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
 
         perform_enqueued_jobs
         assert_performed_jobs(1, only: MailDeliveryJob)
+      end
+
+      should "not send an email if the recipient has email notifications turned off" do
+        recipient = create(:user, receive_email_notifications: false, email_address: build(:email_address))
+        post_auth dmails_path, @user, params: { dmail: { to_name: recipient.name, title: "test", body: "test" }}
+
+        assert_equal(1, recipient.dmails.received.count)
+        assert_enqueued_emails 0
       end
 
       should "not allow banned users to send dmails" do

@@ -8,9 +8,11 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render" do
+      should "list the jobs" do
         get jobs_path
+
         assert_response :success
+        assert_select "td", text: "Prune Bans"
       end
 
       should "show the Good Jobs link to superadmins only" do

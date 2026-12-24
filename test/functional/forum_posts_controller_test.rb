@@ -94,8 +94,11 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
 
       context "as a user" do
         should "render" do
-          get_auth comment_votes_path, @user
+          get_auth forum_posts_path, @user
+
           assert_response :success
+          assert_select ".forum-post-topic-title a", text: @forum_topic.title
+          assert_select ".forum-post-excerpt a[href='#{forum_post_path(@forum_post)}']", text: @forum_post.body
         end
 
         forum_posts = respond_to_search.as_user { @user }
@@ -131,6 +134,8 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         get search_forum_posts_path
 
         assert_response :success
+        assert_select "form[action='#{forum_posts_path}'] input[name='search[topic][title_matches]']"
+        assert_select "form input[name='search[body_matches]']"
       end
     end
 
@@ -147,6 +152,17 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to forum_topic_path(@forum_post.topic, anchor: "forum_post_#{@forum_post.id}")
       end
 
+      should "redirect to the page of the topic that the forum post is on" do
+        Danbooru.config.stubs(:posts_per_page).returns(2)
+        posts = Array.new(2) { |n| create(:forum_post, topic: @forum_topic, creator: @user, created_at: (n + 1).minutes.from_now) }
+
+        get forum_post_path(posts.first)
+        assert_redirected_to forum_topic_path(@forum_topic, anchor: "forum_post_#{posts.first.id}")
+
+        get forum_post_path(posts.last)
+        assert_redirected_to forum_topic_path(@forum_topic, page: 2, anchor: "forum_post_#{posts.last.id}")
+      end
+
       should "not allow viewing deleted posts" do
         deleted_forum_post = create(:forum_post, is_deleted: true)
         get_auth forum_post_path(deleted_forum_post), @user
@@ -158,12 +174,16 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render if the editor is the creator of the topic" do
         get_auth edit_forum_post_path(@forum_post), @user
+
         assert_response :success
+        assert_select "textarea[name='forum_post[body]']", text: @forum_post.body
       end
 
       should "render if the editor is a moderator" do
         get_auth edit_forum_post_path(@forum_post), @mod
+
         assert_response :success
+        assert_select "textarea[name='forum_post[body]']", text: @forum_post.body
       end
 
       should "fail if the editor is not the creator of the topic and is not a moderator" do
@@ -262,6 +282,16 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "textarea", text: "xxx"
       end
 
+      should "show who last replied to the topic in the topic list" do
+        post_auth forum_posts_path, @other_user, params: { forum_post: { body: "test", topic_id: @forum_topic.id }}
+        get forum_topics_path
+        assert_select "#forum-topic-#{@forum_topic.id} .updated-by-column a", text: @other_user.pretty_name
+
+        delete_auth forum_post_path(ForumPost.last), @mod
+        get forum_topics_path
+        assert_select "#forum-topic-#{@forum_topic.id} .updated-by-column a", text: @user.pretty_name
+      end
+
       should "create a new forum post" do
         assert_difference("ForumPost.count", 1) do
           post_auth forum_posts_path, @user, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
@@ -270,6 +300,14 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(@user, @forum_topic.forum_posts.last.creator)
           assert_equal(@user, @forum_topic.forum_posts.last.updater)
         end
+      end
+
+      should "redirect to the last page of the topic" do
+        Danbooru.config.stubs(:posts_per_page).returns(2)
+        create(:forum_post, topic: @forum_topic, creator: @user)
+
+        post_auth forum_posts_path, @user, params: { forum_post: { topic_id: @forum_topic.id, body: "xaxaxa" }}
+        assert_redirected_to forum_topic_path(@forum_topic, page: 2)
       end
 
       should "not allow unauthorized users to create posts in private topics" do
@@ -294,7 +332,10 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
       should "allow moderators to create posts in locked topics" do
         as(@user) { @forum_post.topic.update!(is_locked: true) }
 
-        post_auth forum_posts_path, @mod, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+        assert_difference("@forum_topic.forum_posts.count", 1) do
+          post_auth forum_posts_path, @mod, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+        end
+
         assert_redirected_to(forum_topic_path(@forum_topic))
       end
 

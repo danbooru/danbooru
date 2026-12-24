@@ -21,9 +21,11 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "render" do
+      should "list the wiki pages" do
         get wiki_pages_path
+
         assert_response :success
+        assert_select "a[href='#{wiki_page_path(@miku)}']", text: "hatsune miku"
       end
 
       should "return 422 for search params with the wrong type" do
@@ -80,6 +82,13 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         follow_redirect!
         assert_response :success
+      end
+
+      should "not redirect a quick search with a wildcard that matches one page" do
+        get wiki_pages_path(redirect: true, search: { title_normalize: "tagm*" })
+
+        assert_response :success
+        assert_select "tbody a[href='#{wiki_page_path(@tagme)}']"
       end
 
       should "return 400 for a variant param that's a hash" do
@@ -206,9 +215,11 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response 404
       end
 
-      should "render for a title" do
+      should "find a wiki page by title" do
         get wiki_page_path(@wiki_page.title)
+
         assert_response :success
+        assert_select "h1", text: @wiki_page.pretty_title
       end
 
       should "render for a wiki without a tag" do
@@ -253,12 +264,15 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         get wiki_page_path("...")
         assert_response :success
+        assert_equal("text/html", response.media_type)
 
         get wiki_page_path("....json")
         assert_response :success
+        assert_equal("...", response.parsed_body["title"])
 
         get wiki_page_path("....xml")
         assert_response :success
+        assert_equal("application/xml", response.media_type)
       end
 
       should "work for a title containing a file extension" do
@@ -432,9 +446,24 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_select "input.button-primary[type=submit][value=Create]"
       end
 
+      should "say when the tag is deprecated" do
+        create(:tag, name: "bad_tag", is_deprecated: true)
+        create(:tag, name: "good_tag")
+
+        get_auth new_wiki_page_path(wiki_page: { title: "bad_tag" }), @mod
+        assert_response :success
+        assert_select "p", text: /This tag is deprecated and can't be added to new posts/
+
+        get_auth new_wiki_page_path(wiki_page: { title: "good_tag" }), @mod
+        assert_response :success
+        assert_select "p", text: /This tag is deprecated/, count: 0
+      end
+
       should "render without a title" do
         get_auth new_wiki_page_path, @mod
+
         assert_response :success
+        assert_select "form[action='#{wiki_pages_path}'] input[name='wiki_page[title]']"
       end
     end
 
@@ -444,6 +473,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_wiki_page_path(@wiki_page), @user
         assert_response :success
         assert_select "input.button-primary[type=submit][value=Update]"
+      end
+
+      should "only let builders lock the page" do
+        @wiki_page = as(@user) { create(:wiki_page) }
+        get_auth edit_wiki_page_path(@wiki_page), @user
+        assert_response :success
+        assert_select "input[name='wiki_page[is_locked]']", count: 0
+
+        get_auth edit_wiki_page_path(@wiki_page), create(:builder_user)
+        assert_response :success
+        assert_select "input[type=checkbox][name='wiki_page[is_locked]']"
       end
 
       should "show a Delete link for active pages and an Undelete link for deleted pages" do

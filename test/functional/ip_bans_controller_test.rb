@@ -10,7 +10,9 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_ip_ban_path, @admin
+
         assert_response :success
+        assert_select "input[name='ip_ban[ip_addr]']"
       end
 
       should "render with an unknown category" do
@@ -76,9 +78,22 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "render" do
+      should "list the IP bans" do
         get_auth ip_bans_path, @admin
+
         assert_response :success
+        assert_select "td", text: /#{@ip_ban.ip_addr}/
+      end
+
+      should "show which bans are deleted and let them be undeleted" do
+        as(@admin) { @other_ban.update!(is_deleted: true) }
+        get_auth ip_bans_path, @admin
+
+        assert_response :success
+        assert_select "#ip-ban-#{@other_ban.id} td", text: "Deleted"
+        assert_select "#ip-ban-#{@other_ban.id} a[data-params='ip_ban[is_deleted]=false']", text: "Undelete"
+        assert_select "#ip-ban-#{@ip_ban.id} td", text: "Deleted", count: 0
+        assert_select "#ip-ban-#{@ip_ban.id} a[data-params='ip_ban[is_deleted]=true']", text: "Delete"
       end
 
       should "ignore orders with Unicode characters" do
@@ -118,6 +133,7 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         get_auth ip_ban_path(@ip_ban), @admin, as: :json
 
         assert_response :success
+        assert_equal(@ip_ban.id, response.parsed_body["id"])
       end
 
       should "render 403 for an unauthorized user" do

@@ -45,14 +45,49 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
     context "#new" do
       should "render" do
         get_auth new_bulk_update_request_path, @user
+
         assert_response :success
+        assert_select "textarea[name='bulk_update_request[script]']"
       end
     end
 
     context "#edit" do
       should "render" do
         get_auth edit_bulk_update_request_path(@bulk_update_request), @user
+
         assert_response :success
+        assert_select "textarea[name='bulk_update_request[script]']", text: @bulk_update_request.script
+      end
+    end
+
+    context "the request form" do
+      should "say which topic a new request will be attached to" do
+        get_auth new_bulk_update_request_path(bulk_update_request: { forum_topic_id: @forum_topic.id }), @user
+
+        assert_response :success
+        assert_select "p", text: /This request will be attached to/
+        assert_select "a[href='#{forum_topic_path(@forum_topic)}']", text: "topic ##{@forum_topic.id}: #{@forum_topic.title}"
+        assert_select "input[type=hidden][name='bulk_update_request[forum_topic_id]'][value='#{@forum_topic.id}']"
+        assert_select "input[name='bulk_update_request[title]']", count: 0
+      end
+
+      should "ask for a title for a request that isn't attached to a topic" do
+        get_auth new_bulk_update_request_path, @user
+
+        assert_response :success
+        assert_select "input[name='bulk_update_request[title]']"
+        assert_select "input[name='bulk_update_request[forum_topic_id]']", count: 0
+      end
+
+      should "only let admins move a request to another topic" do
+        get_auth edit_bulk_update_request_path(@bulk_update_request), @user
+        assert_response :success
+        assert_select "input[name='bulk_update_request[title]']", count: 0
+        assert_select "input[name='bulk_update_request[forum_topic_id]']", count: 0
+
+        get_auth edit_bulk_update_request_path(@bulk_update_request), @admin
+        assert_response :success
+        assert_select "input[name='bulk_update_request[forum_topic_id]'][value='#{@forum_topic.id}']"
       end
     end
 
@@ -264,9 +299,13 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         @approved_bur = create(:bulk_update_request, status: "approved", approver: @admin)
       end
 
-      should "render" do
+      should "list the requests and their status" do
         get bulk_update_requests_path
+
         assert_response :success
+        assert_select "#bulk-update-request-#{@other_bur.id}", text: /cirno/
+        assert_select "#bulk-update-request-#{@rejected_bur.id}", text: /rejected/i
+        assert_select "#bulk-update-request-#{@approved_bur.id}", text: /approved/i
       end
 
       should respond_to_search.with { [@approved_bur, @rejected_bur, @other_bur, @bulk_update_request] }
@@ -404,9 +443,11 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#show" do
-      should "render" do
+      should "show the request" do
         get bulk_update_request_path(@bulk_update_request)
+
         assert_response :success
+        assert_select "#c-bulk-update-requests", text: /create alias aaa\s+->\s+bbb/
       end
 
       should "link to the forum post and show its votes" do

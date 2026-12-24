@@ -95,9 +95,12 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_approval = create(:post_approval)
       end
 
-      should "render" do
+      should "show the approved posts and who approved them" do
         get post_approvals_path
+
         assert_response :success
+        assert_select "#post_#{@post.id}"
+        assert_select "a", text: @approver.pretty_name
       end
 
       should respond_to_search.with { [@unrelated_approval, @user_approval, @post_approval] }
@@ -117,10 +120,11 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to post_approvals_path(search: { id: @approval.id })
       end
 
-      should "render for json" do
+      should "return the approval as JSON" do
         get post_approval_path(@approval), as: :json
 
         assert_response :success
+        assert_equal(@approval.id, response.parsed_body["id"])
       end
     end
   end

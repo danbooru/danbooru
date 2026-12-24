@@ -7,10 +7,12 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render for anonymous users" do
+      should "list the reports for anonymous users" do
         get reports_path
 
         assert_response :success
+        assert_select "a[href='#{report_path("posts", search: { period: "day" })}']", text: "Posts"
+        assert_select "a[href='#{report_path("users", search: { period: "day" })}']", text: "Users"
       end
     end
 
@@ -64,30 +66,83 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           get_auth report_path("posts"), @user
 
           assert_response :success
+          assert_select "h1", text: "Posts Report"
+          assert_select "form input[name='search[tags]']"
         end
 
-        should "work with the period param" do
-          get_auth report_path("posts", search: { period: "month" }), @user
+        context "with posts by several uploaders" do
+          setup do
+            @alice = create(:user, name: "alice")
+            @bob = create(:gold_user, name: "bob_smith")
 
-          assert_response :success
-        end
+            create_list(:post, 2, uploader: @alice, created_at: Time.utc(2020, 1, 15, 12))
+            create(:post, uploader: @bob, created_at: Time.utc(2020, 2, 15, 12))
+            create(:post, uploader: @bob, created_at: Time.utc(2020, 3, 15, 12))
 
-        should "work with the group param" do
-          get_auth report_path("posts", search: { group: "uploader" }), @user
+            @dates = { from: "2020-01-01", to: "2020-02-28" }
+          end
 
-          assert_response :success
-        end
+          should "count the posts in each period" do
+            get_auth report_path("posts", format: :json, search: { **@dates, period: "month" }), @user
 
-        should "work with the period and group params" do
-          get_auth report_path("posts", search: { period: "month", group: "uploader" }), @user
+            assert_response :success
+            assert_equal([{ "date" => "2020-02-01", "posts" => 1 }, { "date" => "2020-01-01", "posts" => 2 }], response.parsed_body)
+          end
 
-          assert_response :success
-        end
+          should "count the posts in each group" do
+            get_auth report_path("posts", format: :json, search: { **@dates, group: "uploader" }), @user
 
-        should "work with the group param when the dataset is empty" do
-          get_auth report_path("posts", search: { tags: "does_not_exist", group: "uploader" }), @user
+            assert_response :success
+            assert_equal([{ "uploader" => "alice", "posts" => 2 }, { "uploader" => "bob smith", "posts" => 1 }], response.parsed_body)
+          end
 
-          assert_response :success
+          should "only show the biggest groups" do
+            get_auth report_path("posts", format: :json, search: { **@dates, group: "uploader", group_limit: 1 }), @user
+
+            assert_response :success
+            assert_equal([{ "uploader" => "alice", "posts" => 2 }], response.parsed_body)
+          end
+
+          should "count the posts in each period and group" do
+            get_auth report_path("posts", format: :json, search: { **@dates, period: "month", group: "uploader" }), @user
+
+            assert_response :success
+            assert_equal([
+              { "date" => "2020-02-01", "alice" => 0, "bob smith" => 1 },
+              { "date" => "2020-01-01", "alice" => 2, "bob smith" => 0 },
+            ], response.parsed_body)
+          end
+
+          should "count the posts grouped by an associated attribute" do
+            get_auth report_path("posts", format: :json, search: { **@dates, group: "uploader.level" }), @user
+
+            assert_response :success
+            assert_equal([{ "level" => "Member", "posts" => 2 }, { "level" => "Gold", "posts" => 1 }], response.parsed_body)
+          end
+
+          should "count the posts grouped by an associated attribute over time" do
+            get_auth report_path("posts", format: :json, search: { **@dates, group: "uploader.level", period: "month" }), @user
+
+            assert_response :success
+            assert_equal([
+              { "date" => "2020-02-01", "Member" => 0, "Gold" => 1 },
+              { "date" => "2020-01-01", "Member" => 2, "Gold" => 0 },
+            ], response.parsed_body)
+          end
+
+          should "only count the posts that match a nested search" do
+            get_auth report_path("posts", format: :json, search: { **@dates, uploader: { name: "bob_smith" }}), @user
+
+            assert_response :success
+            assert_equal([{ "posts" => 1 }], response.parsed_body)
+          end
+
+          should "not show any groups when no posts match the search" do
+            get_auth report_path("posts", format: :json, search: { **@dates, tags: "does_not_exist", group: "uploader" }), @user
+
+            assert_response :success
+            assert_equal([], response.parsed_body)
+          end
         end
 
         should "fail for oversized group limits" do
@@ -172,9 +227,13 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
-        should "work with a date and time" do
-          get_auth report_path("posts", search: { from: "2020-1-1 12:00", to: "2020-01-31", period: "day" }), @user
+        should "count the whole first day when given a date and time" do
+          create(:post, created_at: Time.find_zone(@user.time_zone).local(2020, 1, 1, 6))
+          get_auth report_path("posts", format: :json, search: { from: "2020-1-1 12:00", to: "2020-01-31", period: "day" }), @user
+
           assert_response :success
+          assert_equal(31, response.parsed_body.size)
+          assert_equal({ "date" => "2020-01-01", "posts" => 1 }, response.parsed_body.last)
         end
 
         should "fail for an invalid period" do
@@ -182,24 +241,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response 422
           assert_select "p", text: "Error: The period must be one of: second, minute, hour, day, week, month, year."
-        end
-
-        should "work when filtering by a nested association" do
-          get_auth report_path("posts", search: { uploader: { name: @post.uploader.name }}), @user
-
-          assert_response :success
-        end
-
-        should "work when grouping by an associated attribute" do
-          get_auth report_path("posts", search: { group: "uploader.level" }), @user
-
-          assert_response :success
-        end
-
-        should "work when grouping by an associated attribute over time" do
-          get_auth report_path("posts", search: { group: "uploader.level", period: "month" }), @user
-
-          assert_response :success
         end
 
         should "show an All Time link that fills in the from field with post #1's creation date" do
@@ -264,164 +305,182 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "post approvals report" do
-        should "render" do
+        should "count the approvals and approvers" do
           create(:post_approval)
-          get_auth report_path("post_approvals"), @user
+          get_auth report_path("post_approvals", format: :json, search: { columns: "approvals approvers" }), @user
 
           assert_response :success
+          assert_equal([{ "approvals" => 1, "approvers" => 1 }], response.parsed_body)
         end
       end
 
       context "post appeals report" do
-        should "render" do
+        should "count the appeals and appealers" do
           create(:post_appeal)
-          get_auth report_path("post_appeals"), @user
+          get_auth report_path("post_appeals", format: :json, search: { columns: "appeals appealers" }), @user
 
           assert_response :success
+          assert_equal([{ "appeals" => 1, "appealers" => 1 }], response.parsed_body)
         end
       end
 
       context "post flags report" do
-        should "render" do
+        should "count the flags" do
           create(:post_flag)
-          get_auth report_path("post_flags"), @user
+          get_auth report_path("post_flags", format: :json, search: { columns: "flags" }), @user
 
           assert_response :success
+          assert_equal([{ "flags" => 1 }], response.parsed_body)
         end
       end
 
       context "post replacements report" do
-        should "render" do
+        should "count the replacements and replacers" do
           create(:post_replacement)
-          get_auth report_path("post_replacements"), @user
+          get_auth report_path("post_replacements", format: :json, search: { columns: "replacements replacers" }), @user
 
           assert_response :success
+          assert_equal([{ "replacements" => 1, "replacers" => 1 }], response.parsed_body)
         end
       end
 
       context "post votes report" do
-        should "render" do
-          create(:post_vote)
-          get_auth report_path("post_votes"), @user
+        should "count the votes and posts" do
+          create(:post_vote, user: @user)
+          get_auth report_path("post_votes", format: :json, search: { columns: "votes posts" }), @user
 
           assert_response :success
+          assert_equal([{ "votes" => 1, "posts" => 1 }], response.parsed_body)
         end
       end
 
       context "media assets report" do
-        should "render" do
+        should "count the assets and size" do
           create(:media_asset)
-          get_auth report_path("media_assets"), @user
+          get_auth report_path("media_assets", format: :json, search: { columns: "assets size" }), @user
 
           assert_response :success
+          assert_equal([{ "assets" => 1, "size" => 1_000_000 }], response.parsed_body)
         end
       end
 
       context "pools report" do
-        should "render" do
+        should "count the pools" do
           as(create(:user)) { create(:pool) }
-          get_auth report_path("pools"), @user
+          get_auth report_path("pools", format: :json, search: { columns: "pools" }), @user
 
           assert_response :success
+          assert_equal([{ "pools" => 1 }], response.parsed_body)
         end
       end
 
       context "comments report" do
-        should "render" do
+        should "count the comments and commenters" do
           as(create(:user)) { create(:comment) }
-          get_auth report_path("comments"), @user
+          get_auth report_path("comments", format: :json, search: { columns: "comments commenters" }), @user
 
           assert_response :success
+          assert_equal([{ "comments" => 1, "commenters" => 1 }], response.parsed_body)
         end
       end
 
       context "comment votes report" do
-        should "render" do
-          as(create(:user)) { create(:comment_vote) }
-          get_auth report_path("comment_votes"), @user
+        should "count the votes and comments" do
+          as(create(:user)) { create(:comment_vote, user: @user) }
+          get_auth report_path("comment_votes", format: :json, search: { columns: "votes comments" }), @user
 
           assert_response :success
+          assert_equal([{ "votes" => 1, "comments" => 1 }], response.parsed_body)
         end
       end
 
       context "forum posts report" do
-        should "render" do
+        should "count the forum posts and posters" do
           as(create(:user)) { create(:forum_post) }
-          get_auth report_path("forum_posts"), @user
+          get_auth report_path("forum_posts", format: :json, search: { columns: "forum_posts posters" }), @user
 
           assert_response :success
+          assert_equal([{ "forum_posts" => 1, "posters" => 1 }], response.parsed_body)
         end
       end
 
       context "bulk update requests report" do
-        should "render" do
+        should "count the requests and requestors" do
           create(:bulk_update_request)
-          get_auth report_path("bulk_update_requests"), @user
+          get_auth report_path("bulk_update_requests", format: :json, search: { columns: "requests requestors" }), @user
 
           assert_response :success
+          assert_equal([{ "requests" => 1, "requestors" => 1 }], response.parsed_body)
         end
       end
 
       context "tag aliases report" do
-        should "render" do
+        should "count the aliases" do
           create(:tag_alias)
-          get_auth report_path("tag_aliases"), @user
+          get_auth report_path("tag_aliases", format: :json, search: { columns: "aliases" }), @user
 
           assert_response :success
+          assert_equal([{ "aliases" => 1 }], response.parsed_body)
         end
       end
 
       context "artist versions report" do
-        should "render" do
-          create(:artist)
-          get_auth report_path("artist_versions"), @user
+        should "count the artist edits, artists, and editors" do
+          as(@user) { create(:artist) }
+          get_auth report_path("artist_versions", format: :json, search: { columns: "artist_edits artists editors" }), @user
 
           assert_response :success
+          assert_equal([{ "artist_edits" => 1, "artists" => 1, "editors" => 1 }], response.parsed_body)
         end
       end
 
       context "artist commentary versions report" do
-        should "render" do
-          create(:artist_commentary)
-          get_auth report_path("artist_commentary_versions"), @user
+        should "count the commentary edits and editors" do
+          as(@user) { create(:artist_commentary) }
+          get_auth report_path("artist_commentary_versions", format: :json, search: { columns: "commentary_edits editors" }), @user
 
           assert_response :success
+          assert_equal([{ "commentary_edits" => 1, "editors" => 1 }], response.parsed_body)
         end
       end
 
       context "note versions report" do
-        should "render" do
+        should "count the note edits, posts, and editors" do
           as(create(:user)) { create(:note) }
-          get_auth report_path("note_versions"), @user
+          get_auth report_path("note_versions", format: :json, search: { columns: "note_edits posts editors" }), @user
 
           assert_response :success
+          assert_equal([{ "note_edits" => 1, "posts" => 1, "editors" => 1 }], response.parsed_body)
         end
       end
 
       context "wiki page versions report" do
-        should "render" do
-          create(:wiki_page)
-          get_auth report_path("wiki_page_versions"), @user
+        should "count the wiki edits and editors" do
+          as(@user) { create(:wiki_page) }
+          get_auth report_path("wiki_page_versions", format: :json, search: { columns: "wiki_edits editors" }), @user
 
           assert_response :success
+          assert_equal([{ "wiki_edits" => 1, "editors" => 1 }], response.parsed_body)
         end
       end
 
       context "mod actions report" do
-        should "render" do
+        should "count the mod actions and creators" do
           create(:mod_action)
-          get_auth report_path("mod_actions"), @user
+          get_auth report_path("mod_actions", format: :json, search: { columns: "mod_actions creators" }), @user
 
           assert_response :success
+          assert_equal([{ "mod_actions" => 1, "creators" => 1 }], response.parsed_body)
         end
       end
 
       context "bans report" do
-        should "render" do
+        should "count the bans and banners" do
           create(:ban)
-          get_auth report_path("bans"), @user
+          get_auth report_path("bans", format: :json, search: { columns: "bans banners" }), @user
 
           assert_response :success
+          assert_equal([{ "bans" => 1, "banners" => 1 }], response.parsed_body)
         end
       end
 
@@ -557,11 +616,12 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "users report" do
-        should "render" do
-          create(:user)
-          get_auth report_path("users"), @user
+        should "count the users" do
+          user = create(:user)
+          get_auth report_path("users", format: :json, search: { columns: "users", name: user.name }), @user
 
           assert_response :success
+          assert_equal([{ "users" => 1 }], response.parsed_body)
         end
       end
 

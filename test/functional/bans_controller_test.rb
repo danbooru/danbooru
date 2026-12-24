@@ -7,6 +7,11 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         get_auth new_ban_path, create(:moderator_user), reauthenticate: true
 
         assert_response :success
+        assert_select "input[name='ban[user_name]']"
+        assert_select "input[name='ban[user_id]']", count: 0
+        assert_select "input[type=checkbox]", count: 0
+        assert_select "select[name='ban[duration]']"
+        assert_select "input[type=submit][value='Ban']"
       end
 
       should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
@@ -88,9 +93,11 @@ class BansControllerTest < ActionDispatch::IntegrationTest
 
     context "edit action" do
       should "render for a mod" do
-        get_auth edit_ban_path(create(:ban)), create(:moderator_user), reauthenticate: true
+        ban = create(:ban)
+        get_auth edit_ban_path(ban), create(:moderator_user), reauthenticate: true
 
         assert_response :success
+        assert_select "input[name='ban[reason]'][value='#{ban.reason}']"
       end
 
       should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
@@ -135,9 +142,12 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         @ban2 = create(:ban, user: build(:builder_user), reason: "blah", banner: @mod, duration: 100.years)
       end
 
-      should "render" do
+      should "list the bans" do
         get bans_path
+
         assert_response :success
+        assert_select "[data-id='#{@ban1.id}']"
+        assert_select ".prose", text: /blah/
       end
 
       should "not return more than 200 bans per page in HTML, or 1000 in the API" do

@@ -7,11 +7,12 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render for an admin" do
+      should "list the news updates for an admin" do
         create(:news_update)
         get_auth news_updates_path, @admin
 
         assert_response :success
+        assert_select "#news-update-#{NewsUpdate.last.id} .prose", text: NewsUpdate.last.message
       end
 
       should "not render for a regular user" do
@@ -39,7 +40,10 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render for an admin" do
         get_auth new_news_update_path, @admin
+
         assert_response :success
+        assert_select "input[name='news_update[message]']"
+        assert_select "select[name='news_update[duration]']"
       end
 
       should "not render for a regular user" do
@@ -54,6 +58,7 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_news_update_path(@news_update), @admin
 
         assert_response :success
+        assert_select "input[name='news_update[message]'][value='#{@news_update.message}']"
       end
 
       should "not render for a regular user" do

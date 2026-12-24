@@ -17,7 +17,9 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_post_appeal_path, @user
+
         assert_response :success
+        assert_select "input[name='post_appeal[reason]']"
       end
     end
 
@@ -39,9 +41,12 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "render" do
+      should "list the appeals" do
         get_auth post_appeals_path, @user
+
         assert_response :success
+        assert_select "tbody tr", count: 3
+        assert_select "#post-appeal-#{@unrelated_appeal.id} td", text: /Good\./
       end
 
       should respond_to_search.with { [@resolved_appeal, @unrelated_appeal, @post_appeal] }
@@ -175,6 +180,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_post_appeal_path(@post_appeal), @appealer
 
         assert_response :success
+        assert_select "input[name='post_appeal[reason]'][value='xxx']"
       end
 
       should "render as a dialog for the javascript format" do
@@ -230,6 +236,15 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
       should "not allow the appealer to update a rejected appeal" do
         @appealer = create(:user)
         @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx", status: "rejected")
+        put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "no" }}
+
+        assert_response 403
+        assert_equal("xxx", @post_appeal.reload.reason)
+      end
+
+      should "not allow the appealer to update the appeal while banned" do
+        @appealer = create(:banned_user)
+        @post_appeal = create(:post_appeal, creator: @appealer, reason: "xxx")
         put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "no" }}
 
         assert_response 403

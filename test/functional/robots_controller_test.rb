@@ -2,16 +2,14 @@ require "test_helper"
 
 class RobotsControllerTest < ActionDispatch::IntegrationTest
   context "index action" do
-    should "work with web crawlers disabled" do
-      Danbooru.config.stubs(:allow_web_crawlers?).returns(false)
-      get robots_path(format: :text)
-      assert_response :success
-    end
-
-    should "work with web crawlers enabled" do
+    should "allow posts but not searches that are slow or useless with web crawlers enabled" do
       Danbooru.config.stubs(:allow_web_crawlers?).returns(true)
       get robots_path(format: :text)
+
       assert_response :success
+      assert_match(%r{^Allow: /posts$}, response.body)
+      assert_match(%r{^Disallow: /posts\?\*tags=source:\*$}, response.body)
+      assert_match(%r{^Disallow: /post_versions$}, response.body)
     end
 
     should "disallow everything and not list any sitemaps with web crawlers disabled" do

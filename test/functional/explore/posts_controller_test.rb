@@ -9,19 +9,26 @@ module Explore
       end
 
       context "#popular" do
-        should "render" do
+        should "show today's posts by default" do
           get popular_explore_posts_path
+
           assert_response :success
+          assert_select "#post_#{@post.id}"
         end
 
-        should "work with a blank date" do
+        should "show today's posts for a blank date" do
           get popular_explore_posts_path(date: "")
+
           assert_response :success
+          assert_select "#post_#{@post.id}"
         end
 
-        should "work with a valid date" do
+        should "only show posts from the given date" do
           get popular_explore_posts_path(date: "2020-01-02")
+
           assert_response :success
+          assert_select "h1", text: "Popular: January 02, 2020"
+          assert_select "#post_#{@post.id}", count: 0
         end
 
         should "show the first and last day of the week" do
@@ -29,6 +36,15 @@ module Explore
 
           assert_response :success
           assert_select "h1", text: "Popular: December 07, 2020 - December 13, 2020"
+        end
+
+        should "show the month and link to the months before and after it" do
+          get popular_explore_posts_path(date: "2020-01-31", scale: "month")
+
+          assert_response :success
+          assert_select "h1", text: "Popular: January 2020"
+          assert_select "a[href*='date=2019-12-31'][href*='scale=month']"
+          assert_select "a[href*='date=2020-02-29'][href*='scale=month']"
         end
 
         should "fail for an invalid date" do
@@ -83,6 +99,7 @@ module Explore
           stub_request(:get, "http://localhost:1234/post_views/rank?date=#{Time.zone.today}").to_return_json(body: [[@post.id, 100]])
           get viewed_explore_posts_path
           assert_response :success
+          assert_select "#post_#{@post.id}"
         end
 
         should "default to the date in the site's time zone, not the user's" do

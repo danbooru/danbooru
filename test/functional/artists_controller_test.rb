@@ -34,14 +34,19 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "work for html responses" do
+      should "show the artist" do
         get artist_path(@masao.id)
+
         assert_response :success
+        assert_select "#a-show a.heading", text: "masao"
+        assert_select "a[href='#{posts_path(tags: "masao")}']"
       end
 
-      should "work for xml responses" do
+      should "return the artist as XML" do
         get artist_path(@masao.id), as: :xml
+
         assert_response :success
+        assert_equal("masao", response.parsed_body.at_xpath("/artist/name").text)
       end
 
       should "get the show page for a negated tag" do
@@ -117,7 +122,10 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_artist_path, @user
+
         assert_response :success
+        assert_select "form[action='#{artists_path}'] input[name='artist[name]']"
+        assert_select "form textarea[name='artist[url_string]']"
       end
 
       should "prefill the form with the given names and URLs" do
@@ -161,7 +169,9 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render" do
         get_auth edit_artist_path(@artist.id), @user
+
         assert_response :success
+        assert_select "input[name='artist[name]'][value='#{@artist.name}']"
       end
 
       should "render for an invalid url" do
@@ -171,6 +181,38 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal("https://.auone-net.jp/~hakueki/", artist.urls.last.url)
+      end
+    end
+
+    context "the links in the navbar" do
+      should "only let admins ban and unban artists" do
+        get_auth artist_path(@artist), @user
+        assert_response :success
+        assert_select "#subnav-ban, #subnav-unban", count: 0
+
+        get_auth artist_path(@artist), @admin
+        assert_response :success
+        assert_select "a#subnav-ban[data-method=put][href='#{ban_artist_path(@artist)}']"
+        assert_select "#subnav-unban", count: 0
+
+        @artist.ban!(@admin)
+        get_auth artist_path(@artist), @admin
+        assert_response :success
+        assert_select "a#subnav-unban[data-method=put][href='#{unban_artist_path(@artist)}']"
+        assert_select "#subnav-ban", count: 0
+      end
+
+      should "let users delete or undelete an artist while editing it" do
+        get_auth edit_artist_path(@artist), @user
+        assert_response :success
+        assert_select "a#subnav-delete[data-method=delete][href='#{artist_path(@artist)}']"
+        assert_select "#subnav-undelete", count: 0
+
+        as(@user) { @artist.update!(is_deleted: true) }
+        get_auth edit_artist_path(@artist), @user
+        assert_response :success
+        assert_select "a#subnav-undelete[data-params='artist[is_deleted]=false']"
+        assert_select "#subnav-delete", count: 0
       end
     end
 
@@ -252,9 +294,11 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_no_match(/SELECT/, response.parsed_body["message"])
       end
 
-      should "render" do
+      should "list the artists" do
         get artists_path
+
         assert_response :success
+        assert_select "#artist-#{@artist.id} a[href='#{artist_path(@artist)}']", text: @artist.name
       end
 
       should "get the sitemap" do

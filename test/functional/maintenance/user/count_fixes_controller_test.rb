@@ -11,7 +11,9 @@ module Maintenance
         context "new action" do
           should "render" do
             get_auth new_maintenance_user_count_fixes_path, @user
+
             assert_response :success
+            assert_select "form[action='#{maintenance_user_count_fixes_path}'] input[value=Continue]"
           end
 
           should "not allow anonymous users" do

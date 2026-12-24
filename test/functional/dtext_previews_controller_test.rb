@@ -7,9 +7,11 @@ class DtextPreviewsControllerTest < ActionDispatch::IntegrationTest
         @user = create(:user)
       end
 
-      should "render" do
+      should "format the body as DText" do
         post_auth dtext_preview_path, @user, params: { body: "h1. Touhou\n\n* [[touhou]]" }
         assert_response :success
+        assert_select "h1", text: "Touhou"
+        assert_select "li a.dtext-wiki-link[href='/wiki_pages/touhou']", text: "touhou"
       end
 
       should "render nothing for an empty body" do

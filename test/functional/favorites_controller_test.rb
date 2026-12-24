@@ -10,14 +10,19 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
-      should "render for json" do
+      should "list favorites as JSON" do
         get favorites_path, as: :json
+
         assert_response :success
+        assert_equal([@faved_post.id], response.parsed_body.pluck("post_id"))
       end
 
-      should "render for html" do
+      should "only show favorited posts" do
         get favorites_path
+
         assert_response :success
+        assert_select "#post_#{@faved_post.id}"
+        assert_select "#post_#{@post.id}", count: 0
       end
 
       should "render for /favorites?variant=tooltip" do
@@ -28,18 +33,30 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "render for /users/:id/favorites" do
+        other_favorite = create(:favorite)
         get user_favorites_path(@user)
+
         assert_response :success
+        assert_select "#post_#{@faved_post.id}"
+        assert_select "#post_#{other_favorite.post_id}", count: 0
       end
 
       should "render for /posts/:id/favorites" do
+        other_favorite = create(:favorite)
         get post_favorites_path(@faved_post)
+
         assert_response :success
+        assert_select "td a.user", text: @user.pretty_name
+        assert_select "td a.user", text: other_favorite.user.pretty_name, count: 0
       end
 
       should "render for /favorites?search[user_name]=<name>" do
+        other_favorite = create(:favorite)
         get favorites_path(search: { user_name: @user.name })
+
         assert_response :success
+        assert_select "#post_#{@faved_post.id}"
+        assert_select "#post_#{other_favorite.post_id}", count: 0
       end
 
       context "for a user with private favorites" do

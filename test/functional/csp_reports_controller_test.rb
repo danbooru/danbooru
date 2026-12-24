@@ -3,12 +3,23 @@ require "test_helper"
 class CSPReportsControllerTest < ActionDispatch::IntegrationTest
   context "The CSP reports controller" do
     context "create action" do
+      setup do
+        @log = StringIO.new
+        @logger = Logger.new(@log)
+        Rails.logger.broadcast_to(@logger)
+      end
+
+      teardown do
+        Rails.logger.stop_broadcasting_to(@logger)
+      end
+
       should "log reports sent with report-uri" do
         report = { "csp-report": { "document-uri": "https://danbooru.donmai.us/posts", "violated-directive": "script-src-elem", "blocked-uri": "inline", "script-sample": "alert(1)\nalert(2)" }}
 
         post csp_reports_path, params: report.to_json, headers: { "Content-Type": "application/csp-report" }
 
         assert_response 204
+        assert_includes(@log.string, "Content-Security-Policy violation: #{report.to_json}")
       end
 
       should "log reports sent with report-to" do
@@ -17,6 +28,7 @@ class CSPReportsControllerTest < ActionDispatch::IntegrationTest
         post csp_reports_path, params: report.to_json, headers: { "Content-Type": "application/reports+json" }
 
         assert_response 204
+        assert_includes(@log.string, "Content-Security-Policy violation: #{report.to_json}")
       end
 
       should "not overwrite the session cookie" do

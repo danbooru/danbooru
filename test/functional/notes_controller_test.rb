@@ -162,9 +162,11 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "render" do
+      should "list the notes" do
         get notes_path
+
         assert_response :success
+        assert_select "td", text: "000"
       end
 
       should "show edit links to members" do
@@ -204,6 +206,8 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       should "render" do
         get note_path(@note), params: { format: "json" }
         assert_response :success
+        assert_equal(@note.id, response.parsed_body["id"])
+        assert_equal("000", response.parsed_body["body"])
       end
     end
 
@@ -219,10 +223,12 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       should "create a note" do
         assert_difference("Note.count", 1) do
           post = create(:post)
-          post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id }, format: :json }
+          post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: post.id, html_id: "x1" }, format: :json }
 
           assert_response :success
           assert_equal(1, post.notes.count)
+          assert_equal(post.notes.first.id, response.parsed_body["id"])
+          assert_equal("x1", response.parsed_body["html_id"])
         end
       end
 

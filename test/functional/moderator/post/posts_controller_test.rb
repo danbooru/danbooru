@@ -18,7 +18,9 @@ module Moderator
         context "confirm_move_favorites action" do
           should "render" do
             get_auth confirm_move_favorites_moderator_post_post_path(@post), @admin
+
             assert_response :success
+            assert_select "form[action='#{move_favorites_moderator_post_post_path(@post)}'] input[value=Submit]"
           end
         end
 
@@ -61,6 +63,15 @@ module Moderator
 
             assert_response 403
             assert_equal([], @parent.reload.favorites.to_a)
+          end
+
+          should "not move the favorites of a post without a parent" do
+            create(:favorite, post: @post)
+
+            post_auth move_favorites_moderator_post_post_path(@post), @admin, params: { commit: "Submit" }
+
+            assert_response 403
+            assert_equal(1, @post.reload.favorites.count)
           end
 
           should "not allow members to move favorites" do

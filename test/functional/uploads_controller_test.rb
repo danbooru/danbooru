@@ -31,12 +31,17 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_upload_path, @user
+
         assert_response :success
+        assert_select ".file-upload-component input[type=file]"
+        assert_select ".file-upload-component input[name='upload[source]']"
       end
 
       should "render with an url" do
         get_auth new_upload_path(url: "https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg"), @user
+
         assert_response :success
+        assert_select "input[name='upload[source]'][value='https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg']"
       end
 
       should "add https:// to an url without a scheme" do
@@ -66,25 +71,28 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
-      should "render as an anonymous user" do
-        create(:completed_source_upload, uploader: @user)
+      should "not show other people's uploads to anonymous users" do
+        upload = create(:completed_source_upload, uploader: @user)
         get uploads_path
 
         assert_response :success
+        assert_select "a[href='#{upload_path(upload)}']", count: 0
       end
 
-      should "render as an uploader" do
-        create(:completed_source_upload, uploader: @user)
+      should "show uploaders their own uploads" do
+        upload = create(:completed_source_upload, uploader: @user)
         get_auth uploads_path, @user
 
         assert_response :success
+        assert_select "a[href='#{upload_path(upload)}']"
       end
 
-      should "render as an admin" do
-        create(:completed_source_upload, uploader: @user)
+      should "show other people's uploads to admins" do
+        upload = create(:completed_source_upload, uploader: @user)
         get_auth uploads_path, create(:admin_user)
 
         assert_response :success
+        assert_select "a[href='#{upload_path(upload)}']"
       end
 
       should "link to the post of an upload with one file" do
@@ -244,6 +252,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_path(create(:completed_source_upload, uploader: @user)), create(:moderator_user), as: :json
 
         assert_response :success
+        assert_equal("completed", response.parsed_body["status"])
       end
 
       should "render a completed source upload for the uploader" do
@@ -251,6 +260,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_path(upload), @user
 
         assert_response :success
+        assert_select ".upload-container[data-media-asset-id='#{upload.media_assets.first.id}']"
       end
 
       should "render a completed file upload for the uploader" do
@@ -258,6 +268,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_path(upload), @user
 
         assert_response :success
+        assert_select ".upload-container[data-media-asset-id='#{upload.media_assets.first.id}']"
       end
 
       should "render a failed upload" do
@@ -265,6 +276,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_path(upload), @user
 
         assert_response :success
+        assert_select "#a-show p", text: "Error: Not an image or video."
       end
 
       should "render a pending upload" do
@@ -272,6 +284,8 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_path(upload), @user
 
         assert_response :success
+        assert_select "#a-show p", text: "Processing upload..."
+        assert_select "meta[http-equiv=refresh]"
       end
 
       should "render a processing upload" do
@@ -279,6 +293,8 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_path(upload), @user
 
         assert_response :success
+        assert_select "#a-show p", text: "Processing upload..."
+        assert_select "meta[http-equiv=refresh]"
       end
 
       should "redirect a completed upload to the original post if it's a duplicate of an existing post" do

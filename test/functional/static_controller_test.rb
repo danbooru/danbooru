@@ -2,26 +2,58 @@ require "test_helper"
 
 class StaticControllerTest < ActionDispatch::IntegrationTest
   context "site_map action" do
-    should "work for anonymous users" do
+    should "not link to moderator pages for anonymous users" do
       get site_map_path
+
       assert_response :success
+      assert_select "#c-static a[href='#{posts_path}']"
+      assert_select "#c-static a[href='#{user_actions_path}']", count: 0
+      assert_select "#c-static a[href='#{ip_bans_path}']", count: 0
     end
 
-    should "work for admin users" do
+    should "link to moderator pages for admins" do
       get_auth site_map_path, create(:admin_user)
+
       assert_response :success
+      assert_select "#c-static a[href='#{user_actions_path}']"
+      assert_select "#c-static a[href='#{ip_bans_path}']"
     end
   end
 
   context "sitemap action" do
-    [Artist, ForumTopic, Pool, Post, Tag, User, WikiPage].each do |klass|
-      should "work for #{klass.model_name.plural}" do
-        as(create(:user)) { create_list(klass.model_name.singular.to_sym, 3) }
+    [Artist, ForumTopic, Pool, Post, User, WikiPage].each do |klass|
+      should "link to a sitemap of the #{klass.model_name.plural}" do
+        record = as(create(:user)) { create(klass.model_name.singular.to_sym) }
         get sitemap_path(sitemap: klass.model_name.plural), as: :xml
 
         assert_response :success
-        assert_operator(response.parsed_body.css("sitemap loc").size, :>=, 1)
+
+        get response.parsed_body.css("sitemap loc").last.text
+
+        assert_response :success
+        assert_includes(response.parsed_body.css("url > loc").map(&:text), polymorphic_url(record))
       end
+    end
+
+    should "link to a sitemap of the tags" do
+      create(:tag, name: "touhou", post_count: 1)
+      get sitemap_path(sitemap: "tags"), as: :xml
+
+      assert_response :success
+
+      get response.parsed_body.css("sitemap loc").last.text
+
+      assert_response :success
+      assert_equal([posts_url(tags: "touhou")], response.parsed_body.css("url > loc").map(&:text))
+    end
+
+    should "not include deleted pools" do
+      pool = as(create(:user)) { create(:pool) }
+      as(create(:user)) { create(:pool, is_deleted: true) }
+      get sitemap_path(sitemap: "pools"), as: :xml
+      get response.parsed_body.css("sitemap loc").last.text
+
+      assert_equal([pool_url(pool)], response.parsed_body.css("url > loc").map(&:text))
     end
 
     should "work when the sitemap is empty" do
@@ -43,30 +75,38 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
   end
 
   context "dtext_help action" do
-    should "work" do
+    should "open the DText help in a dialog" do
       get dtext_help_path(format: :js), xhr: true
+
       assert_response :success
+      assert_includes(response.body, "Danbooru.Dialog.open(")
     end
   end
 
   context "terms_of_service action" do
-    should "work" do
+    should "render" do
       get terms_of_service_path
+
       assert_response :success
+      assert_select "h1", text: "Terms of Service"
     end
   end
 
   context "privacy_policy action" do
-    should "work" do
+    should "render" do
       get privacy_policy_path
+
       assert_response :success
+      assert_select "h1", text: "Privacy Policy"
     end
   end
 
   context "2257 action" do
-    should "work" do
+    should "render" do
       get usc_2257_path
+
       assert_response :success
+      assert_select "h1", text: "18 U.S.C. §2257 Compliance Statement"
     end
   end
 
@@ -117,25 +157,32 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
   end
 
   context "bookmarklet action" do
-    should "work" do
+    should "link to the upload page on this site" do
       get bookmarklet_path
+
       assert_response :success
+      assert_select "a[href^='javascript:']", text: "Post to #{Danbooru.config.app_name}" do |links|
+        assert_includes(links.sole["href"], "http://www.example.com/uploads/new?url=")
+      end
     end
   end
 
   context "contact action" do
-    should "work" do
-      create(:user)
-
+    should "show the contact info from the config" do
+      Danbooru.config.stubs(:contact_page_html).returns("<p class='contact-info'>Email us</p>")
       get contact_path
+
       assert_response :success
+      assert_select "#a-contact p.contact-info", text: "Email us"
     end
   end
 
   context "keyboard_shortcuts action" do
-    should "work" do
+    should "render" do
       get keyboard_shortcuts_path
+
       assert_response :success
+      assert_select "#a-keyboard-shortcuts"
     end
 
     should "return a dialog for a .js request" do
@@ -147,9 +194,14 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
   end
 
   context "opensearch action" do
-    should "work" do
+    should "return the URLs for searching and autocompleting tags" do
       get opensearch_path, as: :xml
+
       assert_response :success
+      assert_equal(
+        ["http://www.example.com/posts?tags={searchTerms}&utm_source=opensearch", "http://www.example.com/autocomplete.json?search[query]={searchTerms}&type=tags&search[type]=opensearch"],
+        response.parsed_body.remove_namespaces!.xpath("//Url/@template").map(&:value),
+      )
     end
 
     should "be publicly cached without setting the session cookie" do
@@ -166,16 +218,37 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
   end
 
   context "colors action" do
-    should "work" do
+    should "render" do
       get colors_path
+
       assert_response :success
+      assert_select "h1", text: "Colors"
     end
   end
 
   context "components action" do
-    should "work" do
+    should "render" do
       get components_path
+
       assert_response :success
+      assert_select "h1", text: "Components"
+    end
+
+    should "only use SVG icons that exist in the sprite sheet" do
+      get components_path
+
+      symbols = Nokogiri::XML(Rails.public_path.join("images/icons.svg").read).css("symbol").pluck("id")
+      icons = css_select("svg.svg-icon use").map { |use| use["href"].split("#").last }
+      assert_not_empty(icons)
+      assert_equal([], icons - symbols)
+    end
+
+    should "show the logo of each site" do
+      get components_path
+
+      assert_response :success
+      assert_select "img[src*='pixiv-logo']"
+      assert_select "img[src*='-logo']", minimum: IconHelper::SITE_ICONS.size
     end
   end
 end

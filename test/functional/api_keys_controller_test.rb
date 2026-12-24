@@ -123,7 +123,10 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
     context "#new action" do
       should "render for a Member user" do
         get_auth new_api_key_path, @user, reauthenticate: true
+
         assert_response :success
+        assert_select "input[name='api_key[name]']"
+        assert_select "input[type=checkbox][value='posts:index']"
       end
 
       should "pre-fill the form from the URL params" do
@@ -188,7 +191,9 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
     context "#edit action" do
       should "render for the API key owner" do
         get_auth edit_api_key_path(@api_key.id), @user, reauthenticate: true
+
         assert_response :success
+        assert_select "form[action='#{api_key_path(@api_key)}'] input[name='api_key[name]']"
       end
 
       should "fail for someone else" do

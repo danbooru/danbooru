@@ -8,6 +8,16 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       @post = create(:post)
     end
 
+    should "redirect to the front page when comments are disabled" do
+      Danbooru.config.stubs(:comments_enabled?).returns(false)
+
+      get comments_path
+      assert_redirected_to root_path
+
+      get comments_path(format: :json)
+      assert_response :success
+    end
+
     context "index action" do
       should "return 400 for a post_id param that isn't a string or integer for .js" do
         get comments_path(post_id: [@post.id]), xhr: true
@@ -57,6 +67,17 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".new-comment a", count: 1, text: "Leave a comment"
         end
 
+        should "only show posts that match the tags param" do
+          other_post = create(:post, tag_string: "touhou")
+          create(:comment, post: @post)
+          create(:comment, post: other_post)
+          get comments_path(group_by: "post", tags: "touhou")
+
+          assert_response :success
+          assert_select "#p-index-by-post > div.post", count: 1
+          assert_select "div#post_#{other_post.id}", count: 1
+        end
+
         should "not bump posts with nonbumping comments" do
           create(:comment, post: @post, do_not_bump_post: true)
           get comments_path(group_by: "post")
@@ -75,11 +96,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "grouped by comment" do
-        should "render" do
+        should "list the comments" do
           create(:comment)
 
           get comments_path(group_by: "comment")
+
           assert_response :success
+          assert_select "article.comment", count: 1
         end
 
         should "only keep the page and group_by params in the login links for anonymous users" do
@@ -262,11 +285,12 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_response 406
         end
 
-        should "render" do
+        should "list the comments in the atom feed" do
           @comment = create(:comment, post: @post)
           get comments_path(format: "atom")
 
           assert_response :success
+          assert_select "entry content", text: /#{@comment.body}/
         end
 
         should "title entries with the post's characters, copyrights and artists" do
@@ -347,6 +371,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_comment_path(@comment.id), @comment.creator
 
         assert_response :success
+        assert_select "textarea[name='comment[body]']", text: @comment.body
       end
 
       should "render for a moderator" do
@@ -354,6 +379,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_comment_path(@comment.id), @mod
 
         assert_response :success
+        assert_select "textarea[name='comment[body]']", text: @comment.body
       end
 
       should "not render for anyone else" do

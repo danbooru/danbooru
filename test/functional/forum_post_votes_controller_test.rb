@@ -19,9 +19,12 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
         @unrelated_vote = as(@user) { create(:forum_post_vote, score: 0) }
       end
 
-      should "render" do
+      should "list the votes" do
         get forum_post_votes_path
+
         assert_response :success
+        assert_select "tbody tr", count: 3
+        assert_select "#forum-post-vote-#{@vote.id} a", text: @vote.creator.pretty_name
       end
 
       should respond_to_search.with { [@unrelated_vote, @negative_vote, @vote] }
@@ -57,7 +60,10 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
       should "show the vote to all users" do
         @forum_post_vote = create(:forum_post_vote, forum_post: @forum_post)
         get forum_post_vote_path(@forum_post_vote), as: :json
+
         assert_response :success
+        assert_equal(@forum_post_vote.id, response.parsed_body["id"])
+        assert_equal(@forum_post_vote.creator_id, response.parsed_body["creator_id"])
       end
 
       should "not show votes on forum posts the user can't see" do

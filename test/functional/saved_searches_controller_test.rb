@@ -32,7 +32,9 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render for html and js" do
         get_auth edit_saved_search_path(@saved_search), @user
+
         assert_response :success
+        assert_select "input[name='saved_search[query]'][value='#{@saved_search.query}']"
 
         get_auth edit_saved_search_path(@saved_search), @user, xhr: true, as: :js
         assert_response :success
@@ -109,9 +111,14 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "render" do
+      should "create a saved search for the user" do
         post_auth saved_searches_path, @user, params: { saved_search: { query: "bkub", label_string: "artist" }}
-        assert_redirected_to SavedSearch.last
+
+        saved_search = SavedSearch.last
+        assert_redirected_to saved_search
+        assert_equal(@user, saved_search.user)
+        assert_equal("bkub", saved_search.query)
+        assert_equal(["artist"], saved_search.labels)
       end
 
       should "not allow saving a search the user has already saved" do
@@ -176,16 +183,8 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    context "edit action" do
-      should "render" do
-        @saved_search = create(:saved_search, user: @user)
-        get_auth edit_saved_search_path(@saved_search), @user, params: { id: @saved_search.id }
-        assert_response :success
-      end
-    end
-
     context "update action" do
-      should "render" do
+      should "update the labels" do
         put_auth saved_search_path(@saved_search), @user, params: { saved_search: { label_string: "foo" }}
         assert_redirected_to saved_searches_path
         assert_equal(["foo"], @saved_search.reload.labels)
@@ -232,7 +231,7 @@ class SavedSearchesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "destroy action" do
-      should "render" do
+      should "delete the saved search" do
         @saved_search = create(:saved_search, user: @user)
         assert_difference("SavedSearch.count", -1) do
           delete_auth saved_search_path(@saved_search), @user

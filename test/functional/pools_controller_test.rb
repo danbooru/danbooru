@@ -19,6 +19,18 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tbody a[href='#{pool_path(@pool)}']", text: "Beautiful Smile"
       end
 
+      should "only list deleted pools when searching for them" do
+        as(@user) { @pool.update!(is_deleted: true) }
+
+        get pools_path
+        assert_response :success
+        assert_select "#pool-#{@pool.id}", count: 0
+
+        get pools_path(search: { is_deleted: "true" })
+        assert_response :success
+        assert_select "#pool-#{@pool.id}", count: 1
+      end
+
       should "link to the last page of pools with more than one page" do
         user = create(:user, per_page: 2)
         short_pool = as(@user) { create(:pool, post_ids: [1, 2]) }
@@ -89,16 +101,22 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show the pool's name and description" do
         get pool_path(@pool)
+
         assert_response :success
+        assert_select "h1", text: /Beautiful Smile/
+        assert_select "#description a[href='#{wiki_page_path("touhou")}']", text: "touhou"
       end
     end
 
     context "gallery action" do
       should "render" do
+        pool = as(@user) { create(:pool, name: "test_series", category: "series", post_ids: [create(:post).id]) }
         get gallery_pools_path
+
         assert_response :success
+        assert_select "a[href='#{pool_path(pool)}']", text: "test series"
       end
 
       should "only list series pools by default" do
@@ -124,7 +142,9 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     context "new action" do
       should "render" do
         get_auth new_pool_path, @user
+
         assert_response :success
+        assert_select "input[name='pool[name]']"
       end
     end
 
@@ -149,7 +169,10 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     context "edit action" do
       should "render" do
         get_auth edit_pool_path(@pool), @user
+
         assert_response :success
+        assert_select "input[name='pool[name]'][value='#{@pool.pretty_name}']"
+        assert_select "textarea[name='pool[description]']", text: @pool.description
       end
     end
 
@@ -304,6 +327,7 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @pool
         assert_equal(false, @pool.reload.is_deleted?)
         assert_equal("Pool undeleted", flash[:notice])
+        assert_equal(["pool_undelete", @mod, @pool], ModAction.last.values_at(:category, :creator, :subject))
       end
 
       should "not restore posts removed after the pool was loaded" do

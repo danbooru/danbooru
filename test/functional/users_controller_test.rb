@@ -22,9 +22,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         @uploader = create(:user, created_at: 2.weeks.ago)
       end
 
-      should "render" do
+      should "list the users" do
         get users_path
+
         assert_response :success
+        assert_select "td a", text: @other_user.pretty_name
       end
 
       should "label banned users" do
@@ -222,14 +224,18 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           @user.update!(name: "user_#{@user.id}", is_deleted: true)
 
           get_auth users_path, @other_user, params: { name: @user.name_before_last_save }
+
           assert_response :success
+          assert_select "#user-#{@user.id}", count: 0
         end
 
         should "not redirect to the user when logged out and when given one of their past names" do
           name_change = create(:user_name_change_request, user: @user)
 
           get users_path, params: { name: name_change.original_name }
+
           assert_response :success
+          assert_select "#user-#{@user.id}", count: 0
         end
 
         should "return an empty search when given a nonexistent name" do
@@ -364,15 +370,56 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "the user tooltip" do
+      should "show negative feedback when the user has no positive feedback" do
+        create(:user_feedback, user: @user, category: "negative")
+        get user_path(@user, variant: "tooltip")
+        assert_response :success
+        assert_select ".user-tooltip-badge-negative-feedback", text: "1"
+        assert_select ".user-tooltip-badge-positive-feedback", count: 0
+
+        create_list(:user_feedback, 2, user: @user, category: "positive")
+        get user_path(@user, variant: "tooltip")
+        assert_response :success
+        assert_select ".user-tooltip-badge-positive-feedback", text: "2"
+        assert_select ".user-tooltip-badge-negative-feedback", count: 0
+      end
+
+      should "link to the user's other names for users who can see them" do
+        name_change = create(:user_name_change_request, user: @user)
+        get_auth user_path(name_change.user, variant: "tooltip"), create(:moderator_user)
+
+        assert_response :success
+        assert_select "a[href='#{user_name_change_requests_path(search: { user_id: @user.id })}']", text: "1 other name"
+      end
+    end
+
     context "#deactivate action" do
       should "render /users/:id/deactivate for the current user" do
         get_auth deactivate_user_path(@user), @user, reauthenticate: true
+
         assert_response :success
+        assert_select "form[action='#{user_path(@user)}'] input[type=password]"
+      end
+
+      should "only mention private favorites to users who have them" do
+        get_auth deactivate_user_path(@user), @user, reauthenticate: true
+        assert_response :success
+        assert_select "li", text: "Delete your private favorites and upvotes.", count: 0
+
+        @user.update!(level: User::Levels::GOLD, enable_private_favorites: true)
+        get_auth deactivate_user_path(@user), @user, reauthenticate: true
+        assert_response :success
+        assert_select "li", text: "Delete your private favorites and upvotes."
       end
 
       should "render /users/:id/deactivate for a superadmin" do
         get_auth deactivate_user_path(@user), create(:superadmin), reauthenticate: true
+
         assert_response :success
+        assert_select "h1", text: "Deactivate Account: #{@user.pretty_name}"
+        assert_select "form[action='#{user_path(@user)}'] input[type=submit]"
+        assert_select "form[action='#{user_path(@user)}'] input[type=password]", count: 0
       end
 
       should "not render /users/:id/deactivate for a different user" do
@@ -382,7 +429,9 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       should "render /users/deactivate for a logged-in user" do
         get_auth deactivate_users_path, @user, reauthenticate: true
+
         assert_response :success
+        assert_select "form[action='#{user_path(@user)}'] input[type=password]"
       end
 
       should "not render /users/deactivate for a logged-out user" do
@@ -837,25 +886,34 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           get user_path(@member, variant: "tooltip"), headers: { "Accept" => "*/*" }, xhr: true
 
           assert_response :success
+          assert_select ".user-tooltip-name", text: @member.pretty_name
+          assert_select "#page", count: 0
         end
 
         should "render for a banned user" do
           get_auth user_path(@banned, variant: "tooltip"), @user
 
           assert_response :success
+          assert_select ".user-tooltip-badge-banned", text: "Banned"
         end
 
         should "render for a member" do
           get_auth user_path(@member, variant: "tooltip"), @user
           assert_response :success
+          assert_select ".user-tooltip-badge-member", text: "Member"
+          assert_select ".user-tooltip-badge-positive-feedback", text: "1"
+          assert_select "a[href='#{edit_admin_user_path(@member)}']", count: 0
 
           get_auth user_path(@member, variant: "tooltip"), @admin
           assert_response :success
+          assert_select "a[href='#{edit_admin_user_path(@member)}']", text: "Edit User"
         end
 
         should "render for an admin" do
           get_auth user_path(@admin, variant: "tooltip"), @user
+
           assert_response :success
+          assert_select ".user-tooltip-badge-admin", text: "Admin"
         end
       end
     end
@@ -888,14 +946,21 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
       should "return success for anonymous api calls" do
         get profile_path(format: :json)
+
         assert_response :success
+        assert_nil(response.parsed_body["id"])
+        assert_equal(User::Levels::ANONYMOUS, response.parsed_body["level"])
       end
     end
 
     context "new action" do
-      should "render" do
+      should "show the signup form" do
         get new_user_path
+
         assert_response :success
+        assert_select "input[name='user[name]']"
+        assert_select "input[type=password][name='user[password]']"
+        assert_select "input[type=password][name='user[password_confirmation]']"
       end
 
       should "show a message instead of the signup form when signups are disabled" do
@@ -1363,6 +1428,9 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get_auth promote_user_path(@user), create(:moderator_user), reauthenticate: true
 
         assert_response :success
+        assert_select "option[value='#{User::Levels::BUILDER}']"
+        assert_select "option[value='#{User::Levels::MEMBER}']", count: 0
+        assert_select "option[value='#{User::Levels::MODERATOR}']", count: 0
       end
 
       should "not offer the superadmin level to the owner" do
@@ -1391,6 +1459,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get_auth demote_user_path(@user), create(:moderator_user), reauthenticate: true
 
         assert_response :success
+        assert_select "option[value='#{User::Levels::RESTRICTED}']"
+        assert_select "option[value='#{User::Levels::MEMBER}']", count: 0
       end
 
       should "not work for a regular user" do

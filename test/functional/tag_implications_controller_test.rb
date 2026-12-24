@@ -22,9 +22,11 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_implication = create(:tag_implication, antecedent_name: "cat_ears", consequent_name: "animal_ears")
       end
 
-      should "render" do
+      should "list the implications" do
         get tag_implications_path
+
         assert_response :success
+        assert_select "td", text: /animal_ears/
       end
 
       should respond_to_search.with { [@unrelated_implication, @other_implication, @tag_implication] }
@@ -65,9 +67,25 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "show action" do
-      should "render" do
+      should "show both tags" do
         get tag_implication_path(@tag_implication)
+
         assert_response :success
+        assert_select "a", text: "aaa"
+        assert_select "a", text: "bbb"
+      end
+    end
+
+    context "show action for a request made on the forum" do
+      should "show the reason and link to the forum topic" do
+        topic = create(:forum_topic)
+        tag_implication = create(:tag_implication, forum_topic: topic)
+        tag_implication.update_columns(reason: "because [b]reasons[/b]") # rubocop:disable Rails/SkipsModelValidations
+
+        get tag_implication_path(tag_implication)
+        assert_response :success
+        assert_select "a[href='#{forum_topic_path(topic)}']", text: "topic ##{topic.id}"
+        assert_select ".prose strong", text: "reasons"
       end
     end
 

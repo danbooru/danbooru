@@ -15,9 +15,11 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         @deleted_commentary = create(:artist_commentary, original_title: "", original_description: "", translated_title: "", translated_description: "")
       end
 
-      should "render" do
+      should "list the commentaries" do
         get artist_commentaries_path
+
         assert_response :success
+        assert_select "#artist-commentary-#{@commentary.id}", text: /ot1/
       end
 
       should "return 422 for a text_matches param that isn't a string" do
