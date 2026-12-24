@@ -105,6 +105,23 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_response 404
       end
 
+      should "only show the tooltip for a deleted comment to moderators" do
+        @comment.update!(is_deleted: true)
+
+        get comment_votes_path(comment_id: @comment.id, variant: "tooltip")
+        assert_response 403
+
+        get_auth comment_votes_path(comment_id: @comment.id, variant: "tooltip"), create(:user)
+        assert_response 403
+
+        get_auth comment_votes_path(search: { comment_id: @comment.id }, variant: "tooltip"), @comment.creator
+        assert_response 403
+
+        get_auth comment_votes_path(comment_id: @comment.id, variant: "tooltip"), create(:moderator_user)
+        assert_response :success
+        assert_select ".comment-votes-tooltip"
+      end
+
       should "return 400 for a comment_id param that is an array or hash" do
         get comment_votes_path(comment_id: [@comment.id], variant: "tooltip")
         assert_response 400

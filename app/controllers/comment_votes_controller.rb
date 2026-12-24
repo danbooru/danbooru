@@ -9,7 +9,7 @@ class CommentVotesController < ApplicationController
 
     if request.variant.tooltip?
       comment_id = params[:comment_id] ? params.expect(:comment_id) : search_param(:comment_id)
-      @comment = Comment.find(comment_id)
+      @comment = authorize Comment.find(comment_id), :can_see_score?
     end
 
     respond_with(@comment_votes) do |format|
