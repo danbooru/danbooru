@@ -3,7 +3,7 @@
 require "abbrev"
 
 # Parses a duration string like "1min", "1m30s", "1:30", or "1:30.456" into an ActiveSupport::Duration.
-module DurationParser
+module Searchable::DurationParser
   # Units ordered from smallest (1) to largest.
   UNITS = { "seconds" => 1, "minutes" => 2, "hours" => 3, "days" => 4, "weeks" => 5, "months" => 6, "years" => 7 } #: Hash[String, Integer]
 

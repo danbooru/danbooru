@@ -189,7 +189,7 @@ class Searchable::ValueParser
       string.to_f
 
     when :duration # accepts durations (1m30s) or timecodes (1:30)
-      DurationParser.parse(string).to_f
+      Searchable::DurationParser.parse(string).to_f
 
     when :md5
       raise ParseError, "'#{string}' is not a valid MD5" unless string.match?(/\A[0-9a-fA-F]{32}\z/)
@@ -204,10 +204,10 @@ class Searchable::ValueParser
       clamp_time(Time.zone.parse(string))
 
     when :age
-      clamp_time(DurationParser.parse_duration(string).ago)
+      clamp_time(Searchable::DurationParser.parse_duration(string).ago)
 
     when :interval
-      DurationParser.parse_duration(string)
+      Searchable::DurationParser.parse_duration(string)
 
     when :ratio
       # "16:9", "16/9", "1.78", ".5", "178e-2"
