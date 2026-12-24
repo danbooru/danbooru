@@ -322,7 +322,7 @@ module Searchable
   #   character at a time with range searches.
   # @raise [SearchError] If the value can't be parsed, like `abc` for an integer.
   def attribute_matches(value, field, type = :integer, exact: false)
-    operator, arg = RangeParser.parse(value, type)
+    operator, arg = ValueParser.parse(value, type)
     return none if exact && !(operator in :eq | :in)
     arg = clamp_to_column_range(arg, field) if type in :integer | :filesize
 
@@ -341,7 +341,7 @@ module Searchable
     end
 
     relation
-  rescue RangeParser::ParseError => e
+  rescue ValueParser::ParseError => e
     raise SearchError, e.message
   end
 
@@ -417,12 +417,12 @@ module Searchable
   def order_custom(string)
     return none if string.blank?
 
-    operator, ids = RangeParser.parse(string, :integer)
+    operator, ids = ValueParser.parse(string, :integer)
     return none unless operator in :in | :eq
 
     ids = Array.wrap(ids)
     in_order_of(:id, ids)
-  rescue RangeParser::ParseError => e
+  rescue ValueParser::ParseError => e
     raise SearchError, e.message
   end
 
@@ -660,17 +660,9 @@ module Searchable
     # here because Postgres raises an error for intervals it can't parse, and Rails silently casts invalid numbers like
     # `1e30` or `foo` to `1` or `0`, casts invalid dates to NULL, and ignores the current time zone.
     def comparison_value(key, type, attr)
-      string = params[key].to_s.normalize_whitespace.strip
-
-      case type
-      when :interval
-        DurationParser.parse_duration(string)
-      when :integer
-        relation.clamp_to_column_range(RangeParser.new(string, :integer).parse_value(string), attr)
-      when :float, :datetime
-        RangeParser.new(string, type).parse_value(string)
-      end
-    rescue ArgumentError, RangeParser::ParseError
+      value = ValueParser.parse_value(params[key], type)
+      (type == :integer) ? relation.clamp_to_column_range(value, attr) : value
+    rescue ValueParser::ParseError
       expected = { interval: "a duration, like 1d or 2 weeks", integer: "an integer", float: "a number", datetime: "a date, like 2021-11-05" }
       raise SearchError, "#{key} must be #{expected.fetch(type)}"
     end

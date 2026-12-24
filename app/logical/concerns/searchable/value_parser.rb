@@ -1,30 +1,30 @@
 # frozen_string_literal: true
 
-# Parse a simple inequality expression into an operator and value. Used for parsing
+# Parse a search value, like a number, date, list, or range, into an operator and value. Used for parsing
 # metatag values (e.g. `score:>5`) and URL params (e.g. /comments?search[score]=>5).
 #
 # @example
 #
-#   RangeParser.parse("5")      => [:eq, 5]
-#   RangeParser.parse(">5")     => [:gt, 5]
-#   RangeParser.parse(">=5")    => [:gteq, 5]
-#   RangeParser.parse("<5")     => [:lt, 5]
-#   RangeParser.parse("<=5")    => [:lteq, 5]
-#   RangeParser.parse("5..")    => [:gteq, 5]
-#   RangeParser.parse("..5")    => [:lteq, 5]
-#   RangeParser.parse("5..10")  => [:between, (5..10)]
-#   RangeParser.parse("5...10") => [:between, (5...10)]
-#   RangeParser.parse("5,6,7")  => [:in, [5, 6, 7]]
-#   RangeParser.parse("5,7..9") => [:union, [[:eq, 5], [:between, (7..9)]]]
-#   RangeParser.parse("any")    => [:not_eq, nil]
-#   RangeParser.parse("none")   => [:eq, nil]
+#   ValueParser.parse("5")      => [:eq, 5]
+#   ValueParser.parse(">5")     => [:gt, 5]
+#   ValueParser.parse(">=5")    => [:gteq, 5]
+#   ValueParser.parse("<5")     => [:lt, 5]
+#   ValueParser.parse("<=5")    => [:lteq, 5]
+#   ValueParser.parse("5..")    => [:gteq, 5]
+#   ValueParser.parse("..5")    => [:lteq, 5]
+#   ValueParser.parse("5..10")  => [:between, (5..10)]
+#   ValueParser.parse("5...10") => [:between, (5...10)]
+#   ValueParser.parse("5,6,7")  => [:in, [5, 6, 7]]
+#   ValueParser.parse("5,7..9") => [:union, [[:eq, 5], [:between, (7..9)]]]
+#   ValueParser.parse("any")    => [:not_eq, nil]
+#   ValueParser.parse("none")   => [:eq, nil]
 #
 #   # Dates without a time include the whole day.
-#   RangeParser.parse("2026-11-01..2026-11-21", :date)       => [:between, (2026-11-01 00:00...2026-11-22 00:00)]
-#   RangeParser.parse("<=2026-11-21", :date)                 => [:lt, 2026-11-22 00:00]
-#   RangeParser.parse("2026-11-01..2026-11-21T12:00", :date) => [:between, (2026-11-01 00:00..2026-11-21 12:00)]
+#   ValueParser.parse("2026-11-01..2026-11-21", :date)       => [:between, (2026-11-01 00:00...2026-11-22 00:00)]
+#   ValueParser.parse("<=2026-11-21", :date)                 => [:lt, 2026-11-22 00:00]
+#   ValueParser.parse("2026-11-01..2026-11-21T12:00", :date) => [:between, (2026-11-01 00:00..2026-11-21 12:00)]
 #
-class RangeParser
+class Searchable::ValueParser
   class ParseError < StandardError; end
 
   # The maximum number of items in a list (e.g. `1,2,3` or `>5,<3`).
@@ -52,6 +52,16 @@ class RangeParser
     new(...).parse
   end
 
+  # Parse a single value, without allowing lists, ranges, or `any` and `none`.
+  #
+  # @rbs string: String -- The value to parse
+  # @rbs type: Symbol -- The type of the value
+  # @rbs return: untyped -- The value as a Ruby type
+  def self.parse_value(string, type)
+    parser = new(string, type)
+    parser.parse_value(parser.string)
+  end
+
   # @rbs string: String -- The expression to parse
   # @rbs type: Symbol -- The type of the expression (:enum, :integer, :float, :md5, :date, :datetime, :age, :interval,
   #   :ratio, or :filesize)
@@ -71,7 +81,7 @@ class RangeParser
     in _ if type == :enum
       [:in, items.map { |x| parse_value(x) }]
     in /[, ]/ if string.match?(/<|>|\.\./) || (type.in?([:date, :datetime, :age]) && items.present?) # >A,<B,C..D, or a list of dates or ages
-      [:union, items.map { |x| RangeParser.parse(x, type) }]
+      [:union, items.map { |x| self.class.parse(x, type) }]
     in /[, ]/ # A,B,C
       [:in, items.map { |x| parse_value(x) }]
     in /\A(.+?)\.\.\.(.+)/m # A...B
