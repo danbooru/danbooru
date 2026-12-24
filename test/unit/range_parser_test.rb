@@ -68,7 +68,7 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_equal("'1:0' is not a valid ratio", assert_raises(RangeParser::ParseError) { RangeParser.parse("1:0", :ratio) }.message)
       assert_equal("'foo' is not a valid ratio", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :ratio) }.message)
       assert_equal("'2021-13-01' is not a valid date", assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-13-01", :date) }.message)
-      assert_equal("'foo' is not a valid date", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :date) }.message)
+      assert_equal("'foo' is not a valid date. Use the format YYYY-MM-DD", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :date) }.message)
       assert_equal("'foo' is not a valid duration", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :age) }.message)
       assert_equal("'foo' is not a valid duration", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :duration) }.message)
       assert_equal("'foo' is not a valid MD5", assert_raises(RangeParser::ParseError) { RangeParser.parse("foo", :md5) }.message)
@@ -223,7 +223,7 @@ class RangeParserTest < ActiveSupport::TestCase
     end
 
     should "not parse plain numbers for type :datetime" do
-      assert_equal("'20211105' is not a valid date. Use a date like 2021-11-05", assert_raises(RangeParser::ParseError) { RangeParser.parse("20211105", :datetime) }.message)
+      assert_equal("'20211105' is not a valid date. Use the format YYYY-MM-DD", assert_raises(RangeParser::ParseError) { RangeParser.parse("20211105", :datetime) }.message)
       assert_raises(RangeParser::ParseError) { RangeParser.parse("<3600", :datetime) }
       assert_raises(RangeParser::ParseError) { RangeParser.parse(">86400", :datetime) }
       assert_raises(RangeParser::ParseError) { RangeParser.parse("30", :datetime) }
@@ -263,6 +263,49 @@ class RangeParserTest < ActiveSupport::TestCase
       assert_raises(RangeParser::ParseError) { RangeParser.parse("2026-11-01..foo", :date) }
       assert_raises(RangeParser::ParseError) { RangeParser.parse("<=2026-11-0100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", :date) }
       assert_raises(RangeParser::ParseError) { RangeParser.parse("2026-11-01..2026-11-0100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", :date) }
+    end
+
+    should "parse the supported date formats" do
+      day = [:between, Time.zone.parse("2021-01-05").all_day]
+
+      assert_equal(day, RangeParser.parse("2021-01-05", :date))
+      assert_equal(day, RangeParser.parse("2021-1-5", :date))
+      assert_equal(day, RangeParser.parse("2021/01/05", :date))
+      assert_equal(day, RangeParser.parse("2021.01.05", :date))
+      assert_equal(day, RangeParser.parse("20210105", :date))
+      assert_equal(day, RangeParser.parse("5/1/2021", :date))
+      assert_equal(day, RangeParser.parse("05-01-2021", :date))
+      assert_equal(day, RangeParser.parse("5.1.2021", :date))
+    end
+
+    should "parse the supported time formats" do
+      time = Time.utc(2021, 1, 5, 10)
+
+      assert_equal([:eq, time], RangeParser.parse("2021-01-05T10:00Z", :datetime))
+      assert_equal([:eq, time], RangeParser.parse("2021-01-05T10:00:00Z", :datetime))
+      assert_equal([:eq, time], RangeParser.parse("2021-01-05T10:00:00UTC", :datetime))
+      assert_equal([:eq, time], RangeParser.parse("2021-01-05T05:00:00-05:00", :datetime))
+      assert_equal([:eq, time], RangeParser.parse("2021-01-05T05:00:00-0500", :datetime))
+      assert_equal([:eq, time], RangeParser.parse("2021-01-05T10:00:00+00", :datetime))
+      assert_equal([:eq, time], RangeParser.parse("20210105T100000Z", :datetime))
+      assert_equal([:eq, time], RangeParser.parse("2021/1/5T10:00Z", :datetime))
+      assert_equal([:eq, time + 0.123456r], RangeParser.parse("2021-01-05T10:00:00.123456Z", :datetime))
+    end
+
+    should "raise ParseError for text that isn't in a supported date format" do
+      assert_equal("'monday' is not a valid date. Use the format YYYY-MM-DD", assert_raises(RangeParser::ParseError) { RangeParser.parse("monday", :date) }.message)
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("jan", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("10", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("21-01-05", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-W01-1", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021.01-05", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("5-1/2021", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-01-05foo", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("foo2021-01-05", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse(">2021-01-05\nfoo", :date) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-01-05T10:00foo", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("2021-01-05T10", :datetime) }
+      assert_raises(RangeParser::ParseError) { RangeParser.parse("20210105T1000+09:00", :datetime) }
     end
 
     should "not change :age ranges" do

@@ -30,6 +30,22 @@ class RangeParser
   # The maximum number of items in a list (e.g. `1,2,3` or `>5,<3`).
   MAX_ITEMS = 1_000
 
+  # Checked before parsing dates, because Time.zone.parse guesses a date from almost any text, like "foo-monday", and
+  # ignores the parts it doesn't understand, like the time zone in "20211105T1500+09:00".
+  DATE_FORMAT = %r{
+    \A(?:
+      (?:
+        \d{4,6}(?<y>[-/.])\d{1,2}\k<y>\d{1,2} |             # 2021-11-05, 2021/11/5, 2021.11.05
+        \d{1,2}(?<d>[-/.])\d{1,2}\k<d>\d{4}                 # 05-11-2021, 5/11/2021, 5.11.2021 (the day comes first)
+      )
+      (?:
+        [T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?          # T15:00, T15:00:30, T15:00:30.123
+        (?:[ ]?(?:Z|UTC|[+-]\d{2}(?::?\d{2})?))?            # Z, UTC, -05:00, -0500, -05
+      )? |
+      \d{8}(?:T\d{4}(?:\d{2})?(?:Z|[+-]\d{4})?)?            # 20211105, 20211105T1500, 20211105T150030Z
+    )\z
+  }x
+
   attr_reader :string, :type, :max_items
 
   def self.parse(...)
@@ -164,14 +180,12 @@ class RangeParser
       string.downcase
 
     when :date, :datetime
-      # Plain numbers are ambiguous: `3600` could be an age in seconds, and `211105` would be a date in the year 21.
-      if type == :datetime && string.match?(/\A[+-]?\d+\.?\d*\z/)
-        raise ParseError, "'#{string}' is not a valid date. Use a date like 2021-11-05"
+      # Plain numbers are ambiguous for datetimes: `20211105` could also be an age in seconds.
+      if !string.match?(DATE_FORMAT) || (type == :datetime && string.match?(/\A\d+\z/))
+        raise ParseError, "'#{string}' is not a valid date. Use the format YYYY-MM-DD"
       end
 
-      date = Time.zone.parse(string)
-      raise ParseError, "'#{string}' is not a valid date" if date.nil?
-      clamp_time(date)
+      clamp_time(Time.zone.parse(string))
 
     when :age
       clamp_time(DurationParser.parse_duration(string).ago)

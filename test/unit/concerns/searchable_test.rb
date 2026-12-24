@@ -888,7 +888,7 @@ class SearchableTest < ActiveSupport::TestCase
         end
 
         error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "20211105" }, User.anonymous) }
-        assert_equal("'20211105' is not a valid date. Use a date like 2021-11-05", error.message)
+        assert_equal("'20211105' is not a valid date. Use the format YYYY-MM-DD", error.message)
 
         assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "<3600" }, User.anonymous) }
         assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: ">86400" }, User.anonymous) }
@@ -937,7 +937,7 @@ class SearchableTest < ActiveSupport::TestCase
 
       should "raise an error for invalid times" do
         error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "foo" }, User.anonymous) }
-        assert_equal("'foo' is not a valid date", error.message)
+        assert_equal("'foo' is not a valid date. Use the format YYYY-MM-DD", error.message)
       end
     end
 
@@ -955,7 +955,7 @@ class SearchableTest < ActiveSupport::TestCase
         assert_equal("'foo' is not a valid integer", error.message)
 
         error = assert_raises(Searchable::SearchError) { Post.search({ created_at_not: "foo" }, User.anonymous) }
-        assert_equal("'foo' is not a valid date", error.message)
+        assert_equal("'foo' is not a valid date. Use the format YYYY-MM-DD", error.message)
       end
     end
 
