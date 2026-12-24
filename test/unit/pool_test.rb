@@ -380,6 +380,12 @@ class PoolTest < ActiveSupport::TestCase
       assert_equal(@visible2, Pool.cover_posts([@pool], @user)[@pool])
     end
 
+    should "skip the first post if the user can't see it" do
+      @pool = create(:pool, post_ids: [@banned.id, @visible1.id])
+
+      assert_equal(@visible1, Pool.cover_posts([@pool], @user)[@pool])
+    end
+
     should "include banned posts for users who can see them" do
       @pool = create(:pool, post_ids: [@banned.id, @visible1.id])
 

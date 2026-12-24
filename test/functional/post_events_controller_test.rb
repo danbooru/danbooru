@@ -136,6 +136,114 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "for the description of an event" do
+        should "describe each moderator action" do
+          mod_action = ModAction.post_rating_lock_delete.first
+          get post_post_events_path(@post, limit: 100)
+
+          assert_response :success
+          assert_select "td.event-column", text: "post ##{@post.id} was rating unlocked by #{mod_action.creator.name}."
+          assert_select "td.event-column", text: "post ##{@post.id} was deleted by #{ModAction.post_delete.first.creator.name}."
+          assert_select "td.event-column", text: "#{ModAction.post_move_favorites.first.creator.name} moved favorites from post ##{@post.id} to post #1234."
+        end
+
+        should "show the reason for an appeal if there is one" do
+          @appeal.update!(reason: "it's fine.")
+          get post_events_path(search: { category: "Appeal" })
+          assert_equal(["post ##{@post.id} was appealed by #{@user.name} (it's fine)."], event_descriptions)
+
+          @appeal.update!(reason: "")
+          get post_events_path(search: { category: "Appeal" })
+          assert_equal(["post ##{@post.id} was appealed by #{@user.name}."], event_descriptions)
+        end
+
+        should "show the flagger to moderators, but not to other users" do
+          @flag.update!(reason: "bad quality.")
+
+          get_auth post_events_path(search: { category: "Flag" }), create(:moderator_user)
+          assert_equal(["post ##{@post.id} was flagged by #{@user.name} (bad quality)."], event_descriptions)
+          assert_select "td.user-column a", text: @user.name
+          assert_select "td.control-column a", text: "User history"
+
+          get_auth post_events_path(search: { category: "Flag" }), create(:user)
+          assert_equal(["post ##{@post.id} was flagged (bad quality)."], event_descriptions)
+          assert_select "td.user-column", text: /hidden/
+          assert_select "td.control-column a", text: "User history", count: 0
+          assert_select "tbody a", text: @user.name, count: 0
+        end
+
+        should "show the disapprover to moderators, but not to other users" do
+          @disapproval.update!(reason: "poor_quality", message: "bad anatomy.")
+
+          get_auth post_events_path(search: { category: "Disapproval" }), create(:moderator_user)
+          assert_equal(["post ##{@post.id} was disapproved by #{@user.name} (poor quality: bad anatomy)."], event_descriptions)
+
+          get_auth post_events_path(search: { category: "Disapproval" }), create(:user)
+          assert_equal(["post ##{@post.id} was disapproved (poor quality: bad anatomy)."], event_descriptions)
+          assert_select "td.user-column", text: /hidden/
+          assert_select "tbody a", text: @user.name, count: 0
+        end
+
+        should "leave out the message when a disapproval doesn't have one" do
+          @disapproval.update!(reason: "disinterest", message: nil)
+
+          get_auth post_events_path(search: { category: "Disapproval" }), create(:moderator_user)
+          assert_equal(["post ##{@post.id} was disapproved by #{@user.name} (disinterest)."], event_descriptions)
+
+          get_auth post_events_path(search: { category: "Disapproval" }), create(:user)
+          assert_equal(["post ##{@post.id} was disapproved (disinterest)."], event_descriptions)
+        end
+      end
+
+      context "for a replacement" do
+        should "link to the old and new sources and files" do
+          @replacement.update!(original_url: "https://example.com/old.jpg", replacement_url: "https://example.com/new.jpg")
+          get post_events_path(search: { category: "Replacement" })
+
+          assert_response :success
+          assert_select "td.event-column a[href='https://example.com/old.jpg']"
+          assert_select "td.event-column a[href='https://example.com/new.jpg']"
+          assert_select "td.event-column a[href='#{media_asset_path(@replacement.old_media_asset)}']"
+          assert_select "td.event-column a[href='#{media_asset_path(@replacement.media_asset)}']"
+        end
+
+        should "show the start and end of sources that aren't links" do
+          @replacement.update!(original_url: "Some Artist's Very Long Book Title, page 27", replacement_url: "Another Artist's Even Longer Book Title, page 28")
+          get post_events_path(search: { category: "Replacement" })
+
+          assert_response :success
+          assert_select "td.event-column span[title=?]", @replacement.original_url, text: "Some Artist'... Title, page 27"
+          assert_select "td.event-column span[title=?]", @replacement.replacement_url, text: "Another Arti... Title, page 28"
+        end
+
+        should "show the size and dimensions of files that have been removed" do
+          @replacement.update!(
+            old_media_asset: nil, old_file_size: 1.megabyte, old_file_ext: "png", old_image_width: 640, old_image_height: 480,
+            media_asset: nil, file_size: 2.megabytes, file_ext: "jpg", image_width: 1280, image_height: 960,
+          )
+          get post_events_path(search: { category: "Replacement" })
+
+          assert_response :success
+          assert_match(/1 MB \.png \(640x480\) → 2 MB \.jpg \(1280x960\)/, event_descriptions.sole)
+        end
+
+        should "show the md5 of files whose size isn't known" do
+          @replacement.update!(old_media_asset: nil, old_file_size: nil, media_asset: nil, file_size: nil)
+          get post_events_path(search: { category: "Replacement" })
+
+          assert_response :success
+          assert_match(/#{@replacement.old_md5} → #{@replacement.md5}/, event_descriptions.sole)
+        end
+
+        should "say when nothing is known about the files" do
+          @replacement.update!(old_media_asset: nil, old_file_size: nil, old_md5: nil, media_asset: nil, file_size: nil, md5: nil)
+          get post_events_path(search: { category: "Replacement" })
+
+          assert_response :success
+          assert_match(/unknown file → unknown file/, event_descriptions.sole)
+        end
+      end
+
       should "return 400 for a post_id param that is an array or hash" do
         get post_events_path(post_id: [@post.id])
         assert_response 400
@@ -152,5 +260,9 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
     end
+  end
+
+  def event_descriptions
+    css_select("td.event-column").map { |td| td.text.squish }
   end
 end

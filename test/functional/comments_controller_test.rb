@@ -246,6 +246,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           should respond_to_search(post_tags_match: "touhou").with { @mod_comment }
           should respond_to_search(creator_name: -> { @user.name }).with { @user_comment }
           should respond_to_search(creator: { level: User::Levels::MODERATOR }).with { @mod_comment }
+
+          should "search by a wildcard in the creator's name" do
+            comment = create(:comment, creator: create(:user, name: "wildcard_tester"))
+
+            get comments_path(group_by: "comment", search: { creator_name: "wildcard_t*" }), as: :json
+            assert_equal([comment.id], response.parsed_body.pluck("id"))
+          end
         end
       end
 

@@ -30,6 +30,28 @@ class MediaAssetPreviewComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for an unknown preview size" do
+      should "use the default size" do
+        media_asset = create(:media_asset)
+        node = render_preview(media_asset, size: "9999")
+
+        assert_css("article.media-asset-preview-180")
+        assert_equal(media_asset.variant("180x180").file_url, node.css("article img").attr("src").value)
+      end
+    end
+
+    context "for a user in data saver mode" do
+      should "not offer higher quality thumbnails" do
+        media_asset = create(:media_asset)
+
+        render_preview(media_asset, save_data: false)
+        assert_css("article source", visible: :all)
+
+        render_preview(media_asset, save_data: true)
+        assert_no_css("article source", visible: :all)
+      end
+    end
+
     context "for a video" do
       should "render the icon" do
         media_asset = create(:media_asset, file_ext: "mp4", duration: 30)

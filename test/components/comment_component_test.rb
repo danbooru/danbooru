@@ -60,6 +60,14 @@ class CommentComponentTest < ViewComponent::TestCase
         assert_css("article .author-name", text: @deleted_comment.creator.pretty_name)
         assert_css("article .body p", text: @deleted_comment.body)
       end
+
+      should "only show the vote buttons to moderators" do
+        render_comment(@deleted_comment, current_user: create(:user))
+        assert_no_css(".comment-votes")
+
+        render_comment(@deleted_comment, current_user: create(:moderator_user))
+        assert_css(".comment-votes")
+      end
     end
 
     context "for a comment with moderation reports" do
@@ -111,6 +119,14 @@ class CommentComponentTest < ViewComponent::TestCase
           assert_css("article.comment[data-is-thresholded=true]")
           assert_css("article.comment[data-is-dimmed=true]")
           assert_css("article.comment .unhide-comment-link")
+        end
+
+        should "not hide the comment if it's sticky" do
+          as(@user) { @comment.update!(score: -9, is_sticky: true) }
+          render_comment(@comment, current_user: @user)
+
+          assert_css("article.comment[data-is-thresholded=false]")
+          assert_css("article.comment[data-is-dimmed=false]")
         end
       end
 

@@ -42,6 +42,36 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href='#{edit_user_totp_path(user)}']", text: "Manage"
       end
 
+      should "show the user's verified email address" do
+        create(:email_address, user: @user, address: "test@example.com", is_verified: true)
+        get_auth settings_path, @user
+
+        assert_response :success
+        assert_select "#basic-settings-section p", text: /test@example\.com/ do
+          assert_select "a[href=?]", edit_user_email_path(@user), text: "Change email"
+          assert_select "a", text: "Verify email", count: 0
+        end
+      end
+
+      should "link to the email verification page for an unverified email address" do
+        create(:email_address, user: @user, address: "test@example.com", is_verified: false)
+        get_auth settings_path, @user
+
+        assert_response :success
+        assert_select "a[href=?]", edit_user_email_path(@user), text: "Change email"
+        assert_select "a[href=?]", verify_user_email_path(@user), text: "Verify email"
+      end
+
+      should "warn members who still have private favorites that they can't re-enable them" do
+        user = create(:gold_user, enable_private_favorites: true)
+        user.update!(level: User::Levels::MEMBER)
+        get_auth settings_path, user
+
+        assert_response :success
+        assert_select "#user_enable_private_favorites[checked]"
+        assert_select ".user_enable_private_favorites", text: /if you disable this, you can't re-enable it without upgrading to a Gold account/
+      end
+
       should "show the beta features in the Beta tab" do
         stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
           cookies[:beta_feature_test_feature] = "true"

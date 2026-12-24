@@ -17,6 +17,16 @@ class TimeSeriesComponentTest < ViewComponent::TestCase
       assert_css("td", text: "5")
     end
 
+    should "say when there are no results" do
+      TimeSeriesComponent.any_instance.stubs(:current_page_path).returns("/reports")
+      TimeSeriesComponent.any_instance.stubs(:search_params).returns({})
+
+      render_inline(TimeSeriesComponent.new(Danbooru::DataFrame.new([]), x_axis: "date", mode: :chart))
+
+      assert_text("No results found.")
+      assert_no_css(".line-chart")
+    end
+
     should "render a stacked area chart for date x-axis" do
       TimeSeriesComponent.any_instance.stubs(:current_page_path).returns("/reports")
       TimeSeriesComponent.any_instance.stubs(:search_params).returns({})
@@ -47,6 +57,8 @@ class TimeSeriesComponentTest < ViewComponent::TestCase
       assert_css(".line-chart")
       assert_css("a", text: "Table")
       assert_equal(["bar", "bar"], JSON.parse(page.find(".line-chart")["data-options"])["series"].pluck("type"))
+      assert_equal(["posts", "comments"], JSON.parse(page.find(".line-chart")["data-options"])["series"].pluck("name"))
+      assert_match(/max\(90vh, 60px\)/, page.find(".line-chart")["style"])
     end
   end
 end

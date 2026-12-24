@@ -107,6 +107,15 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(%w[tie_alpha tie_beta tie_delta tie_echo tie_zeta], response.parsed_body.pluck("title"))
       end
 
+      should "sort wiki pages by the tag's post count, with missing tags last" do
+        create(:tag, name: "tagme", post_count: 10)
+        create(:tag, name: "vocaloid", post_count: 20)
+
+        get wiki_pages_path, params: { search: { title_comma: "deleted,tagme,vocaloid", order: "post_count" }}, as: :json
+        assert_response :success
+        assert_equal(%w[vocaloid tagme deleted], response.parsed_body.pluck("title"))
+      end
+
       should respond_to_search(hide_deleted: "true").with { [@picasso, @miku, @vocaloid, @tagme] }
       should respond_to_search(linked_to: "vocaloid").with { @miku }
 
@@ -217,6 +226,23 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#wiki-page-body", text: /This wiki page does not exist/
       end
 
+      should "only show the 'create new wiki page' link to users who can create wiki pages" do
+        get wiki_page_path("what")
+        assert_select "#wiki-page-body a", text: "Create new wiki page", count: 0
+
+        get_auth wiki_page_path("what"), @user
+        assert_response 404
+        assert_select "#wiki-page-body a[href=?]", new_wiki_page_path(wiki_page: { title: "what" }), text: "Create new wiki page"
+      end
+
+      should "link to the posts for a tag without a wiki page" do
+        create(:tag, name: "what", post_count: 42)
+        get wiki_page_path("what")
+
+        assert_response 404
+        assert_select "#subnav-menu a[href=?]", posts_path(tags: "what"), text: "Posts (42)"
+      end
+
       should "return 404 to api requests for a nonexistent title" do
         get wiki_page_path("what"), as: :json
         assert_response 404
@@ -280,6 +306,49 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get wiki_page_path("foo.xml_bar")
         assert_response :success
         assert_equal("text/html", response.media_type)
+      end
+
+      should "say when the wiki page is locked or deleted" do
+        get wiki_page_path(@wiki_page.title)
+        assert_select "#wiki-page-title", text: /\((locked|deleted)\)/, count: 0
+
+        as(create(:builder_user)) { @wiki_page.update!(is_locked: true) }
+        get wiki_page_path(@wiki_page.title)
+        assert_response :success
+        assert_select "#wiki-page-title", text: /\(locked\)/
+
+        as(create(:builder_user)) { @wiki_page.update!(is_locked: false, is_deleted: true) }
+        get wiki_page_path(@wiki_page.title)
+        assert_response :success
+        assert_select "#wiki-page-title", text: /\(deleted\)/
+      end
+
+      should "say when the tag is deprecated" do
+        create(:tag, name: @wiki_page.title, is_deprecated: true)
+        get wiki_page_path(@wiki_page.title)
+
+        assert_response :success
+        assert_select "#wiki-page-body .fineprint", text: /This tag is deprecated and can't be added to new posts/
+      end
+
+      should "link to the artist unless the artist is deleted" do
+        artist = create(:artist, name: @wiki_page.title)
+        get wiki_page_path(@wiki_page.title)
+        assert_response :success
+        assert_select "#wiki-page-body a[href=?]", artist_path(artist), text: "View artist"
+
+        as(@user) { artist.update!(is_deleted: true) }
+        get wiki_page_path(@wiki_page.title)
+        assert_response :success
+        assert_select "#wiki-page-body a", text: "View artist", count: 0
+      end
+
+      should "tell crawlers not to index a banned artist's page when shown to approvers" do
+        create(:artist, name: @wiki_page.title, is_banned: true)
+        get_auth wiki_page_path(@wiki_page.title), create(:approver)
+
+        assert_response :success
+        assert_select "meta[name=robots][content=noindex]"
       end
 
       should "mark banned artists as noindex" do
@@ -375,6 +444,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_wiki_page_path(@wiki_page), @user
         assert_response :success
         assert_select "input.button-primary[type=submit][value=Update]"
+      end
+
+      should "show a Delete link for active pages and an Undelete link for deleted pages" do
+        @wiki_page = as(@user) { create(:wiki_page) }
+        get_auth edit_wiki_page_path(@wiki_page), @user
+        assert_select "#subnav-menu a[data-params='wiki_page[is_deleted]=true']", text: "Delete"
+
+        as(@user) { @wiki_page.update!(is_deleted: true) }
+        get_auth edit_wiki_page_path(@wiki_page), @user
+        assert_response :success
+        assert_select "#subnav-menu a[data-params='wiki_page[is_deleted]=false']", text: "Undelete"
       end
     end
 

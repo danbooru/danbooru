@@ -46,5 +46,6 @@ class DtextLinksControllerTest < ActionDispatch::IntegrationTest
     should respond_to_search(has_linked_wiki: "true").with { @pool.dtext_links + @forum.dtext_links }
     should respond_to_search(ForumPost: { topic: { title_matches: "blah" }}).with { @forum_with_post_link.dtext_links.reverse + @forum.dtext_links }
     should respond_to_search(ForumPost: { topic: { title_matches: "nah" }}).with { [] }
+    should respond_to_search(model_type: "ForumPost", ForumPost: { topic: { title_matches: "blah" }}).with { @forum_with_post_link.dtext_links.reverse + @forum.dtext_links }
   end
 end

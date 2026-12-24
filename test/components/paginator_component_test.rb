@@ -66,6 +66,22 @@ class PaginatorComponentTest < ViewComponent::TestCase
           assert_page("3", html.css("a.paginator-prev"))
           assert_css("span.paginator-next")
         end
+
+        should "only show an ellipsis when pages are left out" do
+          render_numbered_paginator(Tag.all, page: 5, limit: 1)
+          assert_equal(("1".."10").to_a, page.all(".paginator-page, .paginator-current", visible: :all).map { |link| link.text.strip })
+          assert_css("button.paginator-ellipsis:not(.mobile-only)", count: 0, visible: :all)
+
+          render_numbered_paginator(Tag.all, page: 7, limit: 1)
+          assert_css("button.paginator-ellipsis:not(.mobile-only)", count: 1, visible: :all)
+        end
+
+        should "hide the links to pages past the page limit" do
+          html = render_numbered_paginator(Tag.all, page: 1, limit: 1, page_limit: 3)
+
+          assert_equal(["2", "3"], html.css("a.paginator-page:not([hidden])").map { |link| link.text.strip })
+          assert_equal(["4", "5", "10"], html.css("a.paginator-page[hidden]").map { |link| link.text.strip })
+        end
       end
 
       context "for the last page before the page limit" do

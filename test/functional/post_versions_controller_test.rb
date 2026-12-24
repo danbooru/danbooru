@@ -13,6 +13,28 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   context "The post versions controller" do
+    context "when the archive service isn't configured" do
+      should "return a 501 error" do
+        PostVersion.stubs(:enabled?).returns(false)
+        get post_versions_path
+
+        assert_response 501
+        assert_select "p", text: /This feature isn't available/
+      end
+    end
+
+    context "search action" do
+      should "keep the search params in the form" do
+        get search_post_versions_path(search: { updater_name: "foo", source_changed: "true" })
+
+        assert_response :success
+        assert_select "form[action='#{post_versions_path}']" do
+          assert_select "input[name='search[updater_name]'][value=foo]"
+          assert_select "select[name='search[source_changed]'] option[selected][value=true]"
+        end
+      end
+    end
+
     context "index action" do
       should "return 422 for tag change params that aren't strings" do
         get_auth post_versions_path, @user, params: { search: { changed_tags: ["tagme"] }}, as: :json

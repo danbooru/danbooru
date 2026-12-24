@@ -143,6 +143,32 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "as a web page" do
+        setup do
+          @url = "https://panchokworkshop.com/520"
+          @post = create(:post, source: @url)
+        end
+
+        should "show the artist, commentary, images, and page of the source" do
+          get_auth source_path, @user, params: { url: @url, post_id: @post.id }
+
+          assert_response :success
+          assert_select "a[href='https://panchokworkshop.com']", text: "거친펜촉"
+          assert_select ".prose h6", text: "202110 Mask"
+          assert_select ".prose p", text: "2023"
+          assert_select "a.chip-primary", text: "그림방송"
+          assert_select "a[href^='https://blog.kakaocdn.net/'] img[src^='https://blog.kakaocdn.net/']", count: 1
+          assert_select ".prose", text: "Source: #{@url}"
+        end
+
+        should "show the source as JSON with mode=json" do
+          get_auth source_path, @user, params: { url: @url, post_id: @post.id, mode: "json" }
+
+          assert_response :success
+          assert_equal("거친펜촉", JSON.parse(css_select("#a-show .whitespace-pre").text).dig("artist", "display_name"))
+        end
+      end
+
       should "work for a HTML response without a URL" do
         get_auth source_path, @user
 

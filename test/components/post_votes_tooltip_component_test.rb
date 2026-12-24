@@ -15,6 +15,22 @@ class PostVotesTooltipComponentTest < ViewComponent::TestCase
       assert_text("+1 / -1")
     end
 
+    should "show the percentage of upvotes" do
+      post = create(:post)
+      create_list(:post_vote, 2, post: post, score: 1)
+      create(:post_vote, post: post, score: -1)
+
+      render_inline(PostVotesTooltipComponent.new(post: post.reload, current_user: create(:user)))
+      assert_text("+2 / -1 (66.7%)")
+    end
+
+    should "not show a percentage for posts without votes" do
+      render_inline(PostVotesTooltipComponent.new(post: create(:post), current_user: create(:user)))
+
+      assert_text("+0 / -0")
+      assert_no_text("%")
+    end
+
     should "hide private positive voter names from non-admins" do
       post = create(:post)
       private_voter = create(:gold_user, enable_private_favorites: true)

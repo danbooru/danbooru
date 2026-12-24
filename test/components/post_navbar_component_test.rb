@@ -17,6 +17,12 @@ class PostNavbarComponentTest < ViewComponent::TestCase
 
         assert_css(".search-navbar", text: "Search: touhou")
       end
+
+      should "not show the search navbar when the search has a custom order" do
+        render_post_navbar(@post, current_user: @user, search: "touhou order:score")
+
+        assert_no_css(".search-navbar")
+      end
     end
 
     context "for a post with pools" do
@@ -33,6 +39,22 @@ class PostNavbarComponentTest < ViewComponent::TestCase
 
         assert_css(".pool-name", text: "Pool: #{@pool1.pretty_name}")
         assert_css(".pool-name", text: "Pool: #{@pool2.pretty_name}")
+      end
+
+      should "not show deleted pools" do
+        as(@user) { @pool1.update!(is_deleted: true) }
+        render_post_navbar(@post, current_user: @user)
+
+        assert_css(".pool-navbar", count: 1)
+        assert_css(".pool-name", text: "Pool: #{@pool2.pretty_name}")
+      end
+
+      should "list the selected pool first, then series pools" do
+        render_post_navbar(@post, current_user: @user)
+        assert_equal(["Pool: #{@pool1.pretty_name}", "Pool: #{@pool2.pretty_name}"], page.all(".pool-name").map { |name| name.text.strip })
+
+        render_post_navbar(@post, current_user: @user, search: "pool:#{@pool2.id}")
+        assert_equal(["Pool: #{@pool2.pretty_name}", "Pool: #{@pool1.pretty_name}"], page.all(".pool-name").map { |name| name.text.strip })
       end
 
       should "highlight the selected pool when doing a pool:<id> search" do

@@ -43,5 +43,24 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@public_post.body, response.parsed_body.dig("model", "body"))
       end
     end
+
+    context "create action" do
+      should "not allow anyone to react" do
+        assert_no_difference("Reaction.count") do
+          post_auth reactions_path, create(:admin_user), params: { reaction: { model_id: @public_post.id, model_type: "ForumPost", reaction_id: "like" }}
+        end
+
+        assert_response 403
+      end
+    end
+
+    context "destroy action" do
+      should "not allow anyone to delete reactions, even their own" do
+        delete_auth reaction_path(@public_reaction), @user
+
+        assert_response 403
+        assert_equal(true, Reaction.exists?(@public_reaction.id))
+      end
+    end
   end
 end

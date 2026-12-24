@@ -16,9 +16,49 @@ class ModeratorDashboardControllerTest < ActionDispatch::IntegrationTest
         @comment_vote = create(:comment_vote, score: -1, comment: @comment)
       end
 
-      should "render" do
+      should "show recent feedback and mod actions" do
         get_auth moderator_dashboard_path, @admin
+
         assert_response :success
+        assert_select "h1", text: "Moderator Dashboard"
+        assert_select "td a", text: @feedback.user.pretty_name
+        assert_select "td a", text: @mod_action.creator.pretty_name
+      end
+
+      should "count the recent uploads and edits of each user" do
+        uploader = create(:user)
+        create_list(:post, 2, uploader: uploader)
+        travel_to(8.days.ago) { create(:post, uploader: uploader) }
+
+        editor = create(:user)
+        as(editor) do
+          create_list(:note, 2)
+          create_list(:wiki_page, 3)
+          create_list(:artist, 4)
+        end
+
+        get_auth moderator_dashboard_path, @admin
+
+        assert_response :success
+        assert_select "a[href='#{posts_path(tags: "user:#{uploader.name}")}']", text: "2"
+        assert_select "a[href='#{note_versions_path(search: { updater_id: editor.id })}']", text: "2"
+        assert_select "a[href='#{wiki_page_versions_path(search: { updater_id: editor.id })}']", text: "3"
+        assert_select "a[href='#{artist_versions_path(search: { updater_id: editor.id })}']", text: "4"
+      end
+
+      should "only show comments with at least three recent votes and a negative score" do
+        downvoted_comment = create(:comment, post: @post, body: "downvoted comment")
+        create_list(:comment_vote, 3, score: -1, comment: downvoted_comment)
+
+        upvoted_comment = create(:comment, post: @post, body: "upvoted comment")
+        create_list(:comment_vote, 3, score: 1, comment: upvoted_comment)
+
+        get_auth moderator_dashboard_path, @admin
+
+        assert_response :success
+        assert_select "td", text: "downvoted comment"
+        assert_select "td", text: "upvoted comment", count: 0
+        assert_select "a[href='#{comment_path(@comment)}']", count: 0
       end
 
       should "highlight the Dashboard link in the navbar" do
@@ -28,9 +68,22 @@ class ModeratorDashboardControllerTest < ActionDispatch::IntegrationTest
         assert_select "#nav-more.current", count: 0
       end
 
-      should "render with search params" do
+      should "filter by date and user level" do
+        builder = create(:builder_user)
+        travel_to(3.days.ago) { as(builder) { create(:wiki_page) } }
+        builder_edits = "a[href='#{wiki_page_versions_path(search: { updater_id: builder.id })}']"
+
+        get_auth moderator_dashboard_path, @admin
+        assert_response :success
+        assert_select builder_edits, count: 0
+
+        get_auth moderator_dashboard_path, @admin, params: { search: { max_level: User::Levels::BUILDER }}
+        assert_response :success
+        assert_select builder_edits, text: "1"
+
         get_auth moderator_dashboard_path, @admin, params: { search: { min_date: 1.day.ago.to_date, max_level: User::Levels::BUILDER }}
         assert_response :success
+        assert_select builder_edits, count: 0
       end
 
       should "return an error for invalid search params" do

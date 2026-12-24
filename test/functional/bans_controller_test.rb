@@ -20,6 +20,70 @@ class BansControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "not allow banning a user who is already banned" do
+        ban = create(:ban)
+        get_auth new_ban_path(ban: { user_id: ban.user_id }), create(:moderator_user), reauthenticate: true
+
+        assert_response :success
+        assert_select "input[type=submit][value='Ban'][disabled]"
+      end
+
+      context "for a user with recent content" do
+        setup do
+          @user = create(:user)
+        end
+
+        should "offer to delete their pending posts, comments, and forum posts" do
+          create_list(:pending_post, 2, uploader: @user)
+          create(:post, uploader: @user)
+          create(:comment, creator: @user)
+          topic = create(:forum_topic, creator: @user)
+          create(:forum_post, topic: topic, creator: @user)
+          get_auth new_ban_path(ban: { user_id: @user.id }), create(:moderator_user), reauthenticate: true
+
+          assert_response :success
+          assert_select "input[type=hidden][name='ban[user_id]'][value='#{@user.id}']"
+          assert_select "input[type=submit][value='Ban']:not([disabled])"
+          assert_select "label[for=ban_delete_posts]", text: "Delete 2 pending posts"
+          assert_select "input[name='ban[post_deletion_reason]']"
+          assert_select "label[for=ban_delete_comments]", text: "Delete 1 comments"
+          assert_select "label[for=ban_delete_forum_posts]", text: "Delete #{@user.forum_posts.count} forum posts and 1 forum topics"
+        end
+
+        should "not mention forum topics if they haven't created any" do
+          create(:forum_post, creator: @user, topic: create(:forum_topic))
+          get_auth new_ban_path(ban: { user_id: @user.id }), create(:moderator_user), reauthenticate: true
+
+          assert_response :success
+          assert_select "label[for=ban_delete_forum_posts]", text: "Delete 1 forum posts"
+        end
+
+        should "only offer to delete their votes to admins" do
+          create(:post_vote, user: @user)
+          create(:comment_vote, user: @user)
+
+          get_auth new_ban_path(ban: { user_id: @user.id }), create(:admin_user), reauthenticate: true
+          assert_response :success
+          assert_select "label[for=ban_delete_post_votes]", text: "Delete 1 post votes"
+          assert_select "label[for=ban_delete_comment_votes]", text: "Delete 1 comment votes"
+
+          get_auth new_ban_path(ban: { user_id: @user.id }), create(:moderator_user), reauthenticate: true
+          assert_response :success
+          assert_select "input[type=checkbox]", count: 0
+        end
+
+        should "not offer to delete content that is old or already deleted" do
+          create(:pending_post, uploader: @user, created_at: 4.days.ago)
+          create(:comment, creator: @user, created_at: 4.days.ago)
+          create(:comment, creator: @user, is_deleted: true)
+          create(:forum_post, creator: @user, topic: create(:forum_topic), created_at: 4.days.ago)
+          get_auth new_ban_path(ban: { user_id: @user.id }), create(:moderator_user), reauthenticate: true
+
+          assert_response :success
+          assert_select "input[type=checkbox]", count: 0
+        end
+      end
     end
 
     context "edit action" do
@@ -40,6 +104,18 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_ban_path(create(:ban)), create(:user), reauthenticate: true
 
         assert_response 403
+      end
+
+      should "only let active bans be changed or removed" do
+        get_auth edit_ban_path(create(:ban)), create(:moderator_user), reauthenticate: true
+        assert_response :success
+        assert_select "input[type=submit][value='Unban']:not([disabled])"
+        assert_select "input[type=submit][value='Update']:not([disabled])"
+
+        get_auth edit_ban_path(create(:ban, created_at: 1.month.ago, duration: 1.day)), create(:moderator_user), reauthenticate: true
+        assert_response :success
+        assert_select "input[type=submit][value='Unban'][disabled]"
+        assert_select "input[type=submit][value='Update'][disabled]"
       end
     end
 

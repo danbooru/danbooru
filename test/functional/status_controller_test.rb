@@ -35,6 +35,41 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       assert_equal("2026-12-01T12:34:56.000Z", response.parsed_body.dig("version", "docker_image_build_date"))
     end
 
+    should "link to the commit that's running" do
+      Rails.application.config.x.stubs(:git_hash).returns("0123456789abcdef0123456789abcdef01234567")
+      Rails.application.config.x.stubs(:git_date).returns(2.days.ago)
+      get status_path
+
+      assert_response :success
+      assert_select "summary a[href='#{Danbooru.config.source_code_url}/commits/0123456789abcdef0123456789abcdef01234567']", text: "0123456"
+      assert_select "summary", text: /updated 2 days ago/
+    end
+
+    should "leave out the build date when it isn't known" do
+      Rails.application.config.x.stubs(:git_hash).returns("0123456789abcdef0123456789abcdef01234567")
+      Rails.application.config.x.stubs(:git_date).returns(nil)
+      get status_path
+
+      assert_response :success
+      assert_select "summary", text: /\A\s*Version:\s+0123456\s*\z/
+    end
+
+    should "show the version as unknown when it isn't known" do
+      Rails.application.config.x.stubs(:git_hash).returns(nil)
+      get status_path
+
+      assert_response :success
+      assert_select "summary", text: /\A\s*Version:\s+Unknown\s*\z/
+    end
+
+    should "show an error when a required program isn't installed" do
+      ServerStatus.any_instance.stubs(:exiftool_installed?).returns(false)
+      get status_path
+
+      assert_response :success
+      assert_select "h2", text: /Instance\s+ExifTool not installed/
+    end
+
     should "not show the headers added by the proxies" do
       get status_path(format: :json), headers: { "X-Forwarded-For": "1.2.3.4, 10.42.0.1", "X-Real-IP": "1.2.3.4", "Traceparent": "00-0-0-00", "User-Agent": "test" }
 
@@ -71,6 +106,30 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
       without_database do
         get status_path
         assert_response :success
+      end
+    end
+
+    context "when Redis is up" do
+      setup do
+        ServerStatus.any_instance.stubs(:redis_info).returns({ "redis_version" => "7.4.1", "loading" => "0", "used_memory_rss_human" => "12.34M" })
+      end
+
+      should "only show regular users the memory used" do
+        get_auth status_path, create(:user)
+
+        assert_response :success
+        assert_select "h2", text: /Redis\s+Ok/
+        assert_select "p", text: "12.34M memory used."
+        assert_no_match(/7\.4\.1/, response.body)
+      end
+
+      should "show superadmins the details" do
+        get_auth status_path, create(:superadmin_user)
+
+        assert_response :success
+        assert_select "h2", text: /Redis\s+Ok/
+        assert_select "details summary", text: "12.34M memory used."
+        assert_select "details td", text: "7.4.1"
       end
     end
 

@@ -409,6 +409,49 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "link to the forum post and show its votes" do
+        create(:forum_post_vote, forum_post: @bulk_update_request.forum_post, creator: @builder, score: 1)
+        create(:forum_post_vote, forum_post: @bulk_update_request.forum_post, creator: @mod, score: 1)
+        create(:forum_post_vote, forum_post: @bulk_update_request.forum_post, creator: @admin, score: -1)
+        get bulk_update_request_path(@bulk_update_request)
+
+        assert_response :success
+        assert_select "tr", text: /Forum\s+#{@forum_topic.title}/ do
+          assert_select "a[href=?]", forum_post_path(@bulk_update_request.forum_post)
+        end
+        assert_select "tr", text: %r{Votes\s+\+2 /\s+-1}
+        assert_select "tr", text: /Approver/, count: 0
+      end
+
+      should "show the approver" do
+        assert_approve_succeeds(@bulk_update_request, @admin)
+        get bulk_update_request_path(@bulk_update_request)
+
+        assert_response :success
+        assert_select "tr", text: /Status\s+approved/
+        assert_select "tr", text: /Approver\s+#{@admin.name}/
+      end
+
+      should "link to the forum topic when there is no forum post" do
+        @bulk_update_request.update!(forum_post: nil)
+        get bulk_update_request_path(@bulk_update_request)
+
+        assert_response :success
+        assert_select "tr", text: /Forum\s+#{@forum_topic.title}/ do
+          assert_select "a[href=?]", forum_topic_path(@forum_topic)
+        end
+        assert_select "tr", text: /Votes/, count: 0
+        assert_select ".forum-post-votes", count: 0
+      end
+
+      should "render when there is no forum topic" do
+        @bulk_update_request.update!(forum_post: nil, forum_topic: nil)
+        get bulk_update_request_path(@bulk_update_request)
+
+        assert_response :success
+        assert_select "tr", text: /Forum\s+None/
+      end
+
       should "not allow viewing a BUR in a private topic for users who can't see the topic" do
         private_topic = create(:mod_up_forum_topic, title: "Secret mod topic")
         private_bur = as(@mod) { create(:bulk_update_request, user: @mod, forum_topic: private_topic, script: "create alias secret_a -> secret_b") }

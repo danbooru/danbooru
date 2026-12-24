@@ -24,6 +24,22 @@ class MediaAssetComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for a video with a sample" do
+      setup do
+        @media_asset = create(:media_asset, file: MediaFile.open("test/files/ugoira/ugoira-95239241-danbooru.zip"))
+      end
+
+      should "play the original by default for users who view original images" do
+        render_component(@media_asset, current_user: create(:user, default_image_size: "original"))
+        assert_css(".video-component[data-quality='original']")
+      end
+
+      should "play the sample by default for users who view samples" do
+        render_component(@media_asset, current_user: create(:user, default_image_size: "large"))
+        assert_css(".video-component[data-quality='sample']")
+      end
+    end
+
     context "for a ugoira" do
       should "render the ugoira" do
         media_asset = create(:media_asset, file: MediaFile.open("test/files/ugoira/ugoira-95239241-danbooru.zip"))

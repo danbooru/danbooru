@@ -207,6 +207,45 @@ module PostSets
           set = PostSets::Post.new("a", 1, nil)
           assert_equal(CurrentUser.user.per_page, set.per_page)
         end
+
+        should "not be more than 200, or 1000 in sitemaps" do
+          assert_equal(200, PostSets::Post.new("a", 1, 5000).per_page)
+          assert_equal(1000, PostSets::Post.new("a", 1, 5000, format: "sitemap").per_page)
+        end
+      end
+
+      context "#sidebar_tags method" do
+        should "list up to 100 of the most used tags in a wildcard search" do
+          Tag.insert_all!((1..101).map { |i| { name: "wild_#{i}", post_count: i } }) # rubocop:disable Rails/SkipsModelValidations
+          tags = PostSets::Post.new("wild_*").sidebar_tags
+
+          assert_equal(100, tags.size)
+          assert_equal("wild_101", tags.first.name)
+        end
+
+        should "list the artist, character, and copyright tags with the most posts first" do
+          create(:artist_tag, name: "zun", post_count: 100)
+          create(:artist_tag, name: "bkub", post_count: 200)
+          create(:character_tag, name: "reimu", post_count: 100)
+          create(:character_tag, name: "marisa", post_count: 200)
+          create(:copyright_tag, name: "touhou", post_count: 100)
+          create(:copyright_tag, name: "pop_team_epic", post_count: 200)
+          create(:post, tag_string: "x zun reimu touhou")
+          create(:post, tag_string: "x zun reimu touhou bkub marisa pop_team_epic")
+
+          tags = PostSets::Post.new("x rating:q,s,g,e").sidebar_tags
+          assert_equal(["bkub", "zun"], tags.select(&:artist?).map(&:name))
+          assert_equal(["marisa", "reimu"], tags.select(&:character?).map(&:name))
+          assert_equal(["pop_team_epic", "touhou"], tags.select(&:copyright?).map(&:name))
+        end
+      end
+
+      context "#show_deleted? method" do
+        should "depend on the user's settings and the search" do
+          assert_equal(false, PostSets::Post.new("a", user: @user).show_deleted?)
+          assert_equal(true, PostSets::Post.new("a status:any", user: @user).show_deleted?)
+          assert_equal(true, PostSets::Post.new("a", user: create(:user, show_deleted_posts: true)).show_deleted?)
+        end
       end
     end
   end

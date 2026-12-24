@@ -81,6 +81,24 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         assert_not_includes(dmail_ids, private_dmail.id)
       end
 
+      should "not list received dmails as actions of the sender" do
+        moderator = create(:moderator_user)
+        sent_dmail = create(:dmail, owner: moderator, from: moderator, to: @user)
+        received_dmail = create(:dmail, owner: moderator, from: @user, to: moderator)
+
+        get_auth user_actions_path(search: { model_type: "Dmail" }), moderator, as: :json
+        assert_response :success
+        assert_equal([sent_dmail.id], response.parsed_body.pluck("model_id") & [sent_dmail.id, received_dmail.id])
+      end
+
+      should "list the oldest actions first when ordering by event_at_asc" do
+        get_auth user_actions_path(search: { order: "event_at_asc" }, limit: 1000), create(:moderator_user), as: :json
+
+        assert_response :success
+        assert_operator(response.parsed_body.size, :>, 1)
+        assert_equal(response.parsed_body.pluck("event_at").sort, response.parsed_body.pluck("event_at"))
+      end
+
       should "fail for a normal user" do
         get_auth user_actions_path(limit: 1000), create(:user)
         assert_response 403
@@ -193,5 +211,182 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
     end
+
+    context "index action for a single type of event" do
+      setup do
+        @mod = create(:moderator_user)
+        @user = create(:user)
+      end
+
+      should "show the tag that was updated" do
+        tag = create(:tag, name: "hatsune_miku")
+        version = create(:tag_version, tag: tag, name: tag.name, updater: @user)
+        get_auth user_actions_path(search: { model_type: "TagVersion", user_id: @user.id }), @mod
+
+        assert_response :success
+        assert_select "td.event-column", text: "#{@user.name} updated the tag hatsune_miku."
+        assert_select "td.event-column a[href='#{tag_version_path(version)}']", text: "hatsune_miku"
+      end
+
+      should "show what a post was replaced with" do
+        replacement = create(:post_replacement, creator: @user, replacement_url: "https://www.example.com/image.jpg")
+        get_auth user_actions_path(search: { model_type: "PostReplacement", user_id: @user.id }), @mod
+
+        assert_response :success
+        assert_equal(["#{@user.name} replaced post ##{replacement.post_id} with https://www.example.com/image.jpg."], event_descriptions)
+      end
+
+      should "show how long bans are" do
+        banner = create(:admin_user)
+        create(:ban, user: @user, banner: banner, duration: 1.week, reason: "spam.", created_at: 2.weeks.ago)
+        create(:ban, user: @user, banner: banner, duration: Ban::FOREVER, reason: "more spam")
+        get_auth user_actions_path(search: { model_type: "Ban" }), @mod
+
+        assert_response :success
+        assert_equal([
+          "#{@user.name} was banned forever by #{banner.name} (more spam).",
+          "#{@user.name} was banned for 7 days by #{banner.name} (spam).",
+        ], event_descriptions)
+      end
+
+      should "show whether votes are upvotes or downvotes" do
+        post = create(:post)
+        comment = create(:comment, post: post)
+        create(:comment_vote, comment: comment, user: @user, score: 1)
+        get_auth user_actions_path(search: { model_type: "CommentVote", user_id: @user.id }), @mod
+        assert_equal(["#{@user.name} upvoted a comment by #{comment.creator.name} on post ##{post.id}."], event_descriptions)
+
+        voter = create(:user)
+        create(:comment_vote, comment: comment, user: voter, score: -1)
+        get_auth user_actions_path(search: { model_type: "CommentVote", user_id: voter.id }), @mod
+        assert_equal(["#{voter.name} downvoted a comment by #{comment.creator.name} on post ##{post.id}."], event_descriptions)
+
+        create(:post_vote, post: post, user: @mod, score: 1)
+        get_auth user_actions_path(search: { model_type: "PostVote", user_id: @mod.id }), @mod
+        assert_equal(["#{@mod.name} upvoted post ##{post.id}."], event_descriptions)
+
+        other_mod = create(:moderator_user)
+        create(:post_vote, post: post, user: other_mod, score: -1)
+        get_auth user_actions_path(search: { model_type: "PostVote", user_id: other_mod.id }), other_mod
+        assert_equal(["#{other_mod.name} downvoted post ##{post.id}."], event_descriptions)
+      end
+
+      should "only show private favgroups to their creator" do
+        create(:favorite_group, creator: @mod, name: "my_private_group", is_public: false)
+        create(:favorite_group, creator: @mod, name: "my_public_group")
+
+        get_auth user_actions_path(search: { model_type: "FavoriteGroup" }), @mod
+        assert_response :success
+        assert_equal(["#{@mod.name} created public favgroup my public group.", "#{@mod.name} created private favgroup my private group."], event_descriptions)
+
+        get_auth user_actions_path(search: { model_type: "FavoriteGroup" }), create(:moderator_user)
+        assert_response :success
+        assert_equal(["#{@mod.name} created public favgroup my public group."], event_descriptions)
+      end
+
+      should "show dmails sent by the moderator" do
+        dmail = create(:dmail, owner: @mod, from: @mod, to: @user, title: "hello there")
+        get_auth user_actions_path(search: { model_type: "Dmail", user_id: @mod.id }), @mod
+
+        assert_response :success
+        assert_equal(["#{@mod.name} sent a dmail to #{@user.name} (hello there)."], event_descriptions)
+        assert_select "td.event-column a[href='#{dmail_path(dmail)}']", text: "hello there"
+      end
+
+      should "show whether forum votes are on a BUR or on a regular post" do
+        topic = create(:forum_topic, title: "Tag questions")
+        forum_post = create(:forum_post, topic: topic)
+        bur = as(@user) { create(:bulk_update_request, user: @user, forum_topic: topic) }
+        create(:forum_post_vote, forum_post: forum_post, creator: @user, score: 1, created_at: 1.minute.ago)
+        create(:forum_post_vote, forum_post: bur.forum_post, creator: @user, score: -1)
+        get_auth user_actions_path(search: { model_type: "ForumPostVote", user_id: @user.id }), @mod
+
+        assert_response :success
+        assert_equal(["#{@user.name} downvoted a BUR in topic Tag questions.", "#{@user.name} upvoted a post in topic Tag questions."], event_descriptions)
+        assert_select "td.event-column a[href='#{bulk_update_request_path(bur)}']", text: "BUR"
+        assert_select "td.event-column a[href='#{forum_post_path(forum_post)}']", text: "post"
+      end
+
+      should "show the reason and message of a disapproval" do
+        disapproval1 = create(:post_disapproval, user: @user, reason: "poor_quality", message: "bad anatomy.", created_at: 1.minute.ago)
+        disapproval2 = create(:post_disapproval, user: @user, reason: "disinterest", message: nil)
+        get_auth user_actions_path(search: { model_type: "PostDisapproval" }), @mod
+
+        assert_response :success
+        assert_equal([
+          "#{@user.name} disapproved post ##{disapproval2.post_id} (disinterest).",
+          "#{@user.name} disapproved post ##{disapproval1.post_id} (poor quality: bad anatomy).",
+        ], event_descriptions)
+      end
+
+      should "show feedback in both the giver's and the receiver's history" do
+        feedback = create(:user_feedback, user: @user, creator: @mod, category: "neutral")
+
+        get_auth user_actions_path(search: { model_type: "UserFeedback", user_id: @mod.id }), @mod
+        assert_equal(["#{@mod.name} created a neutral feedback for #{@user.name}."], event_descriptions)
+        assert_select "td.event-column a[href='#{user_feedback_path(feedback)}']", text: "neutral feedback"
+
+        get_auth user_actions_path(search: { model_type: "UserFeedback", user_id: @user.id }), @mod
+        assert_equal(["#{@user.name} received a neutral feedback from #{@mod.name}."], event_descriptions)
+      end
+
+      should "show the moderator's own account upgrades" do
+        create(:user_upgrade, recipient: @mod, purchaser: @mod, status: "complete", created_at: 3.minutes.ago)
+        create(:gift_gold_upgrade, recipient: @user, purchaser: @mod, status: "complete", created_at: 2.minutes.ago)
+        create(:gift_gold_upgrade, recipient: @user, purchaser: @mod, status: "refunded", created_at: 1.minute.ago)
+        create(:gift_gold_upgrade, recipient: @user, purchaser: @mod, status: "pending")
+        get_auth user_actions_path(search: { model_type: "UserUpgrade" }), @mod
+
+        assert_response :success
+        assert_equal([
+          "#{@mod.name} upgraded #{@user.name} to Gold (refunded).",
+          "#{@mod.name} upgraded #{@user.name} to Gold.",
+          "#{@mod.name} upgraded to Gold.",
+        ], event_descriptions)
+
+        get_auth user_actions_path(search: { model_type: "UserUpgrade" }), create(:moderator_user)
+        assert_response :success
+        assert_equal([], event_descriptions)
+      end
+
+      should "show which tag was aliased or implied to which" do
+        create(:tag_alias, creator: @user, antecedent_name: "kitten", consequent_name: "cat")
+        get_auth user_actions_path(search: { model_type: "TagAlias" }), @mod
+        assert_equal(["#{@user.name} aliased kitten to cat."], event_descriptions)
+
+        create(:tag_implication, creator: @user, antecedent_name: "cat_ears", consequent_name: "animal_ears")
+        get_auth user_actions_path(search: { model_type: "TagImplication" }), @mod
+        assert_equal(["#{@user.name} implied cat ears to animal ears."], event_descriptions)
+      end
+
+      should "show who was reported and why" do
+        report = create(:moderation_report, creator: @user, reason: "spam")
+        get_auth user_actions_path(search: { model_type: "ModerationReport" }), @mod
+
+        assert_response :success
+        assert_equal(["#{@user.name} reported a comment by #{report.model.creator.name} (spam)."], event_descriptions)
+      end
+
+      should "show the old and new name of a name change" do
+        create(:user_name_change_request, user: @user, original_name: "alice", desired_name: "bob")
+        get_auth user_actions_path(search: { model_type: "UserNameChangeRequest" }), @mod
+
+        assert_response :success
+        assert_equal(["bob changed their name from alice to bob."], event_descriptions)
+      end
+
+      should "show the user and link to their history" do
+        create(:post_appeal, creator: @user)
+        get_auth user_actions_path(search: { model_type: "PostAppeal" }), @mod
+
+        assert_response :success
+        assert_select "td.date-column a[href='#{user_path(@user)}']", text: @user.name
+        assert_select "td.date-column a[href='#{user_user_actions_path(@user)}']"
+      end
+    end
+  end
+
+  def event_descriptions
+    css_select("td.event-column").map { |td| td.text.squish }
   end
 end

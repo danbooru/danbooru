@@ -29,6 +29,18 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#email-address-#{@mod1.email_address.id}", count: 1
         assert_select "#email-address-#{@mod2.email_address.id}", count: 0
       end
+
+      should "search for disposable email addresses" do
+        @user.email_address.update!(address: "user@gmail.com")
+        @other_user.email_address.update!(address: "user@mailinator.com")
+        ids = [@user.email_address.id, @other_user.email_address.id].join(",")
+
+        get_auth emails_path, create(:moderator_user), params: { search: { id: ids, is_restricted: "true" }}, as: :json
+        assert_equal(["user@mailinator.com"], response.parsed_body.pluck("address"))
+
+        get_auth emails_path, create(:moderator_user), params: { search: { id: ids, is_restricted: "false" }}, as: :json
+        assert_equal(["user@gmail.com"], response.parsed_body.pluck("address"))
+      end
     end
 
     context "#show" do
