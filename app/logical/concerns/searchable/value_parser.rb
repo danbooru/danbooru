@@ -39,8 +39,8 @@ class Searchable::ValueParser
         \d{1,2}(?<d>[-/.])\d{1,2}\k<d>\d{4}                 # 05-11-2021, 5/11/2021, 5.11.2021 (the day comes first)
       )
       (?:
-        [T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?          # T15:00, T15:00:30, T15:00:30.123
-        (?:[ ]?(?:Z|UTC|[+-]\d{2}(?::?\d{2})?))?            # Z, UTC, -05:00, -0500, -05
+        (?:T|[ ]+)\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?    # T15:00, T15:00:30, T15:00:30.123
+        (?:[ ]*(?:Z|UTC|[+-]\d{2}(?::?\d{2})?))?            # Z, UTC, -05:00, -0500, -05
       )? |
       \d{8}(?:T\d{4}(?:\d{2})?(?:Z|[+-]\d{4})?)?            # 20211105, 20211105T1500, 20211105T150030Z
     )\z
@@ -70,7 +70,6 @@ class Searchable::ValueParser
     @string = string.to_s.normalize_whitespace.strip
     @type = type
     @max_items = max_items
-    @string = @string.gsub(/(\d{4}-\d{1,2}-\d{1,2}) +(?=\d{1,2}:\d)/, '\1T') if type.in?([:date, :datetime]) # "2026-11-01 15:00" => "2026-11-01T15:00", so it isn't parsed as a list
   end
 
   # Parse a string expression into an operator and value.
@@ -80,9 +79,9 @@ class Searchable::ValueParser
     range = case string
     in _ if type == :enum
       [:in, items.map { |x| parse_value(x) }]
-    in /[, ]/ if string.match?(/<|>|\.\./) || (type.in?([:date, :datetime, :age]) && items.present?) # >A,<B,C..D, or a list of dates or ages
+    in ^(separator) if string.match?(/<|>|\.\./) || (type.in?([:date, :datetime, :age]) && items.present?) # >A,<B,C..D, or a list of dates or ages
       [:union, items.map { |x| self.class.parse(x, type) }]
-    in /[, ]/ # A,B,C
+    in ^(separator) # A,B,C
       [:in, items.map { |x| parse_value(x) }]
     in /\A(.+?)\.\.\.(.+)/m # A...B
       lo, hi = [parse_value($1), parse_value($2)].sort
@@ -125,8 +124,15 @@ class Searchable::ValueParser
     range
   end
 
+  # The separator between items in a list. The spaces in a date like "2026-11-01 15:00 -0500" don't separate items.
+  #
+  #: () -> Regexp
+  def separator
+    type.in?([:date, :datetime]) ? /(?:,| ++(?!\d{1,2}:\d|(?:Z|UTC|[+-]\d{2}(?::?\d{2})?)(?:[, .]|\z)))[, ]*/ : /[, ]+/
+  end
+
   def items
-    items = string.split(/[, ]+/, max_items + 2).map(&:strip).compact_blank
+    items = string.split(separator, max_items + 2).map(&:strip).compact_blank
     raise ParseError, "Can't search for more than #{max_items} items in a list" if items.size > max_items
     items
   end

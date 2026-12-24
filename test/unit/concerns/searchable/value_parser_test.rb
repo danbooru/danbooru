@@ -205,6 +205,10 @@ class ValueParserTest < ActiveSupport::TestCase
     should "parse a date and time separated by a space as one value" do
       assert_equal([:eq, Time.zone.parse("2026-11-01 15:00")], Searchable::ValueParser.parse("2026-11-01 15:00", :datetime))
       assert_equal([:gt, Time.zone.parse("2026-11-01 09:00")], Searchable::ValueParser.parse(">2026-11-01 9:00", :datetime))
+      assert_equal([:eq, Time.zone.parse("2026-11-05 15:00")], Searchable::ValueParser.parse("2026/11/5 15:00", :datetime))
+      assert_equal([:eq, Time.utc(2026, 11, 1, 20)], Searchable::ValueParser.parse("2026-11-01 15:00:00 -0500", :datetime))
+      assert_equal([:gteq, Time.utc(2026, 11, 1, 15)], Searchable::ValueParser.parse("2026-11-01 15:00 UTC..", :datetime))
+      assert_equal([:union, [[:eq, Time.utc(2026, 11, 1, 15)], [:eq, Time.utc(2026, 11, 2, 15)]]], Searchable::ValueParser.parse("2026-11-01 15:00 Z 2026-11-02 15:00 +00:00", :datetime))
       assert_equal([:union, [[:eq, Time.zone.parse("2026-11-01 15:00")], [:between, Time.zone.parse("2026-11-21").all_day]]], Searchable::ValueParser.parse("2026-11-01 15:00 2026-11-21", :datetime))
     end
 
