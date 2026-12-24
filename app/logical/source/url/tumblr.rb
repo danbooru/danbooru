@@ -96,6 +96,12 @@ class Source::URL::Tumblr < Source::URL
     # http://tumblr.com/blog/kervalchan
     in (nil | "www"), "tumblr.com", "blog", BLOG_NAME_REGEX => blog_name
       @blog_name = blog_name
+
+    # https://www.tumblr.com/dashboard/blog/kohirasan/136686983240
+    in (nil | "www"), "tumblr.com", "dashboard", "blog", BLOG_NAME_REGEX => blog_name, /\A\d+\z/ => work_id
+      @blog_name = blog_name
+      @work_id = work_id
+
     # https://www.tumblr.com/dashboard/blog/dankwartart
     # https://tumblr.com/dashboard/blog/dankwartart
     in (nil | "www"), "tumblr.com", "dashboard", "blog", BLOG_NAME_REGEX => blog_name
@@ -136,7 +142,8 @@ class Source::URL::Tumblr < Source::URL
     # https://40.media.tumblr.com/de018501416a465d898d24ad81d76358/tumblr_nfxt7voWDX1rsd4umo1_r23_1280.jpg
     # https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4
     # https://static.tumblr.com/923d3a1b85bdabcb6276ea921911497f/w3ze2u2/mdHpc3im5/tumblr_static_cd6gq50ia8oc8s04kcok44gkc.jpg
-    subdomain.to_s.ends_with?(".media") || subdomain.to_s.in?(%w[data media static])
+    # https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4 (redirects to https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4)
+    subdomain.to_s.ends_with?(".media") || subdomain.to_s.in?(%w[data media static vtt])
   end
 
   def page_url

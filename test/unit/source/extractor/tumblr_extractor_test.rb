@@ -256,6 +256,21 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A vtt.tumblr.com/tumblr_$id_$size.mp4 URL" do
+      strategy_should_work(
+        "https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4",
+        image_urls: %w[https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4],
+        media_files: [{ file_size: 7_960_082 }],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+      )
+    end
+
     context "A static.tumblr.com URL" do
       strategy_should_work(
         "https://static.tumblr.com/923d3a1b85bdabcb6276ea921911497f/w3ze2u2/mdHpc3im5/tumblr_static_cd6gq50ia8oc8s04kcok44gkc.jpg",
@@ -512,6 +527,50 @@ module Source::Tests::Extractor
           ‘saur family 🌱
 
           "#bulbasaur":[https://tumblr.com/tagged/bulbasaur] "#munespice":[https://tumblr.com/tagged/munespice] "#munespice art":[https://tumblr.com/tagged/munespice%20art] "#cute art":[https://tumblr.com/tagged/cute%20art] "#digital illustration":[https://tumblr.com/tagged/digital%20illustration] "#pokemon":[https://tumblr.com/tagged/pokemon] "#art":[https://tumblr.com/tagged/art] "#artists on tumblr":[https://tumblr.com/tagged/artists%20on%20tumblr] "#pokemon fanart":[https://tumblr.com/tagged/pokemon%20fanart] "#chibifanart":[https://tumblr.com/tagged/chibifanart] "#pokemon art":[https://tumblr.com/tagged/pokemon%20art] "#plantlover":[https://tumblr.com/tagged/plantlover] "#ivysaur":[https://tumblr.com/tagged/ivysaur] "#venusaur":[https://tumblr.com/tagged/venusaur] "#grass pokemon":[https://tumblr.com/tagged/grass%20pokemon]
+        EOS
+      )
+    end
+
+    context "A tumblr.com/dashboard/blog/$blog_name/$work_id URL" do
+      strategy_should_work(
+        "https://www.tumblr.com/dashboard/blog/noizave/162206271767",
+        image_urls: %w[https://media.tumblr.com/3bbfcbf075ddf969c996641b264086fd/tumblr_os2buiIOt51wsfqepo1_1280.png],
+        media_files: [{ file_size: 3_652 }],
+        page_url: "https://noizave.tumblr.com/post/162206271767",
+        profile_url: "https://noizave.tumblr.com",
+        profile_urls: %w[https://noizave.tumblr.com https://www.tumblr.com/blog/view/t:-NWtxLPYlvb8uKCgZEI3WA],
+        display_name: nil,
+        username: "noizave",
+        published_at: Time.parse("2017-06-24T17:42:18.000000Z"),
+        updated_at: nil,
+        tags: [
+          ["tag", "https://tumblr.com/tagged/tag"],
+          ["red hair", "https://tumblr.com/tagged/red%20hair"],
+          ["red-hair", "https://tumblr.com/tagged/red-hair"],
+          ["red_hair", "https://tumblr.com/tagged/red_hair"],
+        ],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          h2. header
+
+          [hr]
+
+          plain [b]bold[/b] [i]italics[/i] [s]strike[/s]
+
+          1. one
+          2. two
+
+          * one
+
+          ** two
+
+          [quote]
+          quote
+          [/quote]
+
+          "link":[http://www.google.com]
+
+          "#tag":[https://tumblr.com/tagged/tag] "#red hair":[https://tumblr.com/tagged/red%20hair] "#red-hair":[https://tumblr.com/tagged/red-hair] "#red_hair":[https://tumblr.com/tagged/red_hair]
         EOS
       )
     end
