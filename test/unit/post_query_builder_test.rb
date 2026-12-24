@@ -1789,6 +1789,22 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "order:random")
     end
 
+    should "load, count, pluck, and nest searches for every order" do
+      post = create(:post, score: 1)
+      create(:artist_commentary, post: post)
+
+      orders = PostQueryBuilder::ORDER_METATAGS.flat_map { |order| [order, "#{order.delete_suffix("_asc")}_asc"] }.uniq
+      orders.each do |order|
+        query = "id:#{post.id} order:#{order}"
+        posts = Post.anon_tag_match(query)
+
+        assert_equal([post.id], posts.map(&:id), query)
+        assert_equal(1, posts.count, query)
+        assert_equal([post.id], posts.pluck(:id), query)
+        assert_equal([post.id], Post.where(id: posts.select(:id)).map(&:id), query)
+      end
+    end
+
     should "return posts for order:modqueue" do
       post = create(:post)
 
