@@ -28,8 +28,11 @@ module Source::Tests::Extractor
         image_urls: [],
         page_url: "https://yachiyo-room.com/oekaki/999999999",
         profile_url: nil,
+        profile_urls: [],
         display_name: nil,
+        username: nil,
         published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -129,7 +132,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://yachiyo-room.com/img/prod/oekaki/1774796101015-w8euiu.png],
         media_files: [{ file_size: 226_810 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
         published_at: Time.parse("2026-03-29T14:55:01.000000+00:00"),
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 

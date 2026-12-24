@@ -23,7 +23,10 @@ module Source::Tests::Extractor
           "https://inkbunny.net/Yupa",
           "https://inkbunny.net/user.php?user_id=483689",
         ],
+        display_name: nil,
         artist_name: "Yupa",
+        published_at: nil,
+        updated_at: nil,
         tag_name: "yupa",
         tags: ["cub", "cum", "cum in pussy", "cum inside", "cumming", "disembodied penis", "female", "fox", "furry", "girl", "kemololi", "loli", "nude", "pussy", "underwear"],
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -40,6 +43,9 @@ module Source::Tests::Extractor
         image_urls: %w[https://tx.ib.metapix.net/files/full/4441/4441954_Yupa_25-2.jpg],
         media_files: [{ file_size: 506_992 }],
         page_url: nil,
+        display_name: nil,
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -57,7 +63,33 @@ module Source::Tests::Extractor
           %r{https://\w+.ib.metapix.net/files/full/4441/4441955_Yupa_25-3.jpg},
         ],
         profile_url: "https://inkbunny.net/Yupa",
+        profile_urls: %w[https://inkbunny.net/Yupa https://inkbunny.net/user.php?user_id=483689],
+        display_name: nil,
         artist_name: "Yupa",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          "cub",
+          "cum",
+          "cum in pussy",
+          "cum inside",
+          "cumming",
+          "disembodied penis",
+          "female",
+          "fox",
+          "furry",
+          "girl",
+          "kemololi",
+          "loli",
+          "nude",
+          "pussy",
+          "underwear",
+        ],
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          commission work for "shadowkami":[https://inkbunny.net/shadowkami]
+
+          Thank you!
+        EOS
       )
     end
   end

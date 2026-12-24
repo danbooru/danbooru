@@ -80,6 +80,10 @@ module Source::Tests::URL
       should parse_url("https://bsyimgv2.pandapaint.net/v2/pd_cover/public/1749455200182.png?x-oss-process=style/work_cover&image_process=format,WEBP").into(
         full_image_url: "https://bsyimgv2.pandapaint.net/v2/pd_cover/public/1749455200182.png",
       )
+
+      should parse_url("https://www.huashijie.art/album/2514902").into(work_id: nil, page_url: nil, profile_url: nil, bad_source?: true)
+      should parse_url("https://static.huashijie.art/hsj/wap/", "https://static.huashijie.art/hsj/wap/#/album/3185", "https://static.huashijie.art/hsj/wap/#/detail", "https://static.huashijie.art/hsj/wap/#/usercenter").into(work_id: nil, user_id: nil, page_url: nil, profile_url: nil)
+      should parse_url("https://static.huashijie.art/newmarket/", "https://static.huashijie.art/newmarket/#/product/").into(product_id: nil, page_url: nil, profile_url: nil)
     end
 
     should parse_url("https://bsyimg.pandapaint.net/v2/work_cover/user/13649297/1714634091547.jpg").into(site_name: "Huashijie")

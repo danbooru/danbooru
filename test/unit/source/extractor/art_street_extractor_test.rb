@@ -16,10 +16,14 @@ module Source::Tests::Extractor
           https://medibang.com/author/8769655/
         ],
         display_name: "PogoRabbit",
+        username: nil,
         tag_name: "pogorabbit",
         other_names: ["PogoRabbit"],
+        published_at: nil,
+        updated_at: nil,
         tags: %w[hutao Zhongli(GenshinImpact) GenshinImpact],
         artist_commentary_title: "Wangshen funeral partners",
+        dtext_artist_commentary_title: "Wangshen funeral partners",
         dtext_artist_commentary_desc: "Idk but this was so much fun to draw! :D",
       )
     end
@@ -38,10 +42,14 @@ module Source::Tests::Extractor
           https://medibang.com/author/8769655/
         ],
         display_name: "PogoRabbit",
+        username: nil,
         tag_name: "pogorabbit",
         other_names: ["PogoRabbit"],
+        published_at: nil,
+        updated_at: nil,
         tags: %w[hutao Zhongli(GenshinImpact) GenshinImpact],
         artist_commentary_title: "Wangshen funeral partners",
+        dtext_artist_commentary_title: "Wangshen funeral partners",
         dtext_artist_commentary_desc: "Idk but this was so much fun to draw! :D",
       )
     end
@@ -59,9 +67,13 @@ module Source::Tests::Extractor
           https://medibang.com/author/2176282/
         ],
         display_name: "丸思綺",
+        username: nil,
         other_names: ["丸思綺"],
+        published_at: nil,
+        updated_at: nil,
         tags: %w[school drama 生活 小故事大道理],
         artist_commentary_title: "Ch. 1 居家的禮儀",
+        dtext_artist_commentary_title: "Ch. 1 居家的禮儀",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           在家裡面養成生活的好習慣，早睡早起精神好，衣服棉被要摺好，早安晚安每天說!!
           【居家的禮儀】
@@ -111,9 +123,13 @@ module Source::Tests::Extractor
           https://medibang.com/author/2176282/
         ],
         display_name: "丸思綺",
+        username: nil,
         other_names: ["丸思綺"],
+        published_at: nil,
+        updated_at: nil,
         tags: %w[school drama 生活 小故事大道理],
         artist_commentary_title: "Ch. 1 居家的禮儀",
+        dtext_artist_commentary_title: "Ch. 1 居家的禮儀",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           在家裡面養成生活的好習慣，早睡早起精神好，衣服棉被要摺好，早安晚安每天說!!
           【居家的禮儀】
@@ -145,9 +161,13 @@ module Source::Tests::Extractor
           https://medibang.com/author/749476/
         ],
         display_name: "チッタ",
+        username: nil,
         other_names: ["チッタ"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_title: "空想に浸る",
+        dtext_artist_commentary_title: "空想に浸る",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -168,9 +188,13 @@ module Source::Tests::Extractor
           https://medibang.com/u/Sweetie/
         ],
         display_name: "아시아꿈",
+        username: nil,
         other_names: ["아시아꿈"],
+        published_at: nil,
+        updated_at: nil,
         tags: %w[R-18 furry hatsunemiku Ecchi anthro medibangpaint Butt Lewd],
         artist_commentary_title: "하츠네 미쿠 (R-18)",
+        dtext_artist_commentary_title: "하츠네 미쿠 (R-18)",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Do not reprint to other website
           다른 웹 사이트로 무단 전재 금지
@@ -188,9 +212,13 @@ module Source::Tests::Extractor
           https://medibang.com/author/329446/
         ],
         display_name: nil,
+        username: nil,
         other_names: [],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_title: "",
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
       )
     end

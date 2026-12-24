@@ -115,7 +115,7 @@ class SourceURLTest < ActiveSupport::TestCase
     end
 
     context "the #with method" do
-      should "work" do
+      should "replace the given params or parts of the URL" do
         assert_equal("http://google.com/image.jpg?foo=baz", Source::URL.parse("http://google.com/image.jpg?foo=bar").with_params(foo: "baz").to_s)
         assert_equal("http://google.com/image.jpg?foo=", Source::URL.parse("http://google.com/image.jpg?foo=bar").with_params(foo: "").to_s)
         assert_equal("http://google.com/image.jpg", Source::URL.parse("http://google.com/image.jpg?foo=bar").with_params(foo: nil).to_s)
@@ -132,7 +132,7 @@ class SourceURLTest < ActiveSupport::TestCase
     end
 
     context "the #escape method" do
-      should "work" do
+      should "percent-encode special characters, but not Unicode letters" do
         assert_equal("fate%2Fstay_night", Source::URL.escape("fate/stay_night"))
         assert_equal("大丈夫%3Fおっぱい揉む%3F", Source::URL.escape("大丈夫?おっぱい揉む?"))
         assert_equal("%23ef%20-%20a%20tale%23", Source::URL.escape("#ef - a tale#"))
@@ -145,12 +145,60 @@ class SourceURLTest < ActiveSupport::TestCase
     end
 
     context "the #unescape method" do
-      should "work" do
+      should "decode percent-encoded characters, but leave invalid UTF-8 encoded" do
         assert_equal("a b/東", Source::URL.unescape("a%20b%2F%E6%9D%B1"))
         assert_equal("%82%A0", Source::URL.unescape("%82%A0"))
         assert_equal("a b%FF", Source::URL.unescape("a%20b%FF"))
         assert_equal("", Source::URL.unescape(nil))
       end
+    end
+
+    should "classify URLs given as strings" do
+      image = "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png"
+      sample = "https://i.pximg.net/img-master/img/2014/10/03/18/10/20/46324488_p0_master1200.jpg"
+      page = "https://www.pixiv.net/artworks/46324488"
+      profile = "https://www.pixiv.net/users/9948"
+
+      assert_equal("Pixiv", Source::URL.site_name(page))
+
+      assert_equal(true, Source::URL.image_url?(image))
+      assert_equal(false, Source::URL.image_url?(page))
+
+      assert_equal(true, Source::URL.image_sample?(sample))
+      assert_equal(false, Source::URL.image_sample?(image))
+
+      assert_equal(true, Source::URL.page_url?(page))
+      assert_equal(false, Source::URL.page_url?(image))
+
+      assert_equal(true, Source::URL.profile_url?(profile))
+      assert_equal(false, Source::URL.profile_url?(page))
+
+      assert_equal(true, Source::URL.secondary_url?("https://www.pixiv.net/stacc/noizave"))
+      assert_equal(false, Source::URL.secondary_url?(profile))
+
+      assert_equal(true, Source::URL.bad_link?("https://post-phinf.pstatic.net/MjAyMDAyMTVfMjQy/MDAxNTgxNzE2NTY5Njg0.ozzkHtgYHjePRKofX6NbJ_f4gA_4xha9OuLFELr9iAIg.Dm3x5uVIUY0DMlL2vf2JvT3hIucI8gE2lKnTIXcf3Awg.JPEG/%EB%8F%8C1.jpg?type=w1200"))
+      assert_equal(false, Source::URL.bad_link?(image))
+
+      assert_equal(true, Source::URL.bad_source?(profile))
+      assert_equal(false, Source::URL.bad_source?(page))
+    end
+
+    should "convert image URLs given as strings to page and profile URLs" do
+      assert_equal("https://www.pixiv.net/artworks/46324488", Source::URL.page_url("https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png"))
+      assert_equal("https://www.pixiv.net/stacc/evazion", Source::URL.profile_url("http://i2.pixiv.net/img18/img/evazion/14901720.png"))
+    end
+
+    should "return nil for strings that aren't valid URLs" do
+      assert_nil(Source::URL.site_name("not a url"))
+      assert_nil(Source::URL.image_url?("not a url"))
+      assert_nil(Source::URL.image_sample?("not a url"))
+      assert_nil(Source::URL.page_url?("not a url"))
+      assert_nil(Source::URL.profile_url?("not a url"))
+      assert_nil(Source::URL.secondary_url?("not a url"))
+      assert_nil(Source::URL.bad_link?("not a url"))
+      assert_nil(Source::URL.bad_source?("not a url"))
+      assert_nil(Source::URL.page_url("not a url"))
+      assert_nil(Source::URL.profile_url("not a url"))
     end
   end
 end

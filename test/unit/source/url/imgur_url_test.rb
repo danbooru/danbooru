@@ -31,6 +31,13 @@ module Source::Tests::URL
       should parse_url("https://i.imgur.com/kJ2FL.jpeg").into(image_id: "kJ2FL")
       should parse_url("https://i.imgur.com/kJ2FLm.jpeg").into(image_id: "kJ2FL")
       should parse_url("https://i.imgur.com/kJ2FL_d.jpeg").into(image_id: "kJ2FL")
+
+      should parse_url("https://imgur.io/r/anime/h9U6X22").into(image_id: nil, page_url: nil)
+      should parse_url("https://i.imgur.com/Kp9TdlX.gifv").into(full_image_url: "https://i.imgur.com/Kp9TdlX.gif")
+      should parse_url("https://i.imgur.com/c7EXjJum.jpeg").into(full_image_url: "https://i.imgur.com/c7EXjJu.jpeg")
+      should parse_url("https://imgur.com/c7EXjJu").into(full_image_url: "https://imgur.com/download/c7EXjJu", page_url: "https://imgur.com/c7EXjJu")
+      should parse_url("https://imgur.com/a/0BDNq").into(full_image_url: nil, page_url: "https://imgur.com/a/0BDNq")
+      should parse_url("https://imgur.com/t/anime").into(page_url: nil, full_image_url: nil)
     end
 
     should parse_url("https://i.imgur.com/c7EXjJu.jpeg").into(site_name: "Imgur")

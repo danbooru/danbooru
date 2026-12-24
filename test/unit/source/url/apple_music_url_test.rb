@@ -115,6 +115,8 @@ module Source::Tests::URL
         "https://music.apple.com/us/playlist/a-list-pop/pl.5ee8333dbe944d9f9151e97d92d1ead9",
         "https://music.apple.com/us/song/orpheus/1870255338",
       )
+
+      should parse_url("https://music.apple.com/us/album/arknights-ep-05/1514347148").into(profile_url: nil)
     end
 
     should parse_url("https://a1.mzstatic.com/").into(full_image_url: nil)

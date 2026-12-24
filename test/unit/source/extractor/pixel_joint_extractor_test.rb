@@ -85,6 +85,19 @@ module Source::Tests::Extractor
         "https://pixeljoint.com/files/icons/cat_icon.png",
         referer: "https://pixeljoint.com/pixelart/12082.htm",
         image_urls: %w[https://pixeljoint.com/files/icons/cat_icon.png],
+        media_files: [{ file_size: 2_567 }],
+        page_url: "https://pixeljoint.com/pixelart/12082.htm",
+        profile_url: "https://pixeljoint.com/p/2203.htm",
+        profile_urls: %w[https://pixeljoint.com/p/2203.htm],
+        display_name: nil,
+        username: "Helm",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["Misc", "https://pixeljoint.com/pixelart/2003/Miscellaneous.htm"],
+        ],
+        dtext_artist_commentary_title: "The Spartan",
+        dtext_artist_commentary_desc: "",
       )
     end
 

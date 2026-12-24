@@ -8,6 +8,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://factory.pixiv.net/files/uploads/i/conceptual_drawing/3a6f3742-03b6-4968-9599-20dc2c0e1172/canvas_f2605b12ed.png],
         media_files: [{ file_size: 321_775 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -17,6 +26,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://factory.pixiv.net/resources/images/13760863/canvas],
         media_files: [{ file_size: 154_526 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -26,6 +44,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://images.ctfassets.net/91hllu7j5j6t/55IY8dLGAZnQuRIdQQLtE9/c4705fa83c046b5938beb6d2470550f8/Thumbnail_hasuimo2.jpg],
         media_files: [{ file_size: 463_787 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -35,6 +62,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://images.ctfassets.net/91hllu7j5j6t/55IY8dLGAZnQuRIdQQLtE9/c4705fa83c046b5938beb6d2470550f8/Thumbnail_hasuimo2.jpg],
         media_files: [{ file_size: 463_787 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -44,6 +80,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://factory.pixiv.net/files/uploads/i/conceptual_drawing/3a6f3742-03b6-4968-9599-20dc2c0e1172/canvas_f2605b12ed.png],
         media_files: [{ file_size: 321_775 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -65,9 +110,12 @@ module Source::Tests::Extractor
           { file_size: 233_752 },
         ],
         page_url: "https://factory.pixiv.net/palette/collections/scenery_of_reminiscence",
+        profile_url: nil,
         profile_urls: [],
         display_name: "mocha",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "追憶の風景",
         dtext_artist_commentary_desc: "美麗な風景・背景イラストが魅力のmochaのイラストを使って、あなただけのオリジナルグッズが簡単につくれます。数多くのアイテムラインナップから選ぶお好きなアイテムで、美しい世界観を身近に感じられる日々を過ごしてみませんか？ 心を奪われるようなイラストは必見です！",
@@ -80,9 +128,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://factory.pixiv.net/resources/images/12919732/canvas],
         media_files: [{ file_size: 279_274 }],
         page_url: "https://factory.pixiv.net/palette/collections/scenery_of_reminiscence#image-12919732",
+        profile_url: nil,
         profile_urls: %w[],
         display_name: "mocha",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "追憶の風景",
         dtext_artist_commentary_desc: "美麗な風景・背景イラストが魅力のmochaのイラストを使って、あなただけのオリジナルグッズが簡単につくれます。数多くのアイテムラインナップから選ぶお好きなアイテムで、美しい世界観を身近に感じられる日々を過ごしてみませんか？ 心を奪われるようなイラストは必見です！",
@@ -94,9 +145,12 @@ module Source::Tests::Extractor
         "https://factory.pixiv.net/palette/collections/bad",
         image_urls: [],
         page_url: "https://factory.pixiv.net/palette/collections/bad",
+        profile_url: nil,
         profile_urls: [],
         display_name: nil,
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",

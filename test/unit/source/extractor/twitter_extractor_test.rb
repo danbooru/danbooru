@@ -10,9 +10,11 @@ module Source::Tests::Extractor
         image_urls: %w[https://pbs.twimg.com/profile_images/417182061145780225/ttN6_CSs.jpeg],
         media_files: [{ file_size: 203_927, width: 1252, height: 1252 }],
         page_url: nil,
+        profile_url: nil,
         profile_urls: [],
         published_at: Time.parse("2013-12-29T06:35:28.902000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -37,6 +39,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2017-12-20T11:41:07.000000Z"),
         updated_at: nil,
         tags: ["岩本町芸能社", "女優部"],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           岩本町芸能社女優部のタレント3名がHPに公開されました。
           部署が違うので私の担当ではありませんが、みんなとても良い子たちです。
@@ -63,6 +66,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2017-12-20T11:41:07.000000Z"),
         updated_at: nil,
         tags: ["岩本町芸能社", "女優部"],
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -81,6 +85,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2017-12-20T11:41:07.000000Z"),
         updated_at: nil,
         tags: ["岩本町芸能社", "女優部"],
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -99,6 +104,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2017-12-20T11:41:07.000000Z"),
         updated_at: nil,
         tags: ["岩本町芸能社", "女優部"],
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -146,6 +152,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 8_603_100 }],
         published_at: Time.parse("2017-05-01T15:54:26.000000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Fiona loves playing in the hose water just like her parents! 💦 "#TeamFiona":[https://x.com/hashtag/TeamFiona] "#fionafix":[https://x.com/hashtag/fionafix]
         EOS
@@ -160,6 +167,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 18_058 }],
         published_at: Time.parse("2020-03-20T16:27:02.712000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -170,6 +178,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 243_227 }],
         published_at: Time.parse("2022-10-07T13:26:08.335000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -181,6 +190,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 106_942 }],
         published_at: Time.parse("2020-01-10T11:06:40.088000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -192,6 +202,7 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 6_189_795 }],
         published_at: Time.parse("2020-01-10T11:06:40.088000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -203,6 +214,7 @@ module Source::Tests::Extractor
         page_url: nil,
         published_at: Time.parse("2020-04-21T08:41:38.215000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -214,6 +226,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2020-04-21T08:41:44.000000Z"),
         updated_at: nil,
         artist_commentary_desc: "https://t.co/gyTKOSBOQ7",
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -232,6 +245,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2022-10-06T01:22:20.000000Z"),
         updated_at: nil,
         artist_commentary_desc: "動画と静止画がセットでお得と聞いて https://t.co/hWvKoHLN7y",
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "動画と静止画がセットでお得と聞いて",
       )
     end
@@ -248,6 +262,7 @@ module Source::Tests::Extractor
         username: "Strangestone",
         published_at: Time.parse("2015-01-17T13:17:53.000000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "ブレザーが描きたかったのでJK鈴谷",
       )
     end
@@ -264,6 +279,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2023-04-07T14:21:39.000000Z"),
         updated_at: nil,
         tags: %w[ブルアカ],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           風紀委員の実態
           "#ブルアカ":[https://x.com/hashtag/ブルアカ]
@@ -283,6 +299,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2023-03-20T02:48:09.000000Z"),
         updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           「ラリアッ党の野望チョコ」
           commission ラリアット さん"@rariatoo":[https://x.com/rariatoo]
@@ -324,6 +341,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2017-09-27T02:08:29.000000Z"),
         updated_at: nil,
         tags: %w[odaibako],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           > ほわほわ系クーデレギロチンおねがいします <https://odaibako.net/detail/request/277bac5ea1b34b1abc7ac21dd1031690> "#odaibako":[https://x.com/hashtag/odaibako]
 
@@ -337,6 +355,7 @@ module Source::Tests::Extractor
         "https://twitter.com/star_ukmgr/status/1917596971143160173",
         image_urls: [],
         page_url: "https://x.com/star_ukmgr/status/1917596971143160173",
+        profile_url: "https://x.com/star_ukmgr",
         profile_urls: %w[https://x.com/star_ukmgr],
         display_name: nil,
         username: "star_ukmgr",
@@ -362,6 +381,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2014-12-05T19:02:50.042000Z"),
         updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           More is better. Unlimited is best. NounPro Members now get unlimited icon downloads http://t.co/SwzWXxmlUT
         EOS
@@ -375,6 +395,7 @@ module Source::Tests::Extractor
         image_urls: [],
         published_at: Time.parse("2018-11-02T20:13:32.000000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "all the women washizutan2 draws look like roast chicken",
       )
     end
@@ -387,6 +408,7 @@ module Source::Tests::Extractor
         profile_url: nil,
         published_at: nil,
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -398,6 +420,7 @@ module Source::Tests::Extractor
         profile_url: nil,
         published_at: Time.parse("2019-07-28T09:54:39.063000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -410,6 +433,7 @@ module Source::Tests::Extractor
         page_url: nil,
         published_at: Time.parse("2019-07-28T09:54:39.063000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -421,6 +445,7 @@ module Source::Tests::Extractor
         profile_url: "https://x.com/masayasuf",
         published_at: Time.parse("2017-06-02T20:12:47.018000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -433,6 +458,7 @@ module Source::Tests::Extractor
         image_urls: [],
         published_at: Time.parse("2019-11-07T13:13:13.422000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -447,8 +473,21 @@ module Source::Tests::Extractor
           "https://pbs.twimg.com/media/DRfKHgHU8AE7alV.jpg:orig",
         ],
         profile_url: "https://x.com/motty08111213",
+        profile_urls: %w[https://x.com/motty08111213 https://x.com/i/user/895634201898176513],
+        display_name: "丸茂",
+        username: "motty08111213",
         published_at: Time.parse("2017-12-20T11:41:07.000000Z"),
         updated_at: nil,
+        tags: %w[岩本町芸能社 女優部],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          岩本町芸能社女優部のタレント3名がHPに公開されました。
+          部署が違うので私の担当ではありませんが、みんなとても良い子たちです。
+          あんずと環 同様、応援していただけると嬉しいです…！
+          詳細はこちらから↓
+          <http://rbc-geino.com/profile_2/>
+          "#岩本町芸能社":[https://x.com/hashtag/岩本町芸能社] "#女優部":[https://x.com/hashtag/女優部]
+        EOS
       )
     end
 
@@ -462,8 +501,21 @@ module Source::Tests::Extractor
           "https://pbs.twimg.com/media/DRfKHgHU8AE7alV.jpg:orig",
         ],
         profile_url: "https://x.com/motty08111213",
+        profile_urls: %w[https://x.com/motty08111213 https://x.com/i/user/895634201898176513],
+        display_name: "丸茂",
+        username: "motty08111213",
         published_at: Time.parse("2017-12-20T11:41:07.000000Z"),
         updated_at: nil,
+        tags: %w[岩本町芸能社 女優部],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          岩本町芸能社女優部のタレント3名がHPに公開されました。
+          部署が違うので私の担当ではありませんが、みんなとても良い子たちです。
+          あんずと環 同様、応援していただけると嬉しいです…！
+          詳細はこちらから↓
+          <http://rbc-geino.com/profile_2/>
+          "#岩本町芸能社":[https://x.com/hashtag/岩本町芸能社] "#女優部":[https://x.com/hashtag/女優部]
+        EOS
       )
     end
 
@@ -477,6 +529,7 @@ module Source::Tests::Extractor
         # XXX we COULD fully support these by setting the page_url to https://x.com/Kekeflipnote/header_photo, but it's a lot of work for a niche case
         published_at: Time.parse("2014-03-08T03:06:46.000000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -489,6 +542,7 @@ module Source::Tests::Extractor
         profile_url: nil,
         published_at: Time.parse("2014-03-08T03:06:46.000000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
@@ -501,13 +555,16 @@ module Source::Tests::Extractor
         profile_url: nil,
         published_at: Time.parse("2021-07-16T03:28:21.978000Z"),
         updated_at: nil,
+        dtext_artist_commentary_title: "",
       )
     end
 
     context "A tweet with hashtags with normalizable prefixes" do
       strategy_should_work(
         "https://twitter.com/kasaishin100/status/1186658635226607616",
+        updated_at: nil,
         tags: ["西住みほ生誕祭2019"],
+        dtext_artist_commentary_title: "",
         normalized_tags: ["生誕祭", "西住みほ", "西住みほ生誕祭2019"],
         dtext_artist_commentary_desc: <<~EOS.chomp,
           みぽりん誕生日おめでとうございます！！🎂
@@ -520,6 +577,8 @@ module Source::Tests::Extractor
     context "A tweet with mentions that can be converted to dtext" do
       strategy_should_work(
         "https://twitter.com/noizave/status/875768175136317440",
+        updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: 'test "#foo":[https://x.com/hashtag/foo] "#ホワイトデー":[https://x.com/hashtag/ホワイトデー] "@noizave":[https://x.com/noizave]\'s blah <http://www.example.com> <>& 😀',
       )
     end
@@ -527,7 +586,9 @@ module Source::Tests::Extractor
     context "A tweet with unicode text" do
       strategy_should_work(
         "https://twitter.com/aprilarcus/status/367557195186970624",
+        updated_at: nil,
         artist_commentary_desc: "𝖸𝗈 𝐔𝐧𝐢𝐜𝐨𝐝𝐞 𝗅 𝗁𝖾𝗋𝖽 𝕌 𝗅𝗂𝗄𝖾 𝑡𝑦𝑝𝑒𝑓𝑎𝑐𝑒𝑠 𝗌𝗈 𝗐𝖾 𝗉𝗎𝗍 𝗌𝗈𝗆𝖾 𝚌𝚘𝚍𝚎𝚙𝚘𝚒𝚗𝚝𝚜 𝗂𝗇 𝗒𝗈𝗎𝗋 𝔖𝔲𝔭𝔭𝔩𝔢𝔪𝔢𝔫𝔱𝔞𝔯𝔶 𝔚𝔲𝔩𝔱𝔦𝔩𝔦𝔫𝔤𝔳𝔞𝔩 𝔓𝔩𝔞𝔫𝔢 𝗌𝗈 𝗒𝗈𝗎 𝖼𝖺𝗇 𝓮𝓷𝓬𝓸𝓭𝓮 𝕗𝕠𝕟𝕥𝕤 𝗂𝗇 𝗒𝗈𝗎𝗋 𝒇𝒐𝒏𝒕𝒔.",
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "𝖸𝗈 𝐔𝐧𝐢𝐜𝐨𝐝𝐞 𝗅 𝗁𝖾𝗋𝖽 𝕌 𝗅𝗂𝗄𝖾 𝑡𝑦𝑝𝑒𝑓𝑎𝑐𝑒𝑠 𝗌𝗈 𝗐𝖾 𝗉𝗎𝗍 𝗌𝗈𝗆𝖾 𝚌𝚘𝚍𝚎𝚙𝚘𝚒𝚗𝚝𝚜 𝗂𝗇 𝗒𝗈𝗎𝗋 𝔖𝔲𝔭𝔭𝔩𝔢𝔪𝔢𝔫𝔱𝔞𝔯𝔶 𝔚𝔲𝔩𝔱𝔦𝔩𝔦𝔫𝔤𝔳𝔞𝔩 𝔓𝔩𝔞𝔫𝔢 𝗌𝗈 𝗒𝗈𝗎 𝖼𝖺𝗇 𝓮𝓷𝓬𝓸𝓭𝓮 𝕗𝕠𝕟𝕥𝕤 𝗂𝗇 𝗒𝗈𝗎𝗋 𝒇𝒐𝒏𝒕𝒔.",
       )
     end
@@ -535,7 +596,9 @@ module Source::Tests::Extractor
     context "A tweet with normalizable full-width hashtags" do
       strategy_should_work(
         "https://twitter.com/corpsmanWelt/status/1037724260075069441",
+        updated_at: nil,
         artist_commentary_desc: %{新しいおともだち\n＃けものフレンズ https://t.co/sEAuu16yAQ},
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: %{新しいおともだち\n"#けものフレンズ":[https://x.com/hashtag/けものフレンズ]},
       )
     end
@@ -543,6 +606,8 @@ module Source::Tests::Extractor
     context "A tweet with mega.nz links" do
       strategy_should_work(
         "https://twitter.com/VG_Worklog/status/1587457941418160128",
+        updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Sound by: "@RealAudiodude":[https://x.com/RealAudiodude]
           Download: <https://mega.nz/folder/i80gVL7L#111g2XX7bIJ-2KnAHxMt0w>
@@ -554,6 +619,8 @@ module Source::Tests::Extractor
     context "A tweet with fullwidth parentheses" do
       strategy_should_work(
         "https://twitter.com/Chanta_in_inari/status/1031042032934871041",
+        updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           政長さん（<https://x.com/naga_masanaga>）の藍様線画を塗ってましたあ。
           うーん、かわいい。
@@ -564,6 +631,8 @@ module Source::Tests::Extractor
     context "A tweet with cashtags" do
       strategy_should_work(
         "https://twitter.com/CFRJacobsson/status/1608788299665276931",
+        updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           "$GOOG":[https://x.com/search?q=$GOOG] is the next "$IBM":[https://x.com/search?q=$IBM] 🧵
 
@@ -575,6 +644,8 @@ module Source::Tests::Extractor
     context "A tweet with escaped HTML characters" do
       strategy_should_work(
         "https://twitter.com/takobe_t/status/1777662729890730410",
+        updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           ロザリンデ&エルトリンデ
           "#ユニコーンオーバーロード":[https://x.com/hashtag/ユニコーンオーバーロード]
@@ -585,6 +656,8 @@ module Source::Tests::Extractor
     context "A tweet with 'issue #1'" do
       strategy_should_work(
         "https://twitter.com/Persona_Central/status/1750173292588097879",
+        updated_at: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           The new Shigenori Soejima illustration for Persona 3 Reload in Weekly Famitsu magazine issue &num;1834. "#P3R":[https://x.com/hashtag/P3R]
         EOS
@@ -625,6 +698,7 @@ module Source::Tests::Extractor
           { file_size: 128_702 },
         ],
         page_url: "https://x.com/maruyo_/status/1521844593804906496",
+        profile_url: "https://x.com/maruyo_",
         profile_urls: %w[https://x.com/maruyo_ https://x.com/i/user/115694863],
         display_name: "まるよ@最果てケット本30日東へ38b|31日西に01a",
         username: "maruyo_",
@@ -671,6 +745,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://pbs.twimg.com/media/FsjUfK9aYAYjmvP.jpg:orig],
         media_files: [{ file_size: 1_656_293 }],
         page_url: "https://x.com/yamada999_anime/status/1642195121319071748",
+        profile_url: "https://x.com/yamada999_anime",
         profile_urls: %w[https://x.com/yamada999_anime https://x.com/i/user/1559447246646935552],
         display_name: "TVアニメ「山田くんとLv999の恋をする」公式",
         username: "yamada999_anime",

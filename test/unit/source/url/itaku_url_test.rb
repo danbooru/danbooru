@@ -25,6 +25,8 @@ module Source::Tests::URL
         "https://itaku.ee/profile/advosart",
         "https://itaku.ee/profile/advosart/gallery",
       )
+
+      should parse_url("https://itaku.ee/images/77775").into(profile_url: nil)
     end
 
     should parse_url("https://itaku.ee/api/media_2/profile_pics/profile_pics/pfp9_kI67Jq5_oyZ4mO8/sm.jpg").into(site_name: "Itaku")

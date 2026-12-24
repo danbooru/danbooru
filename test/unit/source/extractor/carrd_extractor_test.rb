@@ -8,7 +8,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://rosymiz.carrd.co/assets/images/gallery01/1a19b400.jpg],
         media_files: [{ file_size: 75_371 }],
         page_url: nil,
+        profile_url: "https://rosymiz.carrd.co",
         profile_urls: %w[https://rosymiz.carrd.co],
+        display_name: nil,
+        username: "rosymiz",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -18,9 +26,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://caminukai-art.carrd.co/assets/images/gallery01/2f062cca_original.jpg],
         media_files: [{ file_size: 262_910 }],
         page_url: nil,
+        profile_url: "https://caminukai-art.carrd.co",
         profile_urls: %w[https://caminukai-art.carrd.co],
         display_name: nil,
         username: "caminukai-art",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -33,9 +44,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://caminukai-art.carrd.co/assets/images/gallery01/2f062cca_original.jpg],
         media_files: [{ file_size: 262_910 }],
         page_url: nil,
+        profile_url: "https://caminukai-art.carrd.co",
         profile_urls: %w[https://caminukai-art.carrd.co],
         display_name: nil,
         username: "caminukai-art",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -48,7 +62,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://rosymiz.carrd.co/assets/videos/video02_poster.jpg],
         media_files: [{ file_size: 454_589 }],
         page_url: nil,
+        profile_url: "https://rosymiz.carrd.co",
         profile_urls: %w[https://rosymiz.carrd.co],
+        display_name: nil,
+        username: "rosymiz",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -58,6 +80,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://amyahue.carrd.co/assets/images/image05.jpg],
         media_files: [{ file_size: 67_540 }],
         page_url: "https://amyahue.carrd.co/#about",
+        profile_url: "https://amyahue.carrd.co",
         profile_urls: %w[https://amyahue.carrd.co],
         display_name: nil,
         username: "amyahue",
@@ -76,7 +99,7 @@ module Source::Tests::Extractor
 
           [hr]
         EOS
-    )
+      )
     end
 
     context "A page with multiple images that don't have separate pages" do
@@ -99,9 +122,12 @@ module Source::Tests::Extractor
           { file_size: 59_213 },
         ],
         page_url: "https://lytell.carrd.co/#portfolio",
+        profile_url: "https://lytell.carrd.co",
         profile_urls: %w[https://lytell.carrd.co],
         display_name: nil,
         username: "lytell",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -213,6 +239,7 @@ module Source::Tests::Extractor
           { file_size: 38_789 },
         ],
         page_url: "https://badkrol.carrd.co/#commission",
+        profile_url: "https://badkrol.carrd.co",
         profile_urls: %w[https://badkrol.carrd.co],
         display_name: nil,
         username: "badkrol",
@@ -361,9 +388,12 @@ module Source::Tests::Extractor
           { file_size: 3_362_739 },
         ],
         page_url: "https://silvivtuber.carrd.co/#ref",
+        profile_url: "https://silvivtuber.carrd.co",
         profile_urls: %w[https://silvivtuber.carrd.co],
         display_name: nil,
         username: "silvivtuber",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -535,8 +565,11 @@ module Source::Tests::Extractor
           page_url: "https://toasterkiwi.com/#aboutme",
           profile_url: "https://toasterkiwi.com",
           profile_urls: %w[https://toasterkiwi.com],
+          display_name: nil,
           username: nil,
           other_names: [],
+          published_at: nil,
+          updated_at: nil,
           tags: [],
           dtext_artist_commentary_title: "",
           dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -559,8 +592,11 @@ module Source::Tests::Extractor
           page_url: "https://toasterkiwi.com/#aboutme",
           profile_url: "https://toasterkiwi.com",
           profile_urls: %w[https://toasterkiwi.com],
+          display_name: nil,
           username: nil,
           other_names: [],
+          published_at: nil,
+          updated_at: nil,
           tags: [],
           dtext_artist_commentary_title: "",
           dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -580,8 +616,33 @@ module Source::Tests::Extractor
           media_files: [{ file_size: 399_540 }],
           page_url: nil,
           profile_url: nil,
+          profile_urls: [],
+          display_name: nil,
+          username: nil,
+          published_at: nil,
+          updated_at: nil,
+          tags: [],
+          dtext_artist_commentary_title: nil,
+          dtext_artist_commentary_desc: nil,
         )
       end
+    end
+
+    context "A nonexistent site" do
+      strategy_should_work(
+        "https://this-page-does-not-exist-123456.carrd.co",
+        image_urls: [],
+        page_url: nil,
+        profile_url: "https://this-page-does-not-exist-123456.carrd.co",
+        profile_urls: %w[https://this-page-does-not-exist-123456.carrd.co],
+        display_name: nil,
+        username: "this-page-does-not-exist-123456",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
     end
   end
 end

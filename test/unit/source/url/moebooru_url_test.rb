@@ -71,6 +71,13 @@ module Source::Tests::URL
       should parse_url("https://konachan.com/sample/e2e2994bae738ff52fff7f4f50b069d5/Konachan.com%20-%20270803%20sample.jpg").into(
         site_name: "Konachan",
       )
+
+      should "build the full image URL from the site, MD5, and post ID" do
+        assert_equal("https://files.yande.re/image/fb27a7ea6c48b2ef76fe915e378b9098.png", Source::URL::Moebooru.full_image_url("Yande.re", "fb27a7ea6c48b2ef76fe915e378b9098", "png"))
+        assert_equal("https://files.yande.re/image/fb27a7ea6c48b2ef76fe915e378b9098/yande.re%20398018.png", Source::URL::Moebooru.full_image_url("Yande.re", "fb27a7ea6c48b2ef76fe915e378b9098", "png", "398018"))
+        assert_equal("https://konachan.com/image/5d633771614e4bf5c17df19a0f0f333f.jpg", Source::URL::Moebooru.full_image_url("Konachan", "5d633771614e4bf5c17df19a0f0f333f", "jpg"))
+        assert_equal("https://konachan.com/image/5d633771614e4bf5c17df19a0f0f333f/Konachan.com%20-%20270807.jpg", Source::URL::Moebooru.full_image_url("Konachan", "5d633771614e4bf5c17df19a0f0f333f", "jpg", "270807"))
+      end
     end
 
     should parse_url("https://yande.re/sample/b4b1d11facd1700544554e4805d47bb6/foo").into(work_id: nil)

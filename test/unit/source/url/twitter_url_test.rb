@@ -201,6 +201,13 @@ module Source::Tests::URL
         page_url: nil,
         profile_url: nil,
       )
+
+      should parse_url("https://t.co/Dxn7CuVErW").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://x.com/motty08111213/status/943446161586733056").into(extractor_class: Source::Extractor::Twitter)
+      should parse_url("https://pbs.twimg.com/profile_banners/780804311529906176/1475001696/600x200").into(parsed_date: Time.at(1_475_001_696).utc)
+      should parse_url("https://x.com/jack/status/20").into(status_id: "20", parsed_date: nil)
+      should parse_url("https://x.com/motty08111213").into(parsed_date: nil)
+      should parse_url("https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg").into(full_image_url: "https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg&name=orig")
     end
 
     should parse_url("https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb.jpg").into(site_name: "Twitter")

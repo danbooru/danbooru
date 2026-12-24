@@ -21,6 +21,9 @@ module Source::Tests::URL
       should parse_url("https://odaibako.net/u/aaaaaariko").into(
         profile_url: "https://odaibako.net/u/aaaaaariko",
       )
+
+      should parse_url("https://ccs.odaibako.net/w=1600/post_images/aaaaaariko/c126b4961cea4a1c9ae016e224db2a62.jpeg.webp").into(full_image_url: "https://ccs.odaibako.net/_/post_images/aaaaaariko/c126b4961cea4a1c9ae016e224db2a62.jpeg")
+      should parse_url("https://odaibako.net/u/kyou1999080").into(full_image_url: nil, page_url: nil)
     end
 
     should parse_url("https://ccs.odaibako.net/w=1600/post_images/aaaaaariko/c126b4961cea4a1c9ae016e224db2a62.jpeg.webp").into(site_name: "Odaibako")

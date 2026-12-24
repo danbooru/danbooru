@@ -22,6 +22,8 @@ module Source::Tests::URL
         "https://medibang.com/book/f72107281839259430002176282/",
         "https://medibang.com/viewer/f72107281839259430002176282/",
       )
+
+      should parse_url("https://dthezntil550i.cloudfront.net/86/0008769655/51baf965-d529-4841-87a1-319cfe2404fd.jpg").into(page_url: nil, profile_url: "https://medibang.com/author/8769655/")
     end
 
     should parse_url("https://dthezntil550i.cloudfront.net/4b/latest/4b2112261505098280008769655/1280_960/d5b22a94-4864-45d5-96e7-cbca9e0043f4.png").into(site_name: "ArtStreet")

@@ -39,6 +39,9 @@ module Source::Tests::URL
       )
 
       should parse_url("https://i.redd.it/p5utgk06ryq81.png").into(site_name: "Reddit")
+
+      should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/").into(extractor_class: Source::Extractor::RedditComment)
+      should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/").into(extractor_class: Source::Extractor::Reddit)
     end
 
     should parse_url("https://i.redd.it/p5utgk06ryq81").into(full_image_url: nil)

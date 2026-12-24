@@ -6,9 +6,17 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://images.plurk.com/5wj6WD0r6y4rLN0DL3sqag.jpg",
         image_urls: %w[https://images.plurk.com/5wj6WD0r6y4rLN0DL3sqag.jpg],
-        # XXX Flaky test due to Cloudflare Polish changing the file size.
-        # media_files: [{ file_size: 627_697 }],
+        media_files: [{}], # Cloudflare Polish sometimes changes the file size.
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -16,7 +24,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://www.plurk.com/p/om6zv4",
         image_urls: %w[https://images.plurk.com/5wj6WD0r6y4rLN0DL3sqag.jpg],
-        # media_files: [{ file_size: 627_697 }],
+        media_files: [{}], # Cloudflare Polish sometimes changes the file size.
         page_url: "https://www.plurk.com/p/om6zv4",
         profile_url: "https://www.plurk.com/redeyehare",
         profile_urls: %w[https://www.plurk.com/redeyehare],
@@ -24,6 +32,8 @@ module Source::Tests::Extractor
         username: "redeyehare",
         tag_name: "redeyehare",
         other_names: ["紅眼兔@不務正業", "redeyehare"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -50,6 +60,7 @@ module Source::Tests::Extractor
           https://images.plurk.com/6pzn7jE2nkj9EV7H25L0x1.png
           https://images.plurk.com/yA8egjDuhy0eNG9yxRj1d.png
         ],
+        media_files: [{}] * 10, # Cloudflare Polish sometimes changes the file size.
         page_url: "https://www.plurk.com/p/omc64y",
         profile_url: "https://www.plurk.com/BOW99",
         profile_urls: %w[https://www.plurk.com/BOW99],
@@ -57,6 +68,8 @@ module Source::Tests::Extractor
         username: "BOW99",
         tag_name: "bow99",
         other_names: ["BOW🔞", "BOW99"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -100,6 +113,7 @@ module Source::Tests::Extractor
           https://images.plurk.com/3m8YZS3D9vaAH8Lw1LDTix.png
           https://images.plurk.com/3oy7joPrEFm0Wlo7NplXOl.png
         ],
+        media_files: [{}] * 10, # Cloudflare Polish sometimes changes the file size.
         page_url: "https://www.plurk.com/p/omc64y?r=7605743002",
         profile_url: "https://www.plurk.com/BOW99",
         profile_urls: %w[https://www.plurk.com/BOW99],
@@ -107,6 +121,8 @@ module Source::Tests::Extractor
         username: "BOW99",
         tag_name: "bow99",
         other_names: ["BOW🔞", "BOW99"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -117,7 +133,7 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://www.plurk.com/p/3fqo1xpr2g",
         image_urls: %w[https://images.plurk.com/4ZvWUcIEgaOKclXC9AcW37.png],
-        # media_files: [{ file_size: 400_752 }],
+        media_files: [{}], # Cloudflare Polish sometimes changes the file size.
         page_url: "https://www.plurk.com/p/3fqo1xpr2g",
         profile_url: "https://www.plurk.com/SollyzSundyz",
         profile_urls: %w[https://www.plurk.com/SollyzSundyz],
@@ -125,6 +141,8 @@ module Source::Tests::Extractor
         username: "SollyzSundyz",
         tag_name: "sollyzsundyz",
         other_names: ["SollyzSundyz"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["furry", "https://www.plurk.com/search?q=furry"],
           ["wediz", "https://www.plurk.com/search?q=wediz"],
@@ -157,6 +175,8 @@ module Source::Tests::Extractor
         username: "NetKidz",
         tag_name: "netkidz",
         other_names: ["18+NetKidz", "NetKidz"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -167,6 +187,23 @@ module Source::Tests::Extractor
 
           <https://imgur.com/a/Y8YFV>
         EOS
+      )
+    end
+
+    context "A nonexistent post" do
+      strategy_should_work(
+        "https://www.plurk.com/p/1",
+        image_urls: [],
+        page_url: "https://www.plurk.com/p/1",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
   end

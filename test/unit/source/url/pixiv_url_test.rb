@@ -81,6 +81,12 @@ module Source::Tests::URL
         "https://i.pximg.net/c/1920x960_80_a2_g5/background/img/2024/11/08/13/57/28/16699330_6c8a2ddee87ea8584a83f51301552f62.jpg",
         "https://i.pximg.net/background/img/2024/11/08/13/57/28/16699330_6c8a2ddee87ea8584a83f51301552f62.jpg",
       )
+
+      should parse_url("https://i.pximg.net/img-original/img/2026/03/20/14/30/40/142520613-15ca79b1a148b305fcc73d45564b51b2_ugoira0.jpg").into(work_id: "142520613", image_hash: "15ca79b1a148b305fcc73d45564b51b2", ugoira_frame: 0, page_url: "https://www.pixiv.net/artworks/142520613")
+      should parse_url("https://i.pximg.net/img-zip-ugoira/img/2026/03/20/14/30/40/142520613-15ca79b1a148b305fcc73d45564b51b2_ugoira600x600.zip").into(work_id: "142520613", page_url: "https://www.pixiv.net/artworks/142520613", full_image_url: "https://i.pximg.net/img-zip-ugoira/img/2026/03/20/14/30/40/142520613-15ca79b1a148b305fcc73d45564b51b2_ugoira1920x1080.zip?original")
+      should parse_url("https://www.pixiv.net/jump.php?https%3A%2F%2Fwww.google.com").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://www.pixiv.net/artworks/46324488").into(extractor_class: Source::Extractor::Pixiv)
+      should parse_url("https://i.pximg.net/img-master/img/2024/07/24/08/46/41/120834265_master1200.jpg").into(candidate_full_image_urls: %w[https://i.pximg.net/img-original/img/2024/07/24/08/46/41/120834265_ugoira0.jpg https://i.pximg.net/img-original/img/2024/07/24/08/46/41/120834265_ugoira0.png https://i.pximg.net/img-original/img/2024/07/24/08/46/41/120834265_ugoira0.gif])
     end
 
     context "when extracting attributes" do

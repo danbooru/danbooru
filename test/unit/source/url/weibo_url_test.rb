@@ -70,6 +70,10 @@ module Source::Tests::URL
       should parse_url("https://tw.weibo.com/SEINEN/4098035921690224").into(
         page_url: "https://m.weibo.cn/detail/4098035921690224",
       )
+
+      should parse_url("https://share.api.weibo.cn/share/304950356,4767694689143828.html").into(illust_long_id: "4767694689143828", illust_id: "4767694689143828", page_url: "https://m.weibo.cn/detail/4767694689143828")
+      should parse_url("https://www.weibo.com/5501756072/J2UNKfbqV").into(illust_id: "J2UNKfbqV", extractor_class: Source::Extractor::Weibo)
+      should parse_url("https://t.cn/A6c3ZAE3", "http://weibo.cn/sinaurl?u=https%3A%2F%2Fwww.google.com").into(extractor_class: Source::Extractor::URLShortener)
     end
 
     should parse_url("http://ww1.sinaimg.cn/large/69917555gw1f6ggdghk28j20c87lbhdt.jpg").into(site_name: "Weibo")

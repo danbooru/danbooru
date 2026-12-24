@@ -26,6 +26,8 @@ module Source::Tests::URL
         "https://hentai-foundry.com/pictures/user/kajinman",
         "http://hentai-foundry.com/profile-sawao.php",
       )
+
+      should parse_url("https://www.hentai-foundry.com/").into(page_url: nil, profile_url: nil)
     end
 
     should parse_url("https://pictures.hentai-foundry.com/a/Afrobull/795025/Afrobull-795025-kuroeda.png").into(site_name: "Hentai Foundry")

@@ -51,6 +51,10 @@ module Source::Tests::URL
       should parse_url("https://piapro.jp/my_page/?piaproId=sakira").into(
         profile_url: "https://piapro.jp/sakira",
       )
+
+      should parse_url("https://blog.piapro.jp/2024/04/g2404291.html").into(username: nil, page_url: nil, bad_source?: true)
+      should parse_url("https://piapro.jp/jump/?url=https%3A%2F%2Fwww.google.com").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://piapro.jp/t/_J0y").into(extractor_class: Source::Extractor::Piapro)
     end
 
     should parse_url("https://cdn.piapro.jp/thumb_i/w2/w22xmltnyzcsrqxu_20240303200945_0250_0250.png").into(site_name: "Piapro.jp")

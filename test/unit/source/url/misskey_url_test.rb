@@ -80,6 +80,8 @@ module Source::Tests::URL
         user_id: "9bpemdns40",
         username: nil,
       )
+
+      should parse_url("https://misskey.io/play/9p3itbedgcal048f").into(play_id: "9p3itbedgcal048f", page_url: "https://misskey.io/play/9p3itbedgcal048f")
     end
 
     should parse_url("https://media.misskeyusercontent.com/io/thumbnail-e9f307e4-3fad-435f-91b6-3768d688491d.webp").into(site_name: "Misskey.io")

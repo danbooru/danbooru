@@ -8,6 +8,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj6Jup0xZMWnmN6anXS4vy2nxF7FO6zX-gzBg_4vnj-7ZNFBLPhDHE82PcD9AK98LwgSjzg4qilH5VDMzOj2KDA7eH-KBTMonuTkhihMzxCT3R5qcx_8pBqbtf45ohyiXoQxfFtByFG57dF/d/tali-litho.jpg],
         media_files: [{ file_size: 87_712 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -17,6 +26,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://blogger.googleusercontent.com/img/a/AVvXsEj6Jup0xZMWnmN6anXS4vy2nxF7FO6zX-gzBg_4vnj-7ZNFBLPhDHE82PcD9AK98LwgSjzg4qilH5VDMzOj2KDA7eH-KBTMonuTkhihMzxCT3R5qcx_8pBqbtf45ohyiXoQxfFtByFG57dF=d],
         media_files: [{ file_size: 87_712 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -26,6 +44,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://1.bp.blogspot.com/-3JxbVuKpLkU/XQgmusYgJlI/AAAAAAAAAi4/SgRSOt9tXswtgBF_V95UROBJGx9EhjVhACLcBGAs/d/Blog+Image+3+%25281%2529.png],
         media_files: [{ file_size: 170_673 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -35,6 +62,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://1.bp.blogspot.com/_sBBi-c1S7gU/SD5OZiDWDnI/AAAAAAAAFNc/3-cwL7frca0/d/Copy+of+milla-jovovich-2.jpg],
         media_files: [{ file_size: 100_662 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -264,6 +300,8 @@ module Source::Tests::Extractor
         username: "benbotport",
         tag_name: "benbotport",
         other_names: ["benbotport"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -276,7 +314,11 @@ module Source::Tests::Extractor
         image_urls: [],
         page_url: "https://benbotport.blogspot.com/2099/06/x&path=%2F2011%2F06%2Fmass-effect-2.html",
         profile_url: "https://benbotport.blogspot.com",
+        profile_urls: %w[https://benbotport.blogspot.com],
+        display_name: nil,
         username: "benbotport",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -294,6 +336,8 @@ module Source::Tests::Extractor
         username: "qoigjqweroig",
         tag_name: "qoigjqweroig",
         other_names: ["qoigjqweroig"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",

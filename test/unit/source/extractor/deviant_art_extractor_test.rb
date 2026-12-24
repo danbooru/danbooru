@@ -18,10 +18,12 @@ module Source::Tests::Extractor
         display_name: "aeror404",
         username: "aeror404",
         profile_url: "https://www.deviantart.com/aeror404",
+        profile_urls: %w[https://www.deviantart.com/aeror404],
         published_at: Time.parse("2014-01-04T08:56:39.000000Z"),
         updated_at: nil,
         tags: [],
         artist_commentary_title: "Holiday Elincia",
+        dtext_artist_commentary_title: "Holiday Elincia",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Christmas sketch commission! Elincia from Fire Emblem! Thanks!
           I think it suits her really well. * - * Also you can never go wrong with sexy Christmas sweaters!
@@ -53,6 +55,7 @@ module Source::Tests::Extractor
           { file_size: 8_214_343 },
         ],
         page_url: "https://www.deviantart.com/apollo11v/art/Darth-Vindican%60s-lightsaber-%28Star-Wars%2CCommission%29-1222436457",
+        profile_url: "https://www.deviantart.com/apollo11v",
         profile_urls: %w[https://www.deviantart.com/apollo11v],
         display_name: "Apollo11v",
         username: "apollo11v",
@@ -92,6 +95,7 @@ module Source::Tests::Extractor
         display_name: nil,
         username: "nickbeja",
         profile_url: "https://www.deviantart.com/nickbeja",
+        profile_urls: %w[https://www.deviantart.com/nickbeja],
         published_at: nil,
         updated_at: nil,
         tags: [],
@@ -109,10 +113,12 @@ module Source::Tests::Extractor
         display_name: "Hideyoshi",
         username: "hideyoshi",
         profile_url: "https://www.deviantart.com/hideyoshi",
+        profile_urls: %w[https://www.deviantart.com/hideyoshi],
         published_at: nil,
         updated_at: nil,
         tags: %w[barbarossa bay brunhild flare hangar odin planet ship spaceship sun sunset brünhild legendsofgalacticheroes],
         artist_commentary_title: "Legend of Galactic Heroes",
+        dtext_artist_commentary_title: "Legend of Galactic Heroes",
         dtext_artist_commentary_desc: "Shamefully I have to say I didn't know this anime show before. wat? o_O Yet was approached to create a commissioned piece.. This is the result - Barbarossa and Brunhild landing on Odin.",
       )
     end
@@ -126,10 +132,12 @@ module Source::Tests::Extractor
         display_name: "gregmks",
         username: "gregmks",
         profile_url: "https://www.deviantart.com/gregmks",
+        profile_urls: %w[https://www.deviantart.com/gregmks],
         published_at: Time.parse("2019-09-01T17:06:05.000000Z"),
         updated_at: nil,
         tags: [],
         artist_commentary_title: "Rhino Castle",
+        dtext_artist_commentary_title: "Rhino Castle",
         dtext_artist_commentary_desc: 'Started as a simple Rhino sketch and it escalated quickly ":P (Lick)":[https://e.deviantart.net/emoticons/letters/=p.gif]',
       )
     end
@@ -144,10 +152,12 @@ module Source::Tests::Extractor
         display_name: "noizave",
         username: "noizave",
         profile_url: "https://www.deviantart.com/noizave",
+        profile_urls: %w[https://www.deviantart.com/noizave],
         published_at: nil,
         updated_at: nil,
         tags: %w[bar baz foo],
         artist_commentary_title: "test post please ignore",
+        dtext_artist_commentary_title: "test post please ignore",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           blah blah
           "test link":[http://www.google.com]
@@ -181,8 +191,37 @@ module Source::Tests::Extractor
         image_urls: ["https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/intermediary/f/83d3eb4d-13e5-4aea-a08f-8d4331d033c4/dbc3a48-10b9e2e8-b176-4820-ab9e-23449c11e7c9.png"],
         media_files: [{ file_size: 6_700, width: 1152, height: 648 }],
         page_url: "https://www.deviantart.com/noizave/art/test-post-please-ignore-685436408",
+        profile_url: "https://www.deviantart.com/noizave",
+        profile_urls: %w[https://www.deviantart.com/noizave],
+        display_name: "noizave",
+        username: "noizave",
         published_at: nil,
         updated_at: nil,
+        tags: %w[bar baz foo],
+        dtext_artist_commentary_title: "test post please ignore",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          blah blah
+          "test link":[http://www.google.com]
+
+          h1. lol
+
+          [b]blah[/b] [i]blah[/i] [u]blah[/u] [s]blah[/s]
+          herp derp
+
+          [quote]
+          this is a quote
+          [/quote]
+
+          1. one
+          2. two
+          3. three
+
+          * one
+          * two
+          * three
+
+          ":Heart:":[https://e.deviantart.net/emoticons/h/heart.gif]
+        EOS
       )
     end
 
@@ -195,10 +234,12 @@ module Source::Tests::Extractor
         display_name: "XYelkiltroX",
         username: "xyelkiltrox",
         profile_url: "https://www.deviantart.com/xyelkiltrox",
+        profile_urls: %w[https://www.deviantart.com/xyelkiltrox],
         published_at: nil,
         updated_at: nil,
         tags: [],
         artist_commentary_title: "Goruto",
+        dtext_artist_commentary_title: "Goruto",
         dtext_artist_commentary_desc: "Fusión de Goku y Naruto al estilo de Akira Toriyama",
       )
     end
@@ -212,10 +253,12 @@ module Source::Tests::Extractor
         display_name: "noizave",
         username: "noizave",
         profile_url: "https://www.deviantart.com/noizave",
+        profile_urls: %w[https://www.deviantart.com/noizave],
         published_at: Time.parse("2017-08-07T21:17:27.000000Z"),
         updated_at: nil,
         tags: [],
         artist_commentary_title: "test, no download",
+        dtext_artist_commentary_title: "test, no download",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -229,10 +272,12 @@ module Source::Tests::Extractor
         display_name: "AnatoFinnstark",
         username: "anatofinnstark",
         profile_url: "https://www.deviantart.com/anatofinnstark",
+        profile_urls: %w[https://www.deviantart.com/anatofinnstark],
         published_at: Time.parse("2022-04-25T17:02:26.000000Z"),
         updated_at: nil,
         tags: [],
         artist_commentary_title: "The Blade of Miquella",
+        dtext_artist_commentary_title: "The Blade of Miquella",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Another Malenia Art, and not the last ":) (Smile)":[https://e.deviantart.net/emoticons/s/smile.gif]
 
@@ -249,6 +294,7 @@ module Source::Tests::Extractor
         image_urls: [%r{https://images-wixmp-ed30a86b8c4ca887773594c2\.wixmp\.com/f/9db3eda4-8fde-4d93-b89b-e3ae7a54d795/djzvr1g-78e3c8b6-7ee2-4d3c-88ca-6843749dfacc\.jpg/v1/fill/w_1280,h_1600,blur_10/ophelia_and_hannah_commission_by_snack20_djzvr1g-fullview\.jpg\?token=}],
         media_files: [{ file_size: 174_266 }],
         page_url: "https://www.deviantart.com/snack20/art/Ophelia-and-Hannah-%7C-Commission-1209125284",
+        profile_url: "https://www.deviantart.com/snack20",
         profile_urls: %w[https://www.deviantart.com/snack20],
         display_name: "snack20",
         username: "snack20",
@@ -278,9 +324,11 @@ module Source::Tests::Extractor
         display_name: "Len1",
         username: "len1",
         profile_url: "https://www.deviantart.com/len1",
+        profile_urls: %w[https://www.deviantart.com/len1],
         published_at: Time.parse("2018-11-29T14:21:35.000000Z"),
         updated_at: nil,
         artist_commentary_title: "All that Glitters II",
+        dtext_artist_commentary_title: "All that Glitters II",
       )
     end
 
@@ -293,10 +341,12 @@ module Source::Tests::Extractor
         display_name: "MikotoAzure",
         username: "mikotoazure",
         profile_url: "https://www.deviantart.com/mikotoazure",
+        profile_urls: %w[https://www.deviantart.com/mikotoazure],
         published_at: nil,
         updated_at: nil,
         tags: [],
         artist_commentary_title: "PKMN-King and Queen",
+        dtext_artist_commentary_title: "PKMN-King and Queen",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Commision for "wolfathegoddess2010":[https://wolfathegoddess2010.deviantart.com]
 
@@ -319,9 +369,11 @@ module Source::Tests::Extractor
         display_name: "edsfox",
         username: "edsfox",
         profile_url: "https://www.deviantart.com/edsfox",
+        profile_urls: %w[https://www.deviantart.com/edsfox],
         published_at: nil,
         updated_at: nil,
         artist_commentary_title: "Silverhawks Quicksilver",
+        dtext_artist_commentary_title: "Silverhawks Quicksilver",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           First of all.. I love this cartoon from the 80's.. so I decide to make this Fan art of Quicksilver flying into the earth's sky..
 
@@ -345,9 +397,22 @@ module Source::Tests::Extractor
         display_name: "edsfox",
         username: "edsfox",
         profile_url: "https://www.deviantart.com/edsfox",
+        profile_urls: %w[https://www.deviantart.com/edsfox],
         published_at: nil,
         updated_at: nil,
         artist_commentary_title: "Silverhawks Quicksilver",
+        dtext_artist_commentary_title: "Silverhawks Quicksilver",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          First of all.. I love this cartoon from the 80's.. so I decide to make this Fan art of Quicksilver flying into the earth's sky..
+
+          I decided this way cuz I was experimenting with the cloud brush XD hahaha.. so pardon me if you expect him surrounded by space and stars.. I know I know.. but.. well I think it looked cool at the end..
+
+          Photoshop CS3, intuos3, few hours, reference on the character by SilverHawks cartoon series..
+
+          SilverHawks belongs to WarnerBros.
+
+          EDS
+        EOS
       )
     end
 
@@ -360,9 +425,22 @@ module Source::Tests::Extractor
         display_name: "edsfox",
         username: "edsfox",
         profile_url: "https://www.deviantart.com/edsfox",
+        profile_urls: %w[https://www.deviantart.com/edsfox],
         published_at: nil,
         updated_at: nil,
         artist_commentary_title: "Silverhawks Quicksilver",
+        dtext_artist_commentary_title: "Silverhawks Quicksilver",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          First of all.. I love this cartoon from the 80's.. so I decide to make this Fan art of Quicksilver flying into the earth's sky..
+
+          I decided this way cuz I was experimenting with the cloud brush XD hahaha.. so pardon me if you expect him surrounded by space and stars.. I know I know.. but.. well I think it looked cool at the end..
+
+          Photoshop CS3, intuos3, few hours, reference on the character by SilverHawks cartoon series..
+
+          SilverHawks belongs to WarnerBros.
+
+          EDS
+        EOS
       )
     end
 
@@ -375,10 +453,12 @@ module Source::Tests::Extractor
         display_name: "AkiZero1510",
         username: "akizero1510",
         profile_url: "https://www.deviantart.com/akizero1510",
+        profile_urls: %w[https://www.deviantart.com/akizero1510],
         published_at: nil,
         updated_at: nil,
         tags: [],
         artist_commentary_title: "Ten miles of cherry blossoms",
+        dtext_artist_commentary_title: "Ten miles of cherry blossoms",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Commission for "shrimpHEBY":[https://www.deviantart.com/shrimpheby]
           Hope you guys enjoy! (｢･ω･)｢
@@ -433,8 +513,27 @@ module Source::Tests::Extractor
         image_urls: %w[https://wixmp-ed30a86b8c4ca887773594c2.wixmp.com/v/mp4/d204f74b-728d-4a3e-9d85-217e5f4fffa3/dew0240-8051caf7-f08a-4727-a974-7f5396644c2a.VideoQualities.res_1080p.23d4baf83a244c979bc3378b2643dfb6.mp4],
         media_files: [{ file_size: 13_369_722, width: 1920, height: 1080 }],
         page_url: "https://www.deviantart.com/cutenikechan/art/Amelia-900276912",
+        profile_url: "https://www.deviantart.com/cutenikechan",
+        profile_urls: %w[https://www.deviantart.com/cutenikechan],
+        display_name: "CuteNikeChan",
+        username: "cutenikechan",
         published_at: nil,
         updated_at: nil,
+        tags: [
+          ["chakraguardians", "https://www.deviantart.com/tag/chakraguardians"],
+          ["animation", "https://www.deviantart.com/tag/animation"],
+        ],
+        dtext_artist_commentary_title: "Amelia",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          my baby 💙💙💙
+          i finally finished this! gave myself a week and ended up taking 3 months LOL 💦
+          thanks for all the support! <3
+
+          available on youtube: <https://youtu.be/q_ZvkSLZL8Y>
+          ♫ : damper – deeper (ft. cookie) - <https://youtu.be/38gqxMmNo7Q>
+
+          (c) chakra guardians
+        EOS
       )
     end
 
@@ -448,10 +547,12 @@ module Source::Tests::Extractor
         display_name: "noizave",
         username: "noizave",
         profile_url: "https://www.deviantart.com/noizave",
+        profile_urls: %w[https://www.deviantart.com/noizave],
         published_at: Time.parse("2017-06-09T17:08:44.000000Z"),
         updated_at: nil,
         tags: %w[bar baz foo],
         artist_commentary_title: "hidden work",
+        dtext_artist_commentary_title: "hidden work",
       )
     end
 
@@ -462,6 +563,7 @@ module Source::Tests::Extractor
         media_files: [],
         page_url: "https://www.deviantart.com/bnjacob/art/Celestial-Muse-1-1007346855",
         profile_url: "https://www.deviantart.com/bnjacob",
+        profile_urls: %w[https://www.deviantart.com/bnjacob],
         display_name: "BNJacob",
         username: "bnjacob",
         other_names: ["BNJacob"],
@@ -494,9 +596,11 @@ module Source::Tests::Extractor
         "https://www.deviantart.com/theraceai/art/Realistic-Girl-14-1027403734",
         image_urls: [],
         page_url: "https://www.deviantart.com/theraceai/art/Ling-1027403734",
+        profile_url: "https://www.deviantart.com/theraceai",
         profile_urls: %w[https://www.deviantart.com/theraceai],
         display_name: "TheraceAI",
         username: "theraceai",
+        updated_at: nil,
         tags: [
           ["3d", "https://www.deviantart.com/tag/3d"],
           ["adventure", "https://www.deviantart.com/tag/adventure"],
@@ -626,6 +730,7 @@ module Source::Tests::Extractor
     context "A source with malformed links in the artist commentary" do
       strategy_should_work(
         "https://www.deviantart.com/dishwasher1910/art/Solar-Sisters-792488305",
+        updated_at: nil,
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Solar sisters
 
@@ -646,10 +751,35 @@ module Source::Tests::Extractor
         display_name: "noizave",
         username: "noizave",
         profile_url: "https://www.deviantart.com/noizave",
+        profile_urls: %w[https://www.deviantart.com/noizave],
         published_at: Time.parse("2017-06-09T14:42:34.000000Z"),
         updated_at: nil,
         tags: %w[bar baz foo],
         artist_commentary_title: "test post please ignore",
+        dtext_artist_commentary_title: "test post please ignore",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          blah blah
+          "test link":[http://www.google.com]
+
+          h1. lol
+
+          [b]blah[/b] [i]blah[/i] [u]blah[/u] [s]blah[/s]
+          herp derp
+
+          [quote]
+          this is a quote
+          [/quote]
+
+          1. one
+          2. two
+          3. three
+
+          * one
+          * two
+          * three
+
+          ":Heart:":[https://e.deviantart.net/emoticons/h/heart.gif]
+        EOS
       )
     end
 
@@ -664,10 +794,12 @@ module Source::Tests::Extractor
         display_name: "midorynn",
         username: "midorynn",
         profile_url: "https://www.deviantart.com/midorynn",
+        profile_urls: %w[https://www.deviantart.com/midorynn],
         published_at: Time.parse("2017-09-12T20:22:39.000000Z"),
         updated_at: nil,
         tags: %w[animation fanart nier_automata nierautomata nier_automata_2b],
         artist_commentary_title: "NieR: Automata Anime",
+        dtext_artist_commentary_title: "NieR: Automata Anime",
       )
     end
 
@@ -677,6 +809,7 @@ module Source::Tests::Extractor
         image_urls: [%r{https://images-wixmp-ed30a86b8c4ca887773594c2\.wixmp\.com/f/e785a455-56dc-4fbf-8a60-1ed3e6d6dadb/dgzhj1p-7f46a74d-703d-484a-9cf9-65e372810270\.png\?token=.+&filename=makima_looks_back_1_by_izzyrozenberg_dgzhj1p\.png}],
         media_files: [{ file_size: 2_696_188 }],
         page_url: "https://www.deviantart.com/izzyrozenberg/art/Makima-looks-back-1-1027063213",
+        profile_url: "https://www.deviantart.com/izzyrozenberg",
         profile_urls: %w[https://www.deviantart.com/izzyrozenberg],
         display_name: "IzzyRozenberg",
         username: "izzyrozenberg",
@@ -707,6 +840,7 @@ module Source::Tests::Extractor
     context "A DeviantArt post with deeply nested commentary" do
       strategy_should_work(
         "https://www.deviantart.com/sakimichan/art/Tifa-Pullup-pinup-841327466",
+        updated_at: nil,
         dtext_artist_commentary_desc: <<~EOS.chomp,
           [b]"Pixiv ":[https://www.pixiv.net/member.php?id=3384404]ll"facebook ":[https://www.facebook.com/Sakimichanart/] [/b]ll"Online Store":[https://sakimichanart.storenvy.com] ll "Tumblr":[https://sakimichan.tumblr.com] ll [b]"Patreon":[https://www.patreon.com/sakimichan][/b]ll[b]"Artstation":[https://www.artstation.com/artist/sakimichan][/b]l[b]"Instagram":[https://instagram.com/sakimi.chan/][/b] [b]"gumroad(tutorial store)":[https://gumroad.com/sakimichan][/b] [b]cubebrush"(new tutorial store)":[https://cubebrush.co/sakimichan][/b]
 
@@ -735,6 +869,7 @@ module Source::Tests::Extractor
     context "A DeviantArt post with <sub> tags in the commentary" do
       strategy_should_work(
         "https://www.deviantart.com/hoshi-pan/art/Speedpaint-Dolphins-And-Lemon-Juice-700265840",
+        updated_at: nil,
         dtext_artist_commentary_desc: <<~EOS.chomp,
           h1. SPEEDPAINT: "www.youtube.com/watch?v=M72Kg9…":[https://www.youtube.com/watch?v=M72Kg9KhPQc]
 
@@ -811,11 +946,13 @@ module Source::Tests::Extractor
           display_name: "noizave",
           username: "noizave",
           profile_url: "https://www.deviantart.com/noizave",
+          profile_urls: %w[https://www.deviantart.com/noizave],
           published_at: Time.parse("2018-09-09T21:04:06.000000Z"),
           updated_at: nil,
           tags: [],
           artist_commentary_title: "A pepe",
           artist_commentary_desc: "This is a test.",
+          dtext_artist_commentary_title: "A pepe",
         )
       end
 
@@ -829,11 +966,13 @@ module Source::Tests::Extractor
           display_name: "noizave",
           username: "noizave",
           profile_url: "https://www.deviantart.com/noizave",
+          profile_urls: %w[https://www.deviantart.com/noizave],
           published_at: nil,
           updated_at: nil,
           tags: [],
           artist_commentary_title: "A pepe",
           artist_commentary_desc: "This is a test.",
+          dtext_artist_commentary_title: "A pepe",
         )
       end
 
@@ -849,11 +988,13 @@ module Source::Tests::Extractor
           display_name: nil,
           username: "noizave",
           profile_url: "https://www.deviantart.com/noizave",
+          profile_urls: %w[https://www.deviantart.com/noizave],
           published_at: nil,
           updated_at: nil,
           tags: [],
           artist_commentary_title: nil,
           artist_commentary_desc: nil,
+          dtext_artist_commentary_title: "",
         )
       end
     end

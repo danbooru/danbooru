@@ -16,6 +16,9 @@ module Source::Tests::URL
       should be_profile_url(
         "https://sketch.pixiv.net/@user_ejkv8372",
       )
+
+      should parse_url("https://sketch.pixiv.net/items/5835314698645024323").into(api_url: "https://sketch.pixiv.net/api/items/5835314698645024323.json")
+      should parse_url("https://sketch.pixiv.net/@user_ejkv8372").into(api_url: nil)
     end
 
     should parse_url("https://img-sketch.pixiv.net/uploads/medium/file/4463372/8906921629213362989.jpg").into(site_name: "Pixiv Sketch")

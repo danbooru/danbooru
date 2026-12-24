@@ -16,13 +16,27 @@ module Source::Tests::Extractor
           https://public-files.gumroad.com/09i9nkpjeu4p7q3ef5nkimvn9emy
           https://public-files.gumroad.com/mvrkzjp8o8pg5tk68gjma6qtqufm
         ],
+        media_files: [
+          { file_size: 4_542_903 },
+          { file_size: 3_634_149 },
+          { file_size: 2_129_612 },
+          { file_size: 3_493_998 },
+          { file_size: 2_702_041 },
+          { file_size: 13_159_518 },
+          { file_size: 775_008 },
+          { file_size: 3_518_453 },
+        ],
         profile_url: "https://shuisongbrush.gumroad.com",
+        profile_urls: %w[https://shuisongbrush.gumroad.com],
         display_name: "shuisongbrush水松",
         username: "shuisongbrush",
         tag_name: "shuisongbrush",
         other_names: ["shuisongbrush水松", "shuisongbrush"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_title: "31 Water-Based Marker Brushes for Procreate Complete Workflow Brush Pack Sketch • Line Art • Coloring • Details By Shuisong",
+        dtext_artist_commentary_title: "31 Water-Based Marker Brushes for Procreate Complete Workflow Brush Pack Sketch • Line Art • Coloring • Details By Shuisong",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           h2. What's Included
 
@@ -67,10 +81,14 @@ module Source::Tests::Extractor
         media_files: [{ file_size: 859_625 }],
         page_url: nil,
         profile_url: nil,
+        profile_urls: [],
         display_name: nil,
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_title: nil,
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -80,14 +98,19 @@ module Source::Tests::Extractor
         "https://public-files.gumroad.com/ttijiftzbninovvk6af32kxbn5mq",
         referer: "https://shuisongbrush.gumroad.com/l/ambocd",
         image_urls: ["https://public-files.gumroad.com/ttijiftzbninovvk6af32kxbn5mq"],
+        media_files: [{ file_size: 4_542_903 }],
         page_url: "https://shuisongbrush.gumroad.com/l/ambocd",
         profile_url: "https://shuisongbrush.gumroad.com",
+        profile_urls: %w[https://shuisongbrush.gumroad.com],
         display_name: "shuisongbrush水松",
         username: "shuisongbrush",
         tag_name: "shuisongbrush",
         other_names: ["shuisongbrush水松", "shuisongbrush"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_title: "31 Water-Based Marker Brushes for Procreate Complete Workflow Brush Pack Sketch • Line Art • Coloring • Details By Shuisong",
+        dtext_artist_commentary_title: "31 Water-Based Marker Brushes for Procreate Complete Workflow Brush Pack Sketch • Line Art • Coloring • Details By Shuisong",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           h2. What's Included
 
@@ -152,6 +175,40 @@ module Source::Tests::Extractor
 
           "See what's new | Sign up for notifs":[https://gumroad.com/nyxaurelia]
         EOS
+      )
+    end
+
+    context "A nonexistent post" do
+      strategy_should_work(
+        "https://nyxaurelia.gumroad.com/p/this-post-does-not-exist",
+        image_urls: [],
+        page_url: "https://nyxaurelia.gumroad.com/p/this-post-does-not-exist",
+        profile_url: "https://nyxaurelia.gumroad.com",
+        profile_urls: %w[https://nyxaurelia.gumroad.com],
+        display_name: nil,
+        username: "nyxaurelia",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A nonexistent product" do
+      strategy_should_work(
+        "https://nyxaurelia.gumroad.com/l/zzzzzz",
+        image_urls: [],
+        page_url: "https://nyxaurelia.gumroad.com/l/zzzzzz",
+        profile_url: "https://nyxaurelia.gumroad.com",
+        profile_urls: %w[https://nyxaurelia.gumroad.com],
+        display_name: nil,
+        username: "nyxaurelia",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
   end

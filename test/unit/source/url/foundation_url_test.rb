@@ -63,6 +63,11 @@ module Source::Tests::URL
         full_image_url: "https://f8n-production-collection-assets.imgix.net/1/0xA56aA69B9bb03c9db627f5483eAbf92dbF39dcDC/11/nft.jpg",
         page_url: "https://foundation.app/mint/eth/0xA56aA69B9bb03c9db627f5483eAbf92dbF39dcDC/11",
       )
+
+      should parse_url("https://foundation.app/@~/~/6792").into(username: nil, collection: nil, page_url: "https://foundation.app/@foundation/foundation/6792")
+
+      should parse_url("https://f8n-ipfs-production.imgix.net/QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ/nft.png?q=80&auto=format").into(ipfs_url: "ipfs://QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ/nft.png")
+      should parse_url("https://foundation.app/@mochiiimo/foundation/97376").into(ipfs_url: nil)
     end
 
     should parse_url("https://f8n-ipfs-production.imgix.net/QmX4MotNAAj9Rcyew43KdgGDxU1QtXemMHoUTNacMLLSjQ/nft.png").into(site_name: "Foundation")

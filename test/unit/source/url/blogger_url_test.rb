@@ -27,6 +27,8 @@ module Source::Tests::URL
         "http://benbotport.blogspot.com",
         "http://vincentmcart.blogspot.com.es",
       )
+
+      should parse_url("https://vincentmcart.blogspot.com/p/blog.html").into(page_name: "blog", page_url: "https://vincentmcart.blogspot.com/p/blog.html", profile_url: "https://vincentmcart.blogspot.com")
     end
 
     should parse_url("https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj6Jup0xZMWnmN6anXS4vy2nxF7FO6zX-gzBg_4vnj-7ZNFBLPhDHE82PcD9AK98LwgSjzg4qilH5VDMzOj2KDA7eH-KBTMonuTkhihMzxCT3R5qcx_8pBqbtf45ohyiXoQxfFtByFG57dF/s1600/tali-litho.jpg").into(site_name: "Blogger")

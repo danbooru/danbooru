@@ -56,6 +56,8 @@ module Source::Tests::URL
       should parse_url("http://xkilikox.fc2web.com/image/haguruma00.jpg").into(
         profile_url: "http://xkilikox.fc2web.com",
       )
+
+      should parse_url("https://blog-imgs-119.fc2.com/n/i/y/niyamalog/bokuomapops.jpg").into(candidate_full_image_url: "https://blog-imgs-119.fc2.com/n/i/y/niyamalog/bokuomapop.jpg", candidate_page_urls: %w[http://niyamalog.blog.fc2.com/img/bokuomapop.jpg/ http://niyamalog.blog.fc2.com/img/bokuomapops.jpg/])
     end
 
     should parse_url("http://onidocoro.blog14.fc2.com/file/20071003061150.png").into(site_name: "FC2")

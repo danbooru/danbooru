@@ -73,5 +73,22 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A deleted or nonexistent post" do
+      strategy_should_work(
+        "https://taittsuu.com/users/razukichi/status/999999999",
+        image_urls: [],
+        page_url: "https://taittsuu.com/users/razukichi/status/999999999",
+        profile_url: "https://taittsuu.com/users/razukichi",
+        profile_urls: %w[https://taittsuu.com/users/razukichi],
+        display_name: nil,
+        username: "razukichi",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end

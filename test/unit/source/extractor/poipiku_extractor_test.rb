@@ -15,8 +15,12 @@ module Source::Tests::Extractor
         profile_url: "https://poipiku.com/583/",
         profile_urls: %w[https://poipiku.com/583/ https://x.com/avocado_0w0],
         display_name: "リアクションありがとう～～",
+        username: nil,
         tag_name: "poipiku_583",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           雨の日てる
         EOS
@@ -35,11 +39,15 @@ module Source::Tests::Extractor
         profile_url: "https://poipiku.com/6849873/",
         profile_urls: %w[https://poipiku.com/6849873/],
         display_name: "omo_chi2",
+        username: nil,
         tag_name: "omo_chi2",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_desc: <<~EOS.chomp,
           オモチ。トップの邪魔するcrちゃん<br>キスしてるだけ
         EOS
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           オモチ。トップの邪魔するcrちゃん
           キスしてるだけ
@@ -61,11 +69,15 @@ module Source::Tests::Extractor
         profile_url: "https://poipiku.com/6849873/",
         profile_urls: %w[https://poipiku.com/6849873/],
         display_name: "omo_chi2",
+        username: nil,
         tag_name: "omo_chi2",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_desc: <<~EOS.chomp,
           オモチ。トップの邪魔するcrちゃん<br>キスしてるだけ
         EOS
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           オモチ。トップの邪魔するcrちゃん
           キスしてるだけ
@@ -86,11 +98,15 @@ module Source::Tests::Extractor
         profile_url: "https://poipiku.com/6849873/",
         profile_urls: %w[https://poipiku.com/6849873/],
         display_name: "omo_chi2",
+        username: nil,
         tag_name: "omo_chi2",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         artist_commentary_desc: <<~EOS.chomp,
           オモチ。トップの邪魔するcrちゃん<br>キスしてるだけ
         EOS
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           オモチ。トップの邪魔するcrちゃん
           キスしてるだけ
@@ -104,6 +120,7 @@ module Source::Tests::Extractor
         image_urls: [%r{https://cdn.poipiku.com/004410796/010302842_4pC4tszN1\.png\?Expires=.*&Signature=.*&Key-Pair-Id=.*}],
         media_files: [{ file_size: 10_801_572 }],
         page_url: "https://poipiku.com/4410796/10302842.html",
+        profile_url: "https://poipiku.com/4410796/",
         profile_urls: %w[https://poipiku.com/4410796/],
         display_name: "Donburi",
         username: nil,
@@ -126,8 +143,12 @@ module Source::Tests::Extractor
         profile_url: "https://poipiku.com/6849873/",
         profile_urls: %w[https://poipiku.com/6849873/],
         display_name: "omo_chi2",
+        username: nil,
         tag_name: "omo_chi2",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           オモチの体型こうだったらいいな絵
           ⚠︎全裸
@@ -147,8 +168,12 @@ module Source::Tests::Extractor
         profile_url: "https://poipiku.com/927572/",
         profile_urls: %w[https://poipiku.com/927572/],
         display_name: "KAIFEI",
+        username: nil,
         tag_name: "kaifei",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "博士出浴(裸體",
       )
     end
@@ -160,8 +185,12 @@ module Source::Tests::Extractor
         image_urls: [%r{https://cdn.poipiku.com/006849873/008140534_016466597_y4Z3HEJH1\.jpeg\?Expires=\d*&Signature=.*&Key-Pair-Id=.*}],
         profile_url: "https://poipiku.com/6849873/",
         display_name: "omo_chi2",
+        username: nil,
         tag_name: "omo_chi2",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           モブチ(モブ女、モブ男×cr)
           ⚠︎モブ姦、無理矢理
@@ -189,9 +218,12 @@ module Source::Tests::Extractor
           { file_size: 954_805 },
         ],
         page_url: "https://poipiku.com/11804030/12317737.html",
+        profile_url: "https://poipiku.com/11804030/",
         profile_urls: %w[https://poipiku.com/11804030/],
         display_name: "ナナミ",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -206,9 +238,12 @@ module Source::Tests::Extractor
         "https://poipiku.com/8696274/11543760.html",
         image_urls: [],
         page_url: "https://poipiku.com/8696274/11543760.html",
+        profile_url: "https://poipiku.com/8696274/",
         profile_urls: %w[https://poipiku.com/8696274/],
         display_name: "nono",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -227,8 +262,11 @@ module Source::Tests::Extractor
         profile_url: "https://poipiku.com/16109/",
         profile_urls: %w[https://marshmallow-qa.com/_otsubo_ https://odaibako.net/u/kmbkshbnlss https://poipiku.com/16109/ https://www.pixiv.net/users/46937590],
         display_name: "緊縛師ボンレス（ル×ガの民）",
+        username: nil,
         tag_name: "poipiku_16109",
         other_names: ["緊縛師ボンレス（ル×ガの民）"],
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["腐向け", "https://poipiku.com/SearchIllustByTagPcV.jsp?KWD=腐向け"],
           ["TOBL", "https://poipiku.com/SearchIllustByTagPcV.jsp?KWD=TOBL"],
@@ -249,8 +287,12 @@ module Source::Tests::Extractor
         image_urls: %w[],
         profile_url: "https://poipiku.com/2210523/",
         display_name: "るーとzakkubarannnn",
+        username: nil,
         tag_name: "zakkubarannnn",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           今日はここまでにしとく
           なんか塗れば塗るほどエロいのかわかんなくなってきたし、そもそもなんでディルックさんがこんなガンガンに種付してくれるのかの理由も別途アウトプットしたくなってきてる(私の中で色々設定がある模様)しで、も〜〜1日の時間と私の集中力がたりませえん！！
@@ -264,9 +306,12 @@ module Source::Tests::Extractor
         "https://poipiku.com/5846181/12905174.html",
         image_urls: [],
         page_url: "https://poipiku.com/5846181/12905174.html",
+        profile_url: "https://poipiku.com/5846181/",
         profile_urls: %w[https://poipiku.com/5846181/],
         display_name: "sira5_3",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -284,10 +329,14 @@ module Source::Tests::Extractor
         image_urls: [],
         profile_url: "https://poipiku.com/302292/",
         display_name: "(　˙👅˙　)",
+        username: nil,
         tag_name: "poipiku_302292",
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["突発", "https://poipiku.com/SearchIllustByTagPcV.jsp?KWD=突発"],
         ],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           運転中うっかり助手席の人の大事な所に触れちゃってあわあわするディミレスが見たかったのにどうしてこうなった(*´･д･)??
 
@@ -305,8 +354,12 @@ module Source::Tests::Extractor
         image_urls: [],
         profile_url: "https://poipiku.com/1727580/",
         display_name: nil,
+        username: nil,
         tag_name: "poipiku_1727580",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
       )
     end
@@ -321,9 +374,12 @@ module Source::Tests::Extractor
           { file_size: 1_504_925 },
         ],
         page_url: "https://poipiku.com/9416896/10718302.html",
+        profile_url: "https://poipiku.com/9416896/",
         profile_urls: %w[https://poipiku.com/9416896/],
         display_name: "46_UnknownLor",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "箸にも棒にも掛からない",
@@ -340,9 +396,12 @@ module Source::Tests::Extractor
           { file_size: 1_504_925 },
         ],
         page_url: "https://poipiku.com/9416896/10718302.html",
+        profile_url: "https://poipiku.com/9416896/",
         profile_urls: %w[https://poipiku.com/9416896/],
         display_name: "46_UnknownLor",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "箸にも棒にも掛からない",

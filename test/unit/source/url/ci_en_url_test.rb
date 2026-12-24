@@ -85,6 +85,8 @@ module Source::Tests::URL
       should parse_url("https://media.ci-en.jp/public/cover/creator/00011019/ae96c79d7626c8127bfe9823111601d3b566977d19c3aa0409de4ef838f8dc12/image-990-c.jpg").into(
         creator_id: "11019",
       )
+
+      should parse_url("https://ci-en.net/creator/492").into(image_sample?: nil)
     end
 
     should parse_url("https://media.ci-en.jp/private/attachment/creator/00011019/62a643d6423c18ec1be16826d687cefb47d8304de928a07c6389f8188dfe6710/image-800.jpg?px-time=1700517240&px-hash=eb626eafb7e5733c96fb0891188848dac10cb84c").into(site_name: "Ci-En")

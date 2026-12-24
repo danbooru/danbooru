@@ -51,6 +51,10 @@ module Source::Tests::URL
         "https://cc.fantia.jp/uploads/post_content/file/6235470/2688dbae_20250612_050_030_150.png?Key-Pair-Id=APKAIOCKYZS7WKBB6G7A&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly9jYy5mYW50aWEuanAvdXBsb2Fkcy9wb3N0X2NvbnRlbnQvZmlsZS82MjM1NDcwLzI2ODhkYmFlXzIwMjUwNjEyXzA1MF8wMzBfMTUwLnBuZyIsIkNvbmRpdGlvbiI6eyJEYXRlTGVzc1RoYW4iOnsiQVdTOkVwb2NoVGltZSI6MTc0OTc4MTY4NH19fV19&Signature=p6ZTptY1lhwxRHwa4vviixnpoTgEpPW2jWM4yWNYzGWhNldyvML0H~7rOhpKFNMqzynT3YX4FN1E8RgLzwLmKbaUJINI58PDvcjYmbtn0HLB2npe7XuDh7syvEia9mIl6G3JNW~bxMOua9AmeK5WmgsrbLHMz1~~emfnMVyFPhv-BS64RdjBYdN-3pqF7hv5P6EgpQvj1uhkz~kT0VCSm1uVMWFmS7dyw5AhRiZUH0KXsSWYIUmE-e4PqkTDnNBzMJhBLFBDZ75CHm5vNg140MaumstDck~snfPjsj76F5sDdCDXWbcpUEn3BONcRPSiefWznxMCLj6kVm3QOYDD2Q__",
         "https://fantia.jp/posts/2533616/album_image?query=YsSkcpdnlam4JOy5dGHafbrSgfCZoMUmfrWD1XEouNkfO9Qk%2BC5Arv7ovxaiIo%2FEeJe5TI9mWDodDBp%2BzIIh70HJ6c0sWH8wMCc%2FM6IhDIKpxE%2BM1Zc1--Ol9M7yLd5TswwnZ5--wZ7u4P1tCVaAoL5ymFfA5Q%3D%3D",
       )
+
+      should parse_url("https://fantia.jp/posts/1148334").into(work_id: "1148334", work_type: "post", image_sample?: nil)
+      should parse_url("https://fantia.jp/products/249638").into(work_id: "249638", work_type: "product")
+      should parse_url("https://fantia.jp/fanclubs/64496").into(work_id: nil, work_type: nil)
     end
 
     should parse_url("https://c.fantia.jp/uploads/post/file/1070093/16faf0b1-58d8-4aac-9e86-b243063eaaf1.jpeg").into(site_name: "Fantia")

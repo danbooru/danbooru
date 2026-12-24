@@ -12,6 +12,7 @@ module Source::Tests::Extractor
           https://downloads.fanbox.cc/images/post/1141325/h48L2mbm39qqNUB1abLAvzvg.png
         ],
         artist_commentary_title: "栗山やんみ（デザイン）",
+        dtext_artist_commentary_title: "栗山やんみ（デザイン）",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           ˗ˋˏ Special Thanks ˎˊ˗ (敬称略)
 
@@ -38,8 +39,11 @@ module Source::Tests::Extractor
         EOS
         page_url: "https://yanmi0308.fanbox.cc/posts/1141325",
         profile_url: "https://yanmi0308.fanbox.cc",
+        profile_urls: %w[https://yanmi0308.fanbox.cc],
         display_name: "栗山やんみ",
         username: "yanmi0308",
+        published_at: nil,
+        updated_at: nil,
         media_files: [
           { file_size: 431_225 },
           { file_size: 753_048 },
@@ -62,6 +66,7 @@ module Source::Tests::Extractor
           https://downloads.fanbox.cc/images/post/209386/AGGWF0JxytFcNL2ybPKBaqp7.jpeg
         ],
         artist_commentary_title: "水着BBちゃん＋アラフィフ＋ライダーさん",
+        dtext_artist_commentary_title: "水着BBちゃん＋アラフィフ＋ライダーさん",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           今週のらくがきまとめ
 
@@ -85,8 +90,15 @@ module Source::Tests::Extractor
         EOS
         page_url: "https://chanxco.fanbox.cc/posts/209386",
         profile_url: "https://chanxco.fanbox.cc",
+        profile_urls: %w[https://chanxco.fanbox.cc],
         display_name: "CHANxCO",
         username: "chanxco",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["らくがき", "https://fanbox.cc/tags/らくがき"],
+          ["FGO", "https://fanbox.cc/tags/FGO"],
+        ],
         media_files: [
           { file_size: 245_678 },
           { file_size: 320_056 },
@@ -100,6 +112,7 @@ module Source::Tests::Extractor
         "https://downloads.fanbox.cc/images/post/209386/w/1200/8dRNHXkFqAwSt31W2Bg8fSdL.jpeg",
         image_urls: ["https://downloads.fanbox.cc/images/post/209386/8dRNHXkFqAwSt31W2Bg8fSdL.jpeg"],
         artist_commentary_title: "水着BBちゃん＋アラフィフ＋ライダーさん",
+        dtext_artist_commentary_title: "水着BBちゃん＋アラフィフ＋ライダーさん",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           今週のらくがきまとめ
 
@@ -123,9 +136,16 @@ module Source::Tests::Extractor
         EOS
         page_url: "https://chanxco.fanbox.cc/posts/209386",
         profile_url: "https://chanxco.fanbox.cc",
+        profile_urls: %w[https://chanxco.fanbox.cc],
         media_files: [{ file_size: 320_056 }],
         display_name: "CHANxCO",
         username: "chanxco",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["らくがき", "https://fanbox.cc/tags/らくがき"],
+          ["FGO", "https://fanbox.cc/tags/FGO"],
+        ],
       )
     end
 
@@ -133,6 +153,8 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://mfr.fanbox.cc/posts/1306390",
         image_urls: ["https://downloads.fanbox.cc/images/post/1306390/VOXblkyvltL5fRhMoR7RdSkk.png"],
+        media_files: [{ file_size: 1_032_004 }],
+        page_url: "https://mfr.fanbox.cc/posts/1306390",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           これからセックスしまーす♪と言ってるシーン(･ω･｀)
 
@@ -141,8 +163,13 @@ module Source::Tests::Extractor
           ※海苔強化して再アップしました( 'A`;)
         EOS
         profile_url: "https://mfr.fanbox.cc",
+        profile_urls: %w[https://mfr.fanbox.cc],
         display_name: "もふりる",
         username: "mfr",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "夏ちんちん",
       )
     end
 
@@ -153,8 +180,26 @@ module Source::Tests::Extractor
           "https://downloads.fanbox.cc/files/post/3975317/eatOUYGtAR2jESVVWkeK57px.mp4",
           "https://downloads.fanbox.cc/files/post/3975317/hbydNywJEmIlUeL5lTQfQjJi.mp4",
         ],
+        media_files: [
+          { file_size: 50_764_728 },
+          { file_size: 50_623_307 },
+        ],
+        page_url: "https://gomeifuku.fanbox.cc/posts/3975317",
+        profile_url: "https://gomeifuku.fanbox.cc",
+        profile_urls: %w[https://gomeifuku.fanbox.cc],
         display_name: "懈怠の心",
         username: "gomeifuku",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "【skeb】外来韋編レミリアの動画",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          "skeb_レミリア.zip":[https://downloads.fanbox.cc/files/post/3975317/hyrSAyAuSqrwTRYMj0VKHagP.zip]
+
+          "skeb_レミリア.mp4":[https://downloads.fanbox.cc/files/post/3975317/hbydNywJEmIlUeL5lTQfQjJi.mp4]
+
+          "skeb_レミリアwithフランちゃん.mp4":[https://downloads.fanbox.cc/files/post/3975317/eatOUYGtAR2jESVVWkeK57px.mp4]
+        EOS
       )
     end
 
@@ -164,9 +209,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://downloads.fanbox.cc/files/post/7268460/33CriopgBCfntPh4CQIupnFo.mp4],
         media_files: [{ file_size: 12_112_390 }],
         page_url: "https://hisha.fanbox.cc/posts/7268460",
+        profile_url: "https://hisha.fanbox.cc",
         profile_urls: %w[https://hisha.fanbox.cc],
         display_name: "飛者",
         username: "hisha",
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["タイムラプス", "https://fanbox.cc/tags/タイムラプス"],
           ["全体公開", "https://fanbox.cc/tags/全体公開"],
@@ -184,10 +232,18 @@ module Source::Tests::Extractor
     context "A cover image" do
       strategy_should_work(
         "https://pixiv.pximg.net/c/1620x580_90_a2_g5/fanbox/public/images/creator/23800170/cover/bT4hCcuzXuoh2JWQbBXINlVV.jpeg",
+        image_urls: %w[https://pixiv.pximg.net/fanbox/public/images/creator/23800170/cover/bT4hCcuzXuoh2JWQbBXINlVV.jpeg],
         media_files: [{ file_size: 747_660 }],
+        page_url: "https://hisha.fanbox.cc",
         profile_url: "https://hisha.fanbox.cc",
+        profile_urls: %w[https://hisha.fanbox.cc],
         display_name: "飛者",
         username: "hisha",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -197,9 +253,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://downloads.fanbox.cc/images/post/319269/4NB24h1Zde4wjspQiw8Y1HGm.jpeg],
         media_files: [{ file_size: 2_023_770 }],
         page_url: "https://intokuinfo.fanbox.cc/posts/319269",
+        profile_url: "https://intokuinfo.fanbox.cc",
         profile_urls: %w[https://intokuinfo.fanbox.cc],
         display_name: "遠藤弘土",
         username: "intokuinfo",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "【みんな向け】落書きその２　ドラクエ１１のベロニカ　支援者向け高解像度版（横1920 縦1080）",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -217,9 +276,12 @@ module Source::Tests::Extractor
         "https://pixiv.pximg.net/c/400x400_90_a2_g5/fanbox/public/images/creator/29999491/profile/Ew6fOhLGPvmUcwU6FyH8JAMX.jpeg",
         image_urls: %w[https://pixiv.pximg.net/c/400x400_90_a2_g5/fanbox/public/images/creator/29999491/profile/Ew6fOhLGPvmUcwU6FyH8JAMX.jpeg], # 404
         page_url: "https://verdey1104.fanbox.cc",
+        profile_url: "https://verdey1104.fanbox.cc",
         profile_urls: %w[https://verdey1104.fanbox.cc],
         display_name: "Verdey",
         username: "verdey1104",
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
@@ -232,10 +294,15 @@ module Source::Tests::Extractor
         "https://eclipsehake.fanbox.cc/posts/4246830",
         page_url: "https://eclipsehake.fanbox.cc/posts/4246830",
         profile_url: "https://eclipsehake.fanbox.cc",
+        profile_urls: %w[https://eclipsehake.fanbox.cc],
         image_urls: ["https://downloads.fanbox.cc/images/post/4246830/XUW76l3mT1yxkjbMTVeMow4w.jpeg"],
+        media_files: [{ file_size: 310_328 }],
         display_name: "北白 中三",
         username: "eclipsehake",
+        published_at: nil,
+        updated_at: nil,
         artist_commentary_title: "シアリュ―",
+        dtext_artist_commentary_title: "シアリュ―",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           🐉👻♂
 
@@ -245,7 +312,13 @@ module Source::Tests::Extractor
 
           旅パ会社の期待の新人。享年20歳(推定)のアンデッド。生前の記憶が殆ど無く彷徨っていた所をスカウトされ就職。霊符で式神的なモノを呼び出して戦う。お人好しで頼まれ事は断れないタイプ。
         EOS
-        tags: [],
+        tags: [
+          ["shieldPKG", "https://fanbox.cc/tags/shieldPKG"],
+          ["ポケモン擬人化", "https://fanbox.cc/tags/ポケモン擬人化"],
+          ["擬人化", "https://fanbox.cc/tags/擬人化"],
+          ["ポケモン", "https://fanbox.cc/tags/ポケモン"],
+          ["ポケ擬", "https://fanbox.cc/tags/ポケ擬"],
+        ],
       )
     end
 
@@ -255,6 +328,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://downloads.fanbox.cc/images/post/10274875/kvTBhV0kxabbEYCTijx0BpOz.png],
         media_files: [{ file_size: 12_053_977 }],
         page_url: "https://asdkd123.fanbox.cc/posts/10274875",
+        profile_url: "https://asdkd123.fanbox.cc",
         profile_urls: %w[https://asdkd123.fanbox.cc],
         display_name: "asdkd123",
         username: "asdkd123",
@@ -403,6 +477,13 @@ module Source::Tests::Extractor
           https://downloads.fanbox.cc/images/post/182757/nuUSVVRBQtX8PbM0EZfsxm10.jpeg
           https://downloads.fanbox.cc/images/post/182757/FoIfvG0HherxG674FGIljOls.jpeg
         ],
+        media_files: [
+          { file_size: 626_928 },
+          { file_size: 65_164 },
+          { file_size: 58_872 },
+          { file_size: 55_388 },
+          { file_size: 47_180 },
+        ],
         page_url: "https://official.fanbox.cc/posts/182757",
         profile_url: "https://official.fanbox.cc",
         profile_urls: %w[https://official.fanbox.cc],
@@ -493,16 +574,72 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A full image URL without a referer" do
+      strategy_should_work(
+        "https://downloads.fanbox.cc/images/post/39714/JvjJal8v1yLgc5DPyEI05YpT.png",
+        image_urls: ["https://downloads.fanbox.cc/images/post/39714/JvjJal8v1yLgc5DPyEI05YpT.png"],
+        page_url: "https://www.fanbox.cc/manage/posts/39714",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A profile URL in the old pixiv format" do
+      strategy_should_work(
+        "https://www.pixiv.net/fanbox/creator/1566167",
+        image_urls: [],
+        page_url: nil,
+        # Artists are looked up by the profile URL as given, so checking `profile_url` here wouldn't find this one.
+        profile_urls: ["https://omu001.fanbox.cc"],
+        display_name: "むっしゅ",
+        username: "omu001",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A nonexistent profile URL in the old pixiv format" do
+      strategy_should_work(
+        "https://www.pixiv.net/fanbox/creator/999999999",
+        image_urls: [],
+        page_url: nil,
+        profile_url: "https://www.pixiv.net/fanbox/creator/999999999",
+        profile_urls: ["https://www.pixiv.net/fanbox/creator/999999999"],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A deleted Fanbox post" do
       strategy_should_work(
         "https://wakura081.fanbox.cc/posts/4923490",
         page_url: "https://wakura081.fanbox.cc/posts/4923490",
         profile_url: "https://wakura081.fanbox.cc",
+        profile_urls: %w[https://wakura081.fanbox.cc],
         image_urls: [],
         display_name: "わくら",
         username: "wakura081",
+        published_at: nil,
+        updated_at: nil,
         artist_commentary_title: nil,
         artist_commentary_desc: nil,
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
         tags: [],
       )
     end

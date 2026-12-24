@@ -47,9 +47,12 @@ module Source::Tests::Extractor
           "https://xfolio.jp/portfolio/ben1shoga",
         ],
         artist_name: "くれない",
+        published_at: nil,
+        updated_at: nil,
         username: "ben1shoga",
         tags: ["くれない", "イラスト", "ブルアカ二次創作", "ブルーアーカイブ", "ミドリ(ブルーアーカイブ)", "モモイ(ブルーアーカイブ)", "二次創作"],
         artist_commentary_title: "モモミドビキニ！",
+        dtext_artist_commentary_title: "モモミドビキニ！",
         dtext_artist_commentary_desc: "ビキニだ！モモミドだ！",
       )
     end
@@ -63,6 +66,8 @@ module Source::Tests::Extractor
         media_files: [
           { file_size: 1_971_870 },
         ],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -75,6 +80,8 @@ module Source::Tests::Extractor
         media_files: [
           { file_size: 1_971_870 },
         ],
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -86,6 +93,8 @@ module Source::Tests::Extractor
         ],
         display_name: "望月りく",
         username: "riku_mochiduki",
+        published_at: nil,
+        updated_at: nil,
       )
     end
   end

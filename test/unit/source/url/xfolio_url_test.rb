@@ -52,6 +52,8 @@ module Source::Tests::URL
         work_id: "329367",
         page_url: nil,
       )
+
+      should parse_url("https://xfolio.jp/fullscale_image?image_id=1128032&work_id=237599").into(work_id: "237599", image_id: "1128032", page_url: nil)
     end
 
     should parse_url("https://xfolio.jp/user_asset.php?id=1128032&work_id=237599&work_image_id=1128032&type=work_image").into(site_name: "Xfolio")

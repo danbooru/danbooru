@@ -30,6 +30,10 @@ module Source::Tests::URL
         "https://4chan.org/4channews?all#132",
         "https://4chan.org/4channews.php?all#132",
       )
+
+      should parse_url("http://zip.4chan.org/a/src/1201922408724s.jpg").into(image_type: :preview, full_image_url: nil)
+      should parse_url("https://boards.4channel.org/vt/thread/37293562").into(api_url: "https://a.4cdn.org/vt/thread/37293562.json")
+      should parse_url("https://i.4cdn.org/vt/1611919211191.jpg").into(api_url: nil)
     end
 
     should parse_url("https://i.4cdn.org/vt/1668729957824814.webm").into(site_name: "4chan")

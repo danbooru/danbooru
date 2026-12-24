@@ -80,6 +80,11 @@ module Source::Tests::URL
       should parse_url("https://sp.manga.nicovideo.jp/watch/mg316708").into(
         page_url: "https://manga.nicovideo.jp/watch/mg316708",
       )
+
+      should parse_url("https://deliver.cdn.nicomanga.jp/thumb/10543313p?1592370039").into(image_id: "10543313")
+      should parse_url("https://deliver.cdn.nicomanga.jp/thumb/aHR0cHM6Ly9kZWxpdmVyLmNkbi5uaWNvbWFuZ2EuanAvdGh1bWIvODEwMDk2OHA_MTU2NTY5OTg4MA.webp").into(image_id: nil, page_url: nil)
+      should parse_url("https://dic.nicovideo.jp/oekaki/176310.png").into(page_url: "https://dic.nicovideo.jp/oekaki_id/176310")
+      should parse_url("https://dic.nicovideo.jp/oekaki_id/340604").into(page_url: "https://dic.nicovideo.jp/oekaki_id/340604")
     end
 
     should parse_url("http://lohas.nicoseiga.jp/priv/3521156?e=1382558156&h=f2e089256abd1d453a455ec8f317a6c703e2cedf").into(site_name: "Nico Seiga")

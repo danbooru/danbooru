@@ -22,11 +22,16 @@ module Source::Tests::Extractor
         page_url: "https://seiga.nicovideo.jp/seiga/im4937663",
         tags: tags,
         artist_name: "osamari",
+        published_at: nil,
+        updated_at: nil,
         other_names: ["osamari"],
         tag_name: "nicoseiga_7017777",
         profile_url: "https://seiga.nicovideo.jp/user/illust/7017777",
+        profile_urls: %w[https://seiga.nicovideo.jp/user/illust/7017777],
+        username: nil,
         artist_commentary_title: "コジコジ",
         artist_commentary_desc: "コジコジのドット絵\nこんなかわいらしい容姿で毒を吐くコジコジが堪らん（切実）",
+        dtext_artist_commentary_title: "コジコジ",
       )
     end
 
@@ -46,11 +51,16 @@ module Source::Tests::Extractor
         page_url: "https://seiga.nicovideo.jp/seiga/im4937663",
         tags: tags,
         artist_name: "osamari",
+        published_at: nil,
+        updated_at: nil,
         other_names: ["osamari"],
         tag_name: "nicoseiga_7017777",
         profile_url: "https://seiga.nicovideo.jp/user/illust/7017777",
+        profile_urls: %w[https://seiga.nicovideo.jp/user/illust/7017777],
+        username: nil,
         artist_commentary_title: "コジコジ",
         artist_commentary_desc: "コジコジのドット絵\nこんなかわいらしい容姿で毒を吐くコジコジが堪らん（切実）",
+        dtext_artist_commentary_title: "コジコジ",
       )
     end
 
@@ -72,9 +82,14 @@ module Source::Tests::Extractor
         image_urls: image_urls,
         page_url: "https://manga.nicovideo.jp/watch/mg470189",
         artist_name: "風呂",
+        published_at: nil,
+        updated_at: nil,
         profile_url: "https://seiga.nicovideo.jp/user/illust/20797022",
+        profile_urls: %w[https://seiga.nicovideo.jp/user/illust/20797022],
+        username: nil,
         artist_commentary_title: "ハコ女子 1ハコ目",
         artist_commentary_desc: "同じクラスの箱田さんはいつもハコを被っている。しかしてその素顔は…？　twitter(@hakojoshi1)にてだいたい毎日更新中。こっちだともうちょっと先まで読めるよ。",
+        dtext_artist_commentary_title: "ハコ女子 1ハコ目",
       )
     end
 
@@ -92,10 +107,15 @@ module Source::Tests::Extractor
         ],
         page_url: "https://manga.nicovideo.jp/watch/mg658198",
         artist_name: "あろめみ",
+        published_at: nil,
+        updated_at: nil,
         profile_url: "https://seiga.nicovideo.jp/user/illust/123720050",
+        profile_urls: %w[https://seiga.nicovideo.jp/user/illust/123720050],
+        username: nil,
         tags: %w[DIY 日常],
         artist_commentary_title: "工作少女 Do It Yourself !!",
         artist_commentary_desc: "作業中のひとにいきなり話しかけるのはやめましょう",
+        dtext_artist_commentary_title: "工作少女 Do It Yourself !!",
       )
     end
 
@@ -117,9 +137,12 @@ module Source::Tests::Extractor
           { file_size: 113_071 },
         ],
         page_url: "https://manga.nicovideo.jp/watch/mg485611",
+        profile_url: "https://seiga.nicovideo.jp/user/illust/1116797",
         profile_urls: %w[https://seiga.nicovideo.jp/user/illust/1116797],
         display_name: "まいまい",
         username: nil,
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["ドラゴンクエスト", "https://seiga.nicovideo.jp/manga/tag/ドラゴンクエスト"],
           ["4コマ", "https://seiga.nicovideo.jp/manga/tag/4コマ"],
@@ -148,6 +171,9 @@ module Source::Tests::Extractor
         "https://lohas.nicoseiga.jp/thumb/6844226i",
         image_urls: [%r{https://lohas\.nicoseiga\.jp/priv/\h+/\d+/6844226}],
         page_url: "https://seiga.nicovideo.jp/seiga/im6844226",
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -157,6 +183,9 @@ module Source::Tests::Extractor
         referer: "https://seiga.nicovideo.jp/watch/mg389884",
         image_urls: [%r{https://lohas\.nicoseiga\.jp/priv/\h+/\d+/9146749}],
         page_url: "https://manga.nicovideo.jp/watch/mg389884",
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -164,6 +193,9 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://drm.cdn.nicomanga.jp/image/d4a2faa68ec34f95497db6601a4323fde2ccd451_9537/8017978p?1570012695",
         image_urls: [%r{https://lohas\.nicoseiga\.jp/priv/\h+/\d+/8017978}],
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -173,6 +205,10 @@ module Source::Tests::Extractor
         image_urls: [%r{https://lohas\.nicoseiga\.jp/priv/\h+/\d+/10922621}],
         page_url: "https://seiga.nicovideo.jp/seiga/im10922621",
         profile_url: "https://seiga.nicovideo.jp/user/illust/2258804",
+        profile_urls: %w[https://seiga.nicovideo.jp/user/illust/2258804],
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -203,8 +239,13 @@ module Source::Tests::Extractor
         "https://nico.ms/mg310193",
         image_urls: image_urls,
         artist_name: nil,
+        published_at: nil,
+        updated_at: nil,
         profile_url: nil,
+        profile_urls: [],
+        username: nil,
         artist_commentary_title: "ライブダンジョン！ 第1話前半",
+        dtext_artist_commentary_title: "ライブダンジョン！ 第1話前半",
       )
     end
 
@@ -213,7 +254,11 @@ module Source::Tests::Extractor
         "https://seiga.nicovideo.jp/seiga/im520647",
         image_urls: [%r{https://lohas\.nicoseiga\.jp/priv/\h+/\d+/520647}],
         artist_name: nil,
+        published_at: nil,
+        updated_at: nil,
         profile_url: nil,
+        profile_urls: [],
+        username: nil,
       )
     end
 
@@ -283,6 +328,9 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://dic.nicovideo.jp/oekaki/52833.png",
         image_urls: ["https://dic.nicovideo.jp/oekaki/52833.png"],
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
       )
     end
 
@@ -296,8 +344,11 @@ module Source::Tests::Extractor
         "https://seiga.nicovideo.jp/watch/mg302561",
         image_urls: image_urls,
         page_url: "https://manga.nicovideo.jp/watch/mg302561",
+        username: nil,
         tags: [["ロリ", "https://seiga.nicovideo.jp/manga/tag/ロリ"]],
         artist_name: "とろてい",
+        published_at: nil,
+        updated_at: nil,
         other_names: ["とろてい"],
         tag_name: "nicoseiga_1848060",
       )
@@ -311,7 +362,10 @@ module Source::Tests::Extractor
         page_url: "https://seiga.nicovideo.jp/seiga/im8992650",
         profile_url: "https://seiga.nicovideo.jp/user/illust/11890767",
         profile_urls: %w[https://seiga.nicovideo.jp/user/illust/11890767],
+        username: nil,
         artist_name: "歯に挟まった昆布",
+        published_at: nil,
+        updated_at: nil,
         other_names: ["歯に挟まった昆布"],
         tag_name: "nicoseiga_11890767",
         tags: [

@@ -29,6 +29,9 @@ module Source::Tests::URL
       should parse_url("http://lh5.ggpht.com/-ykP8cKuqOfU/UKEOptJJvoI/AAAAAAAAMAY/Kp7qo5A50E8/").into(
         full_image_url: "https://lh5.ggpht.com/-ykP8cKuqOfU/UKEOptJJvoI/AAAAAAAAMAY/Kp7qo5A50E8/d/",
       )
+
+      should parse_url("https://forms.gle/CK6UER39rK5qKnnT8", "https://photos.app.goo.gl/eHfTwV866X4Vf7Zt5").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://lh3.googleusercontent.com/").into(full_image_url: nil)
     end
 
     should parse_url("https://lh3.googleusercontent.com/qAhRBhfciCcosUoYHPJr5WtNYSJ81vpSqcQwbQitZtsR3mB2aCUj7J5LvhJOCfWn-CWqiLB18SyTr1VJvm_HI7B72opIAMZiZvg=s400").into(site_name: "Google")

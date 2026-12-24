@@ -63,6 +63,8 @@ module Source::Tests::URL
         profile_url: "https://boosty.to/rebeccagod",
         page_url: nil,
       )
+
+      should parse_url("https://boosty.to/").into(page_url: nil, profile_url: nil, bad_source?: true)
     end
 
     should parse_url("https://images.boosty.to/image").into(profile_url: nil)

@@ -22,6 +22,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2024-02-08T11:21:50.410000Z"),
         updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "らき☆すた原作２０周年おめでとうございます",
       )
     end
@@ -216,12 +217,14 @@ module Source::Tests::Extractor
         image_urls: %w[https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:mymwxdm4zedrqufkotuxn72k&cid=bafkreih2h3eretfhugjzao5af3jc5zxfydsdyvyijhfi7ij4et55jqrqfi],
         media_files: [{ file_size: 1_172_768 }],
         page_url: "https://bsky.app/profile/did:plc:mymwxdm4zedrqufkotuxn72k/post/3l47ij5osb32u",
+        profile_url: "https://bsky.app/profile/tuyoki.bsky.social",
         profile_urls: %w[https://bsky.app/profile/tuyoki.bsky.social https://bsky.app/profile/did:plc:mymwxdm4zedrqufkotuxn72k],
         display_name: "temmie",
         username: "tuyoki",
         published_at: Time.parse("2024-09-15T17:16:34.147000Z"),
         updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "victory pose",
       )
     end
@@ -230,6 +233,16 @@ module Source::Tests::Extractor
       strategy_should_work(
         # note: currently the alt text isn't actually visible from bluesky's web interface, because their native video player doesn't support it
         "https://bsky.app/profile/rningscissors.bsky.social/post/3lozjurmajk25",
+        image_urls: %w[https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:pfuwnava4i7xpbx6khgyflyv&cid=bafkreic4ivxeqw3ehpiy6vtrdjindswmb2a54iosbtcqse7tggxnegs6zm],
+        page_url: "https://bsky.app/profile/did:plc:pfuwnava4i7xpbx6khgyflyv/post/3lozjurmajk25",
+        profile_url: "https://bsky.app/profile/scissors.myatproto.social",
+        profile_urls: %w[https://bsky.app/profile/scissors.myatproto.social https://bsky.app/profile/did:plc:pfuwnava4i7xpbx6khgyflyv],
+        display_name: "Scissors",
+        username: "scissors",
+        published_at: Time.parse("2025-05-13T03:23:40.054000Z"),
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           current vibe:
 
@@ -245,6 +258,17 @@ module Source::Tests::Extractor
     context "A post with unicode alt text" do
       strategy_should_work(
         "https://bsky.app/profile/did:plc:p5mbisiuaimkju4r2uyzyo7s/post/3lnwlami6fk2t",
+        image_urls: %w[https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:p5mbisiuaimkju4r2uyzyo7s&cid=bafkreidkvddql44e4qizbynmgyrhemxyn2w24zosgmdaa6ecxhq27giota],
+        media_files: [{ file_size: 613_365 }],
+        page_url: "https://bsky.app/profile/did:plc:p5mbisiuaimkju4r2uyzyo7s/post/3lnwlami6fk2t",
+        profile_url: "https://bsky.app/profile/torihamu3.bsky.social",
+        profile_urls: %w[https://bsky.app/profile/torihamu3.bsky.social https://bsky.app/profile/did:plc:p5mbisiuaimkju4r2uyzyo7s],
+        display_name: "とりはむ＠火曜東2ヌ06a",
+        username: "torihamu3",
+        published_at: Time.parse("2025-04-29T05:45:00.228000Z"),
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           見えない
 
@@ -273,6 +297,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2024-02-08T11:21:50.410000Z"),
         updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "らき☆すた原作２０周年おめでとうございます",
       )
     end
@@ -283,6 +308,7 @@ module Source::Tests::Extractor
         image_urls: %w[https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:4ix5icku4nehfgpkyhtrpto6&cid=bafkreiblyhv7hrjeaft44lx2l2kdtqcru5uzqumimnlhqopjh2gvyvm7ca],
         media_files: [{ file_size: 475_001 }],
         page_url: "https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6/post/3l46kshfnjt2t",
+        profile_url: "https://bsky.app/profile/mzmanjo.bsky.social",
         profile_urls: %w[https://bsky.app/profile/mzmanjo.bsky.social https://bsky.app/profile/did:plc:4ix5icku4nehfgpkyhtrpto6],
         display_name: "アンジョー",
         username: "mzmanjo",
@@ -317,6 +343,7 @@ module Source::Tests::Extractor
         published_at: Time.parse("2025-04-28T04:19:54.045000Z"),
         updated_at: nil,
         tags: [],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "Happy 6th Anniversary🌿",
       )
     end
@@ -336,7 +363,10 @@ module Source::Tests::Extractor
         username: "banditelli",
         published_at: Time.parse("2025-05-13T10:08:43.344000Z"),
         updated_at: nil,
-        tags: [],
+        tags: [
+          ["birds", "https://bsky.app/hashtag/birds"],
+        ],
+        dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
           Hops for all. "#birds":[https://bsky.app/hashtag/birds]
 
@@ -352,6 +382,18 @@ module Source::Tests::Extractor
     context "A post mentioning another user" do
       strategy_should_work(
         "https://bsky.app/profile/did:plc:hd3rni5gped4mfzeu3qwymoo/post/3lquu2ozng22q",
+        image_urls: %w[https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:hd3rni5gped4mfzeu3qwymoo&cid=bafkreihofb7ql6xpfyiuaoheoapcafxrdg6iepw3rsd7vwo2ttmnt3lni4],
+        media_files: [{ file_size: 920_983 }],
+        page_url: "https://bsky.app/profile/did:plc:hd3rni5gped4mfzeu3qwymoo/post/3lquu2ozng22q",
+        profile_url: "https://bsky.app/profile/rotomdocs.bsky.social",
+        profile_urls: %w[https://bsky.app/profile/rotomdocs.bsky.social https://bsky.app/profile/did:plc:hd3rni5gped4mfzeu3qwymoo],
+        display_name: "rotundocs",
+        username: "rotomdocs",
+        published_at: Time.parse("2025-06-05T17:33:00.646000Z"),
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "kofi swimsuit request of \"@darksteele0224.bsky.social\":[https://bsky.app/profile/did:plc:qp3pms6cajl5wdnr3fjquugn] 's OC, Lilac (^-^)",
         html_artist_commentary_desc: 'kofi swimsuit request of <a href="https://bsky.app/profile/did:plc:qp3pms6cajl5wdnr3fjquugn">@darksteele0224.bsky.social</a> \'s OC, Lilac (^-^)',
       )
     end
@@ -361,9 +403,16 @@ module Source::Tests::Extractor
         "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:3jogsxcisdcdzwjobhxbav2w/bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4@jpeg",
         image_urls: ["https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:3jogsxcisdcdzwjobhxbav2w&cid=bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4"],
         media_files: [{ file_size: 398_747 }],
+        page_url: nil,
+        profile_url: nil,
         profile_urls: ["https://bsky.app/profile/did:plc:3jogsxcisdcdzwjobhxbav2w"],
+        display_name: nil,
+        username: nil,
         published_at: nil,
         updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -376,6 +425,17 @@ module Source::Tests::Extractor
       strategy_should_work(
         "https://bsky.app/profile/ixy.bsky.social/post/3kkvo4d4jd32g",
         image_urls: ["https://bsky.social/xrpc/com.atproto.sync.getBlob?did=did:plc:3jogsxcisdcdzwjobhxbav2w&cid=bafkreiawa4vn5k37h2mlpwuhaqmeog3hsfe3z47iot7reqxjlff6juyge4"],
+        media_files: [{ file_size: 398_747 }],
+        page_url: "https://bsky.app/profile/did:plc:3jogsxcisdcdzwjobhxbav2w/post/3kkvo4d4jd32g",
+        profile_url: "https://bsky.app/profile/ixy.bsky.social",
+        profile_urls: %w[https://bsky.app/profile/ixy.bsky.social https://bsky.app/profile/did:plc:3jogsxcisdcdzwjobhxbav2w],
+        display_name: "Ixy(いくしー)",
+        username: "ixy",
+        published_at: Time.parse("2024-02-08T11:21:50.410000Z"),
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "らき☆すた原作２０周年おめでとうございます",
       )
     end
 
@@ -405,6 +465,40 @@ module Source::Tests::Extractor
         profile_urls: [],
         display_name: nil,
         username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A deleted or nonexistent post by an existing user" do
+      strategy_should_work(
+        "https://bsky.app/profile/ixy.bsky.social/post/3aaaaaaaaaaaa",
+        image_urls: [],
+        page_url: "https://bsky.app/profile/did:plc:3jogsxcisdcdzwjobhxbav2w/post/3aaaaaaaaaaaa",
+        profile_url: "https://bsky.app/profile/ixy.bsky.social",
+        profile_urls: %w[https://bsky.app/profile/ixy.bsky.social https://bsky.app/profile/did:plc:3jogsxcisdcdzwjobhxbav2w],
+        display_name: nil,
+        username: "ixy",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A post by a nonexistent user" do
+      strategy_should_work(
+        "https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social/post/3kkvo4d4jd32g",
+        image_urls: [],
+        page_url: "https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social/post/3kkvo4d4jd32g",
+        profile_url: "https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social",
+        profile_urls: %w[https://bsky.app/profile/this-user-does-not-exist-123456.bsky.social],
+        display_name: nil,
+        username: "this-user-does-not-exist-123456",
         published_at: nil,
         updated_at: nil,
         tags: [],

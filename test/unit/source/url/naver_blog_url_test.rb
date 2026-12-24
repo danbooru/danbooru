@@ -20,6 +20,10 @@ module Source::Tests::URL
         "https://rss.blog.naver.com/yanusunya.xml",
         "https://mirun2.blog.me",
       )
+
+      should parse_url("http://mblogthumb4.phinf.naver.net/20140302_211/ttlyoung333_1393761808293P7TKj_JPEG/17.jpg?type=w2").into(full_image_url: "http://blogfiles.naver.net/20140302_211/ttlyoung333_1393761808293P7TKj_JPEG/17.jpg")
+
+      should parse_url("https://blogpfthumb-phinf.pstatic.net/MjAyMzAzMThfMzIg/MDAxNjc5MDY4MjkxNzUz.ODdLT6VGaauXq9.PNG.kkid9624/profile.PNG?type=s1").into(image_url?: true, full_image_url: "https://blogpfthumb-phinf.pstatic.net/MjAyMzAzMThfMzIg/MDAxNjc5MDY4MjkxNzUz.ODdLT6VGaauXq9.PNG.kkid9624/profile.PNG")
     end
 
     should parse_url("https://blog.naver.com/kkid9624/223421884109").into(site_name: "Naver Blog")

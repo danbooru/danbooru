@@ -8,6 +8,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://yt3.ggpht.com/U3N1xsa0RLryoiEUvEug69qB3Ke8gSdqXOld3kEU6T8DGCTRnAZdqW9QDt4zSRDKq_Sotb0YpZqG0RY=d],
         media_files: [{ file_size: 4_346_136 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -17,6 +26,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://yt3.ggpht.com/U3N1xsa0RLryoiEUvEug69qB3Ke8gSdqXOld3kEU6T8DGCTRnAZdqW9QDt4zSRDKq_Sotb0YpZqG0RY=d],
         media_files: [{ file_size: 4_346_136 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -26,6 +44,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://yt3.googleusercontent.com/NsA5K3ie2Xumot_5Eu-VUTG_v-xW5gKplU8aIBDyD0rGjtjzVWcjjG1zI7f0g3RtB-PzWW0s=d],
         media_files: [{ file_size: 200_427 }],
         page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -36,6 +63,15 @@ module Source::Tests::Extractor
         image_urls: %w[https://lh3.googleusercontent.com/-o3R2xYfE_i2CnlCKGuGdd_l2etaZUHo-pWraD83isUZdkZpBhdAdt5Q7oQGsRf5TFHpnr2i1wD1YKLrgA=d],
         media_files: [{ file_size: 4_329_101 }],
         page_url: "https://music.youtube.com/playlist?list=OLAK5uy_noU123lqMHztLaZkpu00qEBr0thoaq1c4",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
       )
     end
 
@@ -51,6 +87,8 @@ module Source::Tests::Extractor
         username: "AmiyaAranha",
         tag_name: "amiyaaranha",
         other_names: ["Amiya Ch. アミヤ・アラニャ", "AmiyaAranha"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -81,6 +119,8 @@ module Source::Tests::Extractor
         username: "Mirae_Somang",
         tag_name: "mirae_somang",
         other_names: ["Mirae Somang", "Mirae_Somang"],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: <<~EOS.chomp,
@@ -115,9 +155,12 @@ module Source::Tests::Extractor
         image_urls: %w[https://yt3.ggpht.com/-e3T7-xK0aboSxZZpSI4fXnerhFCXbCuL96zPIXgDd4u43jLsaKi4PrkPDn3BRiRTVXzD_YBUoLlt50=d],
         media_files: [{ file_size: 1_379_490 }],
         page_url: "https://www.youtube.com/post/UgkxPM838FMMDlZd0fooRblYR4zysjfbgYhv",
+        profile_url: "https://www.youtube.com/@RitaKamishiro",
         profile_urls: %w[https://www.youtube.com/@RitaKamishiro https://www.youtube.com/channel/UCBJFsaCvgBa1a9BnEaxu97Q],
         display_name: "Rita Kamishiro",
         username: "RitaKamishiro",
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["kamiscribble", "https://www.youtube.com/hashtag/kamiscribble"],
           ["神スクリブル", "https://www.youtube.com/hashtag/神スクリブル"],
@@ -144,9 +187,12 @@ module Source::Tests::Extractor
         "https://www.youtube.com/post/UgkxLbD8u72F2lGR4HpmdianBopl1B7vhTPt",
         image_urls: [],
         page_url: "https://www.youtube.com/post/UgkxLbD8u72F2lGR4HpmdianBopl1B7vhTPt",
+        profile_url: "https://www.youtube.com/@hololiveEnglish",
         profile_urls: %w[https://www.youtube.com/@hololiveEnglish https://www.youtube.com/channel/UCotXwY6s8pWmuWd_snKYjhg],
         display_name: "hololive English",
         username: "hololiveEnglish",
+        published_at: nil,
+        updated_at: nil,
         tags: [
           ["holoserendipity", "https://www.youtube.com/hashtag/holoserendipity"],
         ],
@@ -281,6 +327,8 @@ module Source::Tests::Extractor
         username: nil,
         tag_name: nil,
         other_names: [],
+        published_at: nil,
+        updated_at: nil,
         tags: [],
         dtext_artist_commentary_title: "",
         dtext_artist_commentary_desc: "",
