@@ -32,6 +32,7 @@ Run these in the devcontainer (with `bin/dev-exec` from the host):
 |---------|-------------|
 | `bin/rails test <file>` | Run tests for a single file. |
 | `bin/rails test -n '/test name/' <file>` | Run a specific test by name. |
+| `bin/rails test test/system/<file>` | Run a system test file in every browser. Don't use `bin/rails test:system <file>`: it ignores the file and runs every system test. |
 | `bin/rails test:system:firefox TEST=<file>` | Run a system test file in one browser. Don't add a line number: Rails then runs it in every browser. |
 | `bin/rubocop <file>` | Lint a Ruby file. |
 | `npx eslint <file>` | Lint a JavaScript file. |

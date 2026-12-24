@@ -375,7 +375,7 @@ Deploys are rolling restarts, so the new code will be running alongside the old 
 - Test model validations in unit tests (`test/unit`), including the error message for each invalid value.
 - Add system tests (`test/system`) for any Javascript functionality. Functional and unit tests don't run Javascript.
   - Start each system test class with `run_in :chromium, :firefox, :webkit`, so the tests run in all three browsers. Only use one browser (`run_in :webkit`, `run_in :chromium, **MOBILE`) for tests of behavior specific to that browser.
-  - Run them with `bin/rails test:system`, or in one browser with `bin/rails test:system:firefox TEST=test/system/<file>`.
+  - Run one file with `bin/rails test test/system/<file>`, or in one browser with `bin/rails test:system:firefox TEST=test/system/<file>`. `bin/rails test:system` always runs every system test, even if you give it a file.
 - Use one test file per class, e.g. `test/unit/artist_test.rb` for `Artist` and `test/functional/artists_controller_test.rb` for `ArtistsController`, and one system test file per page or component.
   - Put new tests in the existing `context` for the feature they test, next to related tests, not at the top level of the file or in a new test class of their own.
 - When you remove a feature, remove its tests. Don't add tests that check removed code stays gone.
