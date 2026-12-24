@@ -1161,14 +1161,6 @@ class Post < ApplicationRecord
         relation
       end
 
-      def with_queued_at
-        relation = group(:id)
-        relation = relation.left_outer_joins(:flags, :appeals)
-        relation = relation.select("posts.*")
-        relation = relation.select(Arel.sql("MAX(GREATEST(posts.created_at, post_flags.created_at, post_appeals.created_at)) AS queued_at"))
-        relation
-      end
-
       def with_stats(tables)
         return all if tables.empty?
 
@@ -1766,16 +1758,16 @@ class Post < ApplicationRecord
           where("posts.score > 0 and posts.created_at >= ?", 2.days.ago).reorder(Arel.sql("log(3, posts.score) + (extract(epoch from posts.created_at) - extract(epoch from timestamp '2005-05-24')) / 35000 DESC"))
 
         when "modqueue", "modqueue_desc"
-          with_queued_at.reorder("queued_at DESC, posts.id DESC")
+          reorder(queued_at_sql.desc, id: :desc)
 
         when "modqueue_asc"
-          with_queued_at.reorder("queued_at ASC, posts.id ASC")
+          reorder(queued_at_sql.asc, id: :asc)
 
         when "disapproved", "disapproved_desc"
-          group(:id).left_outer_joins(:disapprovals).select("posts.*").select("MAX(post_disapprovals.created_at) AS disapproved_at").reorder("disapproved_at DESC, posts.id DESC")
+          reorder(disapproved_at_sql.desc, id: :desc)
 
         when "disapproved_asc"
-          group(:id).left_outer_joins(:disapprovals).select("posts.*").select("MAX(post_disapprovals.created_at) AS disapproved_at").reorder("disapproved_at ASC, posts.id ASC")
+          reorder(disapproved_at_sql.asc, id: :asc)
 
         when "none"
           reorder(nil)
@@ -1783,6 +1775,20 @@ class Post < ApplicationRecord
         else
           reorder("posts.id DESC")
         end
+      end
+
+      # Sort by subqueries instead of joins, because a GROUP BY or extra SELECT columns would break counting the posts or
+      # using the search as a subquery. Joining pre-aggregated tables is slow for small searches, like the modqueue.
+      def queued_at_sql
+        flagged_at = PostFlag.where("post_flags.post_id = posts.id").select("MAX(post_flags.created_at)").arel
+        appealed_at = PostAppeal.where("post_appeals.post_id = posts.id").select("MAX(post_appeals.created_at)").arel
+
+        sql_function(:greatest, arel_table[:created_at], flagged_at, appealed_at)
+      end
+
+      def disapproved_at_sql
+        disapproved_at = PostDisapproval.where("post_disapprovals.post_id = posts.id").select("MAX(post_disapprovals.created_at)")
+        Arel::Nodes::Grouping.new(disapproved_at.arel)
       end
 
       def tags_include(*tags)

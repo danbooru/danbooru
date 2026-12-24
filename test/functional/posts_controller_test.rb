@@ -166,6 +166,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#related-list a", text: "Popular", count: 0
       end
 
+      should "render for order:modqueue and order:disapproved" do
+        get posts_path(tags: "order:modqueue")
+        assert_response :success
+
+        get posts_path(tags: "order:disapproved")
+        assert_response :success
+      end
+
       should "only link to a tag's forum discussions when the forum is enabled" do
         get posts_path(tags: "aaaa")
         assert_select "#related-list a[href=?]", forum_posts_path(search: { linked_to: "aaaa" }), text: "Discussions"

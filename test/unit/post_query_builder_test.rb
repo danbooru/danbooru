@@ -1801,6 +1801,19 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
       assert_tag_match([flagged_post, pending_post], "is:modqueue order:modqueue")
       assert_tag_match([pending_post, flagged_post], "is:modqueue order:modqueue_asc")
+      assert_tag_match([flagged_post], "flag_count:1 order:modqueue")
+    end
+
+    should "return posts for order:disapproved" do
+      post1 = create(:pending_post)
+      post2 = create(:pending_post)
+      create(:post_disapproval, post: post1, created_at: 1.day.ago)
+      create(:post_disapproval, post: post2, created_at: 2.days.ago)
+      create(:post_disapproval, post: post2, created_at: 3.days.ago)
+
+      assert_tag_match([post1, post2], "order:disapproved")
+      assert_tag_match([post2, post1], "order:disapproved_asc")
+      assert_tag_match([post2], "disapproval_count:2 order:disapproved")
     end
 
     should "return posts for a filesize search" do
