@@ -2305,6 +2305,17 @@ class PostTest < ActiveSupport::TestCase
         end
       end
 
+      should "add the wide_image and tall_image tags automatically" do
+        @post.update!(image_width: 4096, image_height: 1024, tag_string: "")
+        assert_equal(%w[absurdres highres tagme wide_image], @post.tag_array.sort)
+
+        @post.update!(image_width: 1024, image_height: 4096, tag_string: "")
+        assert_equal(%w[absurdres highres tagme tall_image], @post.tag_array.sort)
+
+        @post.update!(image_width: 1024, image_height: 4095, tag_string: "")
+        assert_equal(%w[absurdres highres tagme], @post.tag_array.sort)
+      end
+
       context "with a .zip file extension" do
         setup do
           @post.file_ext = "zip"
@@ -2686,6 +2697,41 @@ class PostTest < ActiveSupport::TestCase
         @post.reload
         Tag.expects(:increment_post_counts).once.with(["abc"])
         @post.update(tag_string: "tag1 abc")
+      end
+    end
+
+    context "when the number of new tags created per minute is limited" do
+      setup do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        @post = create(:post, tag_string: "tag1")
+      end
+
+      should "not allow a member to create too many new tags" do
+        stub_const(Post, :MAX_NEW_TAGS, 2) do
+          as(create(:user)) { @post.update(tag_string: "tag1 new1 new2 new3") }
+        end
+
+        assert_equal(["You can't create more than 2 new tags per 1 minute. Wait a while and try again"], @post.errors[:base])
+        assert_equal("tag1", @post.reload.tag_string)
+        assert_not(Tag.exists?(name: "new1"))
+      end
+
+      should "not count tags that already exist" do
+        create(:tag, name: "tag2")
+
+        stub_const(Post, :MAX_NEW_TAGS, 2) do
+          as(create(:user)) { @post.update!(tag_string: "tag1 tag2 new1 new2") }
+        end
+
+        assert_equal("new1 new2 tag1 tag2", @post.reload.tag_string)
+      end
+
+      should "not limit builders" do
+        stub_const(Post, :MAX_NEW_TAGS, 2) do
+          as(create(:builder_user)) { @post.update!(tag_string: "tag1 new1 new2 new3") }
+        end
+
+        assert_equal("new1 new2 new3 tag1", @post.reload.tag_string)
       end
     end
 

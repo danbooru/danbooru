@@ -31,6 +31,30 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "order versions by ID or date" do
+        versions = @tag.versions.order(:id).to_a
+        versions.first.update!(updated_at: 1.hour.from_now)
+        versions.last.update!(created_at: 1.year.ago)
+
+        get tag_versions_path(search: { order: "id" }), as: :json
+        assert_equal(versions.reverse.pluck(:id), response.parsed_body.pluck("id"))
+
+        get tag_versions_path(search: { order: "id_asc" }), as: :json
+        assert_equal(versions.pluck(:id), response.parsed_body.pluck("id"))
+
+        get tag_versions_path(search: { order: "created_at" }), as: :json
+        assert_equal(versions.sort_by(&:created_at).reverse.pluck(:id), response.parsed_body.pluck("id"))
+
+        get tag_versions_path(search: { order: "created_at_asc" }), as: :json
+        assert_equal(versions.sort_by(&:created_at).pluck(:id), response.parsed_body.pluck("id"))
+
+        get tag_versions_path(search: { order: "updated_at" }), as: :json
+        assert_equal(versions.sort_by(&:updated_at).reverse.pluck(:id), response.parsed_body.pluck("id"))
+
+        get tag_versions_path(search: { order: "updated_at_asc" }), as: :json
+        assert_equal(versions.sort_by(&:updated_at).pluck(:id), response.parsed_body.pluck("id"))
+      end
+
       should "return 400 for a tag_id param that is an array or hash" do
         get tag_versions_path(tag_id: [@tag.id])
         assert_response 400

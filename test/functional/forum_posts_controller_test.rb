@@ -304,6 +304,23 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "rate limit new forum posts by level and experience" do
+        post_auth forum_posts_path, create(:builder_user), params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+        assert_rate_limit("forum_posts:create", per_minute: 1, burst: 10)
+
+        post_auth forum_posts_path, @user, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+        assert_rate_limit("forum_posts:create", per_minute: 0.5, burst: 2)
+
+        travel(25.hours)
+        post_auth forum_posts_path, @user, params: { forum_post: { body: "xaxaxa", topic_id: @forum_topic.id }}
+        assert_rate_limit("forum_posts:create", per_minute: 1, burst: 3)
+      end
+
+      should "rate limit invalid forum posts separately" do
+        post_auth forum_posts_path, @user, params: { forum_post: { body: "", topic_id: @forum_topic.id }}
+        assert_rate_limit("forum_posts:create:invalid", per_minute: 60, burst: 1)
+      end
     end
 
     context "update action" do

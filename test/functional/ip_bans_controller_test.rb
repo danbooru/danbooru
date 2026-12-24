@@ -68,6 +68,14 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "render for moderators but not for members" do
+        get_auth ip_bans_path, create(:moderator_user)
+        assert_response :success
+
+        get_auth ip_bans_path, create(:user)
+        assert_response 403
+      end
+
       should "render" do
         get_auth ip_bans_path, @admin
         assert_response :success
@@ -82,6 +90,18 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
       should ip_bans.search_params.with { [@other_ban, @subnet_ban, @ip_ban] }
       should ip_bans.search_params(ip_addr: -> { @ip_ban.ip_addr }).with { @ip_ban }
       should ip_bans.search_params(reason_matches: "malware").with { @other_ban }
+      should ip_bans.search_params(order: "created_at_asc").with { [@ip_ban, @subnet_ban, @other_ban] }
+
+      should "list bans that were never hit last when ordering by the last hit" do
+        @ip_ban.update!(last_hit_at: 1.day.ago)
+        @subnet_ban.update!(last_hit_at: 1.hour.ago)
+
+        get_auth ip_bans_path(search: { order: "last_hit_at" }), @admin, as: :json
+        assert_equal([@subnet_ban.id, @ip_ban.id, @other_ban.id], response.parsed_body.pluck("id"))
+
+        get_auth ip_bans_path(search: { order: "last_hit_at_asc" }), @admin, as: :json
+        assert_equal([@ip_ban.id, @subnet_ban.id, @other_ban.id], response.parsed_body.pluck("id"))
+      end
 
       should ip_bans.search_params(creator_name: -> { @admin.name }).with { @subnet_ban }
       should ip_bans.search_params(creator: { level: User::Levels::ADMIN }).with { @subnet_ban }

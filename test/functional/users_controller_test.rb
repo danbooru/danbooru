@@ -27,6 +27,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "label banned users" do
+        banned = create(:banned_user)
+        get users_path(search: { name: banned.name })
+
+        assert_response :success
+        assert_select "tbody tr", text: /Banned/
+      end
+
       should "render for a sitemap" do
         get users_path(format: :sitemap)
         assert_response :success
@@ -209,6 +217,37 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search.with { [@uploader, @other_user, @mod_user, @user, User.system] }
       should respond_to_search(min_level: User::Levels::BUILDER).with { [@other_user, @mod_user, User.system] }
       should respond_to_search(name_matches: -> { @mod_user.name }).with { @mod_user }
+      should respond_to_search(max_level: User::Levels::MEMBER).with { [@uploader, @user] }
+
+      should "search for banned users" do
+        banned_user = create(:ban).user
+
+        get users_path(search: { is_banned: true }), as: :json
+        assert_equal([banned_user.id], response.parsed_body.pluck("id"))
+
+        get users_path(search: { is_banned: false, max_level: User::Levels::MEMBER }), as: :json
+        assert_equal([@uploader.id, @user.id], response.parsed_body.pluck("id"))
+      end
+
+      should "search for users by their current and past names" do
+        renamed_user = create(:user, name: "new_name")
+        create(:user_name_change_request, user: renamed_user, original_name: "old_name", desired_name: "new_name")
+
+        get users_path(search: { any_name_matches: "new_name" }), as: :json
+        assert_equal([renamed_user.id], response.parsed_body.pluck("id"))
+
+        get_auth users_path(search: { any_name_matches: "old_name" }), @mod_user, as: :json
+        assert_equal([renamed_user.id], response.parsed_body.pluck("id"))
+      end
+
+      should "order users by name" do
+        user1 = create(:user, name: "order_a")
+        user3 = create(:user, name: "order_c")
+        user2 = create(:user, name: "order_b")
+
+        get users_path(search: { name_matches: "order_*", order: "name" }), as: :json
+        assert_equal([user1.id, user2.id, user3.id], response.parsed_body.pluck("id"))
+      end
 
       context "using includes" do
         setup do
@@ -460,6 +499,23 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "show who promoted the user" do
+        promoter = create(:moderator_user)
+        user = create(:contributor_user, inviter: promoter)
+        get user_path(user)
+
+        assert_response :success
+        assert_select ".user-statistics a[href='#{user_path(promoter)}']", text: promoter.name
+      end
+
+      should "show the ban reason of a banned user" do
+        ban = create(:ban, reason: "spamming")
+        get user_path(ban.user)
+
+        assert_response :success
+        assert_select ".user-statistics", text: /spamming\s+\(banned 7 days\)/
+      end
+
       should "ignore array and hash show_votes and save_data params" do
         cookies[:post_preview_show_votes] = "true"
 
@@ -485,6 +541,10 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select ".user-tooltip-stat-value", text: "777", count: 0
         assert_select ".user-tooltip-stat-value", text: "?", count: 1
+
+        get_auth user_path(private_user), create(:gold_user)
+        assert_response :success
+        assert_select "a", text: "777", count: 0
 
         [private_user, create(:admin_user)].each do |user|
           get_auth user_path(private_user), user
@@ -539,6 +599,14 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal("1.2.3.4", response.parsed_body["last_ip_addr"])
+      end
+
+      should "show mods their own last_ip_addr" do
+        mod = create(:mod_user)
+        get_auth user_path(mod), mod, as: :json
+
+        assert_response :success
+        assert_equal(mod.reload.last_ip_addr.to_s, response.parsed_body["last_ip_addr"])
       end
 
       should "not show the last_ip_addr of a superadmin to admins" do

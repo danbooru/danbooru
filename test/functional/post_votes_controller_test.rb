@@ -24,6 +24,25 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show public upvotes to anonymous users" do
+        vote = create(:post_vote, score: 1)
+        get post_votes_path
+
+        assert_response :success
+        assert_select "tbody tr", count: 1
+        assert_select "td.voter-column a[href='#{user_path(vote.user)}']", text: vote.user.name
+      end
+
+      should "show the voters of private and removed votes to admins in the compact view" do
+        @downvote.update!(is_deleted: true)
+        get_auth post_votes_path(variant: "compact"), create(:admin_user)
+
+        assert_response :success
+        assert_select "td.voter-column a[href='#{user_path(@user)}']", text: @user.name, count: 2
+        assert_select "td.score-column", text: /-1\s+\(deleted\)/
+        assert_select "a[data-method=delete]", text: "Remove", count: 1
+      end
+
       should "render for a tooltip" do
         get post_votes_path(search: { post_id: @upvote.post_id }, variant: "tooltip")
         assert_response :success
@@ -44,6 +63,14 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
           get_auth post_votes_path(search: { user_name: @user.name }), @user
           assert_response :success
           assert_select "tbody tr", 2
+        end
+
+        should "not show the user their removed votes" do
+          @downvote.update!(is_deleted: true)
+
+          get_auth post_votes_path, @user, as: :json
+          assert_response :success
+          assert_equal([@upvote.id], response.parsed_body.pluck("id"))
         end
 
         should "not show private upvotes to other users" do
@@ -345,6 +372,21 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
           assert_equal(1, @post.votes.positive.deleted.count)
           assert_equal(true, vote.reload.is_deleted?)
         end
+      end
+
+      should "rate limit upvotes and downvotes by experience" do
+        post_auth post_post_votes_path(post_id: @post.id, score: 1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 8, burst: 10)
+
+        post_auth post_post_votes_path(post_id: @post.id, score: -1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 1, burst: 5)
+
+        travel(25.hours)
+        post_auth post_post_votes_path(post_id: @post.id, score: 1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 60, burst: 20)
+
+        post_auth post_post_votes_path(post_id: @post.id, score: -1), @user, xhr: true
+        assert_rate_limit("post_votes:write", per_minute: 30, burst: 20)
       end
     end
 

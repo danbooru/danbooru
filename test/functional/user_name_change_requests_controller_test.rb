@@ -229,6 +229,18 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show a deleted user's name change to moderators" do
+        get_auth user_name_change_request_path(@change_request), create(:moderator_user)
+        assert_response :success
+      end
+
+      should "not show name changes to anonymous users" do
+        @user.update!(is_deleted: false)
+        get user_name_change_request_path(@change_request)
+
+        assert_response 403
+      end
+
       context "when the current user is not an admin, doesn't own the request, and the other user is deleted" do
         should "fail" do
           @another_user = create(:user)

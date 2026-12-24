@@ -432,6 +432,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response 451
         end
 
+        should "only show posts for a banned artist tag to approvers" do
+          artist = create(:artist, is_banned: true)
+          create(:post, tag_string: artist.name)
+
+          get_auth posts_path(tags: artist.name), create(:user)
+          assert_response 451
+
+          get_auth posts_path(tags: artist.name), create(:approver)
+          assert_response :success
+        end
+
         should "not show the takedown artist notice for a non-artist search where all posts are banned" do
           artist = create(:artist, is_banned: true)
           create(:post, tag_string: "#{artist.name} character_a")
@@ -807,6 +818,9 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           get users_path(search: { posts: { md5_not_regex: "^0" }}), as: :json
           assert_response 422
+
+          get_auth users_path(search: { posts: { md5_like: "0*" }}), create(:user), as: :json
+          assert_response 422
         end
 
         should "allow exact md5 searches through nested searches by non-moderators" do
@@ -916,6 +930,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get posts_path(format: :sitemap)
           assert_response :success
           assert_equal(Post.count, response.parsed_body.css("urlset url loc").size)
+        end
+
+        should "include the video and thumbnail of video posts" do
+          post = create(:post_with_file, filename: "mp4/test-300x300.mp4")
+          get posts_path(format: :sitemap)
+
+          assert_response :success
+          assert_includes(response.body, "<video:content_loc>#{post.media_asset.variant("original").file_url}</video:content_loc>")
+          assert_includes(response.body, "<video:thumbnail_loc>#{post.media_asset.variant("360x360").file_url}</video:thumbnail_loc>")
         end
       end
 
@@ -1340,6 +1363,51 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "a.post-tooltip-source[href=?]", posts_path(tags: 'source:"file://C:\\\\a \"b\"\\\\"')
+        end
+
+        should "show flags and disapproval messages in the tooltip to approvers, without who made them" do
+          post = create(:post)
+          flag = create(:post_flag, post: post, reason: "bad crop")
+          disapproval = create(:post_disapproval, post: post, message: "blurry")
+          get_auth post_path(post, variant: "tooltip"), create(:approver)
+
+          assert_response :success
+          assert_select ".post-tooltip-flag", text: /bad crop/
+          assert_select ".post-tooltip-disapprovals", text: /blurry/
+          assert_select "a[href='#{user_path(flag.creator)}']", count: 0
+          assert_select "a[href='#{user_path(disapproval.user)}']", count: 0
+        end
+
+        should "show who made flags and disapprovals in the tooltip to mods" do
+          post = create(:post)
+          flag = create(:post_flag, post: post, reason: "bad crop")
+          disapproval = create(:post_disapproval, post: post, message: "blurry")
+          get_auth post_path(post, variant: "tooltip"), create(:moderator_user)
+
+          assert_response :success
+          assert_select ".post-tooltip-flag a[href='#{user_path(flag.creator)}']", text: flag.creator.name
+          assert_select ".post-tooltip-disapprovals a[href='#{user_path(disapproval.user)}']", text: disapproval.user.name
+        end
+
+        should "not show flags or disapproval messages in the tooltip to members" do
+          post = create(:post)
+          create(:post_flag, post: post, reason: "bad crop")
+          create(:post_disapproval, post: post, message: "blurry")
+          get_auth post_path(post, variant: "tooltip"), @user
+
+          assert_response :success
+          assert_select ".post-tooltip-flag", count: 0
+          assert_select ".post-tooltip-disapprovals", count: 0
+        end
+
+        should "show appeals in the tooltip to approvers" do
+          post = create(:deleted_post)
+          appeal = create(:post_appeal, post: post, reason: "good post")
+          get_auth post_path(post, variant: "tooltip"), create(:approver)
+
+          assert_response :success
+          assert_select ".post-tooltip-appeal", text: /good post/
+          assert_select ".post-tooltip-appeal a[href='#{user_path(appeal.creator)}']", text: appeal.creator.name
         end
 
         should "render the tooltip without the preview param" do
@@ -1835,6 +1903,29 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         post_auth posts_path, @user, params: { upload_media_asset_id: { a: asset.id }}
         assert_response 400
       end
+
+      should "rate limit new posts by level and upload history" do
+        create_post!(user: create(:contributor_user))
+        assert_rate_limit("posts:create", per_minute: 6, burst: 40)
+
+        member = create(:user)
+        post = create_post!(user: member)
+        assert_rate_limit("posts:create", per_minute: 0.5, burst: 15)
+
+        travel(2.hours)
+        create_post!(user: member)
+        assert_rate_limit("posts:create", per_minute: 1, burst: 15)
+
+        post.update!(is_pending: false)
+        create_post!(user: member)
+        assert_rate_limit("posts:create", per_minute: 2, burst: 30)
+      end
+
+      should "rate limit new posts for everyone when the next millionth post is close" do
+        create(:post, id: 1_999_950)
+        create_post!(user: create(:contributor_user))
+        assert_rate_limit("posts:create", per_minute: 1, burst: 1)
+      end
     end
 
     context "update action" do
@@ -2203,6 +2294,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @dst.reload.has_tag?("translated"))
       end
 
+      should "not copy notes from a post to itself" do
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @src.id }
+
+        assert_response 400
+        assert_equal("Source and destination posts are the same", response.parsed_body["reason"])
+        assert_equal(1, @src.reload.notes.active.length)
+      end
+
+      should "not copy notes from a post without notes" do
+        put_auth copy_notes_post_path(@dst), @user, params: { other_post_id: @src.id }
+
+        assert_response 400
+        assert_equal("Post has no notes", response.parsed_body["reason"])
+        assert_equal("lowres partially_translated translated", @src.reload.tag_string)
+      end
+
       should "copy notes from a banned post" do
         @src.update!(is_banned: true)
         put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
@@ -2257,6 +2364,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       should "return 400 if the post param is missing" do
         put_auth mark_as_translated_post_path(@post), @user
         assert_response 400
+      end
+
+      should "keep the translation request when the translation needs more work" do
+        as(@user) { @post.update!(tag_string: "translated") }
+
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: true, partially_translated: false }}
+        assert_redirected_to @post
+        assert_equal(%w[check_translation translation_request], @post.reload.tag_array & %w[check_translation partially_translated translated translation_request])
+
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: false, partially_translated: true }}
+        assert_redirected_to @post
+        assert_equal(%w[partially_translated translation_request], @post.reload.tag_array & %w[check_translation partially_translated translated translation_request])
       end
 
       should "return 400 if the post param doesn't have any translation options" do

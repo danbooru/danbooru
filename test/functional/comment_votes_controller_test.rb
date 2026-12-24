@@ -21,6 +21,17 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "not show the text or creator of a deleted comment the user voted on" do
+          @comment.update!(body: "secret", is_deleted: true)
+          get_auth comment_votes_path, @voter
+
+          assert_response :success
+          assert_select "tbody tr", count: 1
+          assert_select "td.comment-column", text: "[deleted]"
+          assert_select "td.commenter-column", text: /\[deleted\]/
+          assert_select "td.commenter-column a[href='#{user_path(@user)}']", count: 0
+        end
+
         should "render for a tooltip" do
           get_auth comment_votes_path(comment_id: @comment.id, variant: "tooltip"), @user
           assert_response :success
@@ -32,6 +43,15 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "as a moderator" do
+        should "show who voted on each comment" do
+          get_auth comment_votes_path, create(:moderator_user)
+
+          assert_response :success
+          assert_select "td.voter-column a[href='#{user_path(@voter)}']", text: @voter.name
+          assert_select "td.voter-column a[href='#{user_path(@negative_vote.user)}']", text: @negative_vote.user.name
+          assert_select "td.commenter-column a[href='#{user_path(@user)}']", text: @user.name
+        end
+
         should "render for a tooltip" do
           get_auth comment_votes_path(comment_id: @comment.id, variant: "tooltip"), create(:mod_user)
           assert_response :success
@@ -231,6 +251,15 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
             assert_equal(1, @comment.reload.score)
           end
         end
+      end
+
+      should "rate limit votes by experience" do
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: 1), @user, xhr: true
+        assert_rate_limit("comment_votes:write", per_minute: 1, burst: 30)
+
+        travel(25.hours)
+        post_auth comment_comment_votes_path(comment_id: @comment.id, score: -1), @user, xhr: true
+        assert_rate_limit("comment_votes:write", per_minute: 8, burst: 60)
       end
     end
 

@@ -49,6 +49,11 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "not show email addresses to higher-level users below moderator level" do
+        get_auth user_email_path(@user), create(:contributor_user), as: :json
+        assert_response 403
+      end
+
       should "return 403 for an anonymous user whether or not the user has an email address" do
         get user_email_path(@user)
         assert_response 403
@@ -423,6 +428,14 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to(settings_path)
           assert_equal("new@danbooru.donmai.us", @restricted_user.reload.email_address.address)
         end
+      end
+
+      should "let admins change other users' email addresses faster than users can change their own" do
+        put_auth user_email_path(@user), @user, params: { email_address: { address: "abc@ogres.net" }}, reauthenticate: true
+        assert_rate_limit("emails:update", per_minute: 0.1, burst: 3)
+
+        put_auth user_email_path(@user), create(:admin_user), params: { email_address: { address: "xyz@ogres.net" }}, reauthenticate: true
+        assert_rate_limit("emails:update", per_minute: 0.2, burst: 5)
       end
     end
 

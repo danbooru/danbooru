@@ -109,6 +109,29 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should uploads.search_params(media_assets: { file_size: 1_000_000 }).with { @upload }
         should uploads.search_params(media_assets: { md5: "blah" }).with { [] }
 
+        should "find uploads by any of their sources" do
+          referer_upload = create(:upload, uploader: @user, source: "https://example.com/1.jpg", referer_url: "https://example.com/page")
+
+          get_auth uploads_path(search: { any_source_matches: "http://example.com/*" }), @user, as: :json
+          assert_equal([@upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { any_source_matches: "https://example.com/1.jpg" }), @user, as: :json
+          assert_equal([referer_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { any_source_matches: "*/page" }), @user, as: :json
+          assert_equal([referer_upload.id], response.parsed_body.pluck("id"))
+        end
+
+        should "order uploads by ID" do
+          newer_upload = create(:completed_source_upload, uploader: @user)
+
+          get_auth uploads_path(search: { order: "id_asc" }), @user, as: :json
+          assert_equal([@upload.id, newer_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { order: "id_desc" }), @user, as: :json
+          assert_equal([newer_upload.id, @upload.id], response.parsed_body.pluck("id"))
+        end
+
         should "find uploads by their posts" do
           posted_upload = create(:completed_source_upload, uploader: @user)
           post = create(:post, media_asset: posted_upload.media_assets.first, tag_string: "touhou")
@@ -123,6 +146,12 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
 
           get_auth uploads_path(search: { has_posts: false }), @user, as: :json
+          assert_equal([@upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { is_posted: true }), @user, as: :json
+          assert_equal([posted_upload.id], response.parsed_body.pluck("id"))
+
+          get_auth uploads_path(search: { is_posted: false }), @user, as: :json
           assert_equal([@upload.id], response.parsed_body.pluck("id"))
 
           get_auth uploads_path(search: { has_posts: true }), create(:moderator_user), as: :json
@@ -172,6 +201,12 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_path(upload), create(:user)
 
         assert_response 403
+      end
+
+      should "show uploads to moderators" do
+        get_auth upload_path(create(:completed_source_upload, uploader: @user)), create(:moderator_user), as: :json
+
+        assert_response :success
       end
 
       should "render a completed source upload for the uploader" do
@@ -1337,6 +1372,35 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should_upload_successfully("https://yande.re/post/show/482880")
         should_upload_successfully("https://panchokworkshop.com/520") # Tistory blog on a custom domain
         should_upload_successfully("https://bsky.app/profile/mzmanjo.bsky.social/post/3l7sbtazthn23")
+      end
+
+      should "rate limit uploads by level and upload history" do
+        source = "https://cdn.donmai.us/original/d3/4e/d34e4cf0a437a5d65f8e82b7bcd02606.jpg"
+
+        post_auth uploads_path(format: :json), create(:builder_user), params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 24, burst: 60)
+
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 1, burst: 10)
+
+        create(:completed_source_upload, uploader: @user)
+        travel(5.hours)
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 2, burst: 15)
+
+        post = create(:deleted_post, uploader: @user)
+        travel(5.hours)
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 4, burst: 30)
+
+        post.update!(is_deleted: false)
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: source }}
+        assert_rate_limit("uploads:create", per_minute: 8, burst: 60)
+      end
+
+      should "rate limit invalid uploads separately" do
+        post_auth uploads_path(format: :json), @user
+        assert_rate_limit("uploads:create:invalid", per_minute: 60, burst: 1)
       end
     end
   end

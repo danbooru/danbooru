@@ -24,6 +24,17 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name_contains: "smiling beauty").with { [] }
       should respond_to_search(name_matches: "eautiful").with { [] }
 
+      should "only show private favgroups to their creator and superadmins" do
+        get_auth favorite_groups_path, create(:admin_user), as: :json
+        assert_equal([@mod_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+
+        get_auth favorite_groups_path, @user, as: :json
+        assert_equal([@mod_favgroup.id, @private_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+
+        get_auth favorite_groups_path, create(:superadmin_user), as: :json
+        assert_equal([@mod_favgroup.id, @private_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+      end
+
       should "return 422 for post IDs that aren't integers" do
         get favorite_groups_path, params: { search: { post_ids_include_any_array: ["x"] }}, as: :json
         assert_response 422
@@ -37,6 +48,19 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       end
       should respond_to_search(name_matches: "beautiful smile").with { @mod_favgroup }
       should respond_to_search(name_matches: "smiling beauty").with { @mod_favgroup }
+
+      should "order favgroups" do
+        @favgroup.update!(name: "a favgroup")
+
+        get favorite_groups_path(search: { order: "name" }), as: :json
+        assert_equal([@favgroup.id, @mod_favgroup.id], response.parsed_body.pluck("id"))
+
+        get favorite_groups_path(search: { order: "updated_at" }), as: :json
+        assert_equal([@favgroup.id, @mod_favgroup.id], response.parsed_body.pluck("id"))
+
+        get favorite_groups_path(search: { order: "created_at" }), as: :json
+        assert_equal([@mod_favgroup.id, @favgroup.id], response.parsed_body.pluck("id"))
+      end
 
       should respond_to_search(creator_name: -> { @mod_favgroup.creator.name }).with { @mod_favgroup }
       should respond_to_search(creator: { level: User::Levels::GOLD }).with { @favgroup }
@@ -61,7 +85,7 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not show private favgroups to other users" do
-        get_auth favorite_group_path(@private_favgroup), create(:user)
+        get_auth favorite_group_path(@private_favgroup), create(:admin_user)
         assert_response 403
       end
     end
@@ -121,6 +145,11 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
           post_auth favorite_groups_path, create(:restricted_user), params: { favorite_group: attributes_for(:favorite_group) }
           assert_response 403
         end
+      end
+
+      should "rate limit invalid favgroups separately" do
+        post_auth favorite_groups_path, @user, params: { favorite_group: { name: "" }}
+        assert_rate_limit("favorite_group:create:invalid", per_minute: 60, burst: 10)
       end
     end
 
@@ -188,6 +217,16 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal(false, @member_favgroup.reload.is_private?)
+      end
+
+      should "rate limit edits by the API limit of the user's level" do
+        member = create(:user)
+
+        put_auth favorite_group_path(create(:favorite_group, creator: member)), member, params: { favorite_group: { name: "foo" }}
+        assert_rate_limit("favorite_groups:update", per_minute: 60, burst: 200)
+
+        put_auth favorite_group_path(@favgroup), @user, params: { favorite_group: { name: "foo" }}
+        assert_rate_limit("favorite_groups:update", per_minute: 240, burst: 200)
       end
     end
 

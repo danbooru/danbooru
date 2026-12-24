@@ -429,6 +429,41 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([@other_topic.id], response.parsed_body.pluck("id"))
         end
 
+        should "not list ignored topics when searching for topics that aren't ignored" do
+          create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
+
+          get_auth forum_topics_path(search: { is_ignored: "false" }), @user, as: :json
+
+          assert_response :success
+          assert_equal([@forum_topic.id, @sticky_topic.id], response.parsed_body.pluck("id"))
+        end
+
+        should "search for read and unread topics" do
+          @sticky_topic.reload.mark_as_read!(@user)
+
+          get_auth forum_topics_path(search: { is_read: "true" }), @user, as: :json
+          assert_equal([@sticky_topic.id], response.parsed_body.pluck("id"))
+
+          get_auth forum_topics_path(search: { is_read: "false" }), @user, as: :json
+          assert_equal([@forum_topic.id, @other_topic.id], response.parsed_body.pluck("id"))
+        end
+
+        should "search by the status of the topic's bulk update requests" do
+          approved_topic = create(:forum_topic, category: "Tags", creator: @user, original_post: build(:forum_post, creator: @user))
+          rejected_topic = create(:forum_topic, category: "Tags", creator: @user, original_post: build(:forum_post, creator: @user))
+          create(:bulk_update_request, forum_topic: approved_topic, status: "approved", approver: @mod)
+          create(:bulk_update_request, forum_topic: rejected_topic, status: "rejected")
+
+          get_auth forum_topics_path(search: { status: "pending" }), @user, as: :json
+          assert_equal([@forum_topic.id], response.parsed_body.pluck("id"))
+
+          get_auth forum_topics_path(search: { status: "approved" }), @user, as: :json
+          assert_equal([approved_topic.id], response.parsed_body.pluck("id"))
+
+          get_auth forum_topics_path(search: { status: "rejected" }), @user, as: :json
+          assert_equal([rejected_topic.id], response.parsed_body.pluck("id"))
+        end
+
         should "keep ignored topics ignored after marking all as read" do
           visit = create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
 
@@ -567,6 +602,20 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           post_auth forum_topics_path, create(:banned_user), params: { forum_topic: { title: "bababa", original_post_attributes: { body: "xaxaxa" }}}
           assert_response 403
         end
+      end
+
+      should "rate limit new topics by experience" do
+        post_auth forum_topics_path, @user, params: { forum_topic: { title: "test", original_post_attributes: { body: "test" }}}
+        assert_rate_limit("forum_topics:create", per_minute: 1.0 / 3, burst: 1)
+
+        travel(25.hours)
+        post_auth forum_topics_path, @user, params: { forum_topic: { title: "test", original_post_attributes: { body: "test" }}}
+        assert_rate_limit("forum_topics:create", per_minute: 1, burst: 2)
+      end
+
+      should "rate limit invalid topics separately" do
+        post_auth forum_topics_path, @user, params: { forum_topic: { title: "", original_post_attributes: { body: "test" }}}
+        assert_rate_limit("forum_topics:create:invalid", per_minute: 60, burst: 5)
       end
     end
 

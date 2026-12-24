@@ -33,6 +33,23 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(name_matches: "smiling beauty").with { @pool }
       should respond_to_search(linked_to: "touhou").with { @pool }
       should respond_to_search(not_linked_to: "touhou").with { [] }
+
+      context "with several pools" do
+        setup do
+          as(@user) { @collection = create(:pool, name: "The Collection", category: "collection") }
+        end
+
+        should respond_to_search(category: "collection").with { @collection }
+        should respond_to_search(category: "series").with { @pool }
+        should respond_to_search(order: "name").with { [@pool, @collection] }
+
+        should "order pools by creation date" do
+          as(@user) { @pool.update!(updated_at: 1.hour.from_now) }
+
+          get pools_path(search: { order: "created_at" }), as: :json
+          assert_equal([@collection.id, @pool.id], response.parsed_body.pluck("id"))
+        end
+      end
     end
 
     context "show action" do
@@ -177,6 +194,21 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_equal(false, @pool.reload.is_deleted?)
         assert_equal(0, @pool.post_count)
+      end
+
+      should "rate limit edits by level and experience" do
+        put_auth pool_path(@pool), @mod, params: { pool: { description: "aaa" }}
+        assert_rate_limit("pools:write", per_minute: 8, burst: 120)
+
+        put_auth pool_path(@pool), create(:builder_user), params: { pool: { description: "bbb" }}
+        assert_rate_limit("pools:write", per_minute: 4, burst: 60)
+
+        put_auth pool_path(@pool), @user, params: { pool: { description: "ccc" }}
+        assert_rate_limit("pools:write", per_minute: 2.0 / 3, burst: 10)
+
+        travel(25.hours)
+        put_auth pool_path(@pool), @user, params: { pool: { description: "ddd" }}
+        assert_rate_limit("pools:write", per_minute: 2, burst: 30)
       end
     end
 

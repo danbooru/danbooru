@@ -20,6 +20,11 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_select ".prose", text: /Your API key is like your password/
       end
 
+      should "not be visible to anonymous users" do
+        get api_keys_path, as: :json
+        assert_response 403
+      end
+
       should "redirect the old listing URL" do
         get "/users/#{@user.id}/api_keys"
 

@@ -159,6 +159,22 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "count requests by members against the forum limits, but not requests by builders" do
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request) }
+        assert_rate_limit("forum_topics:create", per_minute: 1.0 / 3, burst: 1)
+
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(forum_topic_id: @forum_topic.id) }
+        assert_rate_limit("forum_posts:create", per_minute: 0.5, burst: 2)
+
+        post_auth bulk_update_requests_path, @builder, params: { bulk_update_request: attributes_for(:bulk_update_request) }
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 20)
+      end
+
+      should "rate limit invalid requests separately" do
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(script: "create alis gray -> grey") }
+        assert_rate_limit("bulk_update_requests:write:invalid", per_minute: 60, burst: 1)
+      end
     end
 
     context "#update" do
@@ -222,6 +238,23 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_equal(@forum_topic, @bulk_update_request.reload.forum_topic)
       end
+
+      should "rate limit edits by level and experience" do
+        builder_request = create(:bulk_update_request, user: @builder)
+
+        put_auth bulk_update_request_path(@bulk_update_request), @admin, params: { bulk_update_request: { script: "create alias aaa -> ccc" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 60, burst: 50)
+
+        put_auth bulk_update_request_path(builder_request), @builder, params: { bulk_update_request: { script: "create alias aaa -> ddd" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 20)
+
+        put_auth bulk_update_request_path(@bulk_update_request), @user, params: { bulk_update_request: { script: "create alias aaa -> eee" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 5)
+
+        travel(5.hours)
+        put_auth bulk_update_request_path(@bulk_update_request), @user, params: { bulk_update_request: { script: "create alias aaa -> fff" }}
+        assert_rate_limit("bulk_update_requests:write", per_minute: 1, burst: 20)
+      end
     end
 
     context "#index" do
@@ -243,6 +276,19 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(tags_include_any: "cirno").with { @other_bur }
       should respond_to_search(score: "99999999999999999999").with { [] }
       should respond_to_search(score: "-99999999999999999999").with { [] }
+      should respond_to_search(order: "id_asc").with { [@bulk_update_request, @other_bur, @rejected_bur, @approved_bur] }
+      should respond_to_search(can_approve: "true").as_user { @admin }.with { [@other_bur, @bulk_update_request] }
+      should respond_to_search(can_approve: "true", status: "rejected").as_user { @admin }.with { [] }
+
+      should "order requests by when they were updated" do
+        @other_bur.update!(updated_at: 1.hour.from_now)
+
+        get bulk_update_requests_path(search: { order: "updated_at_desc" }), as: :json
+        assert_equal([@other_bur.id, @approved_bur.id, @rejected_bur.id, @bulk_update_request.id], response.parsed_body.pluck("id"))
+
+        get bulk_update_requests_path(search: { order: "updated_at_asc" }), as: :json
+        assert_equal([@bulk_update_request.id, @rejected_bur.id, @approved_bur.id, @other_bur.id], response.parsed_body.pluck("id"))
+      end
 
       context "using includes" do
         should respond_to_search(forum_topic_id: -> { @forum_topic.id }).with { @bulk_update_request }
@@ -277,6 +323,45 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#bulk-update-request-#{admin_bur.id}", count: 1
         assert_includes(response.body, "Secret admin topic")
         assert_includes(response.body, "+1 /")
+      end
+
+      should "not show a BUR without a forum post in a private topic to users who can't see the topic" do
+        private_topic = create(:mod_up_forum_topic)
+        private_bur = as(@mod) { create(:bulk_update_request, user: @mod, forum_topic: private_topic) }
+        private_bur.update!(forum_post: nil)
+
+        get_auth bulk_update_requests_path(search: { id: private_bur.id }), @user, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get_auth bulk_update_requests_path(search: { id: private_bur.id }), @mod, as: :json
+        assert_response :success
+        assert_equal([private_bur.id], response.parsed_body.pluck("id"))
+
+        get_auth bulk_update_request_path(private_bur), @user, as: :json
+        assert_response 403
+
+        get_auth bulk_update_request_path(private_bur), @mod, as: :json
+        assert_response :success
+      end
+
+      should "only show a BUR without a forum post in a deleted topic to moderators" do
+        deleted_topic = create(:forum_topic)
+        deleted_bur = as(@mod) { create(:bulk_update_request, user: @mod, forum_topic: deleted_topic) }
+        deleted_bur.update!(forum_post: nil)
+        deleted_topic.soft_delete!(updater: @mod)
+
+        get_auth bulk_update_requests_path(search: { id: deleted_bur.id }), @user, as: :json
+        assert_equal([], response.parsed_body)
+
+        get_auth bulk_update_requests_path(search: { id: deleted_bur.id }), @mod, as: :json
+        assert_equal([deleted_bur.id], response.parsed_body.pluck("id"))
+
+        get_auth bulk_update_request_path(deleted_bur), @user, as: :json
+        assert_response 403
+
+        get_auth bulk_update_request_path(deleted_bur), @mod, as: :json
+        assert_response :success
       end
 
       should "not show a BUR in a deleted topic to users who can't see deleted posts" do

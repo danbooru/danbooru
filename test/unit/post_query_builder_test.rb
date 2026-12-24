@@ -573,6 +573,24 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([posts[0]], "user:#{users[0].name}")
       assert_tag_match([posts[1]], "-user:#{users[0].name}")
       assert_tag_match([posts[1]], "filetype:jpg -user:#{users[0].name}")
+      assert_tag_match(posts.reverse, "user:any")
+      assert_tag_match([], "user:none")
+      assert_tag_match([], "user:does_not_exist")
+    end
+
+    should "return posts for the ai:<tag> metatag" do
+      tag = create(:tag, name: "solo")
+      create(:tag_alias, antecedent_name: "1person", consequent_name: "solo")
+      posts = create_list(:post, 3)
+      create(:ai_tag, media_asset: posts[0].media_asset, tag: tag, score: 90)
+      create(:ai_tag, media_asset: posts[1].media_asset, tag: tag, score: 30)
+
+      assert_tag_match([posts[0]], "ai:solo")
+      assert_tag_match([posts[0]], "ai:1person")
+      assert_tag_match([posts[2], posts[1]], "-ai:solo")
+      assert_tag_match([posts[1]], "ai:solo,<50%")
+      assert_tag_match([posts[2]], "ai:solo,0")
+      assert_tag_match([], "ai:does_not_exist")
     end
 
     should "return posts for the approver:<name> metatag" do
@@ -1737,6 +1755,13 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
       assert_tag_match([post], "order:modqueue")
       assert_tag_match([post], "order:modqueue random:1")
+
+      flagged_post = create(:post)
+      create(:post_flag, post: flagged_post)
+      pending_post = create(:post, is_pending: true, created_at: 1.day.ago)
+
+      assert_tag_match([flagged_post, pending_post], "is:modqueue order:modqueue")
+      assert_tag_match([pending_post, flagged_post], "is:modqueue order:modqueue_asc")
     end
 
     should "return posts for a filesize search" do

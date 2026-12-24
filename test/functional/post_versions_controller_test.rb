@@ -132,6 +132,17 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-version-#{version.id} .tags-column a[href='#{posts_path(tags: "rating:none")}']", text: "none"
       end
 
+      should "collapse the tags of versions with a large number of tags" do
+        stub_const(PostVersion, :MAX_DISPLAY_TAGS, 1) do
+          get post_versions_path(search: { post_id: @post.id })
+        end
+
+        assert_response :success
+        assert_select "#post-version-#{@post.versions[1].id} .tags-column details", text: /2 tags\s+1 2/
+        assert_select "#post-version-#{@post.versions[1].id} .edits-column details", text: /2 tags added\s+1 2/
+        assert_select "#post-version-#{@post.versions[1].id} .edits-column details", text: /1 tag removed\s+tagme/
+      end
+
       should "show edits to posts that don't exist" do
         version = @post.versions[1]
         Post.where(id: @post.id).delete_all
@@ -265,6 +276,29 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("e", @post.reload.rating)
         assert_equal("3 tagme", @post.tag_string)
         assert_equal("http://blah.com", @post.source)
+      end
+
+      should "undo adding a parent" do
+        as(@user) { travel(6.hours) { @post.update!(parent_id: @post2.id) } }
+
+        put_auth undo_post_version_path(@post.versions.last), @user
+
+        assert_response :redirect
+        assert_nil(@post.reload.parent_id)
+        assert_equal("2 3", @post.tag_string)
+      end
+
+      should "undo removing a parent" do
+        as(@user) do
+          travel(6.hours) { @post.update!(parent_id: @post2.id) }
+          travel(8.hours) { @post.update!(parent_id: nil) }
+        end
+
+        put_auth undo_post_version_path(@post.versions.last), @user
+
+        assert_response :redirect
+        assert_equal(@post2.id, @post.reload.parent_id)
+        assert_equal("2 3", @post.tag_string)
       end
 
       should "show the validation errors if undoing the edit would make the post invalid" do

@@ -30,6 +30,26 @@ module ControllerHelper
     RespondToSearchMatcher.new(search_params)
   end
 
+  # Assert that the last request was counted against the given rate limit. This works even though rate limits are
+  # disabled in tests by default, because the limit is still returned in the `X-Rate-Limit` header.
+  #
+  # Usage:
+  #
+  #   post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah" }}
+  #   assert_rate_limit("comments:create", per_minute: 0.5, burst: 2)
+  #
+  # @rbs action: String -- The name of the rate limit. Requests with the same name share the same limit.
+  # @rbs per_minute: Numeric -- The number of requests allowed per minute.
+  # @rbs burst: Integer -- The number of requests allowed at once before the per-minute limit applies.
+  def assert_rate_limit(action, per_minute:, burst:)
+    assert_not_nil(response.headers["X-Rate-Limit"], "Expected a rate limit, but the response (status #{response.status}) had none")
+    limit = JSON.parse(response.headers["X-Rate-Limit"])
+
+    assert_equal(action, limit["action"])
+    assert_in_delta(per_minute, limit["rate"] * 60, 0.001)
+    assert_equal(burst, limit["burst"])
+  end
+
   class RespondToSearchMatcher
     attr_accessor :params, :expected_block, :current_user_block
 

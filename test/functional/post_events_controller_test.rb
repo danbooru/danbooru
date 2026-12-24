@@ -87,6 +87,14 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
 
       should respond_to_search(category: "Blah").with { [] }
 
+      should "order events by date" do
+        get post_events_path(search: { order: "event_at_asc" }), as: :json
+        dates = response.parsed_body.pluck("event_at")
+
+        assert_equal(["Post", @post.id], response.parsed_body.first.values_at("model_type", "model_id"))
+        assert_equal(dates.sort, dates)
+      end
+
       context "for a moderator" do
         should "render" do
           get_auth post_events_path, create(:mod_user)

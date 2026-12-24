@@ -159,6 +159,32 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           should comments.search_params(is_edited: "true").with { @user_comment }
           should comments.search_params(is_edited: "false").with { [@deleted_comment, @mod_comment] }
           should comments.search_params(creator_name: -> { @deleted_comment.creator.name }).with { [] }
+
+          should comments.with_params(group_by: "comment").search_params(order: "id_asc").with { [@user_comment, @mod_comment, @deleted_comment] }
+
+          should "order comments by post" do
+            @user_comment.update!(post: create(:post))
+
+            get_auth comments_path(group_by: "comment", search: { order: "post_id" }), @user, as: :json
+            assert_equal([@user_comment.id, @deleted_comment.id, @mod_comment.id], response.parsed_body.pluck("id"))
+          end
+
+          should "order comments by date" do
+            @user_comment.update!(created_at: 1.hour.from_now, updated_at: 1.hour.ago)
+            @mod_comment.update!(created_at: 1.hour.ago, updated_at: 2.hours.from_now)
+
+            get_auth comments_path(group_by: "comment", search: { order: "created_at" }), @user, as: :json
+            assert_equal([@user_comment.id, @deleted_comment.id, @mod_comment.id], response.parsed_body.pluck("id"))
+
+            get_auth comments_path(group_by: "comment", search: { order: "created_at_asc" }), @user, as: :json
+            assert_equal([@mod_comment.id, @deleted_comment.id, @user_comment.id], response.parsed_body.pluck("id"))
+
+            get_auth comments_path(group_by: "comment", search: { order: "updated_at" }), @user, as: :json
+            assert_equal([@mod_comment.id, @deleted_comment.id, @user_comment.id], response.parsed_body.pluck("id"))
+
+            get_auth comments_path(group_by: "comment", search: { order: "updated_at_asc" }), @user, as: :json
+            assert_equal([@user_comment.id, @deleted_comment.id, @mod_comment.id], response.parsed_body.pluck("id"))
+          end
         end
 
         should "return an error for a numeric search with too many items" do
@@ -286,6 +312,15 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a deleted comment" do
+        should "show the creator, but not the body, to the creator themselves" do
+          comment = create(:comment, is_deleted: true)
+          get_auth comment_path(comment), comment.creator, as: :json
+
+          assert_response :success
+          assert_equal(comment.creator_id, response.parsed_body["creator_id"])
+          assert_nil(response.parsed_body["body"])
+        end
+
         should "not show the creator, updater, or body to non-Moderators" do
           @comment = create(:comment, post: @post, is_deleted: true)
           get comment_path(@comment.id), as: :json
@@ -592,6 +627,20 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah", is_sticky: true }}
         end
         assert_response 403
+      end
+
+      should "rate limit new comments by experience" do
+        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah" }}
+        assert_rate_limit("comments:create", per_minute: 0.5, burst: 2)
+
+        travel(25.hours)
+        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "blah" }}
+        assert_rate_limit("comments:create", per_minute: 1, burst: 3)
+      end
+
+      should "rate limit invalid comments separately" do
+        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "" }}
+        assert_rate_limit("comments:create:invalid", per_minute: 60, burst: 1)
       end
     end
 

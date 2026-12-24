@@ -49,12 +49,23 @@ class BanTest < ActiveSupport::TestCase
         assert(ModAction.exists?(category: "forum_post_delete", subject: @other_forum_post, creator: @banner))
       end
 
-      should "not allow mods to delete votes" do
-        @post_vote = create(:post_vote, user: @bannee)
-        @ban = build(:ban, user: @bannee, banner: @banner, delete_post_votes: true)
+      should "require a reason when deleting posts" do
+        @pending_post = create(:pending_post, uploader: @bannee)
+        @ban = build(:ban, user: @bannee, banner: @banner, delete_posts: true, post_deletion_reason: " ")
 
-        assert_not(@ban.valid?)
-        assert_equal(["Delete post votes is not allowed by Moderator"], @ban.errors.full_messages)
+        assert_not(@ban.save)
+        assert_equal(["Post deletion reason is required"], @ban.errors.full_messages)
+        assert_equal("pending", @pending_post.reload.status)
+      end
+
+      should "not allow mods to delete votes" do
+        @comment_vote = create(:comment_vote, user: @bannee)
+        @post_vote = create(:post_vote, user: @bannee)
+        @ban = build(:ban, user: @bannee, banner: @banner, delete_post_votes: true, delete_comment_votes: true)
+
+        assert_not(@ban.save)
+        assert_equal(["Delete post votes is not allowed by Moderator", "Delete comment votes is not allowed by Moderator"], @ban.errors.full_messages)
+        assert_not(@comment_vote.reload.is_deleted)
         assert_not(@post_vote.reload.is_deleted)
       end
 

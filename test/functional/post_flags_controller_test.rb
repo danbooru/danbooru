@@ -116,6 +116,18 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         should post_flags.search_params(reason_matches: "poor quality").with { @unrelated_flag }
         should post_flags.search_params(category: "normal").with { [@unrelated_flag, @other_flag, @post_flag] }
         should post_flags.search_params(category: "deleted").with { [] }
+        should post_flags.search_params(category: "bogus").with { [] }
+
+        context "for posts that weren't approved in time" do
+          setup do
+            @unapproved_flag = create(:post_flag, creator: User.system, reason: PostFlag::Reasons::UNAPPROVED, is_deletion: true)
+            @rejected_flag = create(:post_flag, creator: User.system, reason: "Unapproved in three days after returning to moderation queue (1 vote)", is_deletion: true)
+          end
+
+          should post_flags.search_params(category: "unapproved").with { @unapproved_flag }
+          should post_flags.search_params(category: "rejected").with { @rejected_flag }
+          should post_flags.search_params(category: "normal").with { [@unrelated_flag, @other_flag, @post_flag] }
+        end
 
         context "using includes" do
           should post_flags.search_params(post_id: -> { @post.id }).with { @post_flag }

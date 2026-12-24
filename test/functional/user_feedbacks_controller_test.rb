@@ -71,6 +71,18 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         should user_feedbacks.with { [@other_feedback, @user_feedback] }
         should user_feedbacks.search_params(body_matches: "blah").with { @other_feedback }
         should user_feedbacks.search_params(category: "positive").with { @user_feedback }
+
+        should "hide feedback for bans" do
+          ban = create(:ban)
+          ban_feedback = ban.user.feedback.sole
+
+          get_auth user_feedbacks_path, @user, as: :json
+          assert_equal([ban_feedback.id, @other_feedback.id, @user_feedback.id], response.parsed_body.pluck("id"))
+
+          get_auth user_feedbacks_path(search: { hide_bans: true }), @user, as: :json
+          assert_equal([@other_feedback.id, @user_feedback.id], response.parsed_body.pluck("id"))
+        end
+
         should user_feedbacks.search_params(is_deleted: "true").with { [] }
 
         should user_feedbacks.search_params(creator_name: -> { @critic.name }).with { @user_feedback }
@@ -127,6 +139,14 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
           post_auth user_feedbacks_path, @user, params: { user_feedback: { user_id: @critic.id, category: "positive", body: "xxx" }}
           assert_response 403
         end
+      end
+
+      should "let moderators give more feedbacks at once than other users" do
+        post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "positive", user_name: @user.name, body: "xxx" }}
+        assert_rate_limit("user_feedbacks:write", per_minute: 1, burst: 5)
+
+        post_auth user_feedbacks_path, @mod, params: { user_feedback: { category: "positive", user_name: @user.name, body: "xxx" }}
+        assert_rate_limit("user_feedbacks:write", per_minute: 1, burst: 60)
       end
     end
 

@@ -161,6 +161,15 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(metadata: { "File:ColorComponents" => 3 }).with { @media_asset }
       should respond_to_search(metadata: { "File:ColorComponents" => 4 }).with { [] }
 
+      context "searching by whether the asset is posted" do
+        setup do
+          @posted_asset = create(:post, media_asset: build(:media_asset)).media_asset
+        end
+
+        should respond_to_search(is_posted: "true").with { @posted_asset }
+        should respond_to_search(is_posted: "false").with { @media_asset }
+      end
+
       should "follow the show page's prev/next pagination links" do
         @asset1, @asset2, @asset3, @asset4, @asset5 = create_list(:media_asset, 5).sort_by(&:id)
 
@@ -302,6 +311,17 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         get media_asset_path(@media_asset)
 
         assert_response :success
+      end
+
+      should "not show the md5 or pixel_hash of a deleted asset" do
+        @media_asset = create(:media_asset, status: "deleted")
+
+        get_auth media_asset_path(@media_asset), create(:admin_user), as: :json
+
+        assert_response :success
+        assert_equal(@media_asset.id, response.parsed_body[:id])
+        assert_nil(response.parsed_body[:md5])
+        assert_nil(response.parsed_body[:pixel_hash])
       end
 
       should "show a user their own upload ID" do

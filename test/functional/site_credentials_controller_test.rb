@@ -87,6 +87,16 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "show the status of each credential" do
+        create(:site_credential, is_enabled: false, status: :invalid)
+        get_auth site_credentials_path, @admin, reauthenticate: true
+
+        assert_response :success
+        assert_select ".chip-green", text: "Enabled", count: 1
+        assert_select ".chip-red", text: "Disabled", count: 1
+        assert_select ".chip-red", text: "Invalid", count: 1
+      end
+
       should "show the site name for credentials of sites that no longer exist" do
         @site_credential.update_columns(site: 12_345)
         get_auth site_credentials_path, @admin, reauthenticate: true
@@ -116,6 +126,14 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
       should "not be viewable by non-admins" do
         get_auth site_credentials_path, @member, reauthenticate: true
         assert_response 403
+      end
+
+      should "show the user their own personal credentials" do
+        personal_credential = create(:site_credential, creator: @admin, is_public: false)
+        get_auth site_credentials_path, @admin, as: :json, reauthenticate: true
+
+        assert_response :success
+        assert_equal([personal_credential.id, @site_credential.id], response.parsed_body.pluck("id"))
       end
 
       should "not show personal credentials belonging to other admins" do
@@ -150,6 +168,13 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         get_auth site_credential_path(@site_credential), @member, reauthenticate: true
 
         assert_response 403
+      end
+
+      should "show the user their own personal credential" do
+        @site_credential = create(:site_credential, creator: @admin, is_public: false)
+        get_auth site_credential_path(@site_credential), @admin, as: :json, reauthenticate: true
+
+        assert_response :success
       end
 
       should "not show personal credentials belonging to other admins" do

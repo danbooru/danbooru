@@ -26,6 +26,17 @@ class FavoritesTooltipComponentTest < ViewComponent::TestCase
       assert_no_css(".post-favoriter a")
     end
 
+    should "show private favoriters to the user themselves and to admins" do
+      private_user = create(:gold_user, enable_private_favorites: true)
+      post = create(:favorite, user: private_user).post
+
+      render_inline(FavoritesTooltipComponent.new(post: post, current_user: private_user))
+      assert_css(".post-favoriter a", text: private_user.name)
+
+      render_inline(FavoritesTooltipComponent.new(post: post, current_user: create(:admin_user)))
+      assert_css(".post-favoriter a", text: private_user.name)
+    end
+
     should "render empty state when post has no favorites" do
       render_inline(FavoritesTooltipComponent.new(post: create(:post), current_user: create(:user)))
 

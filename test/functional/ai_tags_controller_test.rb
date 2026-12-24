@@ -66,6 +66,32 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, Post.where(md5: MediaAsset.where(id: response.parsed_body.pluck("media_asset_id")).select(:md5)).count)
       end
 
+      should "search by tag name" do
+        get ai_tags_path(search: { tag_name: "solo" }), as: :json
+        assert_equal([@tag1.id], response.parsed_body.pluck("tag_id").uniq)
+
+        get ai_tags_path(search: { tag_name: "rating:general" }), as: :json
+        assert_equal([Tag.find_by!(name: "rating:g").id], response.parsed_body.pluck("tag_id").uniq)
+      end
+
+      should "order tags by score or by media asset" do
+        AITag.where(media_asset: @posted_asset2).find_each { it.update!(score: 90) }
+        AITag.where(media_asset: @unposted_asset1).find_each { it.update!(score: 50) }
+        assets = [@posted_asset1, @posted_asset2, @unposted_asset1, @unposted_asset2].map(&:id)
+
+        get ai_tags_path(search: { tag_name: "solo", order: "score" }), as: :json
+        assert_equal([@posted_asset2, @unposted_asset1, @unposted_asset2, @posted_asset1].map(&:id), response.parsed_body.pluck("media_asset_id"))
+
+        get ai_tags_path(search: { tag_name: "solo", order: "score_asc" }), as: :json
+        assert_equal([@posted_asset1, @unposted_asset2, @unposted_asset1, @posted_asset2].map(&:id), response.parsed_body.pluck("media_asset_id"))
+
+        get ai_tags_path(search: { tag_name: "solo", order: "media_asset_id" }), as: :json
+        assert_equal(assets.reverse, response.parsed_body.pluck("media_asset_id"))
+
+        get ai_tags_path(search: { tag_name: "solo", order: "media_asset_id_asc" }), as: :json
+        assert_equal(assets, response.parsed_body.pluck("media_asset_id"))
+      end
+
       should "work for search[score_not]" do
         @ai_tag = AITag.first
         @ai_tag.update!(score: 0.5)

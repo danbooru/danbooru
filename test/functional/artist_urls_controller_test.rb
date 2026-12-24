@@ -21,6 +21,8 @@ class ArtistURLsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search.with { @banned.urls + @artist.urls }
       should respond_to_search(url_matches: "*bkub*").with { @artist.urls }
       should respond_to_search(is_active: "false").with { @artist.urls }
+      should respond_to_search(order: "id_asc").with { @artist.urls + @banned.urls }
+      should respond_to_search(order: "url_asc").with { @artist.urls + @banned.urls }
 
       should respond_to_search(artist: { name: "bkub" }).with { @artist.urls }
       should respond_to_search(artist: { is_banned: "true" }).with { @banned.urls }

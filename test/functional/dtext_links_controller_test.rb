@@ -22,6 +22,17 @@ class DtextLinksControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", forum_topic_path(@forum.topic), text: "topic ##{@forum.topic_id}"
     end
 
+    should "link to external sites, posts, and media assets" do
+      post = create(:post)
+      as(@user) { create(:wiki_page, body: "https://www.example.com/test\n\n* !post ##{post.id}\n* !asset ##{post.media_asset.id}") }
+      get dtext_links_path(search: { model_type: "WikiPage" })
+
+      assert_response :success
+      assert_select "td.link-column a[href='https://www.example.com/test']"
+      assert_select "td.link-column a[href='#{post_path(post)}']", text: "post ##{post.id}"
+      assert_select "td.link-column a[href='#{media_asset_path(post.media_asset)}']", text: "asset ##{post.media_asset.id}"
+    end
+
     should respond_to_search.with { @pool.dtext_links + @forum_with_post_link.dtext_links.reverse + @forum.dtext_links + @wiki.dtext_links }
     should respond_to_search(ForumPost: { topic: { min_level: 40 }}).with { [] }
     should respond_to_search(ForumPost: { topic: { min_level: 40 }}).as_user { create(:moderator_user) }.with { @secret_forum.dtext_links }

@@ -59,6 +59,22 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#pool-version-#{@versions[2].id}", false
       end
 
+      should respond_to_search(post_id: "1").with { @versions[1] }
+      should respond_to_search(post_id: "4").with { @versions[2] }
+      should respond_to_search(updater_name: -> { @user2.name }).with { @versions[1] }
+      should respond_to_search(is_new: "true").with { @versions[0] }
+      should respond_to_search(is_new: "false").with { [@versions[2], @versions[1]] }
+
+      should "search versions by name" do
+        other_pool = as(@user) { create(:pool, name: "Beautiful Smile") }
+
+        get pool_versions_path(search: { name_contains: "beautiful smi" }), as: :json
+        assert_equal([other_pool.versions.sole.id], response.parsed_body.pluck("id"))
+
+        get pool_versions_path(search: { name_contains: "*smile" }), as: :json
+        assert_equal([other_pool.versions.sole.id], response.parsed_body.pluck("id"))
+      end
+
       should "order versions with the same update time by id" do
         @versions.update_all(updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
 

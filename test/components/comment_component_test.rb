@@ -78,6 +78,26 @@ class CommentComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for a comment updated by a moderator" do
+      setup do
+        @moderator = create(:moderator_user)
+        @comment.update!(body: "edited", updater: @moderator)
+      end
+
+      should "show the moderator's name to other moderators" do
+        render_comment(@comment, current_user: create(:moderator_user))
+
+        assert_css("article .edit-notice .user", text: @moderator.pretty_name)
+      end
+
+      should "not show the moderator's name to a member" do
+        render_comment(@comment, current_user: create(:user))
+
+        assert_css("article .edit-notice", text: /Updated\s+by a moderator/)
+        assert_no_css("article .edit-notice .user")
+      end
+    end
+
     context "for a downvoted comment" do
       setup do
         @user = create(:user, comment_threshold: -8)

@@ -26,6 +26,17 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
         context "as a moderator" do
           should respond_to_search.as_user { create(:moderator_user) }.with { [@other_upload_media_asset, @upload_media_asset] }
+          should respond_to_search(order: "id_asc").as_user { create(:moderator_user) }.with { [@upload_media_asset, @other_upload_media_asset] }
+
+          should "search by whether the asset is posted" do
+            create(:post, media_asset: @upload_media_asset.media_asset)
+
+            get_auth upload_media_assets_path(search: { is_posted: true }), create(:moderator_user), as: :json
+            assert_equal([@upload_media_asset.id], response.parsed_body.pluck("id"))
+
+            get_auth upload_media_assets_path(search: { is_posted: false }), create(:moderator_user), as: :json
+            assert_equal([@other_upload_media_asset.id], response.parsed_body.pluck("id"))
+          end
         end
 
         context "as an anonymous user" do
@@ -58,6 +69,16 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
         get_auth upload_media_asset_path(@upload_media_asset), @upload_media_asset.upload.uploader
 
         assert_response :success
+      end
+
+      should "show other users' uploads to moderators but not to members" do
+        @upload_media_asset = create(:upload_media_asset)
+
+        get_auth upload_media_asset_path(@upload_media_asset), create(:moderator_user)
+        assert_response :success
+
+        get_auth upload_media_asset_path(@upload_media_asset), create(:user)
+        assert_response 403
       end
 
       should "not show someone else's uploads" do

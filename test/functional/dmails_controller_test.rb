@@ -55,6 +55,11 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_dmail = create(:dmail, owner: @unrelated_user, from: @unrelated_user)
       end
 
+      should "not be visible to anonymous users" do
+        get dmails_path
+        assert_response 403
+      end
+
       should "render" do
         get_auth dmails_path, @user
         assert_response :success
@@ -101,6 +106,14 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
       should search.search_params(message_matches: "blah").with { @received_dmail }
       should search.search_params(is_read: "true").with { @received_dmail }
       should search.search_params(is_deleted: "true").with { @deleted_dmail }
+      should search.search_params(folder: "deleted").with { @deleted_dmail }
+
+      should "list only unread dmails in the unread folder" do
+        unread_dmail = create(:dmail, owner: @user, to: @user, from: @unrelated_user)
+
+        get_auth dmails_path(search: { folder: "unread" }), @user, as: :json
+        assert_equal([unread_dmail.id], response.parsed_body.pluck("id"))
+      end
 
       context "using includes" do
         should search.search_params(to_id: -> { @unrelated_user.id }).with { @deleted_dmail }
@@ -273,6 +286,18 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
           post_auth dmails_path, @user, params: { dmail: { to_id: @unrelated_user.id, title: "abc", body: "abc" }}
           assert_response 403
         end
+      end
+
+      should "rate limit dmails by level and experience" do
+        post_auth dmails_path, create(:builder_user), params: { dmail: { to_id: @user2.id, title: "abc", body: "abc" }}
+        assert_rate_limit("dmails:create", per_minute: 4, burst: 60)
+
+        post_auth dmails_path, @user, params: { dmail: { to_id: @user2.id, title: "abc", body: "abc" }}
+        assert_rate_limit("dmails:create", per_minute: 0.5, burst: 5)
+
+        travel(25.hours)
+        post_auth dmails_path, @user, params: { dmail: { to_id: @user2.id, title: "abc", body: "abc" }}
+        assert_rate_limit("dmails:create", per_minute: 1, burst: 5)
       end
     end
 

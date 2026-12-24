@@ -39,6 +39,39 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[title=Gallery]"
       end
 
+      should "show disapproval messages, flags, appeals, and pools in list mode" do
+        approver = create(:approver)
+        pending_post = create(:pending_post)
+        flagged_post = create(:post)
+        appealed_post = create(:post, is_deleted: true)
+        create(:post_disapproval, post: pending_post, user: approver, reason: "disinterest", message: "bad [b]anatomy[/b]")
+        create(:post_disapproval, post: pending_post, reason: "disinterest", message: "")
+        create(:post_flag, post: flagged_post, reason: "duplicate image")
+        create(:post_appeal, post: appealed_post, reason: "good art")
+        as(approver) { create(:pool, name: "test_pool", post_ids: [pending_post.id]) }
+
+        get_auth modqueue_index_path(mode: "list"), @admin
+
+        assert_response :success
+        assert_select "#post_#{pending_post.id} .post-disapproval-reason", count: 1, text: /bad anatomy/
+        assert_select "#post_#{pending_post.id} .post-disapproval-reason strong", text: "anatomy"
+        assert_select "#post_#{pending_post.id}", text: /test pool/
+        assert_select "#post_#{flagged_post.id}", text: /duplicate image/
+        assert_select "#post_#{appealed_post.id}", text: /good art/
+      end
+
+      should "only show the names of disapprovers to users who can see them" do
+        disapproval = create(:post_disapproval, post: create(:pending_post), message: "bad anatomy")
+
+        get_auth modqueue_index_path(mode: "list"), create(:approver)
+        assert_response :success
+        assert_select ".post-disapproval-reason", text: /bad anatomy/
+        assert_select ".post-disapproval-reason a.user", count: 0
+
+        get_auth modqueue_index_path(mode: "list"), @admin
+        assert_select ".post-disapproval-reason a.user", text: disapproval.user.name
+      end
+
       should "render in list mode when there are no posts" do
         get_auth modqueue_index_path(mode: "list"), @admin
 
