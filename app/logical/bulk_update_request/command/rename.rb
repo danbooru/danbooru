@@ -26,6 +26,8 @@ class BulkUpdateRequest::Command::Rename < BulkUpdateRequest::Command::CreateAli
 
     if old_tag.nil?
       errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{@old_name}]] doesn't exist)")
+    elsif @old_name == @new_name
+      errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] (can't rename a tag to itself)")
     elsif old_tag.post_count > MAXIMUM_RENAME_COUNT
       errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{@old_name}]] has more than #{MAXIMUM_RENAME_COUNT} posts, use an alias instead)")
     elsif new_tag.invalid?(:name)
