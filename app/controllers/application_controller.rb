@@ -396,8 +396,8 @@ class ApplicationController < ActionController::Base
   def set_variant
     request.variant = params[:variant].try(:to_sym)
 
-    # Fix `request.format.html?` returning false when the request is made with `Accept: */*`
-    request.format = :html if request.format == Mime::ALL
+    # Fix `request.format.html?` returning false when the request is made with `Accept: */*` or `Accept: */*,image/webp`
+    request.format = :html if request.formats.include?(Mime::ALL) && (request.format == Mime::ALL || request.format.to_s.start_with?("image/"))
   end
 
   # Reject GET requests with a request body. Sometimes users write scripts that accidentally send the params in the body

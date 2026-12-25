@@ -83,6 +83,45 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "render for a tooltip when the browser adds image types to the Accept header" do
+        get comment_votes_path(comment_id: @comment.id, variant: "tooltip"), headers: { Accept: "*/*,image/webp" }, xhr: true
+
+        assert_response :success
+        assert_select ".comment-votes-tooltip"
+      end
+
+      should "render for a tooltip in any format that shows HTML" do
+        get comment_votes_path(comment_id: @comment.id, variant: "tooltip", format: :js), xhr: true
+        assert_response :success
+        assert_select ".comment-votes-tooltip"
+
+        get comment_votes_path(comment_id: @comment.id, variant: "tooltip"), headers: { Accept: "application/pdf,*/*" }, xhr: true
+        assert_response :success
+        assert_select ".comment-votes-tooltip"
+      end
+
+      should "return a 404 for a tooltip without a comment" do
+        get comment_votes_path(variant: "tooltip")
+        assert_response 404
+      end
+
+      should "only show the tooltip for a deleted comment to moderators" do
+        @comment.update!(is_deleted: true)
+
+        get comment_votes_path(comment_id: @comment.id, variant: "tooltip")
+        assert_response 403
+
+        get_auth comment_votes_path(comment_id: @comment.id, variant: "tooltip"), create(:user)
+        assert_response 403
+
+        get_auth comment_votes_path(search: { comment_id: @comment.id }, variant: "tooltip"), @comment.creator
+        assert_response 403
+
+        get_auth comment_votes_path(comment_id: @comment.id, variant: "tooltip"), create(:moderator_user)
+        assert_response :success
+        assert_select ".comment-votes-tooltip"
+      end
+
       should "return 400 for a comment_id param that is an array or hash" do
         get comment_votes_path(comment_id: [@comment.id], variant: "tooltip")
         assert_response 400

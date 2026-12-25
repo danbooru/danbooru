@@ -55,6 +55,38 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#page-footer", count: 0
       end
 
+      should "render for a tooltip when the browser adds image types to the Accept header" do
+        get post_votes_path(search: { post_id: @upvote.post_id }, variant: "tooltip"), headers: { Accept: "*/*,image/webp" }, xhr: true
+
+        assert_response :success
+        assert_select ".post-votes-tooltip"
+      end
+
+      should "return JSON when the Accept header prefers JSON" do
+        get post_votes_path, headers: { Accept: "application/json, */*" }, xhr: true
+
+        assert_response :success
+        assert_equal("application/json", response.media_type)
+      end
+
+      should "render for a tooltip in any format that shows HTML" do
+        get post_votes_path(search: { post_id: @upvote.post_id }, variant: "tooltip", format: :js), xhr: true
+        assert_response :success
+        assert_select ".post-votes-tooltip"
+
+        get post_votes_path(search: { post_id: @upvote.post_id }, variant: "tooltip"), headers: { Accept: "application/pdf,*/*" }, xhr: true
+        assert_response :success
+        assert_select ".post-votes-tooltip"
+      end
+
+      should "return a 404 for a tooltip without a post" do
+        get post_votes_path(variant: "tooltip")
+        assert_response 404
+
+        get post_votes_path(search: { post_id: 0 }, variant: "tooltip")
+        assert_response 404
+      end
+
       context "as a user" do
         should "show the user all their own votes" do
           get_auth post_votes_path, @user

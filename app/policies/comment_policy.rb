@@ -35,6 +35,10 @@ class CommentPolicy < ApplicationPolicy
     !record.is_deleted? || can_see_deleted? || record.creator_id == user.id
   end
 
+  def can_see_score?
+    !record.is_deleted? || can_see_deleted?
+  end
+
   def reply?
     !record.is_deleted?
   end
