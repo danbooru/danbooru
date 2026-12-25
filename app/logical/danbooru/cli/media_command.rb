@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# `bin/booructl media` commands for regenerating media assets.
+# `bin/booructl media` commands for managing media assets.
 class Danbooru::CLI::MediaCommand < Danbooru::CLI::Command
   namespace "media"
 
@@ -45,7 +45,46 @@ class Danbooru::CLI::MediaCommand < Danbooru::CLI::Command
     end
   end
 
+  desc "update-privacy", "Fix media assets that are private but should be public, or the reverse"
+  long_desc <<~EOS
+    Make the media assets of banned posts private, including the old media assets of replaced posts, and make private
+    media assets public if their post isn't banned.
+
+    This normally happens when a post is banned or unbanned. Run this to fix media assets that don't match their post.
+
+    Private media assets that no longer have a post are left alone, because they may come from a banned post that was
+    expunged.
+  EOS
+  option :dry_run, type: :boolean, default: false, desc: "List the media assets to update without updating them"
+  def update_privacy
+    Post.banned.in_batches(of: 1000) do |posts|
+      old_asset_ids = PostReplacement.where(post_id: posts.ids).pluck(:old_media_asset_id)
+      assets = MediaAsset.where(md5: posts.pluck(:md5)).or(MediaAsset.where(id: old_asset_ids))
+      update_mismatched_assets(assets.public_only)
+    end
+
+    MediaAsset.private_only.in_batches(of: 1000) do |assets|
+      update_mismatched_assets(assets)
+    end
+  end
+
   private
+
+  # @rbs assets: ActiveRecord::Relation -- The media assets to check.
+  def update_mismatched_assets(assets) #: void
+    assets.includes(:post, :replaced_posts).order(:id).each do |asset|
+      next if asset.post.blank? && asset.replaced_posts.blank?
+      next if asset.is_public? != asset.should_be_private?
+
+      if asset.should_be_private?
+        say "media asset ##{asset.id}: private"
+      else
+        say "media asset ##{asset.id}: public"
+      end
+
+      asset.update_privacy! unless options[:dry_run]
+    end
+  end
 
   # @rbs name: Symbol -- The name of the option, like :before_commit_date.
   # @rbs return: Time -- The parsed UTC timestamp (midnight UTC if only a date is given).

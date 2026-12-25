@@ -77,6 +77,7 @@ class Post < ApplicationRecord
   before_create :autoban
   after_save :create_version
   after_save :update_parent_on_save
+  after_save :update_media_asset_privacy, if: -> { saved_change_to_is_banned? || saved_change_to_md5? }
   after_save :apply_post_metatags
   after_create_commit :update_iqdb
 
@@ -929,6 +930,7 @@ class Post < ApplicationRecord
       with_lock do
         next if is_banned?
         update_column(:is_banned, true)
+        update_media_asset_privacy
         ModAction.log("banned post ##{id}", :post_ban, subject: self, user: current_user)
       end
     end
@@ -937,8 +939,15 @@ class Post < ApplicationRecord
       with_lock do
         next unless is_banned?
         update_column(:is_banned, false)
+        update_media_asset_privacy
         ModAction.log("unbanned post ##{id}", :post_unban, subject: self, user: current_user)
       end
+    end
+
+    # Update whether the post's current and old files are private, after the post is banned, unbanned, or replaced.
+    def update_media_asset_privacy
+      assets = MediaAsset.where(md5: md5).or(MediaAsset.where(id: replacements.pluck(:old_media_asset_id)))
+      assets.includes(:post, :replaced_posts).order(:id).each(&:update_privacy!)
     end
 
     def delete!(reason, move_favorites: false, user: CurrentUser.user)
