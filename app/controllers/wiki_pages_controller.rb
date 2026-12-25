@@ -20,7 +20,7 @@ class WikiPagesController < ApplicationController
     authorize @wiki_page, policy_class: WikiPagePolicy
     raise PageRemovedError if request.format.html? && @wiki_page&.artist.present? && @wiki_page.artist.is_banned? && !policy(@wiki_page.artist).can_view_banned?
 
-    if request.format.html? && @wiki_page.blank? && found_by == :title
+    if request.format.html? && @wiki_page.blank? && found_by == :title && WikiPage.normalize_title(params[:id]).present?
       @wiki_page = WikiPage.new(title: params[:id])
       respond_with @wiki_page, status: 404
     elsif request.format.html? && @wiki_page.present? && found_by == :id

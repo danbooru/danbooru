@@ -264,6 +264,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#subnav-menu a[href=?]", posts_path(tags: "what"), text: "Posts (42)"
       end
 
+      should "return 404 for a title that's empty after it's normalized" do
+        get wiki_page_path("_")
+        assert_response 404
+
+        get wiki_page_path("~")
+        assert_response 404
+
+        get wiki_page_path(" ")
+        assert_response 404
+      end
+
       should "return 404 to api requests for a nonexistent title" do
         get wiki_page_path("what"), as: :json
         assert_response 404
