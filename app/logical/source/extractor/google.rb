@@ -36,7 +36,7 @@ class Source::Extractor::Google < Source::Extractor
   end
 
   def artists
-    sub_extractor&.artists || []
+    sub_extractor&.artists || Artist.none
   end
 
   memoize def sub_extractor #: Source::Extractor?

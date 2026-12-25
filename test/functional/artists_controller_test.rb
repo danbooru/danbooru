@@ -333,6 +333,10 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(any_name_matches: "masao", order: "post_count").with { @masao }
         should respond_to_search(url_matches: "https://www.pixiv.net/users/32777 https://example.com/1234").with { @masao }
         should respond_to_search(any_name_matches: "mas*").with { @masao }
+        should respond_to_search(url_matches: "https://www.pixiv.net/jump.php?bad").with { [] }
+        should respond_to_search(url_matches: "https://www.pixiv.net/jump.php?bad https://www.pixiv.net/users/32777").with { @masao }
+        should respond_to_search(url_matches: "https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=d").with { [] }
+        should respond_to_search(url_matches: "https://t1.daumcdn.net/cfile/tistory/99A3CF4B5C2AFDF806").with { [] }
 
         should "find artists by a wildcard in their other names or group name" do
           as(@user) do
@@ -356,6 +360,7 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         should respond_to_search(any_name_or_url_matches: "masao").with { @masao }
         should respond_to_search(any_name_or_url_matches: "https://www.pixiv.net/users/32777").with { @masao }
+        should respond_to_search(any_name_or_url_matches: "https://www.pixiv.net/jump.php?bad").with { [] }
         should respond_to_search(order: "name").with { [@banned, @deleted, @artgerm, @masao, @artist].sort_by(&:name) }
 
         context "ignoring whitespace" do
