@@ -49,7 +49,8 @@ class EmailAddressPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_update(**_options)
-    if record.invalid?
+    # Only malformed addresses get the higher limit. Addresses that are already taken get the normal one.
+    if record.invalid? && record.errors.of_kind?(:address, :invalid)
       { action: "email_addresses:write:invalid", rate: 1.0 / 1.second, burst: 5 }
     elsif policy(record.user).can_recover_account?
       # sometimes we have to remove an email from an old account to associate it to a new one,

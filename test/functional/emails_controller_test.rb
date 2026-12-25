@@ -430,6 +430,43 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, ModAction.email_address_update.exists?)
           assert_no_enqueued_jobs
         end
+
+        should "not count malformed email addresses against the limit on changing your email" do
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+          4.times do
+            put_auth user_email_path(@user), @user, params: { email_address: { address: "invalid" }}, reauthenticate: true
+            assert_response :success
+          end
+
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+          assert_redirected_to(settings_path)
+          assert_equal("new@danbooru.donmai.us", @user.reload.email_address.address)
+        end
+
+        should "apply the normal rate limit to users without an email address" do
+          user = create(:user)
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+          responses = 4.times.map do
+            user.reload.email_address&.destroy!
+            put_auth user_email_path(user), user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+            response.status
+          end
+
+          assert_equal([302, 302, 302, 429], responses)
+        end
+
+        should "rate limit users who repeatedly try an email address that belongs to another user" do
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+          responses = 4.times.map do
+            put_auth user_email_path(@user), @user, params: { email_address: { address: @other_user.email_address.address }}, reauthenticate: true
+            response.status
+          end
+
+          assert_equal([200, 200, 200, 429], responses)
+        end
       end
 
       context "for a restricted user" do
