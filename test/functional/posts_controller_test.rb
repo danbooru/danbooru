@@ -174,6 +174,44 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "sort by a count when also searching by image size" do
+        post1 = create(:post)
+        post2 = create(:post)
+        create(:comment, post: post1)
+        create_list(:comment, 2, post: post2)
+
+        get posts_path(tags: "comment_count:>0 width:>0 order:comment_count")
+        assert_response :success
+        assert_equal([post2, post1].map { it.id.to_s }, css_select(".post-preview").pluck("data-id"))
+
+        get posts_path(tags: "comment_count:>0 width:>0 order:comment_count_asc")
+        assert_response :success
+        assert_equal([post1, post2].map { it.id.to_s }, css_select(".post-preview").pluck("data-id"))
+      end
+
+      should "sort by order:modqueue and order:disapproved when also searching by a count and image size" do
+        post1 = create(:pending_post, created_at: 2.days.ago)
+        post2 = create(:pending_post, created_at: 1.day.ago)
+        create(:post_disapproval, post: post1, created_at: 2.hours.ago)
+        create(:post_disapproval, post: post2, created_at: 1.hour.ago)
+
+        get posts_path(tags: "disapproval_count:>0 width:>0 order:modqueue")
+        assert_response :success
+        assert_equal([post2, post1].map { it.id.to_s }, css_select(".post-preview").pluck("data-id"))
+
+        get posts_path(tags: "disapproval_count:>0 width:>0 order:modqueue_asc")
+        assert_response :success
+        assert_equal([post1, post2].map { it.id.to_s }, css_select(".post-preview").pluck("data-id"))
+
+        get posts_path(tags: "disapproval_count:>0 width:>0 order:disapproved")
+        assert_response :success
+        assert_equal([post2, post1].map { it.id.to_s }, css_select(".post-preview").pluck("data-id"))
+
+        get posts_path(tags: "disapproval_count:>0 width:>0 order:disapproved_asc")
+        assert_response :success
+        assert_equal([post1, post2].map { it.id.to_s }, css_select(".post-preview").pluck("data-id"))
+      end
+
       should "only link to a tag's forum discussions when the forum is enabled" do
         get posts_path(tags: "aaaa")
         assert_select "#related-list a[href=?]", forum_posts_path(search: { linked_to: "aaaa" }), text: "Discussions"

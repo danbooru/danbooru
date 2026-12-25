@@ -1729,7 +1729,7 @@ class Post < ApplicationRecord
         when /\A(?<column>#{PostQueryBuilder::COUNT_METATAGS.join("|")})(_(?<direction>asc|desc))?\z/o
           column = $~[:column]
           direction = $~[:direction] || "desc"
-          reorder(column => direction, :id => direction)
+          reorder("posts.#{column}" => direction, "posts.id" => direction)
 
         when "tagcount", "tagcount_desc"
           reorder("posts.tag_count DESC")
@@ -1758,16 +1758,16 @@ class Post < ApplicationRecord
           where("posts.score > 0 and posts.created_at >= ?", 2.days.ago).reorder(Arel.sql("log(3, posts.score) + (extract(epoch from posts.created_at) - extract(epoch from timestamp '2005-05-24')) / 35000 DESC"))
 
         when "modqueue", "modqueue_desc"
-          reorder(queued_at_sql.desc, id: :desc)
+          reorder(queued_at_sql.desc, arel_table[:id].desc)
 
         when "modqueue_asc"
-          reorder(queued_at_sql.asc, id: :asc)
+          reorder(queued_at_sql.asc, arel_table[:id].asc)
 
         when "disapproved", "disapproved_desc"
-          reorder(disapproved_at_sql.desc, id: :desc)
+          reorder(disapproved_at_sql.desc, arel_table[:id].desc)
 
         when "disapproved_asc"
-          reorder(disapproved_at_sql.asc, id: :asc)
+          reorder(disapproved_at_sql.asc, arel_table[:id].asc)
 
         when "none"
           reorder(nil)
