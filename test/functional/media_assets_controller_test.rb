@@ -380,6 +380,24 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@old_asset.md5, response.parsed_body[:md5])
       end
 
+      should "only show the old image of a replaced post to approvers after the post is banned and expunged" do
+        @replacement = create(:post_replacement)
+        @old_asset = @replacement.old_media_asset
+        @post = @replacement.post.reload
+        @post.ban!(create(:approver))
+
+        MediaAsset::Variant.any_instance.stubs(:trash_file!)
+        @post.expunge!(create(:admin_user))
+
+        get media_asset_path(@old_asset), as: :json
+        assert_response :success
+        assert_nil(response.parsed_body[:md5])
+        assert_nil(response.parsed_body[:variants])
+
+        get_auth media_asset_path(@old_asset), create(:approver), as: :json
+        assert_equal(@old_asset.md5, response.parsed_body[:md5])
+      end
+
       should "embed Flash files in a sandboxed iframe" do
         @media_asset = create(:media_asset, file_ext: "swf")
         get media_asset_path(@media_asset)
