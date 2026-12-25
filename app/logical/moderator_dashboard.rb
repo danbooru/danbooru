@@ -12,7 +12,7 @@ class ModeratorDashboard
     ArtistVersion
       .visible(CurrentUser.user)
       .joins(:updater)
-      .where("artist_versions.created_at > ?", min_date)
+      .where(created_at: min_date.beginning_of_day..)
       .where(users: { level: ..max_level })
       .group(:updater)
       .order(Arel.sql("count(*) desc"))
@@ -26,7 +26,7 @@ class ModeratorDashboard
       .joins(comment: [:creator])
       .merge(Comment.visible_for_search(:body, CurrentUser.user))
       .where("comments.score < 0")
-      .where("comment_votes.created_at > ?", min_date)
+      .where(created_at: min_date.beginning_of_day..)
       .where(users: { level: ..max_level })
       .group(:comment)
       .having("count(*) >= 3")
@@ -43,7 +43,7 @@ class ModeratorDashboard
   def notes
     NoteVersion
       .joins(:updater)
-      .where("note_versions.created_at > ?", min_date)
+      .where(created_at: min_date.beginning_of_day..)
       .where(users: { level: ..max_level })
       .group(:updater)
       .order(Arel.sql("count(*) desc"))
@@ -55,7 +55,7 @@ class ModeratorDashboard
   def posts
     ::Post
       .joins(:uploader)
-      .where("posts.created_at > ?", min_date)
+      .where(created_at: min_date.beginning_of_day..)
       .where(users: { level: ..max_level })
       .group(:uploader)
       .order(Arel.sql("count(*) desc"))
@@ -71,7 +71,7 @@ class ModeratorDashboard
   def wiki_pages
     WikiPageVersion
       .joins(:updater)
-      .where("wiki_page_versions.created_at > ?", min_date)
+      .where(created_at: min_date.beginning_of_day..)
       .where(users: { level: ..max_level })
       .group(:updater)
       .order(Arel.sql("count(*) desc"))

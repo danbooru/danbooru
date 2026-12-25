@@ -46,6 +46,21 @@ class ApplicationHelperTest < ActionView::TestCase
           assert_equal("June 22nd, 2024", strip_tags(humanized_time(1.week.from_now)))
         end
       end
+
+      should "leave out the year for dates in the current year in the user's time zone" do
+        Time.use_zone("Eastern Time (US & Canada)") do
+          travel_to(Time.zone.local(2020, 1, 5)) do
+            assert_equal("December 31st, 2019", strip_tags(humanized_time(Time.zone.local(2019, 12, 31, 20))))
+            assert_equal("January 1st", strip_tags(humanized_time(Time.zone.local(2020, 1, 1))))
+          end
+        end
+
+        Time.use_zone("Tokyo") do
+          travel_to(Time.zone.local(2020, 1, 5)) do
+            assert_equal("January 1st", strip_tags(humanized_time(Time.zone.local(2020, 1, 1))))
+          end
+        end
+      end
     end
 
     context "time_ago_in_words_tagged method" do

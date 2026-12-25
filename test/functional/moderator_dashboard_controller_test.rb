@@ -86,6 +86,52 @@ class ModeratorDashboardControllerTest < ActionDispatch::IntegrationTest
         assert_select builder_edits, count: 0
       end
 
+      should "start the min date at midnight in the user's time zone" do
+        user = create(:user, time_zone: "Tokyo")
+        zone = Time.find_zone!("Tokyo")
+        before = create(:user)
+        before_comment = create(:comment, post: @post)
+        after = create(:user)
+        after_comment = create(:comment, post: @post)
+
+        travel_to(zone.local(2099, 5, 31, 23, 30)) do
+          create(:post, uploader: before)
+          as(before) { create(:note, post: @post) }
+          as(before) { create(:wiki_page) }
+          as(before) { create(:artist) }
+          create_list(:comment_vote, 3, score: -1, comment: before_comment)
+        end
+
+        travel_to(zone.local(2099, 6, 1)) do
+          create(:post, uploader: after)
+          as(after) { create(:note, post: @post) }
+          as(after) { create(:wiki_page) }
+          as(after) { create(:artist) }
+          create_list(:comment_vote, 3, score: -1, comment: after_comment)
+        end
+
+        Time.use_zone(Time.zone_default) do # Restore the time zone after the request changes it.
+          get_auth moderator_dashboard_path(search: { min_date: "2099-06-01" }), user
+        end
+
+        assert_response :success
+        assert_select "a[href=?]", user_path(before), count: 0
+        assert_select "a[href=?]", comment_path(before_comment), count: 0
+        assert_select "a[href=?]", posts_path(tags: "user:#{after.name}"), text: "1"
+        assert_select "a[href=?]", note_versions_path(search: { updater_id: after.id }), text: "1"
+        assert_select "a[href=?]", wiki_page_versions_path(search: { updater_id: after.id }), text: "1"
+        assert_select "a[href=?]", artist_versions_path(search: { updater_id: after.id }), text: "1"
+        assert_select "a[href=?]", comment_path(after_comment)
+      end
+
+      should "work for the earliest possible min date in time zones ahead of UTC" do
+        Time.use_zone(Time.zone_default) do # Restore the time zone after the request changes it.
+          get_auth moderator_dashboard_path(search: { min_date: "0001-01-01" }), create(:user, time_zone: "Tokyo")
+        end
+
+        assert_response :success
+      end
+
       should "return an error for invalid search params" do
         get_auth moderator_dashboard_path, @admin, params: { search: { max_level: [20] }}
         assert_response 400
