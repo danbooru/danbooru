@@ -34,12 +34,12 @@
                 <%= link_to_media_asset post.media_asset %>
 
                 <span>
-                  <%= render MediaAssetMenuComponent.new(media_asset: media_asset) %>
+                  <%= render MediaAssetMenuComponent.new(media_asset: media_asset, current_user: current_user) %>
                 </span>
 
                 <div class="upload-warning-badges inline-block">
                   <% if upload_media_asset.file_upload? %>
-                    <%= external_link_to "https://saucenao.com/search.php?url=#{Danbooru::URL.escape(media_asset.original.file_url)}", "No Source", target: "_blank", class: "upload-no-source-warning button-danger button-xs" %>
+                    <%= external_link_to "https://saucenao.com/search.php?url=#{Danbooru::URL.escape(media_asset.original.file_url(user: current_user))}", "No Source", target: "_blank", class: "upload-no-source-warning button-danger button-xs" %>
                   <% elsif upload_media_asset.bad_link? %>
                     <%= link_to_wiki "Bad Source", bad_link_wiki_name, classes: "upload-bad-source-warning button-danger button-xs" %>
                   <% end %>

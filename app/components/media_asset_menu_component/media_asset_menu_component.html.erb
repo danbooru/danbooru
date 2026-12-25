@@ -1,6 +1,6 @@
 <%= render PopupMenuComponent.new(hide_on_click: false) do |menu| %>
   <% menu.with_item(hide_on_click: true) do %>
-    <%= link_to "#{file_url}?download=1", download: media_asset.original.file_name do %>
+    <%= link_to media_asset.original.file_url(user: current_user, download: true), download: media_asset.original.file_name do %>
       <%= download_icon %> Download
     <% end %>
   <% end %>

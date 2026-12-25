@@ -173,44 +173,44 @@ class Post < ApplicationRecord
       media_asset.variant(type).open_file!
     end
 
-    def tagged_file_url(tagged_filenames: !CurrentUser.user.disable_tagged_filenames?)
+    def tagged_file_url(user: CurrentUser.user, tagged_filenames: !user.disable_tagged_filenames?, download: false)
       slug = seo_tags if tagged_filenames
-      media_asset.variant(:original).file_url(slug)
+      media_asset.variant(:original).file_url(slug, user:, download:)
     end
 
-    def tagged_large_file_url(tagged_filenames: !CurrentUser.user.disable_tagged_filenames?)
+    def tagged_large_file_url(user: CurrentUser.user, tagged_filenames: !user.disable_tagged_filenames?)
       slug = seo_tags if tagged_filenames
 
       if media_asset.has_variant?(:sample)
-        media_asset.variant(:sample).file_url(slug)
+        media_asset.variant(:sample).file_url(slug, user:)
       else
-        media_asset.variant(:original).file_url(slug)
+        media_asset.variant(:original).file_url(slug, user:)
       end
     end
 
     def file_url
-      media_asset.variant(:original).file_url
+      media_asset.variant(:original).file_url(user: CurrentUser.user)
     end
 
     def large_file_url
       if media_asset.has_variant?(:sample)
-        media_asset.variant(:sample).file_url
+        media_asset.variant(:sample).file_url(user: CurrentUser.user)
       else
-        media_asset.variant(:original).file_url
+        media_asset.variant(:original).file_url(user: CurrentUser.user)
       end
     end
 
     def preview_file_url
       # XXX hack to return placeholder thumbnail for Flash files the /posts.json API.
       return Danbooru.config.storage_manager.file_url("/images/flash-preview.png") if media_asset.is_flash?
-      media_asset.variant(:"180x180").file_url
+      media_asset.variant(:"180x180").file_url(user: CurrentUser.user)
     end
 
     def file_url_for(user)
       if user.default_image_size == "large" && image_width > Danbooru.config.large_image_width
-        tagged_large_file_url(tagged_filenames: !user.disable_tagged_filenames?)
+        tagged_large_file_url(user:)
       else
-        tagged_file_url(tagged_filenames: !user.disable_tagged_filenames?)
+        tagged_file_url(user:)
       end
     end
 
