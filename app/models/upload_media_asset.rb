@@ -152,6 +152,7 @@ class UploadMediaAsset < ApplicationRecord
     update!(status: :active)
   rescue Exception => e
     MediaAsset.handle_blocked_file(e, media_file:, user:, action: "Upload ##{upload_id}", source: source_url, page: page_url)
+    DanbooruLogger.log(e, expected: Upload.expected_error?(e), upload_id:, upload_media_asset_id: id)
     update!(status: :failed, error: Upload.error_message(e))
   ensure
     media_file&.close

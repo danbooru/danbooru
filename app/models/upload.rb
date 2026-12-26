@@ -48,17 +48,20 @@ class Upload < ApplicationRecord
   scope :failed, -> { error }
   scope :expired, -> { processing.where(created_at: ..4.hours.ago) }
 
-  # Only show expected errors to users so that unexpected errors don't expose internal details.
+  # @rbs error: Exception -- The error from processing a file.
+  # @rbs return: String -- The message to show to the user. Unexpected errors get a generic message, so that they don't
+  #   expose internal details.
   def self.error_message(error)
     # Errors raised before the file is validated, like when building a Pixiv ugoira, haven't been converted yet.
     error = MediaAsset.processing_error(error) || error
-    case error
-    when Upload::Error, MediaAsset::Error, Danbooru::Http::Error, ActiveRecord::RecordInvalid
-      error.message
-    else
-      DanbooruLogger.log(error)
-      "Unexpected error while processing the file"
-    end
+    expected_error?(error) ? error.message : "Unexpected error while processing the file"
+  end
+
+  # @rbs error: Exception -- The error from processing a file.
+  # @rbs return: bool -- True if the error is one we raise on purpose, like for an invalid file or a failed
+  #   download, so its message is safe to show to users.
+  def self.expected_error?(error)
+    [Upload::Error, MediaAsset::Error, Danbooru::Http::Error, ActiveRecord::RecordInvalid].any? { error.is_a?(it) }
   end
 
   def self.prune!
@@ -240,6 +243,7 @@ class Upload < ApplicationRecord
       raise Error, "No file or source given" # Should never happen
     end
   rescue Exception => e
+    DanbooruLogger.log(e, expected: Upload.expected_error?(e), upload_id: id)
     update!(status: "error", error: Upload.error_message(e))
   end
 

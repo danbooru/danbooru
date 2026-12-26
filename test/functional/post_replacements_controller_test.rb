@@ -27,7 +27,7 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         should "show a generic error and log the error" do
           @post = create(:post, file_size: 789)
           MediaFile::Image.any_instance.stubs(:preview!).raises(NoMethodError, "undefined method 'secret_internal_detail'")
-          DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
+          DanbooruLogger.expects(:log).with { |error, **params| error.is_a?(NoMethodError) && params == { expected: false, post_id: @post.id } }
 
           file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
           assert_no_difference("PostReplacement.count") do

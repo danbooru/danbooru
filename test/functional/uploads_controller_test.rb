@@ -449,7 +449,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       should "show a generic error and log the error for an unexpected error" do
         ExifTool.any_instance.stubs(:metadata).raises(NoMethodError, "undefined method 'secret_internal_detail'")
-        DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
+        DanbooruLogger.expects(:log).with { |error, **params| error.is_a?(NoMethodError) && params == { expected: false, upload_id: Upload.last.id, upload_media_asset_id: UploadMediaAsset.last.id } }
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
@@ -461,7 +461,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       should "show a generic error and log the error for an unexpected error before the files are processed" do
         Upload.any_instance.stubs(:process_file_upload!).raises(NoMethodError, "undefined method 'secret_internal_detail'")
-        DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
+        DanbooruLogger.expects(:log).with { |error, **params| error.is_a?(NoMethodError) && params == { expected: false, upload_id: Upload.last.id } }
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
