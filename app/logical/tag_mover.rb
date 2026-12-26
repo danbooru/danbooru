@@ -178,6 +178,11 @@ class TagMover
     ApplicationRecord.transaction do
       [old_wiki, new_wiki].sort_by(&:id).each(&:lock!)
 
+      moved_to_old_wiki = new_wiki.body.match?(/\AThis tag has been moved to \[\[.+\]\]\.\z/) && new_wiki.dtext_body.wiki_titles == [old_wiki.title]
+      if new_wiki.is_deleted? && (old_wiki.body.present? || moved_to_old_wiki)
+        new_wiki.body = ""
+      end
+
       new_wiki.other_names += old_wiki.other_names
       new_wiki.is_deleted = false
       if new_wiki.body.blank? && old_wiki.body.present?
