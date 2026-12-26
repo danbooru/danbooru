@@ -312,9 +312,27 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
           assert_not_requested(:post, %r{localhost:5588/query})
         end
+
+        should "find nothing for a Flash post" do
+          @flash_post = as(@user) { create(:post, file_ext: "swf", media_asset: build(:media_asset, file_ext: "swf")) }
+
+          get_auth iqdb_queries_path, @user, params: { post_id: @flash_post.id }
+
+          assert_response :success
+          assert_select ".post-gallery", /No posts found/
+        end
       end
 
       context "with a media_asset_id parameter" do
+        should "find nothing for a Flash file" do
+          @media_asset = create(:media_asset, file_ext: "swf")
+
+          get_auth iqdb_queries_path, @user, params: { search: { media_asset_id: @media_asset.id }}
+
+          assert_response :success
+          assert_select ".post-gallery", /No posts found/
+        end
+
         should "not search for a media asset the user can't see" do
           @post.update_columns(is_banned: true) # rubocop:disable Rails/SkipsModelValidations
 

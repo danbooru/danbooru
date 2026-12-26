@@ -33,11 +33,13 @@ class IqdbClient
       elsif post_id.present?
         post = Post.find(post_id)
         raise User::PrivilegeError unless post.visible?(CurrentUser.user)
-        file = post.file(:"180x180")
+        if post.has_preview?
+          file = post.file(:"180x180")
+        end
       elsif media_asset_id.present?
         media_asset = MediaAsset.find(media_asset_id)
         raise User::PrivilegeError unless media_asset.policy(CurrentUser.user).can_see_image?
-        file = media_asset.variant("360x360").open_file
+        file = media_asset.variant("360x360")&.open_file
       end
 
       if hash.present?
