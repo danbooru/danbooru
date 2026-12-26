@@ -763,25 +763,6 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
   end
 
   context "Conversion of a large ugoira" do
-    should "not limit encoding to the default command timeout" do
-      Dir.mktmpdir do |dir|
-        # Random noise is slow to encode, so encoding these frames takes several times longer than the timeout.
-        frames = 10.times.map do |i|
-          Vips::Image.gaussnoise(960, 540, mean: 128, sigma: 40).jpegsave("#{dir}/#{i}.jpg")
-          Pathname("#{dir}/#{i}.jpg")
-        end
-
-        stub_const(ExternalCommand, :TIMEOUT, 1.second) do
-          started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          video = MediaFile::Ugoira.new(frames, frame_delays: [100] * 10).convert
-          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
-
-          assert_equal(10, video.frame_count)
-          assert_operator(elapsed, :>, ExternalCommand::TIMEOUT.to_f, "Encoding must take longer than the timeout for this test to mean anything")
-        end
-      end
-    end
-
     should "not limit the first pass of two-pass encoding to the default command timeout" do
       MediaFile::Image.stubs(:read!)
       MediaFile::Image.any_instance.stubs(:dimensions).returns([500, 335])
@@ -790,6 +771,18 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
 
       error = assert_raises(FFmpeg::Error) { ugoira.convert(format: :webm) }
       assert_equal("pass 1 timed out", error.message)
+      ugoira.close
+    end
+
+    should "not limit the second pass of two-pass encoding to the default command timeout" do
+      MediaFile::Image.stubs(:read!)
+      MediaFile::Image.any_instance.stubs(:dimensions).returns([500, 335])
+      ExternalCommand.stubs(:run).with(regexp_matches(/ -pass 1 /), anything).returns(["", stub(success?: true)])
+      ExternalCommand.expects(:run).with(regexp_matches(/ -pass 2 /), has_entry(:timeout, FFmpeg::ENCODE_TIMEOUT)).raises(ExternalCommand::TimeoutError, "pass 2 timed out")
+      ugoira = MediaFile::Ugoira.new(["test/files/jpg/test.jpg", "test/files/jpg/test.jpg"], frame_delays: [100, 100])
+
+      error = assert_raises(FFmpeg::Error) { ugoira.convert(format: :webm) }
+      assert_equal("pass 2 timed out", error.message)
       ugoira.close
     end
   end
