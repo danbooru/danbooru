@@ -919,7 +919,7 @@ module Searchable
         if name.include?("*")
           relation = visible(relation, attr).where(attr => User.visible(current_user).search({ name_matches: name }, current_user).reorder(nil))
         else
-          relation = visible(relation, attr).where(attr => User.visible(current_user).find_by_name(name))
+          relation = visible(relation, attr).where(attr => [User.visible(current_user).find_by_name(name)].compact)
         end
       end
 

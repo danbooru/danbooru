@@ -17,6 +17,12 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         assert_not_includes(response.parsed_body.pluck("id"), @tag_alias.id)
       end
 
+      should "return nothing for an approver_name that doesn't exist" do
+        get tag_aliases_path, params: { search: { approver_name: "no_such_user" }}, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       should "return 422 for a name_matches param that isn't a string" do
         get tag_aliases_path, params: { search: { name_matches: ["a", "b"] }}, as: :json
         assert_response 422
