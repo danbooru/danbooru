@@ -1530,12 +1530,31 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth post_path(post), create(:approver_user)
         assert_response :success
-        assert_select ".post-notice-pending a[href=?]", post_approvals_path(post_id: post.id), text: "Approve", count: 1
+        assert_select ".post-notice-pending a[data-shortcut='shift+o'][href=?]", post_approvals_path(post_id: post.id), text: "Approve", count: 1
 
         get_auth post_path(post), create(:user)
         assert_response :success
         assert_select ".post-notice-pending", count: 1
         assert_select ".post-notice-pending a[href=?]", post_approvals_path(post_id: post.id), count: 0
+      end
+
+      should "show the appeal and undelete buttons in the deleted notice" do
+        post = create(:deleted_post)
+        get_auth post_path(post), create(:approver_user)
+
+        assert_response :success
+        assert_select ".post-notice-deleted a", text: "Appeal", count: 1
+        assert_select ".post-notice-deleted a", text: "Undelete", count: 1
+      end
+
+      should "only show the approve button on appealed posts, not the appeal and undelete buttons" do
+        post = create(:post_appeal).post
+        get_auth post_path(post), create(:approver_user)
+
+        assert_response :success
+        assert_select ".post-notice-pending a", text: "Approve", count: 1
+        assert_select ".post-notice-pending a", text: "Appeal", count: 0
+        assert_select ".post-notice-pending a", text: "Undelete", count: 0
       end
 
       should "use singular verbs when one approver disapproved of the post for each reason" do

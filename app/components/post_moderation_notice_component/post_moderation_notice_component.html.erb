@@ -46,11 +46,15 @@
 
     <% if post.in_modqueue? && current_user.is_approver? %>
       <div class="mt-1">
-        <%= render PostApprovalButtonsComponent.new(post: post, current_user: current_user) %>
+        <%= render PostApprovalButtonsComponent.new(post: post, current_user: current_user, shortcut: true) %>
       </div>
     <% elsif !post.in_modqueue? && current_user.id == post.uploader_id %>
       <p>If you don't understand why your upload was deleted, you can ask for
       advice in the Upload Feedback Thread on the forum.</p>
+    <% end %>
+
+    <% if !post.in_modqueue? %>
+      <%= render DeletedPostButtonsComponent.new(post: post, current_user: current_user) %>
     <% end %>
   </div>
 <% end %>

@@ -44,7 +44,7 @@ class PostOptionsComponentTest < ViewComponent::TestCase
       assert_options("add-to-favorites", "remove-from-favorites", "edit", "add-to-pool", "add-note", "add-commentary", "add-fav-group", "flag")
       assert_css("#post-option-add-to-pool a[href='/pool_element/new?post_id=#{post.id}'][data-dialog='add to pool']")
       assert_css("#post-option-add-note a[href='#{new_note_path(note: { post_id: post.id })}']")
-      assert_no_options("copy-notes", "approve", "delete", "ban", "expunge", "replace-image", "regenerate-preview")
+      assert_no_options("copy-notes", "delete", "ban", "expunge", "replace-image", "regenerate-preview")
     end
 
     should "not show the editing options to banned users" do
@@ -112,102 +112,57 @@ class PostOptionsComponentTest < ViewComponent::TestCase
       assert_options("copy-notes")
     end
 
-    should "show the appeal option instead of the flag option on deleted posts" do
+    should "not show the flag option on posts that are deleted or in the modqueue" do
       render_options(create(:deleted_post), current_user: @user)
+      assert_no_options("flag")
 
-      assert_options("appeal")
+      render_options(create(:pending_post), current_user: @user)
+      assert_no_options("flag")
+
+      render_options(create(:post_flag).post, current_user: @user)
+      assert_no_options("flag")
+
+      render_options(create(:post_appeal).post, current_user: @user)
       assert_no_options("flag")
     end
 
-    should "not show the flag or appeal options on posts in the modqueue" do
-      render_options(create(:pending_post), current_user: @user)
-      assert_no_options("flag", "appeal")
-
-      render_options(create(:post_flag).post, current_user: @user)
-      assert_no_options("flag", "appeal")
-
-      render_options(create(:post_appeal).post, current_user: @user)
-      assert_no_options("flag", "appeal")
-    end
-
-    should "show the approval options to approvers" do
+    should "show the delete and ban options to approvers" do
       render_options(create(:post), current_user: @approver)
       assert_options("delete", "ban")
-      assert_no_options("approve", "undelete", "unban", "expunge", "replace-image", "regenerate-preview")
+      assert_no_options("unban", "expunge", "replace-image", "regenerate-preview")
 
       render_options(create(:pending_post), current_user: @approver)
-      assert_options("approve", "delete")
-      assert_no_options("undelete")
+      assert_options("delete")
 
       render_options(create(:deleted_post), current_user: @approver)
-      assert_options("undelete")
-      assert_no_options("approve", "delete")
+      assert_no_options("delete")
 
       render_options(create(:post, is_banned: true), current_user: @approver)
       assert_options("unban")
       assert_no_options("ban")
     end
 
-    should "not show the approval options to banned approvers" do
+    should "not show the approver options to banned approvers" do
       approver = create(:banned_user, level: User::Levels::APPROVER)
       post = create(:deleted_post, parent: create(:post))
       create(:favorite, post: post)
 
       render_options(post, current_user: approver)
-      assert_no_options("move-favorites", "undelete", "ban")
+      assert_no_options("move-favorites", "ban")
 
       render_options(create(:pending_post), current_user: approver)
-      assert_no_options("approve", "delete", "ban")
+      assert_no_options("delete", "ban")
     end
 
-    should "link the approval options to the post they're for" do
+    should "link the delete and ban options to the post they're for" do
       post = create(:pending_post)
       render_options(post, current_user: @approver)
-      assert_css("#post-option-approve a[data-method=post][href='#{post_approvals_path(post_id: post.id)}']", text: "Approve")
       assert_css("#post-option-delete a[data-method=delete][href='#{post_path(post)}']")
       assert_css("#post-option-ban a[data-method=post][href='#{ban_moderator_post_post_path(post)}']")
 
       post = create(:deleted_post, is_banned: true)
       render_options(post, current_user: @approver)
-      assert_css("#post-option-undelete a[data-method=post][href='#{post_approvals_path(post_id: post.id)}']", text: "Undelete")
       assert_css("#post-option-unban a[data-method=post][href='#{unban_moderator_post_post_path(post)}']")
-    end
-
-    should "only let admins approve their own uploads" do
-      render_options(create(:pending_post, uploader: @approver), current_user: @approver)
-      assert_no_options("approve")
-
-      render_options(create(:pending_post, uploader: @admin), current_user: @admin)
-      assert_options("approve")
-
-      render_options(create(:deleted_post, uploader: @admin), current_user: @admin)
-      assert_options("undelete")
-    end
-
-    should "not show the approve or undelete options to anyone who already approved the post, except admins" do
-      other_approver = create(:approver)
-      post = create(:pending_post)
-      create(:post_approval, post: post, user: @admin)
-      post.reload.update!(is_flagged: true)
-      create(:post_approval, post: post.reload, user: @approver)
-      post.reload.update!(is_flagged: true)
-      create(:post_approval, post: post.reload, user: other_approver)
-
-      post.reload.update!(is_flagged: true)
-      render_options(post, current_user: @approver)
-      assert_no_options("approve")
-      render_options(post, current_user: other_approver)
-      assert_no_options("approve")
-      render_options(post, current_user: @admin)
-      assert_options("approve")
-
-      post.reload.update!(is_flagged: false, is_deleted: true)
-      render_options(post, current_user: @approver)
-      assert_no_options("undelete")
-      render_options(post, current_user: other_approver)
-      assert_no_options("undelete")
-      render_options(post, current_user: @admin)
-      assert_options("undelete")
     end
 
     should "only show the move favorites option on deleted child posts with favorites" do
