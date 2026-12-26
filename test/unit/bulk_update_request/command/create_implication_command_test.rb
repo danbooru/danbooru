@@ -96,6 +96,46 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
         assert_equal(true, @bur.valid?)
       end
 
+      should "fail for a non-artist tag implying an empty artist tag with an artist entry" do
+        create(:tag, name: "hatsune_miku", category: Tag.categories.character, post_count: 1)
+        create(:wiki_page, title: "hatsune_miku")
+        create(:artist, name: "crypton")
+
+        assert_invalid_bur(
+          script: "imply hatsune_miku -> crypton",
+          errors: ["Can't create implication [[hatsune_miku]] -> [[crypton]] (Can't imply a character tag to a artist tag)"],
+        )
+      end
+
+      should "fail for implying an empty artist tag with an artist entry after the child is changed to a non-artist tag" do
+        create(:tag, name: "aaa", category: Tag.categories.artist, post_count: 10)
+        create(:wiki_page, title: "aaa")
+        create(:artist, name: "crypton")
+
+        assert_invalid_bur(
+          script: "category aaa -> general\nimply aaa -> crypton",
+          errors: ["Can't create implication [[aaa]] -> [[crypton]] (Can't imply a general tag to a artist tag)"],
+        )
+      end
+
+      should "succeed for implying an empty tag of the same category with an old artist entry" do
+        create(:tag, name: "aaa", post_count: 10)
+        create(:wiki_page, title: "aaa")
+        create(:tag, name: "bbb", post_count: 0)
+        create(:artist, name: "bbb", is_deleted: true)
+
+        @bur = build(:bulk_update_request, script: "imply aaa -> bbb")
+        assert_equal(true, @bur.valid?)
+      end
+
+      should "succeed for implying an empty artist tag with an artist entry after the child is renamed from an artist tag" do
+        create(:tag, name: "aaa", category: Tag.categories.artist)
+        create(:artist, name: "crypton")
+
+        @bur = build(:bulk_update_request, script: "rename aaa -> bbb\nimply bbb -> crypton")
+        assert_equal(true, @bur.valid?)
+      end
+
       should "fail for a child tag that is too small" do
         @t1 = create(:tag, name: "white_shirt", post_count: 9)
         create(:tag, name: "shirt", post_count: 1_000_000)
