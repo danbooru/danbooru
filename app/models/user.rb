@@ -996,6 +996,8 @@ class User < ApplicationRecord
           q = q.bit_prefs_match(:is_banned, true)
         elsif params[:is_banned].to_s.falsy?
           q = q.bit_prefs_match(:is_banned, false)
+        else
+          raise Searchable::SearchError, "is_banned must be true or false"
         end
       end
 
