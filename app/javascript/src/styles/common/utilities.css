@@ -618,6 +618,8 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   .md\:grid { display: grid; }
   .md\:sticky { position: sticky; }
 
+  .md\:items-center { align-items: center; }
+
   .md\:space-x-4 > * + * { margin-left: 1rem; }
   .md\:space-x-8 > * + * { margin-left: 2rem; }
   .md\:space-y-0 > * + * { margin-top: 0; }
