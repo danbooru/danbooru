@@ -739,6 +739,36 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
           assert_not_nil(@api_key2.reload.last_used_at)
         end
 
+        should "count every use but only update the last used time once a minute" do
+          travel_to(Time.zone.parse("2026-01-10 00:00:00"))
+          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+          travel 59.seconds
+          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+          assert_equal(2, @api_key.reload.uses)
+          assert_equal(Time.zone.parse("2026-01-10 00:00:00"), @api_key.last_used_at)
+
+          travel 1.second
+          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+          assert_equal(3, @api_key.reload.uses)
+          assert_equal(Time.zone.parse("2026-01-10 00:01:00"), @api_key.last_used_at)
+        end
+
+        should "update the last IP address right away when it changes" do
+          travel_to(Time.zone.parse("2026-01-10 00:00:00"))
+          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+          travel 10.seconds
+          ActionDispatch::Request.any_instance.stubs(:remote_ip).returns("1.2.3.4")
+          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+          assert_equal(2, @api_key.reload.uses)
+          assert_equal("1.2.3.4", @api_key.last_ip_address.to_s)
+          assert_equal(Time.zone.parse("2026-01-10 00:00:10"), @api_key.last_used_at)
+        end
+
         should "fail when the request has a logged in session cookie" do
           ActionController::Base.allow_forgery_protection = false
           login_as(create(:user))
