@@ -477,6 +477,20 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post1], "-pool:collection")
     end
 
+    should "ignore deleted pools for the pool:<none|any|series|collection> metatags" do
+      post1 = create(:post)
+      post2 = create(:post)
+      pool1 = create(:pool, name: "deleted_series", category: "series", post_ids: [post1.id], is_deleted: true)
+      create(:pool, category: "collection", post_ids: [post2.id], is_deleted: true)
+
+      assert_tag_match([post2, post1], "pool:none")
+      assert_tag_match([], "pool:any")
+      assert_tag_match([], "pool:series")
+      assert_tag_match([], "pool:collection")
+      assert_tag_match([post1], "pool:#{pool1.id}")
+      assert_tag_match([post1], "pool:deleted_series")
+    end
+
     should "return posts for the ordpool:<name> metatag" do
       posts = create_list(:post, 2, tag_string: "newpool:test")
 

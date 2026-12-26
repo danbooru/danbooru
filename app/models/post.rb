@@ -1498,13 +1498,13 @@ class Post < ApplicationRecord
       def pool_matches(pool_name)
         case pool_name.downcase
         when "none"
-          where.not(id: Pool.select("unnest(post_ids)"))
+          where.not(id: Pool.undeleted.select("unnest(post_ids)"))
         when "any"
-          where(id: Pool.select("unnest(post_ids)"))
+          where(id: Pool.undeleted.select("unnest(post_ids)"))
         when "series"
-          where(id: Pool.series.select("unnest(post_ids)"))
+          where(id: Pool.undeleted.series.select("unnest(post_ids)"))
         when "collection"
-          where(id: Pool.collection.select("unnest(post_ids)"))
+          where(id: Pool.undeleted.collection.select("unnest(post_ids)"))
         when /\*/
           where(id: Pool.name_contains(pool_name).select("unnest(post_ids)"))
         else
