@@ -2052,6 +2052,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("test", @post.tag_string)
       end
 
+      should "create a post for a PNG whose description is a number" do
+        media_asset = build(:media_asset, file_ext: "png", media_metadata: build(:media_metadata, file: "test/files/png/test-numeric-description.png"))
+        create_post!(tag_string: "test", media_asset: media_asset)
+
+        assert_redirected_to Post.last
+      end
+
       should "not allow upload or media asset IDs inside the post params" do
         assert_no_difference("Post.count") do
           create_post!(upload_media_asset_id: 1, media_asset_id: 1, upload_id: 1)
