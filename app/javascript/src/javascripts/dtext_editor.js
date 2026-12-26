@@ -94,7 +94,15 @@ export default class DTextEditor {
   // Autocomplete @-mentions and :emoji: references.
   initializeAutocomplete() {
     $(this.input).autocomplete({
-      select: (event, ui) => this.insertAutocompletion(event, ui.item.value, ui.item.html.get(0)),
+      select: (event, ui) => {
+        if (ui.item.noResults) {
+          this.completeNoResults();
+          event.preventDefault();
+          return false;
+        }
+
+        this.insertAutocompletion(event, ui.item.value, ui.item.html.get(0));
+      },
       source: async (_req, respond) => respond(await this.autocompletions()),
       position: { using: () => this.positionAutocompleteMenu() },
       appendTo: $("#page"),
@@ -666,6 +674,33 @@ export default class DTextEditor {
 
     this.insertText(formattedCompletion, start, end);
     event.preventDefault();
+  }
+
+  completeNoResults() {
+    let query = this.autocompletionQuery;
+    let start = this.selectionStart - query.fullPrefix.length;
+    let end = start + query.fullTerm.length;
+    let closingTag = {
+      tag: "]]",
+      tag_query: "}}",
+    }[query.type];
+
+    let textToInsert = "";
+    if (closingTag && !query.fullTerm.endsWith(closingTag)) {
+      textToInsert += closingTag;
+    }
+
+    let needsSpace = this.input.value[end] !== " ";
+    if (needsSpace) {
+      textToInsert += " ";
+    }
+
+    if (textToInsert) {
+      this.insertText(textToInsert, end, end);
+    }
+
+    let cursorPosition = end + textToInsert.length + (needsSpace ? 0 : 1);
+    this.setCursorPosition(cursorPosition);
   }
 
   // Position the autocompletion menu below the cursor, or below the whole input in inline mode.

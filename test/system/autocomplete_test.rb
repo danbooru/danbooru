@@ -73,8 +73,28 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_search_autocomplete_results(["bkub"], "*bkub*")
 
       assert_search_autocomplete_results([], " ")
-      assert_search_autocomplete_results([], "one")
-      assert_search_autocomplete_results([], "one two")
+      assert_no_autocomplete_results("one")
+      assert_no_autocomplete_results("one two")
+    end
+
+    should "show a message when there are no results" do
+      query = "no_result_#{SecureRandom.hex(8)}"
+
+      visit_without_reloading posts_path
+      assert_clicked_autocomplete_equals("#{query} ", query)
+
+      field = autocomplete("#tags", query)
+      assert_selector "ul.ui-autocomplete li", text: "No results", visible: true
+      field.send_keys(:tab)
+      assert_equal "#{query} ", field.value
+      assert_no_selector "ul.ui-autocomplete", visible: true
+
+      visit favorite_groups_path
+      assert_clicked_autocomplete_equals(query, query, selector: "#search_name_contains")
+    end
+
+    should "not show a no results message for non-completable metatags" do
+      assert_search_autocomplete_results([], "score:>5")
     end
 
     should "not complete tags after a space" do
@@ -240,6 +260,21 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_autocomplete_results(["@oneuser"], "@oneuser", selector: @selector)
       assert_autocomplete_results(["@oneuser"], "@ONEUSER", selector: @selector)
       assert_autocomplete_results(["@oneuser"], "one two @oneuser", selector: @selector)
+    end
+
+    should "show a message when there are no results" do
+      query = "@no_such_user_#{SecureRandom.hex(8)}"
+
+      assert_clicked_autocomplete_equals("#{query} ", query, selector: @selector)
+      assert_clicked_autocomplete_equals("[[no_such_tag]] ", "[[no_such_tag", selector: @selector)
+      assert_clicked_autocomplete_equals("{{no_such_tag}} ", "{{no_such_tag", selector: @selector)
+      assert_clicked_autocomplete_equals(":D ", ":D", selector: @selector)
+
+      field = autocomplete(@selector, "[[no_such_tag")
+      assert_selector "ul.ui-autocomplete li", text: "No results", visible: true
+      field.send_keys(:tab)
+      assert_equal "[[no_such_tag]] ", field.value
+      assert_no_selector "ul.ui-autocomplete", visible: true
     end
 
     should "work for searches" do
