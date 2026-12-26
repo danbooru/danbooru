@@ -243,6 +243,16 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           assert_select "p", text: "Error: The period must be one of: second, minute, hour, day, week, month, year."
         end
 
+        should "keep the dates when grouping by a user named date over time" do
+          uploader = create(:user, name: "date")
+          post = create(:post, uploader: uploader, created_at: Time.utc(2026, 11, 1, 12))
+
+          get_auth report_path("posts", format: :json, search: { id: post.id, group: "uploader", period: "day", from: "2026-11-01", to: "2026-11-01" }), @user
+
+          assert_response :success
+          assert_equal([{ "date" => "2026-11-01", "date_posts" => 1 }], response.parsed_body)
+        end
+
         should "show an All Time link that fills in the from field with post #1's creation date" do
           Post.delete_all
           post1 = create(:post, id: 1, created_at: Time.utc(2026, 12, 8, 12))
