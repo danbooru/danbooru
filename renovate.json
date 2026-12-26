@@ -13,7 +13,7 @@
   "rangeStrategy": "bump",
   "separateMajorMinor": true,
   "separateMultipleMajor": true,
-  "minimumReleaseAge": "14 days",
+  "minimumReleaseAge": "7 days",
   "ignorePaths": [
     "lib/dtext_rb/Dockerfile"
   ],
