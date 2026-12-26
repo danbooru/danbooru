@@ -1,6 +1,6 @@
 source "https://rubygems.org/"
 
-ruby "~> 4.0.10"
+ruby "~> 4.1.0"
 
 gem "rails", "~> 8"
 gem "json", "~> 3"

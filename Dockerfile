@@ -42,7 +42,7 @@
 
 # You must also update .ruby-version and the Gemfile when updating the Ruby version.
 # These versions are used by bin/danbooru-dev-entrypoint to detect whether the current installed docker containers are outdated
-ARG RUBY_VERSION="4.0.10"
+ARG RUBY_VERSION="4.1.0"
 ARG RUBY_MAJOR_VERSION="4.0"
 ARG RUBY_SHA256="b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1"
 
