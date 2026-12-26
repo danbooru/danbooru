@@ -158,6 +158,17 @@
       "minimumReleaseAge": null
     },
     {
+      "description": "Open PRs for new Nokogiri versions right away. It parses untrusted HTML, and its security advisories take longer than the minimum release age to reach the database Renovate gets its alerts from.",
+      "groupName": "nokogiri",
+      "matchManagers": [
+        "bundler"
+      ],
+      "matchPackageNames": [
+        "nokogiri"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "Open PRs for new versions of these right away. They handle untrusted input, but Renovate gets no security alerts for them, so it doesn't know which releases are security fixes.",
       "matchDepNames": [
         "exiftool",
