@@ -658,12 +658,13 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a file that fails with a very long error message" do
         should "mark the upload as failed" do
-          MediaFile::Image.any_instance.stubs(:dimensions).raises(StandardError, SecureRandom.alphanumeric(10_000))
+          MediaFile::Image.any_instance.stubs(:dimensions).raises(MediaFile::Image::Error, SecureRandom.alphanumeric(20_000))
           create_upload!("test/files/jpg/test.jpg", user: @user)
 
           assert_equal("error", Upload.last.status)
           assert_equal("failed", UploadMediaAsset.last.status)
-          assert_operator(Upload.last.error.bytesize, :<=, 2000)
+          assert_equal(2000, Upload.last.error.bytesize)
+          assert_equal(10_000, UploadMediaAsset.last.error.bytesize)
         end
       end
 
