@@ -31,6 +31,15 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#mod-action-#{mod_action.id} .created-column a[href='#{user_path(mod_action.creator)}']", text: mod_action.creator.pretty_name
       end
 
+      should "only link to the user actions page for moderators" do
+        get_auth mod_actions_path, create(:moderator_user)
+        assert_select "a#subnav-user-actions[href='#{user_actions_path}']", count: 1
+
+        get_auth mod_actions_path, create(:user)
+        assert_response :success
+        assert_select "#subnav-user-actions", count: 0
+      end
+
       should "work for `Accept: */*`" do
         create(:mod_action, description: "[[test]]")
         get mod_actions_path, headers: { "Accept" => "*/*" }

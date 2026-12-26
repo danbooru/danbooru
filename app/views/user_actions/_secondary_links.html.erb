@@ -1,5 +1,6 @@
 <% content_for(:secondary_links) do %>
   <%= quick_search_form_for(:user_name, user_actions_path, "users", autocomplete: "user") %>
+  <%= subnav_link_to "Users", users_path %>
   <%= subnav_link_to "Mod Actions", mod_actions_path %>
   <%= subnav_link_to "User Actions", user_actions_path %>
   <%= subnav_link_to "User Events", user_events_path %>

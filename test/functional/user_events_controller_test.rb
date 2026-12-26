@@ -30,6 +30,15 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "only link to the user actions page for moderators" do
+        get_auth user_events_path, create(:moderator_user)
+        assert_select "a#subnav-user-actions[href='#{user_actions_path}']", count: 1
+
+        get_auth user_events_path, @user
+        assert_response :success
+        assert_select "#subnav-user-actions", count: 0
+      end
+
       should "show mods all events by lower-level users and themselves" do
         @mod = create(:moderator_user)
         create(:user_event, user: @mod, category: :login)
