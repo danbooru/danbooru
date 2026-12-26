@@ -1355,8 +1355,7 @@ CREATE TABLE public.pool_versions (
     name_changed boolean DEFAULT false NOT NULL,
     post_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     added_post_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
-    removed_post_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
-    "boolean" boolean DEFAULT false NOT NULL
+    removed_post_ids integer[] DEFAULT '{}'::integer[] NOT NULL
 );
 
 
@@ -7061,6 +7060,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261221000002'),
 ('20261221000001'),
 ('20261221000000'),
+('20261219000001'),
 ('20261219000000'),
 ('20261216120000'),
 ('20261216000002'),
