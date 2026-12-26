@@ -219,6 +219,16 @@ class BackupCodesControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, ModAction.backup_code_send.exists?)
           assert_no_enqueued_jobs
         end
+
+        should "fail for a user with an undeliverable email" do
+          @user = create(:user, :with_2fa, email_address: build(:email_address, is_deliverable: false))
+          post_auth recover_user_backup_codes_path(@user), create(:admin_user), reauthenticate: true
+
+          assert_response 406
+          assert_equal("has an undeliverable email address", flash[:notice])
+          assert_equal(false, ModAction.backup_code_send.exists?)
+          assert_no_enqueued_jobs
+        end
       end
 
       context "for an admin recovering a moderator account" do

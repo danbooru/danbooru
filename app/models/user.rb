@@ -581,6 +581,8 @@ class User < ApplicationRecord
           errors.add(:base, "doesn't have backup codes")
         elsif email_address.blank?
           errors.add(:base, "doesn't have an email address")
+        elsif !email_address.is_deliverable?
+          errors.add(:base, "has an undeliverable email address")
         else
           UserMailer.send_backup_code(self).deliver_later
           ModAction.log("sent backup code to user ##{id}", :backup_code_send, subject: self, user: current_user)

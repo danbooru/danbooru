@@ -53,6 +53,15 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
         assert_select ".chip-red", text: "No email"
         assert_select "a[href='#{confirm_recover_user_backup_codes_path(user_id: user.id)}'][disabled]"
       end
+
+      should "show that a user with 2FA but an undeliverable email address can't recover their account" do
+        user = create(:user_with_2fa, email_address: build(:email_address, is_deliverable: false))
+        get_auth edit_admin_user_path(user), @admin
+
+        assert_response :success
+        assert_select ".chip-red", text: "Undeliverable email"
+        assert_select "a[href='#{confirm_recover_user_backup_codes_path(user_id: user.id)}'][disabled]"
+      end
     end
 
     context "#update" do

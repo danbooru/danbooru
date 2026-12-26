@@ -15,7 +15,7 @@
         that they are the real account owner.</p>
       </div>
 
-      <%= button_to "Send backup code", recover_user_backup_codes_path(user_id: @user.id), class: "button-primary h-fit", disabled: @user.backup_codes.blank? || @user.email_address.blank? %>
+      <%= button_to "Send backup code", recover_user_backup_codes_path(user_id: @user.id), class: "button-primary h-fit", disabled: @user.backup_codes.blank? || !@user.can_receive_email?(require_verified_email: false) %>
     </div>
   </div>
 </div>
