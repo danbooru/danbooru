@@ -104,8 +104,7 @@ class PostsController < ApplicationController
     @post = authorize Post.find(params[:id])
 
     if params[:commit] == "Delete"
-      move_favorites = params.dig(:post, :move_favorites).to_s.truthy?
-      @post.delete!(params.dig(:post, :reason), move_favorites: move_favorites, user: current_user)
+      @post.delete!(params.dig(:post, :reason), user: current_user)
       flash[:notice] = "Post deleted" if @post.errors.empty?
     end
 

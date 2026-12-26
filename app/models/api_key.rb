@@ -174,7 +174,7 @@ class ApiKey < ApplicationRecord
       # account pages that show private data or change state.
       def read_permissions #: Array[String]
         # GET actions that are HTML forms (e.g. /posts/new, /posts/:id/edit), or that change state (logout, verify, redeem).
-        non_read_actions = %w[new edit logout verify redeem confirm_password confirm_move_favorites]
+        non_read_actions = %w[new edit logout verify redeem confirm_password]
         # Pages that show the user's own private account data, like their emails or purchases.
         account_controllers = %w[emails password_resets settings upgrade_codes user_upgrades maintenance/user/email_notifications]
 

@@ -472,28 +472,6 @@ class PostTest < ActiveSupport::TestCase
 
     context "Deleting a post with" do
       context "a parent" do
-        should "not reassign favorites to the parent by default" do
-          p1 = create(:post)
-          c1 = create(:post, parent: p1)
-          user = create(:gold_user)
-          create(:favorite, post: c1, user: user)
-          c1.delete!("test")
-          p1.reload
-          assert_equal(true, Favorite.exists?(post: c1, user: user))
-          assert_equal(false, Favorite.exists?(post: p1, user: user))
-        end
-
-        should "reassign favorites to the parent if specified" do
-          p1 = create(:post)
-          c1 = create(:post, parent: p1)
-          user = create(:gold_user)
-          create(:favorite, post: c1, user: user)
-          c1.delete!("test", move_favorites: true)
-          p1.reload
-          assert_equal(false, Favorite.exists?(post: c1, user: user))
-          assert_equal(true, Favorite.exists?(post: p1, user: user))
-        end
-
         should "not update the parent's has_children flag" do
           p1 = create(:post)
           c1 = create(:post, parent: p1)
@@ -502,14 +480,12 @@ class PostTest < ActiveSupport::TestCase
           assert(p1.has_children?, "Parent should have children")
         end
 
-        should "clear the has_active_children flag when the 'move favorites' option is set" do
-          user = create(:gold_user)
+        should "clear the parent's has_active_children flag" do
           p1 = create(:post)
           c1 = create(:post, parent: p1)
-          create(:favorite, post: c1, user: user)
 
           assert_equal(true, p1.reload.has_active_children?)
-          c1.delete!("test", move_favorites: true)
+          c1.delete!("test")
           assert_equal(false, p1.reload.has_active_children?)
         end
       end
@@ -2906,46 +2882,6 @@ class PostTest < ActiveSupport::TestCase
         @member = create(:user)
         create(:favorite, post: @post, user: @member)
         assert_equal(0, @post.score)
-      end
-    end
-
-    context "Moving favorites to a parent post" do
-      setup do
-        @parent = create(:post)
-        @child = create(:post, parent: @parent)
-
-        @user1 = create(:user, enable_private_favorites: true)
-        @gold1 = create(:gold_user)
-
-        create(:favorite, post: @child, user: @user1)
-        create(:favorite, post: @child, user: @gold1)
-
-        @child.give_favorites_to_parent
-        @child.reload
-        @parent.reload
-      end
-
-      should "move the favorites" do
-        assert_equal(0, @child.fav_count)
-        assert_equal(0, @child.favorites.count)
-        assert_equal([], @child.favorites.pluck(:user_id))
-
-        assert_equal(2, @parent.fav_count)
-        assert_equal(2, @parent.favorites.count)
-        assert_equal([@user1.id, @gold1.id], @parent.favorites.pluck(:user_id))
-      end
-
-      should "do nothing for posts without a parent" do
-        @parent.give_favorites_to_parent
-
-        assert_equal(2, @parent.reload.fav_count)
-        assert_equal(1, ModAction.where(category: "post_move_favorites").count)
-      end
-
-      should "create a vote for each user who can vote" do
-        assert(@parent.votes.exists?(user: @gold1))
-        assert(@parent.votes.exists?(user: @user1))
-        assert_equal(2, @parent.score)
       end
     end
   end

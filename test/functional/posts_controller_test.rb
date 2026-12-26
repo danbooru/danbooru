@@ -2644,17 +2644,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @post.reload.is_deleted?)
       end
 
-      should "only offer to move favorites in the delete dialog if the post has a parent" do
-        delete_auth post_path(@post), @approver, xhr: true
-        assert_response :success
-        assert_no_match(/Move favorites to parent/, response.body)
-
-        @post.update!(parent: create(:post))
-        delete_auth post_path(@post), @approver, xhr: true
-        assert_response :success
-        assert_match(/Move favorites to parent/, response.body)
-      end
-
       should "not raise an exception and should show an error notice if the reason is blank" do
         delete_auth post_path(@post), @approver, xhr: true, params: { commit: "Delete", post: { reason: "" }}
 
