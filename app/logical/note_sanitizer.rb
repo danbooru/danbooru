@@ -175,7 +175,7 @@ module NoteSanitizer
   # @rbs max_html_nesting_depth: Integer -- The maximum nesting depth of HTML elements.
   # @rbs max_css_nesting_depth: Integer -- The maximum nesting depth of CSS functions (e.g. `calc()`).
   # @rbs return: String -- The sanitized HTML.
-  # @raise [Error] If the HTML is nested too deeply, or an element has too many attributes.
+  # @raise [Error] If the HTML is nested too deeply, has too many unclosed tags, or an element has too many attributes.
   def self.sanitize!(text, max_html_nesting_depth: 40, max_css_nesting_depth: 5)
     html = Danbooru::HTML.sanitize!(
       text,

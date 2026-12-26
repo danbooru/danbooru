@@ -1718,6 +1718,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "render a post that has a note with too many unclosed HTML tags" do
+          as(@user) { create(:note, post: @post, body: "<p><b #{(1..400).map { |n| "a#{n}" }.join(" ")}>#{"<p>x" * 700}") }
+          get post_path(@post)
+
+          assert_response :success
+        end
+
         should "render for an anonymous user" do
           get post_path(@post)
 

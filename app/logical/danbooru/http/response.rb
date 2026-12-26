@@ -91,7 +91,7 @@ module Danbooru
       #
       # @rbs format: Symbol? -- The format to parse the body as (:json, :html, or :xml), instead of its MIME type.
       # @rbs return: (Hash[String, untyped] | Array[untyped] | Nokogiri::HTML5::Document)? -- The parsed body, or nil
-      #   for HTML that's nested too deeply or has too many attributes on one element.
+      #   for HTML that's nested too deeply, has too many unclosed tags, or has too many attributes on one element.
       # @raise [Danbooru::Http::ParseError] If the response can't be parsed as this format.
       def parse(format = nil)
         type = format || mime_type

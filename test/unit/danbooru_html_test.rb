@@ -38,6 +38,20 @@ class DanbooruHTMLTest < ActiveSupport::TestCase
         error = assert_raises(Danbooru::HTML::Error) { Danbooru::HTML.parse_fragment!(html) }
         assert_equal("HTML element has too many attributes", error.message)
       end
+
+      # Nokogiri 1.19.7 and below don't have this limit.
+      should "not raise any other error if the HTML has too many unclosed tags" do
+        html = "<p><b #{(1..400).map { |n| "a#{n}" }.join(" ")}>#{"<p>x" * 700}"
+
+        message = begin
+          Danbooru::HTML.parse_fragment!(html)
+          nil
+        rescue Danbooru::HTML::Error => e
+          e.message
+        end
+
+        assert_includes([nil, "HTML has too many unclosed tags"], message)
+      end
     end
 
     context ".sanitize!" do
