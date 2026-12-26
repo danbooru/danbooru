@@ -334,6 +334,21 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "support searching by Danbooru URLs" do
+        url = "#{Danbooru.config.canonical_url}/posts/1234"
+        other = create(:dmca_request, infringing_urls: url)
+
+        get_auth dmca_requests_path(search: { danbooru_urls_include_any: "#{url} x" }), @superadmin, reauthenticate: true
+        assert_response :success
+        assert_select "tr#dmca-request-#{other.id}"
+        assert_select "tr#dmca-request-#{@dmca_request.id}", count: 0
+
+        get_auth dmca_requests_path(search: { danbooru_urls_include_all: url }), @superadmin, reauthenticate: true
+        assert_response :success
+        assert_select "tr#dmca-request-#{other.id}"
+        assert_select "tr#dmca-request-#{@dmca_request.id}", count: 0
+      end
+
       should "support searching by infringing URLs" do
         other = create(:dmca_request, infringing_urls: "https://danbooru.donmai.us/posts/1234\nhttps://example.org/foo_bar%20baz")
 

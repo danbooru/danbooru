@@ -109,11 +109,11 @@ module Searchable
   end
 
   def where_array_operator(attr, operator, values)
-    where_operator(attr, operator, sql_array(values))
+    where_operator(attr, operator, sql_array_for(attr, values))
   end
 
   def where_not_array_operator(attr, operator, values)
-    where_not_operator(attr, operator, sql_array(values))
+    where_not_operator(attr, operator, sql_array_for(attr, values))
   end
 
   def where_like(attr, value)
@@ -1104,6 +1104,17 @@ module Searchable
     return Arel.sql("'{}'") if array.empty?
 
     Arel.sql(ActiveRecord::Base.sanitize_sql(["ARRAY[?]", array]))
+  end
+
+  # Like `sql_array`, but typed to match `attr`, because `ARRAY['x']` is a text[], which Postgres can't compare to a
+  # varchar[] column. Cast the array instead of the column so that indexes on the column can be used.
+  #: (untyped attr, Array[untyped] array) -> Arel::Nodes::SqlLiteral
+  def sql_array_for(attr, array)
+    if has_attribute?(attr) && column_for_attribute(attr).sql_type == "character varying"
+      Arel.sql("#{sql_array(array)}::character varying[]")
+    else
+      sql_array(array)
+    end
   end
 
   # @example Tag.sql_function(:sum, Tag.arel_table[:post_count]).to_sql == "SUM(tags.post_count)"
