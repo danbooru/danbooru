@@ -475,6 +475,8 @@ class TagTest < ActiveSupport::TestCase
           should_not allow_value("bkub_(cosplay)").for(:name)
           should_not allow_value("orin_(cosplay)").for(:name)
           should_not allow_value("hijiri_byakuren_(cosplay)").for(:name)
+          should_not allow_value("or_(cosplay)").for(:name)
+          should_not allow_value("foo.json_(cosplay)").for(:name)
         end
       end
     end
