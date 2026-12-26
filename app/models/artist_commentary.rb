@@ -27,7 +27,7 @@ class ArtistCommentary < ApplicationRecord
   has_many :versions, -> { order("artist_commentary_versions.id ASC") }, class_name: "ArtistCommentaryVersion", dependent: :destroy, foreign_key: :post_id, primary_key: :post_id
   has_one :previous_version, -> { order(id: :desc) }, class_name: "ArtistCommentaryVersion", foreign_key: :post_id, primary_key: :post_id
   after_save :create_version
-  after_commit :tag_post
+  after_save :tag_post
 
   scope :original_absent, -> { where(original_title: "").where(original_description: "") }
   scope :original_present, -> { where.not(original_title: "").or(where.not(original_description: "")) }
@@ -170,10 +170,18 @@ class ArtistCommentary < ApplicationRecord
 
   def tag_post
     return unless @commentary_tag.present?
-    post.with_lock do
+    # Skip saving the post if its commentary tag hasn't changed, so that the commentary can be saved even if the post can't.
+    return if (COMMENTARY_TAGS & post.tag_array) == [@commentary_tag] - ["none"]
+
+    saved = post.with_lock do
       post.remove_tag(*COMMENTARY_TAGS)
       post.add_tag(@commentary_tag) unless @commentary_tag == "none"
-      post.save!
+      post.save
+    end
+
+    unless saved
+      errors.add(:base, post.errors.full_messages.join("; "))
+      raise ActiveRecord::Rollback
     end
   end
 

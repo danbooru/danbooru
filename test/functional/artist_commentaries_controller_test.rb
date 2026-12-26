@@ -248,6 +248,32 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_nil(post.reload.artist_commentary)
       end
 
+      should "show an error and save nothing if the commentary tag can't be added to the post" do
+        post = create(:post, tag_string: "aaaa")
+
+        stub_const(Post, :MAX_TAG_COUNT, 1) do
+          assert_no_difference(["ArtistCommentary.count", "ArtistCommentaryVersion.count"]) do
+            put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tags: "commentary" }}
+          end
+        end
+
+        assert_response :success
+        assert_js_notice(:error, "Post cannot have more than 1 tags")
+        assert_equal("aaaa", post.reload.tag_string)
+      end
+
+      should "save the commentary if the post can't be saved and the commentary tag wasn't changed" do
+        post = create(:post, tag_string: "aaaa commentary")
+
+        stub_const(Post, :MAX_TAG_COUNT, 1) do
+          put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tags: "commentary" }}
+        end
+
+        assert_response :success
+        assert_equal("location.reload();", response.body.strip)
+        assert_equal("foo", post.reload.artist_commentary.original_title)
+      end
+
       should "show an error if the commentary is invalid" do
         put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: @commentary.post_id, original_title: "x" * 601 }}
 
