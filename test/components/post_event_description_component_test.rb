@@ -115,6 +115,21 @@ class PostEventDescriptionComponentTest < ViewComponent::TestCase
         assert_css("a[href='HTTP://www.example.com/2.jpg']")
       end
 
+      should "show sources that aren't valid URLs as text" do
+        @replacement.update!(original_url: "HTTP://", replacement_url: "https://[")
+        render_event(@replacement)
+
+        assert_css("span[title='HTTP://']", text: "HTTP://")
+        assert_css("span[title='https://[']", text: "https://[")
+      end
+
+      should "not link to sources with a Unicode lookalike scheme" do
+        @replacement.update!(original_url: "httpſ://www.example.com/1.jpg")
+        render_event(@replacement)
+
+        assert_css("span[title='httpſ://www.example.com/1.jpg']")
+      end
+
       should "show the file details when the media assets are missing" do
         @replacement.update!(
           old_media_asset: nil, old_file_size: 1024, old_file_ext: "png", old_image_width: 10, old_image_height: 20,
