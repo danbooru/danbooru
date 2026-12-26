@@ -37,6 +37,16 @@ class RenameCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "fail if the old and new tags are the same" do
+        create(:tag, name: "aaa")
+        create(:wiki_page, title: "aaa")
+
+        assert_invalid_bur(
+          script: "rename aaa -> AAA",
+          errors: ["Can't rename [[aaa]] -> [[aaa]] (can't rename a tag to itself)"],
+        )
+      end
+
       should "fail if the rename would reverse an existing alias" do
         create(:tag, name: "aaa")
         create(:tag, name: "bbb")

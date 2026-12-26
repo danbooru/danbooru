@@ -312,6 +312,18 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
     end
 
     context "when the script is updated" do
+      should "validate the new script" do
+        bur = build(:bulk_update_request, script: "remove alias aaa -> bbb")
+        assert_equal(false, bur.valid?)
+
+        bur.script = "create alias aaa -> bbb"
+        assert_equal(true, bur.valid?)
+
+        bur.script = "remove alias ccc -> ddd"
+        assert_equal(false, bur.valid?)
+        assert_equal(["Can't remove alias [[ccc]] -> [[ddd]] (alias doesn't exist)"], bur.errors[:base])
+      end
+
       should "update the BUR's list of affected tags" do
         create(:tag_alias, antecedent_name: "ccc", consequent_name: "222")
         create(:tag_implication, antecedent_name: "ddd", consequent_name: "333")

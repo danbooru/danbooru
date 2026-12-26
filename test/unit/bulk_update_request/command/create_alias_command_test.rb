@@ -42,6 +42,16 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "fail if the old tag's wiki page can't be renamed" do
+        create(:tag, name: "foo", category: Tag.categories.character)
+        create(:wiki_page, title: "foo")
+
+        assert_invalid_bur(
+          script: "alias foo -> foo_(cosplay)",
+          errors: ["Can't create alias [[foo]] -> [[foo_(cosplay)]] (Title 'foo_(cosplay)' is not allowed because 'foo' is aliased to 'foo_(cosplay)')"],
+        )
+      end
+
       should "not advance tag_aliases_id_seq during validation" do
         create(:tag_alias, antecedent_name: "existing_a", consequent_name: "existing_b")
         create(:tag, name: "aaa")

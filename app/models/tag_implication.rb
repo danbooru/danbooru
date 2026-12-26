@@ -124,6 +124,9 @@ class TagImplication < TagRelationship
         errors.add(:base, "[[#{antecedent_name}]] must have at least #{(MINIMUM_TAG_PERCENTAGE * consequent_tag.post_count).ceil.to_i} posts")
       end
 
+      # Counting the posts with either tag is slow for big tags. It's at least the consequent's count, so skip it if that's enough.
+      return if antecedent_tag.post_count <= MAXIMUM_TAG_PERCENTAGE * consequent_tag.post_count
+
       max_count = MAXIMUM_TAG_PERCENTAGE * PostQuery.new("~#{antecedent_name} ~#{consequent_name}").fast_count(timeout: 0).to_i
       if antecedent_tag.post_count > max_count && max_count > 0
         errors.add(:base, "[[#{antecedent_name}]] can't make up more than #{(MAXIMUM_TAG_PERCENTAGE * 100).to_i}% of [[#{consequent_name}]]")

@@ -31,12 +31,55 @@ class DeprecateCommandTest < ActiveSupport::TestCase
         )
       end
 
-      should_when_fixed "not work if an earlier line moves the wiki page to another tag (#6603)" do
+      should "not work if an earlier line renames the tag and moves its wiki page" do
         create(:tag, name: "olympus")
         create(:wiki_page, title: "olympus")
-        bur = build(:bulk_update_request, script: "rename olympus -> mount_olympus\ndeprecate olympus")
 
-        assert_equal(false, bur.valid?)
+        assert_invalid_bur(
+          script: "rename olympus -> mount_olympus\ndeprecate olympus",
+          errors: ["Can't deprecate [[olympus]] (tag must have a wiki page)"],
+        )
+      end
+
+      should "not work if an earlier line aliases the tag and moves its wiki page" do
+        create(:tag, name: "olympus")
+        create(:wiki_page, title: "olympus")
+
+        assert_invalid_bur(
+          script: "alias olympus -> mount_olympus\ndeprecate olympus",
+          errors: ["Can't deprecate [[olympus]] (tag must have a wiki page)"],
+        )
+      end
+
+      should "not work if an earlier line merges the wiki page into another tag's wiki page" do
+        create(:tag, name: "olympus")
+        create(:wiki_page, title: "olympus")
+        create(:wiki_page, title: "mount_olympus")
+
+        assert_invalid_bur(
+          script: "rename olympus -> mount_olympus\ndeprecate olympus",
+          errors: ["Can't deprecate [[olympus]] (wiki page is deleted)"],
+        )
+      end
+
+      should "work if an earlier line creates the tag and moves a wiki page to it" do
+        create(:tag, name: "olympus")
+        create(:wiki_page, title: "olympus")
+        bur = build(:bulk_update_request, script: "rename olympus -> mount_olympus\ndeprecate mount_olympus")
+
+        assert_equal(true, bur.valid?, bur.errors.full_messages.join(", "))
+        assert_equal(true, WikiPage.exists?(title: "olympus"))
+        assert_equal(false, Tag.exists?(name: "mount_olympus"))
+      end
+
+      should "work if an earlier line merges a wiki page into the tag's deleted wiki page" do
+        create(:tag, name: "olympus")
+        create(:tag, name: "mount_olympus")
+        create(:wiki_page, title: "olympus")
+        create(:wiki_page, title: "mount_olympus", is_deleted: true)
+        bur = build(:bulk_update_request, script: "rename olympus -> mount_olympus\ndeprecate mount_olympus")
+
+        assert_equal(true, bur.valid?, bur.errors.full_messages.join(", "))
       end
     end
 
