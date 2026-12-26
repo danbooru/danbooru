@@ -28,21 +28,24 @@ module TagRelationshipRetirementService
   end
 
   def find_and_retire!
-    messages = [] #: Array[String]
-
-    inactive_relationships.each do |rel|
-      rel.update!(status: "retired")
-      messages << "The #{rel.relationship} [[#{rel.antecedent_name}]] -> [[#{rel.consequent_name}]] has been retired."
-    end
-
     updater = ForumUpdater.new(forum_topic)
-    return if messages.empty?
+    relationships = inactive_relationships.sort_by { |rel| retirement_message(rel) }
+    return if relationships.empty?
 
     # Split the list into posts that fit in the max length. Each line break is saved as "\r\n", so count it as 2 characters.
-    lines_per_post = ForumPost::MAX_BODY_LENGTH / (messages.map(&:length).max + 2)
-    messages.sort.each_slice(lines_per_post) do |lines|
-      updater.update(lines.join("\n"))
+    lines_per_post = ForumPost::MAX_BODY_LENGTH / (relationships.map { |rel| retirement_message(rel).length }.max + 2)
+
+    # Each batch is retired and listed together, so that if the job is interrupted, nothing is retired without being listed.
+    relationships.each_slice(lines_per_post) do |batch|
+      ApplicationRecord.transaction do
+        batch.each { |rel| rel.update!(status: "retired") }
+        updater.update(batch.map { |rel| retirement_message(rel) }.join("\n"))
+      end
     end
+  end
+
+  def retirement_message(rel)
+    "The #{rel.relationship} [[#{rel.antecedent_name}]] -> [[#{rel.consequent_name}]] has been retired."
   end
 
   def inactive_relationships
