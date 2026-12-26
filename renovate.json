@@ -20,6 +20,16 @@
   "labels": ["Upstream"],
   "semanticCommits": "disabled",
   "commitMessagePrefix": "deps:",
+  "customDatasources": {
+    "ubuntu-security": {
+      "description": "The time of the latest Ubuntu security update, e.g. 20261225T052756Z from the line 'Date: Fri, 25 Dec 2026  5:27:56 UTC'. Update the codename when upgrading to a new Ubuntu release.",
+      "defaultRegistryUrlTemplate": "https://security.ubuntu.com/ubuntu/dists/resolute-security/InRelease",
+      "format": "plain",
+      "transformTemplates": [
+        "{ \"releases\": [{ \"version\": $fromMillis($toMillis($replace($match($filter(releases.version, function($line) { $contains($line, /^Date: /) }), /\\d+ [A-Z][a-z]+ \\d{4} +\\d+:\\d+:\\d+/).match, / +/, \" \"), \"[D1] [MNn,3-3] [Y0001] [H1]:[m01]:[s01]\"), \"[Y0001][M01][D01]T[H01][m01][s01]Z\") }] }"
+      ]
+    }
+  },
   "customManagers": [
     {
       "description": "Track the Ruby version pinned in the Dockerfile so it can be grouped with .ruby-version",
@@ -72,6 +82,19 @@
         "(?<depName>moby/buildkit):(?<currentValue>v[0-9.]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Track the Ubuntu snapshot in the Dockerfile as the time of the latest Ubuntu security update.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG UBUNTU_SNAPSHOT=\"(?<currentValue>\\d{8}T\\d{6}Z)\""
+      ],
+      "depNameTemplate": "ubuntu-snapshot",
+      "datasourceTemplate": "custom.ubuntu-security",
+      "versioningTemplate": "regex:^(?<patch>\\d{8})T(?<build>\\d{6})Z$"
     },
     {
       "description": "Track the Playwright server version run by the playwright service as the Playwright image, so it always gets the same version as the image.",
@@ -166,6 +189,28 @@
       ]
     },
     {
+      "description": "Update the Ubuntu image and the Ubuntu snapshot weekly in the same PR, so the snapshot is never older than the image.",
+      "groupName": "ubuntu",
+      "matchPackageNames": [
+        "ubuntu",
+        "ubuntu-snapshot"
+      ],
+      "schedule": [
+        "before 4am on monday"
+      ],
+      "updateNotScheduled": false,
+      "prBodyNotes": [
+        "> [!NOTE]\n> Run `bin/build-docker-image` and commit the updated `docker/apt-lock/` lockfiles before merging."
+      ]
+    },
+    {
+      "description": "Don't wait to update the Ubuntu snapshot. There's only ever one version, the latest, and it has no release date.",
+      "matchPackageNames": [
+        "ubuntu-snapshot"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "Update the Playwright server image, server version, and client gem in the same PR, since the client and server must be the same version. Image tags have no release date, so skip the minimum release age.",
       "groupName": "playwright",
       "matchPackageNames": [
@@ -193,7 +238,8 @@
         "Dockerfile"
       ],
       "matchDatasources": [
-        "!github-release-attachments"
+        "!github-release-attachments",
+        "!custom.ubuntu-security"
       ],
       "prBodyNotes": [
         "> [!WARNING]\n> Update the `*_SHA256` checksum for this version in the Dockerfile before merging. The Docker build will fail until it's updated. See the comment above the version ARGs in the Dockerfile."
