@@ -124,6 +124,29 @@
       ]
     },
     {
+      "description": "Open PRs for new Rails versions right away. Rails security advisories are for gems like actionpack, not rails, so Renovate doesn't know which releases are security fixes.",
+      "groupName": "rails",
+      "matchManagers": [
+        "bundler"
+      ],
+      "matchPackageNames": [
+        "rails"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Open PRs for new versions of these right away. They handle untrusted input, but Renovate gets no security alerts for them, so it doesn't know which releases are security fixes.",
+      "matchDepNames": [
+        "exiftool",
+        "ffmpeg",
+        "mozjpeg",
+        "openresty",
+        "ruby",
+        "vips"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "Keep the Ruby version in .ruby-version, the Dockerfile, and the Gemfile in sync by updating them in the same PR/commit.",
       "groupName": "ruby version",
       "matchDatasources": [

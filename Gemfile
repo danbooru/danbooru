@@ -65,6 +65,16 @@ gem "benchmark", "~> 0.5"
 gem "thor", "~> 1"
 gem "ed25519", "~> 1.4", require: false
 
+# Transitive dependencies that handle untrusted input. They're only listed because Renovate doesn't open security PRs
+# for gems that aren't in the Gemfile.
+gem "date", "~> 3", require: false
+gem "http-cookie", "~> 1", require: false
+gem "llhttp", "~> 0.6", require: false
+gem "rack", "~> 3", require: false
+gem "rack-session", "~> 2", require: false
+gem "rexml", "~> 3", require: false
+gem "uri", "~> 1", require: false
+
 group :development do
   gem "rubocop", "~> 1", require: false
   gem "rubocop-rails", "~> 2", require: false
