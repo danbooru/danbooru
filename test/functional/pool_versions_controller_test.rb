@@ -107,6 +107,14 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select revert_link, text: "Revert to"
       end
 
+      should "use the time of the edit as the creation time" do
+        travel_to(2.days.from_now) { as(@user) { @pool.update!(name: "new_name") } }
+
+        get pool_versions_path, params: { search: { pool_id: @pool.id }}, as: :json
+        assert_response :success
+        assert_equal(response.parsed_body.first["updated_at"], response.parsed_body.first["created_at"])
+      end
+
       should "show reordered posts as a change" do
         as(@user) { @pool.update!(post_ids: "4 3 2 1") }
         version = @pool.versions.last

@@ -76,7 +76,7 @@ class PoolVersion < ApplicationRecord
       pool_id: pool.id,
       post_ids: pool.post_ids,
       updater_id: updater.id,
-      created_at: pool.created_at&.iso8601(6),
+      created_at: pool.updated_at&.iso8601(6),
       updated_at: pool.updated_at&.iso8601(6),
       description: pool.description,
       name: pool.name,
