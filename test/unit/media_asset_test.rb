@@ -122,6 +122,23 @@ class MediaAssetTest < ActiveSupport::TestCase
       end
     end
 
+    should "keep the files shared with a newer upload of the same image until that upload is expunged too" do
+      backup_storage = StorageManager::Local.new(base_dir: "#{@temp_dir}/backup")
+      Danbooru.config.stubs(:backup_storage_manager).returns(backup_storage)
+
+      failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+      failed_asset.update!(status: :failed)
+      asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+      failed_asset.expunge!(create(:admin_user))
+
+      files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
+      assert_equal(asset.variants.flat_map { |variant| ["#{@temp_dir}#{variant.file_path}", "#{@temp_dir}/backup#{variant.file_path}"] }.sort, files.sort)
+
+      asset.expunge!(create(:admin_user))
+
+      assert_equal([], Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) })
+    end
+
     context "stored by file key" do
       setup do
         # /original/iu/Q/iuQRl7d7nX2b.jpg

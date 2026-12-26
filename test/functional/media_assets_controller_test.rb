@@ -492,6 +492,17 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@admin, ModAction.last.creator)
       end
 
+      should "keep the files of a newer upload of the same image when a failed upload's file is deleted" do
+        failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        failed_asset.update!(status: :failed)
+        asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        delete_auth media_asset_path(failed_asset), create(:admin_user)
+
+        assert_redirected_to failed_asset
+        assert_equal("deleted", failed_asset.reload.status)
+        assert_equal([true] * asset.variants.size, asset.variants.map { |variant| File.exist?("#{@temp_dir}#{variant.file_path}") })
+      end
+
       should "fail for non-admins" do
         @media_asset = create(:media_asset)
         delete_auth media_asset_path(@media_asset), create(:user)
