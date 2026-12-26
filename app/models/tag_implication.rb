@@ -8,7 +8,8 @@ class TagImplication < TagRelationship
   has_many :child_implications, class_name: "TagImplication", primary_key: :consequent_name, foreign_key: :antecedent_name
   has_many :parent_implications, class_name: "TagImplication", primary_key: :antecedent_name, foreign_key: :consequent_name
 
-  validates :antecedent_name, uniqueness: { scope: [:consequent_name, :status], conditions: -> { active }}
+  # Not validated when a BUR is approved, to allow failed BURs to be reapproved.
+  validates :antecedent_name, uniqueness: { scope: [:consequent_name, :status], conditions: -> { active }, on: %i[create update request] }
   validate :absence_of_circular_relation
   validate :absence_of_transitive_relation
   validate :antecedent_is_not_aliased
