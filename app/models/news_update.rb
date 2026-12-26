@@ -32,12 +32,12 @@ class NewsUpdate < ApplicationRecord
   def create_mod_action
     if previously_new_record?
       ModAction.log("created news update ##{id}", :news_update_create, subject: self, user: updater)
-    elsif saved_change_to_message?
-      ModAction.log("updated news update ##{id}", :news_update_update, subject: self, user: updater)
     elsif is_deleted? == true && is_deleted_before_last_save == false
       ModAction.log("deleted news update ##{id}", :news_update_delete, subject: self, user: updater)
     elsif is_deleted? == false && is_deleted_before_last_save == true
       ModAction.log("undeleted news update ##{id}", :news_update_undelete, subject: self, user: updater)
+    elsif saved_change_to_message? || saved_change_to_duration?
+      ModAction.log("updated news update ##{id}", :news_update_update, subject: self, user: updater)
     end
   end
 

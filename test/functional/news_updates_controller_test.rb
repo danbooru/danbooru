@@ -97,6 +97,14 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#news-updates > div", count: 1, text: "zzz"
       end
 
+      should "log a mod action when only the duration is changed" do
+        @news_update = create(:news_update, creator: @admin)
+        put_auth news_update_path(@news_update), @admin, params: { news_update: { duration: "P2D" }}
+
+        assert_redirected_to(news_updates_path)
+        assert_equal(true, @news_update.mod_actions.news_update_update.exists?)
+      end
+
       should "not work for a regular user" do
         @news_update = create(:news_update)
         put_auth news_update_path(@news_update), create(:user), params: { news_update: { message: "zzz" }}
