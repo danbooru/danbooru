@@ -144,6 +144,7 @@ class Pool < ApplicationRecord
       post_ids: version.post_ids,
       name: version.name,
       description: version.description,
+      category: version.category || category,
     }.slice(*attributes))
 
     # Old versions can be over the link limits, so they can still be restored after the links are removed.
