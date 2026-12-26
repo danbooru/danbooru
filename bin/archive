@@ -243,6 +243,10 @@ class ArchiveCommand
 
           # "000000.jpg", "000001.png", "000002.gif", etc.
           if !entry.name.match?(/\A#{"%06d" % frame_n}\.(jpg|png|gif)\z/)
+            if !entry.name.end_with?(".jpg", ".png", ".gif")
+              return "file '#{entry.name}' has the wrong file extension (frames must be .jpg, .png, or .gif)"
+            end
+
             return "file '#{entry.name}' has invalid name (expected '#{"%06d" % frame_n}#{entry.name[/\.[^.]*\z/]}')"
           end
         end
