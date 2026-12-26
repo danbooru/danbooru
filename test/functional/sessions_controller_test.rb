@@ -1314,6 +1314,16 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@user.login_sessions.last.login_id, @user.user_events.last.login_session_id)
       end
 
+      should "log out a user who has to change their name" do
+        user = build(:user, name: "foo__bar")
+        user.save!(validate: false)
+
+        delete_auth session_path, user
+
+        assert_redirected_to root_path
+        assert_nil(session[:user_id])
+      end
+
       should "not fail if the user is already logged out" do
         delete session_path
 
@@ -1335,6 +1345,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal(@user.id, session[:user_id])
         assert_equal(false, @user.user_events.logout.exists?)
+      end
+
+      should "render for a user who has to change their name" do
+        user = build(:user, name: "foo__bar")
+        user.save!(validate: false)
+
+        get_auth logout_path, user
+
+        assert_response :success
       end
 
       should "not fail if the user is already logged out" do
