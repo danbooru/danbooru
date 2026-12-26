@@ -101,7 +101,7 @@ class Ban < ApplicationRecord
   end
 
   def expires_at
-    created_at + duration
+    (created_at.utc + duration).in_time_zone
   end
 
   def humanized_duration
@@ -127,7 +127,7 @@ class Ban < ApplicationRecord
   end
 
   def expired?
-    persisted? && created_at + duration_in_database < Time.zone.now
+    persisted? && created_at.utc + duration_in_database < Time.zone.now
   end
 
   def create_feedback

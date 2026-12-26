@@ -335,6 +335,16 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@mod, ModAction.last.creator)
       end
 
+      should "allow a ban to be updated in its last hour when daylight saving time started during the ban" do
+        travel_to(Time.utc(2020, 3, 12, 11, 30))
+        @ban = create(:ban, created_at: Time.utc(2020, 3, 5, 12), duration: 7.days, reason: "old reason")
+        @mod = create(:moderator_user, time_zone: "Eastern Time (US & Canada)")
+        put_auth ban_path(@ban), @mod, reauthenticate: true, params: { ban: { reason: "xxx" }}
+
+        assert_redirected_to @ban.user
+        assert_equal("xxx", @ban.reload.reason)
+      end
+
       should "not allow expired bans to be updated" do
         @user = create(:user)
         @mod = create(:moderator_user)
