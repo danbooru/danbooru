@@ -35,6 +35,11 @@ class DanbooruEmailAddressTest < ActiveSupport::TestCase
         assert_equal("foo@yahoo.com", Danbooru::EmailAddress.new("foo-spam@yahoo.com").canonicalized_address.to_s)
       end
 
+      should "remove periods left at the end of the name by removing the subaddress" do
+        assert_equal("foo@outlook.com", Danbooru::EmailAddress.new("foo.+bar@hotmail.com").canonicalized_address.to_s)
+        assert_equal("foo@yahoo.com", Danbooru::EmailAddress.new("foo..-bar@yahoo.com").canonicalized_address.to_s)
+      end
+
       should "keep the whole name when removing the subaddress and periods would leave nothing" do
         assert_equal("+x@gmail.com", Danbooru::EmailAddress.new("+x@gmail.com").canonicalized_address.to_s)
         assert_equal("+@gmail.com", Danbooru::EmailAddress.new("+@gmail.com").canonicalized_address.to_s)

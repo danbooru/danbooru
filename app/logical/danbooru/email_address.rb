@@ -414,10 +414,11 @@ module Danbooru
       Danbooru::EmailAddress.new("#{canonical_name}@#{canonical_domain}")
     end
 
-    # The name with the subaddress and periods removed, e.g. "Foo.Bar+nospam@gmail.com" => "foobar". If that would leave
-    # nothing, e.g. "+x@gmail.com", the whole name is kept.
+    # The name with the subaddress and periods removed, e.g. "Foo.Bar+nospam@gmail.com" => "foobar". Outside Gmail only
+    # trailing periods are removed, e.g. "foo.+nospam@hotmail.com" => "foo". If that would leave nothing, e.g.
+    # "+x@gmail.com", the whole name is kept.
     def canonical_name #: String
-      canonical_name = name_and_subaddress.first.to_s
+      canonical_name = name_and_subaddress.first.to_s.sub(/\.+\z/, "")
       canonical_name = canonical_name.delete(".") if canonical_domain.in?(IGNORE_DOTS)
       canonical_name = name if canonical_name.empty?
       canonical_name.downcase
