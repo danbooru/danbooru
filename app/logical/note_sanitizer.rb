@@ -177,7 +177,7 @@ module NoteSanitizer
   # @rbs return: String -- The sanitized HTML.
   # @raise [Error] If the HTML is nested too deeply, or an element has too many attributes.
   def self.sanitize!(text, max_html_nesting_depth: 40, max_css_nesting_depth: 5)
-    html = Sanitize.clean(
+    html = Danbooru::HTML.sanitize!(
       text,
       parser_options: { max_tree_depth: max_html_nesting_depth },
       elements: ALLOWED_ELEMENTS,
@@ -204,15 +204,8 @@ module NoteSanitizer
     )
 
     html.gsub(NEWLINE_MARKER, "<br>")
-  rescue ArgumentError => e
-    case e.message
-    when /Document tree depth limit exceeded/
-      raise Error, "HTML is nested too deeply (max depth: #{max_html_nesting_depth})"
-    when /Attributes per element limit exceeded/
-      raise Error, "HTML element has too many attributes"
-    else
-      raise
-    end
+  rescue Danbooru::HTML::Error => e
+    raise Error, e.message
   end
 
   # Remove disallowed CSS properties from the HTML element's style attribute.

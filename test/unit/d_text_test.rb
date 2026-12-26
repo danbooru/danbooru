@@ -40,7 +40,7 @@ class DTextTest < ActiveSupport::TestCase
 
       should "raise an error for HTML nested more deeply than DText can produce" do
         error = assert_raises(DText::Error) { DText.parse_html("<div>" * 1_000) }
-        assert_equal("HTML is nested too deeply (max depth: 400)", error.message)
+        assert_equal("HTML is nested too deeply", error.message)
       end
 
       should "raise an error for HTML with too many attributes on one element" do

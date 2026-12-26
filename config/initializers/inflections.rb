@@ -14,6 +14,7 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "SFTP"
   inflect.acronym "TOTP"
   inflect.acronym "JSON"
+  inflect.acronym "HTML"
   inflect.acronym "CSP"
   inflect.uncountable ["totp"]
   # inflect.plural /^(ox)$/i, '\1en'

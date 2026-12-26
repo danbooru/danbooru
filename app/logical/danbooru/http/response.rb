@@ -133,10 +133,8 @@ module Danbooru
       def parse_html #: Nokogiri::HTML5::Document?
         # XXX technically should use the charset from the http headers.
         html = (body.encoding == Encoding::UTF_8) ? body : body.dup.force_encoding("utf-8")
-        Nokogiri::HTML5.parse(html)
-      rescue ArgumentError => e
-        raise unless e.message.match?(/Document tree depth limit exceeded|Attributes per element limit exceeded/)
-
+        Danbooru::HTML.parse_document!(html)
+      rescue Danbooru::HTML::Error
         nil
       end
     end
