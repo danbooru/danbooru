@@ -23,6 +23,15 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "not invert the other filters for a negated tag in ai_tags_match" do
+        create(:media_asset)
+
+        get media_assets_path, params: { search: { id: @media_asset.id, ai_tags_match: "-foo" }}, as: :json
+
+        assert_response :success
+        assert_equal([@media_asset.id], response.parsed_body.pluck("id"))
+      end
+
       context "searching for a media asset the user can't see" do
         setup do
           @post = create(:post, is_banned: true)
@@ -121,14 +130,6 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
           get_auth media_assets_path(limit: ""), @user, as: :json
           assert_equal(2, response.parsed_body.size)
         end
-      end
-
-      should_when_fixed "apply the other search filters when ai_tags_match has a negated tag (#7368)" do
-        media_asset = create(:media_asset)
-        create(:media_asset)
-        get media_assets_path(search: { id: media_asset.id, ai_tags_match: "-foo" }), as: :json
-
-        assert_equal([media_asset.id], response.parsed_body.pluck("id"))
       end
 
       should "use the default size" do
