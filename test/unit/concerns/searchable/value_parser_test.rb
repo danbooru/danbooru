@@ -80,11 +80,16 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_equal(Searchable::ValueParser.parse(">5k", :filesize), Searchable::ValueParser.parse(">5k\n", :filesize))
       assert_equal(Searchable::ValueParser.parse("1k..5k", :filesize), Searchable::ValueParser.parse("1k..5k\r\n", :filesize))
       assert_equal([:eq, 5], Searchable::ValueParser.parse("\t5\u00A0", :integer))
-      assert_equal([:eq, 5], Searchable::ValueParser.parse("5\u200B", :integer))
       assert_equal([:in, [1, 2]], Searchable::ValueParser.parse("1\u30002\n", :integer))
       assert_equal([:in, [1, 2, 3]], Searchable::ValueParser.parse("1,\n2,\r\n3", :integer))
       assert_equal([:not_eq, nil], Searchable::ValueParser.parse("any\n", :integer))
       assert_equal(Searchable::ValueParser.parse("2021-01-01", :date), Searchable::ValueParser.parse("2021-01-01\n", :date))
+    end
+
+    should "raise ParseError for zero-width spaces" do
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("1234\u200B5678", :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("5\u200B", :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_value("1\u200B2", :integer) }
     end
 
     should "raise ParseError for a newline inside the value" do
@@ -212,6 +217,10 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_equal([:union, [[:eq, Time.zone.parse("2026-11-01 15:00")], [:between, Time.zone.parse("2026-11-21").all_day]]], Searchable::ValueParser.parse("2026-11-01 15:00 2026-11-21", :datetime))
     end
 
+    should "parse a date and time separated by many spaces" do
+      assert_equal([:eq, Time.zone.parse("2026-11-01 15:00")], Searchable::ValueParser.parse("2026-11-01#{" " * 10_000}15:00", :datetime))
+    end
+
     should "match nothing for an empty list" do
       assert_equal([:in, []], Searchable::ValueParser.parse(",", :date))
       assert_equal([:in, []], Searchable::ValueParser.parse(",", :datetime))
@@ -310,6 +319,13 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("2021-01-05T10:00foo", :datetime) }
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("2021-01-05T10", :datetime) }
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("20210105T1000+09:00", :datetime) }
+    end
+
+    should "raise ParseError for time zone offsets that are out of range" do
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("2021-01-05 10:00 +99:99", :datetime) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("2021-01-05T10:00+24:00", :datetime) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("2021-01-05T10:00+05:60", :datetime) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("20210105T1000+2400", :datetime) }
     end
 
     should "not change :age ranges" do

@@ -40,9 +40,9 @@ class Searchable::ValueParser
       )
       (?:
         (?:T|[ ]+)\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?    # T15:00, T15:00:30, T15:00:30.123
-        (?:[ ]*(?:Z|UTC|[+-]\d{2}(?::?\d{2})?))?            # Z, UTC, -05:00, -0500, -05
+        (?:[ ]*(?:Z|UTC|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?))?  # Z, UTC, -05:00, -0500, -05
       )? |
-      \d{8}(?:T\d{4}(?:\d{2})?(?:Z|[+-]\d{4})?)?            # 20211105, 20211105T1500, 20211105T150030Z
+      \d{8}(?:T\d{4}(?:\d{2})?(?:Z|[+-](?:[01]\d|2[0-3])[0-5]\d)?)? # 20211105, 20211105T1500, 20211105T150030Z
     )\z
   }x
 
@@ -67,7 +67,9 @@ class Searchable::ValueParser
   #   :ratio, or :filesize)
   # @rbs max_items: Integer -- The maximum number of items in a list
   def initialize(string, type = :integer, max_items: MAX_ITEMS)
-    @string = string.to_s.normalize_whitespace.strip
+    # Don't use `normalize_whitespace`, because it removes zero-width spaces, so `1\u200B2` would be read as `12`.
+    # Squeeze spaces because `separator` is quadratic on long runs of them.
+    @string = string.to_s.normalize_spaces.normalize_eol.squeeze(" ").strip
     @type = type
     @max_items = max_items
   end
