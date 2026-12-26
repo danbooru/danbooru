@@ -30,9 +30,17 @@ class PoolsController < ApplicationController
   end
 
   def gallery
-    search = search_params.presence || ActionController::Parameters.new(category: "series")
+    defaults = {}
 
-    @pools = authorize Pool.search(search, current_user).paginate(params[:page], limit: per_page, search_count: params[:search])
+    if search_params.blank?
+      defaults[:category] = "series"
+    end
+
+    if request.format.html?
+      defaults[:is_deleted] = false
+    end
+
+    @pools = authorize Pool.paginated_search(params, limit: per_page, defaults: defaults)
     @cover_posts = Pool.cover_posts(@pools, current_user) if request.format.html?
     respond_with(@pools)
   end

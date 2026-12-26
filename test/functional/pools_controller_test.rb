@@ -137,6 +137,19 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "article#post_#{@post.id} a[href='#{pool_path(@pool)}']"
       end
+
+      should "hide deleted pools unless they are searched for" do
+        deleted_pool = as(@mod) { create(:pool, post_ids: [@post.id], is_deleted: true) }
+
+        get gallery_pools_path
+        assert_response :success
+        assert_select "a[href=?]", pool_path(deleted_pool), 0
+
+        get gallery_pools_path(search: { is_deleted: "true" })
+        assert_response :success
+        assert_select "a[href=?]", pool_path(deleted_pool)
+        assert_select ".inactive", "(deleted)"
+      end
     end
 
     context "new action" do
