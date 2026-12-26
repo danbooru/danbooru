@@ -605,7 +605,7 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
       should "warn about renaming a wiki page with a non-empty tag" do
         put_auth wiki_page_path(@wiki_page), @mod, params: { wiki_page: { title: "bar" }}
-        assert_match(/still has 42 posts/, flash[:notice])
+        assert_equal(1, flash[:notice].scan("still has 42 posts").size)
       end
 
       should "rate limit edits by level and experience" do

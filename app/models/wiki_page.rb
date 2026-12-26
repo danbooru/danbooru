@@ -7,6 +7,7 @@ class WikiPage < ApplicationRecord
   # Max wiki, external, forum, and embed links in a single wiki page. A few list wikis have over 1,500.
   MAX_LINKS = 2_500
 
+  before_save :add_rename_warnings
   after_save :create_version
 
   normalizes :title, with: ->(title) { WikiPage.normalize_title(title) }
@@ -20,7 +21,6 @@ class WikiPage < ApplicationRecord
   validates :body, visible_string: true, unless: -> { is_deleted? || other_names.present? }
   validates :body, length: { maximum: MAX_WIKI_LENGTH }, if: :body_changed?
   validates :other_names, length: { maximum: 80, too_long: "can't have more than 80 names" }, if: :other_names_changed?
-  validate :validate_rename
   validate :validate_other_names, if: :other_names_changed?
 
   has_one :tag, foreign_key: "name", primary_key: "title"
@@ -138,7 +138,7 @@ class WikiPage < ApplicationRecord
 
   extend SearchMethods
 
-  def validate_rename
+  def add_rename_warnings
     return unless title_changed?
 
     tag_was = Tag.find_by_name(Tag.normalize_name(title_was))
