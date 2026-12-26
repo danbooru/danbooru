@@ -85,10 +85,10 @@ class PostEventDescriptionComponent < ApplicationComponent
   # A replacement's source. Sources that aren't links are shortened, like "file://C:\Users\...1234567890.jpg".
   #: (String url) -> String?
   def replacement_source(url)
-    site_name = Source::URL.site_name(url)
+    parsed_url = Source::URL.parse(url) if url.match?(%r{\A[hH][tT][tT][pP][sS]?://})
 
-    if site_name.present? && url.match?(%r{\A[hH][tT][tT][pP][sS]?://})
-      external_link_to(url, external_site_icon(site_name, title: url, class: "h-4"))
+    if parsed_url.present?
+      external_link_to(url, external_site_icon(parsed_url.site_name, title: url, class: "h-4"))
     elsif url.present?
       safe_join([tag.span(url.truncate(30, omission: "...#{url.last(15)}"), title: url), ","])
     end
