@@ -739,34 +739,36 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
           assert_not_nil(@api_key2.reload.last_used_at)
         end
 
-        should "count every use but only update the last used time once a minute" do
+        should "update the use count and last used time on every use" do
           travel_to(Time.zone.parse("2026-01-10 00:00:00"))
           get profile_path(login: @user.name, api_key: @api_key.key), as: :json
 
-          travel 59.seconds
-          get profile_path(login: @user.name, api_key: @api_key.key), as: :json
-
-          assert_equal(2, @api_key.reload.uses)
+          assert_equal(1, @api_key.reload.uses)
           assert_equal(Time.zone.parse("2026-01-10 00:00:00"), @api_key.last_used_at)
 
           travel 1.second
           get profile_path(login: @user.name, api_key: @api_key.key), as: :json
 
-          assert_equal(3, @api_key.reload.uses)
-          assert_equal(Time.zone.parse("2026-01-10 00:01:00"), @api_key.last_used_at)
+          assert_equal(2, @api_key.reload.uses)
+          assert_equal(Time.zone.parse("2026-01-10 00:00:01"), @api_key.last_used_at)
         end
 
-        should "update the last IP address right away when it changes" do
-          travel_to(Time.zone.parse("2026-01-10 00:00:00"))
+        should "not change the key's updated_at when it's used" do
+          assert_no_changes -> { @api_key.reload.updated_at } do
+            travel 1.minute
+            get profile_path(login: @user.name, api_key: @api_key.key), as: :json
+
+            assert_equal(1, @api_key.reload.uses)
+          end
+        end
+
+        should "update the last IP address when it changes" do
           get profile_path(login: @user.name, api_key: @api_key.key), as: :json
 
-          travel 10.seconds
           ActionDispatch::Request.any_instance.stubs(:remote_ip).returns("1.2.3.4")
           get profile_path(login: @user.name, api_key: @api_key.key), as: :json
 
-          assert_equal(2, @api_key.reload.uses)
-          assert_equal("1.2.3.4", @api_key.last_ip_address.to_s)
-          assert_equal(Time.zone.parse("2026-01-10 00:00:10"), @api_key.last_used_at)
+          assert_equal("1.2.3.4", @api_key.reload.last_ip_address.to_s)
         end
 
         should "fail when the request has a logged in session cookie" do

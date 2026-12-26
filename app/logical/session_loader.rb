@@ -319,15 +319,7 @@ class SessionLoader
   end
 
   def update_api_key(api_key)
-    now = Time.zone.now
-    updates = { uses: ApiKey.arel_table[:uses] + 1 } #: Hash[Symbol, untyped]
-
-    # Save a changed IP right away, so use from a new IP is never hidden by the one minute limit.
-    if api_key.last_ip_address != ip_address || !api_key.last_used_at&.after?(1.minute.ago)
-      updates = updates.merge(last_used_at: now, last_ip_address: ip_address, updated_at: now)
-    end
-
-    ApiKey.where(id: api_key.id).update_all(updates) # rubocop:disable Rails/SkipsModelValidations
+    ApiKey.where(id: api_key.id).update_all(uses: ApiKey.arel_table[:uses] + 1, last_used_at: Time.zone.now, last_ip_address: ip_address) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def set_time_zone
