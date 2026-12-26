@@ -12,10 +12,10 @@ class CategoryCommandTest < ActiveSupport::TestCase
 
   context "the category command" do
     context "on creation" do
-      should "fail if the tag doesn't already exist" do
+      should "not allow creating a tag with an invalid name" do
         assert_invalid_bur(
-          script: "category hello -> artist",
-          errors: ["Can't change the category of [[hello]] to artist ([[hello]] doesn't exist)"],
+          script: "category hello_ -> artist",
+          errors: ["Can't change the category of [[hello_]] to artist ('hello_' cannot end with an underscore)"],
         )
       end
 
@@ -46,9 +46,33 @@ class CategoryCommandTest < ActiveSupport::TestCase
           errors: ["Can't change the category of [[noizave]] to general ([[noizave]] has an artist entry)"],
         )
       end
+
+      should "not allow creating a non-artist tag for a name with an artist entry" do
+        create(:artist, name: "noizave")
+        Tag.where(name: "noizave").delete_all
+
+        assert_invalid_bur(
+          script: "category noizave -> character",
+          errors: ["Can't change the category of [[noizave]] to character ([[noizave]] has an artist entry)"],
+        )
+      end
     end
 
     context "on approval" do
+      should "create the tag if it doesn't exist" do
+        create_bur!("category hello -> character", @admin)
+
+        assert_equal(true, Tag.find_by_name("hello").character?)
+      end
+
+      should "let later lines use the new tag's category" do
+        create(:tag, name: "aaa")
+        create_bur!("category bbb -> character\nalias aaa -> bbb", @admin)
+
+        assert_equal(true, Tag.find_by_name("aaa").character?)
+        assert_equal(true, Tag.find_by_name("bbb").character?)
+      end
+
       should "change the tag's category" do
         @tag = create(:tag, name: "hello")
         @bur = create_bur!("category hello -> artist", @admin)
