@@ -26,7 +26,7 @@ class Upload < ApplicationRecord
 
   # Decode percent-encoded Unicode characters in the URL
   normalizes :source, with: ->(url) { Danbooru::URL.parse(url)&.to_normalized_s.presence || url }
-  normalizes :error, with: ->(error) { error.truncate_bytes(2000) } # Long errors can't be saved because the column is indexed.
+  normalizes :error, with: ->(error) { error.truncate_bytes(2000) }
 
   validate :validate_source, if: :source_changed?
   validates :referer_url, length: { maximum: 2000 }, allow_nil: true, if: :referer_url_changed?

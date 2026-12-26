@@ -5934,6 +5934,13 @@ CREATE INDEX index_upgrade_codes_on_user_upgrade_id ON public.upgrade_codes USIN
 
 
 --
+-- Name: index_upload_media_assets_on_error_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_upload_media_assets_on_error_trgm ON public.upload_media_assets USING gin (error public.gin_trgm_ops) WHERE (error IS NOT NULL);
+
+
+--
 -- Name: index_upload_media_assets_on_media_asset_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5976,10 +5983,10 @@ CREATE INDEX index_uploads_on_created_at ON public.uploads USING btree (created_
 
 
 --
--- Name: index_uploads_on_error; Type: INDEX; Schema: public; Owner: -
+-- Name: index_uploads_on_error_trgm; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_uploads_on_error ON public.uploads USING btree (error) WHERE (error IS NOT NULL);
+CREATE INDEX index_uploads_on_error_trgm ON public.uploads USING gin (error public.gin_trgm_ops) WHERE (error IS NOT NULL);
 
 
 --
@@ -7058,6 +7065,8 @@ ALTER TABLE ONLY public.user_upgrades
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261226000001'),
+('20261226000000'),
 ('20261221000002'),
 ('20261221000001'),
 ('20261221000000'),
