@@ -17,6 +17,7 @@ module Source::Tests::URL
         "https://media.tumblr.com/0DNBGJovY5j3smfeQs8nB53z_500.jpg",
         "https://media.tumblr.com/tumblr_m24kbxqKAX1rszquso1_1280.jpg",
         "https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4",
+        "https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4",
         "https://66.media.tumblr.com/168dabd09d5ad69eb5fedcf94c45c31a/3dbfaec9b9e0c2e3-72/s640x960/bf33a1324f3f36d2dc64f011bfeab4867da62bc8.png",
         "https://66.media.tumblr.com/5a2c3fe25c977e2281392752ab971c90/3dbfaec9b9e0c2e3-92/s500x750/4f92bbaaf95c0b4e7970e62b1d2e1415859dd659.png",
         "https://static.tumblr.com/923d3a1b85bdabcb6276ea921911497f/w3ze2u2/mdHpc3im5/tumblr_static_cd6gq50ia8oc8s04kcok44gkc.jpg",
@@ -77,16 +78,16 @@ module Source::Tests::URL
         page_url: "https://pizza-and-ramen.tumblr.com/post/118684413624",
       )
 
-      should_when_fixed "recognize dashboard links to posts (#7014)" do
-        assert_equal("https://kohirasan.tumblr.com/post/136686983240", Source::URL.parse("https://www.tumblr.com/dashboard/blog/kohirasan/136686983240").page_url)
-      end
+      should parse_url("https://www.tumblr.com/dashboard/blog/kohirasan/136686983240").into(
+        page_url: "https://kohirasan.tumblr.com/post/136686983240",
+        profile_url: "https://kohirasan.tumblr.com",
+      )
 
-      should_when_fixed "recognize old video links on vtt.tumblr.com (#7014)" do
-        url = Source::URL.parse("https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4")
-
-        assert_equal(true, url.image_url?)
-        assert_nil(url.profile_url)
-      end
+      should parse_url("https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4").into(
+        candidate_full_image_urls: %w[https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4],
+        page_url: nil,
+        profile_url: nil,
+      )
 
       should parse_url("https://octrain1020.tumblr.com/").into(
         page_url: nil,
@@ -117,7 +118,8 @@ module Source::Tests::URL
       )
 
       should parse_url("https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s540x810/6433414944c280dfd6e8bb482e1d9f6466433901.pnj").into(full_image_url: "https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s21000x21000/6433414944c280dfd6e8bb482e1d9f6466433901.png")
-      should parse_url("https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_720.mp4").into(candidate_full_image_urls: %w[1280 720 640 540 500h 500 400 250 100].map { |size| "https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_#{size}.mp4" })
+      should parse_url("https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_720.mp4").into(candidate_full_image_urls: %w[https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz.mp4])
+      should parse_url("https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4").into(candidate_full_image_urls: nil)
       should parse_url("https://at.tumblr.com/everythingfox/everythingfox-so-sleepy/d842mqsx8lwd").into(blog_name: "everythingfox", profile_url: "https://everythingfox.tumblr.com")
       should parse_url("https://www.tumblr.com/blog/view/artofelaineho/187614935612").into(blog_name: "artofelaineho", work_id: "187614935612", page_url: "https://artofelaineho.tumblr.com/post/187614935612")
       should parse_url("https://tmblr.co/ZdPV4t2OHwdv5").into(extractor_class: Source::Extractor::URLShortener)
@@ -133,6 +135,8 @@ module Source::Tests::URL
     context "Malformed URLs" do
       should parse_url("https://www.tumblr.com/evil.com%5C").into(profile_url: nil)
       should parse_url("https://www.tumblr.com/evil.com%5C/123").into(page_url: nil)
+      should parse_url("https://www.tumblr.com/dashboard/blog/evil.com%5C/123").into(page_url: nil, profile_url: nil)
+      should parse_url("https://www.tumblr.com/dashboard/blog/kohirasan/123abc").into(page_url: nil)
       should parse_url("https://www.tumblr.com/blog/view/evil.com%3A1").into(profile_url: nil)
       should parse_url("https://www.tumblr.com/blog/foo@evil.com").into(profile_url: nil)
       should parse_url("https://64.media.tumblr.com/3da3970775ba820dbc80ef3c5dae479e/dcc12b025632aa86-5f/s540x810/abc").into(full_image_url: nil)

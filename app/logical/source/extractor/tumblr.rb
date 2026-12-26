@@ -43,11 +43,15 @@ class Source::Extractor
     end
 
     def profile_url
-      "https://#{username}.tumblr.com" if username.present?
+      parsed_url.profile_url || blog_name_url
     end
 
     def profile_urls
-      [profile_url, blog_id_url].compact
+      [blog_name_url, blog_id_url].compact
+    end
+
+    def blog_name_url #: String?
+      "https://#{username}.tumblr.com" if username.present?
     end
 
     # The blog's permanent URL, which doesn't change when the blog is renamed.

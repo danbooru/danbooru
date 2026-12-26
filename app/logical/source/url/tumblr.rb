@@ -33,6 +33,11 @@ class Source::URL::Tumblr < Source::URL
       ext = (file_ext == "pnj") ? "png" : file_ext
       @full_image_url = "https://#{host}/#{subdir1}/#{subdir2}/s#{max_size}x#{max_size}/#{filename}.#{ext}"
 
+    # https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_720.mp4 (original: https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz.mp4)
+    # https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4
+    in _, "tumblr.com", /\A(tumblr_\w+)_\d+\.mp4\z/ if image_url?
+      @candidate_full_image_urls = ["https://va.media.tumblr.com/#{$1}.mp4"]
+
     # http://data.tumblr.com/07e7bba538046b2b586433976290ee1f/tumblr_o3gg44HcOg1r9pi29o1_raw.jpg
     # https://40.media.tumblr.com/de018501416a465d898d24ad81d76358/tumblr_nfxt7voWDX1rsd4umo1_r23_1280.jpg
     # https://media.tumblr.com/de018501416a465d898d24ad81d76358/tumblr_nfxt7voWDX1rsd4umo1_r23_raw.jpg
@@ -47,14 +52,11 @@ class Source::URL::Tumblr < Source::URL
     # https://media.tumblr.com/tumblr_m2dxb8aOJi1rop2v0o1_1280.png
     # https://media.tumblr.com/0DNBGJovY5j3smfeQs8nB53z_500.jpg
     # https://media.tumblr.com/tumblr_m24kbxqKAX1rszquso1_1280.jpg
-    # https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4
-    # https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_720.mp4
     in _, "tumblr.com", *subdirs, _ if image_url? && filename&.split("_")&.last&.in?(IMAGE_SIZES + ["raw"])
       @candidate_full_image_urls = IMAGE_SIZES.map do |size|
-        media_host = (file_ext == "mp4") ? "https://va.media.tumblr.com" : "https://media.tumblr.com"
         ext = (file_ext == "pnj") ? "png" : file_ext
         file = filename.split("_").slice(0..-2).join("_")
-        [media_host, *subdirs, "#{file}_#{size}.#{ext}"].join("/")
+        ["https://media.tumblr.com", *subdirs, "#{file}_#{size}.#{ext}"].join("/")
       end
 
     # https://marmaladica.tumblr.com/post/188237914346/saved
@@ -96,6 +98,12 @@ class Source::URL::Tumblr < Source::URL
     # http://tumblr.com/blog/kervalchan
     in (nil | "www"), "tumblr.com", "blog", BLOG_NAME_REGEX => blog_name
       @blog_name = blog_name
+
+    # https://www.tumblr.com/dashboard/blog/kohirasan/136686983240
+    in (nil | "www"), "tumblr.com", "dashboard", "blog", BLOG_NAME_REGEX => blog_name, /\A\d+\z/ => work_id
+      @blog_name = blog_name
+      @work_id = work_id
+
     # https://www.tumblr.com/dashboard/blog/dankwartart
     # https://tumblr.com/dashboard/blog/dankwartart
     in (nil | "www"), "tumblr.com", "dashboard", "blog", BLOG_NAME_REGEX => blog_name
@@ -136,7 +144,8 @@ class Source::URL::Tumblr < Source::URL
     # https://40.media.tumblr.com/de018501416a465d898d24ad81d76358/tumblr_nfxt7voWDX1rsd4umo1_r23_1280.jpg
     # https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl.mp4
     # https://static.tumblr.com/923d3a1b85bdabcb6276ea921911497f/w3ze2u2/mdHpc3im5/tumblr_static_cd6gq50ia8oc8s04kcok44gkc.jpg
-    subdomain.to_s.ends_with?(".media") || subdomain.to_s.in?(%w[data media static])
+    # https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4 (redirects to https://va.media.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4)
+    subdomain.to_s.ends_with?(".media") || subdomain.to_s.in?(%w[data media static vtt])
   end
 
   def page_url
