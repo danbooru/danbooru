@@ -80,6 +80,7 @@ class MediaFile::Ugoira < MediaFile
     end
 
     return "must have at least two frames" if frames.size < 2
+    return "no frame delays" if frame_delays.empty?
     return "frames must have the same file type" if frames.map(&:file_ext).uniq.size > 1
 
     # bin/image only decodes the frames if they're all the same size, so that a frame can't be larger than the first

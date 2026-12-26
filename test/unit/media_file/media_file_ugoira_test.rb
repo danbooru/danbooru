@@ -760,6 +760,19 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
       end
     end
 
+    should "be rejected as corrupt if animation.json has no frame delays" do
+      ["{", "null", "[]", "\xff".b].each do |animation_json|
+        Danbooru::Tempfile.create(["danbooru-ugoira-", ".zip"]) do |file|
+          create_ugoira_zip(file, animation_json:)
+
+          MediaFile.open(file.path) do |ugoira|
+            error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(ugoira, create(:user)) }
+            assert_equal("File is corrupt", error.message)
+          end
+        end
+      end
+    end
+
     should "be rejected if it's a tar file disguised as a zip file" do
       MediaFile.open("test/files/archive/tar-disguised-as-ugoira.tar") do |ugoira|
         assert_instance_of(MediaFile::Ugoira, ugoira)
