@@ -258,9 +258,9 @@ module Source::Tests::Extractor
 
     context "A vtt.tumblr.com/tumblr_$id_$size.mp4 URL" do
       strategy_should_work(
-        "https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4",
-        image_urls: %w[https://vtt.tumblr.com/tumblr_pgohk0TjhS1u7mrsl_480.mp4],
-        media_files: [{ file_size: 7_960_082 }],
+        "https://vtt.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_480.mp4",
+        image_urls: %w[https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz.mp4],
+        media_files: [{ file_size: 2_502_102 }],
         page_url: nil,
         profile_url: nil,
         profile_urls: [],
@@ -390,8 +390,8 @@ module Source::Tests::Extractor
     context "A video post" do
       strategy_should_work(
         "https://cloudstation.tumblr.com/post/697975577362251776/direct-quote-from-kaiba-post-battle-city",
-        image_urls: %w[https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz_720.mp4],
-        media_files: [{ file_size: 1_073_148 }],
+        image_urls: %w[https://va.media.tumblr.com/tumblr_rjoh0hR8Xe1teimlz.mp4],
+        media_files: [{ file_size: 2_502_102 }],
         page_url: "https://cloudstation.tumblr.com/post/697975577362251776",
         profile_url: "https://cloudstation.tumblr.com",
         profile_urls: %w[https://cloudstation.tumblr.com https://www.tumblr.com/blog/view/t:mjWQSYEXzLzJLcA1Q5IP6w],
@@ -437,8 +437,8 @@ module Source::Tests::Extractor
     context "A text post with an inline video" do
       strategy_should_work(
         "https://www.tumblr.com/yraa/736364675654123520/the-divorce-is-going-well-original",
-        image_urls: %w[https://va.media.tumblr.com/tumblr_s5g5gyT1oY1rnax4f_720.mp4],
-        media_files: [{ file_size: 11_506_357 }],
+        image_urls: %w[https://va.media.tumblr.com/tumblr_s5g5gyT1oY1rnax4f.mp4],
+        media_files: [{ file_size: 13_924_719 }],
         page_url: "https://yraa.tumblr.com/post/736364675654123520",
         profile_url: "https://yraa.tumblr.com",
         profile_urls: %w[https://yraa.tumblr.com https://www.tumblr.com/blog/view/t:uztwIfGSTcBJw5KGNQNV1A],
