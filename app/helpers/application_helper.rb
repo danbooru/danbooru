@@ -292,7 +292,7 @@ module ApplicationHelper
   end
 
   def embed_wiki(title, classes: nil, **options)
-    wiki = WikiPage.find_by(title: title)
+    wiki = WikiPage.undeleted.find_by(title: title)
     text = wiki&.dtext_body&.format_text
     tag.div(text, class: "prose #{classes}".strip, **options)
   end

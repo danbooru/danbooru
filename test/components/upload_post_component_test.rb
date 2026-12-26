@@ -99,6 +99,17 @@ class UploadPostComponentTest < ViewComponent::TestCase
       assert_css(".help-tab .exclamation-icon")
     end
 
+    should "not show the upload help notice if its wiki page is deleted" do
+      upload = create(:completed_file_upload)
+      create(:wiki_page, title: "help:upload_notice", body: "Read the upload rules.", is_deleted: true, created_at: 1.day.ago)
+
+      render_upload_post_component(upload.upload_media_assets.first)
+
+      assert_no_text("Read the upload rules.")
+      assert_no_css(".edit-notice", visible: :all)
+      assert_no_css(".help-tab .exclamation-icon", visible: :all)
+    end
+
     should "show a non-web source warning for file uploads" do
       upload = create(:completed_file_upload)
 

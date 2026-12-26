@@ -146,6 +146,15 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "input[name='pool[name]']"
       end
+
+      should "not show the help notice if its wiki page is deleted" do
+        as(@user) { create(:wiki_page, title: "help:pool_notice", body: "Read the pool rules.", is_deleted: true) }
+
+        get_auth new_pool_path, @user
+
+        assert_response :success
+        assert_select ".prose", text: /Read the pool rules/, count: 0
+      end
     end
 
     context "create action" do

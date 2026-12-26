@@ -38,7 +38,7 @@ class UploadPostComponent < ApplicationComponent
 
   # True if the upload rules have been updated since the user's last post.
   def help_updated? #: bool
-    WikiPage.find_by_title("help:upload_notice")&.updated_at.to_i > current_user.posts.maximum(:created_at).to_i
+    WikiPage.undeleted.find_by_title("help:upload_notice")&.updated_at.to_i > current_user.posts.maximum(:created_at).to_i
   end
 
   # The name of the site, normalized to tag form.
