@@ -14,6 +14,17 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[type=submit][value='Ban']"
       end
 
+      should "enable the ban button for a user whose ban just expired" do
+        user = create(:ban, duration: 1.day).user
+
+        travel_to(2.days.from_now) do
+          get_auth new_ban_path(ban: { user_id: user.id }), create(:moderator_user), reauthenticate: true
+
+          assert_response :success
+          assert_select "input[type=submit][value=Ban]:not([disabled])"
+        end
+      end
+
       should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
         get_auth new_ban_path, create(:moderator_user)
 
@@ -282,6 +293,20 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_difference("Ban.count", 0) do
           post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @ban.user.id }}
           assert_response :success
+        end
+      end
+
+      should "allow banning a user whose ban just expired" do
+        user = create(:ban, duration: 1.day).user
+
+        travel_to(2.days.from_now) do
+          assert_difference("Ban.count", 1) do
+            post_auth bans_path, create(:mod_user), reauthenticate: true, params: { ban: { duration: 3.days.iso8601, reason: "xxx", user_id: user.id }}
+          end
+
+          assert_redirected_to user
+          assert_equal(true, user.reload.is_banned?)
+          assert_equal(3.days, user.active_ban.duration)
         end
       end
 
