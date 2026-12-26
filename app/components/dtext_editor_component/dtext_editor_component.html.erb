@@ -31,6 +31,11 @@
     </a>
   </div>
 <% else %>
+  <%# On touchscreens, the buttons share the space that's left, so they fit on narrow phones. %>
+  <% touch_classes = "pointer-coarse:flex-1 pointer-coarse:min-w-7 pointer-coarse:max-w-11" %>
+  <% button_classes = "p-2 pointer-coarse:p-0 inactive-link cursor-pointer select-none self-stretch flex items-center justify-center #{touch_classes}" %>
+  <% menu_classes = { classes: touch_classes, button_classes: "default-popup-menu-button select-none w-full justify-center" } %>
+
   <div class="dtext-editor relative w-fit <%= editor_html[:class] %>"
        x-bind:class="{ 'dtext-editor-loading inert': editor.loading }"
        x-data="dtextEditorComponent($root)"
@@ -41,10 +46,10 @@
         x-on:drop="editor.insertImages($event.dataTransfer.files)"
        <% end %>
        spellcheck="true">
-    <div class="dtext-editor-menu flex justify-between border-t border-x rounded-t w-full">
-      <div class="flex items-center">
-        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.editMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Preview (Ctrl+P)" data-mac-title="Preview (⌘P)"><%= eye_icon(class: "text-sm") %> Preview</a>
-        <a class="p-2 inactive-link cursor-pointer select-none flex items-center gap-1" x-show="editor.previewMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Edit (Ctrl+P)" data-mac-title="Edit (⌘P)" x-cloak><%= edit_icon(class: "text-sm") %> Edit</a>
+    <div class="dtext-editor-menu flex flex-wrap justify-between border-t border-x rounded-t w-full">
+      <div class="flex items-center pointer-coarse:h-11">
+        <a class="p-2 inactive-link cursor-pointer select-none self-stretch flex items-center gap-1" x-show="editor.editMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Preview (Ctrl+P)" data-mac-title="Preview (⌘P)"><%= eye_icon(class: "text-sm") %> Preview</a>
+        <a class="p-2 inactive-link cursor-pointer select-none self-stretch flex items-center gap-1" x-show="editor.previewMode" x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Edit (Ctrl+P)" data-mac-title="Edit (⌘P)" x-cloak><%= edit_icon(class: "text-sm") %> Edit</a>
 
         <% if input_html[:maxlength].present? %>
           <span class="dtext-input-counter-text ml-4 text-xs pointer-events-none select-none"
@@ -63,16 +68,16 @@
         <% end %>
       </div>
 
-      <div class="flex items-center" x-show="editor.editMode">
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleBold()" title="Bold (Ctrl+B)" data-mac-title="Bold (⌘B)"><%= bold_icon %></a>
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleItalic()" title="Italics (Ctrl+I)" data-mac-title="Italics (⌘I)"><%= italic_icon %></a>
-        <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleWikiLink()" title="Wiki link (Ctrl+K)" data-mac-title="Wiki link (⌘K)"><%= double_brackets_icon %></a>
+      <div class="flex items-center justify-end pointer-coarse:flex-auto pointer-coarse:h-11" x-show="editor.editMode">
+        <a class="<%= button_classes %>" x-on:click.prevent="editor.toggleBold()" title="Bold (Ctrl+B)" data-mac-title="Bold (⌘B)"><%= bold_icon %></a>
+        <a class="<%= button_classes %>" x-on:click.prevent="editor.toggleItalic()" title="Italics (Ctrl+I)" data-mac-title="Italics (⌘I)"><%= italic_icon %></a>
+        <a class="<%= button_classes %>" x-on:click.prevent="editor.toggleWikiLink()" title="Wiki link (Ctrl+K)" data-mac-title="Wiki link (⌘K)"><%= double_brackets_icon %></a>
 
-        <span class="mx-2 py-2 border-l"></span>
+        <span class="mx-2 pointer-coarse:mx-1 py-2 border-l"></span>
 
         <% if media_embeds? %>
-          <span x-data="{ imageCaption: '', imageSize: 'small' }">
-            <%= render PopupMenuComponent.new(hide_on_click: false, button_html: { title: "Insert image", tabindex: -1 }) do |menu| %>
+          <span class="contents" x-data="{ imageCaption: '', imageSize: 'small' }">
+            <%= render PopupMenuComponent.new(hide_on_click: false, **menu_classes, button_html: { title: "Insert image", tabindex: -1 }) do |menu| %>
               <% menu.with_button do %>
                 <%= image_icon %>
               <% end %>
@@ -106,7 +111,7 @@
           </span>
         <% end %>
 
-        <%= render PopupMenuComponent.new(hide_on_click: false, button_html: { title: "Insert emoji", tabindex: -1 }) do |menu| %>
+        <%= render PopupMenuComponent.new(hide_on_click: false, **menu_classes, button_html: { title: "Insert emoji", tabindex: -1 }) do |menu| %>
           <% menu.with_button do %>
             <%= add_reaction_icon %>
           <% end %>
@@ -126,9 +131,9 @@
           <% end %>
         <% end %>
 
-        <span class="mx-2 py-2 border-l"></span>
+        <span class="mx-2 pointer-coarse:mx-1 py-2 border-l"></span>
 
-        <%= render PopupMenuComponent.new(button_html: { tabindex: -1 }) do |menu| %>
+        <%= render PopupMenuComponent.new(**menu_classes, button_html: { tabindex: -1 }) do |menu| %>
           <% menu.with_item do %>
             <a class="p-2 inactive-link cursor-pointer" x-on:click.prevent="editor.toggleStrikethrough()" title="Strikethrough (Ctrl+S)" data-mac-title="Strikethrough (⌘S)"><%= strikethrough_icon %>Strikethrough</a>
           <% end %>
@@ -170,7 +175,7 @@
           <% end %>
         <% end %>
 
-        <%= link_to help_icon, dtext_help_path, class: "p-2 inactive-link", data: { dialog: "DText help" }, tabindex: -1 %>
+        <%= link_to help_icon, dtext_help_path, class: button_classes, data: { dialog: "DText help" }, tabindex: -1 %>
       </div>
     </div>
 
