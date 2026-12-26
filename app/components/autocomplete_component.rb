@@ -86,15 +86,21 @@ class AutocompleteComponent < ApplicationComponent
   def highlight_wildcard_match(target, pattern)
     return tag.span(target.tr("_", " ")) if !target.ilike?(pattern.to_s)
 
-    words = pattern.split(/(\*)/).compact_blank # "*black*" => ["*", "black", "*"]
-    regexp = words.map { |w| (w == "*") ? "(.*)" : "(#{Regexp.escape(w.gsub("\\\\", "\\"))})" }.join # "*black*" => "(.*)(black)(.*)"
+    words = pattern.scan(/\*+|(?:\\.|[^*])+/) # '*a\*b*' => ["*", 'a\*b', "*"]
+    regexp = words.map do |word|
+      if word.start_with?("*")
+        "(.*)"
+      else
+        "(#{Regexp.escape(word.gsub(/\\([\\*])/, '\1'))})"
+      end
+    end.join
     regexp = Regexp.new(regexp, "i")
     captures = target.match(regexp).captures # "black_thighhighs" =~ /(.*)(black)(.*)/ => ["", "black", "_thighhighs"]
 
     captures.zip(words).map do |substring, word|
       if substring == ""
         ""
-      elsif word == "*"
+      elsif word.start_with?("*")
         tag.span(substring.tr("_", " "))
       else
         tag.b(substring.tr("_", " "))
