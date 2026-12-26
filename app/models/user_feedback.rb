@@ -23,8 +23,8 @@ class UserFeedback < ApplicationRecord
   # "Banned forever: "
   # "Banned for <duration>: "
   # "Banned <duration>: "
-  scope :ban,      -> { where("body ~ '^Banned(:| for| [0-9])|Blocked:'") }
-  scope :not_ban,  -> { where("body !~ '^Banned(:| for| [0-9])|Blocked:'") }
+  scope :ban,      -> { where("body ~ '^(Banned(:| for| [0-9])|Blocked:)'") }
+  scope :not_ban,  -> { where("body !~ '^(Banned(:| for| [0-9])|Blocked:)'") }
   scope :positive, -> { where(category: "positive") }
   scope :neutral,  -> { where(category: "neutral") }
   scope :negative, -> { where(category: "negative") }
