@@ -1712,14 +1712,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "render a post that has a note with too many HTML attributes" do
-          as(@user) { create(:note, post: @post, body: "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>") }
+          as(@user) { build(:note, post: @post, body: "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>").save!(validate: false) }
           get post_path(@post)
 
           assert_response :success
+          assert_select "#notes article", text: %r{\A<b a1 a2 .*>x</b>\z}
         end
 
         should "render a post that has a note with too many unclosed HTML tags" do
-          as(@user) { create(:note, post: @post, body: "<p><b #{(1..400).map { |n| "a#{n}" }.join(" ")}>#{"<p>x" * 700}") }
+          as(@user) { build(:note, post: @post, body: "<p><b #{(1..400).map { |n| "a#{n}" }.join(" ")}>#{"<p>x" * 700}").save!(validate: false) }
           get post_path(@post)
 
           assert_response :success

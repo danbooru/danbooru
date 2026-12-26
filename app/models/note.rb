@@ -17,6 +17,7 @@ class Note < ApplicationRecord
   validates :is_active, inclusion: { in: [true, false] }
   validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
   validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }
+  validate :validate_body_html, if: -> { new_record? || body_changed? }
   validate :validate_note_within_image
   validate :validate_post_can_have_notes, on: :create
   validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }
@@ -50,6 +51,14 @@ class Note < ApplicationRecord
 
     errors.add(:width, "must be at least #{min_width} pixels") if width.present? && width < min_width
     errors.add(:height, "must be at least #{min_height} pixels") if height.present? && height < min_height
+  end
+
+  def validate_body_html
+    return if errors[:body].any? # Don't parse bodies that are too long.
+
+    NoteSanitizer.sanitize!(body)
+  rescue NoteSanitizer::Error => e
+    errors.add(:body, e.message)
   end
 
   def validate_post_can_have_notes
@@ -155,8 +164,9 @@ class Note < ApplicationRecord
     new_note.save
   end
 
+  # @rbs return: ActiveSupport::SafeBuffer -- The sanitized HTML, or the HTML as escaped text if it can't be parsed.
   def sanitized_body
-    NoteSanitizer.sanitize(body)
+    (NoteSanitizer.sanitize(body) || CGI.escapeHTML(body).gsub(/\r?\n/, "<br>")).html_safe # rubocop:disable Rails/OutputSafety
   end
 
   def self.available_includes

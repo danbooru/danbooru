@@ -252,8 +252,8 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_equal("<p>test</p> ", NoteSanitizer.sanitize(body))
       end
 
-      should "return the empty string if the HTML is nested more than 40 levels deep" do
-        assert_equal("", NoteSanitizer.sanitize("<b>" * 41))
+      should "return nil if the HTML is nested more than 40 levels deep" do
+        assert_nil(NoteSanitizer.sanitize("<b>" * 41))
       end
 
       should "raise an error from sanitize! if the HTML is nested more than 40 levels deep" do
@@ -263,10 +263,10 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_raises(NoteSanitizer::Error) { NoteSanitizer.sanitize!("<b>" * 11, max_html_nesting_depth: 10) }
       end
 
-      should "return the empty string if an element has too many attributes" do
+      should "return nil if an element has too many attributes" do
         html = "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>"
 
-        assert_equal("", NoteSanitizer.sanitize(html))
+        assert_nil(NoteSanitizer.sanitize(html))
         assert_raises(NoteSanitizer::Error) { NoteSanitizer.sanitize!(html) }
       end
 

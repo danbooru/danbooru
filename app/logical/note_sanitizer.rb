@@ -159,14 +159,14 @@ module NoteSanitizer
   # Marks where to put a `<br>` tag. This is a Unicode noncharacter, so it's never used in real text.
   NEWLINE_MARKER = "\u{FDD0}"
 
-  # Sanitize a string of HTML. Returns the empty string if the HTML can't be parsed.
+  # Sanitize a string of HTML. Returns nil if the HTML can't be parsed.
   #
   # @rbs text: String -- The HTML to sanitize.
-  # @rbs return: String -- The sanitized HTML.
+  # @rbs return: String? -- The sanitized HTML.
   def self.sanitize(text, **options)
     sanitize!(text, **options)
   rescue Error
-    ""
+    nil
   end
 
   # Sanitize a string of HTML. Raises an error if the HTML can't be parsed.
