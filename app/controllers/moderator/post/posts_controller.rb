@@ -8,6 +8,8 @@ module Moderator
       def expunge
         @post = authorize ::Post.find(params[:id])
         @post.expunge_later!(current_user)
+
+        respond_with(@post, notice: "Post is queued for permanent deletion")
       end
 
       def ban
