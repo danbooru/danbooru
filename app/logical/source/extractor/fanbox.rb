@@ -159,7 +159,7 @@ module Source
       def url_embed_url(embed)
         case embed&.dig("type")
         in "html" | "html.card"
-          Nokogiri::HTML5.fragment(embed["html"].to_s).at("iframe[src], a[href]")&.then { |element| element["src"] || element["href"] }
+          embed["html"].to_s.parse_html.at("iframe[src], a[href]")&.then { |element| element["src"] || element["href"] }
         in "default"
           embed["url"]
         in "fanbox.post" if embed.dig("postInfo", "creatorId").present? && embed.dig("postInfo", "id").present?
