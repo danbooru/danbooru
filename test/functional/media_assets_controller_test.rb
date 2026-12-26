@@ -387,6 +387,19 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@old_asset.md5, response.parsed_body[:md5])
       end
 
+      should "not show the md5, pixel_hash, file_key, or variants for assets that are still processing" do
+        @media_asset = create(:media_asset, status: "processing")
+
+        get_auth media_asset_path(@media_asset), create(:admin_user), as: :json
+
+        assert_response :success
+        assert_equal("processing", response.parsed_body["status"])
+        assert_nil(response.parsed_body["md5"])
+        assert_nil(response.parsed_body["pixel_hash"])
+        assert_nil(response.parsed_body["file_key"])
+        assert_nil(response.parsed_body["variants"])
+      end
+
       should "embed Flash files in a sandboxed iframe" do
         @media_asset = create(:media_asset, file_ext: "swf")
         get media_asset_path(@media_asset)
@@ -463,6 +476,13 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth media_asset_image_path(@media_asset, "original"), create(:approver)
         assert_redirected_to @media_asset.variant("original").file_url
+      end
+
+      should "return 404 for an asset that is still processing" do
+        @media_asset.update!(status: "processing")
+        get media_asset_image_path(@media_asset, "original")
+
+        assert_response 404
       end
 
       should "not show the file of a deleted asset" do
