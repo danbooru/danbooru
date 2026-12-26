@@ -203,10 +203,10 @@ class Searchable::ValueParser
         raise ParseError, "'#{string}' is not a valid date. Use the format YYYY-MM-DD"
       end
 
-      clamp_time(Time.zone.parse(string))
+      Time.zone.parse(string)
 
     when :age
-      clamp_time(Searchable::DurationParser.parse_duration(string).ago)
+      Searchable::DurationParser.parse_duration(string).ago
 
     when :interval
       Searchable::DurationParser.parse_duration(string)
@@ -241,13 +241,5 @@ class Searchable::ValueParser
   rescue ArgumentError, ZeroDivisionError, FloatDomainError
     name = { float: "number", age: "duration", interval: "duration", datetime: "date", filesize: "file size" }.fetch(type, type)
     raise ParseError, "'#{string}' is not a valid #{name}"
-  end
-
-  # Clamp a time to the years Postgres supports (4713 BC to 294276 AD), so that dates that are too far away don't raise an
-  # error. The limits are a year inside that range, to leave room for time zones and for ranges that end the next day.
-  #
-  #: (ActiveSupport::TimeWithZone time) -> ActiveSupport::TimeWithZone
-  def clamp_time(time)
-    time.clamp(Time.zone.local(-4711), Time.zone.local(294_275))
   end
 end

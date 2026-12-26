@@ -908,6 +908,17 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([], last_comment_bumped_at_lteq: "20260201T012344Z")
       end
 
+      should "work with dates too far away for the database" do
+        @post = create(:post, last_comment_bumped_at: "2026-02-01T01:23:45Z")
+
+        assert_search_equals([], last_comment_bumped_at: "999999-01-01")
+        assert_search_equals([@post], last_comment_bumped_at: "2026-01-01..999999-01-01")
+        assert_search_equals([@post], last_comment_bumped_at: "<#{"9" * 100}y")
+        assert_search_equals([], last_comment_bumped_at: "#{"9" * 100}y")
+        assert_search_equals([], last_comment_bumped_at_gt: "999999-01-01")
+        assert_search_equals([@post], last_comment_bumped_at_lt: "999999-01-01")
+      end
+
       should "use the current time zone for comparison operators" do
         @post = create(:post, last_comment_bumped_at: "2026-02-01T20:00:00Z")
 
