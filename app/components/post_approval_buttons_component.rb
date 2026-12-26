@@ -3,13 +3,17 @@
 # The buttons for approving, skipping, or rejecting a post in the modqueue. Shown to approvers in the modqueue and on
 # the post page.
 class PostApprovalButtonsComponent < ApplicationComponent
-  attr_reader :post, :current_user
+  attr_reader :post, :current_user, :shortcut
 
-  #: (post: Post, current_user: User) -> void
-  def initialize(post:, current_user:)
+  # @rbs post: Post
+  # @rbs current_user: User -- The user viewing the post.
+  # @rbs shortcut: bool -- Whether the approve button has a keyboard shortcut. Only for pages with a single post.
+  # @rbs return: void
+  def initialize(post:, current_user:, shortcut: false)
     super
     @post = post
     @current_user = current_user
+    @shortcut = shortcut
   end
 
   # The current user's own disapproval of the post, if they already skipped or rejected it.

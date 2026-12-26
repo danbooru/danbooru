@@ -1,0 +1,13 @@
+<div class="flex flex-wrap gap-1 mt-1">
+  <% if can_undelete? %>
+    <%= tag.span class: "inline-flex", title: undelete_tooltip do %>
+      <%= link_to "Undelete", post_approvals_path(post_id: post.id), method: :post, remote: true, class: "button-primary button-xs", disabled: undelete_tooltip.present?, "data-shortcut": "shift+o", "data-shortcut-when": ":not([disabled])", "data-confirm": "Are you sure you want to undelete this post?" %>
+    <% end %>
+  <% end %>
+
+  <% if can_appeal? %>
+    <%= tag.span class: "inline-flex", title: appeal_tooltip do %>
+      <%= link_to "Appeal", new_post_appeal_path(post_appeal: { post_id: post.id }), class: "button-primary button-xs", disabled: appealed?, data: { dialog: "appeal" } %>
+    <% end %>
+  <% end %>
+</div>
