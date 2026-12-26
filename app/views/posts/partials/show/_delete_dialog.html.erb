@@ -16,10 +16,6 @@
       <%= f.input :reason, hint: submit_shortcut_hint, as: :string, label: false, placeholder: "Briefly explain why you are deleting this post", input_html: { value: "", autofocus: true, "x-on:input": "length = $event.target.value.length" } %>
     </div>
 
-    <% if post.parent_id.present? %>
-      <%= f.input :move_favorites, label: "Move favorites to parent", as: :boolean, input_html: { checked: false } %>
-    <% end %>
-
     <div class="dialog-buttons">
       <%= f.submit "Delete", class: "button-danger" %>
       <%= f.cancel_button %>

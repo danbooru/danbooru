@@ -5,18 +5,6 @@ module Moderator
     class PostsController < ApplicationController
       respond_to :html, :json, :xml, :js
 
-      def confirm_move_favorites
-        @post = authorize ::Post.find(params[:id])
-      end
-
-      def move_favorites
-        @post = authorize ::Post.find(params[:id])
-        if params[:commit] == "Submit"
-          @post.give_favorites_to_parent
-        end
-        redirect_to(post_path(@post))
-      end
-
       def expunge
         @post = authorize ::Post.find(params[:id])
         @post.expunge_later!(current_user)

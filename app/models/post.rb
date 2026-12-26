@@ -883,19 +883,6 @@ class Post < ApplicationRecord
       nil
     end
 
-    def give_favorites_to_parent(current_user = CurrentUser.user)
-      return if parent.nil?
-
-      transaction do
-        favorites.each do |fav|
-          fav.destroy!
-          Favorite.create(post: parent, user: fav.user)
-        end
-      end
-
-      ModAction.log("moved favorites from post ##{id} to post ##{parent.id}", :post_move_favorites, subject: self, user: current_user)
-    end
-
     def has_visible_children?
       return true if has_active_children?
       return true if has_children? && CurrentUser.user.show_deleted_children?
@@ -951,7 +938,7 @@ class Post < ApplicationRecord
       end
     end
 
-    def delete!(reason, move_favorites: false, user: CurrentUser.user)
+    def delete!(reason, user: CurrentUser.user)
       with_lock do
         automated = (user == User.system)
 
@@ -967,9 +954,6 @@ class Post < ApplicationRecord
 
         was_pending = is_pending?
         update!(is_deleted: true, is_pending: false, is_flagged: false, status: :deleted)
-
-        # XXX This must happen *after* the `is_deleted` flag is set to true (issue #3419).
-        give_favorites_to_parent if move_favorites
 
         uploader.upload_limit.update_limit!(was_pending, false)
 

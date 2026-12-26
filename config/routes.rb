@@ -26,8 +26,6 @@ Rails.application.routes.draw do
       resources :posts, only: [] do
         member do
           post :expunge
-          get :confirm_move_favorites
-          post :move_favorites
           post :ban
           post :unban
         end

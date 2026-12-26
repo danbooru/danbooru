@@ -154,7 +154,7 @@ class PostOptionsComponentTest < ViewComponent::TestCase
       create(:favorite, post: post)
 
       render_options(post, current_user: approver)
-      assert_no_options("move-favorites", "undelete", "ban")
+      assert_no_options("undelete", "ban")
 
       render_options(create(:pending_post), current_user: approver)
       assert_no_options("approve", "delete", "ban")
@@ -208,23 +208,6 @@ class PostOptionsComponentTest < ViewComponent::TestCase
       assert_no_options("undelete")
       render_options(post, current_user: @admin)
       assert_options("undelete")
-    end
-
-    should "only show the move favorites option on deleted child posts with favorites" do
-      render_options(create(:deleted_post, parent: create(:post)), current_user: @approver)
-      assert_no_options("move-favorites")
-
-      post = create(:post, parent: create(:post))
-      create(:favorite, post: post)
-      render_options(post, current_user: @approver)
-      assert_no_options("move-favorites")
-
-      post.update!(is_deleted: true)
-      render_options(post, current_user: @approver)
-      assert_css("#post-option-move-favorites a[href='/moderator/post/posts/#{post.id}/confirm_move_favorites']")
-
-      render_options(post, current_user: @user)
-      assert_no_options("move-favorites")
     end
 
     should "show the file options to moderators, but only show expunge to admins" do
