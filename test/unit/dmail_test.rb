@@ -64,6 +64,12 @@ class DmailTest < ActiveSupport::TestCase
       assert_equal(0, @user.reload.unread_dmail_count)
     end
 
+    should "truncate the title of a response to fit within the length limit" do
+      dmail = create(:dmail, owner: @user, title: "a" * 200)
+      response = dmail.build_response
+      assert_equal("Re: #{"a" * 193}...", response.title)
+    end
+
     should "create a copy for each user" do
       @new_user = create(:user)
       assert_difference("Dmail.count", 2) do

@@ -73,7 +73,7 @@ class Dmail < ApplicationRecord
         if title.include?("Re:")
           dmail.title = title
         else
-          dmail.title = "Re: #{title}"
+          dmail.title = "Re: #{title}".truncate(200)
         end
         dmail.owner_id = from_id
         dmail.body = quoted_body
