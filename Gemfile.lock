@@ -601,6 +601,7 @@ GEM
 
 PLATFORMS
   x86_64-linux
+  x86_64-linux-gnu
 
 DEPENDENCIES
   abbrev (~> 0.1)
