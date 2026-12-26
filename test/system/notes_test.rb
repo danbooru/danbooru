@@ -632,6 +632,33 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "an embedded note with text styled as visible" do
+      setup do
+        as(@user) do
+          @post.update!(has_embedded_notes: true)
+          create(:note, post: @post, x: 10, y: 10, width: 100, height: 50, body: '<span style="visibility: visible !important">Embedded text</span>')
+        end
+        visit post_path(@post)
+      end
+
+      should "hide the text when the notes are hidden, so that clicking it shows the notes again" do
+        box = find(".note-box span", text: "Embedded text").with_playwright_element_handle(&:bounding_box)
+
+        find("#image").click
+        assert_selector ".note-container.hide-notes"
+
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.mouse.click(box["x"] + (box["width"] / 2), box["y"] + (box["height"] / 2))
+        end
+        assert_no_selector ".note-container.hide-notes"
+
+        # Move the mouse off the note first, so hovering it again fires a mouseenter event.
+        find("#image").hover
+        find(".note-box span", text: "Embedded text").hover
+        assert_selector ".note-body", text: "Click to edit"
+      end
+    end
+
     context "translation mode" do
       should "turn off when the link in the notice is clicked" do
         visit post_path(@post)

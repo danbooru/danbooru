@@ -7,6 +7,10 @@
     visibility: hidden;
   }
 
+  &.hide-notes div.embedded-notes {
+    display: none;
+  }
+
   /* Embedded notes may overflow their note box, but not the image. `contain: paint` also clips fixed-position content. */
   div.embedded-notes {
     position: absolute;
