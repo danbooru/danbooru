@@ -232,7 +232,7 @@ module SystemTestHelper
   # @rbs path: String
   def visit(path)
     super
-    page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => window.Alpine._initialized", timeout: 15_000) }
+    page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => window.Alpine?._initialized", timeout: 15_000) }
   end
 
   # Visit a page, only reloading if we're not already there.
