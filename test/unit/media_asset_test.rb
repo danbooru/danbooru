@@ -291,6 +291,13 @@ class MediaAssetTest < ActiveSupport::TestCase
         assert_tag_match([], "fav:bkub")
       end
 
+      should "not apply one tag's score to the other tags" do
+        create(:ai_tag, media_asset: @asset1, tag: create(:tag, name: "1girl"), score: 95)
+        create(:ai_tag, media_asset: @asset1, tag: create(:tag, name: "solo"), score: 60)
+
+        assert_tag_match([@asset1], "1girl,>90 solo")
+      end
+
       should "return nothing for searches with too many terms" do
         assert_tag_match([@asset1], (1..9).map { "nomatch#{it}" }.push("rating:g").join(" or "))
         assert_tag_match([], (1..10).map { "nomatch#{it}" }.push("rating:g").join(" or "))
