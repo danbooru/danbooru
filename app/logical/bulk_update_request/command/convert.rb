@@ -81,6 +81,8 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
       errors.add(:base, "Can't #{to_dtext} (#{target_tag.errors.full_messages.join("; ")})")
     elsif consequent_query.tag&.is_deprecated?
       errors.add(:base, "Can't #{to_dtext} ([[#{consequent_query.tag_name}]] is deprecated)")
+    elsif category_term.present? && consequent_query.tag_name != Tag.normalize_name(tag_name)
+      errors.add(:base, "Can't #{to_dtext} ([[#{tag_name}]] is aliased to [[#{consequent_query.tag_name}]]; use [[#{consequent_query.tag_name}]] instead)")
     elsif context == :request && category_term.present? && consequent_query.tag&.artist.present? && category_term.category != Tag.categories.artist
       errors.add(:base, "Can't #{to_dtext} ([[#{consequent_query.tag_name}]] has an artist entry)")
     elsif from_query.is_single_pool? && pool.nil?
