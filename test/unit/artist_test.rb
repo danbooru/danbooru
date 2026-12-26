@@ -158,7 +158,7 @@ class ArtistTest < ActiveSupport::TestCase
         @post = create(:post, tag_string: "aaa")
         @admin = create(:admin_user)
         @artist.ban!(@admin)
-        perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob)
+        perform_enqueued_jobs(only: UpdateArtistPostBansJob)
         @post.reload
       end
 
@@ -168,6 +168,7 @@ class ArtistTest < ActiveSupport::TestCase
         assert_equal(true, @artist.versions.last.is_banned?)
 
         @artist.unban!(@admin)
+        perform_enqueued_jobs(only: UpdateArtistPostBansJob)
 
         assert_equal(false, @artist.reload.is_banned?)
         assert_equal(false, @post.reload.is_banned?)
