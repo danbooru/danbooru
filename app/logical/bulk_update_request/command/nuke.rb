@@ -55,6 +55,8 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
       errors.add(:base, "Can't nuke {{#{query}}} (pool doesn't exist)")
     elsif !query.is_metatag?(:pool) && !query.is_simple_tag?
       errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (must be a tag or a pool)")
+    elsif @tag_or_pool.starts_with?("/")
+      errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (use the full tag name instead of an abbreviation)")
     end
   end
 end

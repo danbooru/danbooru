@@ -57,6 +57,15 @@ class NukeCommandTest < ActiveSupport::TestCase
         assert_equal(User.system, @post.versions.last.updater)
       end
 
+      should "not allow abbreviations" do
+        create(:tag, name: "foo_bar", post_count: 1)
+
+        assert_invalid_bur(
+          script: "nuke /fb",
+          errors: ["Can't nuke {{/fb}} (use the full tag name instead of an abbreviation)"],
+        )
+      end
+
       should "remove implications" do
         @ti1 = create(:tag_implication, antecedent_name: "fly", consequent_name: "insect")
         @ti2 = create(:tag_implication, antecedent_name: "insect", consequent_name: "bug")

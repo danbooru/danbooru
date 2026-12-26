@@ -119,6 +119,11 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       errors.add(:base, "Can't #{to_dtext} (can't change the pool being searched; use convert instead to move a pool to a tag)")
     end
 
+    # The tag an abbreviation matches can change after the request is submitted, or while its posts are being updated.
+    affected_tags.select { |name| name.starts_with?("/") }.each do |name|
+      errors.add(:base, "Can't mass update {{#{@first_search}}} -> {{#{@second_search}}} (use the full tag name instead of the abbreviation {{#{name}}})")
+    end
+
     if errors.empty?
       tag_edit.tag_categorization_terms.each do |term|
         self.class.simulate_category_change(term.value, term.category)
