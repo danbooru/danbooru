@@ -110,7 +110,7 @@ by_domain.keys.sort.each_with_index do |domain, n|
     reason = Danbooru::EmailAddress.is_valid?(address) ? domain_reason : "invalid"
     next if reason.nil?
 
-    if user_id.in?(verified_by_link)
+    if is_verified && user_id.in?(verified_by_link)
       counts["skipped, verified by link"] += 1
       next
     end
