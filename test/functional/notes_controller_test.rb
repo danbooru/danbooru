@@ -495,6 +495,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("<p>test</p> ", response.parsed_body["sanitized_body"])
       end
 
+      should "convert newlines in the body to line breaks" do
+        note = { x: 0, y: 0, width: 10, height: 10, body: "foo\nbar", post_id: @note.post_id }
+        post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+        assert_response :success
+        assert_equal("foo<br>bar", response.parsed_body["sanitized_body"])
+      end
+
       should "work for a GET method" do
         note = { x: 0, y: 0, width: 10, height: 10, body: '<p>test</p> <script>alert("owned")</script>', post_id: @note.post_id }
         get_auth preview_notes_path, @user, params: { note: note, format: "json" }

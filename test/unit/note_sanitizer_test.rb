@@ -277,6 +277,31 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_equal('<a href="http://www.google.com" rel="external noreferrer nofollow">google</a>', NoteSanitizer.sanitize(body))
       end
 
+      should "convert newlines in text to line breaks" do
+        assert_equal("foo<br>bar", NoteSanitizer.sanitize("foo\nbar"))
+        assert_equal("foo<br>bar", NoteSanitizer.sanitize("foo\r\nbar"))
+        assert_equal("<br>foo<br><br>bar<br>", NoteSanitizer.sanitize("\nfoo\n\nbar\n"))
+        assert_equal("<b>foo<br>bar</b><br><i>baz</i>", NoteSanitizer.sanitize("<b>foo\nbar</b>\n<i>baz</i>"))
+        assert_equal("&lt;b&gt;<br>&amp;", NoteSanitizer.sanitize("&lt;b&gt;\n&amp;"))
+      end
+
+      should "not convert newlines inside attributes to line breaks" do
+        assert_equal(%{<b title="foo\nbar">text</b>}, NoteSanitizer.sanitize(%{<b title="foo\r\nbar">text</b>}))
+        assert_equal(%{<b title="foo">text</b>}, NoteSanitizer.sanitize(%{<b\ntitle="foo"\n>text</b>}))
+      end
+
+      should "not convert the character used to mark newlines to line breaks" do
+        assert_equal(%{<b title="foobar">foobar</b>}, NoteSanitizer.sanitize(%{<b title="foo\u{FDD0}bar">foo\u{FDD0}bar</b>}))
+        assert_equal(%{<b title="foobar">foobar</b>}, NoteSanitizer.sanitize(%{<b title="foo&#xFDD0;bar">foo&#xFDD0;bar</b>}))
+        assert_equal(%{<b title="foobar">foo<br>bar</b>}, NoteSanitizer.sanitize(%{<b title="foo&#64976;bar">foo&#64976;\nbar</b>}))
+        assert_no_match(/<br>/, NoteSanitizer.sanitize(%{<a href="/foo&#xFDD0;bar" style="font-family: 'a&#xFDD0;b\\fdd0 c'">text</a>}))
+      end
+
+      should "not allow disallowed CSS when the character used to mark newlines is removed" do
+        html = %q{<b style="font-family: '\&#xFDD0;'; font-family: ';position:fixed;font-family:'">text</b>}
+        assert_no_match(/position/, NoteSanitizer.sanitize(html))
+      end
+
       should "escape '<' characters properly" do
         assert_equal("foo &lt; bar", NoteSanitizer.sanitize("foo < bar"))
         assert_equal("foo &lt;- bar", NoteSanitizer.sanitize("foo <- bar"))

@@ -220,7 +220,7 @@ class NotesSystemTest < ApplicationSystemTestCase
         assert_selector %{.note-body > b[title="a <tn> b"]}, text: "line one"
       end
 
-      should_when_fixed "leave newlines inside attributes alone (#7007)" do
+      should "leave newlines inside attributes alone" do
         as(@user) { create(:note, post: @post, body: "<b title=\"foo\nbar\">text</b>") }
         visit post_path(@post)
 
