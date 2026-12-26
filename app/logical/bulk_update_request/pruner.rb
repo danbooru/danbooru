@@ -25,7 +25,9 @@ module BulkUpdateRequest::Pruner
   # Rejects bulk update requests that haven't been approved in 45 days.
   def reject_expired
     expired_requests.find_each do |bulk_update_request|
-      ApplicationRecord.transaction do
+      bulk_update_request.with_lock do
+        next unless bulk_update_request.is_pending?
+
         if bulk_update_request.forum_topic
           body = "This bulk update request has been rejected because it was not approved within #{EXPIRATION_PERIOD.inspect}."
           bulk_update_request.forum_updater.update(body)

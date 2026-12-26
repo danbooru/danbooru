@@ -68,5 +68,14 @@ class BulkUpdateRequest::PrunerTest < ActiveSupport::TestCase
       assert_equal(1, new_bur.forum_topic.forum_posts.count)
       assert_equal(1, approved_bur.forum_topic.forum_posts.count)
     end
+
+    should "not reject a request that was approved after the expired requests were loaded" do
+      bur = create(:bulk_update_request, status: "approved", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD + 1.day).ago)
+      BulkUpdateRequest::Pruner.stubs(:expired_requests).returns(BulkUpdateRequest.where(id: bur.id))
+
+      BulkUpdateRequest::Pruner.reject_expired
+      assert_equal("approved", bur.reload.status)
+      assert_equal(1, bur.forum_topic.forum_posts.count)
+    end
   end
 end
