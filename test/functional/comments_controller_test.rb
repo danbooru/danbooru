@@ -29,7 +29,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           @post.update_columns(last_comment_bumped_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
           md5s = Array.new(200) { SecureRandom.hex(16) }
           media_asset_ids = MediaAsset.insert_all!(md5s.map { |md5| @post.media_asset.attributes.except("id").merge("md5" => md5, "file_key" => MediaAsset.generate_file_key) }, returning: :id).pluck("id") # rubocop:disable Rails/SkipsModelValidations
-          MediaMetadata.insert_all!(media_asset_ids.map { |id| { media_asset_id: id } }) # rubocop:disable Rails/SkipsModelValidations
+          MediaMetadata.insert_all!(media_asset_ids.map { |id| { media_asset_id: id, metadata: {} } }) # rubocop:disable Rails/SkipsModelValidations
           Post.insert_all!(md5s.map { |md5| @post.attributes.except("id").merge("md5" => md5) }) # rubocop:disable Rails/SkipsModelValidations
 
           get comments_path(group_by: "post", limit: 1000)
