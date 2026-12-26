@@ -183,6 +183,32 @@ class BlacklistSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a rule with multiple ratings" do
+      setup do
+        @questionable_post = create(:post, tag_string: "1girl", rating: "q")
+        @explicit_post = create(:post, tag_string: "1girl", rating: "e")
+        @sensitive_post = create(:post, tag_string: "1girl", rating: "s")
+      end
+
+      should "hide posts with any of the listed ratings" do
+        User.any_instance.stubs(:blacklisted_tags).returns("rating:q,e")
+        visit posts_path
+
+        assert_post_hidden @questionable_post
+        assert_post_hidden @explicit_post
+        assert_post_not_blacklisted @sensitive_post
+      end
+
+      should "not hide posts with any of the excluded ratings" do
+        User.any_instance.stubs(:blacklisted_tags).returns("1girl -rating:g,s")
+        visit posts_path
+
+        assert_post_hidden @questionable_post
+        assert_post_hidden @explicit_post
+        assert_post_not_blacklisted @sensitive_post
+      end
+    end
+
     context "on the /comments page" do
       setup do
         as(@user) { create(:comment, post: @blacklisted_post) }
