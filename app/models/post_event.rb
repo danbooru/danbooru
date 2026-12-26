@@ -65,6 +65,18 @@ class PostEvent < ApplicationRecord
     end
   end
 
+  # The DText explaining the event, like a flag's reason or a mod action's description. Nil if there isn't any.
+  def dtext #: String?
+    case model_type
+    when "PostFlag", "PostAppeal"
+      model.reason
+    when "PostDisapproval"
+      model.message
+    when "ModAction"
+      model.description
+    end
+  end
+
   def pretty_category
     category.titleize.delete_prefix("Post ")
   end
