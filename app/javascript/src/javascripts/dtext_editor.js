@@ -61,6 +61,7 @@ export default class DTextEditor {
   mode = "edit"; // The current mode of the editor, either "edit" or "preview".
   uploading = false; // True if the editor is currently uploading files.
   previewLoading = false; // True if the editor is currently loading the preview HTML.
+  previewRequest = null; // The latest request for the preview HTML.
   emojiSearch = ""; // The current search term for the emoji picker.
 
   inline = false; // If true, the editor is in inline mode (only uses a single line <input> field instead of a <textarea>).
@@ -106,6 +107,10 @@ export default class DTextEditor {
   // Toggle between "edit" and "preview" modes.
   toggleMode() {
     this.mode = this.mode === "edit" ? "preview" : "edit";
+
+    if (this.editMode) {
+      this.previewRequest?.abort();
+    }
   }
 
   // Toggle between edit and preview modes, then focus the input or the preview, so that Ctrl+P can switch back.
@@ -716,7 +721,15 @@ export default class DTextEditor {
   //
   // @param {HTMLElement} element - The element to render the preview into.
   async renderHtml(element) {
-    element.innerHTML = this.previewMode ? await this.fetchHtml() : "";
+    if (this.previewMode) {
+      let html = await this.fetchHtml();
+
+      if (html !== null) {
+        element.innerHTML = html;
+      }
+    } else {
+      element.innerHTML = "";
+    }
   }
 
   // Render the inline editor's preview HTML into `element`, scrolled to the same relative position as the input.
@@ -727,32 +740,40 @@ export default class DTextEditor {
     let scrolled = this.input.scrollLeft / Math.max(1, this.input.scrollWidth - this.input.clientWidth);
 
     element.style.lineHeight = getComputedStyle(this.input).lineHeight;
-    element.innerHTML = await this.fetchHtml();
+    await this.renderHtml(element);
     element.scrollLeft = scrolled * (element.scrollWidth - element.clientWidth);
   }
 
-  // @returns {String} The HTML representation of the DText input. If the request fails or times out, shows an
-  // error notice and reverts to edit mode.
+  // @returns {String|null} The HTML representation of the DText input. If the request fails or times out, shows an
+  // error notice, reverts to edit mode, and returns an empty string. Returns null if the request is aborted, either
+  // by a newer request or by switching back to edit mode.
   async fetchHtml() {
+    this.previewRequest?.abort();
     this.previewLoading = true;
 
+    this.previewRequest = $.ajax({
+      type: "POST",
+      url: "/dtext_preview",
+      data: {
+        body: this.dtext,
+        inline: this.inline,
+        media_embeds: this.mediaEmbeds,
+      },
+      timeout: this.previewTimeout,
+    });
+
     try {
-      return await $.ajax({
-        type: "POST",
-        url: "/dtext_preview",
-        data: {
-          body: this.dtext,
-          inline: this.inline,
-          media_embeds: this.mediaEmbeds,
-        },
-        timeout: this.previewTimeout,
-      });
+      return await this.previewRequest;
     } catch (error) {
+      if (error.statusText === "abort") {
+        return null;
+      }
+
       Notice.error("Failed to load preview");
       this.mode = "edit";
       return "";
     } finally {
-      this.previewLoading = false;
+      this.previewLoading = this.previewRequest.state() === "pending";
     }
   }
 }

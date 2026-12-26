@@ -410,6 +410,49 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
         end
       end
 
+      should "keep showing the new preview when an outdated preview request finishes last" do
+        previews = Thread::Queue.new
+        stub_browser_request("**/dtext_preview") { |route| previews << route }
+
+        @full_editor_field.set("old text")
+        find(".new-comment a[title^='Preview']").click
+        old_preview = previews.pop(timeout: 5)
+
+        # The preview is focused a moment after the request is sent.
+        assert_selector ".new-comment .dtext-preview:focus"
+        send_global_key("#{mod_key.capitalize}+p")
+        assert_selector "#{@full_editor_selector}:focus"
+
+        @full_editor_field.set("new text")
+        send_global_key("#{mod_key.capitalize}+p")
+        previews.pop(timeout: 5).continue
+        assert_selector ".new-comment .dtext-preview", text: "new text"
+
+        old_preview.fulfill(contentType: "text/html", body: "<p>old text</p>")
+        page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => jQuery.active === 0") }
+
+        assert_selector ".new-comment .dtext-preview", text: "new text"
+      end
+
+      should "keep showing the new preview when the text changes while the preview is loading" do
+        previews = Thread::Queue.new
+        stub_browser_request("**/dtext_preview") { |route| previews << route }
+
+        @full_editor_field.set("old text")
+        find(".new-comment a[title^='Preview']").click
+        old_preview = previews.pop(timeout: 5)
+
+        # Change the text the same way quoting a comment does.
+        page.execute_script("document.querySelector('.new-comment .dtext-editor').editor.dtext = 'new text'")
+        previews.pop(timeout: 5).continue
+        assert_selector ".new-comment .dtext-preview", text: "new text"
+
+        old_preview.fulfill(contentType: "text/html", body: "<p>old text</p>")
+        page.driver.with_playwright_page { |playwright_page| playwright_page.wait_for_function("() => jQuery.active === 0") }
+
+        assert_selector ".new-comment .dtext-preview", text: "new text"
+      end
+
       context "pasting a URL" do
         should "convert a same-site URL to a shortlink" do
           url = URI.join(current_url, "/posts/123").to_s
@@ -551,6 +594,24 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
 
         assert_visible "input#ban_reason"
         assert_equal "[[1girl]]", find_field("Reason").value
+      end
+
+      should "not show the previous preview while a new one is loading" do
+        find_field("Reason").set("old text")
+        find("a[title^='Preview']").click
+        assert_selector ".dtext-preview", text: "old text"
+        find("a[title^='Edit']").click
+
+        previews = Thread::Queue.new
+        stub_browser_request("**/dtext_preview") { |route| previews << route }
+
+        find_field("Reason").set("new text")
+        find("a[title^='Preview']").click
+        new_preview = previews.pop(timeout: 5)
+        assert_no_selector ".dtext-preview", text: "old text", wait: 1
+
+        new_preview.continue
+        assert_selector ".dtext-preview", text: "new text"
       end
 
       should "focus the preview in preview mode, and the input in edit mode" do
