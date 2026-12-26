@@ -14,7 +14,7 @@ module BulkUpdateRequest::Pruner
   def warn_old
     upcoming_expired_requests.find_each do |bulk_update_request|
       if bulk_update_request.forum_topic
-        body = "This bulk update request is pending automatic rejection in #{WARNING_PERIOD.inspect}."
+        body = "The #{bulk_update_request.bulk_update_request_link} is pending automatic rejection in #{WARNING_PERIOD.inspect}."
         unless bulk_update_request.forum_topic.forum_posts.exists?(creator_id: User.system.id, body: body)
           bulk_update_request.forum_updater.update(body)
         end
