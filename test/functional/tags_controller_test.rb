@@ -90,6 +90,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(name: "empty", is_empty: "true").with { [@empty] }
         should respond_to_search(name: "empty", is_empty: "false").with { [] }
 
+        should "show the matching alias when the alias is searched with a space" do
+          create(:tag_alias, antecedent_name: "diva_miku", consequent_name: "hatsune_miku")
+          get tags_path(search: { name_or_alias_matches: "diva miku" })
+
+          assert_response :success
+          assert_select "a.fineprint", text: "diva_miku"
+        end
+
         context "using includes" do
           should respond_to_search(name: "wokada", has_artist: "true").with { @wokada }
           should respond_to_search(name: "hatsune_miku", has_artist: "false").with { @hatsune_miku }
