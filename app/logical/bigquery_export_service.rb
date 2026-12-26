@@ -112,6 +112,10 @@ class BigqueryExportService
     job = dataset.load_job(table_name, gsfile, format: "json", autodetect: true, create: "needed", write: "truncate")
 
     job.wait_until_done!
+    if job.failed?
+      raise "BigQuery load of #{table_name} failed (reason: #{job.error["reason"]}, job: #{job.job_id})"
+    end
+
     job
   end
 
