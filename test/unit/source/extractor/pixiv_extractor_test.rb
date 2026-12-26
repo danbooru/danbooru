@@ -188,6 +188,16 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A ugoira with several frames that can't be downloaded" do
+      should "raise the download error" do
+        extractor = Source::Extractor.find("https://i.pximg.net/img-zip-ugoira/img/2014/10/03/18/10/20/1_ugoira1920x1080.zip?original")
+        extractor.stubs(:ugoira_frame_urls).returns(Array.new(3) { |n| "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/1_ugoira#{n}.jpg" })
+
+        error = assert_raises(Danbooru::Http::DownloadError) { extractor.ugoira_frames }
+        assert_equal("Couldn't download the file from i.pximg.net (404 Not Found)", error.message)
+      end
+    end
+
     context "A revised ugoira zip URL should fail" do
       strategy_should_work(
         "https://i.pximg.net/img-zip-ugoira/img/2024/03/24/07/15/10/117197872_ugoira1920x1080.zip",

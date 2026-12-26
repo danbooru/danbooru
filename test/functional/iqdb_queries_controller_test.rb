@@ -242,7 +242,7 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select ".post-gallery", /No posts found/
-          assert_select "#notice", /failed with code 591/
+          assert_select "#notice", "Couldn't download the file from 0.0.0.0 (connection failed)"
         end
 
         should "return an error if the url is a webpage from an unsupported site" do

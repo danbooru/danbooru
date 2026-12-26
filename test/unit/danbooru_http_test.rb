@@ -899,9 +899,19 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
 
       should "fail if the url points to a private IP" do
-        assert_raises(Danbooru::Http::DownloadError) do
+        error = assert_raises(Danbooru::Http::DownloadError) do
           Danbooru::Http.public_only.download_media("https://127.0.0.1.nip.io")
         end
+
+        assert_equal("Couldn't download the file from 127.0.0.1.nip.io (connection failed)", error.message)
+      end
+
+      should "give the same reason for a domain that doesn't exist as for a private IP" do
+        error = assert_raises(Danbooru::Http::DownloadError) do
+          Danbooru::Http.public_only.download_media("http://google.dne")
+        end
+
+        assert_equal("Couldn't download the file from google.dne (connection failed)", error.message)
       end
 
       should "fail if the url redirects to a private IP" do
@@ -939,6 +949,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
 
         assert_equal(403, error.response.status)
+        assert_equal("Couldn't download the file from #{URI.parse(httpbin_url).host} (403 Forbidden)", error.message)
       end
 
       should "delete the temp file if the server returns an error" do
