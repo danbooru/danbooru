@@ -185,7 +185,9 @@ class SavedSearch < ApplicationRecord
           # Lock the user so they can't save the rewritten query between the duplicate check and the save.
           transaction do
             User.lock.find(saved_search.user_id)
-            saved_search.lock!
+            saved_search = SavedSearch.lock.find_by(id: saved_search.id)
+            next if saved_search.nil?
+
             saved_search.rewrite_query(old_name, new_name)
 
             # Compare the raw query, not a normalized one, because that's what the unique index is on.
