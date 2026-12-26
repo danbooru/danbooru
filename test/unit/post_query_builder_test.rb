@@ -1227,11 +1227,28 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([disapproved], "-status:unmoderated")
     end
 
+    should "exclude disapproved parents and children from the parent:unmoderated and child:unmoderated metatags" do
+      disapproved_parent = create(:pending_post)
+      child_of_disapproved = create(:post, parent: disapproved_parent)
+      parent_of_disapproved = create(:post)
+      disapproved_child = create(:pending_post, parent: parent_of_disapproved)
+
+      create(:post_disapproval, user: CurrentUser.user, post: disapproved_parent, reason: "disinterest")
+      create(:post_disapproval, user: CurrentUser.user, post: disapproved_child, reason: "disinterest")
+
+      assert_tag_match([], "parent:unmoderated")
+      assert_tag_match([], "child:unmoderated")
+      assert_tag_match([child_of_disapproved], "parent:unmoderated", current_user: create(:user))
+      assert_tag_match([parent_of_disapproved], "child:unmoderated", current_user: create(:user))
+    end
+
     should "treat status:unmoderated searches as user dependent" do
       assert_equal(true, PostQuery.new("status:unmoderated").is_user_dependent_search?)
       assert_equal(true, PostQuery.new("status:Unmoderated").is_user_dependent_search?)
       assert_equal(true, PostQuery.new("is:unmoderated").is_user_dependent_search?)
       assert_equal(true, PostQuery.new("-is:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("parent:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("child:Unmoderated").is_user_dependent_search?)
       assert_equal(false, PostQuery.new("status:pending").is_user_dependent_search?)
     end
 

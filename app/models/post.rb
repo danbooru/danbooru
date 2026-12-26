@@ -1250,9 +1250,9 @@ class Post < ApplicationRecord
         when "status"
           status_matches(value, current_user)
         when "parent"
-          parent_matches(value)
+          parent_matches(value, current_user)
         when "child"
-          child_matches(value)
+          child_matches(value, current_user)
         when "rating"
           rating_matches(value)
         when "embedded"
@@ -1401,14 +1401,14 @@ class Post < ApplicationRecord
         end
       end
 
-      def parent_matches(parent)
+      def parent_matches(parent, current_user)
         case parent.downcase
         when "none"
           where(parent: nil)
         when "any"
           where.not(parent: nil)
         when "pending", "flagged", "appealed", "modqueue", "deleted", "banned", "active", "unmoderated"
-          where.not(parent: nil).where(parent: status_matches(parent))
+          where.not(parent: nil).where(parent: status_matches(parent, current_user))
         when /\A\d+\z/
           # XXX must use `attribute_matches(parent, :parent_id)` instead of `where(parent_id: parent)` so that `-parent:1` works
           where(id: parent).or(attribute_matches(parent, :parent_id))
@@ -1417,14 +1417,14 @@ class Post < ApplicationRecord
         end
       end
 
-      def child_matches(child)
+      def child_matches(child, current_user)
         case child.downcase
         when "none"
           where(has_children: false)
         when "any"
           where(has_children: true)
         when "pending", "flagged", "appealed", "modqueue", "deleted", "banned", "active", "unmoderated"
-          where(has_children: true).where(children: status_matches(child))
+          where(has_children: true).where(children: status_matches(child, current_user))
         else
           none
         end
