@@ -160,6 +160,34 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(User::Levels::ADMIN, @user.reload.level)
       end
 
+      should "not demote the only active superadmin if there's a deactivated superadmin" do
+        create(:user, level: User::Levels::SUPERADMIN, is_deleted: true)
+        @user.update!(level: User::Levels::SUPERADMIN)
+        _, stderr, success = booructl("user", "set-level", "alice", "admin")
+
+        assert_equal(false, success)
+        assert_match(/only Superadmin/, stderr)
+        assert_equal(User::Levels::SUPERADMIN, @user.reload.level)
+      end
+
+      should "not demote a deactivated superadmin if they're the only superadmin" do
+        @user.update!(level: User::Levels::SUPERADMIN, is_deleted: true)
+        _, stderr, success = booructl("user", "set-level", "alice", "admin")
+
+        assert_equal(false, success)
+        assert_match(/only Superadmin/, stderr)
+        assert_equal(User::Levels::SUPERADMIN, @user.reload.level)
+      end
+
+      should "demote a deactivated superadmin if there's one active superadmin" do
+        create(:user, level: User::Levels::SUPERADMIN)
+        @user.update!(level: User::Levels::SUPERADMIN, is_deleted: true)
+        _, _, success = booructl("user", "set-level", "alice", "admin")
+
+        assert_equal(true, success)
+        assert_equal(User::Levels::ADMIN, @user.reload.level)
+      end
+
       should "fail for a nonexistent user" do
         _, stderr, success = booructl("user", "set-level", "nobody", "admin")
 

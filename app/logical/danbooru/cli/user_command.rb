@@ -339,7 +339,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
 
   # If there are no superadmins, the next person to sign up becomes one (see User#promote_to_superadmin_if_first_user).
   def only_superadmin?(user)
-    user.is_superadmin? && User.where(level: User::Levels::SUPERADMIN).count == 1
+    user.is_superadmin? && User.where(level: User::Levels::SUPERADMIN, is_deleted: false).excluding(user).none?
   end
 
   def set_level!(user, level)
