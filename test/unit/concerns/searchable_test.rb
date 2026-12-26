@@ -444,6 +444,7 @@ class SearchableTest < ActiveSupport::TestCase
       should "raise a search error for invalid integers" do
         assert_raises(Searchable::SearchError) { Post.search({ id_eq: "abc" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ id_gt: "1e30" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ id_gt: "1_000" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ score_gt: "99999999999999999999.5" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Tag.search({ post_count_lt: "1e99" }, User.anonymous).load }
       end
@@ -887,7 +888,7 @@ class SearchableTest < ActiveSupport::TestCase
         end
 
         error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "20211105" }, User.anonymous) }
-        assert_equal("'20211105' is not a valid date. Use a date like 2021-11-05", error.message)
+        assert_equal("'20211105' is not a valid date. Use the format YYYY-MM-DD", error.message)
 
         assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "<3600" }, User.anonymous) }
         assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: ">86400" }, User.anonymous) }
@@ -905,6 +906,17 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([@post], last_comment_bumped_at_gteq: "2026-02-01 01:23:45Z")
         assert_search_equals([@post], last_comment_bumped_at_lt: "2026-02-01T10:30:00+09:00")
         assert_search_equals([], last_comment_bumped_at_lteq: "20260201T012344Z")
+      end
+
+      should "work with dates too far away for the database" do
+        @post = create(:post, last_comment_bumped_at: "2026-02-01T01:23:45Z")
+
+        assert_search_equals([], last_comment_bumped_at: "999999-01-01")
+        assert_search_equals([@post], last_comment_bumped_at: "2026-01-01..999999-01-01")
+        assert_search_equals([@post], last_comment_bumped_at: "<#{"9" * 100}y")
+        assert_search_equals([], last_comment_bumped_at: "#{"9" * 100}y")
+        assert_search_equals([], last_comment_bumped_at_gt: "999999-01-01")
+        assert_search_equals([@post], last_comment_bumped_at_lt: "999999-01-01")
       end
 
       should "use the current time zone for comparison operators" do
@@ -936,7 +948,7 @@ class SearchableTest < ActiveSupport::TestCase
 
       should "raise an error for invalid times" do
         error = assert_raises(Searchable::SearchError) { Post.search({ last_comment_bumped_at: "foo" }, User.anonymous) }
-        assert_equal("'foo' is not a valid date", error.message)
+        assert_equal("'foo' is not a valid date. Use the format YYYY-MM-DD", error.message)
       end
     end
 
@@ -954,7 +966,7 @@ class SearchableTest < ActiveSupport::TestCase
         assert_equal("'foo' is not a valid integer", error.message)
 
         error = assert_raises(Searchable::SearchError) { Post.search({ created_at_not: "foo" }, User.anonymous) }
-        assert_equal("'foo' is not a valid date", error.message)
+        assert_equal("'foo' is not a valid date. Use the format YYYY-MM-DD", error.message)
       end
     end
 

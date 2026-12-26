@@ -211,7 +211,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "return an error for a numeric search with too many items" do
-          get comments_path(format: :json), params: { group_by: "comment", search: { id: (1..(RangeParser::MAX_ITEMS + 1)).to_a.join(",") }}
+          get comments_path(format: :json), params: { group_by: "comment", search: { id: (1..(Searchable::ValueParser::MAX_ITEMS + 1)).to_a.join(",") }}
 
           assert_response 422
           assert_equal("Can't search for more than 1000 items in a list", response.parsed_body["message"])

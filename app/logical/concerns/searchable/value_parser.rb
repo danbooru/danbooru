@@ -1,34 +1,50 @@
 # frozen_string_literal: true
 
-# Parse a simple inequality expression into an operator and value. Used for parsing
+# Parse a search value, like a number, date, list, or range, into an operator and value. Used for parsing
 # metatag values (e.g. `score:>5`) and URL params (e.g. /comments?search[score]=>5).
 #
 # @example
 #
-#   RangeParser.parse("5")      => [:eq, 5]
-#   RangeParser.parse(">5")     => [:gt, 5]
-#   RangeParser.parse(">=5")    => [:gteq, 5]
-#   RangeParser.parse("<5")     => [:lt, 5]
-#   RangeParser.parse("<=5")    => [:lteq, 5]
-#   RangeParser.parse("5..")    => [:gteq, 5]
-#   RangeParser.parse("..5")    => [:lteq, 5]
-#   RangeParser.parse("5..10")  => [:between, (5..10)]
-#   RangeParser.parse("5...10") => [:between, (5...10)]
-#   RangeParser.parse("5,6,7")  => [:in, [5, 6, 7]]
-#   RangeParser.parse("5,7..9") => [:union, [[:eq, 5], [:between, (7..9)]]]
-#   RangeParser.parse("any")    => [:not_eq, nil]
-#   RangeParser.parse("none")   => [:eq, nil]
+#   ValueParser.parse("5")      => [:eq, 5]
+#   ValueParser.parse(">5")     => [:gt, 5]
+#   ValueParser.parse(">=5")    => [:gteq, 5]
+#   ValueParser.parse("<5")     => [:lt, 5]
+#   ValueParser.parse("<=5")    => [:lteq, 5]
+#   ValueParser.parse("5..")    => [:gteq, 5]
+#   ValueParser.parse("..5")    => [:lteq, 5]
+#   ValueParser.parse("5..10")  => [:between, (5..10)]
+#   ValueParser.parse("5...10") => [:between, (5...10)]
+#   ValueParser.parse("5,6,7")  => [:in, [5, 6, 7]]
+#   ValueParser.parse("5,7..9") => [:union, [[:eq, 5], [:between, (7..9)]]]
+#   ValueParser.parse("any")    => [:not_eq, nil]
+#   ValueParser.parse("none")   => [:eq, nil]
 #
 #   # Dates without a time include the whole day.
-#   RangeParser.parse("2026-11-01..2026-11-21", :date)       => [:between, (2026-11-01 00:00...2026-11-22 00:00)]
-#   RangeParser.parse("<=2026-11-21", :date)                 => [:lt, 2026-11-22 00:00]
-#   RangeParser.parse("2026-11-01..2026-11-21T12:00", :date) => [:between, (2026-11-01 00:00..2026-11-21 12:00)]
+#   ValueParser.parse("2026-11-01..2026-11-21", :date)       => [:between, (2026-11-01 00:00...2026-11-22 00:00)]
+#   ValueParser.parse("<=2026-11-21", :date)                 => [:lt, 2026-11-22 00:00]
+#   ValueParser.parse("2026-11-01..2026-11-21T12:00", :date) => [:between, (2026-11-01 00:00..2026-11-21 12:00)]
 #
-class RangeParser
+class Searchable::ValueParser
   class ParseError < StandardError; end
 
   # The maximum number of items in a list (e.g. `1,2,3` or `>5,<3`).
   MAX_ITEMS = 1_000
+
+  # Checked before parsing dates, because Time.zone.parse guesses a date from almost any text, like "foo-monday", and
+  # ignores the parts it doesn't understand, like the time zone in "20211105T1500+09:00".
+  DATE_FORMAT = %r{
+    \A(?:
+      (?:
+        \d{4,6}(?<y>[-/.])\d{1,2}\k<y>\d{1,2} |             # 2021-11-05, 2021/11/5, 2021.11.05
+        \d{1,2}(?<d>[-/.])\d{1,2}\k<d>\d{4}                 # 05-11-2021, 5/11/2021, 5.11.2021 (the day comes first)
+      )
+      (?:
+        (?:T|[ ]+)\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?    # T15:00, T15:00:30, T15:00:30.123
+        (?:[ ]*(?:Z|UTC|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?))?  # Z, UTC, -05:00, -0500, -05
+      )? |
+      \d{8}(?:T\d{4}(?:\d{2})?(?:Z|[+-](?:[01]\d|2[0-3])[0-5]\d)?)? # 20211105, 20211105T1500, 20211105T150030Z
+    )\z
+  }x
 
   attr_reader :string, :type, :max_items
 
@@ -36,42 +52,54 @@ class RangeParser
     new(...).parse
   end
 
+  # Parse a single value, without allowing lists, ranges, or `any` and `none`.
+  #
+  # @rbs string: String -- The value to parse
+  # @rbs type: Symbol -- The type of the value
+  # @rbs return: untyped -- The value as a Ruby type
+  def self.parse_value(string, type)
+    parser = new(string, type)
+    parser.parse_value(parser.string)
+  end
+
   # @rbs string: String -- The expression to parse
   # @rbs type: Symbol -- The type of the expression (:enum, :integer, :float, :md5, :date, :datetime, :age, :interval,
   #   :ratio, or :filesize)
   # @rbs max_items: Integer -- The maximum number of items in a list
   def initialize(string, type = :integer, max_items: MAX_ITEMS)
-    @string = string.to_s
+    # Don't use `normalize_whitespace`, because it removes zero-width spaces, so `1\u200B2` would be read as `12`.
+    # Squeeze spaces because `separator` is quadratic on long runs of them.
+    @string = string.to_s.normalize_spaces.normalize_eol.squeeze(" ").strip
     @type = type
     @max_items = max_items
-    @string = @string.gsub(/(\d{4}-\d{1,2}-\d{1,2}) +(?=\d{1,2}:\d)/, '\1T') if type.in?([:date, :datetime]) # "2026-11-01 15:00" => "2026-11-01T15:00", so it isn't parsed as a list
   end
 
   # Parse a string expression into an operator and value.
   # @rbs return: [Symbol, untyped] -- The operator name and the value
   def parse
+    # The /m flag makes `.` match newlines, so text after a newline is parsed as part of the value instead of being ignored.
     range = case string
     in _ if type == :enum
       [:in, items.map { |x| parse_value(x) }]
-    in /[, ]/ if string.match?(/<|>|\.\./) || (type.in?([:date, :datetime, :age]) && items.present?) # >A,<B,C..D, or a list of dates or ages
-      [:union, items.map { |x| RangeParser.parse(x, type) }]
-    in /[, ]/ # A,B,C
+    in ^(separator) if string.match?(/<|>|\.\./) || (type.in?([:date, :datetime, :age]) && items.present?) # >A,<B,C..D, or a list of dates or ages
+      [:union, items.map { |x| self.class.parse(x, type) }]
+    in ^(separator) # A,B,C
       [:in, items.map { |x| parse_value(x) }]
-    in /\A(.+?)\.\.\.(.+)/ # A...B
+    in /\A(.+?)\.\.\.(.+)/m # A...B
       lo, hi = [parse_value($1), parse_value($2)].sort
       [:between, (lo...hi)]
-    in /\A(.+?)\.\.(.+)/ # A..B
+    in /\A(.+?)\.\.(.+)/m # A..B
       lo, hi = $1, $2
       lo, hi = hi, lo if parse_value(lo) >= end_value(hi)
       whole_day?(hi) ? [:between, (parse_value(lo)...end_value(hi))] : [:between, (parse_value(lo)..end_value(hi))]
-    in /\A<=(.+)/ | /\A\.\.(.+)/ # <=A, ..A
+    in /\A<=(.+)/m | /\A\.\.(.+)/m # <=A, ..A
       value = end_value($1)
       whole_day?($1) ? [:lt, value] : [:lteq, value]
-    in /\A<(.+)/ # <A
+    in /\A<(.+)/m # <A
       [:lt, parse_value($1)]
-    in /\A>=(.+)/ | /\A(.+)\.\.\z/ # >=A, A..
+    in /\A>=(.+)/m | /\A(.+)\.\.\z/m # >=A, A..
       [:gteq, parse_value($1)]
-    in /\A>(.+)/ # >A
+    in /\A>(.+)/m # >A
       value = end_value($1)
       whole_day?($1) ? [:gteq, value] : [:gt, value]
     in "any"
@@ -98,8 +126,15 @@ class RangeParser
     range
   end
 
+  # The separator between items in a list. The spaces in a date like "2026-11-01 15:00 -0500" don't separate items.
+  #
+  #: () -> Regexp
+  def separator
+    type.in?([:date, :datetime]) ? /(?:,| ++(?!\d{1,2}:\d|(?:Z|UTC|[+-]\d{2}(?::?\d{2})?)(?:[, .]|\z)))[, ]*/ : /[, ]+/
+  end
+
   def items
-    items = string.split(/[, ]+/, max_items + 2).compact_blank
+    items = string.split(separator, max_items + 2).map(&:strip).compact_blank
     raise ParseError, "Can't search for more than #{max_items} items in a list" if items.size > max_items
     items
   end
@@ -147,33 +182,34 @@ class RangeParser
       string.downcase
 
     when :integer
-      Integer(string, 10) # raises ArgumentError if string is invalid
+      raise ParseError, "'#{string}' is not a valid integer" unless string.match?(/\A[+-]?\d+\z/)
+      string.to_i
 
     when :float
-      Float(string) # raises ArgumentError if string is invalid
+      # "5", "-5.5", "5.", ".5", "1e3"
+      raise ParseError, "'#{string}' is not a valid number" unless string.match?(/\A[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\z/)
+      string.to_f
 
     when :duration # accepts durations (1m30s) or timecodes (1:30)
-      DurationParser.parse(string).to_f
+      Searchable::DurationParser.parse(string).to_f
 
     when :md5
       raise ParseError, "'#{string}' is not a valid MD5" unless string.match?(/\A[0-9a-fA-F]{32}\z/)
       string.downcase
 
     when :date, :datetime
-      # Plain numbers are ambiguous: `3600` could be an age in seconds, and `211105` would be a date in the year 21.
-      if type == :datetime && string.match?(/\A[+-]?\d+\.?\d*\z/)
-        raise ParseError, "'#{string}' is not a valid date. Use a date like 2021-11-05"
+      # Plain numbers are ambiguous for datetimes: `20211105` could also be an age in seconds.
+      if !string.match?(DATE_FORMAT) || (type == :datetime && string.match?(/\A\d+\z/))
+        raise ParseError, "'#{string}' is not a valid date. Use the format YYYY-MM-DD"
       end
 
-      date = Time.zone.parse(string)
-      raise ParseError, "'#{string}' is not a valid date" if date.nil?
-      clamp_time(date)
+      Time.zone.parse(string)
 
     when :age
-      clamp_time(DurationParser.parse_duration(string).ago)
+      Searchable::DurationParser.parse_duration(string).ago
 
     when :interval
-      DurationParser.parse_duration(string)
+      Searchable::DurationParser.parse_duration(string)
 
     when :ratio
       # "16:9", "16/9", "1.78", ".5", "178e-2"
@@ -183,7 +219,7 @@ class RangeParser
       Rational(string.tr(":", "/")).to_f.round(2) # raises ZeroDivisionError if the denominator is zero
 
     when :filesize
-      raise ParseError, "'#{string}' is not a valid file size" unless string =~ /\A(\d+(?:\.\d*)?|\d*\.\d+)([kKmM]?)[bB]?\Z/
+      raise ParseError, "'#{string}' is not a valid file size" unless string =~ /\A(\d+(?:\.\d*)?|\d*\.\d+)([kKmM]?)[bB]?\z/
 
       size = Float($1)
       unit = $2
@@ -205,13 +241,5 @@ class RangeParser
   rescue ArgumentError, ZeroDivisionError, FloatDomainError
     name = { float: "number", age: "duration", interval: "duration", datetime: "date", filesize: "file size" }.fetch(type, type)
     raise ParseError, "'#{string}' is not a valid #{name}"
-  end
-
-  # Clamp a time to the years Postgres supports (4713 BC to 294276 AD), so that dates that are too far away don't raise an
-  # error. The limits are a year inside that range, to leave room for time zones and for ranges that end the next day.
-  #
-  #: (ActiveSupport::TimeWithZone time) -> ActiveSupport::TimeWithZone
-  def clamp_time(time)
-    time.clamp(Time.zone.local(-4711), Time.zone.local(294_275))
   end
 end

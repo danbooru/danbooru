@@ -896,7 +896,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "render an error for a metatag with too many items" do
-          ids = (1..(RangeParser::MAX_ITEMS + 1)).to_a.join(",")
+          ids = (1..(Searchable::ValueParser::MAX_ITEMS + 1)).to_a.join(",")
           get posts_path(format: :json), params: { tags: "-id:#{ids}" }
 
           assert_response 422

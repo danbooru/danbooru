@@ -98,6 +98,7 @@ module Searchable
   #   :gt, :lt, :between, :in, :matches (LIKE), etc).
   # @rbs return: ActiveRecord::Relation
   def where_operator(field, operator, *args, **options)
+    args = clamp_to_column_range(args, field)
     arel = arel_node(field).send(operator, *args, **options)
     where(arel)
   end
@@ -322,9 +323,8 @@ module Searchable
   #   character at a time with range searches.
   # @raise [SearchError] If the value can't be parsed, like `abc` for an integer.
   def attribute_matches(value, field, type = :integer, exact: false)
-    operator, arg = RangeParser.parse(value, type)
+    operator, arg = ValueParser.parse(value, type)
     return none if exact && !(operator in :eq | :in)
-    arg = clamp_to_column_range(arg, field) if type in :integer | :filesize
 
     if operator == :union
       # operator = :union, arg = [[:eq, 5], [:gt, 7], [:lt, 3]]
@@ -341,30 +341,36 @@ module Searchable
     end
 
     relation
-  rescue RangeParser::ParseError => e
+  rescue ValueParser::ParseError => e
     raise SearchError, e.message
   end
 
-  # Clamp integers to the range of the column's type, so that numbers that are too large for the column don't raise an
-  # error. E.g. `id:99999999999999999999` becomes `id:2147483647` for integer columns.
+  # Clamp numbers and times to the range the database supports, so that values that are too large don't raise an error.
+  # E.g. `id:99999999999999999999` becomes `id:2147483647` for integer columns.
   def clamp_to_column_range(arg, field)
-    # `field` may be a column name (`:id`) or an Arel attribute from another table (`MediaAsset.arel_table[:image_width]`).
-    if field.is_a?(Arel::Attributes::Attribute)
-      column = connection.schema_cache.columns_hash(field.relation.name)[field.name.to_s]
-    else
-      column = columns_hash[field.to_s]
-    end
-
-    # Computed values like `SUM(score) AS score` have no column, so clamp them to 64 bits.
-    return arg unless column.nil? || column.type == :integer
-
-    max = (2**((8 * (column&.limit || 8)) - 1)) - 1
-    clamp = ->(value) { value.is_a?(Numeric) ? value.clamp(-max - 1, max) : value }
-
     case arg
-    when Range then Range.new(clamp[arg.begin], clamp[arg.end], arg.exclude_end?)
-    when Array then arg.map { |value| clamp_to_column_range(value, field) }
-    else clamp[arg]
+    when Range
+      Range.new(clamp_to_column_range(arg.begin, field), clamp_to_column_range(arg.end, field), arg.exclude_end?)
+    when Array
+      arg.map { |value| clamp_to_column_range(value, field) }
+    when Time
+      # Postgres supports 4713 BC to 294276 AD. The limits are a year inside that range, to leave room for time zones.
+      arg.clamp(Time.zone.local(-4711), Time.zone.local(294_275))
+    when Numeric
+      # `field` may be a column name (`:id`) or an Arel attribute from another table (`MediaAsset.arel_table[:image_width]`).
+      if field.is_a?(Arel::Attributes::Attribute)
+        column = connection.schema_cache.columns_hash(field.relation.name)[field.name.to_s]
+      else
+        column = columns_hash[field.to_s]
+      end
+
+      # Computed values like `SUM(score) AS score` have no column, so clamp them to 64 bits.
+      return arg unless column.nil? || column.type == :integer
+
+      max = (2**((8 * (column&.limit || 8)) - 1)) - 1
+      arg.clamp(-max - 1, max)
+    else
+      arg
     end
   end
 
@@ -417,12 +423,12 @@ module Searchable
   def order_custom(string)
     return none if string.blank?
 
-    operator, ids = RangeParser.parse(string, :integer)
+    operator, ids = ValueParser.parse(string, :integer)
     return none unless operator in :in | :eq
 
     ids = Array.wrap(ids)
     in_order_of(:id, ids)
-  rescue RangeParser::ParseError => e
+  rescue ValueParser::ParseError => e
     raise SearchError, e.message
   end
 
@@ -630,27 +636,27 @@ module Searchable
       end
 
       if params[:"#{key}_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, :eq, comparison_value(:"#{key}_eq", type, attr))
+        relation = visible(relation, attr).where_operator(attr, :eq, comparison_value(:"#{key}_eq", type))
       end
 
       if params[:"#{key}_not_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, :not_eq, comparison_value(:"#{key}_not_eq", type, attr))
+        relation = visible(relation, attr).where_operator(attr, :not_eq, comparison_value(:"#{key}_not_eq", type))
       end
 
       if params[:"#{key}_gt"].present?
-        relation = visible(relation, attr).where_operator(attr, :gt, comparison_value(:"#{key}_gt", type, attr))
+        relation = visible(relation, attr).where_operator(attr, :gt, comparison_value(:"#{key}_gt", type))
       end
 
       if params[:"#{key}_gteq"].present?
-        relation = visible(relation, attr).where_operator(attr, :gteq, comparison_value(:"#{key}_gteq", type, attr))
+        relation = visible(relation, attr).where_operator(attr, :gteq, comparison_value(:"#{key}_gteq", type))
       end
 
       if params[:"#{key}_lt"].present?
-        relation = visible(relation, attr).where_operator(attr, :lt, comparison_value(:"#{key}_lt", type, attr))
+        relation = visible(relation, attr).where_operator(attr, :lt, comparison_value(:"#{key}_lt", type))
       end
 
       if params[:"#{key}_lteq"].present?
-        relation = visible(relation, attr).where_operator(attr, :lteq, comparison_value(:"#{key}_lteq", type, attr))
+        relation = visible(relation, attr).where_operator(attr, :lteq, comparison_value(:"#{key}_lteq", type))
       end
 
       relation
@@ -659,20 +665,9 @@ module Searchable
     # Parse the value of a comparison operator like `search[duration_gt]=1d` or `search[id_gt]=1234`. Values are parsed
     # here because Postgres raises an error for intervals it can't parse, and Rails silently casts invalid numbers like
     # `1e30` or `foo` to `1` or `0`, casts invalid dates to NULL, and ignores the current time zone.
-    def comparison_value(key, type, attr)
-      string = params[key].to_s.strip
-
-      case type
-      when :interval
-        DurationParser.parse_duration(string)
-      when :integer
-        relation.clamp_to_column_range(Integer(string, 10), attr)
-      when :float
-        Float(string)
-      when :datetime
-        RangeParser.new(string, :datetime).parse_value(string)
-      end
-    rescue ArgumentError, RangeParser::ParseError
+    def comparison_value(key, type)
+      ValueParser.parse_value(params[key], type)
+    rescue ValueParser::ParseError
       expected = { interval: "a duration, like 1d or 2 weeks", integer: "an integer", float: "a number", datetime: "a date, like 2021-11-05" }
       raise SearchError, "#{key} must be #{expected.fetch(type)}"
     end
