@@ -158,7 +158,9 @@ class UploadMediaAsset < ApplicationRecord
   def update_upload_status
     upload.with_lock do
       if upload.upload_media_assets.all?(&:failed?)
-        upload.update!(status: "error", error: upload.upload_media_assets.map(&:error).join("; "))
+        error, *other_errors = upload.upload_media_assets.map(&:error).uniq
+        error = "#{error} (and #{other_errors.size} other #{"error".pluralize(other_errors.size)})" if other_errors.present?
+        upload.update!(status: "error", error: error)
       elsif upload.upload_media_assets.all?(&:finished?)
         upload.update!(status: "completed")
       end

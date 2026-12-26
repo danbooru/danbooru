@@ -89,12 +89,32 @@ class UploadMediaAssetTest < ActiveSupport::TestCase
       assert_nil(@upload.error)
     end
 
-    should "fail the upload with every error when all files failed" do
-      @uma1.update!(status: "failed", error: "Error 1")
-      @uma2.reload.update!(status: "failed", error: "Error 2")
+    should "fail the upload with the error when all files failed for the same reason" do
+      @uma1.update!(status: "failed", error: "File is not an image or video")
+      @uma2.reload.update!(status: "failed", error: "File is not an image or video")
 
       assert_equal("error", @upload.reload.status)
-      assert_equal("Error 1; Error 2", @upload.error)
+      assert_equal("File is not an image or video", @upload.error)
+    end
+
+    should "fail the upload with the first error when all files failed for different reasons" do
+      @uma1.update!(status: "failed", error: "File is not an image or video")
+      @uma2.reload.update!(status: "failed", error: "File is corrupt")
+
+      assert_equal("error", @upload.reload.status)
+      assert_equal("File is not an image or video (and 1 other error)", @upload.error)
+    end
+
+    should "count each different error once when all files failed" do
+      uma3 = create(:upload_media_asset, upload: @upload, status: "processing")
+      uma4 = create(:upload_media_asset, upload: @upload, status: "processing")
+
+      @uma1.update!(status: "failed", error: "File is not an image or video")
+      @uma2.reload.update!(status: "failed", error: "File is corrupt")
+      uma3.reload.update!(status: "failed", error: "File is corrupt")
+      uma4.reload.update!(status: "failed", error: "Flash files are not supported")
+
+      assert_equal("File is not an image or video (and 2 other errors)", @upload.reload.error)
     end
   end
 end
