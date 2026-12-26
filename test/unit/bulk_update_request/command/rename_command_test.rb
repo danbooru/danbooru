@@ -66,6 +66,22 @@ class RenameCommandTest < ActiveSupport::TestCase
           errors: ["Can't rename [[bbb]] -> [[aaa]] ([[aaa]] is aliased to [[bbb]], use an alias to reverse it instead)"],
         )
       end
+
+      should "fail if one tag implies the other" do
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "bbb")
+
+        assert_invalid_bur(
+          script: "rename aaa -> bbb",
+          errors: ["Can't rename [[aaa]] -> [[bbb]] ([[aaa]] implies [[bbb]], remove the implication first)"],
+        )
+
+        assert_invalid_bur(
+          script: "rename bbb -> aaa",
+          errors: ["Can't rename [[bbb]] -> [[aaa]] ([[aaa]] implies [[bbb]], remove the implication first)"],
+        )
+
+        assert_equal(true, build(:bulk_update_request, script: "remove implication aaa -> bbb\nrename aaa -> bbb").valid?)
+      end
     end
 
     context "on approval" do

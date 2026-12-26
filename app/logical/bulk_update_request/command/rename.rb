@@ -35,7 +35,14 @@ class BulkUpdateRequest::Command::Rename < BulkUpdateRequest::Command::CreateAli
     elsif reversed_alias.present?
       # Aliases are allowed to be reversed this way, but renames aren't.
       errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{@new_name}]] is aliased to [[#{@old_name}]], use an alias to reverse it instead)")
+    elsif (implication = conflicting_implication)
+      errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{implication.antecedent_name}]] implies [[#{implication.consequent_name}]], remove the implication first)")
     end
+  end
+
+  # Renaming a tag moves its implications to the new tag, which would make the new tag imply itself.
+  def conflicting_implication #: TagImplication?
+    TagImplication.active.find_by(antecedent_name: affected_tags, consequent_name: affected_tags)
   end
 
   def reversed_alias
