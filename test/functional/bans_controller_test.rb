@@ -254,6 +254,27 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "delete the user's pending posts when the moderator is in safe mode" do
+        @user = create(:user)
+        @post = create(:pending_post, uploader: @user, rating: "e")
+        @mod = create(:mod_user, enable_safe_mode: true)
+        post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @user.id, delete_posts: true, post_deletion_reason: "off-topic" }}
+
+        assert_redirected_to @user
+        assert_equal(true, @post.reload.is_deleted?)
+      end
+
+      should "not ban the user if the post deletion reason is too long" do
+        @user = create(:user)
+        @post = create(:pending_post, uploader: @user)
+        post_auth bans_path, create(:mod_user), reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @user.id, delete_posts: true, post_deletion_reason: "x" * 141 }}
+
+        assert_response :success
+        assert_match(/Post deletion reason is too long/, response.body)
+        assert_equal(false, @user.reload.is_banned?)
+        assert_equal(false, @post.reload.is_deleted?)
+      end
+
       should "not allow users to be double banned" do
         @ban = create(:ban, duration: 1.week)
         @mod = create(:mod_user)

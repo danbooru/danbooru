@@ -39,6 +39,7 @@ class Ban < ApplicationRecord
   validates :reason, visible_string: true, length: { maximum: 600 }, if: -> { new_record? || reason_changed? }
   validate :validate_ban_is_editable, on: :update
   validate :validate_user_is_bannable, on: :create
+  validates :post_deletion_reason, visible_string: true, length: { maximum: PostFlag::MAX_LENGTH }, on: :create, if: :delete_posts
   validate :validate_deletions, on: :create
 
   scope :unexpired, -> { where("bans.created_at + bans.duration > ?", Time.zone.now) }
@@ -78,10 +79,6 @@ class Ban < ApplicationRecord
   end
 
   def validate_deletions
-    if delete_posts && post_deletion_reason.blank?
-      errors.add(:post_deletion_reason, "is required")
-    end
-
     if delete_post_votes && !Pundit.policy!(banner, PostVote.new).destroy?
       errors.add(:delete_post_votes, "is not allowed by #{banner.level_string}")
     end
