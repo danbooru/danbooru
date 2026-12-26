@@ -967,7 +967,7 @@ module Searchable
     def search_polymorphic_attribute(attr)
       model_keys = ((relation.model_types || []) & params.keys)
       # The user can only logically specify one model at a time, so more than that should return no results
-      return none if model_keys.length > 1
+      return relation.none if model_keys.length > 1
 
       relation = self.relation
       model_key = model_keys[0]
@@ -975,7 +975,7 @@ module Searchable
 
       if model_keys.length == 1 && parameter_hash?(params[model_key])
         # Returning none here for the same reason specified above
-        return none if params["#{attr}_type"].present? && params["#{attr}_type"] != model_key
+        return relation.none if params["#{attr}_type"].present? && params["#{attr}_type"] != model_key
         model = Kernel.const_get(model_key)
         relation = visible(relation, attr).where(attr => model.visible(current_user).search(params[model_key], current_user))
       end
