@@ -26,6 +26,15 @@ class UploadPostComponentTest < ViewComponent::TestCase
       assert_text("Error: Not an image.")
     end
 
+    should "show the file info when the media asset isn't active" do
+      media_asset = create(:media_asset, status: "failed", file_ext: "jpg", image_width: 640, image_height: 480)
+      upload = create(:completed_source_upload, upload_media_assets: [build(:upload_media_asset, media_asset: media_asset, status: "active")])
+
+      render_upload_post_component(upload.upload_media_assets.first, post: Post.new_from_upload(upload.upload_media_assets.first))
+
+      assert_link(text: /\.jpg, 640x480/, href: media_asset_path(media_asset))
+    end
+
     should "dock the edit panel automatically at the default width by default" do
       render_upload_post_component(create(:completed_source_upload).upload_media_assets.first)
 
