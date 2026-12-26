@@ -35,7 +35,7 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
           get_auth new_dmail_path, @user, params: { respond_to_id: @dmail.id }
 
           assert_response :success
-          assert_select "#dmail_to_name[value='#{@user.name}']"
+          assert_select "#dmail_to_name[value='#{@dmail.to.name}']"
           assert_select "#dmail_title[value='Re: #{@dmail.title}']"
           assert_select "#dmail_body", text: %r{\[quote\]\s+#{@user.pretty_name} said:\s+#{@dmail.body}\s+\[/quote\]}
         end
