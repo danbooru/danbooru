@@ -50,13 +50,10 @@ class Upload < ApplicationRecord
 
   # Only show expected errors to users so that unexpected errors don't expose internal details.
   def self.error_message(error)
-    # Errors raised by `parallel_each`, like when generating variants.
-    error = error.errors.first if error.is_a?(Concurrent::MultipleErrors) && error.errors.present?
-
+    # Errors raised before the file is validated, like when building a Pixiv ugoira, haven't been converted yet.
+    error = MediaAsset.processing_error(error) || error
     case error
-    when Upload::Error, MediaAsset::Error, PostReplacementProcessor::Error, Danbooru::Http::Error, Danbooru::Archive::Error,
-         MediaFile::Image::Error, MediaFile::Ugoira::Error, ExternalCommand::SyscallError, ExternalCommand::TimeoutError, ExternalCommand::OutputLimitError,
-         FFmpeg::Error, AutotaggerClient::Error, ActiveRecord::RecordInvalid
+    when Upload::Error, MediaAsset::Error, Danbooru::Http::Error, ActiveRecord::RecordInvalid
       error.message
     else
       DanbooruLogger.log(error)

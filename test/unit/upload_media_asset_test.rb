@@ -44,6 +44,21 @@ class UploadMediaAssetTest < ActiveSupport::TestCase
     end
   end
 
+  context "#process_upload!" do
+    should "show a readable error when a ugoira can't be built from its frames" do
+      uma = create(:upload_media_asset, status: "pending", source_url: "https://i.pximg.net/img-zip-ugoira/img/2014/10/03/18/10/20/1_ugoira1920x1080.zip?original")
+
+      Source::Extractor::Pixiv.any_instance.stubs(:ugoira_file).raises(MediaFile::Image::TimeoutError, "Image took too long to process")
+      uma.process_upload!
+      assert_equal("failed", uma.status)
+      assert_equal("Image took too long to process", uma.error)
+
+      Source::Extractor::Pixiv.any_instance.stubs(:ugoira_file).raises(Danbooru::Archive::Error, "timed out")
+      uma.process_upload!
+      assert_equal("File couldn't be processed", uma.error)
+    end
+  end
+
   context "#canonical_url" do
     should "be the image URL when it can be converted to a page URL" do
       image_url = "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png"

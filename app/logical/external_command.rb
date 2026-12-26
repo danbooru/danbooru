@@ -19,10 +19,12 @@ class ExternalCommand
   class OutputLimitError < Error; end
 
   class SyscallError < Error
-    # @rbs return: SyscallError? -- The error if it's a SyscallError or wraps one, like the errors raised by
-    #   `parallel_each`.
+    # @rbs return: SyscallError? -- The error if it's a SyscallError, or if it wraps or was caused by one, like the
+    #   errors raised by `parallel_each` or `MediaAsset.upload!`.
     def self.find_in(error)
-      [error, *(error.errors if error.is_a?(Concurrent::MultipleErrors))].find { it.is_a?(SyscallError) }
+      return error if error.is_a?(SyscallError)
+
+      [error.cause, *(error.errors if error.is_a?(Concurrent::MultipleErrors))].compact.filter_map { find_in(it) }.first
     end
   end
 

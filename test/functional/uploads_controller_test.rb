@@ -470,22 +470,22 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Unexpected error while processing the file", Upload.last.error)
       end
 
-      should "show the message of an expected error raised while generating variants in parallel" do
+      should "show a readable error when generating variants in parallel fails" do
         MediaAsset.any_instance.stubs(:distribute_files!).raises(Concurrent::MultipleErrors.new([MediaFile::Image::Error.new("libvips error"), MediaFile::Image::Error.new("libvips error")]))
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
         assert_response 201
-        assert_equal("libvips error", Upload.last.error)
+        assert_equal("Image couldn't be processed", Upload.last.error)
       end
 
-      should "show the message of an external command that timed out" do
+      should "show a readable error when an external command times out" do
         ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::TimeoutError, "exiftool timed out after 30 seconds")
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
         assert_response 201
-        assert_equal("exiftool timed out after 30 seconds", Upload.last.error)
+        assert_equal("File took too long to process", Upload.last.error)
       end
 
       should "mark the upload as failed for non-StandardError exceptions" do
@@ -575,7 +575,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           end
 
           create_upload!("test/files/jpg/test.jpg", user: @user)
-          assert_equal("exiftool called a blocked syscall", Upload.last.error)
+          assert_equal("File couldn't be processed", Upload.last.error)
         end
 
         should "save the file in the quarantine folder" do
@@ -612,13 +612,16 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       end
 
       context "for a video that fails after its files are stored for a reason other than the sandbox" do
-        should "keep the stored files" do
+        should "keep the stored files and log the original error" do
           MediaMetadata.stubs(:new).raises(FFmpeg::Error, "ffprobe failed")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with { |message| message.include?("ffprobe failed") }
+
           create_upload!("test/files/mp4/test-300x300-av1.mp4", user: @user)
           media_asset = MediaAsset.last
 
           assert_equal("failed", media_asset.status)
-          assert_equal("ffprobe failed", Upload.last.error)
+          assert_equal("Video couldn't be processed", Upload.last.error)
           assert(media_asset.variants.all? { File.exist?(File.join(Danbooru.config.storage_manager.base_dir, it.file_path)) })
         end
       end
@@ -658,7 +661,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a file that fails with a very long error message" do
         should "mark the upload as failed" do
-          MediaFile::Image.any_instance.stubs(:dimensions).raises(MediaFile::Image::Error, SecureRandom.alphanumeric(20_000))
+          MediaFile::Image.any_instance.stubs(:dimensions).raises(MediaAsset::Error, SecureRandom.alphanumeric(20_000))
           create_upload!("test/files/jpg/test.jpg", user: @user)
 
           assert_equal("error", Upload.last.status)
