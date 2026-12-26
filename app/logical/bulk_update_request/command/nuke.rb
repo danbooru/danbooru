@@ -30,8 +30,9 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
 
   def process!(**)
     if query.is_simple_tag?
-      TagImplication.active.where(consequent_name: @tag_or_pool).find_each(&:reject!)
-      TagImplication.active.where(antecedent_name: @tag_or_pool).find_each(&:reject!)
+      tag_name = TagAlias.to_aliased(Tag.normalize_name(@tag_or_pool)).sole
+      TagImplication.active.where(consequent_name: tag_name).find_each(&:reject!)
+      TagImplication.active.where(antecedent_name: tag_name).find_each(&:reject!)
     end
 
     if query.is_metatag?(:pool)

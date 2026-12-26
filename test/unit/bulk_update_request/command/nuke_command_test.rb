@@ -66,6 +66,18 @@ class NukeCommandTest < ActiveSupport::TestCase
         assert_equal("deleted", @ti2.reload.status)
       end
 
+      should "remove the implications of the aliased tag when nuking an alias" do
+        create(:tag_alias, antecedent_name: "foo", consequent_name: "bar")
+        @ti1 = create(:tag_implication, antecedent_name: "baz", consequent_name: "bar")
+        @ti2 = create(:tag_implication, antecedent_name: "bar", consequent_name: "qux")
+        @post = create(:post, tag_string: "baz")
+        create_bur!("nuke foo", @admin)
+
+        assert_equal("deleted", @ti1.reload.status)
+        assert_equal("deleted", @ti2.reload.status)
+        assert_equal("baz qux", @post.reload.tag_string)
+      end
+
       should "remove pools by id" do
         @pool = create(:pool, id: 123)
         @post = create(:post, tag_string: "bar pool:123")
