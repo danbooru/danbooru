@@ -1,8 +1,8 @@
 require "test_helper"
 
 class PostApprovalButtonsComponentTest < ViewComponent::TestCase
-  def render_approval_buttons(post, current_user:)
-    render_inline(PostApprovalButtonsComponent.new(post: post, current_user: current_user))
+  def render_approval_buttons(post, current_user:, **options)
+    render_inline(PostApprovalButtonsComponent.new(post: post, current_user: current_user, **options))
   end
 
   context "The PostApprovalButtonsComponent" do
@@ -20,11 +20,22 @@ class PostApprovalButtonsComponentTest < ViewComponent::TestCase
       assert_css("a[data-method=post][href*='reason%5D=breaks_rules']", text: "Breaks rules", visible: :all)
     end
 
-    should "disable the approve button if the user can't approve the post" do
-      post = create(:post, is_pending: true, uploader: @approver)
-      render_approval_buttons(post, current_user: @approver)
+    should "disable the approve button if the user uploaded the post, unless they're an admin" do
+      admin = create(:admin_user)
 
+      render_approval_buttons(create(:pending_post, uploader: @approver), current_user: @approver)
       assert_css("a[disabled]", text: "Approve")
+
+      render_approval_buttons(create(:pending_post, uploader: admin), current_user: admin)
+      assert_css("a:not([disabled])", text: "Approve")
+    end
+
+    should "only have a keyboard shortcut for the approve button if enabled" do
+      render_approval_buttons(@post, current_user: @approver, shortcut: true)
+      assert_css("a[data-shortcut='shift+o'][data-shortcut-when=':not([disabled])']", text: "Approve", count: 1)
+
+      render_approval_buttons(@post, current_user: @approver)
+      assert_no_css("a[data-shortcut]")
     end
 
     should "disable the approve button for everyone who already approved the post, not only the latest approver" do
