@@ -11,6 +11,7 @@ class PostEventsController < ApplicationController
     @post_events = authorize PostEvent.paginated_search(params, defaults: { post_id: @post&.id }, count_pages: @post.present?)
     if request.format.html?
       @post_events = @post_events.includes(:creator, :post, model: [:post, :media_asset, :old_media_asset])
+      @dtext_references = DText.preprocess(@post_events.filter_map(&:dtext))
     else
       @post_events = @post_events.includes(model: :post)
     end

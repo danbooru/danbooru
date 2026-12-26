@@ -1,0 +1,15 @@
+<% if event.model_type == "PostReplacement" %>
+  <%= sentence %>:
+
+  <%= replacement_source(model.original_url) %>
+  <%= replacement_file(model.old_media_asset, file_size: model.old_file_size, file_ext: model.old_file_ext, width: model.old_image_width, height: model.old_image_height, md5: model.old_md5) %>
+  →
+  <%= replacement_source(model.replacement_url) %>
+  <%= replacement_file(model.media_asset, file_size: model.file_size, file_ext: model.file_ext, width: model.image_width, height: model.image_height, md5: model.md5) %>
+<% elsif action.present? %>
+  <%= sentence %>.
+<% else %>
+  <div class="prose">
+    <%= link_to_user creator %> <%= formatted_dtext %>.
+  </div>
+<% end %>
