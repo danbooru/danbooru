@@ -685,6 +685,15 @@ class DTextTest < ActiveSupport::TestCase
         assert_rewrite_wiki_links("[[#Compass]]", "[[Foo Bar]]", "foo_bar", "#compass")
       end
 
+      should "keep punctuation in the new name when titlecasing it" do
+        assert_rewrite_wiki_links("[[Foo-Baz]]", "[[Foo Bar]]", "foo_bar", "foo-baz")
+        assert_rewrite_wiki_links("[[Jack-O'-Lantern (cosplay)|]]", "[[Foo Bar]]", "foo_bar", "jack-o'-lantern_(cosplay)")
+        assert_rewrite_wiki_links("[[Fate/Kaleid Liner - Prisma Illya]]", "[[Foo Bar]]", "foo_bar", "fate/kaleid_liner_-_prisma_illya")
+        assert_rewrite_wiki_links("[[Foo::Bar-Id]]", "[[Foo Bar]]", "foo_bar", "foo::bar-id")
+        assert_rewrite_wiki_links("[[AI-Chan]]", "[[Foo Bar]]", "foo_bar", "ai-chan")
+        assert_rewrite_wiki_links("[[Foo Bar]]", "[[Foo-Bar]]", "foo-bar", "foo_bar")
+      end
+
       should "not let an unclosed link swallow the next link" do
         assert_rewrite_wiki_links("[[cat [[rabbit]]", "[[cat [[bunny]]", "bunny", "rabbit")
         assert_rewrite_wiki_links("[cat] [[rabbit]]", "[cat] [[bunny]]", "bunny", "rabbit")
