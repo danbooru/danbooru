@@ -868,6 +868,24 @@ class SearchableTest < ActiveSupport::TestCase
         end
       end
 
+      should "work with ages in every operator" do
+        travel_to(Time.zone.parse("2026-12-01 12:00:00")) do
+          @new = create(:post, last_comment_bumped_at: 1.day.ago)
+          @week = create(:post, last_comment_bumped_at: 1.week.ago - 1.hour)
+          @old = create(:post, last_comment_bumped_at: 1.month.ago)
+          @never = create(:post, last_comment_bumped_at: nil)
+
+          assert_search_equals([@never, @old, @week, @p3, @p2, @p1], last_comment_bumped_at_not: "<1w")
+          assert_search_equals([@never, @old, @new, @p3, @p2, @p1], last_comment_bumped_at_not: "1w")
+          assert_search_equals([@week], last_comment_bumped_at_eq: "1w")
+          assert_search_equals([@old, @new], last_comment_bumped_at_not_eq: "1w")
+          assert_search_equals([@old, @week], last_comment_bumped_at_gt: "1w")
+          assert_search_equals([@old, @week], last_comment_bumped_at_gteq: "1w")
+          assert_search_equals([@new], last_comment_bumped_at_lt: "1w")
+          assert_search_equals([@new], last_comment_bumped_at_lteq: "1w")
+        end
+      end
+
       should "work with absolute times" do
         @post = create(:post, last_comment_bumped_at: "2026-02-01T01:23:45Z")
 
@@ -938,7 +956,8 @@ class SearchableTest < ActiveSupport::TestCase
 
         assert_raises(Searchable::SearchError) { Post.search({ created_at_eq: "2021-13-01" }, User.anonymous) }
         assert_raises(Searchable::SearchError) { Post.search({ created_at_not_eq: "any" }, User.anonymous) }
-        assert_raises(Searchable::SearchError) { Post.search({ created_at_gteq: "1w" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_gteq: "<1w" }, User.anonymous) }
+        assert_raises(Searchable::SearchError) { Post.search({ created_at_eq: "1d 12h" }, User.anonymous) }
         assert_raises(Searchable::SearchError) { Post.search({ created_at_lt: "3600" }, User.anonymous) }
         assert_raises(Searchable::SearchError) { Post.search({ created_at_lteq: "-3600" }, User.anonymous) }
         assert_raises(Searchable::SearchError) { Post.search({ created_at_gt: "20211105" }, User.anonymous) }
