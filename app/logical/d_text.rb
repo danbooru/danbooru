@@ -145,7 +145,7 @@ class DText
     end
 
     if tag.present? && tag.artist?
-      node["href"] = Routes.show_or_new_artists_path(name: name, anchor: url.fragment)
+      node["href"] = "#{base_url}#{Routes.show_or_new_artists_path(name: name, anchor: url.fragment, script_name: "")}"
 
       if artist.blank?
         node["class"] += " dtext-artist-does-not-exist"
@@ -232,7 +232,7 @@ class DText
 
     if !expand
       shortlink = { "tag-alias" => "alias", "tag-implication" => "implication", "bulk-update-request" => "BUR" }[type]
-      node.replace(DText.parse("#{shortlink} ##{id}"))
+      node.replace(DText.parse("#{shortlink} ##{id}", base_url:))
       return
     end
 
@@ -283,7 +283,7 @@ class DText
       "#{type.tr("-", " ")} ##{id} does not exist."
     end
 
-    html = DText.parse(body)
+    html = DText.parse(body, base_url:)
     node.replace(html)
   end
 
