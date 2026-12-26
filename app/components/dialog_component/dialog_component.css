@@ -49,17 +49,9 @@ dialog.dialog-component {
     position: absolute;
     right: 1px;
     bottom: 1px;
-    width: 0.75rem;
-    height: 0.75rem;
     cursor: se-resize;
     touch-action: none;
     background: linear-gradient(135deg, transparent 50%, var(--dialog-border-color) 50%);
-
-    /* Bigger for fingers. */
-    @media (pointer: coarse) {
-      width: 1.25rem;
-      height: 1.25rem;
-    }
   }
 
   .dialog-content {
