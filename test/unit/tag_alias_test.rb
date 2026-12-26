@@ -245,6 +245,16 @@ class TagAliasTest < ActiveSupport::TestCase
         assert_equal("first", @wiki2.reload.body)
       end
 
+      should "keep the lock when moving a locked wiki body to the new wiki" do
+        @wiki1 = create(:wiki_page, title: "aaa", body: "first", is_locked: true)
+        @wiki2 = create(:wiki_page, title: "bbb", other_names: "333", body: "")
+
+        TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
+
+        assert_equal("first", @wiki2.reload.body)
+        assert_equal(true, @wiki2.is_locked)
+      end
+
       should "ignore the old wiki if it has been deleted" do
         @wiki1 = create(:wiki_page, title: "aaa", other_names: "111 222", body: "first", is_deleted: true)
         @wiki2 = create(:wiki_page, title: "bbb", other_names: "111 333", body: "second")

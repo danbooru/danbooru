@@ -171,8 +171,8 @@ class TagMover
     end
   end
 
-  # Merge the other names from both wikis. Transfer the body from the old wiki
-  # to the new wiki if the new wiki has an empty body. Then mark the old wiki
+  # Merge the other names from both wikis. Transfer the body and lock from the old
+  # wiki to the new wiki if the new wiki has an empty body. Then mark the old wiki
   # as deleted.
   def merge_wikis!
     ApplicationRecord.transaction do
@@ -180,7 +180,10 @@ class TagMover
 
       new_wiki.other_names += old_wiki.other_names
       new_wiki.is_deleted = false
-      new_wiki.body = old_wiki.body if new_wiki.body.blank? && old_wiki.body.present?
+      if new_wiki.body.blank? && old_wiki.body.present?
+        new_wiki.body = old_wiki.body
+        new_wiki.is_locked ||= old_wiki.is_locked
+      end
       new_wiki.save!(validate: false)
 
       old_wiki.body = "This tag has been moved to [[#{new_wiki.title}]]."
