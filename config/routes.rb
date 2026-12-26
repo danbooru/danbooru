@@ -8,314 +8,317 @@
 # @see https://guides.rubyonrails.org/routing.html
 # @see http://localhost:3000/rails/info/routes
 Rails.application.routes.draw do
-  resources :posts, only: [:index, :show, :update, :destroy, :create] do
-    get :random, on: :collection
-  end
+  # IDs must be numbers, so that `/posts/10abc` returns a 404 instead of showing post #10.
+  constraints(id: /\d+/) do
+    resources :posts, only: [:index, :show, :update, :destroy, :create] do
+      get :random, on: :collection
+    end
 
-  resources :autocomplete, only: [:index]
+    resources :autocomplete, only: [:index]
 
-  # XXX This comes *after* defining posts above because otherwise the paginator
-  # generates `/?page=2` instead of `/posts?page=2` on the posts#index page.
-  root "posts#index"
+    # XXX This comes *after* defining posts above because otherwise the paginator
+    # generates `/?page=2` instead of `/posts?page=2` on the posts#index page.
+    root "posts#index"
 
-  namespace :admin do
-    resources :users, only: [:edit, :update]
-  end
-  namespace :moderator do
-    namespace :post do
-      resources :posts, only: [] do
-        member do
-          post :expunge
-          get :confirm_move_favorites
-          post :move_favorites
-          post :ban
-          post :unban
+    namespace :admin do
+      resources :users, only: [:edit, :update]
+    end
+    namespace :moderator do
+      namespace :post do
+        resources :posts, only: [] do
+          member do
+            post :expunge
+            get :confirm_move_favorites
+            post :move_favorites
+            post :ban
+            post :unban
+          end
         end
       end
     end
-  end
-  namespace :explore do
-    resources :posts, only: [] do
-      collection do
-        get :popular
-        get :viewed
-        get :searches
-        get :missed_searches
+    namespace :explore do
+      resources :posts, only: [] do
+        collection do
+          get :popular
+          get :viewed
+          get :searches
+          get :missed_searches
+        end
       end
     end
-  end
-  namespace :maintenance do
-    namespace :user do
-      resource :count_fixes, only: [:new, :create]
-      resource :email_notification, only: [:show, :create, :destroy]
+    namespace :maintenance do
+      namespace :user do
+        resource :count_fixes, only: [:new, :create]
+        resource :email_notification, only: [:show, :create, :destroy]
+      end
     end
-  end
 
-  resources :api_keys, only: [:new, :create, :edit, :update, :index, :destroy]
+    resources :api_keys, only: [:new, :create, :edit, :update, :index, :destroy]
 
-  resources :artists do
-    member do
-      put :revert
-      put :ban
-      put :unban
+    resources :artists do
+      member do
+        put :revert
+        put :ban
+        put :unban
+      end
+      collection do
+        get :show_or_new
+      end
     end
-    collection do
-      get :show_or_new
+    resources :artist_urls, only: [:index]
+    resources :artist_versions, only: [:index, :show]
+    resources :bans
+    resources :bulk_update_requests do
+      member do
+        post :approve
+      end
     end
-  end
-  resources :artist_urls, only: [:index]
-  resources :artist_versions, only: [:index, :show]
-  resources :bans
-  resources :bulk_update_requests do
-    member do
-      post :approve
+    resources :comment_votes, only: [:index, :show, :destroy]
+    resources :comments do
+      resource :votes, controller: "comment_votes", only: [:create, :destroy], as: "comment_votes" do
+        get "/", action: :index
+      end
+      collection do
+        get :search, to: redirect("/comments?group_by=comment")
+      end
+      member do
+        post :undelete
+      end
     end
-  end
-  resources :comment_votes, only: [:index, :show, :destroy]
-  resources :comments do
-    resource :votes, controller: "comment_votes", only: [:create, :destroy], as: "comment_votes" do
-      get "/", action: :index
+    resources :counts, only: [] do
+      collection do
+        get :posts
+      end
     end
-    collection do
-      get :search, to: redirect("/comments?group_by=comment")
+    resources :csp_reports, only: [:create]
+    resources :jobs, only: [:index, :destroy], id: %r{[^/.]+} do
+      member do
+        put :run
+        put :retry
+        put :cancel
+      end
     end
-    member do
-      post :undelete
+    resources :dmails, only: [:new, :create, :update, :index, :show] do
+      collection do
+        post :mark_all_as_read
+      end
     end
-  end
-  resources :counts, only: [] do
-    collection do
-      get :posts
-    end
-  end
-  resources :csp_reports, only: [:create]
-  resources :jobs, only: [:index, :destroy] do
-    member do
-      put :run
-      put :retry
-      put :cancel
-    end
-  end
-  resources :dmails, only: [:new, :create, :update, :index, :show] do
-    collection do
-      post :mark_all_as_read
-    end
-  end
-  resource  :dtext_preview, only: [:create]
-  resources :dtext_links, only: [:index]
-  resources :emails, only: [:index, :show]
-  resources :favorites, only: [:index, :create, :destroy]
-  resources :favorite_groups do
-    member do
-      put :add_post
-      put :remove_post
-    end
-    resource :order, only: [:edit], controller: "favorite_group_orders"
-  end
-  resources :forum_posts do
-    member do
-      post :undelete
-    end
-    collection do
-      get :search
-    end
-  end
-  resources :forum_post_votes, only: [:index, :show, :create, :destroy]
-  resources :forum_topics do
-    member do
-      post :undelete
-    end
-    collection do
-      post :mark_all_as_read
-    end
-    resource :visit, only: [:update], controller: "forum_topic_visits"
-  end
-  resources :forum_topic_visits, only: [:index]
-  resources :ip_bans, only: [:index, :show, :new, :create, :update]
-  resources :ip_addresses, only: [:show], id: /.+?(?=\.json|\.xml|\.html)|.+/
-  resources :ip_geolocations, only: [:index]
-  resource :iqdb_queries, only: [:show, :create] do
-    collection do
-      get :check, to: redirect { |_path_params, req| "/iqdb_queries?#{req.query_string}" }
-    end
-  end
-  resource :login_verification, only: [:new, :create], format: false
-  resources :media_assets, only: [:index, :show, :destroy] do
-    get "/:variant", to: "media_assets#image", as: :image
-  end
-  resources :media_metadata, only: [:index]
-
-  resources :metrics, only: [:index], defaults: { format: :text } do
-    get "/statistics", on: :collection, to: "metrics#statistics", as: :statistics, defaults: { format: :html }
-    get "/instance", on: :collection, to: "metrics#instance", as: :instance
-  end
-
-  resources :ai_tags, only: [:index]
-  put "/ai_tags/:media_asset_id/:tag_id/tag", to: "ai_tags#tag", as: "tag_ai_tag"
-
-  resources :mod_actions, only: [:index, :show]
-  get "/moderator/dashboard" => "moderator_dashboard#show"
-  resources :moderation_reports, only: [:new, :create, :index, :show, :update]
-  resources :modqueue, only: [:index]
-  resources :news_updates
-  resources :notes do
-    put :revert, on: :member
-    get :preview, on: :collection
-    post :preview, on: :collection
-  end
-  resources :note_versions, only: [:index, :show]
-  resource :password_reset, only: [:create, :show, :edit, :update]
-  resource :password, only: [:edit, :update]
-  resources :pools do
-    member do
-      put :revert
-      post :undelete
-    end
-    collection do
-      get :gallery
-    end
-    resource :order, only: [:edit], controller: "pool_orders"
-  end
-  resource :pool_element, only: [:new, :create]
-  resources :pool_versions, only: [:index] do
-    member do
-      get :diff
-    end
-    collection do
-      get :search
-    end
-  end
-  resources :post_events, only: [:index]
-  resources :post_regenerations, only: [:create]
-  resources :post_replacements, only: [:index, :show, :new, :create]
-  resources :post_votes, only: [:index, :show, :create, :destroy]
-
-  # XXX Use `only: []` to avoid redefining post routes defined at top of file.
-  resources :posts, only: [] do
-    resources :events, only: [:index], controller: "post_events", as: "post_events"
+    resource  :dtext_preview, only: [:create]
+    resources :dtext_links, only: [:index]
+    resources :emails, only: [:index, :show]
     resources :favorites, only: [:index, :create, :destroy]
-    resources :replacements, only: [:index, :new, :create], controller: "post_replacements"
-    resource :artist_commentary, only: [:show, :edit] do
-      collection { put :create_or_update }
-      member { put :revert }
+    resources :favorite_groups do
+      member do
+        put :add_post
+        put :remove_post
+      end
+      resource :order, only: [:edit], controller: "favorite_group_orders"
     end
-    resource :votes, controller: "post_votes", only: [:create, :destroy], as: "post_votes"
-    member do
-      put :revert
-      put :copy_notes
-      get :show_seq
-      put :mark_as_translated
+    resources :forum_posts do
+      member do
+        post :undelete
+      end
+      collection do
+        get :search
+      end
     end
-    get :similar, to: "iqdb_queries#show"
-  end
-  resources :post_appeals, except: [:destroy]
-  resources :post_flags, except: [:destroy]
-  resources :post_approvals, only: [:create, :index, :show]
-  resources :post_disapprovals, except: [:destroy]
-  resources :post_versions, only: [:index] do
-    member do
-      put :undo
+    resources :forum_post_votes, only: [:index, :show, :create, :destroy]
+    resources :forum_topics do
+      member do
+        post :undelete
+      end
+      collection do
+        post :mark_all_as_read
+      end
+      resource :visit, only: [:update], controller: "forum_topic_visits"
     end
-    collection do
-      get :search
+    resources :forum_topic_visits, only: [:index]
+    resources :ip_bans, only: [:index, :show, :new, :create, :update]
+    resources :ip_addresses, only: [:show], id: /.+?(?=\.json|\.xml|\.html)|.+/
+    resources :ip_geolocations, only: [:index]
+    resource :iqdb_queries, only: [:show, :create] do
+      collection do
+        get :check, to: redirect { |_path_params, req| "/iqdb_queries?#{req.query_string}" }
+      end
     end
-  end
-  resources :artist_commentaries, only: [:index, :show] do
-    collection do
-      put :create_or_update
+    resource :login_verification, only: [:new, :create], format: false
+    resources :media_assets, only: [:index, :show, :destroy] do
+      get "/:variant", to: "media_assets#image", as: :image
     end
-    member do
-      put :revert
-    end
-  end
-  resources :artist_commentary_versions, only: [:index, :show]
-  resources :rate_limits, only: [:index]
-  resources :reactions, only: [:index, :show, :create, :destroy]
-  resource :related_tag, only: [:show]
-  resources :reports, only: [:index, :show]
-  resources :robots, only: [:index]
-  resources :saved_searches, except: [:show]
-  resource :session, only: [:new, :create, :destroy] do
-    post :verify_totp, on: :collection
-    post :reauthenticate, on: :collection
-    get :confirm_password, on: :collection
-  end
-  resource :source, only: [:show]
-  resource :status, only: [:show], controller: "status"
-  resources :tags, only: [:index, :show, :edit, :update], id: /.+?(?=\.(?:json|xml|html)\z)|.+/
-  resources :tag_aliases, only: [:show, :index, :destroy]
-  resources :tag_implications, only: [:show, :index, :destroy]
-  resources :tag_versions, only: [:index, :show]
+    resources :media_metadata, only: [:index]
 
-  get "/redeem", to: "upgrade_codes#redeem", as: "redeem_upgrade_codes"
-  resources :upgrade_codes, only: [:index] do
-    get :redeem, on: :collection
-    post :upgrade, on: :collection
-  end
+    resources :metrics, only: [:index], defaults: { format: :text } do
+      get "/statistics", on: :collection, to: "metrics#statistics", as: :statistics, defaults: { format: :html }
+      get "/instance", on: :collection, to: "metrics#instance", as: :instance
+    end
 
-  resources :uploads, only: [:index, :show, :new, :create] do
-    collection do
-      get :batch, to: redirect(path: "/uploads/new")
+    resources :ai_tags, only: [:index]
+    put "/ai_tags/:media_asset_id/:tag_id/tag", to: "ai_tags#tag", as: "tag_ai_tag", media_asset_id: /\d+/, tag_id: /\d+/
+
+    resources :mod_actions, only: [:index, :show]
+    get "/moderator/dashboard" => "moderator_dashboard#show"
+    resources :moderation_reports, only: [:new, :create, :index, :show, :update]
+    resources :modqueue, only: [:index]
+    resources :news_updates
+    resources :notes do
+      put :revert, on: :member
+      get :preview, on: :collection
+      post :preview, on: :collection
     end
-    resources :upload_media_assets, only: [:show, :index], path: "assets"
-  end
-  resources :upload_media_assets, only: [:show, :index]
-  resources :user_actions, only: [:index]
-  resources :users, except: [:edit] do
-    resources :actions, only: [:index], controller: "user_actions", as: "user_actions"
-    resources :favorites, only: [:index, :create, :destroy]
-    resources :favorite_groups, controller: "favorite_groups", only: [:index], as: "favorite_groups"
-    resource :email, only: [:show, :edit, :update, :destroy] do
-      get :verify
-      post :send_confirmation
-    end
+    resources :note_versions, only: [:index, :show]
+    resource :password_reset, only: [:create, :show, :edit, :update]
     resource :password, only: [:edit, :update]
-    resource :totp, only: [:edit, :update, :destroy]
-    resources :backup_codes, only: [:index, :create] do
-      get :confirm_recover, on: :collection
-      post :recover, on: :collection
+    resources :pools do
+      member do
+        put :revert
+        post :undelete
+      end
+      collection do
+        get :gallery
+      end
+      resource :order, only: [:edit], controller: "pool_orders"
     end
-    resources :uploads, only: [:index]
-    resources :user_events, only: [:index], path: "events"
-    resource :settings, only: [:show]
+    resource :pool_element, only: [:new, :create]
+    resources :pool_versions, only: [:index] do
+      member do
+        get :diff
+      end
+      collection do
+        get :search
+      end
+    end
+    resources :post_events, only: [:index]
+    resources :post_regenerations, only: [:create]
+    resources :post_replacements, only: [:index, :show, :new, :create]
+    resources :post_votes, only: [:index, :show, :create, :destroy]
 
-    get :change_name, on: :member, to: "user_name_change_requests#new"
-    get :custom_style, on: :collection
-    get :deactivate, on: :member     # /users/:id/deactivate
-    get :deactivate, on: :collection # /users/deactivate
-    get :promote, on: :member # /users/:id/promote
-    get :demote, on: :member # /users/:id/demote
-  end
-  get "/upgrade", to: "user_upgrades#new", as: "new_user_upgrade"
-  get "/user_upgrades/new", to: redirect("/upgrade")
-  resources :user_upgrades, only: [:new, :create, :show, :index] do
-    get :receipt, on: :member
-    get :payment, on: :member
-    put :refund, on: :member
-  end
-  resources :user_events, only: [:index]
-  resources :user_feedbacks, except: [:destroy]
-  resources :user_name_change_requests, only: [:new, :create, :show, :index]
-  resources :site_credentials, except: [:edit]
-  resources :webhooks, only: [] do
-    post :receive, on: :collection
-  end
-  resources :wiki_pages, id: /.+?(?=\.(?:json|xml|html)\z)|.+/ do
-    put :revert, on: :member
-    get :show_or_new, on: :collection
-  end
-  resources :wiki_page_versions, only: [:index, :show] do
-    collection do
-      get :diff
+    # XXX Use `only: []` to avoid redefining post routes defined at top of file.
+    resources :posts, only: [] do
+      resources :events, only: [:index], controller: "post_events", as: "post_events"
+      resources :favorites, only: [:index, :create, :destroy]
+      resources :replacements, only: [:index, :new, :create], controller: "post_replacements"
+      resource :artist_commentary, only: [:show, :edit] do
+        collection { put :create_or_update }
+        member { put :revert }
+      end
+      resource :votes, controller: "post_votes", only: [:create, :destroy], as: "post_votes"
+      member do
+        put :revert
+        put :copy_notes
+        get :show_seq
+        put :mark_as_translated
+      end
+      get :similar, to: "iqdb_queries#show"
     end
-  end
-  get "dmca", to: "dmca_requests#new", as: :dmca, format: false
-  post "dmca", to: "dmca_requests#create", format: false
-  get "dmca/template", to: "dmca_requests#template", as: :template_dmca, format: false
-  # Under /admin so the admin pages can be restricted by path in Cloudflare.
-  scope path: "admin" do
-    resources :dmca_requests, only: [:index, :show, :update] do
-      post :ban, on: :member
+    resources :post_appeals, except: [:destroy]
+    resources :post_flags, except: [:destroy]
+    resources :post_approvals, only: [:create, :index, :show]
+    resources :post_disapprovals, except: [:destroy]
+    resources :post_versions, only: [:index] do
+      member do
+        put :undo
+      end
+      collection do
+        get :search
+      end
+    end
+    resources :artist_commentaries, only: [:index, :show] do
+      collection do
+        put :create_or_update
+      end
+      member do
+        put :revert
+      end
+    end
+    resources :artist_commentary_versions, only: [:index, :show]
+    resources :rate_limits, only: [:index]
+    resources :reactions, only: [:index, :show, :create, :destroy]
+    resource :related_tag, only: [:show]
+    resources :reports, only: [:index, :show], id: %r{[^/.]+}
+    resources :robots, only: [:index]
+    resources :saved_searches, except: [:show]
+    resource :session, only: [:new, :create, :destroy] do
+      post :verify_totp, on: :collection
+      post :reauthenticate, on: :collection
+      get :confirm_password, on: :collection
+    end
+    resource :source, only: [:show]
+    resource :status, only: [:show], controller: "status"
+    resources :tags, only: [:index, :show, :edit, :update], id: /.+?(?=\.(?:json|xml|html)\z)|.+/
+    resources :tag_aliases, only: [:show, :index, :destroy]
+    resources :tag_implications, only: [:show, :index, :destroy]
+    resources :tag_versions, only: [:index, :show]
+
+    get "/redeem", to: "upgrade_codes#redeem", as: "redeem_upgrade_codes"
+    resources :upgrade_codes, only: [:index] do
+      get :redeem, on: :collection
+      post :upgrade, on: :collection
+    end
+
+    resources :uploads, only: [:index, :show, :new, :create] do
+      collection do
+        get :batch, to: redirect(path: "/uploads/new")
+      end
+      resources :upload_media_assets, only: [:show, :index], path: "assets"
+    end
+    resources :upload_media_assets, only: [:show, :index]
+    resources :user_actions, only: [:index]
+    resources :users, except: [:edit] do
+      resources :actions, only: [:index], controller: "user_actions", as: "user_actions"
+      resources :favorites, only: [:index, :create, :destroy]
+      resources :favorite_groups, controller: "favorite_groups", only: [:index], as: "favorite_groups"
+      resource :email, only: [:show, :edit, :update, :destroy] do
+        get :verify
+        post :send_confirmation
+      end
+      resource :password, only: [:edit, :update]
+      resource :totp, only: [:edit, :update, :destroy]
+      resources :backup_codes, only: [:index, :create] do
+        get :confirm_recover, on: :collection
+        post :recover, on: :collection
+      end
+      resources :uploads, only: [:index]
+      resources :user_events, only: [:index], path: "events"
+      resource :settings, only: [:show]
+
+      get :change_name, on: :member, to: "user_name_change_requests#new"
+      get :custom_style, on: :collection
+      get :deactivate, on: :member     # /users/:id/deactivate
+      get :deactivate, on: :collection # /users/deactivate
+      get :promote, on: :member # /users/:id/promote
+      get :demote, on: :member # /users/:id/demote
+    end
+    get "/upgrade", to: "user_upgrades#new", as: "new_user_upgrade"
+    get "/user_upgrades/new", to: redirect("/upgrade")
+    resources :user_upgrades, only: [:new, :create, :show, :index] do
+      get :receipt, on: :member
+      get :payment, on: :member
+      put :refund, on: :member
+    end
+    resources :user_events, only: [:index]
+    resources :user_feedbacks, except: [:destroy]
+    resources :user_name_change_requests, only: [:new, :create, :show, :index]
+    resources :site_credentials, except: [:edit]
+    resources :webhooks, only: [] do
+      post :receive, on: :collection
+    end
+    resources :wiki_pages, id: /.+?(?=\.(?:json|xml|html)\z)|.+/ do
+      put :revert, on: :member
+      get :show_or_new, on: :collection
+    end
+    resources :wiki_page_versions, only: [:index, :show] do
+      collection do
+        get :diff
+      end
+    end
+    get "dmca", to: "dmca_requests#new", as: :dmca, format: false
+    post "dmca", to: "dmca_requests#create", format: false
+    get "dmca/template", to: "dmca_requests#template", as: :template_dmca, format: false
+    # Under /admin so the admin pages can be restricted by path in Cloudflare.
+    scope path: "admin" do
+      resources :dmca_requests, only: [:index, :show, :update] do
+        post :ban, on: :member
+      end
     end
   end
 

@@ -410,14 +410,53 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
     context "on a RecordNotFound error" do
       should "return 404 Not Found even with a bad file extension" do
-        get post_path("bad.json")
+        get "/posts/bad.json"
         assert_response 404
 
-        get post_path("bad.jpg")
+        get "/posts/bad.jpg"
         assert_response 404
 
-        get post_path("bad.blah")
+        get "/posts/bad.blah"
         assert_response 404
+      end
+    end
+
+    context "on a record ID with trailing text" do
+      should "return 404 Not Found instead of the record with the ID it starts with" do
+        post = create(:post)
+
+        get "/posts/#{post.id}asd"
+        assert_response 404
+
+        get "/posts/#{post.id}asd.json"
+        assert_response 404
+
+        get "/posts/#{post.id}asd/favorites"
+        assert_response 404
+      end
+
+      should "return 404 Not Found for a list of IDs where only one is expected" do
+        post = create(:post)
+        other_post = create(:post)
+        user = create(:user)
+
+        get "/posts/#{post.id},"
+        assert_response 404
+
+        post_auth "/posts/#{post.id},#{other_post.id}/favorites.json", user
+        assert_response 404
+        assert_equal(0, user.favorites.count)
+      end
+
+      should "still find records by names starting with a number" do
+        create(:tag, name: "1girl")
+        create(:wiki_page, title: "1girl")
+
+        get "/tags/1girl"
+        assert_response :success
+
+        get "/wiki_pages/1girl"
+        assert_response :success
       end
     end
 

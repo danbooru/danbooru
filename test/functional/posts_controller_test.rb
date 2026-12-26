@@ -1898,13 +1898,6 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should_when_fixed "return 404 for an ID that ends in letters (#7384)" do
-        post = as(@user) { create(:post) }
-        get "/posts/#{post.id}asd"
-
-        assert_response 404
-      end
-
       context "a nonexistent post id" do
         should "return 404" do
           get post_path(id: 9_999_999)

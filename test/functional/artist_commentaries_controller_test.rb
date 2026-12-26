@@ -284,7 +284,7 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "return 404 when trying to revert a nonexistent commentary" do
-        put_auth revert_artist_commentary_path(-1, version_id: -1, format: "js"), @user
+        put_auth revert_artist_commentary_path(0, version_id: 0, format: "js"), @user
         assert_response 404
       end
 
