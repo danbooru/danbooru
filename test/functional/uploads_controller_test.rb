@@ -280,6 +280,13 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".upload-container[data-media-asset-id='#{media_asset.id}']"
       end
 
+      should "return 406 for a .js request for an upload with one file" do
+        upload = create(:completed_file_upload, uploader: @user)
+        get_auth upload_path(upload, format: :js), @user
+
+        assert_response 406
+      end
+
       should "render a failed upload" do
         upload = create(:upload, uploader: @user, status: "error", error: "Not an image or video")
         get_auth upload_path(upload), @user

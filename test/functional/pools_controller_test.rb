@@ -130,6 +130,11 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([collection.id], response.parsed_body.pluck("id"))
       end
 
+      should "return 406 for a .js request" do
+        get gallery_pools_path(format: :js)
+        assert_response 406
+      end
+
       should "use the first visible post as the cover" do
         as(@user) { @pool.update!(category: "series", post_ids: [999_999_999, @post.id]) }
 

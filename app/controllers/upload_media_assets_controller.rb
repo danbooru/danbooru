@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class UploadMediaAssetsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :xml, :json
+  respond_to :js, except: :show
 
   def index
     @defaults = { upload_id: params[:upload_id] }

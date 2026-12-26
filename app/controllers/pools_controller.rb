@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class PoolsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :xml, :json
+  respond_to :js, except: :gallery
 
   def index
     if request.format.html?
