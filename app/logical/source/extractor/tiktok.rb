@@ -86,9 +86,9 @@ class Source::Extractor::Tiktok < Source::Extractor
   end
 
   # Video URLs only work with the tt_chain_token cookie set by the page request that returned them. The cookie is kept
-  # in the HTTP session, so we download the video URL from our own page request instead of the given URL.
+  # in the HTTP session, so we download the video URL from our own page request instead of the given URL, if we can.
   def download_file!(download_url)
-    return super unless Source::URL.parse(download_url).try(:video_url?)
+    return super unless Source::URL.parse(download_url).try(:video_url?) && video_url(item).present?
 
     begin
       super(video_url(item))
@@ -98,7 +98,7 @@ class Source::Extractor::Tiktok < Source::Extractor
       # TikTok sometimes sets a token that doesn't work. If that happens, fetch the page again without the token to get
       # a new token and a new video URL.
       new_page = http.cookies(tt_chain_token: "").parsed_get(page_data_url)
-      super(video_url(item(new_page)))
+      super(video_url(item(new_page)) || download_url)
     end
   end
 end
