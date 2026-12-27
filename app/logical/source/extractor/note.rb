@@ -15,7 +15,7 @@ class Source::Extractor::Note < Source::Extractor
   end
 
   def profile_url
-    parsed_url.profile_url || parsed_referer&.profile_url
+    parsed_url.profile_url || parsed_referer&.profile_url || ("https://note.com/#{username}" if username.present?)
   end
 
   def display_name
