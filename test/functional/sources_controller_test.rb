@@ -63,6 +63,16 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_nil(response.parsed_body.dig("artist", "display_name"))
       end
 
+      should "work for a Reddit comment URL when Reddit can't be reached" do
+        stub_request(:get, "https://www.reddit.com/comments/1cruel0.json").to_timeout
+
+        get_auth source_path, @user, params: { url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/", format: "json" }
+
+        assert_response :success
+        assert_equal([], response.parsed_body["image_urls"])
+        assert_nil(response.parsed_body.dig("artist", "username"))
+      end
+
       context "for the source of an upload" do
         setup do
           @url = "https://panchokworkshop.com/520"
