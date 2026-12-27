@@ -1039,7 +1039,7 @@ class Post < ApplicationRecord
           return false
         end
 
-        notes.active.each do |note|
+        notes.active.order(:id).each do |note|
           note.copy_to(other_post)
         end
 

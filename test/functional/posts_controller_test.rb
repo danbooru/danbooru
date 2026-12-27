@@ -1711,6 +1711,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "list the post's notes from oldest to newest" do
+          notes = as(@user) { create_list(:note, 3, post: @post) }
+          as(@user) { notes.first.update!(body: "edited") }
+          get post_path(@post)
+
+          assert_response :success
+          assert_equal(@post.notes.pluck(:id).sort, css_select("#notes article").map { |article| article["data-id"].to_i })
+        end
+
         should "render a post that has a note with too many HTML attributes" do
           as(@user) { build(:note, post: @post, body: "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>").save!(validate: false) }
           get post_path(@post)
@@ -2766,6 +2775,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @dst.reload.notes.active.length)
         assert_equal(true, @dst.has_embedded_notes)
         assert_equal("lowres partially_translated translated", @dst.tag_string)
+      end
+
+      should "copy notes from oldest to newest" do
+        as(@user) do
+          create(:note, post: @src, width: 10, height: 10, body: "second")
+          @src.notes.active.first.update!(body: "first")
+        end
+
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+        assert_response :success
+        assert_equal(["first", "second"], @dst.notes.order(:id).pluck(:body))
       end
 
       should "start the version history of copied notes from version 1" do
