@@ -916,11 +916,8 @@ module Searchable
       model = association.klass
       if model == User && params["#{attr}_name"].present?
         name = params["#{attr}_name"]
-        if name.include?("*")
-          relation = visible(relation, attr).where(attr => User.visible(current_user).search({ name_matches: name }, current_user).reorder(nil))
-        else
-          relation = visible(relation, attr).where(attr => [User.visible(current_user).find_by_name(name)].compact)
-        end
+        # Load the user first, because a subquery can keep Postgres from using an index to sort the results.
+        relation = visible(relation, attr).where(attr => [User.visible(current_user).find_by_name(name)].compact)
       end
 
       if model == Post && params["#{attr}_tags_match"].present?
