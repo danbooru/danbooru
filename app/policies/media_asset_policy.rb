@@ -16,6 +16,7 @@ class MediaAssetPolicy < ApplicationPolicy
   # An asset without a post may be the old file of a replaced post, so it's hidden if the replaced post is hidden.
   def can_see_image?
     return false if record.removed?
+    return false if !record.is_public? && !user.is_approver?
 
     if record.post.present?
       record.post.visible?(user)
