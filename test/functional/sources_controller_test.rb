@@ -94,6 +94,17 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=d"], response.parsed_body["image_urls"])
       end
 
+      should "work for a Google image with a Blogger post as the referer" do
+        stub_request(:any, /blogger|blogspot|googleapis/).to_timeout
+        ref = "https://benbotport.blogspot.com/2011/06/mass-effect-2.html"
+
+        get_auth source_path, @user, params: { url: "https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=s0", ref: ref, format: "json" }
+
+        assert_response :success
+        assert_equal(["https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=d"], response.parsed_body["image_urls"])
+        assert_equal(ref, response.parsed_body["page_url"])
+      end
+
       context "for the source of an upload" do
         setup do
           @url = "https://panchokworkshop.com/520"
