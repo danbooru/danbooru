@@ -120,13 +120,6 @@ class ExceptionsAppTest < ActionDispatch::IntegrationTest
       assert_equal("Invalid request parameters: the multipart form data is empty or incomplete", response.parsed_body["message"])
     end
 
-    should "return 400 for a multipart filename in an encoding that isn't ASCII-compatible" do
-      post "/posts.json", params: "--abc\r\nContent-Disposition: form-data; name=\"file\"; filename*=UTF-16LE''x.jpg\r\n\r\nx\r\n--abc--\r\n", headers: { "Content-Type" => "multipart/form-data; boundary=abc" }
-
-      assert_response 400
-      assert_equal("Invalid request parameters: multipart filenames must use an ASCII-compatible encoding, like UTF-8", response.parsed_body["message"])
-    end
-
     should "return 400 for a multipart form with a Content-Disposition header without parameters" do
       post "/posts.json", params: "--abc\r\nContent-Disposition: form-data\r\n\r\nx\r\n--abc--\r\n", headers: { "Content-Type" => "multipart/form-data; boundary=abc" }
 
