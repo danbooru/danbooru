@@ -109,11 +109,11 @@ class ConvertCommandTest < ActiveSupport::TestCase
         )
         assert_invalid_bur(
           script: "convert favgroup:#{@favgroup.id} -> (cute)",
-          errors: ["Can't convert {{favgroup:#{@favgroup.id}}} -> [[(cute)]] ('(cute)' cannot begin with a '(')"],
+          errors: ["Can't convert {{favgroup:#{@favgroup.id}}} -> {{(cute)}} (must convert a pool or favgroup to a tag)"],
         )
         assert_invalid_bur(
           script: "convert favgroup:#{@favgroup.id} -> ~cute",
-          errors: ["Can't convert {{favgroup:#{@favgroup.id}}} -> [[~cute]] ('~cute' cannot begin with a '~')"],
+          errors: ["Can't convert {{favgroup:#{@favgroup.id}}} -> {{~cute}} (must convert a pool or favgroup to a tag)"],
         )
         assert_invalid_bur(
           script: "convert pool:cute_pool -> meta:",

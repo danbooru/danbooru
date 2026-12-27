@@ -572,6 +572,8 @@ class PostQueryParserTest < ActiveSupport::TestCase
         assert_equal(false, PostQuery.normalize("copy:touhou").is_simple_tag?)
         assert_equal(false, PostQuery.normalize("-1girl").is_simple_tag?)
         assert_equal(false, PostQuery.normalize("1girl 1boy").is_simple_tag?)
+        assert_equal(false, PostQuery.normalize("~1girl").is_simple_tag?)
+        assert_equal(false, PostQuery.normalize("(1girl)").is_simple_tag?)
       end
     end
 

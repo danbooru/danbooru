@@ -46,6 +46,18 @@ class NukeCommandTest < ActiveSupport::TestCase
           errors: ["Can't nuke {{rating:g}} (must be a tag or a pool)"],
         )
       end
+
+      should "raise an error when trying to nuke a tag with a search operator" do
+        assert_invalid_bur(
+          script: "nuke ~foo",
+          errors: ["Can't nuke {{~foo}} (must be a tag or a pool)"],
+        )
+
+        assert_invalid_bur(
+          script: "nuke (foo)",
+          errors: ["Can't nuke {{(foo)}} (must be a tag or a pool)"],
+        )
+      end
     end
 
     context "on approval" do

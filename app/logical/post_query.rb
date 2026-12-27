@@ -20,7 +20,7 @@ class PostQuery
   SINGLETON_METATAGS = ORDER_METATAGS + %w[limit random]
 
   attr_reader :current_user
-  private attr_reader :tag_limit, :safe_mode
+  private attr_reader :original_search, :tag_limit, :safe_mode
 
   delegate :tag?, :metatag?, :wildcard?, :metatags, :wildcards, :tag_names, :searched_tag_names, :to_infix, :to_pretty_string, to: :ast
   alias_method :safe_mode?, :safe_mode
@@ -52,14 +52,15 @@ class PostQuery
     post_query.with_implicit_metatags.posts
   end
 
-  #: ((String | PostQuery::AST) search_or_ast, ?current_user: User, ?tag_limit: Integer?, ?safe_mode: bool) -> void
-  def initialize(search_or_ast, current_user: User.anonymous, tag_limit: nil, safe_mode: false)
+  #: ((String | PostQuery::AST) search_or_ast, ?original_search: String?, ?current_user: User, ?tag_limit: Integer?, ?safe_mode: bool) -> void
+  def initialize(search_or_ast, original_search: nil, current_user: User.anonymous, tag_limit: nil, safe_mode: false)
     if search_or_ast.is_a?(AST)
       @ast = search_or_ast
     else
       @search = search_or_ast.to_s
     end
 
+    @original_search = original_search || @search
     @current_user = current_user
     @tag_limit = tag_limit
     @safe_mode = safe_mode
@@ -67,7 +68,7 @@ class PostQuery
 
   # Build a new PostQuery from the given AST and the current settings.
   def build(ast)
-    PostQuery.new(ast, current_user: current_user, tag_limit: tag_limit, safe_mode: safe_mode)
+    PostQuery.new(ast, original_search: original_search, current_user: current_user, tag_limit: tag_limit, safe_mode: safe_mode)
   end
 
   def builder
@@ -157,6 +158,7 @@ class PostQuery
   # True if this search consists only of a single non-negated tag, with no other metatags or operators.
   def is_simple_tag?
     return false unless ast.tag?
+    return false if original_search&.start_with?("~", "(")
 
     prefix, colon = ast.name.partition(":")
     !(colon.present? && prefix.in?(PostEdit::METATAGS))
@@ -283,7 +285,7 @@ class PostQuery
         else
           estimated_row_count
         end
-      elsif is_simple_tag?
+      elsif tag?
         tag.try(:post_count)
       elsif (is_metatag?(:status) || is_metatag?(:is)) && metatags.sole.value.downcase.in?(%w[pending flagged appealed modqueue unmoderated])
         exact_count(timeout)
