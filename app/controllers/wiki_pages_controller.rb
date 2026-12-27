@@ -78,11 +78,12 @@ class WikiPagesController < ApplicationController
 
   def show_or_new
     authorize WikiPage
+    title = params.expect(:title).to_s if params[:title].present?
 
-    if params[:title].blank?
+    if title.blank?
       redirect_to new_wiki_page_path(permitted_attributes(WikiPage))
     else
-      redirect_to wiki_page_path(params[:title])
+      redirect_to wiki_page_path(title)
     end
   end
 

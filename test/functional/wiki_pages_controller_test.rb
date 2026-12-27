@@ -438,9 +438,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to new_wiki_page_path
       end
 
-      should "return 400 for a title param that's a hash" do
+      should "return 400 for a title param that isn't a string" do
         get show_or_new_wiki_pages_path, params: { title: { x: "y" }}
         assert_response 400
+
+        get show_or_new_wiki_pages_path, params: { title: ["y"] }
+        assert_response 400
+      end
+
+      should "redirect to the page named true for a title param that's a boolean" do
+        post show_or_new_wiki_pages_path, params: { title: true }, as: :json, headers: { "X-HTTP-Method-Override" => "GET" }
+        assert_redirected_to wiki_page_path("true")
       end
     end
 
