@@ -70,6 +70,7 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(post_id: "1").with { @versions[1] }
       should respond_to_search(post_id: "4").with { @versions[2] }
       should respond_to_search(updater_name: -> { @user2.name }).with { @versions[1] }
+      should respond_to_search(updater: { name: -> { @user2.name }}).with { @versions[1] }
       should respond_to_search(is_new: "true").with { @versions[0] }
       should respond_to_search(is_new: "false").with { [@versions[2], @versions[1]] }
 
