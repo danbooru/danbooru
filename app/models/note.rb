@@ -8,6 +8,8 @@ class Note < ApplicationRecord
 
   belongs_to :post
   has_many :versions, -> { order("note_versions.id ASC") }, class_name: "NoteVersion", dependent: :destroy
+  # The post is already locked if it has unsaved changes, because it's being replaced.
+  before_validation(except_on: [:preview, :rate_limit]) { post.lock! if post && !post.changed? }
   normalizes :body, with: ->(body) { body.to_s.unicode_normalize(:nfc).normalize_whitespace(eol: "\r\n").strip }
 
   validates :x, presence: true
