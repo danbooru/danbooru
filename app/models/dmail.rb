@@ -70,7 +70,7 @@ class Dmail < ApplicationRecord
 
     def build_response(options = {})
       Dmail.new do |dmail|
-        if title.include?("Re:")
+        if title.start_with?("Re: ")
           dmail.title = title
         else
           dmail.title = "Re: #{title}".truncate(200)
