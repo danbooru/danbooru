@@ -56,6 +56,19 @@ module Source
           @work_id = work_id
           @title = title
 
+        # https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn/
+        in _, "reddit.com", ("user" | "u"), username, "comments", work_id, "comment", comment_id
+          @username = username
+          @work_id = work_id
+          @comment_id = comment_id
+
+        # https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/
+        in _, "reddit.com", ("user" | "u"), username, "comments", work_id, title, comment_id
+          @username = username
+          @work_id = work_id
+          @title = title
+          @comment_id = comment_id
+
         # https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND
         in _, "reddit.com", ("user" | "u"), username, "s", share_id
           @username = username
@@ -144,6 +157,8 @@ module Source
           "https://www.reddit.com/user/#{username}/comments/#{work_id}/#{title}"
         elsif subreddit.present? && work_id.present? && comment_id.present?
           "https://www.reddit.com/r/#{subreddit}/comments/#{work_id}/comment/#{comment_id}"
+        elsif username.present? && work_id.present? && comment_id.present?
+          "https://www.reddit.com/user/#{username}/comments/#{work_id}/comment/#{comment_id}"
         elsif subreddit.present? && work_id.present?
           "https://www.reddit.com/r/#{subreddit}/comments/#{work_id}"
         elsif subreddit.present? && share_id.present?
