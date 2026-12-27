@@ -14,9 +14,9 @@ class NewsUpdate < ApplicationRecord
 
   scope :active, -> { undeleted.where("created_at + duration >= ?", Time.zone.now) }
 
-  validate :validate_active, on: :create
   validates :duration, inclusion: { in: DURATIONS, message: "is not a valid duration" }, if: :duration_changed?
   validates :message, presence: true, length: { maximum: 280 }, if: -> { new_record? || message_changed? }
+  validate :validate_active, if: :duration
 
   after_save :create_mod_action
 
@@ -26,18 +26,20 @@ class NewsUpdate < ApplicationRecord
   end
 
   def validate_active
-    errors.add(:base, "Can't have more than one active news update at a time") if NewsUpdate.active.exists?
+    return if is_deleted? || (persisted? && expired?)
+
+    errors.add(:base, "Can't have more than one active news update at a time") if NewsUpdate.active.excluding(self).exists?
   end
 
   def create_mod_action
     if previously_new_record?
       ModAction.log("created news update ##{id}", :news_update_create, subject: self, user: updater)
-    elsif saved_change_to_message?
-      ModAction.log("updated news update ##{id}", :news_update_update, subject: self, user: updater)
     elsif is_deleted? == true && is_deleted_before_last_save == false
       ModAction.log("deleted news update ##{id}", :news_update_delete, subject: self, user: updater)
     elsif is_deleted? == false && is_deleted_before_last_save == true
       ModAction.log("undeleted news update ##{id}", :news_update_undelete, subject: self, user: updater)
+    elsif saved_change_to_message? || saved_change_to_duration?
+      ModAction.log("updated news update ##{id}", :news_update_update, subject: self, user: updater)
     end
   end
 

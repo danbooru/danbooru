@@ -97,6 +97,24 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#news-updates > div", count: 1, text: "zzz"
       end
 
+      should "log a mod action when only the duration is changed" do
+        @news_update = create(:news_update, creator: @admin)
+        put_auth news_update_path(@news_update), @admin, params: { news_update: { duration: "P2D" }}
+
+        assert_redirected_to(news_updates_path)
+        assert_equal(true, @news_update.mod_actions.news_update_update.exists?)
+      end
+
+      should "not extend an expired news update while another one is active" do
+        @news_update = create(:news_update, created_at: 10.days.ago)
+        create(:news_update)
+        put_auth news_update_path(@news_update), @admin, params: { news_update: { duration: "P14D" }}, as: :json
+
+        assert_response 422
+        assert_equal(["Can't have more than one active news update at a time"], response.parsed_body.dig("errors", "base"))
+        assert_equal(7.days, @news_update.reload.duration)
+      end
+
       should "not work for a regular user" do
         @news_update = create(:news_update)
         put_auth news_update_path(@news_update), create(:user), params: { news_update: { message: "zzz" }}
@@ -194,6 +212,15 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
 
         get_auth posts_path, @admin
         assert_select "#news-updates > div", count: 1, text: @news_update.message
+      end
+
+      should "not work while another news update is active" do
+        @news_update = create(:news_update, is_deleted: true)
+        create(:news_update)
+        put_auth news_update_path(@news_update), @admin, params: { news_update: { is_deleted: false }}
+
+        assert_response :success
+        assert_equal(true, @news_update.reload.is_deleted?)
       end
 
       should "not work for a regular user" do
