@@ -68,18 +68,17 @@ class ArtistsController < ApplicationController
   end
 
   def show_or_new
-    raise ActionController::BadRequest, "name parameter must be a string" unless params[:name].nil? || params[:name].is_a?(String)
+    name = params.expect(:name).to_s if params[:name].present?
+    @artist = Artist.find_by_name(name)
 
-    @artist = Artist.find_by_name(params[:name])
-
-    if params[:name].blank?
+    if name.blank?
       authorize Artist
       redirect_to new_artist_path(permitted_attributes(Artist))
     elsif @artist.present?
       authorize @artist
       redirect_to artist_path(@artist)
     else
-      @artist = authorize Artist.new(name: params[:name])
+      @artist = authorize Artist.new(name: name)
       respond_with(@artist)
     end
   end
