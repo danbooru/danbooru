@@ -14,13 +14,7 @@ class Source::Extractor::Google < Source::Extractor
   end
 
   def image_urls
-    if sub_extractor.present?
-      sub_extractor.image_urls
-    elsif parsed_url.full_image_url.present?
-      [parsed_url.full_image_url]
-    else
-      []
-    end
+    [parsed_url.full_image_url || parsed_url.to_s]
   end
 
   def other_names

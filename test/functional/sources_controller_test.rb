@@ -87,6 +87,13 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_nil(response.parsed_body.dig("artist_commentary", "description"))
       end
 
+      should "return the original Google image when the referer is an unknown site" do
+        get_auth source_path, @user, params: { url: "https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=w600", ref: "https://example.com/page", format: "json" }
+
+        assert_response :success
+        assert_equal(["https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=d"], response.parsed_body["image_urls"])
+      end
+
       context "for the source of an upload" do
         setup do
           @url = "https://panchokworkshop.com/520"
