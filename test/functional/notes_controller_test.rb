@@ -265,6 +265,16 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return an error if the post's notes are too long in total" do
+        stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, 100) do
+          note = { x: 0, y: 0, width: 10, height: 10, body: "x" * 101, post_id: create(:post).id }
+          post_auth notes_path, @user, params: { note: note, format: "json" }
+
+          assert_response 422
+          assert_equal(["Post can't have more than 100 characters of notes in total"], response.parsed_body["reasons"])
+        end
+      end
+
       should "return an error for a missing position" do
         post = create(:post)
         post_auth notes_path, @user, params: { note: { x: "", y: "", width: "", height: "", body: "abc", post_id: post.id }, format: :json }
@@ -564,12 +574,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("<b>x</b>", response.parsed_body["sanitized_body"])
       end
 
-      should "allow previewing a note when the post is at the limit for notes" do
+      should "allow previewing a note when the post is at the limits for notes" do
         stub_const(Note, :MAX_NOTES_PER_POST, 1) do
-          note = { x: 0, y: 0, width: 10, height: 10, body: @note.body, post_id: @note.post_id }
-          post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+          stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, @note.body.size) do
+            note = { x: 0, y: 0, width: 10, height: 10, body: @note.body, post_id: @note.post_id }
+            post_auth preview_notes_path, @user, params: { note: note, format: "json" }
 
-          assert_response :success
+            assert_response :success
+          end
         end
       end
 

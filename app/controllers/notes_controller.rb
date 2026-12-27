@@ -45,7 +45,7 @@ class NotesController < ApplicationController
   def update
     @note = Note.find(params[:id])
     @note.attributes = permitted_attributes(@note)
-    authorize(@note).save
+    authorize(@note).post.with_lock { @note.reload.update(permitted_attributes(@note)) }
 
     respond_with(@note, location: edit_note_path(@note)) do |format|
       format.json do
@@ -67,7 +67,7 @@ class NotesController < ApplicationController
   def revert
     @note = authorize Note.find(params[:id])
     @version = @note.versions.find(params.expect(:version_id))
-    @note.revert_to(@version, attributes: policy(@note).permitted_attributes_for_update)
+    @note.post.with_lock { @note.reload.revert_to(@version, attributes: policy(@note).permitted_attributes_for_update) }
 
     respond_with(@note) do |format|
       format.html { redirect_to post_path(@note.post, anchor: "note-#{@note.id}") }

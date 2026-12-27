@@ -239,6 +239,33 @@ class NoteTest < ActiveSupport::TestCase
         end
       end
 
+      should "not validate if the post's active notes are too long in total" do
+        stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, 100) do
+          create(:note, post: @post, body: "x" * 60)
+          create(:note, post: @post, body: "x" * 60, is_active: false)
+
+          assert_equal(true, build(:note, post: @post, body: "x" * 40).valid?)
+
+          @note = build(:note, post: @post, body: "x" * 41)
+          assert_equal(false, @note.valid?)
+          assert_equal(["Post can't have more than 100 characters of notes in total"], @note.errors.full_messages)
+        end
+      end
+
+      should "not allow editing or undeleting a note if it would make the post's notes too long in total" do
+        stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, 100) do
+          @note = create(:note, post: @post, body: "x" * 60)
+          @deleted_note = create(:note, post: @post, body: "x" * 60, is_active: false)
+
+          assert_equal(true, @note.update(body: "x" * 100))
+          assert_equal(false, @note.update(body: "x" * 101))
+          assert_equal(["Post can't have more than 100 characters of notes in total"], @note.errors.full_messages)
+
+          assert_equal(false, @deleted_note.update(is_active: true))
+          assert_equal(["Post can't have more than 100 characters of notes in total"], @deleted_note.errors.full_messages)
+        end
+      end
+
       should "create a version" do
         assert_difference("NoteVersion.count", 1) do
           travel(1.day) do
