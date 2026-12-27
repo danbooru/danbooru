@@ -214,10 +214,6 @@ class User < ApplicationRecord
 
   concerning :NameMethods do
     class_methods do
-      def name_to_id(name)
-        find_by_name(name).try(:id)
-      end
-
       # Find the user who is currently using this name, or if nobody is, find the user(s) that have used this name in the past.
       def name_or_past_name_matches(name, current_user:)
         users = name_matches(name).load

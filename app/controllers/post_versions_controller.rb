@@ -5,6 +5,8 @@ class PostVersionsController < ApplicationController
   respond_to :html, :xml, :json
   respond_to :js, only: [:undo]
 
+  helper_method :uploader_name
+
   def index
     @post_versions = authorize PostVersion.paginated_search(params, count_pages: params.dig(:search, :post_id).present?)
 
@@ -37,6 +39,13 @@ class PostVersionsController < ApplicationController
   end
 
   private
+
+  # The uploader to show in the search form. `search[uploader_name]` is the old form of `search[post][uploader_name]`.
+  def uploader_name
+    post_params = search_params[:post]
+    name = post_params[:uploader_name] if post_params.is_a?(ActionController::Parameters)
+    name || search_params[:uploader_name]
+  end
 
   def check_availabililty
     return if PostVersion.enabled?

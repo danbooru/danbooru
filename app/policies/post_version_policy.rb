@@ -10,7 +10,7 @@ class PostVersionPolicy < ApplicationPolicy
   end
 
   def searchable_attributes
-    %i[id updated_at updater post_id tags added_tags removed_tags rating rating_changed parent_id parent_changed source source_changed version]
+    %i[id updated_at updater post uploader tags added_tags removed_tags rating rating_changed parent_id parent_changed source source_changed version]
   end
 
   def api_attributes

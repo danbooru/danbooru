@@ -33,6 +33,24 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
           assert_select "select[name='search[source_changed]'] option[selected][value=true]"
         end
       end
+
+      should "keep the uploader in the form" do
+        get search_post_versions_path(search: { post: { uploader_name: "foo" }})
+        assert_response :success
+        assert_select "input[name='search[post][uploader_name]'][value=foo]"
+
+        get search_post_versions_path(search: { uploader_name: "foo" })
+        assert_response :success
+        assert_select "input[name='search[post][uploader_name]'][value=foo]"
+      end
+
+      should "not fail if the post param isn't a hash" do
+        get search_post_versions_path(search: { post: "foo" })
+        assert_response :success
+
+        get search_post_versions_path(search: { post: ["foo"] })
+        assert_response :success
+      end
     end
 
     context "index action" do
@@ -84,6 +102,27 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([version.id], response.parsed_body.pluck("id"))
       end
 
+      should "search by the post and its uploader" do
+        uploader = create(:user)
+        post = as(uploader) { create(:post, uploader: uploader, tag_string: "tagme") }
+
+        get post_versions_path(search: { post: { uploader_name: uploader.name }}), as: :json
+        assert_response :success
+        assert_equal(post.versions.ids, response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { uploader: { name: uploader.name }}), as: :json
+        assert_response :success
+        assert_equal(post.versions.ids, response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { post_tags_match: "id:#{post.id}" }), as: :json
+        assert_response :success
+        assert_equal(post.versions.ids, response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { post: { uploader_name: "nonexistent" }}), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       should "list edits by other users to a user's uploads for search[uploader_name] and search[updater_id_not]" do
         uploader = create(:user)
         other_user = create(:user)
@@ -105,19 +144,26 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "keep the uploader and edits by others filters in the search form" do
-        get post_versions_path(search: { uploader_name: @user.name, updater_id_not: @user.id, is_new: false })
+        get post_versions_path(search: { post: { uploader_name: @user.name }, updater_id_not: @user.id, is_new: false })
 
         assert_response :success
-        assert_select "form input[name='search[uploader_name]'][value=?]", @user.name
+        assert_select "form input[name='search[post][uploader_name]'][value=?]", @user.name
         assert_select "form input[type=hidden][name='search[updater_id_not]'][value=?]", @user.id.to_s
         assert_select "form input[type=hidden][name='search[is_new]'][value=?]", "false"
+      end
+
+      should "keep the uploader in the search form for the old search[uploader_name] param" do
+        get post_versions_path(search: { uploader_name: @user.name })
+
+        assert_response :success
+        assert_select "form input[name='search[post][uploader_name]'][value=?]", @user.name
       end
 
       should "not add hidden filters to the search form when they aren't used" do
         get post_versions_path
 
         assert_response :success
-        assert_select "form input[name='search[uploader_name]']"
+        assert_select "form input[name='search[post][uploader_name]']"
         assert_select "form input[name='search[updater_id_not]']", count: 0
         assert_select "form input[name='search[is_new]']", count: 0
       end

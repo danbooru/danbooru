@@ -13,6 +13,7 @@ class PostVersion < ApplicationRecord
 
   belongs_to :post
   belongs_to_updater counter_cache: "post_update_count"
+  has_one :uploader, through: :post
 
   def self.enabled?
     Rails.env.test? || Danbooru.config.aws_sqs_archives_url.present?
@@ -46,7 +47,7 @@ class PostVersion < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      parsed = parse_search_params!(params, changed_tags: :string, all_changed_tags: :string, any_changed_tags: :string, tag_matches: :string, uploader_name: :string)
+      parsed = parse_search_params!(params, changed_tags: :string, all_changed_tags: :string, any_changed_tags: :string, tag_matches: :string)
 
       if parsed[:changed_tags]
         q = q.changed_tags_include_all(parsed[:changed_tags].scan(/[^[:space:]]+/))
@@ -62,10 +63,6 @@ class PostVersion < ApplicationRecord
 
       if parsed[:tag_matches]
         q = q.tag_matches(parsed[:tag_matches])
-      end
-
-      if parsed[:uploader_name]
-        q = q.where(post_id: Post.where(uploader_id: User.name_to_id(parsed[:uploader_name])))
       end
 
       if params[:is_new].to_s.truthy?

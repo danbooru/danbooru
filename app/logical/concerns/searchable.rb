@@ -917,7 +917,7 @@ module Searchable
       if model == User && params["#{attr}_name"].present?
         name = relation.parse_search_params!(params, "#{attr}_name": :string).values.sole
         # Load the user first, because a subquery can keep Postgres from using an index to sort the results.
-        relation = visible(relation, attr).where(attr => [User.visible(current_user).find_by_name(name)].compact)
+        relation = where_association(visible(relation, attr), association, [User.visible(current_user).find_by_name(name)].compact)
       end
 
       if model == Post && params["#{attr}_tags_match"].present?
@@ -951,8 +951,9 @@ module Searchable
     # Turn a search on a `through` association into a search on the direct association it starts from. Handles ones that
     # go through another `through` association, like Upload -> upload_media_assets -> media_assets -> posts.
     #
-    # @rbs return: [ActiveRecord::Reflection, ActiveRecord::Relation] -- The direct association, and the records to find
-    #   in it.
+    # @rbs subquery: ActiveRecord::Relation | Array[ApplicationRecord] -- The records to find in the association.
+    # @rbs return: [ActiveRecord::Reflection, ActiveRecord::Relation | Array[ApplicationRecord]] -- The direct
+    #   association, and the records to find in it.
     def resolve_through_association(association, subquery)
       return [association, subquery] unless association.through_reflection?
 
