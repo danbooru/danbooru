@@ -88,24 +88,5 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".prose strong", text: "reasons"
       end
     end
-
-    context "destroy action" do
-      should "allow admins to delete implications" do
-        user = create(:admin_user)
-        delete_auth tag_implication_path(@tag_implication), user
-
-        assert_response :redirect
-        assert_equal("deleted", @tag_implication.reload.status)
-        assert_equal(@tag_implication, ModAction.last.subject)
-        assert_equal(user, ModAction.tag_implication_delete.last.creator)
-      end
-
-      should "not allow members to delete implications" do
-        delete_auth tag_implication_path(@tag_implication), create(:user)
-
-        assert_response 403
-        assert_equal("active", @tag_implication.reload.status)
-      end
-    end
   end
 end

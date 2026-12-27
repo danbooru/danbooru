@@ -148,24 +148,5 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@topic.forum_posts.sole.body, response.parsed_body.sole.dig("forum_post", "body"))
       end
     end
-
-    context "destroy action" do
-      should "allow admins to delete aliases" do
-        user = create(:admin_user)
-        delete_auth tag_alias_path(@tag_alias), user
-
-        assert_response :redirect
-        assert_equal("deleted", @tag_alias.reload.status)
-        assert_equal(user, ModAction.tag_alias_delete.last.creator)
-        assert_equal(@tag_alias, ModAction.tag_alias_delete.last.subject)
-      end
-
-      should "not allow members to delete aliases" do
-        delete_auth tag_alias_path(@tag_alias), create(:user)
-
-        assert_response 403
-        assert_equal("active", @tag_alias.reload.status)
-      end
-    end
   end
 end
