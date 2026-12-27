@@ -86,6 +86,18 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "allow combining exif: searches in ai_tags_match" do
+        upload = create(:completed_file_upload, uploader: @user)
+        search = "exif:File:FileType=JPEG or exif:File:FileType=PNG"
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: search }}, as: :json
+        assert_response :success
+        assert_equal([upload.id], response.parsed_body.pluck("id"))
+
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: "exif:File:FileType exif:File:FileType=JPEG" }}, as: :json
+        assert_response :success
+        assert_equal([upload.id], response.parsed_body.pluck("id"))
+      end
+
       should "not show other people's uploads to anonymous users" do
         upload = create(:completed_source_upload, uploader: @user)
         get uploads_path

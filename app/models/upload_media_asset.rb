@@ -46,7 +46,7 @@ class UploadMediaAsset < ApplicationRecord
   end
 
   def self.exif_matches(string)
-    merge(MediaAsset.exif_matches(string))
+    joins(media_asset: :media_metadata).where(MediaAsset.exif_matches(string).where_clause.ast)
   end
 
   def self.search(params, current_user)
