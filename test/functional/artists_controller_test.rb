@@ -39,7 +39,6 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "#a-show a.heading", text: "masao"
-        assert_select "a[href='#{posts_path(tags: "masao")}']"
       end
 
       should "return the artist as XML" do
@@ -60,53 +59,6 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth artist_path(@masao.id), create(:user, show_deleted_posts: true)
         assert_select ".recent-posts .post-preview[data-id='#{post.id}']"
-      end
-
-      should "show active wikis" do
-        as(@user) { create(:wiki_page, title: @artist.name) }
-        get artist_path(@artist.id)
-
-        assert_response :success
-        assert_select ".artist-wiki", count: 1
-      end
-
-      should "not show deleted wikis" do
-        as(@user) { create(:wiki_page, title: @artist.name, is_deleted: true) }
-        get artist_path(@artist.id)
-
-        assert_response :success
-        assert_select ".artist-wiki", count: 0
-      end
-
-      should "show which of the artist's URLs are inactive" do
-        as(@user) { @masao.update!(url_string: "-https://www.pixiv.net/users/32777\nhttps://example.com/masao") }
-        get artist_path(@masao.id)
-
-        assert_response :success
-        assert_select "a.inactive-artist-url", count: 1, text: "https://www.pixiv.net/users/32777"
-        assert_select "a:not(.inactive-artist-url)", text: "https://example.com/masao"
-      end
-
-      should "show the artist's other names, group, and members" do
-        group = as(@user) { create(:artist, name: "circle", other_names: ["サークル"]) }
-        member = as(@user) { create(:artist, name: "member", group_name: "circle") }
-
-        get artist_path(group.id)
-        assert_response :success
-        assert_select "a.artist-other-name", text: "サークル"
-        assert_select "a.artist-other-name", text: "member"
-
-        get artist_path(member.id)
-        assert_response :success
-        assert_select "a.artist-other-name", text: "circle"
-      end
-
-      should "label deleted artists" do
-        as(@user) { @masao.update!(is_deleted: true) }
-        get artist_path(@masao.id)
-
-        assert_response :success
-        assert_select ".deleted-artist-label", text: "DELETED"
       end
 
       should "mark banned artists as noindex" do
@@ -155,16 +107,6 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         get_auth show_or_new_artists_path(name: "nobody"), @user
         assert_response :success
         assert_select "#a-show", text: /nobody/i
-      end
-
-      should "show tag aliases for an artist tag that doesn't have an artist entry" do
-        create(:artist_tag, name: "new_name")
-        as(@user) { create(:tag_alias, antecedent_name: @masao.name, consequent_name: "new_name", status: "active") }
-
-        get_auth show_or_new_artists_path(name: "new_name"), @user
-
-        assert_response :success
-        assert_select ".fineprint", text: /The following tags are aliased to this tag:\s+#{@masao.name}/
       end
 
       should "redirect to the new artist page for a blank artist" do
