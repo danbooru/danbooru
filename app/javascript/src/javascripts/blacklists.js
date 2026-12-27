@@ -175,8 +175,11 @@ class Post {
   // Re-apply all blacklist rules on the post when a rule or the post changes.
   applyRules() {
     this.score = parseInt(this.post.getAttribute("data-score"));
+    let tags = splitWords(this.post.getAttribute("data-tags"));
+
+    this.tagCount = tags.length;
     this.tags = new Set([
-      ...splitWords(this.post.getAttribute("data-tags")),
+      ...tags,
       ...splitWords(this.post.getAttribute("data-flags")).map(s => `status:${s}`),
       `rating:${this.post.getAttribute("data-rating")}`,
       `uploaderid:${this.post.getAttribute("data-uploader-id")}`,
@@ -193,6 +196,8 @@ class Post {
       return term.slice("rating:".length).split(",").some(rating => this.tags.has(`rating:${rating}`));
     } else if (term.startsWith("score:")) {
       return term.slice("score:".length).split(",").some(value => matchesNumber(this.score, value));
+    } else if (term.startsWith("tagcount:")) {
+      return term.slice("tagcount:".length).split(",").some(value => matchesNumber(this.tagCount, value));
     } else {
       return this.tags.has(term);
     }

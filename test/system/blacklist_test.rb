@@ -307,6 +307,29 @@ class BlacklistSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a rule with a tag count" do
+      setup do
+        @few_tags_post = create(:post, tag_string: "1girl solo")
+        @many_tags_post = create(:post, tag_string: "1girl solo smile hat")
+      end
+
+      should "hide posts with a matching number of tags" do
+        User.any_instance.stubs(:blacklisted_tags).returns("1girl tagcount:<4")
+        visit posts_path
+
+        assert_post_hidden @few_tags_post
+        assert_post_not_blacklisted @many_tags_post
+      end
+
+      should "not hide posts with an excluded number of tags" do
+        User.any_instance.stubs(:blacklisted_tags).returns("1girl -tagcount:1,2")
+        visit posts_path
+
+        assert_post_not_blacklisted @few_tags_post
+        assert_post_hidden @many_tags_post
+      end
+    end
+
     context "on the /comments page" do
       setup do
         as(@user) { create(:comment, post: @blacklisted_post) }
