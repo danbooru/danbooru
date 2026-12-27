@@ -15,6 +15,19 @@ class PostRegenerationsControllerTest < ActionDispatch::IntegrationTest
         assert_no_enqueued_jobs(only: RegeneratePostJob)
       end
 
+      should "return 400 for a category param that isn't a single value" do
+        post_auth post_regenerations_path, @mod, params: { post_id: @post.id, category: ["iqdb"] }
+        assert_response 400
+
+        post_auth post_regenerations_path, @mod, params: { post_id: @post.id, category: { a: "iqdb" }}
+        assert_response 400
+
+        post_auth "/post_regenerations?post_id=#{@post.id}&category[]", @mod
+        assert_response 400
+
+        assert_no_enqueued_jobs(only: RegeneratePostJob)
+      end
+
       should "regenerate the post in a background job" do
         post_auth post_regenerations_path, @mod, params: { post_id: @post.id, category: "iqdb" }
 

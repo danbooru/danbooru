@@ -6,7 +6,9 @@ class SourcesController < ApplicationController
   def show
     authorize :source, policy_class: SourcePolicy
 
-    @source = Source::Extractor.find(params[:url], params[:ref], fetch_unknown_sites: known_source?) if params[:url].present?
+    url = params.expect(:url).to_s if params[:url].present?
+    ref = params.expect(:ref).to_s if params[:ref].present?
+    @source = Source::Extractor.find(url, ref, fetch_unknown_sites: known_source?) if url.present?
     @mode = params[:mode] || "card"
 
     respond_with(@source.to_h) do |format|
