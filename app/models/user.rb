@@ -962,24 +962,22 @@ class User < ApplicationRecord
 
   module SearchMethods
     def search(params, current_user)
-      params = params.dup
-      params[:name_matches] = params.delete(:name) if params[:name].present?
+      q = search_attributes(params.except(:name), current_user: current_user)
 
-      q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, name: :string, name_matches: :string, any_name_matches: :string, name_or_past_name_matches: :string, min_level: :integer, max_level: :integer)
+      name = parsed[:name] || parsed[:name_matches]
 
-      if params[:name_matches].present?
-        q = q.where_ilike(:name, normalize_name(params[:name_matches]))
+      if name
+        q = q.where_ilike(:name, normalize_name(name))
       end
 
-      if params[:any_name_matches].present?
-        q = q.any_name_matches(params[:any_name_matches], current_user:)
+      if parsed[:any_name_matches]
+        q = q.any_name_matches(parsed[:any_name_matches], current_user:)
       end
 
-      if params[:name_or_past_name_matches].present?
-        q = q.name_or_past_name_matches(params[:name_or_past_name_matches], current_user:)
+      if parsed[:name_or_past_name_matches]
+        q = q.name_or_past_name_matches(parsed[:name_or_past_name_matches], current_user:)
       end
-
-      parsed = parse_search_params!(params, min_level: :integer, max_level: :integer)
 
       if parsed[:min_level]
         q = q.where(level: parsed[:min_level]..)

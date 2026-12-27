@@ -704,6 +704,12 @@ class SearchableTest < ActiveSupport::TestCase
           assert_search_equals(@p1, uploader: { name: @p1.uploader.name }, uploader_id: @p1.uploader.id)
           assert_search_equals([], uploader: { name: @p1.uploader.name }, uploader_id: @p2.uploader.id)
         end
+
+        should "raise an error for a name that isn't a string" do
+          assert_raises(Searchable::SearchError) { Post.search({ approver_name: ["a"] }, User.anonymous) }
+          assert_raises(Searchable::SearchError) { Post.search({ approver_name: { a: "a" }}, User.anonymous) }
+          assert_raises(Searchable::SearchError) { Post.search({ approver_name: true }, User.anonymous) }
+        end
       end
 
       context "for a post association" do

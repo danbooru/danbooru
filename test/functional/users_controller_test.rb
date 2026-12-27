@@ -7,6 +7,20 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for name params that aren't strings" do
+        get users_path(search: { name: ["foo"] }), as: :json
+        assert_response 422
+
+        get users_path(search: { name_matches: { a: "foo" }}), as: :json
+        assert_response 422
+
+        get users_path(search: { any_name_matches: ["foo"] }), as: :json
+        assert_response 422
+
+        get users_path(search: { name_or_past_name_matches: ["foo"] }), as: :json
+        assert_response 422
+      end
+
       should "return 422 for level params that aren't strings or integers" do
         get users_path, params: { search: { min_level: ["1"] }}, as: :json
         assert_response 422

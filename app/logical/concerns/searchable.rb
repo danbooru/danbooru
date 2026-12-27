@@ -915,7 +915,7 @@ module Searchable
 
       model = association.klass
       if model == User && params["#{attr}_name"].present?
-        name = params["#{attr}_name"]
+        name = relation.parse_search_params!(params, "#{attr}_name": :string).values.sole
         # Load the user first, because a subquery can keep Postgres from using an index to sort the results.
         relation = visible(relation, attr).where(attr => [User.visible(current_user).find_by_name(name)].compact)
       end
