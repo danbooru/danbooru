@@ -750,7 +750,7 @@ class User < ApplicationRecord
 
     # The list of blacklist rules. Each line in the blacklist is a rule.
     def blacklist_rules #: Array[String]
-      blacklisted_tags.to_s.downcase.gsub(/(rating:\w)\w+/, '\1').lines.map(&:strip).compact_blank
+      blacklisted_tags.to_s.downcase.gsub(/(?<=rating:)[\w,]+/) { |ratings| ratings.split(",").map(&:first).join(",") }.lines.map(&:strip).compact_blank
     end
   end
 

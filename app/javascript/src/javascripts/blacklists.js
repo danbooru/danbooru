@@ -159,6 +159,16 @@ class Post {
     this.update();
   }
 
+  // @param {String} tag - A tag or metatag from a rule, e.g. `1girl` or `rating:q,e`.
+  // @returns {Boolean} - True if the post has the tag, or any of the ratings in a list of ratings.
+  hasTag(tag) {
+    if (tag.startsWith("rating:")) {
+      return tag.slice("rating:".length).split(",").some(rating => this.tags.has(`rating:${rating}`));
+    } else {
+      return this.tags.has(tag);
+    }
+  }
+
   // @returns {Boolean} - True if the post is blacklisted, i.e. at least one rule matches the post and is enabled.
   get blacklisted() {
     return [...this.rules].some(rule => rule.enabled);
@@ -275,9 +285,9 @@ class Rule {
   match(post) {
     let score_test = this.min_score === null || post.score < this.min_score;
 
-    return (this.require.every(tag => post.tags.has(tag)) && score_test)
-      && (this.optional.length === 0 || this.optional.some(tag => post.tags.has(tag)))
-      && !this.exclude.some(tag => post.tags.has(tag));
+    return (this.require.every(tag => post.hasTag(tag)) && score_test)
+      && (this.optional.length === 0 || this.optional.some(tag => post.hasTag(tag)))
+      && !this.exclude.some(tag => post.hasTag(tag));
   }
 
   // Apply this rule to a single post.
