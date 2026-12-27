@@ -288,6 +288,12 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tr", text: /Duration/, count: 0
       end
 
+      should "return 406 for a .js request" do
+        get media_asset_path(create(:media_asset), format: :js)
+
+        assert_response 406
+      end
+
       should "show the delete file link at the end of the menu for admins" do
         @media_asset = create(:media_asset)
 

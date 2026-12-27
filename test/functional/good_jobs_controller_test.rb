@@ -38,6 +38,18 @@ class GoodJobsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "return 400 for a JSON param name that isn't valid UTF-8" do
+        # Filter params like in production. Otherwise the filter is only set once another test loads an encrypted model.
+        filter = Rails.application.env_config["action_dispatch.parameter_filter"]
+        Rails.application.env_config["action_dispatch.parameter_filter"] = [:password]
+
+        post good_job.root_path, headers: { "Content-Type": "application/json", "X-Http-Method-Override": "GET" }, params: %({"\xFF": 1}).b
+
+        assert_response 400
+      ensure
+        Rails.application.env_config["action_dispatch.parameter_filter"] = filter
+      end
+
       should "clear the current user before the next request" do
         get_auth good_job.jobs_path, create(:superadmin_user), reauthenticate: true
 

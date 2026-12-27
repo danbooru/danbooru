@@ -322,6 +322,21 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
         assert_match(/Error occurred while parsing request parameters/, response.body)
       end
+
+      should "return 400 Bad Request for a param name that isn't valid UTF-8" do
+        # Filter params like in production. Otherwise the filter is only set once another test loads an encrypted model.
+        filter = Rails.application.env_config["action_dispatch.parameter_filter"]
+        Rails.application.env_config["action_dispatch.parameter_filter"] = [:password]
+
+        assert_no_difference("WikiPage.count") do
+          post wiki_pages_path(format: :json), params: %({"wiki_page": {"title": "test", "body": "test", "\xFF": 1}}).b, headers: @headers, env: @env
+        end
+
+        assert_response 400
+        assert_equal("ActionDispatch::Http::Parameters::ParseError", response.parsed_body["error"])
+      ensure
+        Rails.application.env_config["action_dispatch.parameter_filter"] = filter
+      end
     end
 
     context "on a HEAD request" do

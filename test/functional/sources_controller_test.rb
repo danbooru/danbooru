@@ -177,6 +177,12 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#a-show .card", count: 1
       end
 
+      should "work for a JS response without a URL" do
+        get_auth source_path(format: :js), @user, xhr: true
+
+        assert_response :success
+      end
+
       should "work for a HTML response with a URL" do
         get_auth source_path, @user, params: { url: "https://twitter.com/ttguweiz/status/1794358058526892509" }
 

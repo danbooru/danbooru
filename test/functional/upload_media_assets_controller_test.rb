@@ -142,6 +142,14 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "return 406 for a .js request" do
+        user = create(:user)
+        upload = create(:completed_file_upload, uploader: user)
+        get_auth upload_media_asset_path(upload.upload_media_assets.first, format: :js), user, xhr: true
+
+        assert_response 406
+      end
+
       should "not show someone else's uploads" do
         @upload_media_asset = create(:upload_media_asset)
         get upload_media_asset_path(@upload_media_asset)

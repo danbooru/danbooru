@@ -16,7 +16,8 @@ def parse_json(request_body)
   data.is_a?(Hash) ? data : { _json: data }
 end
 
-# Recursively counts all hash keys and array elements in parsed JSON, raising once the limit is exceeded.
+# Recursively counts all hash keys and array elements in parsed JSON, raising once the limit is exceeded. Also rejects
+# names that aren't valid UTF-8, because Rails' parameter filter raises on them before any controller code runs.
 def count_json_params(value, limit:, count: 0)
   children = case value
   when Hash then value.each_value
@@ -26,6 +27,10 @@ def count_json_params(value, limit:, count: 0)
 
   count += value.size
   raise Rack::QueryParser::QueryLimitError, "total number of parameters exceeds limit (#{limit})" if count > limit
+
+  if value.is_a?(Hash) && !value.each_key.all?(&:valid_encoding?)
+    raise Rack::QueryParser::InvalidParameterError, "parameter names must be valid UTF-8"
+  end
 
   children.each { |item| count = count_json_params(item, limit: limit, count: count) }
   count

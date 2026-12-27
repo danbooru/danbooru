@@ -280,6 +280,13 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".upload-container[data-media-asset-id='#{media_asset.id}']"
       end
 
+      should "return 406 for a .js request for an upload with one file" do
+        upload = create(:completed_file_upload, uploader: @user)
+        get_auth upload_path(upload, format: :js), @user
+
+        assert_response 406
+      end
+
       should "render a failed upload" do
         upload = create(:upload, uploader: @user, status: "error", error: "Not an image or video")
         get_auth upload_path(upload), @user
@@ -427,6 +434,26 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 422
         assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], response.parsed_body.dig("errors", "base"))
+      end
+
+      should "treat the filename as UTF-8 regardless of its charset" do
+        assert_difference("Upload.count", 1) do
+          body = "--xyz\r\nContent-Disposition: form-data; name=\"upload[files][0]\"; filename*=UTF-16LE''%E3%81%82.jpg\r\nContent-Type: image/jpeg\r\n\r\n".b + File.binread("test/files/jpg/test.jpg") + "\r\n--xyz--\r\n".b
+          post_auth uploads_path(format: :json), @user, headers: { "Content-Type": "multipart/form-data; boundary=xyz" }, params: body
+        end
+
+        assert_response 201
+        assert_equal(["file://あ.jpg"], Upload.last.upload_media_assets.map(&:source_url))
+      end
+
+      should "fail if the filename isn't valid UTF-8 and has a charset" do
+        assert_no_difference("Upload.count") do
+          body = "--xyz\r\nContent-Disposition: form-data; name=\"upload[files][0]\"; filename*=ISO-8859-1''a%FF.jpg\r\nContent-Type: image/jpeg\r\n\r\n".b + File.binread("test/files/jpg/test.jpg") + "\r\n--xyz--\r\n".b
+          post_auth uploads_path(format: :json), @user, headers: { "Content-Type": "multipart/form-data; boundary=xyz" }, params: body
+        end
+
+        assert_response 422
+        assert_equal(["'a\uFFFD.jpg' isn't a valid filename (filenames must be UTF-8)"], response.parsed_body.dig("errors", "base"))
       end
 
       should "succeed if the filename has non-ASCII characters" do

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  respond_to :html, :json, :xml, :js
+  respond_to :html, :json, :xml
+  respond_to :js, except: :show
 
   def index
     @media_assets = authorize MediaAsset.visible(current_user).paginated_search(params, limit: per_page, max_limit: PostSets::Post::MAX_PER_PAGE, count_pages: false)

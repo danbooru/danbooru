@@ -5,8 +5,8 @@ Danbooru.RelatedTag.update_selected();
 
 if ($("#c-uploads #a-show").length) {
   Danbooru.Utility.alpineReady(() => {
-    let sourceTitle = <%= raw @source.dtext_artist_commentary_title.to_json %>;
-    let sourceDesc = <%= raw @source.dtext_artist_commentary_desc.to_json %>;
+    let sourceTitle = <%= raw @source&.dtext_artist_commentary_title.to_json %>;
+    let sourceDesc = <%= raw @source&.dtext_artist_commentary_desc.to_json %>;
 
     if (sourceTitle || sourceDesc) {
       $("#post_artist_commentary_original_title").val(sourceTitle);

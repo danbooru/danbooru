@@ -18,7 +18,7 @@
         <p>Nobody here but us chickens!</p>
       <% end %>
 
-      <%= link_to "Return to previous page", :back %>
+      <%= link_to "Return to previous page", :back if controller.url_from(request.referer) %>
     </div>
   </div>
 </div>
