@@ -21,7 +21,7 @@ class Note < ApplicationRecord
   validate :validate_body_tags, if: -> { new_record? || body_changed? }, except_on: [:rate_limit, :copy, :preview]
   validate :validate_note_within_image
   validate :validate_post_can_have_notes, on: :create
-  validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }
+  validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }, except_on: :preview
   after_save :update_post
   after_save :create_version
 

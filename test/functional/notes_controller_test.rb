@@ -564,6 +564,15 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("<b>x</b>", response.parsed_body["sanitized_body"])
       end
 
+      should "allow previewing a note when the post is at the limit for notes" do
+        stub_const(Note, :MAX_NOTES_PER_POST, 1) do
+          note = { x: 0, y: 0, width: 10, height: 10, body: @note.body, post_id: @note.post_id }
+          post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+          assert_response :success
+        end
+      end
+
       should "return an error for HTML with too many tags" do
         note = { x: 0, y: 0, width: 10, height: 10, body: "<i>x</i>" * 251, post_id: @note.post_id }
         post_auth preview_notes_path, @user, params: { note: note, format: "json" }
