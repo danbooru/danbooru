@@ -142,6 +142,27 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
       assert_equal("", response.body)
     end
 
+    should "link to the previous page when there is a referrer" do
+      get "/qwoiqogieqg", headers: { Referer: tags_url }
+
+      assert_response 404
+      assert_select "#a-not-found a[href='#{tags_url}']", text: "Return to previous page"
+    end
+
+    should "not link to the previous page when there is no referrer" do
+      get "/qwoiqogieqg"
+
+      assert_response 404
+      assert_select "#a-not-found a", text: "Return to previous page", count: 0
+    end
+
+    should "not link to the previous page when the referrer can't be parsed" do
+      get "/qwoiqogieqg", headers: { Referer: "#{root_url}wiki_pages/a|b" }
+
+      assert_response 404
+      assert_select "#a-not-found a", text: "Return to previous page", count: 0
+    end
+
     should "render the 404 page when page_not_found_pool_id is configured" do
       as(create(:user)) do
         @post = create(:post, tag_string: "artist:bkub")
