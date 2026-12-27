@@ -23,6 +23,7 @@ module Source::Tests::URL
         "https://www.reddit.com/ttyccp",
         "https://redd.it/ttyccp",
         "https://www.reddit.com/r/tales/s/RtMDlrF5yo",
+        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
         "https://www.redditmedia.com/mediaembed/wi4nfq",
         "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/",
         "https://www.reddit.com/comments/1cruel0/comment/l43980q/",
@@ -34,7 +35,6 @@ module Source::Tests::URL
       should be_profile_url(
         "https://www.reddit.com/user/xSlimes",
         "https://www.reddit.com/u/Valshier",
-        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
         "https://old.reddit.com/user/etm18boi/submitted",
       )
 
@@ -46,6 +46,7 @@ module Source::Tests::URL
 
     should parse_url("https://i.redd.it/p5utgk06ryq81").into(full_image_url: nil)
     should parse_url("https://preview.redd.it/p5utgk06ryq81").into(full_image_url: nil)
+    should parse_url("https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND").into(page_url: "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND")
     should parse_url("https://www.reddit.com/login").into(page_url: nil)
     should parse_url("https://www.reddit.com/settings").into(page_url: nil)
 

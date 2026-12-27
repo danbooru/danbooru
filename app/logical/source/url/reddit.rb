@@ -148,6 +148,8 @@ module Source
           "https://www.reddit.com/r/#{subreddit}/comments/#{work_id}"
         elsif subreddit.present? && share_id.present?
           "https://www.reddit.com/r/#{subreddit}/s/#{share_id}"
+        elsif username.present? && share_id.present?
+          "https://www.reddit.com/u/#{username}/s/#{share_id}"
         elsif work_id.present? && comment_id.present?
           "https://www.reddit.com/comments/#{work_id}/comment/#{comment_id}"
         elsif work_id.present?
