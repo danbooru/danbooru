@@ -330,6 +330,54 @@ class BlacklistSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a rule with an is: metatag" do
+      setup do
+        @general_post = create(:post, tag_string: "1girl", rating: "g")
+        @sensitive_post = create(:post, tag_string: "1girl", rating: "s")
+        @questionable_post = create(:post, tag_string: "1girl", rating: "q")
+        @explicit_post = create(:post, tag_string: "1girl", rating: "e")
+      end
+
+      should "hide NSFW posts for is:nsfw" do
+        User.any_instance.stubs(:blacklisted_tags).returns("is:nsfw")
+        visit posts_path
+
+        assert_post_not_blacklisted @general_post
+        assert_post_not_blacklisted @sensitive_post
+        assert_post_hidden @questionable_post
+        assert_post_hidden @explicit_post
+      end
+
+      should "not hide SFW posts for -is:sfw" do
+        User.any_instance.stubs(:blacklisted_tags).returns("1girl -is:sfw")
+        visit posts_path
+
+        assert_post_not_blacklisted @general_post
+        assert_post_not_blacklisted @sensitive_post
+        assert_post_hidden @questionable_post
+        assert_post_hidden @explicit_post
+      end
+
+      should "hide posts with the given rating" do
+        User.any_instance.stubs(:blacklisted_tags).returns("is:safe\nis:explicit")
+        visit posts_path
+
+        assert_post_not_blacklisted @general_post
+        assert_post_hidden @sensitive_post
+        assert_post_not_blacklisted @questionable_post
+        assert_post_hidden @explicit_post
+      end
+
+      should "hide posts with the given status" do
+        pending_post = create(:post, tag_string: "1girl", is_pending: true)
+        User.any_instance.stubs(:blacklisted_tags).returns("is:pending")
+        visit posts_path
+
+        assert_post_hidden pending_post
+        assert_post_not_blacklisted @general_post
+      end
+    end
+
     context "on the /comments page" do
       setup do
         as(@user) { create(:comment, post: @blacklisted_post) }

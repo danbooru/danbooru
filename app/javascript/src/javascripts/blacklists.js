@@ -2,6 +2,14 @@ import { isModifiedClick, splitWords } from './utility';
 import Cookie from './cookie';
 import Alpine from '@alpinejs/csp';
 
+// The `is:` metatags that match each rating.
+const RATING_ALIASES = {
+  g: ["general", "sfw"],
+  s: ["sensitive", "safe", "sfw"],
+  q: ["questionable", "nsfw"],
+  e: ["explicit", "nsfw"],
+};
+
 // @param {Number} number - The number to check, e.g. a post's score.
 // @param {String} value - The value to match, e.g. `5`, `<5`, `<=5`, `>5`, `>=5`, `1..5`, `1...5`, `..5`, or `5..`.
 // @returns {Boolean} - True if the number matches the value.
@@ -175,13 +183,15 @@ class Post {
   // Re-apply all blacklist rules on the post when a rule or the post changes.
   applyRules() {
     this.score = parseInt(this.post.getAttribute("data-score"));
+    let rating = this.post.getAttribute("data-rating");
     let tags = splitWords(this.post.getAttribute("data-tags"));
 
     this.tagCount = tags.length;
     this.tags = new Set([
       ...tags,
-      ...splitWords(this.post.getAttribute("data-flags")).map(s => `status:${s}`),
-      `rating:${this.post.getAttribute("data-rating")}`,
+      ...splitWords(this.post.getAttribute("data-flags")).flatMap(s => [`status:${s}`, `is:${s}`]),
+      `rating:${rating}`,
+      ...RATING_ALIASES[rating].map(s => `is:${s}`),
       `uploaderid:${this.post.getAttribute("data-uploader-id")}`,
     ]);
 
