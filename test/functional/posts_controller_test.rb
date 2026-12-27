@@ -870,6 +870,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "count the upvote: metatag against the tag limit" do
+          get posts_path, params: { tags: "1girl solo upvote:#{@user.name}" }
+
+          assert_response 422
+          assert_select "h1", "Search Error"
+        end
+
         should "render an error for a random: metatag that isn't a number" do
           get posts_path(format: :json), params: { tags: "random:abc" }
 

@@ -9,7 +9,7 @@ class PostQuery
   # Metatags that don't count against the user's tag limit.
   UNLIMITED_METATAGS = %w[
     status rating limit is id date age filesize filetype parent child md5 width
-    height duration mpixels ratio score upvote upvotes downvotes favcount embedded
+    height duration mpixels ratio score upvotes downvotes favcount embedded
     tagcount pixiv_id pixiv
   ]
 
