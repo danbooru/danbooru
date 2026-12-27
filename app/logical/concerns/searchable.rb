@@ -343,7 +343,7 @@ module Searchable
     raise SearchError, e.message
   end
 
-  # Clamp numbers and times to the range the database supports, so that values that are too large don't raise an error.
+  # Clamp numbers, times, and durations to the range the database supports, so that values that are too large don't raise an error.
   # E.g. `id:99999999999999999999` becomes `id:2147483647` for integer columns.
   def clamp_to_column_range(arg, field)
     case arg
@@ -351,6 +351,9 @@ module Searchable
       Range.new(clamp_to_column_range(arg.begin, field), clamp_to_column_range(arg.end, field), arg.exclude_end?)
     when Array
       arg.map { |value| clamp_to_column_range(value, field) }
+    when ActiveSupport::Duration
+      # The most that fits in a Postgres interval given in hours or seconds. Some old bans last over 100,000 years.
+      [arg, 106_751_991.days].min
     when Time
       # Postgres supports 4713 BC to 294276 AD. The limits are a year inside that range, to leave room for time zones.
       arg.clamp(Time.zone.local(-4711), Time.zone.local(294_275))

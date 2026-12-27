@@ -183,6 +183,8 @@ class BansControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(expired: "false").with { @ban2 }
       should respond_to_search(duration: "<1w").with { @ban1 }
       should respond_to_search(duration_lt: "1w").with { @ban1 }
+      should respond_to_search(duration_gt: "999999999999y").with { [] }
+      should respond_to_search(duration: "<999999999999y").with { [@ban2, @ban1] }
 
       should "return 422 for an invalid duration" do
         get bans_path(format: :json, search: { duration_eq: "x" })
