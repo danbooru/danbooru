@@ -35,6 +35,17 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("1", response.parsed_body.at_xpath("/counts/posts").text)
       end
 
+      should "return 400 for a tags param that isn't a string" do
+        get posts_counts_path(format: :json, tags: ["aaa"])
+        assert_response 400
+
+        get posts_counts_path(format: :json, tags: { a: "aaa" })
+        assert_response 400
+
+        get "/counts/posts.json?tags[]"
+        assert_response 400
+      end
+
       should "return a 422 error for searches with too many tags" do
         get posts_counts_path(format: :json, tags: "a b c d")
         assert_response 422

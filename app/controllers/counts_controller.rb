@@ -4,6 +4,8 @@ class CountsController < ApplicationController
   respond_to :html, :xml, :json
 
   def posts
+    raise ActionController::BadRequest, "tags parameter must be a string" unless params[:tags].nil? || params[:tags].is_a?(String)
+
     post_query = PostQuery.normalize(params[:tags], current_user: current_user, tag_limit: current_user.tag_query_limit)
     authorize post_query, policy_class: PostQueryPolicy
     post_query.validate_tag_limit!

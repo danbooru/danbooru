@@ -1339,6 +1339,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(posts[0])
       end
 
+      should "return 400 for q and tags params that aren't single values" do
+        get show_seq_post_path(@post), params: { seq: "next", q: ["touhou"] }
+        assert_response 400
+
+        get show_seq_post_path(@post), params: { seq: "next", tags: { a: "touhou" }}
+        assert_response 400
+      end
+
       should "skip banned posts the user can't see" do
         posts = create_list(:post, 5)
         posts[1].update!(is_banned: true)
@@ -1398,6 +1406,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         get_auth random_posts_path(tags: "ordvote:#{@user.name}"), @user
 
         assert_redirected_to(post_path(@post, q: "ordvote:#{@user.name}"))
+      end
+
+      should "return 400 for a tags param that isn't a string" do
+        get random_posts_path, params: { tags: ["aaaa"] }
+        assert_response 400
+
+        get random_posts_path, params: { tags: { a: "aaaa" }}
+        assert_response 400
       end
 
       should "return a 404 when no random posts can be found" do
