@@ -2,6 +2,41 @@ import { isModifiedClick, splitWords } from './utility';
 import Cookie from './cookie';
 import Alpine from '@alpinejs/csp';
 
+// The `is:` metatags that match each rating.
+const RATING_ALIASES = {
+  g: ["general", "sfw"],
+  s: ["sensitive", "safe", "sfw"],
+  q: ["questionable", "nsfw"],
+  e: ["explicit", "nsfw"],
+};
+
+// @param {Number} number - The number to check, e.g. a post's score.
+// @param {String} value - The value to match, e.g. `5`, `<5`, `<=5`, `>5`, `>=5`, `1..5`, `1...5`, `..5`, or `5..`.
+// @returns {Boolean} - True if the number matches the value.
+function matchesNumber(number, value) {
+  let [, first, dots, last] = value.match(/^([+-]?\d+)(\.\.\.?)([+-]?\d+)$/) ?? [];
+  if (dots) {
+    let min = Math.min(first, last);
+    let max = Math.max(first, last);
+    return number >= min && (dots === "..." ? number < max : number <= max);
+  }
+
+  let [, min, max] = value.match(/^(?:([+-]?\d+)\.\.|\.\.([+-]?\d+))$/) ?? [];
+  if (min || max) {
+    return min ? number >= Number(min) : number <= Number(max);
+  }
+
+  let [, operator, operand] = value.match(/^([<>]=?)?([+-]?\d+)$/) ?? [];
+
+  switch (operator) {
+  case "<": return number < Number(operand);
+  case "<=": return number <= Number(operand);
+  case ">": return number > Number(operand);
+  case ">=": return number >= Number(operand);
+  default: return number === Number(operand);
+  }
+}
+
 // A blacklist represents a set of blacklist rules that match against a set of posts.
 class Blacklist {
   // @param {HTMLElement} root - The root DOM element that contains the blacklist controls.
@@ -148,10 +183,15 @@ class Post {
   // Re-apply all blacklist rules on the post when a rule or the post changes.
   applyRules() {
     this.score = parseInt(this.post.getAttribute("data-score"));
+    let rating = this.post.getAttribute("data-rating");
+    let tags = splitWords(this.post.getAttribute("data-tags"));
+
+    this.tagCount = tags.length;
     this.tags = new Set([
-      ...splitWords(this.post.getAttribute("data-tags")),
-      ...splitWords(this.post.getAttribute("data-flags")).map(s => `status:${s}`),
-      `rating:${this.post.getAttribute("data-rating")}`,
+      ...tags,
+      ...splitWords(this.post.getAttribute("data-flags")).flatMap(s => [`status:${s}`, `is:${s}`]),
+      `rating:${rating}`,
+      ...RATING_ALIASES[rating].map(s => `is:${s}`),
       `uploaderid:${this.post.getAttribute("data-uploader-id")}`,
     ]);
 
@@ -159,13 +199,17 @@ class Post {
     this.update();
   }
 
-  // @param {String} tag - A tag or metatag from a rule, e.g. `1girl` or `rating:q,e`.
-  // @returns {Boolean} - True if the post has the tag, or any of the ratings in a list of ratings.
-  hasTag(tag) {
-    if (tag.startsWith("rating:")) {
-      return tag.slice("rating:".length).split(",").some(rating => this.tags.has(`rating:${rating}`));
+  // @param {String} term - A tag or metatag from a rule, e.g. `1girl`, `rating:q,e`, or `score:<5`.
+  // @returns {Boolean} - True if the post has the tag, or matches any of the values in a metatag's list.
+  matchesTerm(term) {
+    if (term.startsWith("rating:")) {
+      return term.slice("rating:".length).split(",").some(rating => this.tags.has(`rating:${rating}`));
+    } else if (term.startsWith("score:")) {
+      return term.slice("score:".length).split(",").some(value => matchesNumber(this.score, value));
+    } else if (term.startsWith("tagcount:")) {
+      return term.slice("tagcount:".length).split(",").some(value => matchesNumber(this.tagCount, value));
     } else {
-      return this.tags.has(tag);
+      return this.tags.has(term);
     }
   }
 
@@ -220,16 +264,12 @@ class Rule {
     this.exclude = [];
     this.optional = [];
     this.posts = new Set();
-    this.min_score = null;
 
     this.tags.forEach(tag => {
       if (tag.charAt(0) === '-') {
         this.exclude.push(tag.slice(1));
       } else if (tag.charAt(0) === '~') {
         this.optional.push(tag.slice(1));
-      } else if (tag.match(/^score:<.+/)) {
-        var score = tag.match(/^score:<(.+)/)[1];
-        this.min_score = parseInt(score);
       } else {
         this.require.push(tag);
       }
@@ -283,11 +323,9 @@ class Rule {
   // @param {Post} post - The post to check against this rule.
   // @returns {Boolean} - True if the rule matches the post.
   match(post) {
-    let score_test = this.min_score === null || post.score < this.min_score;
-
-    return (this.require.every(tag => post.hasTag(tag)) && score_test)
-      && (this.optional.length === 0 || this.optional.some(tag => post.hasTag(tag)))
-      && !this.exclude.some(tag => post.hasTag(tag));
+    return this.require.every(term => post.matchesTerm(term))
+      && (this.optional.length === 0 || this.optional.some(term => post.matchesTerm(term)))
+      && !this.exclude.some(term => post.matchesTerm(term));
   }
 
   // Apply this rule to a single post.
