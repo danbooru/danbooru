@@ -85,6 +85,8 @@ class CommentsController < ApplicationController
   end
 
   def index_by_post
+    raise ActionController::BadRequest, "tags parameter must be a string" unless params[:tags].nil? || params[:tags].is_a?(String)
+
     @limit = params.fetch(:limit, 20)
     @posts = Post.where.not(last_comment_bumped_at: nil).user_tag_match(params[:tags]).reorder("last_comment_bumped_at DESC NULLS LAST").paginate(params[:page], limit: @limit, max_limit: 200, search_count: params[:search])
     authorize @posts

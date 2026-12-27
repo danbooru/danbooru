@@ -51,11 +51,12 @@ class PostsController < ApplicationController
 
   def show_seq
     authorize Post
-    context = PostSearchContext.new(params)
+    q = params.expect(:q).to_s if params[:q].present?
+    context = PostSearchContext.new(params.merge(q: q, tags: tags_param))
     if context.post_id
-      redirect_to(post_path(context.post_id, q: params[:q]))
+      redirect_to(post_path(context.post_id, q: q))
     else
-      redirect_to(post_path(params[:id], q: params[:q]))
+      redirect_to(post_path(params[:id], q: q))
     end
   end
 
@@ -142,12 +143,12 @@ class PostsController < ApplicationController
   end
 
   def random
-    @post = Post.user_tag_match(params[:tags]).random(1).take
+    @post = Post.user_tag_match(tags_param).random(1).take
     authorize @post, policy_class: PostPolicy
 
     raise ActiveRecord::RecordNotFound if @post.nil?
     respond_with(@post) do |format|
-      format.html { redirect_to post_path(@post, q: params[:tags]) }
+      format.html { redirect_to post_path(@post, q: tags_param) }
     end
   end
 
@@ -162,13 +163,17 @@ class PostsController < ApplicationController
 
   private
 
-  def post_set
-    @post_set ||= begin
-      tag_query = params[:tags]
-      raise ActionController::BadRequest, "tags parameter must be a string" unless tag_query.nil? || tag_query.is_a?(String)
+  # Not `params.expect(:tags) if params[:tags].present?`, because `?tags[]` is blank, so
+  # it would be treated like a missing param and match every post.
+  def tags_param #: String?
+    tags = params[:tags]
+    raise ActionController::BadRequest, "tags parameter must be a string" unless tags.nil? || tags.is_a?(String)
 
-      PostSets::Post.new(tag_query, params[:page], params[:limit].presence, user: current_user, format: request.format.symbol, show_votes: show_votes?)
-    end
+    tags
+  end
+
+  def post_set
+    @post_set ||= PostSets::Post.new(tags_param, params[:page], params[:limit].presence, user: current_user, format: request.format.symbol, show_votes: show_votes?)
   end
 
   def log_search_query

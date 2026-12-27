@@ -78,6 +78,14 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_select "div#post_#{other_post.id}", count: 1
         end
 
+        should "return 400 for a tags param that isn't a string" do
+          get comments_path(group_by: "post", tags: ["touhou"])
+          assert_response 400
+
+          get comments_path(group_by: "post", tags: { a: "touhou" })
+          assert_response 400
+        end
+
         should "not bump posts with nonbumping comments" do
           create(:comment, post: @post, do_not_bump_post: true)
           get comments_path(group_by: "post")

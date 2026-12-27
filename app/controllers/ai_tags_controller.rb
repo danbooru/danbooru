@@ -15,16 +15,19 @@ class AITagsController < ApplicationController
 
   # Add the tag to the post, or remove the tag from the post.
   def tag
+    raise ActionController::BadRequest, "tag parameter must be a string" unless params[:tag].nil? || params[:tag].is_a?(String)
+
     @ai_tag = authorize AITag.find_by!(media_asset_id: params[:media_asset_id], tag_id: params[:tag_id])
     @post = @ai_tag.post
+    tag = params[:tag]
     notice = nil
 
     @post.with_lock do
       authorize @ai_tag
 
-      if params[:tag].present?
-        @ai_tag.update_post(add: params[:tag])
-        notice = "Post ##{@post.id}: Reverted to [[#{params[:tag]}]]."
+      if tag.present?
+        @ai_tag.update_post(add: tag)
+        notice = "Post ##{@post.id}: Reverted to [[#{tag}]]."
       elsif params[:mode] == "remove"
         @ai_tag.update_post(remove: @ai_tag.name)
         notice = "Post ##{@post.id}: Removed [[#{@ai_tag.tag.pretty_name}]]."

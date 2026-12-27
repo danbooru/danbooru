@@ -233,6 +233,20 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(DText.format_inline("Post ##{@post.id}: Reverted to [[rating:e]]."), flash[:notice])
       end
 
+      should "return 400 for a tag param that isn't a single value" do
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { tag: ["solo"] }, xhr: true
+        assert_response 400
+
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { tag: { a: "solo" }}, xhr: true
+        assert_response 400
+
+        put_auth "#{tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag)}?tag[]", @user, xhr: true
+        assert_response 400
+
+        assert_equal(false, @post.reload.has_tag?("solo"))
+        assert_equal(false, @post.has_tag?(@ai_tag.tag.name))
+      end
+
       should "show an error message for an invalid parent: metatag" do
         put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { tag: "parent:abc" }, xhr: true
 

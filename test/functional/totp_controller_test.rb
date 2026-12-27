@@ -167,6 +167,32 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, @user.user_events.totp_enable.exists?)
         end
 
+        should "return 400 for a signed_secret that's missing or isn't a single value" do
+          @user = create(:user)
+          @totp = TOTP.new(username: @user.name)
+          login_as(@user, reauthenticate: true)
+
+          put user_totp_path(user_id: @user), params: { totp: { verification_code: @totp.code }}
+          assert_response 400
+
+          put user_totp_path(user_id: @user), params: { totp: { signed_secret: [@totp.signed_secret], verification_code: @totp.code }}
+          assert_response 400
+
+          put user_totp_path(user_id: @user), params: { totp: { signed_secret: { a: @totp.signed_secret }, verification_code: @totp.code }}
+          assert_response 400
+
+          assert_equal(false, @user.reload.totp.present?)
+        end
+
+        should "not enable 2FA for a signed_secret that isn't a string" do
+          @user = create(:user)
+
+          put_auth user_totp_path(user_id: @user), @user, params: { totp: { signed_secret: 1, verification_code: "123456" }}, as: :json, reauthenticate: true
+
+          assert_response 403
+          assert_equal(false, @user.reload.totp.present?)
+        end
+
         should "not allow a user to enable 2FA for another user" do
           @user = create(:user)
           @totp = TOTP.new(username: @user.name)

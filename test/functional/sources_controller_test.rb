@@ -17,6 +17,20 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "return 400 for url and ref params that aren't strings" do
+        get_auth source_path, @user, params: { url: ["https://example.com"], format: "json" }
+        assert_response 400
+
+        get_auth source_path, @user, params: { url: { a: "https://example.com" }, format: "json" }
+        assert_response 400
+
+        get_auth source_path, @user, params: { url: "https://example.com", ref: ["https://example.com"], format: "json" }
+        assert_response 400
+
+        get_auth source_path, @user, params: { url: "https://example.com", ref: { a: "https://example.com" }, format: "json" }
+        assert_response 400
+      end
+
       should "work for a pixiv URL" do
         get_auth source_path, @user, params: { url: "http://www.pixiv.net/member_illust.php?mode=medium&illust_id=14901720", format: "json" }
         assert_response :success
