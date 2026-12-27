@@ -8,7 +8,8 @@ dialog.dialog-component {
   inset: 0;
   z-index: 999;
   max-width: calc(100vw - 1rem);
-  max-height: calc(100vh - 1rem);
+  max-height: 90vh;
+  max-height: 90dvh; /* On phones, vh includes the space behind the browser's toolbar. */
   margin: auto;
   overflow: visible; /* Don't cut off autocomplete menus, which are added inside the dialog. */
   color: var(--text-color);
