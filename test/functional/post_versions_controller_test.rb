@@ -61,6 +61,14 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("updater_name must be a string", response.parsed_body["message"])
       end
 
+      should "return nothing for an updater_name that doesn't exist" do
+        @post.versions.update_all(updater_id: nil) # rubocop:disable Rails/SkipsModelValidations
+
+        get post_versions_path, params: { search: { updater_name: "no_such_user" }}, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       should "list edits by other users to a user's uploads for search[uploader_name] and search[updater_id_not]" do
         uploader = create(:user)
         other_user = create(:user)

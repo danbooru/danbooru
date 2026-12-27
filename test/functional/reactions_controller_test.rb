@@ -27,6 +27,20 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([@hidden_reaction.id, @public_reaction.id], response.parsed_body.pluck("id"))
         assert_equal(@hidden_post.body, response.parsed_body.first.dig("model", "body"))
       end
+
+      should "return no results when searching two types of model" do
+        get_auth reactions_path(search: { Comment: { id: 1 }, ForumPost: { id: @public_post.id }}), @user, as: :json
+
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "return no results when the model search doesn't match the model type" do
+        get_auth reactions_path(search: { model_type: "Comment", ForumPost: { id: @public_post.id }}), @user, as: :json
+
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
     end
 
     context "show action" do

@@ -65,7 +65,7 @@ class PostVersion < ApplicationRecord
       end
 
       if parsed[:updater_name]
-        q = q.where(updater_id: User.name_to_id(parsed[:updater_name]))
+        q = q.where(updater_id: Array(User.name_to_id(parsed[:updater_name])))
       end
 
       if parsed[:uploader_name]

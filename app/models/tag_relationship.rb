@@ -90,7 +90,7 @@ class TagRelationship < ApplicationRecord
       end
 
       if parsed[:category]
-        q = q.joins(:consequent_tag).where("tags.category": parsed[:category])
+        q = q.where(consequent_tag: Tag.where(category: parsed[:category]))
       end
 
       case params[:order].to_s.downcase

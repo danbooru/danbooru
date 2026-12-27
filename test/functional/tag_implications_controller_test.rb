@@ -64,6 +64,19 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(creator_name: -> { @user.name }).with { @other_implication }
         should respond_to_search(creator: { level: User::Levels::BUILDER }).with { @other_implication }
       end
+
+      should "sort by the antecedent tag's post count when searching by category" do
+        create(:tag, name: "cat", post_count: 100)
+        create(:tag, name: "feline", post_count: 1)
+        create(:tag, name: "dog", post_count: 50)
+        create(:tag, name: "canine", post_count: 200)
+        cat_implication = create(:tag_implication, antecedent_name: "cat", consequent_name: "feline")
+        dog_implication = create(:tag_implication, antecedent_name: "dog", consequent_name: "canine")
+
+        get tag_implications_path, params: { search: { category: Tag.categories.general, order: "antecedent_tag_count" }}, as: :json
+        assert_response :success
+        assert_equal([cat_implication.id, dog_implication.id, @tag_implication.id, @unrelated_implication.id], response.parsed_body.pluck("id"))
+      end
     end
 
     context "show action" do

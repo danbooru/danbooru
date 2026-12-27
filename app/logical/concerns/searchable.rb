@@ -109,11 +109,11 @@ module Searchable
   end
 
   def where_array_operator(attr, operator, values)
-    where_operator(attr, operator, sql_array(values))
+    where_operator(attr, operator, sql_array_for(attr, values))
   end
 
   def where_not_array_operator(attr, operator, values)
-    where_not_operator(attr, operator, sql_array(values))
+    where_not_operator(attr, operator, sql_array_for(attr, values))
   end
 
   def where_like(attr, value)
@@ -919,7 +919,7 @@ module Searchable
         if name.include?("*")
           relation = visible(relation, attr).where(attr => User.visible(current_user).search({ name_matches: name }, current_user).reorder(nil))
         else
-          relation = visible(relation, attr).where(attr => User.visible(current_user).find_by_name(name))
+          relation = visible(relation, attr).where(attr => [User.visible(current_user).find_by_name(name)].compact)
         end
       end
 
@@ -967,7 +967,7 @@ module Searchable
     def search_polymorphic_attribute(attr)
       model_keys = ((relation.model_types || []) & params.keys)
       # The user can only logically specify one model at a time, so more than that should return no results
-      return none if model_keys.length > 1
+      return relation.none if model_keys.length > 1
 
       relation = self.relation
       model_key = model_keys[0]
@@ -975,7 +975,7 @@ module Searchable
 
       if model_keys.length == 1 && parameter_hash?(params[model_key])
         # Returning none here for the same reason specified above
-        return none if params["#{attr}_type"].present? && params["#{attr}_type"] != model_key
+        return relation.none if params["#{attr}_type"].present? && params["#{attr}_type"] != model_key
         model = Kernel.const_get(model_key)
         relation = visible(relation, attr).where(attr => model.visible(current_user).search(params[model_key], current_user))
       end
@@ -1104,6 +1104,17 @@ module Searchable
     return Arel.sql("'{}'") if array.empty?
 
     Arel.sql(ActiveRecord::Base.sanitize_sql(["ARRAY[?]", array]))
+  end
+
+  # Like `sql_array`, but typed to match `attr`, because `ARRAY['x']` is a text[], which Postgres can't compare to a
+  # varchar[] column. Cast the array instead of the column so that indexes on the column can be used.
+  #: (untyped attr, Array[untyped] array) -> Arel::Nodes::SqlLiteral
+  def sql_array_for(attr, array)
+    if has_attribute?(attr) && column_for_attribute(attr).sql_type == "character varying"
+      Arel.sql("#{sql_array(array)}::character varying[]")
+    else
+      sql_array(array)
+    end
   end
 
   # @example Tag.sql_function(:sum, Tag.arel_table[:post_count]).to_sql == "SUM(tags.post_count)"

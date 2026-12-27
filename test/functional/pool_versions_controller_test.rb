@@ -22,6 +22,14 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return nothing for an updater_name that doesn't exist" do
+        as(@user) { create(:pool) }.versions.update_all(updater_id: nil) # rubocop:disable Rails/SkipsModelValidations
+
+        get pool_versions_path, params: { search: { updater_name: "no_such_user" }}, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       should "return nothing for post IDs that are too large" do
         get pool_versions_path, params: { search: { post_id: "2147483648" }}, as: :json
         assert_response :success
