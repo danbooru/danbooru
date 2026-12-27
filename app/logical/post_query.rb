@@ -9,7 +9,7 @@ class PostQuery
   # Metatags that don't count against the user's tag limit.
   UNLIMITED_METATAGS = %w[
     status rating limit is id date age filesize filetype parent child md5 width
-    height duration mpixels ratio score upvote downvotes favcount embedded
+    height duration mpixels ratio score upvote upvotes downvotes favcount embedded
     tagcount pixiv_id pixiv
   ]
 
@@ -185,8 +185,8 @@ class PostQuery
     metatags.any? do |metatag|
       # XXX date: is user dependent because it depends on the current user's time zone
       metatag.name.in?(%w[date upvoter upvote downvoter downvote commenter comm comment search flagger fav ordfav ordvote favgroup ordfavgroup]) ||
-      metatag.name.in?(%w[status is]) && metatag.value.downcase == "unmoderated" ||
-      metatag.name == "disapproved" && !metatag.value.downcase.in?(PostDisapproval::REASONS)
+        (metatag.name.in?(%w[status is parent child]) && metatag.value.downcase == "unmoderated") ||
+        (metatag.name == "disapproved" && !metatag.value.downcase.in?(PostDisapproval::REASONS))
     end
   end
 

@@ -476,7 +476,7 @@ class PostQuery
 
       def <=>(other)
         return nil unless other.is_a?(AST)
-        deconstruct <=> other.deconstruct
+        [type, name, quoted_value, *children] <=> [other.type, other.name, other.quoted_value, *other.children]
       end
 
       # Deconstruct the node into an array (used for pattern matching).

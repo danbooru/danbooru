@@ -477,6 +477,20 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post1], "-pool:collection")
     end
 
+    should "ignore deleted pools for the pool:<none|any|series|collection> metatags" do
+      post1 = create(:post)
+      post2 = create(:post)
+      pool1 = create(:pool, name: "deleted_series", category: "series", post_ids: [post1.id], is_deleted: true)
+      create(:pool, category: "collection", post_ids: [post2.id], is_deleted: true)
+
+      assert_tag_match([post2, post1], "pool:none")
+      assert_tag_match([], "pool:any")
+      assert_tag_match([], "pool:series")
+      assert_tag_match([], "pool:collection")
+      assert_tag_match([post1], "pool:#{pool1.id}")
+      assert_tag_match([post1], "pool:deleted_series")
+    end
+
     should "return posts for the ordpool:<name> metatag" do
       posts = create_list(:post, 2, tag_string: "newpool:test")
 
@@ -805,6 +819,21 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
 
       assert_tag_match([post2, post1], "commentaryupdater:any")
       assert_tag_match([], "commentaryupdater:none")
+    end
+
+    should "return posts for a search combining quoted and unquoted commentary: metatags" do
+      post1 = create(:post)
+      post2 = create(:post)
+      post3 = create(:post)
+
+      create(:artist_commentary, post: post1, translated_title: "true love")
+      create(:artist_commentary, post: post2, translated_title: "azur lane")
+
+      assert_tag_match([post1], 'commentary:true commentary:"true"')
+      assert_tag_match([post1], 'commentary:"true" commentary:true')
+      assert_tag_match([post2], 'commentary:true -commentary:"true"')
+      assert_tag_match([post3, post1], 'commentary:false or commentary:"true"')
+      assert_tag_match([post2, post1], 'commentary:true or commentary:"true"')
     end
 
     should "return posts for the commentary:<query> metatag" do
@@ -1227,11 +1256,28 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([disapproved], "-status:unmoderated")
     end
 
+    should "exclude disapproved parents and children from the parent:unmoderated and child:unmoderated metatags" do
+      disapproved_parent = create(:pending_post)
+      child_of_disapproved = create(:post, parent: disapproved_parent)
+      parent_of_disapproved = create(:post)
+      disapproved_child = create(:pending_post, parent: parent_of_disapproved)
+
+      create(:post_disapproval, user: CurrentUser.user, post: disapproved_parent, reason: "disinterest")
+      create(:post_disapproval, user: CurrentUser.user, post: disapproved_child, reason: "disinterest")
+
+      assert_tag_match([], "parent:unmoderated")
+      assert_tag_match([], "child:unmoderated")
+      assert_tag_match([child_of_disapproved], "parent:unmoderated", current_user: create(:user))
+      assert_tag_match([parent_of_disapproved], "child:unmoderated", current_user: create(:user))
+    end
+
     should "treat status:unmoderated searches as user dependent" do
       assert_equal(true, PostQuery.new("status:unmoderated").is_user_dependent_search?)
       assert_equal(true, PostQuery.new("status:Unmoderated").is_user_dependent_search?)
       assert_equal(true, PostQuery.new("is:unmoderated").is_user_dependent_search?)
       assert_equal(true, PostQuery.new("-is:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("parent:unmoderated").is_user_dependent_search?)
+      assert_equal(true, PostQuery.new("child:Unmoderated").is_user_dependent_search?)
       assert_equal(false, PostQuery.new("status:pending").is_user_dependent_search?)
     end
 
@@ -1337,6 +1383,20 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "source:'none'")
       assert_tag_match([], "source:none source:abcde")
       assert_tag_match([], "source:abcde source:xzy")
+    end
+
+    should "return posts for a search combining quoted and unquoted source: metatags" do
+      post1 = create(:post, source: "a b")
+      post2 = create(:post, source: "none of the above")
+      post3 = create(:post, source: "")
+
+      assert_tag_match([post3, post2], 'source:none or source:"none"')
+      assert_tag_match([post3, post2], 'source:"none" or source:none')
+      assert_tag_match([post2], '-source:none source:"none"')
+      assert_tag_match([], 'source:none source:"none"')
+
+      assert_tag_match([post1], 'source:a\ b source:"a b"')
+      assert_tag_match([post1], 'source:"a b" source:a\ b')
     end
 
     should "return posts for a source search with escaped wildcards (issue #5286)" do

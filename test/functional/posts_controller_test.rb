@@ -800,6 +800,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#show-excerpt-link", count: 0
         end
 
+        should "work when the same metatag is both quoted and unquoted" do
+          post = create(:post, rating: "g")
+
+          get posts_path, params: { tags: 'rating:g rating:"g"' }
+
+          assert_response :success
+          assert_select "#post_#{post.id}", 1
+        end
+
         should "show the takedown notice for a search that includes a banned artist tag" do
           artist = create(:artist, is_banned: true)
           create(:post, tag_string: "#{artist.name} 1girl")
@@ -853,6 +862,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response 422
           assert_select "h1", "Search Error"
+        end
+
+        should "not count the upvotes: metatag against the tag limit" do
+          get posts_path, params: { tags: "1girl solo upvotes:>5" }
+
+          assert_response :success
         end
 
         should "render an error for a random: metatag that isn't a number" do
@@ -1280,6 +1295,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "article.post-preview", count: 1
           assert_select "#post_#{general_post.id}"
+        end
+
+        should "work for a quoted rating metatag" do
+          post = create(:post, rating: "g")
+
+          get posts_path, params: { tags: 'rating:"g"', safe_mode: true }
+
+          assert_response :success
+          assert_select "#post_#{post.id}", 1
         end
       end
 

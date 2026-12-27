@@ -1250,9 +1250,9 @@ class Post < ApplicationRecord
         when "status"
           status_matches(value, current_user)
         when "parent"
-          parent_matches(value)
+          parent_matches(value, current_user)
         when "child"
-          child_matches(value)
+          child_matches(value, current_user)
         when "rating"
           rating_matches(value)
         when "embedded"
@@ -1401,14 +1401,14 @@ class Post < ApplicationRecord
         end
       end
 
-      def parent_matches(parent)
+      def parent_matches(parent, current_user)
         case parent.downcase
         when "none"
           where(parent: nil)
         when "any"
           where.not(parent: nil)
         when "pending", "flagged", "appealed", "modqueue", "deleted", "banned", "active", "unmoderated"
-          where.not(parent: nil).where(parent: status_matches(parent))
+          where.not(parent: nil).where(parent: status_matches(parent, current_user))
         when /\A\d+\z/
           # XXX must use `attribute_matches(parent, :parent_id)` instead of `where(parent_id: parent)` so that `-parent:1` works
           where(id: parent).or(attribute_matches(parent, :parent_id))
@@ -1417,14 +1417,14 @@ class Post < ApplicationRecord
         end
       end
 
-      def child_matches(child)
+      def child_matches(child, current_user)
         case child.downcase
         when "none"
           where(has_children: false)
         when "any"
           where(has_children: true)
         when "pending", "flagged", "appealed", "modqueue", "deleted", "banned", "active", "unmoderated"
-          where(has_children: true).where(children: status_matches(child))
+          where(has_children: true).where(children: status_matches(child, current_user))
         else
           none
         end
@@ -1498,13 +1498,13 @@ class Post < ApplicationRecord
       def pool_matches(pool_name)
         case pool_name.downcase
         when "none"
-          where.not(id: Pool.select("unnest(post_ids)"))
+          where.not(id: Pool.undeleted.select("unnest(post_ids)"))
         when "any"
-          where(id: Pool.select("unnest(post_ids)"))
+          where(id: Pool.undeleted.select("unnest(post_ids)"))
         when "series"
-          where(id: Pool.series.select("unnest(post_ids)"))
+          where(id: Pool.undeleted.series.select("unnest(post_ids)"))
         when "collection"
-          where(id: Pool.collection.select("unnest(post_ids)"))
+          where(id: Pool.undeleted.collection.select("unnest(post_ids)"))
         when /\*/
           where(id: Pool.name_contains(pool_name).select("unnest(post_ids)"))
         else

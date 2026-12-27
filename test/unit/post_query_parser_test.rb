@@ -199,6 +199,17 @@ class PostQueryParserTest < ActiveSupport::TestCase
       assert_parse_equals('source:"a \\\\b"', "source:'a \\\\b'")
     end
 
+    should "sort quoted and unquoted metatags the same way regardless of the order they're given in" do
+      assert_parse_equals('(and rating:"g" rating:g)', 'rating:g rating:"g"')
+      assert_parse_equals('(and rating:"g" rating:g)', 'rating:"g" rating:g')
+
+      assert_parse_equals('(or commentary:"true" commentary:true)', 'commentary:true or commentary:"true"')
+      assert_parse_equals('(or commentary:"true" commentary:true)', 'commentary:"true" or commentary:true')
+
+      assert_parse_equals('(and source:"a b" source:"a b")', 'source:a\ b source:"a b"')
+      assert_parse_equals('(and source:"a b" source:"a b")', 'source:"a b" source:a\ b')
+    end
+
     should "parse metatag synonyms correctly" do
       assert_parse_equals("comment_count:0", "comments:0")
       assert_parse_equals("deleted_comment_count:0", "deleted_comments:0")
