@@ -57,7 +57,7 @@ module Danbooru
     desc "images SUBCOMMAND", "Back up, restore, or reset images"
     subcommand "images", CLI::ImagesCommand
 
-    desc "media SUBCOMMAND", "Regenerate thumbnails and metadata for media assets"
+    desc "media SUBCOMMAND", "Regenerate media assets, and update which ones are private"
     subcommand "media", CLI::MediaCommand
 
     desc "iqdb SUBCOMMAND", "Manage the IQDB reverse image search index"
