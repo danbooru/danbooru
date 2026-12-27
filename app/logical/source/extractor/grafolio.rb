@@ -33,7 +33,7 @@ class Source::Extractor::Grafolio < Source::Extractor
   end
 
   def artist_commentary_desc
-    project[:contentBlocks].to_json
+    project[:contentBlocks]&.to_json
   end
 
   def dtext_artist_commentary_desc

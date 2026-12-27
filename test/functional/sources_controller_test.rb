@@ -73,6 +73,20 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_nil(response.parsed_body.dig("artist", "username"))
       end
 
+      should "return no commentary for a Grafolio link that isn't a project" do
+        get_auth source_path, @user, params: { url: "https://grafolio.ogq.me/profile/리니/projects", format: "json" }
+
+        assert_response :success
+        assert_nil(response.parsed_body.dig("artist_commentary", "description"))
+      end
+
+      should "return no commentary for a Naver Cafe link that isn't an article" do
+        get_auth source_path, @user, params: { url: "https://cafe.naver.com/ca-fe/cafes/27842958/members/Iep9BEdfIxd759MU7JgtSg", format: "json" }
+
+        assert_response :success
+        assert_nil(response.parsed_body.dig("artist_commentary", "description"))
+      end
+
       context "for the source of an upload" do
         setup do
           @url = "https://panchokworkshop.com/520"
