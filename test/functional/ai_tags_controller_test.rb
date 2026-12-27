@@ -22,6 +22,12 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get ai_tags_path, params: { search: { is_posted: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_posted must be true or false", response.parsed_body["message"])
+      end
+
       should "return 422 for a tag_name param that isn't a string" do
         get ai_tags_path, params: { search: { tag_name: ["solo", "tagme"] }}, as: :json
         assert_response 422

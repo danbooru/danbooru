@@ -388,6 +388,12 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         @approved_bur = create(:bulk_update_request, status: "approved", approver: @admin)
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get bulk_update_requests_path, params: { search: { can_approve: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("can_approve must be true or false", response.parsed_body["message"])
+      end
+
       should "list the requests and their status" do
         get bulk_update_requests_path
 

@@ -402,7 +402,7 @@ class Tag < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, fuzzy_name_matches: :string)
+      parsed = parse_search_params!(params, fuzzy_name_matches: :string, is_empty: :boolean, hide_empty: :boolean)
 
       if parsed[:fuzzy_name_matches]
         q = q.fuzzy_name_matches(parsed[:fuzzy_name_matches])
@@ -420,13 +420,13 @@ class Tag < ApplicationRecord
         q = q.name_or_alias_matches(params[:name_or_alias_matches])
       end
 
-      if params[:is_empty].to_s.truthy?
+      if parsed[:is_empty] == true
         q = q.empty
-      elsif params[:is_empty].to_s.falsy?
+      elsif parsed[:is_empty] == false
         q = q.nonempty
       end
 
-      if params[:hide_empty].to_s.truthy?
+      if parsed[:hide_empty] == true
         q = q.nonempty
       end
 

@@ -15,6 +15,18 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         @deleted_commentary = create(:artist_commentary, original_title: "", original_description: "", translated_title: "", translated_description: "")
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get artist_commentaries_path, params: { search: { is_deleted: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_deleted must be true or false", response.parsed_body["message"])
+
+        get artist_commentaries_path, params: { search: { original_present: "abc" }}, as: :json
+        assert_response 422
+
+        get artist_commentaries_path, params: { search: { translated_present: "abc" }}, as: :json
+        assert_response 422
+      end
+
       should "list the commentaries" do
         get artist_commentaries_path
 

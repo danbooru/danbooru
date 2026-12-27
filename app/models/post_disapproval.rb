@@ -30,8 +30,10 @@ class PostDisapproval < ApplicationRecord
       def search(params, current_user)
         q = search_attributes(params, current_user: current_user)
 
-        q = q.with_message if params[:has_message].to_s.truthy?
-        q = q.without_message if params[:has_message].to_s.falsy?
+        has_message = parse_search_params!(params, has_message: :boolean)[:has_message]
+
+        q = q.with_message if has_message == true
+        q = q.without_message if has_message == false
 
         case params[:order]
         when "post_id", "post_id_desc"

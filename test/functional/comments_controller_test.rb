@@ -19,6 +19,12 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for true/false params that aren't true or false" do
+        get comments_path, params: { search: { is_edited: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_edited must be true or false", response.parsed_body["message"])
+      end
+
       should "return 400 for a post_id param that isn't a string or integer for .js" do
         get comments_path(post_id: [@post.id]), xhr: true
         assert_response 400

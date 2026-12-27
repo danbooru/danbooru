@@ -88,6 +88,12 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         @unrelated_feedback = create(:user_feedback, is_deleted: true)
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get user_feedbacks_path, params: { search: { hide_bans: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("hide_bans must be true or false", response.parsed_body["message"])
+      end
+
       should "list the feedbacks except deleted ones" do
         get_auth user_feedbacks_path, @user
 

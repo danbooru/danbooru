@@ -96,9 +96,11 @@ class UserUpgrade < ApplicationRecord
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
 
-    if params[:is_gifted].to_s.truthy?
+    is_gifted = parse_search_params!(params, is_gifted: :boolean)[:is_gifted]
+
+    if is_gifted == true
       q = q.gifted
-    elsif params[:is_gifted].to_s.falsy?
+    elsif is_gifted == false
       q = q.self_upgrade
     end
 

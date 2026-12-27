@@ -385,7 +385,7 @@ module Searchable
   # Parse search params that aren't handled by `search_attributes`, like `search[min_level]=20`.
   #
   # @rbs params: Hash[untyped, untyped] -- The search params.
-  # @rbs **types: Symbol | Array[Symbol] -- The type of each param: `:string`, `:integer`, or a list like
+  # @rbs **types: Symbol | Array[Symbol] -- The type of each param: `:string`, `:integer`, `:boolean`, or a list like
   #   `[:integer]`, which can be an array (`search[category][]=1`) or a space-separated string (`search[category]=1 4`).
   # @rbs return: Hash[Symbol, untyped] -- The parsed value of each param, or nil if the param is missing or blank.
   #   Integers are clamped to the 64-bit range, so that numbers that are too large match nothing instead of raising a
@@ -397,13 +397,16 @@ module Searchable
       in [:string, String | Integer] then value.to_s
       in [:integer, Integer] then value.clamp(-(2**63), (2**63) - 1)
       in [:integer, String] then Integer(value, 10, exception: false)&.clamp(-(2**63), (2**63) - 1)
+      in [:boolean, true | false] then value
+      in [:boolean, String | Integer] if value.to_s.truthy? then true
+      in [:boolean, String | Integer] if value.to_s.falsy? then false
       else nil
       end
     end
 
     types.to_h do |name, type|
       value = params[name]
-      next [name, nil] if value.blank?
+      next [name, nil] if value.blank? && value != false
 
       if type.is_a?(Array)
         items = limit_search_list!(name, value.is_a?(String) ? value.split : Array.wrap(value))
@@ -411,7 +414,7 @@ module Searchable
         raise SearchError, "#{name} must be a list of #{type.first}s" if parsed.any?(nil)
       else
         parsed = parse[value, type]
-        raise SearchError, "#{name} must be #{(type == :integer) ? "an integer" : "a string"}" if parsed.nil?
+        raise SearchError, "#{name} must be #{{ integer: "an integer", string: "a string", boolean: "true or false" }.fetch(type)}" if parsed.nil?
       end
 
       [name, parsed]
@@ -616,11 +619,13 @@ module Searchable
         relation = visible(relation, attr).where(matches.where_clause.ast.not.or(relation.arel_table[attr].eq(nil)))
       end
 
-      if params[:"#{key}_present"].to_s.truthy?
+      present = boolean_param(:"#{key}_present")
+
+      if present == true
         relation = visible(relation, attr).where.not(attr => nil)
       end
 
-      if params[:"#{key}_present"].to_s.falsy?
+      if present == false
         relation = visible(relation, attr).where(attr => nil)
       end
 
@@ -673,11 +678,13 @@ module Searchable
         relation = visible(relation, attr).where(attr => params[attr])
       end
 
-      if params[:"#{attr}_present"].to_s.truthy?
+      present = boolean_param(:"#{attr}_present")
+
+      if present == true
         relation = visible(relation, attr).where.not(attr => "")
       end
 
-      if params[:"#{attr}_present"].to_s.falsy?
+      if present == false
         relation = visible(relation, attr).where(attr => "")
       end
 
@@ -799,9 +806,11 @@ module Searchable
         relation = visible(relation, name).where_json_has_key(name, params["#{name}_has_key"].to_s)
       end
 
-      if params["has_#{name}"].to_s.truthy?
+      has_value = boolean_param(:"has_#{name}")
+
+      if has_value == true
         relation = visible(relation, name).where.not(name => "{}")
-      elsif params["has_#{name}"].to_s.falsy?
+      elsif has_value == false
         relation = visible(relation, name).where(name => "{}")
       end
 
@@ -924,8 +933,10 @@ module Searchable
         end
       end
 
-      if params["has_#{attr}"].to_s.truthy? || params["has_#{attr}"].to_s.falsy?
-        relation = search_context(relation).search_has_include(attr, params["has_#{attr}"].to_s.truthy?, model)
+      has_value = boolean_param(:"has_#{attr}")
+
+      if !has_value.nil?
+        relation = search_context(relation).search_has_include(attr, has_value, model)
       end
 
       if parameter_hash?(params[attr])
@@ -976,6 +987,10 @@ module Searchable
       relation = search_context(relation).search_attribute("#{attr}_type")
 
       relation
+    end
+
+    def boolean_param(name)
+      relation.parse_search_params!(params, name => :boolean)[name]
     end
 
     def search_has_include(name, exists, model)

@@ -54,9 +54,11 @@ class Comment < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:is_edited].to_s.truthy?
+      is_edited = parse_search_params!(params, is_edited: :boolean)[:is_edited]
+
+      if is_edited == true
         q = q.where("comments.updated_at - comments.created_at > ?", 5.minutes.iso8601)
-      elsif params[:is_edited].to_s.falsy?
+      elsif is_edited == false
         q = q.where("comments.updated_at - comments.created_at <= ?", 5.minutes.iso8601)
       end
 

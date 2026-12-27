@@ -7,6 +7,12 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for true/false params that aren't true or false" do
+        get pool_versions_path, params: { search: { is_new: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_new must be true or false", response.parsed_body["message"])
+      end
+
       should "return 422 for a post_id param that isn't a string or integer" do
         get pool_versions_path, params: { search: { post_id: ["1"] }}, as: :json
         assert_response 422

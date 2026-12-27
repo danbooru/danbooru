@@ -53,7 +53,7 @@ class EmailAddress < ApplicationRecord
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
 
-    q = q.restricted(params[:is_restricted])
+    q = q.restricted(parse_search_params!(params, is_restricted: :boolean)[:is_restricted])
 
     q.apply_default_order(params)
   end

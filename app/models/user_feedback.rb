@@ -38,7 +38,9 @@ class UserFeedback < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:hide_bans].to_s.truthy?
+      hide_bans = parse_search_params!(params, hide_bans: :boolean)[:hide_bans]
+
+      if hide_bans == true
         q = q.not_ban
       end
 

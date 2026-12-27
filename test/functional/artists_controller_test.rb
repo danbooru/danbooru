@@ -256,6 +256,18 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for true/false params that aren't true or false" do
+        get artists_path, params: { search: { has_tag: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("has_tag must be true or false", response.parsed_body["message"])
+
+        get artists_path, params: { search: { id_present: "abc" }}, as: :json
+        assert_response 422
+
+        get artists_path, params: { search: { name_present: "abc" }}, as: :json
+        assert_response 422
+      end
+
       should "return 422 for name params that aren't strings" do
         get artists_path, params: { search: { any_name_matches: ["a"] }}, as: :json
         assert_response 422

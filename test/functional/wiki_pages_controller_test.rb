@@ -21,6 +21,18 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get wiki_pages_path, params: { search: { other_names_present: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("other_names_present must be true or false", response.parsed_body["message"])
+
+        get wiki_pages_path, params: { search: { has_embedded_media: "abc" }}, as: :json
+        assert_response 422
+
+        get wiki_pages_path, params: { search: { hide_deleted: "abc" }}, as: :json
+        assert_response 422
+      end
+
       should "list the wiki pages" do
         get wiki_pages_path
 

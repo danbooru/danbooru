@@ -82,7 +82,7 @@ class WikiPage < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, title_or_body_matches: :string, embedded_post_id: :integer, embedded_media_asset_id: :integer)
+      parsed = parse_search_params!(params, title_or_body_matches: :string, embedded_post_id: :integer, embedded_media_asset_id: :integer, hide_deleted: :boolean, other_names_present: :boolean, has_embedded_media: :boolean)
       q = q.where_text_matches([:title, :body], parsed[:title_or_body_matches])
 
       if params[:title_normalize].present?
@@ -109,19 +109,19 @@ class WikiPage < ApplicationRecord
         q = q.embedded_media_asset_id_matches(parsed[:embedded_media_asset_id])
       end
 
-      if params[:hide_deleted].to_s.truthy?
+      if parsed[:hide_deleted] == true
         q = q.where("is_deleted = false")
       end
 
-      if params[:other_names_present].to_s.truthy?
+      if parsed[:other_names_present] == true
         q = q.where("other_names is not null and other_names != '{}'")
-      elsif params[:other_names_present].to_s.falsy?
+      elsif parsed[:other_names_present] == false
         q = q.where("other_names is null or other_names = '{}'")
       end
 
-      if params[:has_embedded_media].to_s.truthy?
+      if parsed[:has_embedded_media] == true
         q = q.has_embedded_media
-      elsif params[:has_embedded_media].to_s.falsy?
+      elsif parsed[:has_embedded_media] == false
         q = q.no_embedded_media
       end
 

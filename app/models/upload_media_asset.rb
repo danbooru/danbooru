@@ -52,9 +52,11 @@ class UploadMediaAsset < ApplicationRecord
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
 
-    if params[:is_posted].to_s.truthy?
+    is_posted = parse_search_params!(params, is_posted: :boolean)[:is_posted]
+
+    if is_posted == true
       q = q.where.associated(:post)
-    elsif params[:is_posted].to_s.falsy?
+    elsif is_posted == false
       q = q.where.missing(:post)
     end
 

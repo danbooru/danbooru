@@ -80,9 +80,11 @@ class ForumTopic < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:is_private].to_s.truthy?
+      parsed = parse_search_params!(params, is_private: :boolean, is_read: :boolean, is_ignored: :boolean)
+
+      if parsed[:is_private] == true
         q = q.private_only
-      elsif params[:is_private].to_s.falsy?
+      elsif parsed[:is_private] == false
         q = q.public_only
       end
 
@@ -95,16 +97,16 @@ class ForumTopic < ApplicationRecord
         q = q.rejected
       end
 
-      if params[:is_read].to_s.truthy?
+      if parsed[:is_read] == true
         q = q.read_by_user(current_user)
-      elsif params[:is_read].to_s.falsy?
+      elsif parsed[:is_read] == false
         q = q.unread_by_user(current_user)
       end
 
       ignored_topics = current_user.forum_topic_visits.ignored.select(:forum_topic_id)
-      if params[:is_ignored].to_s.truthy?
+      if parsed[:is_ignored] == true
         q = q.where(id: ignored_topics)
-      elsif params[:is_ignored].to_s.falsy?
+      elsif parsed[:is_ignored] == false
         q = q.where.not(id: ignored_topics)
       end
 
