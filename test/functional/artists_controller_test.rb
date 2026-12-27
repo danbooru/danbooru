@@ -170,6 +170,17 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
       should "redirect to the new artist page for a blank artist" do
         get_auth show_or_new_artists_path, @user
         assert_redirected_to new_artist_path
+
+        get_auth show_or_new_artists_path(name: ""), @user
+        assert_redirected_to new_artist_path
+      end
+
+      should "return 400 for a name that isn't a string" do
+        get_auth show_or_new_artists_path(name: ["a"]), @user
+        assert_response 400
+
+        get_auth show_or_new_artists_path(name: { x: "a" }), @user
+        assert_response 400
       end
     end
 
