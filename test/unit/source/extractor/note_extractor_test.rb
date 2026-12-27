@@ -526,5 +526,81 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A Note post URL without a username" do
+      strategy_should_work(
+        "https://note.com/n/n32fb90fac512",
+        image_urls: %w[https://d2l930y2yx77uc.cloudfront.net/img/1623726537463-B8LOZ1JZUS.png],
+        media_files: [{ file_size: 4_570_943 }],
+        page_url: "https://note.com/n/n32fb90fac512",
+        profile_url: "https://note.com/koma_labo",
+        profile_urls: %w[https://note.com/koma_labo],
+        display_name: "Koma-Labo",
+        username: "koma_labo",
+        tag_name: "koma_labo",
+        other_names: ["Koma-Labo", "koma_labo"],
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["イラスト", "https://note.com/hashtag/イラスト"],
+          ["バイク", "https://note.com/hashtag/バイク"],
+          ["NSR250R", "https://note.com/hashtag/NSR250R"],
+        ],
+        dtext_artist_commentary_title: "NSR250R MC21",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          "[image]":[https://assets.st-note.com/img/1623726537463-B8LOZ1JZUS.png]
+
+          ＜ご依頼品＞オーナー様 Twitter：@potatohedron 様
+        EOS
+      )
+    end
+
+    context "A Note image URL with a referer without a username" do
+      strategy_should_work(
+        "https://assets.st-note.com/img/1623726537463-B8LOZ1JZUS.png",
+        referer: "https://note.com/n/n32fb90fac512",
+        image_urls: %w[https://d2l930y2yx77uc.cloudfront.net/img/1623726537463-B8LOZ1JZUS.png],
+        media_files: [{ file_size: 4_570_943 }],
+        page_url: "https://note.com/n/n32fb90fac512",
+        profile_url: "https://note.com/koma_labo",
+        profile_urls: %w[https://note.com/koma_labo],
+        display_name: "Koma-Labo",
+        username: "koma_labo",
+        tag_name: "koma_labo",
+        other_names: ["Koma-Labo", "koma_labo"],
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["イラスト", "https://note.com/hashtag/イラスト"],
+          ["バイク", "https://note.com/hashtag/バイク"],
+          ["NSR250R", "https://note.com/hashtag/NSR250R"],
+        ],
+        dtext_artist_commentary_title: "NSR250R MC21",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          "[image]":[https://assets.st-note.com/img/1623726537463-B8LOZ1JZUS.png]
+
+          ＜ご依頼品＞オーナー様 Twitter：@potatohedron 様
+        EOS
+      )
+    end
+
+    context "A deleted or nonexistent Note post URL without a username" do
+      strategy_should_work(
+        "https://note.com/n/n999999999999",
+        image_urls: [],
+        page_url: "https://note.com/n/n999999999999",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        tag_name: nil,
+        other_names: [],
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
   end
 end
