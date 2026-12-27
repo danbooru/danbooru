@@ -78,13 +78,8 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       send_global_key(" ") if main_video["data-paused"] == "false"
       assert_selector "#image[data-paused='true']"
 
-      send_global_key(" ")
-      assert_selector "#image[data-paused='false']"
-
-      send_global_key(" ")
-      assert_selector "#image[data-paused='true']"
-
-      # The number keys seek to a percentage of the video's duration.
+      # The number keys seek to a percentage of the video's duration. Test seeking before playing the video, because WebKit
+      # can drop a seek made right after pausing.
       send_global_key("5")
       duration = main_video.find(".video-slider")["max"].to_f
       page.document.synchronize { (main_video.find(".video-slider").value.to_f - (duration * 0.5)).abs < 0.1 or raise Capybara::ExpectationNotMet, "The 5 key didn't seek to 50%" }
@@ -100,6 +95,12 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       time_before = main_video.find(".video-slider").value.to_f
       send_global_key("ArrowLeft")
       page.document.synchronize { main_video.find(".video-slider").value.to_f < time_before or raise Capybara::ExpectationNotMet, "The left arrow didn't seek backward" }
+
+      send_global_key(" ")
+      assert_selector "#image[data-paused='false']"
+
+      send_global_key(" ")
+      assert_selector "#image[data-paused='true']"
 
       # < and > change the playback rate.
       assert_selector "#image[data-playback-rate='1']"
@@ -359,11 +360,21 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
 
     should "keep the current time when switching from the sample to the original while playing" do
       visit post_path(@post, size: "large")
+      # Start muted, because some browsers only autoplay muted videos.
+      page.execute_script("localStorage.setItem('video.muted', 'true')")
+      visit post_path(@post, size: "large")
       assert_selector "#image[data-state='ready']", wait: 10
-      send_global_key(" ") if main_video["data-paused"] == "true"
+      # Wait for autoplay to start, so it doesn't start playing again right after the video is paused.
       assert_selector "#image[data-paused='false']"
-      3.times { send_global_key("<") } # Play slowly, so the video doesn't loop before the quality is switched.
-      send_global_key("5")
+      # Play slowly, so the video doesn't loop before the quality is switched. Pause it first, because WebKit can freeze the
+      # video when its speed is changed while it's playing.
+      send_global_key(" ")
+      assert_selector "#image[data-paused='true']"
+      3.times { send_global_key("<") }
+      assert_selector "#image[data-playback-rate='0.25']"
+      send_global_key("2")
+      send_global_key(" ")
+      assert_selector "#image[data-paused='false']"
 
       page.execute_script(<<~JS)
         const image = document.querySelector("#image");
