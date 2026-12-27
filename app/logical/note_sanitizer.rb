@@ -162,6 +162,9 @@ module NoteSanitizer
   # Tags that HTML allows to be left open.
   OPTIONAL_CLOSING_TAGS = %w[p li rt rp]
 
+  # Tags that can't go inside a `<p>` tag. The parser closes the `<p>` when it finds one of them.
+  BLOCK_TAGS = %w[blockquote center div h1 h2 h3 h4 h5 h6 hr li ol pre ul]
+
   # Marks where to put a `<br>` tag. This is a Unicode noncharacter, so it's never used in real text.
   NEWLINE_MARKER = "\u{FDD0}"
 
@@ -237,25 +240,37 @@ module NoteSanitizer
     raise Error, e.message
   end
 
-  # Find HTML tags that aren't closed, or that are closed in the wrong order.
+  # Find HTML tags that aren't closed, that are closed in the wrong order, or that are somewhere they can't go.
   #
   # @rbs text: String -- The HTML to check.
-  # @rbs return: Array[String] -- The names of the tags.
+  # @rbs return: Array[String] -- What's wrong, e.g. `b` if a `<b>` tag isn't closed, or `div inside p` if a `<div>`
+  #   tag is inside a `<p>` tag.
   # @raise [Danbooru::HTML::Error] If the HTML can't be parsed.
   def self.tag_errors(text)
     fragment = Danbooru::HTML.parse_fragment!(text.gsub(Sanitize::REGEX_UNSUITABLE_CHARS, ""), max_errors: -1)
 
+    # 1:7: ERROR: Start tag 'div' isn't allowed here. Currently open tags: html, p, b.
+    block_tags = fragment.errors.filter_map { |error| error.message.lines.first[/Start tag '(.*)' isn't allowed here.* p[,.]/, 1] } & BLOCK_TAGS
+
     # 1:5: ERROR: Premature end of file. Currently open tags: html, b.
-    # 1:8: ERROR: End tag 'p' isn't allowed here. Currently open tags: html, p, b.
-    tags = fragment.errors.filter_map do |error|
+    # 1:14: ERROR: End tag 'div' isn't allowed here. Currently open tags: html, div, b.
+    tags = fragment.errors.flat_map do |error|
       message = error.message.lines.first
       misplaced_tag = message[/tag '(.*)' isn't allowed here/, 1]
       open_tags = message[/Currently open tags: html, (.*)\.$/, 1].to_s.split(", ")
 
-      open_tags if message.include?("Premature end of file") || misplaced_tag.in?(open_tags)
+      if message.include?("Premature end of file")
+        open_tags
+      elsif misplaced_tag.in?(open_tags) && open_tags.intersect?(block_tags)
+        (open_tags & block_tags).map { |tag| "#{tag} inside p" }
+      elsif misplaced_tag.in?(open_tags)
+        open_tags
+      else
+        []
+      end
     end
 
-    tags.flatten.uniq - OPTIONAL_CLOSING_TAGS
+    tags.uniq - OPTIONAL_CLOSING_TAGS
   end
 
   # Remove disallowed CSS properties from the HTML element's style attribute.

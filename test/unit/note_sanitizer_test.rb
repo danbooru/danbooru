@@ -368,6 +368,21 @@ class NoteSanitizerTest < ActiveSupport::TestCase
       assert_equal(["b"], NoteSanitizer.tag_errors("<b><p>x</b>y</p>"))
     end
 
+    should "find block tags inside a <p> tag that break the tags around them" do
+      assert_equal(["div inside p"], NoteSanitizer.tag_errors("<p><b><div>x</div></b></p>"))
+      assert_equal(["div inside p"], NoteSanitizer.tag_errors("<p><b><div>x</div></p>"))
+      assert_equal(["ul inside p"], NoteSanitizer.tag_errors("<p><b><ul><li>x</li></ul></b></p>"))
+      assert_equal(["b", "i"], NoteSanitizer.tag_errors("<p><b><i>x</b></i></p>"))
+      assert_equal(["a"], NoteSanitizer.tag_errors("<p><a>x<a>y</p>"))
+      assert_equal([], NoteSanitizer.tag_errors("<b><div>x</div></b>"))
+    end
+
+    should "find unclosed tags in HTML that also has block tags inside a <p> tag" do
+      assert_equal(["i"], NoteSanitizer.tag_errors("<p><b>x<hr>y</b></p><i>z"))
+      assert_equal(["div inside p", "i"], NoteSanitizer.tag_errors("<p><b><div>x</div></b></p><i>y"))
+      assert_equal(["div inside p", "i", "u"], NoteSanitizer.tag_errors("<p><b><div>x</div></b></p><i><u>y</i></u>"))
+    end
+
     should "return nothing if every tag is closed" do
       assert_equal([], NoteSanitizer.tag_errors("x"))
       assert_equal([], NoteSanitizer.tag_errors("I <3 you, 1 < 2 > 0"))
