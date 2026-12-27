@@ -182,6 +182,7 @@ class Note < ApplicationRecord
     new_note.scale(width_ratio, height_ratio, new_post.image_width, new_post.image_height)
 
     new_note.save(context: [:create, :copy])
+    new_note
   end
 
   # @rbs return: ActiveSupport::SafeBuffer -- The sanitized HTML, or the HTML as escaped text if it can't be parsed.

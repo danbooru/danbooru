@@ -2789,6 +2789,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["first", "second"], @dst.notes.order(:id).pluck(:body))
       end
 
+      should "not copy any notes if they would make the post's notes too long in total" do
+        as(@user) { create(:note, post: @src, width: 10, height: 10, body: "1234567") }
+
+        stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, 10) do
+          put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+
+          assert_response 400
+          assert_equal("Couldn't copy notes: Post can't have more than 10 characters of notes in total", response.parsed_body["reason"])
+          assert_equal(0, @dst.notes.count)
+          assert_equal("lowres translation_request", @dst.reload.tag_string)
+        end
+      end
+
       should "start the version history of copied notes from version 1" do
         note = @src.notes.active.first
         as(create(:user)) { note.update!(body: "edited") }

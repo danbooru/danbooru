@@ -190,7 +190,7 @@ class NoteTest < ActiveSupport::TestCase
         @note.save!(validate: false)
         @other_post = create(:post, image_width: 1000, image_height: 1000)
 
-        assert_equal(true, @note.copy_to(@other_post))
+        assert_equal(true, @note.copy_to(@other_post).persisted?)
         assert_equal(["<b>x"], @other_post.notes.pluck(:body))
       end
 
