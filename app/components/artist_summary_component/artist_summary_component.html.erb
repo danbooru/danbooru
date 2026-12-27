@@ -1,5 +1,3 @@
-<%# artist %>
-
 <div class="flex items-center gap-2">
   <% if artist.is_banned? %>
     <span class="banned-artist-label text-xxs px-2 rounded">BANNED</span>
@@ -23,8 +21,8 @@
     <div class="flex flex-col gap-2">
       <% if artist.other_names.present? %>
         <div class="flex flex-wrap gap-1">
-          <% artist.other_names.map do |other_name| %>
-            <%= link_to other_name, artists_path(search: { any_name_matches: other_name }), class: "artist-other-name chip-primary text-sm truncate", rel: "nofollow"%>
+          <% artist.other_names.each do |other_name| %>
+            <%= link_to other_name, artists_path(search: { any_name_matches: other_name }), class: "artist-other-name chip-primary text-sm truncate", rel: "nofollow" %>
           <% end %>
         </div>
       <% end %>
@@ -46,9 +44,9 @@
       <% end %>
     </div>
 
-    <% if artist.wiki_page.present? && !artist.wiki_page.is_deleted? %>
+    <% if wiki_page.present? %>
       <div class="artist-wiki prose mt-4">
-        <%= artist.wiki_page.dtext_body.format_text %>
+        <%= wiki_page.dtext_body.format_text %>
       </div>
     <% end %>
 
@@ -60,11 +58,7 @@
           <% artist.sorted_urls.each do |url| %>
             <li>
               <%= external_link_to url.url, external_site_icon(url.site_name, class: "h-4") %>
-              <% if url.is_active? %>
-                <%= external_link_to url.url %>
-              <% else %>
-                <%= external_link_to url.url, class: "inactive-artist-url underline decoration-dotted" %>
-              <% end %>
+              <%= external_link_to url.url, class: url_class(url) %>
             </li>
           <% end %>
         </ul>
@@ -72,8 +66,8 @@
     <% end %>
 
     <p>
-      <% if artist.wiki_page.present? %>
-        <%= link_to "Edit wiki", edit_wiki_page_path(artist.wiki_page), id: "view-wiki-link" %> |
+      <% if wiki_page.present? %>
+        <%= link_to "Edit wiki", edit_wiki_page_path(wiki_page), id: "view-wiki-link" %> |
       <% end %>
 
       <%= link_to "Edit artist", edit_artist_path(artist), id: "view-artist-link" %>

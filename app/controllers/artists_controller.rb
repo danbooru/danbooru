@@ -68,6 +68,8 @@ class ArtistsController < ApplicationController
   end
 
   def show_or_new
+    raise ActionController::BadRequest, "name parameter must be a string" unless params[:name].nil? || params[:name].is_a?(String)
+
     @artist = Artist.find_by_name(params[:name])
 
     if params[:name].blank?

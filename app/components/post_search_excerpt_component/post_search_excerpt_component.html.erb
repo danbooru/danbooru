@@ -17,7 +17,7 @@
       <% if policy(artist).update? %>
         <%= link_to "", edit_artist_path(artist), "data-shortcut": "e", "data-shortcut-when": "#excerpt:not(.hidden) *", style: "display: none;" %>
       <% end %>
-      <%= render "artists/summary", artist: artist %>
+      <%= render ArtistSummaryComponent.new(artist: artist, current_user: current_user) %>
     <% when :deleted_artist %>
       <p>The artist entry for <%= post_set.tag.name %> was deleted. <%= link_to "View deleted artist entry", artist_path(deleted_artist) %>.</p>
 

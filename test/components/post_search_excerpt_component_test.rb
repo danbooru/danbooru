@@ -37,6 +37,55 @@ class PostSearchExcerptComponentTest < ViewComponent::TestCase
       assert_no_css("#show-excerpt-link")
     end
 
+    should "show the artist summary for an artist search" do
+      create(:artist, name: "bkub")
+      render_excerpt("bkub")
+
+      assert_css("#show-excerpt-link", text: "Artist")
+      assert_css("#excerpt a.heading", text: "bkub")
+    end
+
+    should "only add the artist edit shortcut for users who can edit the artist" do
+      artist = create(:artist, name: "bkub")
+
+      render_excerpt("bkub", current_user: create(:user))
+      assert_css("#excerpt a[data-shortcut=e][href='/artists/#{artist.id}/edit']", visible: :all)
+
+      render_excerpt("bkub")
+      assert_no_css("#excerpt a[data-shortcut=e]", visible: :all)
+    end
+
+    should "link to a deleted artist entry instead of showing its summary or wiki" do
+      artist = create(:artist, name: "bkub", is_deleted: true)
+      create(:post, tag_string: "artist:bkub")
+      as(create(:user)) { create(:wiki_page, title: "bkub") }
+      render_excerpt("bkub")
+
+      assert_css("#show-excerpt-link", text: "Artist")
+      assert_css("#excerpt p", text: "The artist entry for bkub was deleted.")
+      assert_css("#excerpt a[href='/artists/#{artist.id}']", text: "View deleted artist entry")
+      assert_no_css("#excerpt a.heading")
+      assert_no_css("a", text: "Create new artist entry")
+    end
+
+    should "escape the name of a missing artist" do
+      create(:tag, name: %q{<b>x&%#"'}, category: Tag.categories.artist, post_count: 1)
+
+      render_excerpt(%q{<b>x&%#"'}, current_user: create(:user))
+      assert_css("#excerpt a", text: %q{<b>x&%#"'}, count: 1)
+      assert_equal(%q{<b>x&%#"'}, Rack::Utils.parse_nested_query(URI(page.find_link("Create new artist entry")[:href]).query).dig("artist", "name"))
+      assert_no_css("b")
+    end
+
+    should "link to the new artist page for a missing artist" do
+      create(:post, tag_string: "artist:bkub")
+      render_excerpt("bkub")
+
+      assert_css("#show-excerpt-link", text: "Artist")
+      assert_css("#excerpt a[href='/artists/new?artist%5Bname%5D=bkub'][rel=nofollow]", text: "bkub")
+      assert_css("#excerpt a[href='/artists/new?artist%5Bname%5D=bkub'][rel=nofollow]", text: "Create new artist entry")
+    end
+
     should "only show banned artists to approvers" do
       create(:artist, name: "bkub", is_banned: true)
       create(:post, tag_string: "artist:bkub")
@@ -46,6 +95,7 @@ class PostSearchExcerptComponentTest < ViewComponent::TestCase
 
       render_excerpt("bkub", current_user: create(:approver))
       assert_css("#show-excerpt-link", text: "Artist")
+      assert_css("#excerpt a.heading", text: "bkub")
     end
   end
 end
