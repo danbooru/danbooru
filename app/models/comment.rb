@@ -24,7 +24,7 @@ class Comment < ApplicationRecord
     ModAction.log("updated #{comment.dtext_shortlink}", :comment_update, subject: self, user: comment.updater)
   end
 
-  after_save :update_last_commented_at, if: :saved_change_to_is_deleted?
+  after_save :update_last_commented_at, if: -> { saved_change_to_is_deleted? || saved_change_to_do_not_bump_post? }
   after_save(if: ->(comment) { comment.is_deleted? && comment.saved_change_to_is_deleted? && comment.updater != comment.creator }) do |comment|
     ModAction.log("deleted #{comment.dtext_shortlink}", :comment_delete, subject: self, user: comment.updater)
   end

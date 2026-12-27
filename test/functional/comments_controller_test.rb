@@ -372,6 +372,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "textarea[name='comment[body]']", text: @comment.body
+        assert_select "input[type=checkbox][name='comment[do_not_bump_post]']"
       end
 
       should "render for a moderator" do
@@ -519,12 +520,23 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, ModAction.count)
       end
 
-      should "not allow changing do_not_bump_post or post_id" do
-        @another_post = as(@user) { create(:post) }
+      should "update the post's last bump time when changing whether the comment bumps the post" do
+        put_auth comment_path(@comment.id), @comment.creator, params: { comment: { do_not_bump_post: true }}, xhr: true
 
-        put_auth comment_path(@comment.id), @comment.creator, params: { comment: { do_not_bump_post: true }}
-        assert_response 403
+        assert_response :success
+        assert_equal(true, @comment.reload.do_not_bump_post)
+        assert_nil(@comment.post.reload.last_comment_bumped_at)
+        assert_equal(@comment.created_at, @comment.post.last_commented_at)
+
+        put_auth comment_path(@comment.id), @comment.creator, params: { comment: { do_not_bump_post: false }}, xhr: true
+
+        assert_response :success
         assert_equal(false, @comment.reload.do_not_bump_post)
+        assert_equal(@comment.created_at, @comment.post.reload.last_comment_bumped_at)
+      end
+
+      should "not allow changing the post_id" do
+        @another_post = as(@user) { create(:post) }
 
         put_auth comment_path(@comment.id), @comment.creator, params: { comment: { post_id: @another_post.id }}
         assert_response 403
