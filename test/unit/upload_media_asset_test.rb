@@ -52,6 +52,18 @@ class UploadMediaAssetTest < ActiveSupport::TestCase
       assert_equal(image_url, uma.canonical_url)
     end
 
+    should "be the extractor's page URL when the image URL can't be converted to a page URL" do
+      uma = build(:upload_media_asset, source_url: "https://pbs.twimg.com/media/DCdZ_FhUIAAYKFN.jpg:orig", page_url: "https://twitter.com/noizave/status/875768175136317440")
+
+      assert_equal("https://x.com/noizave/status/875768175136317440", uma.canonical_url)
+    end
+
+    should "be the given page URL when the extractor can't find one" do
+      uma = build(:upload_media_asset, source_url: "https://example.com/image.jpg", page_url: "https://example.com/post/1")
+
+      assert_equal("https://example.com/post/1", uma.canonical_url)
+    end
+
     should "be the file name for file uploads" do
       assert_equal("file://test.jpg", build(:upload_media_asset, source_url: "file://test.jpg").canonical_url)
     end
