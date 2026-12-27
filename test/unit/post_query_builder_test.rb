@@ -821,6 +821,21 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "commentaryupdater:none")
     end
 
+    should "return posts for a search combining quoted and unquoted commentary: metatags" do
+      post1 = create(:post)
+      post2 = create(:post)
+      post3 = create(:post)
+
+      create(:artist_commentary, post: post1, translated_title: "true love")
+      create(:artist_commentary, post: post2, translated_title: "azur lane")
+
+      assert_tag_match([post1], 'commentary:true commentary:"true"')
+      assert_tag_match([post1], 'commentary:"true" commentary:true')
+      assert_tag_match([post2], 'commentary:true -commentary:"true"')
+      assert_tag_match([post3, post1], 'commentary:false or commentary:"true"')
+      assert_tag_match([post2, post1], 'commentary:true or commentary:"true"')
+    end
+
     should "return posts for the commentary:<query> metatag" do
       post1 = create(:post)
       post2 = create(:post)
@@ -1368,6 +1383,20 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "source:'none'")
       assert_tag_match([], "source:none source:abcde")
       assert_tag_match([], "source:abcde source:xzy")
+    end
+
+    should "return posts for a search combining quoted and unquoted source: metatags" do
+      post1 = create(:post, source: "a b")
+      post2 = create(:post, source: "none of the above")
+      post3 = create(:post, source: "")
+
+      assert_tag_match([post3, post2], 'source:none or source:"none"')
+      assert_tag_match([post3, post2], 'source:"none" or source:none')
+      assert_tag_match([post2], '-source:none source:"none"')
+      assert_tag_match([], 'source:none source:"none"')
+
+      assert_tag_match([post1], 'source:a\ b source:"a b"')
+      assert_tag_match([post1], 'source:"a b" source:a\ b')
     end
 
     should "return posts for a source search with escaped wildcards (issue #5286)" do

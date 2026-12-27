@@ -33,6 +33,13 @@ class SavedSearchTest < ActiveSupport::TestCase
     should "fetch the queries used by a user without a label" do
       assert_equal(["aaa", "aaa ccc ccc"], SavedSearch.queries_for(@user.id))
     end
+
+    should "return the same query for searches with the same quoted and unquoted metatags in a different order" do
+      create(:saved_search, user: @user, label_string: "rating", query: 'rating:g rating:"g"')
+      create(:saved_search, user: @user, label_string: "rating", query: 'rating:"g" rating:g')
+
+      assert_equal(['rating:"g" rating:g'], SavedSearch.queries_for(@user.id, label: "rating"))
+    end
   end
 
   context ".post_ids_for" do

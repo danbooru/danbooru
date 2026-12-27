@@ -476,12 +476,7 @@ class PostQuery
 
       def <=>(other)
         return nil unless other.is_a?(AST)
-
-        if metatag? && other.metatag?
-          [name, value, quoted?.to_s] <=> [other.name, other.value, other.quoted?.to_s]
-        else
-          deconstruct <=> other.deconstruct
-        end
+        [type, name, quoted_value, *children] <=> [other.type, other.name, other.quoted_value, *other.children]
       end
 
       # Deconstruct the node into an array (used for pattern matching).
