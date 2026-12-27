@@ -870,6 +870,44 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "count the upvote: metatag against the tag limit" do
+          get posts_path, params: { tags: "1girl solo upvote:#{@user.name}" }
+
+          assert_response 422
+          assert_select "h1", "Search Error"
+        end
+
+        should "count status:, is:, parent:, and child: searches that use subqueries against the tag limit" do
+          get posts_path, params: { tags: "1girl solo status:appealed" }
+          assert_response 422
+
+          get posts_path, params: { tags: "1girl solo -status:MODQUEUE" }
+          assert_response 422
+
+          get posts_path, params: { tags: "1girl solo is:unmoderated" }
+          assert_response 422
+
+          get posts_path, params: { tags: "1girl solo is:wiki_image" }
+          assert_response 422
+
+          get posts_path, params: { tags: "1girl solo parent:deleted" }
+          assert_response 422
+
+          get posts_path, params: { tags: "1girl solo child:modqueue" }
+          assert_response 422
+
+          get posts_path, params: { tags: "1girl parent:deleted parent:deleted" }
+          assert_response 422
+        end
+
+        should "not count other status:, is:, parent:, and child: searches against the tag limit" do
+          get posts_path, params: { tags: "1girl solo status:deleted is:sfw parent:none child:any" }
+          assert_response :success
+
+          get posts_path, params: { tags: "1girl solo status:pending is:parent parent:#{@post.id}" }
+          assert_response :success
+        end
+
         should "render an error for a random: metatag that isn't a number" do
           get posts_path(format: :json), params: { tags: "random:abc" }
 

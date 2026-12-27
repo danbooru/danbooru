@@ -6,11 +6,11 @@ class PostQuery
   class Error < StandardError; end
   class TagLimitError < Error; end
 
-  # Metatags that don't count against the user's tag limit.
+  # Metatags that never count against the user's tag limit. Some values of `status`, `is`, `parent`, and `child` are free
+  # too (see `is_free_metatag?`).
   UNLIMITED_METATAGS = %w[
-    status rating limit is id date age filesize filetype parent child md5 width
-    height duration mpixels ratio score upvote upvotes downvotes favcount embedded
-    tagcount pixiv_id pixiv
+    rating limit id date age filesize filetype md5 width height duration mpixels
+    ratio score upvotes downvotes favcount embedded tagcount pixiv_id pixiv
   ]
 
   # Metatags that define the order of search results. These metatags can't be used more than once per query.
@@ -369,9 +369,27 @@ class PostQuery
       end
     end
 
-    # The number of unique tags, wildcards, and metatags in the search, excluding metatags that don't count against the user's tag limit.
+    # The number of tags, wildcards, and metatags in the search, counting repeats, but excluding metatags that don't count against the user's tag limit.
     def term_count
-      tag_names.size + wildcards.size + metatags.count { !it.name.in?(UNLIMITED_METATAGS) }
+      tag_names.size + wildcards.size + metatags.count { !is_free_metatag?(it) }
+    end
+
+    # True if the metatag doesn't count against the user's tag limit. Values that need a subquery count, because they're
+    # more expensive to search for.
+    #
+    # @rbs metatag: AST -- The metatag node.
+    # @rbs return: bool
+    def is_free_metatag?(metatag)
+      case metatag.name
+      when "status"
+        !metatag.value.downcase.in?(%w[appealed modqueue unmoderated])
+      when "is"
+        !metatag.value.downcase.in?(%w[appealed modqueue unmoderated wiki_image])
+      when "parent", "child"
+        !metatag.value.downcase.in?(AutocompleteService::POST_STATUSES)
+      else
+        metatag.name.in?(UNLIMITED_METATAGS)
+      end
     end
 
     # The total number of terms in the query, including free metatags.
