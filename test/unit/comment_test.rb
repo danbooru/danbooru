@@ -247,20 +247,8 @@ class CommentTest < ActiveSupport::TestCase
         assert_not_nil(post.reload.last_comment_bumped_at)
       end
 
-      should "not bump the post after exceeding the threshold" do
-        Danbooru.config.stubs(:comment_threshold).returns(1)
-        p = create(:post)
-        c1 = create(:comment, post: p)
-        travel(2.seconds) do
-          create(:comment, post: p)
-        end
-        p.reload
-        assert_equal(c1.created_at.to_s, p.last_comment_bumped_at.to_s)
-      end
-
       should "always record the last_commented_at properly" do
         post = create(:post)
-        Danbooru.config.stubs(:comment_threshold).returns(1)
 
         c1 = create(:comment, do_not_bump_post: true, post: post)
         post.reload

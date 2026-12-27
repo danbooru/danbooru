@@ -96,7 +96,7 @@ class Comment < ApplicationRecord
 
   def update_last_commented_at_on_create
     Post.where(id: post_id).update_all(last_commented_at: created_at)
-    if Comment.where(post_id: post_id).count <= Danbooru.config.comment_threshold && !do_not_bump_post?
+    if !do_not_bump_post?
       Post.where(id: post_id).update_all(last_comment_bumped_at: created_at)
     end
   end

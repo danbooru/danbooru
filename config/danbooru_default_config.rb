@@ -254,11 +254,6 @@ module Danbooru
       850
     end
 
-    # After a post receives this many comments, new comments will no longer bump the post in comment/index.
-    def comment_threshold
-      40
-    end
-
     # Maximum size of a direct-file upload in bytes. This doesn't affect files uploaded by URL.
     #
     # If you change this, you must also manually change `client_max_body_size` in your nginx.conf. This must be set with
