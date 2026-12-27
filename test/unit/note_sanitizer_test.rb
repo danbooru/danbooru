@@ -270,6 +270,31 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_raises(NoteSanitizer::Error) { NoteSanitizer.sanitize!(html) }
       end
 
+      should "return nil if the HTML has too many tags" do
+        assert_equal("<i>x</i>" * 250, NoteSanitizer.sanitize("<i>x</i>" * 250))
+        assert_nil(NoteSanitizer.sanitize("<i>x</i>" * 251))
+      end
+
+      should "count tags after the HTML is parsed" do
+        tags = (1..30).map { |n| "<b title=#{n}>" }.join
+
+        assert_not_nil(NoteSanitizer.sanitize("<p>#{tags}x"))
+        assert_nil(NoteSanitizer.sanitize("<p>#{tags}#{"<p>x" * 30}"))
+      end
+
+      should "return nil if too many attributes are added when the HTML is parsed" do
+        style = "color: red;" * 50
+
+        assert_equal(%{<b style="#{style}">x</b>}, NoteSanitizer.sanitize(%{<b style="#{style}">x</b>}))
+        assert_nil(NoteSanitizer.sanitize(%{<p><b style="#{style}">#{"<p>x" * 3}}))
+      end
+
+      should "allow a short note with a misnested link" do
+        link = '<a href="https://en.wikipedia.org/wiki/Kombu" rel="external noreferrer nofollow">'
+
+        assert_equal("<i>Oh, #{link}kombu</a></i>#{link}<i>!</i></a>", NoteSanitizer.sanitize('<i>Oh, <a href="https://en.wikipedia.org/wiki/Kombu">kombu</i><i>!'))
+      end
+
       should "mark links as nofollow" do
         assert_equal('<a rel="external noreferrer nofollow">google</a>', NoteSanitizer.sanitize('<a href="javascript:alert(1)">google</a>'))
 

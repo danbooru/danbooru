@@ -150,6 +150,13 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal(["Body HTML element has too many attributes"], @note.errors.full_messages)
       end
 
+      should "not validate if the body has too many HTML tags" do
+        @note = build(:note, post: @post, body: "<i>x</i>" * 251)
+
+        assert_equal(false, @note.save)
+        assert_equal(["Body HTML has too many tags (max: 250). Check for unclosed tags"], @note.errors.full_messages)
+      end
+
       should "not validate if the post is a video" do
         @note = build(:note, post: create(:post, file_ext: "webm"))
 

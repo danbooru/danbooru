@@ -53,16 +53,5 @@ class DanbooruHTMLTest < ActiveSupport::TestCase
         assert_includes([nil, "HTML has too many unclosed tags"], message)
       end
     end
-
-    context ".sanitize!" do
-      should "sanitize the HTML with the given options" do
-        assert_equal("<b>foo</b>bar", Danbooru::HTML.sanitize!("<b>foo</b><i>bar</i>", elements: ["b"]))
-      end
-
-      should "raise an error if the HTML can't be parsed" do
-        error = assert_raises(Danbooru::HTML::Error) { Danbooru::HTML.sanitize!("<b>" * 11, elements: ["b"], parser_options: { max_tree_depth: 10 }) }
-        assert_equal("HTML is nested too deeply", error.message)
-      end
-    end
   end
 end

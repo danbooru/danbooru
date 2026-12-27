@@ -22,7 +22,7 @@ class NotePolicy < ApplicationPolicy
   end
 
   def rate_limit_for_write(**_options)
-    if record.invalid?
+    if record.invalid?([record.new_record? ? :create : :update, :rate_limit])
       { action: "notes:write:invalid", rate: 5.0 / 1.second, burst: 5 }
     elsif user.note_versions.exists?(note: record, created_at: 1.hour.ago..)
       { action: "notes:write:note-#{record.id}", rate: 12.0 / 1.minute, burst: 80 } # 720 note edits per hour, 800 in first hour

@@ -156,6 +156,9 @@ module NoteSanitizer
     ],
   }
 
+  # The maximum number of tags in the parsed HTML, which can have more tags than the original text.
+  MAX_TAGS = 250
+
   # Marks where to put a `<br>` tag. This is a Unicode noncharacter, so it's never used in real text.
   NEWLINE_MARKER = "\u{FDD0}"
 
@@ -175,11 +178,12 @@ module NoteSanitizer
   # @rbs max_html_nesting_depth: Integer -- The maximum nesting depth of HTML elements.
   # @rbs max_css_nesting_depth: Integer -- The maximum nesting depth of CSS functions (e.g. `calc()`).
   # @rbs return: String -- The sanitized HTML.
-  # @raise [Error] If the HTML is nested too deeply, has too many unclosed tags, or an element has too many attributes.
+  # @raise [Error] If the HTML is nested too deeply, or has too many tags or attributes.
   def self.sanitize!(text, max_html_nesting_depth: 40, max_css_nesting_depth: 5)
-    html = Danbooru::HTML.sanitize!(
-      text,
-      parser_options: { max_tree_depth: max_html_nesting_depth },
+    fragment = parse!(text, max_html_nesting_depth:)
+
+    Sanitize.node!(
+      fragment,
       elements: ALLOWED_ELEMENTS,
       attributes: ALLOWED_ATTRIBUTES,
       add_attributes: {
@@ -203,7 +207,29 @@ module NoteSanitizer
       ],
     )
 
-    html.gsub(NEWLINE_MARKER, "<br>")
+    fragment.to_html(preserve_newline: true).gsub(NEWLINE_MARKER, "<br>")
+  end
+
+  # Parse a string of HTML without sanitizing it. This is much faster than sanitizing it, so it can be used to check
+  # whether the HTML is allowed.
+  #
+  # @rbs text: String? -- The HTML to parse.
+  # @rbs max_html_nesting_depth: Integer -- The maximum nesting depth of HTML elements.
+  # @rbs return: Nokogiri::HTML5::DocumentFragment -- The unsanitized HTML.
+  # @raise [Error] If the HTML is nested too deeply, or has too many tags or attributes.
+  def self.parse!(text, max_html_nesting_depth: 40)
+    text = text.to_s
+    fragment = Danbooru::HTML.parse_fragment!(text.gsub(Sanitize::REGEX_UNSUITABLE_CHARS, ""), max_tree_depth: max_html_nesting_depth)
+    raise Error, "HTML has too many tags (max: #{MAX_TAGS}). Check for unclosed tags" if fragment.xpath("count(.//*)") > MAX_TAGS
+
+    # The attributes can only be longer than the text if the parser copied unclosed tags. Allow a few copies, because
+    # old notes have them. Count the attributes first, because loading each one to get its length is slow.
+    max_length = 2 * text.size
+    if fragment.xpath("count(.//@*)") > max_length || fragment.xpath(".//@*").sum { |attr| attr.name.size + attr.value.size } > max_length
+      raise Error, "HTML has too many unclosed tags"
+    end
+
+    fragment
   rescue Danbooru::HTML::Error => e
     raise Error, e.message
   end

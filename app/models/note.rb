@@ -17,7 +17,7 @@ class Note < ApplicationRecord
   validates :is_active, inclusion: { in: [true, false] }
   validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
   validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }
-  validate :validate_body_html, if: -> { new_record? || body_changed? }
+  validate :validate_body_html, if: -> { new_record? || body_changed? }, except_on: :rate_limit # Don't parse the HTML until after the rate limit is checked.
   validate :validate_note_within_image
   validate :validate_post_can_have_notes, on: :create
   validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }
@@ -56,7 +56,7 @@ class Note < ApplicationRecord
   def validate_body_html
     return if errors[:body].any? # Don't parse bodies that are too long.
 
-    NoteSanitizer.sanitize!(body)
+    NoteSanitizer.parse!(body)
   rescue NoteSanitizer::Error => e
     errors.add(:body, e.message)
   end

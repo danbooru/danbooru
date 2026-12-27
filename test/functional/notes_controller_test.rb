@@ -328,6 +328,13 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "", post_id: create(:post).id }}
         assert_rate_limit("notes:write:invalid", per_minute: 300, burst: 5)
       end
+
+      should "rate limit notes with invalid HTML like valid notes" do
+        post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "<b>" * 41, post_id: create(:post).id }}, as: :json
+
+        assert_response 422
+        assert_rate_limit("notes:write", per_minute: 2.0 / 3, burst: 10)
+      end
     end
 
     context "update action" do
@@ -537,6 +544,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 422
         assert_equal(["Body HTML is nested too deeply"], response.parsed_body["reasons"])
+      end
+
+      should "return an error for HTML with too many tags" do
+        note = { x: 0, y: 0, width: 10, height: 10, body: "<i>x</i>" * 251, post_id: @note.post_id }
+        post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+        assert_response 422
+        assert_equal(["Body HTML has too many tags (max: 250). Check for unclosed tags"], response.parsed_body["reasons"])
       end
 
       should "reject oversized bodies before sanitizing" do
