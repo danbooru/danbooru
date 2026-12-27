@@ -37,7 +37,7 @@ class PoolVersion < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      parsed = parse_search_params!(params, post_id: :integer, name_contains: :string, updater_name: :string)
+      parsed = parse_search_params!(params, post_id: :integer, name_contains: :string)
 
       if parsed[:post_id]
         q = q.for_post_id(parsed[:post_id])
@@ -45,10 +45,6 @@ class PoolVersion < ApplicationRecord
 
       if parsed[:name_contains]
         q = q.name_contains(parsed[:name_contains])
-      end
-
-      if parsed[:updater_name]
-        q = q.where(updater_id: Array(User.name_to_id(parsed[:updater_name])))
       end
 
       if params[:is_new].to_s.truthy?

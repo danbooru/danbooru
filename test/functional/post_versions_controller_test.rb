@@ -69,6 +69,21 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], response.parsed_body)
       end
 
+      should "search by updater" do
+        other_user = create(:user)
+        as(other_user) { @post2.update!(tag_string: "other") }
+        version = @post2.versions.find_by!(updater: other_user)
+
+        get post_versions_path(search: { updater_name: other_user.name }), as: :json
+        assert_equal([version.id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { updater: { name: other_user.name }}), as: :json
+        assert_equal([version.id], response.parsed_body.pluck("id"))
+
+        get post_versions_path(search: { updater_id: other_user.id }), as: :json
+        assert_equal([version.id], response.parsed_body.pluck("id"))
+      end
+
       should "list edits by other users to a user's uploads for search[uploader_name] and search[updater_id_not]" do
         uploader = create(:user)
         other_user = create(:user)
