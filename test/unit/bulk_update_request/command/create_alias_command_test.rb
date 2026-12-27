@@ -130,6 +130,28 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         assert_equal(true, TagAlias.active.exists?(antecedent_name: "insect", consequent_name: "bug"))
       end
 
+      # https://danbooru.donmai.us/bulk_update_requests/12266
+      should "not fail when the new tag already indirectly implies the old tag's parent tag" do
+        create(:tag_implication, antecedent_name: "licking_knife", consequent_name: "licking")
+        create(:tag_implication, antecedent_name: "licking_blade", consequent_name: "licking_weapon")
+        create(:tag_implication, antecedent_name: "licking_weapon", consequent_name: "licking")
+
+        create_bur!("alias licking_knife -> licking_blade", @admin)
+
+        assert_equal([%w[licking_blade licking_weapon], %w[licking_weapon licking]], TagImplication.active.order(:id).pluck(:antecedent_name, :consequent_name))
+      end
+
+      # https://danbooru.donmai.us/bulk_update_requests/46280
+      should "not fail when the old tag's child tag already indirectly implies the new tag" do
+        create(:tag_implication, antecedent_name: "the_fantastic_four:_first_steps", consequent_name: "marvel_cinematic_universe")
+        create(:tag_implication, antecedent_name: "the_fantastic_four:_first_steps", consequent_name: "fantastic_four")
+        create(:tag_implication, antecedent_name: "fantastic_four", consequent_name: "marvel")
+
+        create_bur!("alias marvel_cinematic_universe -> marvel", @admin)
+
+        assert_equal([%w[the_fantastic_four:_first_steps fantastic_four], %w[fantastic_four marvel]], TagImplication.active.order(:id).pluck(:antecedent_name, :consequent_name))
+      end
+
       should "allow moving a copyright tag that implies another copyright tag" do
         create(:tag, name: "komeiji_koishi's_heart_throbbing_adventure", category: Tag.categories.general)
         create(:tag, name: "komeiji_koishi_no_dokidoki_daibouken", category: Tag.categories.copyright)

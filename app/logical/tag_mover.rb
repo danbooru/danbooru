@@ -91,21 +91,21 @@ class TagMover
   # Transfer any implications from the old tag to the new tag.
   def move_implications!
     # When renaming A to B, remove any existing A -> ??? implications and
-    # replace them with B -> ???, unless they already exist.
+    # replace them with B -> ???, unless B already implies ???.
     old_tag.antecedent_implications.each do |tag_implication|
       tag_implication.update!(status: :deleted)
 
-      unless TagImplication.active.exists?(antecedent_name: new_tag.name, consequent_name: tag_implication.consequent_name)
+      unless TagImplication.tags_implied_by(new_tag.name).exists?(name: tag_implication.consequent_name)
         TagImplication.create!(antecedent_name: new_tag.name, consequent_name: tag_implication.consequent_name, creator: user, approver: user, status: :active)
       end
     end
 
     # When renaming A to B, remove any existing ??? -> A implications and
-    # replace them with ??? -> B, unless they already exist.
+    # replace them with ??? -> B, unless ??? already implies B.
     old_tag.consequent_implications.each do |tag_implication|
       tag_implication.update!(status: :deleted)
 
-      unless TagImplication.active.exists?(antecedent_name: tag_implication.antecedent_name, consequent_name: new_tag.name)
+      unless TagImplication.tags_implied_by(tag_implication.antecedent_name).exists?(name: new_tag.name)
         TagImplication.create!(antecedent_name: tag_implication.antecedent_name, consequent_name: new_tag.name, creator: user, approver: user, status: :active)
       end
     end
