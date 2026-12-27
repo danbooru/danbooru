@@ -159,6 +159,9 @@ module NoteSanitizer
   # The maximum number of tags in the parsed HTML, which can have more tags than the original text.
   MAX_TAGS = 250
 
+  # Tags that HTML allows to be left open.
+  OPTIONAL_CLOSING_TAGS = %w[p li rt rp]
+
   # Marks where to put a `<br>` tag. This is a Unicode noncharacter, so it's never used in real text.
   NEWLINE_MARKER = "\u{FDD0}"
 
@@ -232,6 +235,27 @@ module NoteSanitizer
     fragment
   rescue Danbooru::HTML::Error => e
     raise Error, e.message
+  end
+
+  # Find HTML tags that aren't closed, or that are closed in the wrong order.
+  #
+  # @rbs text: String -- The HTML to check.
+  # @rbs return: Array[String] -- The names of the tags.
+  # @raise [Danbooru::HTML::Error] If the HTML can't be parsed.
+  def self.tag_errors(text)
+    fragment = Danbooru::HTML.parse_fragment!(text.gsub(Sanitize::REGEX_UNSUITABLE_CHARS, ""), max_errors: -1)
+
+    # 1:5: ERROR: Premature end of file. Currently open tags: html, b.
+    # 1:8: ERROR: End tag 'p' isn't allowed here. Currently open tags: html, p, b.
+    tags = fragment.errors.filter_map do |error|
+      message = error.message.lines.first
+      misplaced_tag = message[/tag '(.*)' isn't allowed here/, 1]
+      open_tags = message[/Currently open tags: html, (.*)\.$/, 1].to_s.split(", ")
+
+      open_tags if message.include?("Premature end of file") || misplaced_tag.in?(open_tags)
+    end
+
+    tags.flatten.uniq - OPTIONAL_CLOSING_TAGS
   end
 
   # Remove disallowed CSS properties from the HTML element's style attribute.

@@ -350,4 +350,42 @@ class NoteSanitizerTest < ActiveSupport::TestCase
       assert_equal("", NoteSanitizer.sanitize(nil))
     end
   end
+
+  context "NoteSanitizer.tag_errors" do
+    should "return the names of tags that aren't closed" do
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b>x"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<p><B>x"))
+      assert_equal(["div", "i"], NoteSanitizer.tag_errors("<div>x<i>y"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b/>x"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b title='</b>'>x<!-- </b> -->"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("#{"<3" * 100}<b>x"))
+    end
+
+    should "return the names of tags that are closed in the wrong order" do
+      assert_equal(["b", "i"], NoteSanitizer.tag_errors("<b><i>x</b></i>"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<p><b>x</p><p>y</p></b>"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<p><b>x<p>y</b>"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b><p>x</b>y</p>"))
+    end
+
+    should "return nothing if every tag is closed" do
+      assert_equal([], NoteSanitizer.tag_errors("x"))
+      assert_equal([], NoteSanitizer.tag_errors("I <3 you, 1 < 2 > 0"))
+      assert_equal([], NoteSanitizer.tag_errors("<b\n>x</B >"))
+      assert_equal([], NoteSanitizer.tag_errors("<tn>x</tn>"))
+      assert_equal([], NoteSanitizer.tag_errors("x<br>y<br/>z<hr>a<wbr>b"))
+      assert_equal([], NoteSanitizer.tag_errors("<b title=\"<i>\">x</b><!-- <i> -->"))
+    end
+
+    should "ignore tags that HTML allows to be left open" do
+      assert_equal([], NoteSanitizer.tag_errors("<p>x<p>y"))
+      assert_equal([], NoteSanitizer.tag_errors("<ul><li>x<li>y</ul>"))
+      assert_equal([], NoteSanitizer.tag_errors("<ruby>x<rp>(<rt>y<rp>)</ruby>"))
+    end
+
+    should "ignore closing tags that don't close anything" do
+      assert_equal([], NoteSanitizer.tag_errors("x</b>"))
+      assert_equal([], NoteSanitizer.tag_errors("<div>x</span></div>"))
+    end
+  end
 end

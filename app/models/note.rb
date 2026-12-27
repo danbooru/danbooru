@@ -18,6 +18,7 @@ class Note < ApplicationRecord
   validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
   validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }
   validate :validate_body_html, if: -> { new_record? || body_changed? }, except_on: :rate_limit # Don't parse the HTML until after the rate limit is checked.
+  validate :validate_body_tags, if: -> { new_record? || body_changed? }, except_on: [:rate_limit, :copy, :preview]
   validate :validate_note_within_image
   validate :validate_post_can_have_notes, on: :create
   validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }
@@ -59,6 +60,14 @@ class Note < ApplicationRecord
     NoteSanitizer.parse!(body)
   rescue NoteSanitizer::Error => e
     errors.add(:body, e.message)
+  end
+
+  def validate_body_tags
+    return if errors[:body].any?
+    return if persisted? && body == Note.normalize_value_for(:body, body_in_database) # Old notes may not be normalized.
+
+    tag_errors = NoteSanitizer.tag_errors(body)
+    errors.add(:body, "has unclosed or mismatched HTML tags: #{tag_errors.first(5).map { |error| error.truncate(20) }.join(", ")}") if tag_errors.any?
   end
 
   def validate_post_can_have_notes
@@ -161,7 +170,7 @@ class Note < ApplicationRecord
     height_ratio = new_post.image_height.to_f / post.image_height
     new_note.scale(width_ratio, height_ratio, new_post.image_width, new_post.image_height)
 
-    new_note.save
+    new_note.save(context: [:create, :copy])
   end
 
   # @rbs return: ActiveSupport::SafeBuffer -- The sanitized HTML, or the HTML as escaped text if it can't be parsed.

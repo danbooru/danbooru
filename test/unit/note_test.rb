@@ -157,6 +157,43 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal(["Body HTML has too many tags (max: 250). Check for unclosed tags"], @note.errors.full_messages)
       end
 
+      should "not validate if the body has unclosed HTML tags" do
+        @note = build(:note, post: @post, body: "<p>x<p><b>y")
+
+        assert_equal(false, @note.save)
+        assert_equal(["Body has unclosed or mismatched HTML tags: b"], @note.errors.full_messages)
+      end
+
+      should "allow changing an old note that has unclosed HTML tags if the body isn't changed" do
+        @note = build(:note, post: @post, body: "<b>x")
+        @note.save!(validate: false)
+
+        assert_equal(true, @note.update(x: 5))
+        assert_equal(true, @note.update(is_active: false))
+        assert_equal(true, @note.update(is_active: true))
+        assert_equal(false, @note.update(body: "<b>y"))
+      end
+
+      should "allow moving or resubmitting an old note that has unclosed HTML tags and an unnormalized body" do
+        @note = build(:note, post: @post, body: "<b>x")
+        @note.save!(validate: false)
+        Note.where(id: @note.id).update_all(["body = ?", "<b>x\ny "]) # rubocop:disable Rails/SkipsModelValidations
+        @note = Note.find(@note.id)
+
+        assert_equal(true, @note.update(x: 4))
+        assert_equal(true, @note.update(x: 5, body: "<b>x\ny"))
+        assert_equal("<b>x\r\ny", @note.reload.body)
+      end
+
+      should "allow copying an old note that has unclosed HTML tags" do
+        @note = build(:note, post: @post, body: "<b>x")
+        @note.save!(validate: false)
+        @other_post = create(:post, image_width: 1000, image_height: 1000)
+
+        assert_equal(true, @note.copy_to(@other_post))
+        assert_equal(["<b>x"], @other_post.notes.pluck(:body))
+      end
+
       should "not validate if the post is a video" do
         @note = build(:note, post: create(:post, file_ext: "webm"))
 

@@ -76,7 +76,7 @@ class NotesController < ApplicationController
 
   def preview
     @note = authorize Note.new(permitted_attributes(Note))
-    @note.validate
+    @note.validate([:create, :preview])
 
     respond_with(@note) do |format|
       format.json do

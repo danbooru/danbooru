@@ -462,6 +462,16 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("000", @note.body)
       end
 
+      should "show the unclosed tags if the old version has unclosed HTML tags" do
+        version = @note.versions.first
+        version.update_columns(body: "<b>x") # rubocop:disable Rails/SkipsModelValidations
+        put_auth revert_note_path(@note), @user, params: { version_id: version.id }, xhr: true
+
+        assert_response :success
+        assert_includes(response.body, "Body has unclosed or mismatched HTML tags: b")
+        assert_equal("222", @note.reload.body)
+      end
+
       should "show an error if the old version is invalid" do
         version = @note.versions.first
         version.update_columns(body: "x" * 5001)
@@ -544,6 +554,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 422
         assert_equal(["Body HTML is nested too deeply"], response.parsed_body["reasons"])
+      end
+
+      should "allow previewing a note with unclosed HTML tags, because old notes can have them" do
+        note = { x: 0, y: 0, width: 10, height: 10, body: "<b>x", post_id: @note.post_id }
+        post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+        assert_response :success
+        assert_equal("<b>x</b>", response.parsed_body["sanitized_body"])
       end
 
       should "return an error for HTML with too many tags" do
