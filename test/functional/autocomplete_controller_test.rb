@@ -181,6 +181,26 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_autocomplete_highlights(["veRY loNG haIR"], "*ry*ng*ir*")
       end
 
+      should "highlight saved search labels containing an escaped wildcard" do
+        user = create(:user)
+        create(:saved_search, query: "bkub", labels: ["a*b"], user: user)
+
+        get_auth autocomplete_index_path(search: { query: 'search:a\*b', type: "tag_query" }), user
+
+        assert_response :success
+        assert_equal("<b>a*b</b>", response.parsed_body.at_css("li a").inner_html.strip)
+      end
+
+      should "highlight saved search labels matched by a long run of wildcards" do
+        user = create(:user)
+        create(:saved_search, query: "bkub", labels: ["a*b"], user: user)
+
+        get_auth autocomplete_index_path(search: { query: "search:#{"*" * 5000}a\\*b", type: "tag_query" }), user
+
+        assert_response :success
+        assert_equal("<b>a*b</b>", response.parsed_body.at_css("li a").inner_html.strip)
+      end
+
       should "work for a missing type" do
         create(:tag, name: "azur_lane")
 
