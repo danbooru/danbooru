@@ -209,6 +209,104 @@ class BlacklistSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a rule with a score" do
+      setup do
+        @low_post = create(:post, tag_string: "1girl", score: -5)
+        @middle_post = create(:post, tag_string: "1girl", score: 5)
+        @high_post = create(:post, tag_string: "1girl", score: 10)
+      end
+
+      should "hide posts with a score below the given score" do
+        User.any_instance.stubs(:blacklisted_tags).returns("score:<5")
+        visit posts_path
+
+        assert_post_hidden @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_not_blacklisted @high_post
+      end
+
+      should "support the other comparison operators" do
+        User.any_instance.stubs(:blacklisted_tags).returns("score:<=-5\nscore:>=10")
+        visit posts_path
+
+        assert_post_hidden @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_hidden @high_post
+      end
+
+      should "support exact scores and lists of scores" do
+        User.any_instance.stubs(:blacklisted_tags).returns("score:-5,>+5")
+        visit posts_path
+
+        assert_post_hidden @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_hidden @high_post
+      end
+
+      should "support ranges of scores" do
+        User.any_instance.stubs(:blacklisted_tags).returns("score:..-5\nscore:6..10")
+        visit posts_path
+
+        assert_post_hidden @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_hidden @high_post
+      end
+
+      should "support ranges of scores with the larger score first" do
+        User.any_instance.stubs(:blacklisted_tags).returns("score:10..5")
+        visit posts_path
+
+        assert_post_not_blacklisted @low_post
+        assert_post_hidden @middle_post
+        assert_post_hidden @high_post
+      end
+
+      should "not include the larger score in ranges with three dots" do
+        User.any_instance.stubs(:blacklisted_tags).returns("score:-5...5\nscore:10...6")
+        visit posts_path
+
+        assert_post_hidden @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_not_blacklisted @high_post
+      end
+
+      should "not hide posts with a score in an excluded range" do
+        User.any_instance.stubs(:blacklisted_tags).returns("1girl -score:5..")
+        visit posts_path
+
+        assert_post_hidden @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_not_blacklisted @high_post
+      end
+
+      should "not hide posts with an excluded score" do
+        User.any_instance.stubs(:blacklisted_tags).returns("1girl -score:<5")
+        visit posts_path
+
+        assert_post_not_blacklisted @low_post
+        assert_post_hidden @middle_post
+        assert_post_hidden @high_post
+      end
+
+      should "hide posts with an optional score" do
+        User.any_instance.stubs(:blacklisted_tags).returns("~score:<5 ~score:10")
+        visit posts_path
+
+        assert_post_hidden @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_hidden @high_post
+      end
+
+      should "not hide anything when the score isn't a number" do
+        User.any_instance.stubs(:blacklisted_tags).returns("score:abc\nscore:<\nscore:..\nscore:")
+        visit posts_path
+
+        assert_post_not_blacklisted @low_post
+        assert_post_not_blacklisted @middle_post
+        assert_post_not_blacklisted @high_post
+      end
+    end
+
     context "on the /comments page" do
       setup do
         as(@user) { create(:comment, post: @blacklisted_post) }
