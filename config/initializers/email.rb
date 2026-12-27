@@ -18,7 +18,7 @@ if mail_delivery_url.present?
     password: Addressable::URI.unencode(url.password),
     enable_starttls: params.delete(:enable_starttls)&.truthy?,
     enable_starttls_auto: params.delete(:enable_starttls_auto)&.truthy?,
-    openssl_verify_mode: params.delete(:openssl_verify_mode)&.to_sym,
+    openssl_verify_mode: params.delete(:openssl_verify_mode),
     authentication: params.delete(:authentication)&.to_sym,
     tls: params.delete(:tls) || url.scheme == "smtps",
     open_timeout: params.delete(:open_timeout)&.to_i || 5,

@@ -16,6 +16,13 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return 422 for invalid is_banned values" do
+        get users_path, params: { search: { is_banned: "abc" }}, as: :json
+
+        assert_response 422
+        assert_equal("is_banned must be true or false", response.parsed_body["message"])
+      end
+
       setup do
         @mod_user = create(:moderator_user)
         @other_user = create(:contributor_user, inviter: @mod_user, created_at: 2.weeks.ago)

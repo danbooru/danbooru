@@ -581,6 +581,8 @@ class User < ApplicationRecord
           errors.add(:base, "doesn't have backup codes")
         elsif email_address.blank?
           errors.add(:base, "doesn't have an email address")
+        elsif !email_address.is_deliverable?
+          errors.add(:base, "has an undeliverable email address")
         else
           UserMailer.send_backup_code(self).deliver_later
           ModAction.log("sent backup code to user ##{id}", :backup_code_send, subject: self, user: current_user)
@@ -994,6 +996,8 @@ class User < ApplicationRecord
           q = q.bit_prefs_match(:is_banned, true)
         elsif params[:is_banned].to_s.falsy?
           q = q.bit_prefs_match(:is_banned, false)
+        else
+          raise Searchable::SearchError, "is_banned must be true or false"
         end
       end
 
