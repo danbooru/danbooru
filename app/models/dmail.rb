@@ -17,6 +17,8 @@ class Dmail < ApplicationRecord
   validates :is_read, inclusion: { in: [true, false] }, if: :is_read_changed?
   validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
 
+  validates :to_id, numericality: { only_integer: true, allow_nil: true }, if: :to_id_changed?
+
   belongs_to :owner, class_name: "User"
   belongs_to :to, class_name: "User"
   belongs_to :from, class_name: "User"

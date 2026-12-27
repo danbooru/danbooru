@@ -282,6 +282,16 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a recipient ID that isn't a whole number" do
+        user = create(:user)
+
+        assert_no_difference("Dmail.count") do
+          post_auth dmails_path, @user, params: { dmail: { to_id: "#{user.id}abc", title: "test", body: "test" }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "return an error for a missing title and body" do
         assert_no_difference("Dmail.count") do
           post_auth dmails_path, @user, params: { dmail: { to_id: create(:user).id }}, as: :json

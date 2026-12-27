@@ -224,6 +224,16 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a post ID that isn't a whole number" do
+        post = create(:post)
+
+        assert_no_difference("Pool.count") do
+          post_auth pools_path, @user, params: { pool: { name: "xyz", post_ids: ["#{post.id}abc"] }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "return an error for a missing name" do
         assert_no_difference("Pool.count") do
           post_auth pools_path, @user, params: { pool: { description: "abc" }}, as: :json
