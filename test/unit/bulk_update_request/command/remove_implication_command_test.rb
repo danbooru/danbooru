@@ -27,6 +27,17 @@ class RemoveImplicationCommandTest < ActiveSupport::TestCase
           errors: ["Can't remove implication [[foo]] -> [[bar]] (implication doesn't exist)"],
         )
       end
+
+      should "fail to validate if an earlier line already moved the implication to another tag" do
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "xxx")
+
+        assert_invalid_bur(
+          script: "alias aaa -> bbb\nremove implication aaa -> xxx",
+          errors: ["Can't remove implication [[aaa]] -> [[xxx]] (implication doesn't exist)"],
+        )
+
+        assert_equal(true, build(:bulk_update_request, script: "alias aaa -> bbb\nremove implication bbb -> xxx").valid?)
+      end
     end
 
     context "on approval" do

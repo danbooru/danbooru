@@ -67,24 +67,69 @@ class RenameCommandTest < ActiveSupport::TestCase
         )
       end
 
-      should "fail if one tag implies the other" do
-        create(:tag_implication, antecedent_name: "aaa", consequent_name: "bbb")
+      should "fail if the old tag has implications and the new tag is aliased to another tag" do
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "xxx")
+        create(:tag_alias, antecedent_name: "bbb", consequent_name: "ccc")
 
         assert_invalid_bur(
           script: "rename aaa -> bbb",
-          errors: ["Can't rename [[aaa]] -> [[bbb]] ([[aaa]] implies [[bbb]], remove the implication first)"],
+          errors: ["Can't rename [[aaa]] -> [[bbb]] ([[bbb]] is aliased to [[ccc]], so implications can't be moved to it)"],
+        )
+      end
+
+      should "fail if one tag implies the other" do
+        create(:tag_implication, antecedent_name: "teruzuki_(swimsuit_mode)_(kancolle)", consequent_name: "teruzuki_(swimsuit)_(kancolle)")
+        create(:tag_implication, antecedent_name: "agent_(dungeon_and_fighter)", consequent_name: "gunblader_(dungeon_and_fighter)")
+
+        # https://danbooru.donmai.us/bulk_update_requests/36959
+        assert_invalid_bur(
+          script: "rename teruzuki_(swimsuit_mode)_(kancolle) -> teruzuki_(swimsuit)_(kancolle)",
+          errors: ["Can't rename [[teruzuki_(swimsuit_mode)_(kancolle)]] -> [[teruzuki_(swimsuit)_(kancolle)]] ([[teruzuki_(swimsuit_mode)_(kancolle)]] implies [[teruzuki_(swimsuit)_(kancolle)]], remove the implications between them first)"],
+        )
+
+        # https://danbooru.donmai.us/bulk_update_requests/34918
+        assert_invalid_bur(
+          script: "rename gunblader_(dungeon_and_fighter) -> agent_(dungeon_and_fighter)",
+          errors: ["Can't rename [[gunblader_(dungeon_and_fighter)]] -> [[agent_(dungeon_and_fighter)]] ([[agent_(dungeon_and_fighter)]] implies [[gunblader_(dungeon_and_fighter)]], remove the implications between them first)"],
+        )
+
+        create_bur!(<<~SCRIPT, @admin)
+          remove implication teruzuki_(swimsuit_mode)_(kancolle) -> teruzuki_(swimsuit)_(kancolle)
+          rename teruzuki_(swimsuit_mode)_(kancolle) -> teruzuki_(swimsuit)_(kancolle)
+        SCRIPT
+      end
+
+      should "fail if one tag indirectly implies the other" do
+        create(:tag_implication, antecedent_name: "lady_avalon_(third_ascension)_(fate)", consequent_name: "lady_avalon_(fate)")
+        create(:tag_implication, antecedent_name: "lady_avalon_(fate)", consequent_name: "merlin_(fate/prototype)")
+
+        assert_invalid_bur(
+          script: "rename lady_avalon_(third_ascension)_(fate) -> merlin_(fate/prototype)",
+          errors: ["Can't rename [[lady_avalon_(third_ascension)_(fate)]] -> [[merlin_(fate/prototype)]] ([[lady_avalon_(third_ascension)_(fate)]] implies [[merlin_(fate/prototype)]], remove the implications between them first)"],
         )
 
         assert_invalid_bur(
-          script: "rename bbb -> aaa",
-          errors: ["Can't rename [[bbb]] -> [[aaa]] ([[aaa]] implies [[bbb]], remove the implication first)"],
+          script: "rename merlin_(fate/prototype) -> lady_avalon_(third_ascension)_(fate)",
+          errors: ["Can't rename [[merlin_(fate/prototype)]] -> [[lady_avalon_(third_ascension)_(fate)]] ([[lady_avalon_(third_ascension)_(fate)]] implies [[merlin_(fate/prototype)]], remove the implications between them first)"],
         )
 
-        assert_equal(true, build(:bulk_update_request, script: "remove implication aaa -> bbb\nrename aaa -> bbb").valid?)
+        create_bur!(<<~SCRIPT, @admin)
+          remove implication lady_avalon_(third_ascension)_(fate) -> lady_avalon_(fate)
+          rename lady_avalon_(third_ascension)_(fate) -> merlin_(fate/prototype)
+        SCRIPT
       end
     end
 
     context "on approval" do
+      should "allow reusing the old name for a tag that indirectly implied it before the rename" do
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "mmm")
+        create(:tag_implication, antecedent_name: "mmm", consequent_name: "xxx")
+        create_bur!("rename xxx -> yyy\nalias aaa -> xxx", @admin)
+
+        assert_equal([%w[mmm yyy], %w[xxx mmm]], TagImplication.active.pluck(:antecedent_name, :consequent_name).sort)
+        assert_equal(true, TagAlias.active.exists?(antecedent_name: "aaa", consequent_name: "xxx"))
+      end
+
       should "rename the tags" do
         create(:artist, name: "foo")
         create(:wiki_page, title: "foo", body: "[[foo]]")
