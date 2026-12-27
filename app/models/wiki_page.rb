@@ -21,6 +21,8 @@ class WikiPage < ApplicationRecord
   validates :body, visible_string: true, unless: -> { is_deleted? || other_names.present? }
   validates :body, length: { maximum: MAX_WIKI_LENGTH }, if: :body_changed?
   validates :other_names, length: { maximum: 80, too_long: "can't have more than 80 names" }, if: :other_names_changed?
+  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
+  validates :is_locked, inclusion: { in: [true, false] }, if: :is_locked_changed?
   validate :validate_other_names, if: :other_names_changed?
 
   has_one :tag, foreign_key: "name", primary_key: "title"

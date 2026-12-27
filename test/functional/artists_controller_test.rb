@@ -592,6 +592,12 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not allow is_deleted to be null" do
+        put_auth artist_path(@artist.id), create(:builder_user), params: { artist: { is_deleted: nil }}, as: :json
+
+        assert_response 422
+      end
+
       should "not overflow the session cookie when adding a very long URL" do
         put_auth artist_path(@artist.id), @user, params: { artist: { url_string: "https://example.com/#{"a" * 3000}" }}
         assert_response :success

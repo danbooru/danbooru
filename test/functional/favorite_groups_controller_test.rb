@@ -285,6 +285,12 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not allow is_public to be blank" do
+        put_auth favorite_group_path(@favgroup), @user, params: { favorite_group: { is_public: "" }}, as: :json
+
+        assert_response 422
+      end
+
       should "update posts" do
         @posts = create_list(:post, 2)
         put_auth favorite_group_path(@favgroup), @user, params: { favorite_group: { name: "foo", post_ids: @posts.map(&:id).join(" ") }}

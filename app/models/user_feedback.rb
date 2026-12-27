@@ -12,6 +12,7 @@ class UserFeedback < ApplicationRecord
 
   validates :body, visible_string: true, length: { maximum: 1500 }, if: -> { new_record? || body_changed? }
   validates :category, presence: true, inclusion: { in: %w[positive negative neutral] }
+  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
   after_create :create_dmail, unless: :disable_dmail_notification
   after_update :create_mod_action
 

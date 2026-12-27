@@ -14,6 +14,8 @@ class Dmail < ApplicationRecord
   validates :title, visible_string: true, length: { maximum: 200 }, if: -> { new_record? || title_changed? }
   validates :body, visible_string: true, length: { maximum: 50_000 }, if: -> { new_record? || body_changed? }
   validates :body, dtext: { max_links: MAX_LINKS, unless: :is_automated? }, if: :body_changed?
+  validates :is_read, inclusion: { in: [true, false] }, if: :is_read_changed?
+  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
 
   belongs_to :owner, class_name: "User"
   belongs_to :to, class_name: "User"

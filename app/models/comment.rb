@@ -16,6 +16,9 @@ class Comment < ApplicationRecord
   has_many :mod_actions, as: :subject, dependent: :destroy
 
   validates :body, visible_string: true, length: { maximum: 15_000 }, if: -> { new_record? || body_changed? }
+  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
+  validates :is_sticky, inclusion: { in: [true, false] }, if: :is_sticky_changed?
+  validates :do_not_bump_post, inclusion: { in: [true, false] }, if: :do_not_bump_post_changed?
   validate :validate_body, if: -> { post.present? && body_changed? }
 
   before_save :handle_reports_on_deletion

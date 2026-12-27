@@ -18,6 +18,7 @@ class Artist < ApplicationRecord
   validates :name, tag_name: true, uniqueness: true, if: -> { new_record? || name_changed? }
   validates :group_name, length: { maximum: 80 }, if: :group_name_changed?
   validates :other_names, length: { maximum: 50, too_long: "can't have more than 50 names" }, if: :other_names_changed?
+  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
   after_validation :add_url_warnings
 
   before_save :remove_redundant_other_names

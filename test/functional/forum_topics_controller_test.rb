@@ -879,6 +879,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not allow is_sticky or is_locked to be null" do
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { is_sticky: nil }}, as: :json
+        assert_response 422
+
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { is_locked: nil }}, as: :json
+        assert_response 422
+      end
+
       should "return 422 for an invalid min_level" do
         put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { min_level: "foo" }}, as: :json
 

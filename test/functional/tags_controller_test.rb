@@ -431,6 +431,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         @mod = create(:moderator_user)
       end
 
+      should "not allow is_deprecated to be null" do
+        @tag = create(:tag, name: "foo", post_count: 0)
+        create(:wiki_page, title: "foo")
+        put_auth tag_path(@tag), create(:admin_user), params: { tag: { is_deprecated: nil }}, as: :json
+
+        assert_response 422
+      end
+
       should "find the tag by name" do
         @tag = create(:tag, name: "fate/stay_night", category: Tag.categories.copyright, post_count: 0)
         put_auth tag_path("fate/stay_night"), @user, params: { tag: { category: Tag.categories.general }}

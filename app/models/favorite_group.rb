@@ -14,6 +14,7 @@ class FavoriteGroup < ApplicationRecord
   validate :validate_name, if: :name_changed?
   validate :creator_can_create_favorite_groups, on: :create
   validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
+  validates :is_public, inclusion: { in: [true, false] }, if: :is_public_changed?
   validate :validate_posts
   validate :validate_can_enable_privacy
 
