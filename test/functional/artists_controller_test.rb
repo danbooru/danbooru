@@ -55,6 +55,13 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "show deleted posts in the post preview if the user has deleted posts enabled" do
+        post = create(:deleted_post, tag_string: "masao")
+
+        get_auth artist_path(@masao.id), create(:user, show_deleted_posts: true)
+        assert_select ".recent-posts .post-preview[data-id='#{post.id}']"
+      end
+
       should "show active wikis" do
         as(@user) { create(:wiki_page, title: @artist.name) }
         get artist_path(@artist.id)

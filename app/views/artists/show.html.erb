@@ -17,7 +17,7 @@
 
           <%= render BlacklistComponent.new(user: CurrentUser.user, inline: true) %>
 
-          <%= render_post_gallery(PostQuery.normalize(@artist.name, current_user: CurrentUser.user).posts_with_timeout(8), tags: @artist.name) %>
+          <%= render_post_gallery(PostQuery.normalize(@artist.name, current_user: CurrentUser.user).posts_with_timeout(8), tags: @artist.name, show_deleted: CurrentUser.user.show_deleted_posts?) %>
         </div>
       <% end %>
     <% end%>

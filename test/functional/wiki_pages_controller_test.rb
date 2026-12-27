@@ -202,16 +202,6 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_select ".wiki-other-name", text: "初音ミク"
       end
 
-      should_when_fixed "show deleted posts in the post previews if the user shows deleted posts (#6990)" do
-        as(@user) { @wiki_page.update!(title: "touhou") }
-        active_post = create(:post, tag_string: "touhou")
-        deleted_post = create(:post, tag_string: "touhou", is_deleted: true)
-        get_auth wiki_page_path("touhou"), create(:user, show_deleted_posts: true)
-
-        assert_select "article[data-id='#{active_post.id}']"
-        assert_select "article[data-id='#{deleted_post.id}']"
-      end
-
       should "distinguish between an id and a title" do
         as(@user) { @wiki_page.update(title: "2019") }
 
@@ -230,6 +220,16 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "h1", text: @wiki_page.pretty_title
+      end
+
+      should "show deleted posts in the post preview only if the user has deleted posts enabled" do
+        post = create(:deleted_post, tag_string: @wiki_page.title)
+
+        get_auth wiki_page_path(@wiki_page.title), create(:user, show_deleted_posts: true)
+        assert_select ".recent-posts .post-preview[data-id='#{post.id}']"
+
+        get_auth wiki_page_path(@wiki_page.title), @user
+        assert_select ".recent-posts .post-preview[data-id='#{post.id}']", count: 0
       end
 
       should "render for a wiki without a tag" do
@@ -605,7 +605,7 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
       should "warn about renaming a wiki page with a non-empty tag" do
         put_auth wiki_page_path(@wiki_page), @mod, params: { wiki_page: { title: "bar" }}
-        assert_match(/still has 42 posts/, flash[:notice])
+        assert_equal(1, flash[:notice].scan("still has 42 posts").size)
       end
 
       should "rate limit edits by level and experience" do

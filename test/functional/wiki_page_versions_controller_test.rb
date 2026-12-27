@@ -120,6 +120,14 @@ class WikiPageVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".diff-body ins", text: /blah/
       end
 
+      should "show the other names when all of them were removed" do
+        as(@builder) { @wiki_page.update!(other_names: []) }
+
+        get diff_wiki_page_versions_path, params: { thispage: @wiki_page.versions.last.id }
+        assert_response :success
+        assert_select ".wiki-other-names-diff-list .removed", text: "not_this"
+      end
+
       should "compare with the previous version if only one version to diff is selected" do
         get diff_wiki_page_versions_path, params: { thispage: @wiki_page.versions.last.id }
 
