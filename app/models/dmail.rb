@@ -70,15 +70,20 @@ class Dmail < ApplicationRecord
 
     def build_response(options = {})
       Dmail.new do |dmail|
-        if title.include?("Re:")
+        if title.start_with?("Re: ")
           dmail.title = title
         else
-          dmail.title = "Re: #{title}"
+          dmail.title = "Re: #{title}".truncate(200)
         end
         dmail.owner_id = from_id
         dmail.body = quoted_body
-        dmail.to_id = from_id unless options[:forward]
-        dmail.from_id = to_id
+        if owner_id == from_id
+          dmail.to_id = to_id unless options[:forward]
+          dmail.from_id = from_id
+        else
+          dmail.to_id = from_id unless options[:forward]
+          dmail.from_id = to_id
+        end
       end
     end
   end

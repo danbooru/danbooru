@@ -78,6 +78,17 @@ class UserMailerTest < ActionMailer::TestCase
         assert_equal([Routes.post_url(1), Routes.posts_url], html.css(".prose a").pluck("href"))
       end
 
+      should "use full URLs for artist links and links inside tag request embeds" do
+        create(:tag, name: "bkub", category: Tag.categories.artist)
+        tag_alias = create(:tag_alias, antecedent_name: "foo", consequent_name: "bar")
+        dmail = create(:dmail, owner: @user, to: @user, body: "[[bkub]]\n\n[ta:#{tag_alias.id}]\n\n[ta:#{tag_alias.id}]")
+        html = UserMailer.dmail_notice(dmail).body.to_s.parse_html
+
+        alias_url = Routes.tag_alias_url(tag_alias)
+        expected_urls = [Routes.show_or_new_artists_url(name: "bkub"), alias_url, Routes.wiki_page_url("foo"), Routes.wiki_page_url("bar"), alias_url]
+        assert_equal(expected_urls, html.css(".prose a").pluck("href"))
+      end
+
       should "not send an email for a user without an email address" do
         @user = create(:user)
         @dmail = create(:dmail, owner: @user, to: @user)
