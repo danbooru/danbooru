@@ -91,7 +91,7 @@ module Danbooru
       #
       # @rbs format: Symbol? -- The format to parse the body as (:json, :html, or :xml), instead of its MIME type.
       # @rbs return: (Hash[String, untyped] | Array[untyped] | Nokogiri::HTML5::Document)? -- The parsed body, or nil
-      #   for HTML that's nested too deeply or has too many attributes on one element.
+      #   for HTML that's nested too deeply, has too many unclosed tags, or has too many attributes on one element.
       # @raise [Danbooru::Http::ParseError] If the response can't be parsed as this format.
       def parse(format = nil)
         type = format || mime_type
@@ -133,10 +133,8 @@ module Danbooru
       def parse_html #: Nokogiri::HTML5::Document?
         # XXX technically should use the charset from the http headers.
         html = (body.encoding == Encoding::UTF_8) ? body : body.dup.force_encoding("utf-8")
-        Nokogiri::HTML5.parse(html)
-      rescue ArgumentError => e
-        raise unless e.message.match?(/Document tree depth limit exceeded|Attributes per element limit exceeded/)
-
+        Danbooru::HTML.parse_document!(html)
+      rescue Danbooru::HTML::Error
         nil
       end
     end

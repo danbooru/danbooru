@@ -129,16 +129,14 @@ module Danbooru
       end
 
       # Parse a string containing HTML into a HTML object. Returns an empty fragment if the HTML is nested too
-      # deeply, or an element has too many attributes.
+      # deeply, has too many unclosed tags, or an element has too many attributes.
       #
       # @rbs max_errors: Integer -- The max number of parse errors to record, or -1 for no limit.
       # @rbs max_tree_depth: Integer -- The max depth of the HTML tree, or -1 for no limit.
       # @rbs return: Nokogiri::HTML5::DocumentFragment -- The HTML object.
       def parse_html(max_errors: -1, max_tree_depth: Nokogiri::Gumbo::DEFAULT_MAX_TREE_DEPTH)
-        Nokogiri::HTML5.fragment(self, max_errors:, max_tree_depth:)
-      rescue ArgumentError => e
-        raise unless e.message.match?(/Document tree depth limit exceeded|Attributes per element limit exceeded/)
-
+        Danbooru::HTML.parse_fragment!(self, max_errors:, max_tree_depth:)
+      rescue Danbooru::HTML::Error
         Nokogiri::HTML5.fragment("")
       end
 

@@ -129,6 +129,27 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal(["Body can't be blank"], @note.errors.full_messages)
       end
 
+      should "not validate if the body's HTML is nested too deeply" do
+        @note = build(:note, post: @post, body: "<b>" * 41)
+
+        assert_equal(false, @note.save)
+        assert_equal(["Body HTML is nested too deeply"], @note.errors.full_messages)
+      end
+
+      should "not validate if the body is nested too deeply after control characters are removed" do
+        @note = build(:note, post: @post, body: "<\u0001b>" * 41)
+
+        assert_equal(false, @note.save)
+        assert_equal(["Body HTML is nested too deeply"], @note.errors.full_messages)
+      end
+
+      should "not validate if the body has an HTML element with too many attributes" do
+        @note = build(:note, post: @post, body: "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>")
+
+        assert_equal(false, @note.save)
+        assert_equal(["Body HTML element has too many attributes"], @note.errors.full_messages)
+      end
+
       should "not validate if the post is a video" do
         @note = build(:note, post: create(:post, file_ext: "webm"))
 
@@ -264,6 +285,18 @@ class NoteTest < ActiveSupport::TestCase
       should_not allow_value("   ").for(:body)
       should_not allow_value("\u200B").for(:body)
       should_not allow_value("a" * 5001).for(:body)
+    end
+
+    context "#sanitized_body" do
+      should "sanitize the HTML" do
+        assert_equal("<b>x</b>", build(:note, body: "<b onclick=\"alert(1)\">x</b>").sanitized_body)
+      end
+
+      should "return the HTML as escaped text if it can't be parsed" do
+        note = build(:note, body: "<script>alert(1)</script>\n#{"<b>" * 41}")
+
+        assert_equal("&lt;script&gt;alert(1)&lt;/script&gt;<br>#{"&lt;b&gt;" * 41}", note.sanitized_body)
+      end
     end
 
     context "during normalization" do

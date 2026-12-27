@@ -986,18 +986,12 @@ class DText
   # @rbs html: String
   # @rbs max_tree_depth: Integer -- The max depth of the HTML tree, or -1 for no limit.
   # @rbs return: Nokogiri::HTML5::DocumentFragment
-  # @raise [DText::Error] If the HTML is nested more deeply than `max_tree_depth`, or an element has too many attributes.
+  # @raise [DText::Error] If the HTML is nested more deeply than `max_tree_depth`, has too many unclosed tags, or an
+  #   element has too many attributes.
   def self.parse_html(html, max_tree_depth: 400)
-    Nokogiri::HTML5.fragment(html, max_tree_depth:)
-  rescue ArgumentError => e
-    case e.message
-    when /Document tree depth limit exceeded/
-      raise Error, "HTML is nested too deeply (max depth: #{max_tree_depth})"
-    when /Attributes per element limit exceeded/
-      raise Error, "HTML element has too many attributes"
-    else
-      raise
-    end
+    Danbooru::HTML.parse_fragment!(html, max_tree_depth:)
+  rescue Danbooru::HTML::Error => e
+    raise Error, e.message
   end
 
   # @rbs dtext: String -- The DText input.

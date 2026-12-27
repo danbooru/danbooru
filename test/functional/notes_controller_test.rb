@@ -255,6 +255,16 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, post.notes.count)
       end
 
+      should "return an error for a body with HTML that can't be parsed" do
+        assert_no_difference("Note.count") do
+          note = { x: 0, y: 0, width: 10, height: 10, body: "<b>" * 41, post_id: @note.post_id }
+          post_auth notes_path, @user, params: { note: note, format: "json" }
+
+          assert_response 422
+          assert_equal(["Body HTML is nested too deeply"], response.parsed_body["reasons"])
+        end
+      end
+
       should "return an error for a missing position" do
         post = create(:post)
         post_auth notes_path, @user, params: { note: { x: "", y: "", width: "", height: "", body: "abc", post_id: post.id }, format: :json }
@@ -519,6 +529,14 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         get notes_path
         assert_response :success
         assert_select "#notice", text: /Body can't be blank/, count: 0
+      end
+
+      should "return an error for a body with HTML that can't be parsed" do
+        note = { x: 0, y: 0, width: 10, height: 10, body: "<b>" * 41, post_id: @note.post_id }
+        post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+        assert_response 422
+        assert_equal(["Body HTML is nested too deeply"], response.parsed_body["reasons"])
       end
 
       should "reject oversized bodies before sanitizing" do
