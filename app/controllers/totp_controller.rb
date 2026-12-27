@@ -19,7 +19,7 @@ class TOTPController < ApplicationController
 
   def update
     @user = authorize User.find(params[:user_id]), policy_class: TOTPPolicy
-    @totp = TOTP.from_signed_secret(params.dig(:totp, :signed_secret), username: @user.name)
+    @totp = TOTP.from_signed_secret(params.expect(totp: [:signed_secret]).fetch(:signed_secret).to_s, username: @user.name)
 
     notice = nil
 
