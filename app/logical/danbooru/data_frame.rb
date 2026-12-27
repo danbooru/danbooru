@@ -37,7 +37,13 @@ module Danbooru
       df[pivot].uniq.to_a.each do |value|
         columns = df.types.keys.without(index, pivot)
         columns.each do |column|
-          name = columns.one? ? value.to_s : "#{value}_#{column}"
+          # Keep the suffix for a user named "date", so they don't overwrite the date column.
+          if columns.one? && value.to_s != index
+            name = value.to_s
+          else
+            name = "#{value}_#{column}"
+          end
+
           new_df[name] = df[df[pivot] == value][column]
         end
       end
