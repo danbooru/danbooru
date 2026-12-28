@@ -270,6 +270,31 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_raises(NoteSanitizer::Error) { NoteSanitizer.sanitize!(html) }
       end
 
+      should "return nil if the HTML has too many tags" do
+        assert_equal("<i>x</i>" * 250, NoteSanitizer.sanitize("<i>x</i>" * 250))
+        assert_nil(NoteSanitizer.sanitize("<i>x</i>" * 251))
+      end
+
+      should "count tags after the HTML is parsed" do
+        tags = (1..30).map { |n| "<b title=#{n}>" }.join
+
+        assert_not_nil(NoteSanitizer.sanitize("<p>#{tags}x"))
+        assert_nil(NoteSanitizer.sanitize("<p>#{tags}#{"<p>x" * 30}"))
+      end
+
+      should "return nil if too many attributes are added when the HTML is parsed" do
+        style = "color: red;" * 50
+
+        assert_equal(%{<b style="#{style}">x</b>}, NoteSanitizer.sanitize(%{<b style="#{style}">x</b>}))
+        assert_nil(NoteSanitizer.sanitize(%{<p><b style="#{style}">#{"<p>x" * 3}}))
+      end
+
+      should "allow a short note with a misnested link" do
+        link = '<a href="https://en.wikipedia.org/wiki/Kombu" rel="external noreferrer nofollow">'
+
+        assert_equal("<i>Oh, #{link}kombu</a></i>#{link}<i>!</i></a>", NoteSanitizer.sanitize('<i>Oh, <a href="https://en.wikipedia.org/wiki/Kombu">kombu</i><i>!'))
+      end
+
       should "mark links as nofollow" do
         assert_equal('<a rel="external noreferrer nofollow">google</a>', NoteSanitizer.sanitize('<a href="javascript:alert(1)">google</a>'))
 
@@ -323,6 +348,59 @@ class NoteSanitizerTest < ActiveSupport::TestCase
 
     should "not fail on nil" do
       assert_equal("", NoteSanitizer.sanitize(nil))
+    end
+  end
+
+  context "NoteSanitizer.tag_errors" do
+    should "return the names of tags that aren't closed" do
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b>x"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<p><B>x"))
+      assert_equal(["div", "i"], NoteSanitizer.tag_errors("<div>x<i>y"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b/>x"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b title='</b>'>x<!-- </b> -->"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("#{"<3" * 100}<b>x"))
+    end
+
+    should "return the names of tags that are closed in the wrong order" do
+      assert_equal(["b", "i"], NoteSanitizer.tag_errors("<b><i>x</b></i>"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<p><b>x</p><p>y</p></b>"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<p><b>x<p>y</b>"))
+      assert_equal(["b"], NoteSanitizer.tag_errors("<b><p>x</b>y</p>"))
+    end
+
+    should "find block tags inside a <p> tag that break the tags around them" do
+      assert_equal(["div inside p"], NoteSanitizer.tag_errors("<p><b><div>x</div></b></p>"))
+      assert_equal(["div inside p"], NoteSanitizer.tag_errors("<p><b><div>x</div></p>"))
+      assert_equal(["ul inside p"], NoteSanitizer.tag_errors("<p><b><ul><li>x</li></ul></b></p>"))
+      assert_equal(["b", "i"], NoteSanitizer.tag_errors("<p><b><i>x</b></i></p>"))
+      assert_equal(["a"], NoteSanitizer.tag_errors("<p><a>x<a>y</p>"))
+      assert_equal([], NoteSanitizer.tag_errors("<b><div>x</div></b>"))
+    end
+
+    should "find unclosed tags in HTML that also has block tags inside a <p> tag" do
+      assert_equal(["i"], NoteSanitizer.tag_errors("<p><b>x<hr>y</b></p><i>z"))
+      assert_equal(["div inside p", "i"], NoteSanitizer.tag_errors("<p><b><div>x</div></b></p><i>y"))
+      assert_equal(["div inside p", "i", "u"], NoteSanitizer.tag_errors("<p><b><div>x</div></b></p><i><u>y</i></u>"))
+    end
+
+    should "return nothing if every tag is closed" do
+      assert_equal([], NoteSanitizer.tag_errors("x"))
+      assert_equal([], NoteSanitizer.tag_errors("I <3 you, 1 < 2 > 0"))
+      assert_equal([], NoteSanitizer.tag_errors("<b\n>x</B >"))
+      assert_equal([], NoteSanitizer.tag_errors("<tn>x</tn>"))
+      assert_equal([], NoteSanitizer.tag_errors("x<br>y<br/>z<hr>a<wbr>b"))
+      assert_equal([], NoteSanitizer.tag_errors("<b title=\"<i>\">x</b><!-- <i> -->"))
+    end
+
+    should "ignore tags that HTML allows to be left open" do
+      assert_equal([], NoteSanitizer.tag_errors("<p>x<p>y"))
+      assert_equal([], NoteSanitizer.tag_errors("<ul><li>x<li>y</ul>"))
+      assert_equal([], NoteSanitizer.tag_errors("<ruby>x<rp>(<rt>y<rp>)</ruby>"))
+    end
+
+    should "ignore closing tags that don't close anything" do
+      assert_equal([], NoteSanitizer.tag_errors("x</b>"))
+      assert_equal([], NoteSanitizer.tag_errors("<div>x</span></div>"))
     end
   end
 end

@@ -2,12 +2,15 @@
 
 class Note < ApplicationRecord
   MAX_NOTES_PER_POST = 1200
+  MAX_NOTES_LENGTH_PER_POST = 100_000
   MIN_NOTE_SIZE = 10
 
   attr_accessor :html_id
 
   belongs_to :post
   has_many :versions, -> { order("note_versions.id ASC") }, class_name: "NoteVersion", dependent: :destroy
+  # The post is already locked if it has unsaved changes, because it's being replaced.
+  before_validation(except_on: [:preview, :rate_limit]) { post.lock! if post && !post.changed? }
   normalizes :body, with: ->(body) { body.to_s.unicode_normalize(:nfc).normalize_whitespace(eol: "\r\n").strip }
 
   validates :x, presence: true
@@ -17,10 +20,12 @@ class Note < ApplicationRecord
   validates :is_active, inclusion: { in: [true, false] }
   validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
   validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }
-  validate :validate_body_html, if: -> { new_record? || body_changed? }
+  validate :validate_body_html, if: -> { new_record? || body_changed? }, except_on: :rate_limit # Don't parse the HTML until after the rate limit is checked.
+  validate :validate_body_tags, if: -> { new_record? || body_changed? }, except_on: [:rate_limit, :copy, :preview]
   validate :validate_note_within_image
   validate :validate_post_can_have_notes, on: :create
-  validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }
+  validate :validate_notes_per_post, if: -> { is_active? && (new_record? || is_active_changed?) }, except_on: :preview
+  validate :validate_notes_length_per_post, if: -> { is_active? && (new_record? || is_active_changed? || body_changed?) }, except_on: :preview
   after_save :update_post
   after_save :create_version
 
@@ -56,9 +61,17 @@ class Note < ApplicationRecord
   def validate_body_html
     return if errors[:body].any? # Don't parse bodies that are too long.
 
-    NoteSanitizer.sanitize!(body)
+    NoteSanitizer.parse!(body)
   rescue NoteSanitizer::Error => e
     errors.add(:body, e.message)
+  end
+
+  def validate_body_tags
+    return if errors[:body].any?
+    return if persisted? && body == Note.normalize_value_for(:body, body_in_database) # Old notes may not be normalized.
+
+    tag_errors = NoteSanitizer.tag_errors(body)
+    errors.add(:body, "has unclosed or mismatched HTML tags: #{tag_errors.first(5).map { |error| error.truncate(20) }.join(", ")}") if tag_errors.any?
   end
 
   def validate_post_can_have_notes
@@ -69,6 +82,13 @@ class Note < ApplicationRecord
     return if post.blank?
 
     errors.add(:post, "can't have more than #{MAX_NOTES_PER_POST} notes") if post.notes.active.where.not(id: id).count >= MAX_NOTES_PER_POST
+  end
+
+  def validate_notes_length_per_post
+    return if post.blank? || body.nil?
+
+    length = body.size + post.notes.active.where.not(id: id).sum("length(notes.body)")
+    errors.add(:post, "can't have more than #{MAX_NOTES_LENGTH_PER_POST} characters of notes in total") if length > MAX_NOTES_LENGTH_PER_POST
   end
 
   def rescale!(x_scale, y_scale)
@@ -161,7 +181,8 @@ class Note < ApplicationRecord
     height_ratio = new_post.image_height.to_f / post.image_height
     new_note.scale(width_ratio, height_ratio, new_post.image_width, new_post.image_height)
 
-    new_note.save
+    new_note.save(context: [:create, :copy])
+    new_note
   end
 
   # @rbs return: ActiveSupport::SafeBuffer -- The sanitized HTML, or the HTML as escaped text if it can't be parsed.

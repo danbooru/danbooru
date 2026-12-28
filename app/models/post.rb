@@ -1013,7 +1013,7 @@ class Post < ApplicationRecord
     end
 
     def copy_notes_to(other_post, copy_tags: NOTE_COPY_TAGS)
-      transaction do
+      transaction(requires_new: true) do
         if id == other_post.id
           errors.add(:base, "Source and destination posts are the same")
           return false
@@ -1023,8 +1023,13 @@ class Post < ApplicationRecord
           return false
         end
 
-        notes.active.each do |note|
-          note.copy_to(other_post)
+        notes.active.order(:id).each do |note|
+          new_note = note.copy_to(other_post)
+
+          if new_note.errors.any?
+            errors.add(:base, "Couldn't copy notes: #{new_note.errors.full_messages.join("; ")}")
+            raise ActiveRecord::Rollback
+          end
         end
 
         dummy = Note.new

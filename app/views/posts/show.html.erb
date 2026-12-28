@@ -169,7 +169,7 @@
 
   <section id="notes" style="display: none;">
     <% if @post.has_notes? %>
-      <% @post.notes.active.each do |note| %>
+      <% @post.notes.active.order(:id).each do |note| %>
         <article data-width="<%= note.width %>" data-height="<%= note.height %>" data-x="<%= note.x %>" data-y="<%= note.y %>" data-id="<%= note.id %>" data-body="<%= note.body %>"><%= note.sanitized_body %></article>
       <% end %>
     <% end %>

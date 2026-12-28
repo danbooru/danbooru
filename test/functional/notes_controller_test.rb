@@ -265,6 +265,16 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return an error if the post's notes are too long in total" do
+        stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, 100) do
+          note = { x: 0, y: 0, width: 10, height: 10, body: "x" * 101, post_id: create(:post).id }
+          post_auth notes_path, @user, params: { note: note, format: "json" }
+
+          assert_response 422
+          assert_equal(["Post can't have more than 100 characters of notes in total"], response.parsed_body["reasons"])
+        end
+      end
+
       should "return an error for a missing position" do
         post = create(:post)
         post_auth notes_path, @user, params: { note: { x: "", y: "", width: "", height: "", body: "abc", post_id: post.id }, format: :json }
@@ -327,6 +337,13 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
       should "rate limit invalid notes separately" do
         post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "", post_id: create(:post).id }}
         assert_rate_limit("notes:write:invalid", per_minute: 300, burst: 5)
+      end
+
+      should "rate limit notes with invalid HTML like valid notes" do
+        post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "<b>" * 41, post_id: create(:post).id }}, as: :json
+
+        assert_response 422
+        assert_rate_limit("notes:write", per_minute: 2.0 / 3, burst: 10)
       end
     end
 
@@ -455,6 +472,16 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("000", @note.body)
       end
 
+      should "show the unclosed tags if the old version has unclosed HTML tags" do
+        version = @note.versions.first
+        version.update_columns(body: "<b>x") # rubocop:disable Rails/SkipsModelValidations
+        put_auth revert_note_path(@note), @user, params: { version_id: version.id }, xhr: true
+
+        assert_response :success
+        assert_includes(response.body, "Body has unclosed or mismatched HTML tags: b")
+        assert_equal("222", @note.reload.body)
+      end
+
       should "show an error if the old version is invalid" do
         version = @note.versions.first
         version.update_columns(body: "x" * 5001)
@@ -537,6 +564,33 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 422
         assert_equal(["Body HTML is nested too deeply"], response.parsed_body["reasons"])
+      end
+
+      should "allow previewing a note with unclosed HTML tags, because old notes can have them" do
+        note = { x: 0, y: 0, width: 10, height: 10, body: "<b>x", post_id: @note.post_id }
+        post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+        assert_response :success
+        assert_equal("<b>x</b>", response.parsed_body["sanitized_body"])
+      end
+
+      should "allow previewing a note when the post is at the limits for notes" do
+        stub_const(Note, :MAX_NOTES_PER_POST, 1) do
+          stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, @note.body.size) do
+            note = { x: 0, y: 0, width: 10, height: 10, body: @note.body, post_id: @note.post_id }
+            post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+            assert_response :success
+          end
+        end
+      end
+
+      should "return an error for HTML with too many tags" do
+        note = { x: 0, y: 0, width: 10, height: 10, body: "<i>x</i>" * 251, post_id: @note.post_id }
+        post_auth preview_notes_path, @user, params: { note: note, format: "json" }
+
+        assert_response 422
+        assert_equal(["Body HTML has too many tags (max: 250). Check for unclosed tags"], response.parsed_body["reasons"])
       end
 
       should "reject oversized bodies before sanitizing" do

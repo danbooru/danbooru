@@ -150,6 +150,50 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal(["Body HTML element has too many attributes"], @note.errors.full_messages)
       end
 
+      should "not validate if the body has too many HTML tags" do
+        @note = build(:note, post: @post, body: "<i>x</i>" * 251)
+
+        assert_equal(false, @note.save)
+        assert_equal(["Body HTML has too many tags (max: 250). Check for unclosed tags"], @note.errors.full_messages)
+      end
+
+      should "not validate if the body has unclosed HTML tags" do
+        @note = build(:note, post: @post, body: "<p>x<p><b>y")
+
+        assert_equal(false, @note.save)
+        assert_equal(["Body has unclosed or mismatched HTML tags: b"], @note.errors.full_messages)
+      end
+
+      should "allow changing an old note that has unclosed HTML tags if the body isn't changed" do
+        @note = build(:note, post: @post, body: "<b>x")
+        @note.save!(validate: false)
+
+        assert_equal(true, @note.update(x: 5))
+        assert_equal(true, @note.update(is_active: false))
+        assert_equal(true, @note.update(is_active: true))
+        assert_equal(false, @note.update(body: "<b>y"))
+      end
+
+      should "allow moving or resubmitting an old note that has unclosed HTML tags and an unnormalized body" do
+        @note = build(:note, post: @post, body: "<b>x")
+        @note.save!(validate: false)
+        Note.where(id: @note.id).update_all(["body = ?", "<b>x\ny "]) # rubocop:disable Rails/SkipsModelValidations
+        @note = Note.find(@note.id)
+
+        assert_equal(true, @note.update(x: 4))
+        assert_equal(true, @note.update(x: 5, body: "<b>x\ny"))
+        assert_equal("<b>x\r\ny", @note.reload.body)
+      end
+
+      should "allow copying an old note that has unclosed HTML tags" do
+        @note = build(:note, post: @post, body: "<b>x")
+        @note.save!(validate: false)
+        @other_post = create(:post, image_width: 1000, image_height: 1000)
+
+        assert_equal(true, @note.copy_to(@other_post).persisted?)
+        assert_equal(["<b>x"], @other_post.notes.pluck(:body))
+      end
+
       should "not validate if the post is a video" do
         @note = build(:note, post: create(:post, file_ext: "webm"))
 
@@ -192,6 +236,33 @@ class NoteTest < ActiveSupport::TestCase
           create(:note, post: @post)
 
           assert_equal(true, @note.update(body: "edited"))
+        end
+      end
+
+      should "not validate if the post's active notes are too long in total" do
+        stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, 100) do
+          create(:note, post: @post, body: "x" * 60)
+          create(:note, post: @post, body: "x" * 60, is_active: false)
+
+          assert_equal(true, build(:note, post: @post, body: "x" * 40).valid?)
+
+          @note = build(:note, post: @post, body: "x" * 41)
+          assert_equal(false, @note.valid?)
+          assert_equal(["Post can't have more than 100 characters of notes in total"], @note.errors.full_messages)
+        end
+      end
+
+      should "not allow editing or undeleting a note if it would make the post's notes too long in total" do
+        stub_const(Note, :MAX_NOTES_LENGTH_PER_POST, 100) do
+          @note = create(:note, post: @post, body: "x" * 60)
+          @deleted_note = create(:note, post: @post, body: "x" * 60, is_active: false)
+
+          assert_equal(true, @note.update(body: "x" * 100))
+          assert_equal(false, @note.update(body: "x" * 101))
+          assert_equal(["Post can't have more than 100 characters of notes in total"], @note.errors.full_messages)
+
+          assert_equal(false, @deleted_note.update(is_active: true))
+          assert_equal(["Post can't have more than 100 characters of notes in total"], @deleted_note.errors.full_messages)
         end
       end
 

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Danbooru
-  # Parses and sanitizes HTML. Raises a `Danbooru::HTML::Error` if the HTML exceeds one of Nokogiri's limits, instead of
+  # Parses HTML. Raises a `Danbooru::HTML::Error` if the HTML exceeds one of Nokogiri's limits, instead of
   # a generic ArgumentError.
   class HTML
     class Error < StandardError; end
@@ -24,16 +24,6 @@ module Danbooru
     # @raise [Error] If the HTML is nested too deeply, has too many unclosed tags, or an element has too many attributes.
     def self.parse_fragment!(html, max_errors: Nokogiri::Gumbo::DEFAULT_MAX_ERRORS, max_tree_depth: Nokogiri::Gumbo::DEFAULT_MAX_TREE_DEPTH)
       translate_errors { Nokogiri::HTML5.fragment(html, max_errors:, max_tree_depth:) }
-    end
-
-    # Sanitize a string of HTML with the Sanitize gem.
-    #
-    # @rbs html: String? -- The HTML to sanitize.
-    # @rbs options: Hash[Symbol, untyped] -- The options for `Sanitize.clean`.
-    # @rbs return: String -- The sanitized HTML.
-    # @raise [Error] If the HTML is nested too deeply, has too many unclosed tags, or an element has too many attributes.
-    def self.sanitize!(html, options)
-      translate_errors { Sanitize.clean(html, options) }
     end
 
     # Convert Nokogiri's parse errors to a `Danbooru::HTML::Error`.
