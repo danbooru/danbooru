@@ -19,6 +19,7 @@ class URL {
  public:
   const std::string_view url;
   std::string_view scheme;
+  std::string_view origin; // `https://example.com:3000`, or empty if the URL doesn't have a scheme, like `/booru`.
   std::string_view domain;
   std::string_view path;
   std::string_view query;
@@ -41,6 +42,23 @@ class URL {
   // True for `//example.com`, or `/\example.com`, which browsers treat the same.
   bool is_protocol_relative() const {
     return url.starts_with("//") || url.starts_with("/\\");
+  }
+
+  // Resolve a link relative to this URL, like browsers do. If this URL is `https://example.com/booru`, then:
+  //
+  // * `/posts/1` => `https://example.com/posts/1`
+  // * `//example.org` => `https://example.org`
+  // * `#dtext-see-also` => `#dtext-see-also` (so that it stays on the current page)
+  //
+  // If this URL is only a path, like `/booru`, then links are returned as is.
+  std::string resolve(const URL& link) const {
+    if (link.is_protocol_relative()) {
+      return (scheme.empty() ? "" : std::string(scheme) + ":") + std::string(link.url);
+    } else if (link.url.starts_with('/')) {
+      return std::string(origin) + std::string(link.url);
+    } else {
+      return std::string(link.url);
+    }
   }
 
   const std::vector<std::string_view> path_components() const {
@@ -85,8 +103,8 @@ class URL {
     // `//`
     rest.remove_prefix(2);
 
-    // `danbooru.donmai.us`
-    auto domain_end = std::min(rest.find_first_of("/\\?#:"), rest.size());
+    // `danbooru.donmai.us`, or an IPv6 address like `[::1]`
+    auto domain_end = std::min(rest.find_first_of("/\\?#:", rest.starts_with('[') ? rest.find(']') : 0), rest.size());
     if (domain_end == 0) {
       return;
     }
@@ -98,6 +116,7 @@ class URL {
       auto port_end = std::min(rest.find_first_not_of("0123456789", 1), rest.size());
       rest.remove_prefix(port_end);
     }
+    auto parsed_origin = parsed_scheme.empty() ? "" : url.substr(0, url.size() - rest.size());
 
     // `/posts/1234` (browsers treat `\` like `/`)
     std::string_view parsed_path;
@@ -131,6 +150,7 @@ class URL {
     }
 
     scheme = parsed_scheme;
+    origin = parsed_origin;
     domain = parsed_domain;
     path = parsed_path;
     query = parsed_query;

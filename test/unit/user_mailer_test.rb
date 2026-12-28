@@ -72,10 +72,10 @@ class UserMailerTest < ActionMailer::TestCase
       end
 
       should "link to the site's own pages with full URLs" do
-        dmail = create(:dmail, owner: @user, to: @user, body: 'post #1 "posts":/posts')
+        dmail = create(:dmail, owner: @user, to: @user, body: 'post #1 "posts":/posts [url]/posts[/url]')
         html = UserMailer.dmail_notice(dmail).body.to_s.parse_html
 
-        assert_equal([Routes.post_url(1), Routes.posts_url], html.css(".prose a").pluck("href"))
+        assert_equal([Routes.post_url(1), Routes.posts_url, Routes.posts_url], html.css(".prose a").pluck("href"))
       end
 
       should "use full URLs for artist links and links inside tag request embeds" do

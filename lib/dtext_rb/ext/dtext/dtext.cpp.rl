@@ -1040,8 +1040,8 @@ void StateMachine::append_uri_escaped(const std::string_view string) {
 }
 
 void StateMachine::append_relative_url(const auto url) {
-  if ((url[0] == '/' || url[0] == '#') && !options.base_url.empty()) {
-    append_html_escaped(options.base_url);
+  if ((url[0] == '/' || url[0] == '#') && !options.base_url.url.empty()) {
+    append_html_escaped(options.base_url.url);
   }
 
   append_html_escaped(url);
@@ -1126,7 +1126,7 @@ void StateMachine::append_unnamed_url(const DText::URL& url) {
     title.remove_prefix(sizeof("mailto"));
     append_absolute_link(url.url, title);
   } else {
-    append_absolute_link(url.url, url.url, is_internal_url(url));
+    append_absolute_link(options.base_url.resolve(url), url.url, is_internal_url(url));
   }
 }
 
@@ -1187,7 +1187,7 @@ void StateMachine::append_internal_url(const DText::URL& url) {
     }
   }
 
-  append_absolute_link(url.url, url.url, is_internal_url(url));
+  append_absolute_link(options.base_url.resolve(url), url.url, is_internal_url(url));
 }
 
 void StateMachine::append_named_url(const DText::URL& url, const std::string_view title) {
