@@ -274,7 +274,13 @@ class ArchiveCommand
     end
 
     return INVALID_ZIP if file_n != zip.size || file_n != zip.entries.size
-    return INVALID_ZIP if zip.instance_variable_get(:@cdir).instance_variable_get(:@version_needed_for_extract) == Zip::VERSION_NEEDED_TO_EXTRACT_ZIP64 # XXX hack
+
+    # rubyzip doesn't say whether it read a ZIP64 end record, which can be hidden inside the last file, so check that the
+    # normal end record ("PK\x05\x06") is complete, and that only the central directory is between it and the last file.
+    tail = File.binread(file, nil, offset)
+    end_offset = tail.rindex("PK\x05\x06")
+    return INVALID_ZIP if end_offset.nil?
+    return INVALID_ZIP if tail[end_offset, 20] != [0x06054b50, 0, 0, file_n, file_n, end_offset, offset].pack("VvvvvVV")
 
     nil
   end

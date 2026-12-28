@@ -36,6 +36,7 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
         "test/files/ugoira/ugoira-95239241-pixivtoolkit.zip" => [150, 150, "952e9401c2268a7cb32d668f5c7db82e"],
         "test/files/ugoira/ugoira-95239241-pixivutil2.zip" => [150, 150, "952e9401c2268a7cb32d668f5c7db82e"],
         "test/files/ugoira/ugoira-compressed.zip" => nil,
+        "test/files/ugoira/ugoira-zip64.zip" => nil,
         "test/files/ugoira/ugoira.zip" => nil,
       )
     end
@@ -53,6 +54,7 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
         "test/files/ugoira/ugoira-95239241-pixivtoolkit.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
         "test/files/ugoira/ugoira-95239241-pixivutil2.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
         "test/files/ugoira/ugoira-compressed.zip" => nil,
+        "test/files/ugoira/ugoira-zip64.zip" => nil,
         "test/files/ugoira/ugoira.zip" => nil,
       )
     end
@@ -474,6 +476,34 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
 
         MediaFile::Ugoira.open(file.path, frame_delays: [100, 100]) do |ugoira|
           assert_equal("invalid zip file", ugoira.error)
+        end
+      end
+    end
+
+    should "be rejected without extracting it if only the end of the zip is in ZIP64 format" do
+      MediaFile::Ugoira.open("test/files/ugoira/ugoira-zip64.zip", frame_delays: [200] * 5) do |ugoira|
+        assert_equal("invalid zip file", ugoira.error)
+        assert_equal([], Dir.children(ugoira.tmpdir.path))
+      end
+    end
+
+    should "be rejected without extracting it if the ZIP64 end of the zip is inside the last frame" do
+      Danbooru::Tempfile.create(["danbooru-ugoira-zip64-", ".zip"]) do |file|
+        jpg = File.binread("test/files/jpg/test.jpg")
+        central_directory_size = 2 * (46 + "000000.jpg".size)
+        zip64_offset = 2 * (30 + "000000.jpg".size + jpg.size)
+        zip64_end = [0x06064b50, 44, 45, 45, 0, 0, 2, 2, central_directory_size, zip64_offset + 76].pack("VQ<vvVVQ<Q<Q<Q<")
+        zip64_locator = [0x07064b50, 0, zip64_offset, 1].pack("VVQ<V")
+        write_raw_zip(file, [{ name: "000000.jpg", data: jpg }, { name: "000001.jpg", data: jpg + zip64_end + zip64_locator }])
+
+        # Replace the fields in the normal end record with placeholders, so rubyzip looks for the ZIP64 record instead.
+        zip = File.binread(file.path)
+        zip[-18, 16] = "\xff".b * 16
+        File.binwrite(file.path, zip)
+
+        MediaFile.open(file.path, frame_delays: [100, 100]) do |ugoira|
+          assert_equal("invalid zip file", ugoira.error)
+          assert_equal([], Dir.children(ugoira.tmpdir.path))
         end
       end
     end
