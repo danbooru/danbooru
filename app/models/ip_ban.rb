@@ -7,7 +7,6 @@ class IpBan < ApplicationRecord
   belongs_to :creator, class_name: "User"
   has_many :mod_actions, as: :subject, dependent: :destroy
 
-
   validate :validate_ip_addr
   validates :reason, visible_string: true, length: { maximum: 140 }, if: -> { new_record? || reason_changed? }
 

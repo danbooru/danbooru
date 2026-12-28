@@ -64,13 +64,13 @@ export default class Device {
         browser: {
           userAgent: window.navigator?.userAgent,
           userAgentFullVersion: (await this.userAgentData())?.uaFullVersion,
-          //hasWindowScheduler: "scheduler" in window,
-          //hasWindowNavigation: "navigation" in window,
-          //hasEventCounts: "eventCounts" in (window.performance ?? {}),
-          //hasNavigatorConnection: "connection" in (window.navigator ?? {}),
-          //hasNavigatorUSB: "usb" in (window.navigator ?? {}),
-          //hasNavigatorHID: "hid" in (window.navigator ?? {}),
-          //hasNavigatorShare: "share" in (window.navigator ?? {}),
+          // hasWindowScheduler: "scheduler" in window,
+          // hasWindowNavigation: "navigation" in window,
+          // hasEventCounts: "eventCounts" in (window.performance ?? {}),
+          // hasNavigatorConnection: "connection" in (window.navigator ?? {}),
+          // hasNavigatorUSB: "usb" in (window.navigator ?? {}),
+          // hasNavigatorHID: "hid" in (window.navigator ?? {}),
+          // hasNavigatorShare: "share" in (window.navigator ?? {}),
           speechSynthesisFingerprint: await this.speechSynthesisFingerprint(),
           webdriver: window.navigator?.webdriver,
         },
@@ -178,7 +178,7 @@ export default class Device {
   }
 
   static async speechSynthesisFingerprint(data) {
-    if (! ("speechSynthesis" in window)) {
+    if (!("speechSynthesis" in window)) {
       return undefined;
     }
 
@@ -189,7 +189,7 @@ export default class Device {
 
   // Generate a hash of the data. The hash function is SHA-512, truncated to first 32 hex characters.
   static async hash(data) {
-    if (! ("subtle" in window.crypto)) {
+    if (!("subtle" in window.crypto)) {
       return undefined;
     }
 
