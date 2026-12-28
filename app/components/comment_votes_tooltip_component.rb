@@ -2,6 +2,8 @@
 
 # This component represents the tooltip that displays when you hover over a comment's score.
 class CommentVotesTooltipComponent < ApplicationComponent
+  extend Memoist
+
   attr_reader :comment, :current_user
 
   delegate :upvote_icon, :downvote_icon, to: :helpers
@@ -13,7 +15,7 @@ class CommentVotesTooltipComponent < ApplicationComponent
     @current_user = current_user
   end
 
-  def votes
+  memoize def votes
     comment.votes.active.includes(:user).order(id: :desc)
   end
 
