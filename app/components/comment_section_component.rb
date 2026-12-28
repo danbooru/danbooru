@@ -47,10 +47,6 @@ class CommentSectionComponent < ApplicationComponent
     comments
   end
 
-  def has_unloaded_comments?
-    unloaded_comment_count > 0
-  end
-
   def unloaded_comment_count
     return 0 if limit.nil?
     [(comment_count || post.comments.size) - limit, 0].max

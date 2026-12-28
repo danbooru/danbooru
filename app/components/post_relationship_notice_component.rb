@@ -24,14 +24,6 @@ class PostRelationshipNoticeComponent < ApplicationComponent
     post == parent
   end
 
-  def notice_class #: String
-    if viewing_parent?
-      "post-notice-parent"
-    else
-      "post-notice-child"
-    end
-  end
-
   def open? #: bool
     cookies["show-relationship-previews"] != "0"
   end

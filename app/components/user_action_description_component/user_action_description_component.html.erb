@@ -19,7 +19,7 @@
   <% when "WikiPageVersion" %>
     <%= link_to "updated", model %> the <%= link_to_wiki model.title %> wiki.
   <% when "Ban" %>
-    was <%= link_to ban_length, model %> by <%= link_to_user model.banner %> (<%= formatted_dtext %>).
+    was <%= link_to (model.forever? ? "banned forever" : "banned for #{model.humanized_duration}"), model %> by <%= link_to_user model.banner %> (<%= formatted_dtext %>).
   <% when "BulkUpdateRequest" %>
     <% if model.forum_post.present? %>
       created a <%= link_to "new BUR", model %> in <%= link_to topic_title(model.forum_post.topic), model.forum_post %>.
@@ -35,7 +35,7 @@
   <% when "Dmail" %>
     sent a dmail to <%= link_to_user model.to %> (<%= link_to model.title.strip, model %>).
   <% when "FavoriteGroup" %>
-    created <%= favgroup_visibility %> favgroup <%= link_to model.pretty_name, model %>.
+    created <%= model.is_public? ? "public" : "private" %> favgroup <%= link_to model.pretty_name, model %>.
   <% when "ForumPost" %>
     <%= link_to "posted", model %> in topic <%= link_to topic_title(model.topic), model.topic %>.
   <% when "ForumTopic" %>

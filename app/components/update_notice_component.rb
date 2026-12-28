@@ -19,14 +19,6 @@ class UpdateNoticeComponent < ApplicationComponent
     record.present? && (updated_by_other_user? || record.updated_at - record.created_at > interval)
   end
 
-  def action #: String
-    if record.try(:is_deleted?)
-      "Deleted"
-    else
-      "Updated"
-    end
-  end
-
   # Not every record saves who updated it. Feedbacks, for example, don't.
   def has_updater? #: bool
     record.respond_to?(:updater_id)

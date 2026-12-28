@@ -1,5 +1,5 @@
 <p class="fineprint edit-notice my-2">
-  <%= action %>
+  <%= record.try(:is_deleted?) ? "Deleted" : "Updated" %>
   <% if hide_updater? %>
     by a moderator
   <% elsif has_updater? %>

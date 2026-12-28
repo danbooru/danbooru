@@ -41,12 +41,8 @@ class PaginatorComponent < ApplicationComponent
       tag.span anchor, **options
     else
       hidden = page.is_a?(Integer) && page > paginator_page_limit
-      link_to anchor, url_for_page(page), **options, hidden: hidden
+      link_to anchor, current_page_path(page: page, z: nil), **options, hidden: hidden
     end
-  end
-
-  def url_for_page(page)
-    current_page_path(page: page, z: nil)
   end
 
   private

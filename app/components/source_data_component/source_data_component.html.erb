@@ -13,7 +13,7 @@
                 <%= link_to artist.name, artist_path(artist), class: tag_class(artist.tag) %>
 
                 <ul class="list-inline">
-                  <% profile_urls(artist).each do |artist_url| %>
+                  <% artist.sorted_urls.select(&:is_active?).reject(&:secondary_url?).each do |artist_url| %>
                     <%= external_link_to artist_url.url, external_site_icon(artist_url.site_name, class: "h-4 align-bottom"), title: artist_url.url %>
                   <% end %>
                 </ul>

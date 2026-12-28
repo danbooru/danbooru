@@ -29,8 +29,4 @@ class TagListComponent < ApplicationComponent
   def tags_by_category
     @tags_by_category ||= tags.sort_by(&:name).group_by(&:category)
   end
-
-  def is_underused_tag?(tag)
-    tag.post_count <= 1 && tag.general? && tag.name !~ /_\((cosplay|style)\)\z/
-  end
 end

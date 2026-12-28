@@ -14,11 +14,4 @@ class ArtistSummaryComponent < ApplicationComponent
     @artist = artist
     @current_user = current_user
   end
-
-  #: (ArtistURL url) -> String?
-  def url_class(url)
-    if !url.is_active?
-      "inactive-artist-url underline decoration-dotted"
-    end
-  end
 end

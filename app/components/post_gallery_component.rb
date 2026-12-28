@@ -37,12 +37,4 @@ class PostGalleryComponent < ApplicationComponent
       @size = DEFAULT_SIZE
     end
   end
-
-  def gallery_type
-    if inline
-      :inline
-    else
-      :grid
-    end
-  end
 end

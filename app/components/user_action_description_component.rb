@@ -40,28 +40,12 @@ class UserActionDescriptionComponent < ApplicationComponent
     safe_join([model.reason.titleize.downcase, formatted_dtext].compact, ": ")
   end
 
-  def ban_length #: String
-    if model.forever?
-      "banned forever"
-    else
-      "banned for #{model.humanized_duration}"
-    end
-  end
-
   #: (PostVote | CommentVote vote) -> String
   def vote_verb(vote)
     if vote.is_positive?
       "upvoted"
     else
       "downvoted"
-    end
-  end
-
-  def favgroup_visibility #: String
-    if model.is_public?
-      "public"
-    else
-      "private"
     end
   end
 end

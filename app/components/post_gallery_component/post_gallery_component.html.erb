@@ -1,4 +1,4 @@
-<div class="post-gallery post-gallery-<%= gallery_type %> post-gallery-<%= size %>">
+<div class="post-gallery post-gallery-<%= inline ? "inline" : "grid" %> post-gallery-<%= size %>">
   <% if posts.empty? %>
     <p>No posts found.</p>
   <% else %>

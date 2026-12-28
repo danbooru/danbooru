@@ -58,7 +58,7 @@
           <% artist.sorted_urls.each do |url| %>
             <li>
               <%= external_link_to url.url, external_site_icon(url.site_name, class: "h-4") %>
-              <%= external_link_to url.url, class: url_class(url) %>
+              <%= external_link_to url.url, class: ("inactive-artist-url underline decoration-dotted" if !url.is_active?) %>
             </li>
           <% end %>
         </ul>

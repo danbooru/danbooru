@@ -22,8 +22,4 @@ class SourceDataComponent < ApplicationComponent
     artist = source.new_artist
     { name: artist.name, other_names_string: artist.other_names_string, url_string: artist.url_string }
   end
-
-  def profile_urls(artist)
-    artist.sorted_urls.select(&:is_active?).reject(&:secondary_url?)
-  end
 end

@@ -1,5 +1,5 @@
 <div class="comments-for-post" data-post-id="<%= post.id %>">
-  <% if has_unloaded_comments? %>
+  <% if unloaded_comment_count > 0 %>
     <%= link_to "Show #{pluralize unloaded_comment_count, "more comment"}", comments_path(post_id: post.id), class: "show-all-comments-link", remote: true %>
   <% end %>
 
