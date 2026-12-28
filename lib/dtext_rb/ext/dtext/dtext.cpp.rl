@@ -2,6 +2,7 @@
 #include "url.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
@@ -71,6 +72,50 @@ static bool ascii_isdigit(unsigned char c) {
 
 static bool ascii_isalnum(unsigned char c) {
   return ascii_isdigit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+// Decode `%20`-style escapes. Anything that isn't a valid escape is left as is, like in `100%`.
+static std::string uri_unescape(const std::string_view string) {
+  std::string output;
+
+  for (size_t i = 0; i < string.size(); i++) {
+    const char *hex = string.data() + i + 1;
+    unsigned int byte = 0;
+
+    if (string[i] == '%' && string.size() - i > 2 && std::from_chars(hex, hex + 2, byte, 16).ptr == hex + 2) {
+      output += static_cast<char>(byte);
+      i += 2;
+    } else {
+      output += string[i];
+    }
+  }
+
+  return output;
+}
+
+// True if the string is valid UTF-8 without null bytes. This is the table of well-formed byte sequences from the Unicode
+// standard, which leaves out overlong encodings (`C0 AF`) and surrogates (`ED A0 80`).
+static bool is_valid_text(const std::string_view string) {
+  for (size_t i = 0; i < string.size();) {
+    const unsigned char c = string[i++];
+    const size_t trailing = c < 0x80 ? 0 : c < 0xE0 ? 1 : c < 0xF0 ? 2 : 3;
+
+    if (c == 0 || (c >= 0x80 && c < 0xC2) || c > 0xF4 || string.size() - i < trailing) {
+      return false;
+    }
+
+    for (size_t n = 0; n < trailing; n++) {
+      const unsigned char next = string[i++];
+      const unsigned char min = n > 0 ? 0x80 : c == 0xE0 ? 0xA0 : c == 0xF0 ? 0x90 : 0x80;
+      const unsigned char max = n > 0 ? 0xBF : c == 0xED ? 0x9F : c == 0xF4 ? 0x8F : 0xBF;
+
+      if (next < min || next > max) {
+        return false;
+      }
+    }
+  }
+
+  return true;
 }
 
 // Permitted HTML attribute values.
@@ -1123,7 +1168,11 @@ void StateMachine::append_internal_url(const DText::URL& url) {
         return append_id_link("wiki", "wiki-page", "/wiki_pages/", id);
       }
     } else if (controller == "wiki_pages" && fragment.empty()) {
-      return append_wiki_link({}, id, {}, id, {});
+      // https://danbooru.donmai.us/wiki_pages/tag_group%3Aposture
+      auto name = uri_unescape(id);
+      if (is_valid_text(name)) {
+        return append_wiki_link({}, name, {}, name, {});
+      }
     }
   } else if (path_components.size() >= 3) {
     // http://danbooru.donmai.us/post/show/1234/touhou

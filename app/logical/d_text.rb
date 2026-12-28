@@ -132,6 +132,8 @@ class DText
 
   # Replace an <a class="dtext-wiki-link"> tag with a colorized link.
   def replace_wiki_link!(node, wiki_pages:, tags:, artists:)
+    node.content = node["href"] if node.text.invisible?
+
     url = Addressable::URI.parse(node["href"])
     name = url.path[%r!/wiki_pages/(.*)\z!i, 1]
     name = CGI.unescape(name)
@@ -331,7 +333,7 @@ class DText
       title = CGI.unescape(title)
       title = WikiPage.normalize_title(title)
       title
-    end.uniq
+    end.reject(&:invisible?).uniq
   end
 
   # The list of media embeds in this DText.

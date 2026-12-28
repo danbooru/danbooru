@@ -987,6 +987,17 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/touhou#dtext-see-also">https://danbooru.donmai.us/wiki_pages/touhou#dtext-see-also</a></p>', 'https://danbooru.donmai.us/wiki_pages/touhou#dtext-see-also', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
 
     assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/touhou">touhou</a></p>', 'https://danbooru.donmai.us/wiki_pages/touhou', internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/tag_group%3Aposture">tag_group:posture</a></p>', 'https://danbooru.donmai.us/wiki_pages/tag_group%3Aposture', internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/fate%2Fstay_night">fate/stay_night</a></p>', 'https://danbooru.donmai.us/wiki_pages/fate%2fstay_night', internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%E6%9D%B1%E6%96%B9">東方</a></p>', 'https://danbooru.donmai.us/wiki_pages/%E6%9D%B1%E6%96%B9', internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/%3Cb%3E%22%26">&lt;b&gt;&quot;&amp;</a></p>', 'https://danbooru.donmai.us/wiki_pages/%3Cb%3E%22%26', internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/a%25zz%25">a%zz%</a></p>', 'https://danbooru.donmai.us/wiki_pages/a%zz%', internal_domains: %w[danbooru.donmai.us])
+
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/%00">https://danbooru.donmai.us/wiki_pages/%00</a></p>', 'https://danbooru.donmai.us/wiki_pages/%00', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/%FF">https://danbooru.donmai.us/wiki_pages/%FF</a></p>', 'https://danbooru.donmai.us/wiki_pages/%FF', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/%E6%9D">https://danbooru.donmai.us/wiki_pages/%E6%9D</a></p>', 'https://danbooru.donmai.us/wiki_pages/%E6%9D', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/%C0%AF">https://danbooru.donmai.us/wiki_pages/%C0%AF</a></p>', 'https://danbooru.donmai.us/wiki_pages/%C0%AF', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/%ED%A0%80">https://danbooru.donmai.us/wiki_pages/%ED%A0%80</a></p>', 'https://danbooru.donmai.us/wiki_pages/%ED%A0%80', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
 
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts/１２３">https://danbooru.donmai.us/posts/１２３</a></p>', "https://danbooru.donmai.us/posts/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/post/show/１２３">https://danbooru.donmai.us/post/show/１２３</a></p>', "https://danbooru.donmai.us/post/show/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])

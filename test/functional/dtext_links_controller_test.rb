@@ -22,6 +22,14 @@ class DtextLinksControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", forum_topic_path(@forum.topic), text: "topic ##{@forum.topic_id}"
     end
 
+    should "render when a wiki page links to a blank title" do
+      as(@user) { create(:wiki_page, title: "blank_links", body: "[[~~]] [[_]] [[touhou]]") }
+      get dtext_links_path(search: { WikiPage: { title: "blank_links" }})
+
+      assert_response :success
+      assert_select "td.link-column a", text: "touhou"
+    end
+
     should "link to external sites, posts, and media assets" do
       post = create(:post)
       as(@user) { create(:wiki_page, body: "https://www.example.com/test\n\n* !post ##{post.id}\n* !asset ##{post.media_asset.id}") }
