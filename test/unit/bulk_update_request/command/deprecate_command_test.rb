@@ -49,6 +49,29 @@ class DeprecateCommandTest < ActiveSupport::TestCase
         assert_equal(true, @tag.reload.is_deprecated?)
       end
 
+      should "allow implying tags that were only linked by the deprecated tag's implications" do
+        create(:wiki_page, title: "insect")
+        create(:tag_implication, antecedent_name: "fly", consequent_name: "insect")
+        create(:tag_implication, antecedent_name: "insect", consequent_name: "bug")
+        create_bur!("deprecate insect\nimply fly -> bug", @admin)
+
+        assert_equal(true, TagImplication.active.exists?(antecedent_name: "fly", consequent_name: "bug"))
+      end
+
+      should "allow aliasing or renaming tags that were only linked by the deprecated tag's implications" do
+        create(:wiki_page, title: "insect")
+        create(:tag_implication, antecedent_name: "fly", consequent_name: "insect")
+        create(:tag_implication, antecedent_name: "insect", consequent_name: "bug")
+        create_bur!("deprecate insect\nalias fly -> bug", @admin)
+
+        assert_equal(true, TagAlias.active.exists?(antecedent_name: "fly", consequent_name: "bug"))
+
+        create(:wiki_page, title: "cat")
+        create(:tag_implication, antecedent_name: "kitten", consequent_name: "cat")
+        create(:tag_implication, antecedent_name: "cat", consequent_name: "animal")
+        create_bur!("deprecate cat\nrename kitten -> animal", @admin)
+      end
+
       should "remove implications and aliases" do
         @ti1 = create(:tag_implication, antecedent_name: "grey_hair", consequent_name: "old_woman")
         @ti2 = create(:tag_implication, antecedent_name: "my_literal_dog", consequent_name: "grey_hair")
