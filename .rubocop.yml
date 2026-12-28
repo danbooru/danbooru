@@ -16,6 +16,7 @@ plugins:
       plugin_class_name: RuboCop::Danbooru::Plugin
 
 AllCops:
+  MigratedSchemaVersion: "20261221000000"
   NewCops: enable
   ActiveSupportExtensionsEnabled: true
   StringLiteralsFrozenByDefault: true
