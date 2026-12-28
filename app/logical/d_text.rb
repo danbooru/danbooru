@@ -199,10 +199,10 @@ class DText
 
     if type == "post"
       asset = posts[id]&.media_asset
-      href = Routes.post_path(id)
+      href = "#{base_url}#{Routes.post_path(id, script_name: "")}"
     else
       asset = media_assets[id]
-      href = Routes.media_asset_path(id)
+      href = "#{base_url}#{Routes.media_asset_path(id, script_name: "")}"
     end
 
     node.name = "article"

@@ -311,6 +311,22 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_select "entry content", text: /#{@comment.body}/
         end
 
+        should "use full URLs for links in comments" do
+          create(:comment, post: @post, body: 'post #1 "posts":/posts "x"://example.com')
+          get comments_path(format: "atom")
+
+          links = Nokogiri::HTML5.fragment(response.parsed_body.at_css("entry content").text).css("a.dtext-link").pluck("href")
+          assert_equal([post_url(1), posts_url, "http://example.com"], links)
+        end
+
+        should "use full URLs for embedded images in comments" do
+          create(:comment, post: @post, body: "!post ##{@post.id}")
+          get comments_path(format: "atom")
+
+          links = Nokogiri::HTML5.fragment(response.parsed_body.at_css("entry content").text).css(".media-embed-image a").pluck("href")
+          assert_equal([post_url(@post)], links)
+        end
+
         should "title entries with the post's characters, copyrights and artists" do
           create(:tag, name: "cirno", category: Tag.categories.character)
           create(:tag, name: "touhou", category: Tag.categories.copyright)

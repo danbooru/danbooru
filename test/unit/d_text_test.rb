@@ -260,6 +260,7 @@ class DTextTest < ActiveSupport::TestCase
 
         html = Nokogiri::HTML5.fragment(format_text("!asset ##{image.id}: [b]caption[/b]", media_embeds: true))
         assert_equal("/media_assets/#{image.id}", html.at(".media-embed-image a")["href"])
+        assert_equal("/danbooru/media_assets/#{image.id}", Nokogiri::HTML5.fragment(format_text("!asset ##{image.id}", media_embeds: true, base_url: "/danbooru")).at(".media-embed-image a")["href"])
         assert_equal(image.variant(:"720x720").file_url, html.at(".media-embed-image img")["src"])
         assert_equal("<strong>caption</strong>", html.at(".media-embed-caption").inner_html.strip)
 

@@ -231,6 +231,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_select "entry content", text: /xxx/
       end
 
+      should "use full URLs for links in the atom feed" do
+        @forum_topic.original_post.update!(body: 'post #1 "posts":/posts "x"://example.com')
+        get forum_topic_path(@forum_topic), params: { format: :atom }
+
+        links = Nokogiri::HTML5.fragment(response.parsed_body.at_css("entry content").text).css("a.dtext-link").pluck("href")
+        assert_equal([post_url(1), posts_url, "http://example.com"], links)
+      end
+
       should "list the newest posts first in the atom feed" do
         create(:forum_post, topic: @forum_topic, creator: @user, body: "first reply")
         create(:forum_post, topic: @forum_topic, creator: @user, body: "second reply")
@@ -362,6 +370,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal([@other_topic.id], response.parsed_body.pluck(:id))
+      end
+
+      should "use full URLs for links in the atom feed of topics" do
+        @forum_topic.original_post.update!(body: 'post #1 "posts":/posts "x"://example.com')
+        get forum_topics_path, params: { format: :atom }
+
+        links = Nokogiri::HTML5.fragment(response.parsed_body.at_css("entry content").text).css("a.dtext-link").pluck("href")
+        assert_equal([post_url(1), posts_url, "http://example.com"], links)
       end
 
       should "render the atom feed when a topic has no forum posts" do
