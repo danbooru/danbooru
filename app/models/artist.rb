@@ -217,7 +217,7 @@ class Artist < ApplicationRecord
         ModAction.log("unbanned artist ##{id}", :artist_unban, subject: self, user: current_user)
       end
 
-      UpdateArtistPostBansJob.perform_later(self, current_user, is_banned: false)
+      UpdateArtistPostBansJob.perform_later(self, current_user, name: name, is_banned: false)
     end
 
     def ban!(banner)
@@ -226,7 +226,7 @@ class Artist < ApplicationRecord
         ModAction.log("banned artist ##{id}", :artist_ban, subject: self, user: banner)
       end
 
-      UpdateArtistPostBansJob.perform_later(self, banner, is_banned: true)
+      UpdateArtistPostBansJob.perform_later(self, banner, name: name, is_banned: true)
     end
   end
 
