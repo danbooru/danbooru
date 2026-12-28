@@ -34,6 +34,17 @@ class BigqueryExportServiceTest < ActiveSupport::TestCase
         file&.close
       end
 
+      should "write times in UTC" do
+        create(:tag, created_at: Time.utc(2026, 1, 15, 12, 30, 45.678r))
+
+        file = BigqueryExportService.new(Tag, credentials: nil).dump_records!
+        record = JSON.parse(Zlib::GzipReader.open(file.path, &:read))
+
+        assert_equal("2026-01-15T12:30:45.678Z", record["created_at"])
+      ensure
+        file&.close
+      end
+
       should "leave out attributes that anonymous users can't see" do
         flag = create(:post_flag)
         file = as(create(:moderator_user)) { BigqueryExportService.new(PostFlag, credentials: nil).dump_records! }
@@ -41,6 +52,35 @@ class BigqueryExportServiceTest < ActiveSupport::TestCase
 
         assert_equal(flag.id, record["id"])
         assert_not_includes(record.keys, "creator_id")
+      ensure
+        file&.close
+      end
+
+      should "include the media assets of posts, except the md5s of banned posts" do
+        visible = create(:post)
+        hidden = create(:post, is_banned: true)
+
+        file = BigqueryExportService.new(Post, credentials: nil).dump_records!
+        records = Zlib::GzipReader.open(file.path) { |gzip| gzip.readlines.map { |line| JSON.parse(line) } }.index_by { it["id"] }
+
+        assert_equal(visible.media_asset.id, records[visible.id]["media_asset"]["id"])
+        assert_equal(visible.md5, records[visible.id]["media_asset"]["md5"])
+        assert_equal(hidden.media_asset.id, records[hidden.id]["media_asset"]["id"])
+        assert_not_includes(records[hidden.id]["media_asset"].keys, "md5")
+      ensure
+        file&.close
+      end
+
+      should "leave out the md5s of post replacements on banned posts" do
+        visible = create(:post_replacement)
+        hidden = create(:post_replacement, post: create(:post, is_banned: true))
+
+        file = BigqueryExportService.new(PostReplacement, credentials: nil).dump_records!
+        records = Zlib::GzipReader.open(file.path) { |gzip| gzip.readlines.map { |line| JSON.parse(line) } }.index_by { it["id"] }
+
+        assert_equal([visible.md5, visible.old_md5], records[visible.id].values_at("md5", "old_md5"))
+        assert_not_includes(records[hidden.id].keys, "md5")
+        assert_not_includes(records[hidden.id].keys, "old_md5")
       ensure
         file&.close
       end

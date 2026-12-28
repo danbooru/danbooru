@@ -93,8 +93,12 @@ class BigqueryExportService
     gzip = Zlib::GzipWriter.new(file)
 
     CurrentUser.scoped(User.anonymous) do
-      records.find_each(batch_size: 5_000) do |record|
-        gzip.puts(record.to_json)
+      # Formatting times in UTC is faster than in other time zones.
+      Time.use_zone("UTC") do
+        records.find_each(batch_size: 5_000) do |record|
+          # Faster than `record.to_json`, which copies the whole hash before encoding it.
+          gzip.puts(ActiveSupport::JSON.encode(record.serializable_hash))
+        end
       end
     end
 
@@ -121,7 +125,10 @@ class BigqueryExportService
 
   # The list of records to dump.
   def records
-    model.visible(User.anonymous)
+    records = model.visible(User.anonymous)
+    records = records.preload(:post) if model == PostReplacement # PostReplacementPolicy hides the md5s of posts the user can't see.
+    records = records.preload(:media_asset) if model == Post
+    records
   end
 
   # Find or create the BigQuery dataset.

@@ -55,6 +55,12 @@ class ApplicationRecord < ActiveRecord::Base
       def policy(current_user)
         Pundit.policy!(current_user, self)
       end
+
+      # Used by Pundit to find the policy. Memoized because looking up the policy by name for every record in an API response is slow.
+      # @rbs return: singleton(ApplicationPolicy)? -- The model's policy, or nil if it doesn't have one.
+      def policy_class
+        @policy_class ||= "#{name}Policy".safe_constantize
+      end
     end
 
     def policy(current_user)
@@ -72,6 +78,20 @@ class ApplicationRecord < ActiveRecord::Base
       # @rbs skip
       def available_includes
         []
+      end
+
+      # @rbs return: Array[Symbol] -- The model's column names. Memoized because it's used for every record in an API response.
+      def column_symbols
+        @column_symbols ||= column_names.map(&:to_sym).freeze
+      end
+
+      # Split a list of API attributes into columns and methods. Memoized because most records in an API response have the same list.
+      #
+      # @rbs api_attributes: Array[Symbol] -- The attributes returned by the policy's `api_attributes` method.
+      # @rbs return: [Array[Symbol], Array[Symbol]] -- The names of the columns and the names of the methods.
+      def split_api_attributes(api_attributes)
+        @split_api_attributes ||= {} #: Hash[Array[Symbol], [Array[Symbol], Array[Symbol]]]
+        @split_api_attributes[api_attributes] ||= api_attributes.partition { |attr| has_attribute?(attr) }
       end
 
       # Mark the records included in an API response that the user isn't allowed to see, so they're left out of the
@@ -118,19 +138,14 @@ class ApplicationRecord < ActiveRecord::Base
 
     # XXX deprecated, shouldn't expose this as an instance method.
     def api_attributes(user: CurrentUser.user)
-      policy = Pundit.policy(user, self) || ApplicationPolicy.new(user, self)
-      policy.api_attributes
-    end
-
-    # The columns hidden from the user in API responses.
-    def hidden_columns
-      self.class.column_names.map(&:to_sym) - api_attributes
+      policy_class = self.class.policy_class || ApplicationPolicy
+      policy_class.new(user, self).api_attributes
     end
 
     # The associations hidden from the user in API responses because their foreign key is hidden (e.g. the creator of a deleted comment).
     def hidden_associations
-      columns = hidden_columns
-      self.class.reflect_on_all_associations(:belongs_to).select { it.foreign_key.to_sym.in?(columns) }.map(&:name)
+      hidden_columns = self.class.column_symbols - api_attributes
+      self.class.reflect_on_all_associations(:belongs_to).select { it.foreign_key.to_sym.in?(hidden_columns) }.map(&:name)
     end
 
     # XXX deprecated, shouldn't expose this as an instance method.
@@ -143,29 +158,31 @@ class ApplicationRecord < ActiveRecord::Base
       options = opts.dup || {}
 
       if options[:only].is_a?(String)
-        options.delete(:methods)
-        options.delete(:include)
-        options.merge!(ParameterBuilder.new(options[:only], self).serial_parameters)
+        options = options.except(:methods, :include).merge(ParameterBuilder.new(options[:only], self).serial_parameters)
+        methods = options[:methods].to_a
+        attributes = options[:only] - methods
       else
-        options[:methods] ||= []
-        attributes, methods = api_attributes.partition { |attr| has_attribute?(attr) }
-        methods += options[:methods] unless options[:nested] # nested options are shared by sibling records with different visible methods
-        options[:only] ||= attributes + methods
+        attributes, methods = self.class.split_api_attributes(api_attributes)
+        methods += options[:methods] if options[:methods].present? && !options[:nested] # nested options are shared by sibling records with different visible methods
 
-        attributes &= options[:only]
-        methods &= options[:only]
-
-        options[:only] = attributes
-        options[:methods] = methods
-
-        options.delete(:methods) if options[:methods].empty?
+        if options[:only]
+          attributes &= options[:only]
+          methods &= options[:only]
+        end
       end
 
-      options[:include] = Array.wrap(options[:include]).map { it.is_a?(Hash) ? it : { it => {}} }.reduce({}, :merge)
-      options[:include] = options[:include].except(*hidden_associations) if options[:include].present?
+      if options[:include].present?
+        options[:include] = Array.wrap(options[:include]).map { it.is_a?(Hash) ? it : { it => {}} }.reduce({}, :merge).except(*hidden_associations)
+      end
 
-      hash = super(options)
-      hash.transform_keys { |key| key.delete("?") }
+      # Don't call `super` because it's slow. It builds a list of every column for each record, even though we already know which ones we want.
+      hash = [*attributes, *methods].to_h { |name| [name.to_s, read_attribute_for_serialization(name)] }
+
+      serializable_add_includes(options) do |association, records, opts|
+        hash[association.to_s] = records.respond_to?(:to_ary) ? records.to_ary.map { it.serializable_hash(opts) } : records.serializable_hash(opts)
+      end
+
+      hash
     end
 
     private
