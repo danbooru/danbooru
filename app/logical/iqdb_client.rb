@@ -124,11 +124,9 @@ class IqdbClient
       preview = media_file.preview!(180, 180)
       file = HTTP::FormData::File.new(preview)
       request(:post, "query", form: { file: file }, params: { limit: limit })
-    rescue MediaAsset::Error => e
-      raise Error, e.message
-    rescue ExternalCommand::SyscallError => e
+    rescue MediaAsset::Error, ExternalCommand::SyscallError => e
       MediaAsset.handle_blocked_file(e, media_file:, user: CurrentUser.user, action: "IQDB search")
-      raise Error, "The file couldn't be processed"
+      raise Error, e.is_a?(MediaAsset::Error) ? e.message : "File couldn't be processed"
     ensure
       preview&.close
       media_file&.close

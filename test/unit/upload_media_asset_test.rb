@@ -44,6 +44,21 @@ class UploadMediaAssetTest < ActiveSupport::TestCase
     end
   end
 
+  context "#process_upload!" do
+    should "show a readable error when a ugoira can't be built from its frames" do
+      uma = create(:upload_media_asset, status: "pending", source_url: "https://i.pximg.net/img-zip-ugoira/img/2014/10/03/18/10/20/1_ugoira1920x1080.zip?original")
+
+      Source::Extractor::Pixiv.any_instance.stubs(:ugoira_file).raises(MediaFile::Image::TimeoutError, "Image took too long to process")
+      uma.process_upload!
+      assert_equal("failed", uma.status)
+      assert_equal("Image took too long to process", uma.error)
+
+      Source::Extractor::Pixiv.any_instance.stubs(:ugoira_file).raises(Danbooru::Archive::Error, "timed out")
+      uma.process_upload!
+      assert_equal("File couldn't be processed", uma.error)
+    end
+  end
+
   context "#canonical_url" do
     should "be the image URL when it can be converted to a page URL" do
       image_url = "https://i.pximg.net/img-original/img/2014/10/03/18/10/20/46324488_p0.png"
@@ -101,12 +116,32 @@ class UploadMediaAssetTest < ActiveSupport::TestCase
       assert_nil(@upload.error)
     end
 
-    should "fail the upload with every error when all files failed" do
-      @uma1.update!(status: "failed", error: "Error 1")
-      @uma2.reload.update!(status: "failed", error: "Error 2")
+    should "fail the upload with the error when all files failed for the same reason" do
+      @uma1.update!(status: "failed", error: "File is not an image or video")
+      @uma2.reload.update!(status: "failed", error: "File is not an image or video")
 
       assert_equal("error", @upload.reload.status)
-      assert_equal("Error 1; Error 2", @upload.error)
+      assert_equal("File is not an image or video", @upload.error)
+    end
+
+    should "fail the upload with the first error when all files failed for different reasons" do
+      @uma1.update!(status: "failed", error: "File is not an image or video")
+      @uma2.reload.update!(status: "failed", error: "File is corrupt")
+
+      assert_equal("error", @upload.reload.status)
+      assert_equal("File is not an image or video (and 1 other error)", @upload.error)
+    end
+
+    should "count each different error once when all files failed" do
+      uma3 = create(:upload_media_asset, upload: @upload, status: "processing")
+      uma4 = create(:upload_media_asset, upload: @upload, status: "processing")
+
+      @uma1.update!(status: "failed", error: "File is not an image or video")
+      @uma2.reload.update!(status: "failed", error: "File is corrupt")
+      uma3.reload.update!(status: "failed", error: "File is corrupt")
+      uma4.reload.update!(status: "failed", error: "Flash files are not supported")
+
+      assert_equal("File is not an image or video (and 2 other errors)", @upload.reload.error)
     end
   end
 end

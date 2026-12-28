@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# A custom validator for ensuring uploaded files have filenames that are valid UTF-8 and don't contain NUL bytes.
+# A custom validator for ensuring uploaded files have filenames that are valid UTF-8 and don't contain control
+# characters, like newlines or NUL bytes.
 #
 # @example validates :files, uploaded_filename: true
 # @see https://guides.rubyonrails.org/active_record_validations.html#custom-validators
@@ -15,8 +16,8 @@ class UploadedFilenameValidator < ActiveModel::EachValidator
 
       if !filename.valid_encoding?
         record.errors.add(:base, "'#{filename.scrub}' isn't a valid filename (filenames must be UTF-8)")
-      elsif filename.include?("\0")
-        record.errors.add(:base, "'#{filename.tr("\0", "�")}' isn't a valid filename (filenames can't contain NUL bytes)")
+      elsif filename.match?(/[[:cntrl:]]/)
+        record.errors.add(:base, "'#{filename.gsub(/[[:cntrl:]]/, "�")}' isn't a valid filename (filenames can't contain control characters)")
       end
     end
   end

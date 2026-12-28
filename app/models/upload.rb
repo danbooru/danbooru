@@ -26,7 +26,7 @@ class Upload < ApplicationRecord
 
   # Decode percent-encoded Unicode characters in the URL
   normalizes :source, with: ->(url) { Danbooru::URL.parse(url)&.to_normalized_s.presence || url }
-  normalizes :error, with: ->(error) { error.truncate_bytes(2000) } # Long errors can't be saved because the column is indexed.
+  normalizes :error, with: ->(error) { error.truncate_bytes(2000) }
 
   validate :validate_source, if: :source_changed?
   validates :referer_url, length: { maximum: 2000 }, allow_nil: true, if: :referer_url_changed?
@@ -48,20 +48,20 @@ class Upload < ApplicationRecord
   scope :failed, -> { error }
   scope :expired, -> { processing.where(created_at: ..4.hours.ago) }
 
-  # Only show expected errors to users so that unexpected errors don't expose internal details.
+  # @rbs error: Exception -- The error from processing a file.
+  # @rbs return: String -- The message to show to the user. Unexpected errors get a generic message, so that they don't
+  #   expose internal details.
   def self.error_message(error)
-    # Errors raised by `parallel_each`, like when generating variants.
-    error = error.errors.first if error.is_a?(Concurrent::MultipleErrors) && error.errors.present?
+    # Errors raised before the file is validated, like when building a Pixiv ugoira, haven't been converted yet.
+    error = MediaAsset.processing_error(error) || error
+    expected_error?(error) ? error.message : "Unexpected error while processing the file"
+  end
 
-    case error
-    when Upload::Error, MediaAsset::Error, PostReplacementProcessor::Error, Danbooru::Http::Error, Danbooru::Archive::Error,
-         MediaFile::Image::Error, MediaFile::Ugoira::Error, ExternalCommand::SyscallError, ExternalCommand::TimeoutError, ExternalCommand::OutputLimitError,
-         FFmpeg::Error, AutotaggerClient::Error, ActiveRecord::RecordInvalid
-      error.message
-    else
-      DanbooruLogger.log(error)
-      "Unexpected error while processing the file"
-    end
+  # @rbs error: Exception -- The error from processing a file.
+  # @rbs return: bool -- True if the error is one we raise on purpose, like for an invalid file or a failed
+  #   download, so its message is safe to show to users.
+  def self.expected_error?(error)
+    [Upload::Error, MediaAsset::Error, Danbooru::Http::Error, ActiveRecord::RecordInvalid].any? { error.is_a?(it) }
   end
 
   def self.prune!
@@ -243,6 +243,7 @@ class Upload < ApplicationRecord
       raise Error, "No file or source given" # Should never happen
     end
   rescue Exception => e
+    DanbooruLogger.log(e, expected: Upload.expected_error?(e), upload_id: id)
     update!(status: "error", error: Upload.error_message(e))
   end
 

@@ -64,6 +64,18 @@ module Danbooru
       HTTP::Error => 599,
     }.freeze
 
+    # The reasons shown to users for the fake status codes. Prohibited IPs have the same reason as other failed
+    # connections, so that the message doesn't reveal whether a URL points to a local IP.
+    ERROR_REASONS = {
+      590 => "SSL error",
+      591 => "connection failed",
+      595 => "file too large",
+      596 => "invalid redirect",
+      597 => "timed out",
+      598 => "connection failed",
+      599 => "invalid response",
+    }.freeze
+
     attr_accessor :http
 
     class << self
@@ -279,7 +291,12 @@ module Danbooru
       # @raise [FileTooLargeError] if the file exceeds Danbooru's maximum download size.
       def download_media(url, file: Danbooru::Tempfile.new("danbooru-download-#{url.parameterize.truncate(96)}-", binmode: true))
         response = request(:get, url, buffer: false)
-        raise DownloadError.new("#{url} failed with code #{response.status}", response: response) if response.status != 200
+
+        if response.status != 200
+          # Leave the URL out of the message because it can be very long, or contain access tokens.
+          reason = ERROR_REASONS.fetch(response.code, response.status)
+          raise DownloadError.new("Couldn't download the file from #{response.uri.host} (#{reason})", response: response)
+        end
 
         response.each_chunk { |chunk| file.write(chunk) }
 

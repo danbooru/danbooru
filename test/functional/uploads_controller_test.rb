@@ -433,7 +433,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response 422
-        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], response.parsed_body.dig("errors", "base"))
+        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain control characters)"], response.parsed_body.dig("errors", "base"))
       end
 
       should "treat the filename as UTF-8 regardless of its charset" do
@@ -476,7 +476,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       should "show a generic error and log the error for an unexpected error" do
         ExifTool.any_instance.stubs(:metadata).raises(NoMethodError, "undefined method 'secret_internal_detail'")
-        DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
+        DanbooruLogger.expects(:log).with { |error, **params| error.is_a?(NoMethodError) && params == { expected: false, upload_id: Upload.last.id, upload_media_asset_id: UploadMediaAsset.last.id } }
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
@@ -488,7 +488,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       should "show a generic error and log the error for an unexpected error before the files are processed" do
         Upload.any_instance.stubs(:process_file_upload!).raises(NoMethodError, "undefined method 'secret_internal_detail'")
-        DanbooruLogger.expects(:log).with(instance_of(NoMethodError))
+        DanbooruLogger.expects(:log).with { |error, **params| error.is_a?(NoMethodError) && params == { expected: false, upload_id: Upload.last.id } }
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
@@ -497,22 +497,22 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Unexpected error while processing the file", Upload.last.error)
       end
 
-      should "show the message of an expected error raised while generating variants in parallel" do
+      should "show a readable error when generating variants in parallel fails" do
         MediaAsset.any_instance.stubs(:distribute_files!).raises(Concurrent::MultipleErrors.new([MediaFile::Image::Error.new("libvips error"), MediaFile::Image::Error.new("libvips error")]))
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
         assert_response 201
-        assert_equal("libvips error", Upload.last.error)
+        assert_equal("Image couldn't be processed", Upload.last.error)
       end
 
-      should "show the message of an external command that timed out" do
+      should "show a readable error when an external command times out" do
         ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::TimeoutError, "exiftool timed out after 30 seconds")
 
         create_upload!("test/files/jpg/test.jpg", user: @user)
 
         assert_response 201
-        assert_equal("exiftool timed out after 30 seconds", Upload.last.error)
+        assert_equal("File took too long to process", Upload.last.error)
       end
 
       should "mark the upload as failed for non-StandardError exceptions" do
@@ -602,7 +602,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           end
 
           create_upload!("test/files/jpg/test.jpg", user: @user)
-          assert_equal("exiftool called a blocked syscall", Upload.last.error)
+          assert_equal("File couldn't be processed", Upload.last.error)
         end
 
         should "save the file in the quarantine folder" do
@@ -626,26 +626,36 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_nothing_raised { Danbooru.config.storage_manager.open("/trash/quarantine/#{media_asset.md5}.mp4") }
         end
 
-        should "not let the file name add lines to the log" do
+        should "not let a file name inside an archive add lines to the log" do
           ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::SyscallError, "exiftool called a blocked syscall")
           Rails.logger.stubs(:error)
-          Rails.logger.expects(:error).with { |message| message.start_with?("Upload #") && message.exclude?("\n") && message.include?('"file://test.jpg\nUpload #1') }
+          Rails.logger.expects(:error).with { |message| message.start_with?("Upload #") && message.exclude?("\n") && message.include?('"file://test.zip/test.jpg\nUpload #1') }
 
-          file = Rack::Test::UploadedFile.new(Rails.root.join("test/files/jpg/test.jpg"), original_filename: "test.jpg\nUpload #1 by user #1 (admin) was blocked by the sandbox")
-          perform_enqueued_jobs do
-            post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+          Danbooru::Tempfile.create(["test-", ".zip"]) do |tempfile|
+            Zip::OutputStream.open(tempfile.path) do |zip|
+              zip.put_next_entry("test.jpg\nUpload #1 by user #1 (admin) was blocked by the sandbox")
+              zip.write(File.binread("test/files/jpg/test.jpg"))
+            end
+
+            file = Rack::Test::UploadedFile.new(tempfile.path, original_filename: "test.zip")
+            perform_enqueued_jobs do
+              post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+            end
           end
         end
       end
 
       context "for a video that fails after its files are stored for a reason other than the sandbox" do
-        should "keep the stored files" do
+        should "keep the stored files and log the original error" do
           MediaMetadata.stubs(:new).raises(FFmpeg::Error, "ffprobe failed")
+          Rails.logger.stubs(:error)
+          Rails.logger.expects(:error).with { |message| message.include?("ffprobe failed") }
+
           create_upload!("test/files/mp4/test-300x300-av1.mp4", user: @user)
           media_asset = MediaAsset.last
 
           assert_equal("failed", media_asset.status)
-          assert_equal("ffprobe failed", Upload.last.error)
+          assert_equal("Video couldn't be processed", Upload.last.error)
           assert(media_asset.variants.all? { File.exist?(File.join(Danbooru.config.storage_manager.base_dir, it.file_path)) })
         end
       end
@@ -685,12 +695,13 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
       context "for a file that fails with a very long error message" do
         should "mark the upload as failed" do
-          MediaFile::Image.any_instance.stubs(:dimensions).raises(StandardError, SecureRandom.alphanumeric(10_000))
+          MediaFile::Image.any_instance.stubs(:dimensions).raises(MediaAsset::Error, SecureRandom.alphanumeric(20_000))
           create_upload!("test/files/jpg/test.jpg", user: @user)
 
           assert_equal("error", Upload.last.status)
           assert_equal("failed", UploadMediaAsset.last.status)
-          assert_operator(Upload.last.error.bytesize, :<=, 2000)
+          assert_equal(2000, Upload.last.error.bytesize)
+          assert_equal(10_000, UploadMediaAsset.last.error.bytesize)
         end
       end
 

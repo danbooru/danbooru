@@ -215,6 +215,9 @@ module Source
           _, file = http_downloader.dup.download_media(url)
           file
         end
+      rescue Concurrent::MultipleErrors => e
+        # Without `cause: nil`, the error would be caused by the MultipleErrors that contains it, which is a cycle.
+        raise e.errors.first, cause: nil
       end
 
       # @rbs return: untyped -- The original ugoira (a MediaFile) built from the individual frames, or nil.

@@ -13,6 +13,8 @@ class UploadMediaAsset < ApplicationRecord
   after_create :async_process_upload!
   after_save :update_upload_status, if: -> { saved_change_to_status? && finished? }
 
+  normalizes :error, with: ->(error) { error.truncate_bytes(10_000) }
+
   # XXX there are ~150 old assets with blank source urls because the source went bad id before the image url could be saved.
   validates :source_url, format: { with: %r{\A(https?|file)://}i, message: "is not a valid URL" }
   validates :page_url, format: { with: %r{\A(https?)://}i, message: "is not a valid URL" }, allow_nil: true
@@ -150,6 +152,7 @@ class UploadMediaAsset < ApplicationRecord
     update!(status: :active)
   rescue Exception => e
     MediaAsset.handle_blocked_file(e, media_file:, user:, action: "Upload ##{upload_id}", source: source_url, page: page_url)
+    DanbooruLogger.log(e, expected: Upload.expected_error?(e), upload_id:, upload_media_asset_id: id)
     update!(status: :failed, error: Upload.error_message(e))
   ensure
     media_file&.close
@@ -158,7 +161,9 @@ class UploadMediaAsset < ApplicationRecord
   def update_upload_status
     upload.with_lock do
       if upload.upload_media_assets.all?(&:failed?)
-        upload.update!(status: "error", error: upload.upload_media_assets.map(&:error).join("; "))
+        error, *other_errors = upload.upload_media_assets.map(&:error).uniq
+        error = "#{error} (and #{other_errors.size} other #{"error".pluralize(other_errors.size)})" if other_errors.present?
+        upload.update!(status: "error", error: error)
       elsif upload.upload_media_assets.all?(&:finished?)
         upload.update!(status: "completed")
       end

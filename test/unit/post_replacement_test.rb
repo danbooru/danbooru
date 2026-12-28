@@ -21,7 +21,7 @@ class PostReplacementTest < ActiveSupport::TestCase
         replacement = build(:post_replacement, replacement_file: file)
 
         assert_equal(false, replacement.valid?)
-        assert_equal(["'a�b.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], replacement.errors[:base])
+        assert_equal(["'a�b.jpg' isn't a valid filename (filenames can't contain control characters)"], replacement.errors[:base])
       end
 
       should "not allow replacement files that aren't files" do

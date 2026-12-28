@@ -370,7 +370,34 @@ class MediaAsset < ApplicationRecord
           end
         end
 
-        raise
+        error = processing_error(e)
+        DanbooruLogger.log(e, media_asset_id: media_asset&.id) if error.present?
+        raise error || e
+      end
+
+      # Convert an error from one of the programs or services used to process files to an error that can be shown to the
+      # user.
+      #
+      # @rbs error: Exception -- The error from processing the file.
+      # @rbs return: Error? -- The error to show to the user, or nil if the error is unexpected.
+      def processing_error(error)
+        # Errors raised by `parallel_each`, like when generating variants.
+        error = error.errors.first if error.is_a?(Concurrent::MultipleErrors)
+
+        case error
+        when FFmpeg::TimeoutError
+          Error.new("Video took too long to process")
+        when FFmpeg::Error
+          Error.new("Video couldn't be processed")
+        when MediaFile::Image::TimeoutError, AutotaggerClient::Error
+          Error.new(error.message)
+        when MediaFile::Image::Error
+          Error.new("Image couldn't be processed")
+        when ExternalCommand::TimeoutError
+          Error.new("File took too long to process")
+        when ExternalCommand::SyscallError, Danbooru::Archive::Error
+          Error.new("File couldn't be processed")
+        end
       end
 
       # If `error` is because a program called a blocked syscall while processing `media_file`, log who did it and save
@@ -452,10 +479,12 @@ class MediaAsset < ApplicationRecord
         elsif media_file.duration.to_i > MAX_VIDEO_DURATION && !uploader.is_admin?
           raise Error, "File duration must be less than #{MAX_VIDEO_DURATION} seconds"
         end
-      rescue MediaFile::Ugoira::Error, MediaFile::Image::TimeoutError => e
+      rescue MediaFile::Ugoira::Error => e
         raise Error, e.message
-      rescue FFmpeg::TimeoutError
-        raise Error, "Video took too long to process"
+      rescue StandardError => e
+        error = processing_error(e)
+        DanbooruLogger.log(e) if error.present?
+        raise error || e
       end
     end
 

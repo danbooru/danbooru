@@ -53,8 +53,12 @@ class PostReplacementProcessor
     rescale_notes(post)
     post.save!
     post.update_iqdb
+  rescue Error => e
+    replacement.errors.add(:base, e.message)
+    raise ActiveRecord::Rollback
   rescue Exception => exception
     MediaAsset.handle_blocked_file(exception, media_file:, user: replacement.creator, action: "Replacement of post ##{post.id}", source: replacement.replacement_url.presence)
+    DanbooruLogger.log(exception, expected: Upload.expected_error?(exception), post_id: post.id)
     replacement.errors.add(:base, Upload.error_message(exception))
     raise ActiveRecord::Rollback
   ensure
