@@ -618,6 +618,8 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
   .md\:grid { display: grid; }
   .md\:sticky { position: sticky; }
 
+  .md\:items-center { align-items: center; }
+
   .md\:space-x-4 > * + * { margin-left: 1rem; }
   .md\:space-x-8 > * + * { margin-left: 2rem; }
   .md\:space-y-0 > * + * { margin-top: 0; }
@@ -657,6 +659,20 @@ a.text-danger:hover { color: var(--error-hover-color) !important; }
 
   .sm\:w-full { width: 100%; }
   .\!sm\:w-full { width: 100% !important; }
+}
+
+@media (pointer: coarse) {
+  .pointer-coarse\:flex-1 { flex: 1 1 0%; }
+  .pointer-coarse\:flex-auto { flex: 1 1 auto; }
+
+  .pointer-coarse\:mx-1 { margin-left: 0.25rem; margin-right: 0.25rem; }
+  .pointer-coarse\:p-0 { padding: 0; }
+
+  .pointer-coarse\:w-5 { width: 1.25rem; }
+  .pointer-coarse\:min-w-7 { min-width: 1.75rem; }
+  .pointer-coarse\:max-w-11 { max-width: 2.75rem; }
+  .pointer-coarse\:h-5 { height: 1.25rem; }
+  .pointer-coarse\:h-11 { height: 2.75rem; }
 }
 
 .\@container {
