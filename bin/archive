@@ -198,12 +198,13 @@ class ArchiveCommand
   # @rbs return: Hash[untyped, untyped] -- The error if the ugoira is invalid. Otherwise, the names of the files in the
   #   zip in order, the offset of each frame in the zip, and the paths of the extracted files.
   def self.ugoira(file, dir)
+    files = []
+
     # The zip isn't closed, because closing it only writes any changes back to the file. It doesn't hold the file open.
     zip = Zip::File.open(file)
     error = ugoira_error(zip, file)
     return { error: } if error
 
-    files = []
     zip.entries.each do |entry|
       files << "#{dir}/#{entry.name}"
       crc = 0
@@ -216,15 +217,13 @@ class ArchiveCommand
         end
       end
 
-      if crc != entry.crc
-        files.each { File.delete(it) }
-        return { error: INVALID_ZIP }
-      end
+      raise Zip::Error, "invalid CRC" if crc != entry.crc
     end
 
     frames = zip.entries.reject { |entry| entry.name == "animation.json" }
     { names: zip.entries.map(&:name), frame_offsets: frames.map(&:local_header_offset), files: }
   rescue Zip::Error
+    files.each { File.delete(it) }
     { error: INVALID_ZIP }
   end
 
