@@ -565,6 +565,14 @@ class DTextTest < ActiveSupport::TestCase
 
         assert_equal(links, DText.new(dtext).external_links)
       end
+
+      should "add the site's protocol to links without one" do
+        Danbooru.config.stubs(:canonical_url).returns("https://danbooru.donmai.us")
+        assert_equal(["https://test1.com", "https://test2.com"], DText.new('"test"://test1.com [url]//test2.com[/url]').external_links)
+
+        Danbooru.config.stubs(:canonical_url).returns("http://danbooru.test")
+        assert_equal(["http://test1.com", "http://test2.com"], DText.new('"test"://test1.com [url]//test2.com[/url]').external_links)
+      end
     end
 
     context "#linked_forum_post_ids" do

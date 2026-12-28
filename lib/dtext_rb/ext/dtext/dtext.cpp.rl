@@ -1191,10 +1191,7 @@ void StateMachine::append_internal_url(const DText::URL& url) {
 }
 
 void StateMachine::append_named_url(const DText::URL& url, const std::string_view title) {
-  // Treat `//example.com` like `http://example.com`.
-  if (url.is_protocol_relative()) {
-    append_absolute_link("http:" + std::string(url.url), parse_basic_inline(title), is_internal_url(url), false);
-  } else if (url.is_relative()) {
+  if (url.is_relative()) {
     append("<a class=\"dtext-link\" href=\"");
     append_relative_url(url.url);
     append("\">");
@@ -1203,7 +1200,7 @@ void StateMachine::append_named_url(const DText::URL& url, const std::string_vie
   } else if (url.url == title) {
     append_unnamed_url(url);
   } else {
-    append_absolute_link(url.url, parse_basic_inline(title), is_internal_url(url), false);
+    append_absolute_link(options.base_url.resolve(url), parse_basic_inline(title), is_internal_url(url), false);
   }
 }
 

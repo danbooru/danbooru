@@ -67,7 +67,8 @@ class DText
   #   quotes, lists, and tables.
   # @rbs disable_mentions: bool -- If true, don't parse @mentions.
   # @rbs media_embeds: bool -- If true, allow `!post #123` syntax for embedding images.
-  # @rbs base_url: String? -- If present, convert relative URLs to absolute URLs.
+  # @rbs base_url: String? -- If present, add it to URLs like `/posts`, and its protocol to URLs like `//example.com`.
+  #   `#section` URLs are left alone.
   # @rbs domain: String? -- If present, treat links to this domain as internal links rather than external links.
   # @rbs alternate_domains: Array[String] -- A list of additional domains for this site where direct links will be
   #   converted to shortlinks (e.g on betabooru.donmai.us, https://danbooru.donmai.us/posts/1234 is converted to post
@@ -420,9 +421,12 @@ class DText
     { wiki_pages: [], posts: [], media_assets: [], tag_aliases: [], tag_implications: [], bulk_update_requests: [] }
   end
 
-  # Return a list of external links mentioned in a string of DText.
+  # Return a list of external links mentioned in a string of DText. Links without a protocol, like `//example.com`, are
+  # returned with the site's protocol.
   memoize def external_links #: Array[String]
-    parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-external-link", prefix: "descendant::").first).pluck("href").uniq
+    protocol = Danbooru::URL.parse!(Danbooru.config.canonical_url).scheme
+    urls = parsed_html.xpath(Nokogiri::CSS.xpath_for("a.dtext-external-link", prefix: "descendant::").first).pluck("href")
+    urls.map { |url| url.starts_with?("/") ? "#{protocol}:#{url}" : url }.uniq
   end
 
   # Return a list of forum post IDs linked in a string of DText (e.g. `forum #123` or bare `/forum_posts/123` URLs).
