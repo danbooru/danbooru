@@ -2,6 +2,7 @@ gmon.out
 tmp/
 pkg/
 test/files/*.json.gz
+*.jsonl.zst
 .git
 .ruby-lsp
 *.bundle

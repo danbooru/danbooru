@@ -54,3 +54,17 @@ ruby -Ilib -rdtext -e '[1000, 2000, 4000, 8000].each { |n| s = "a" + " " * n + "
 
 When you add a loop to the action code whose cost depends on the input, count it with the `DTEXT_WORK` macro in
 `dtext.cpp.rl`. Rebuild without `DTEXT_COUNT_WORK` when you're done.
+
+## Dumping the site's DText
+
+To test parser changes against real DText, you can dump it from the database with `bin/dump-dtext.sql`. It's compressed on the database server, so it needs `zstd` there.
+
+```bash
+bash -o pipefail -c 'psql -X -v ON_ERROR_STOP=1 -U danbooru danbooru2 | nice zstd -T0 --long' < bin/dump-dtext.sql > dtext.jsonl.zst
+```
+
+If you don't have access to the database, you can scrape it from the API instead. The dump is a list of JSON objects, one per line:
+
+```json
+{"source":"comment.body","id":1234,"dtext":"See [[touhou]]."}
+```
