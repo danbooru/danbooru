@@ -1030,7 +1030,7 @@ void StateMachine::append_uri_escaped(const std::string_view string) {
 }
 
 void StateMachine::append_relative_url(const auto url) {
-  if ((url[0] == '/' || url[0] == '#') && !options.base_url.empty()) {
+  if (!url.empty() && (url[0] == '/' || url[0] == '#') && !options.base_url.empty()) {
     append_html_escaped(options.base_url);
   }
 
@@ -1046,7 +1046,11 @@ void StateMachine::append_absolute_link(const std::string_view url, const std::s
     append("<a rel=\"external nofollow noreferrer\" class=\"dtext-link dtext-external-link dtext-named-external-link\" href=\"");
   }
 
-  append_html_escaped(url);
+  if (internal_url) {
+    append_relative_url(url);
+  } else {
+    append_html_escaped(url);
+  }
   append("\">");
 
   if (escape_title) {

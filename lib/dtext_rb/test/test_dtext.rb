@@ -72,6 +72,7 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="http://danbooru.donmai.us#posts">home</a></p>', '<a href="#posts">home</a>', base_url: "http://danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link dtext-user-mention-link" data-user-name="evazion" href="http://danbooru.donmai.us/users?name=evazion">@evazion</a></p>', "@evazion", base_url: "http://danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link dtext-user-mention-link" data-user-name="evazion" href="http://danbooru.donmai.us/users?name=evazion">@evazion</a></p>', "<@evazion>", base_url: "http://danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="http://danbooru.donmai.us/posts">/posts</a></p>', '[url]/posts[/url]', base_url: "http://danbooru.donmai.us")
   end
 
   def test_args
