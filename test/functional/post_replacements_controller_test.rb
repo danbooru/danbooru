@@ -151,7 +151,7 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
           end
 
           assert_response 422
-          assert_equal(["'a�b.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], response.parsed_body.dig("errors", "base"))
+          assert_equal(["'a�b.jpg' isn't a valid filename (filenames can't contain control characters)"], response.parsed_body.dig("errors", "base"))
           assert_equal(789, @post.reload.file_size)
         end
 

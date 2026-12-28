@@ -151,7 +151,15 @@ class UploadTest < ActiveSupport::TestCase
         upload = build(:upload, source: nil, files: { "0" => file })
 
         assert_equal(false, upload.valid?)
-        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], upload.errors[:base])
+        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain control characters)"], upload.errors[:base])
+      end
+
+      should "not allow files with filenames that contain control characters" do
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\nb\tc\u0085.jpg")
+        upload = build(:upload, source: nil, files: { "0" => file })
+
+        assert_equal(false, upload.valid?)
+        assert_equal(["'a\uFFFDb\uFFFDc\uFFFD.jpg' isn't a valid filename (filenames can't contain control characters)"], upload.errors[:base])
       end
 
       should "not allow files that aren't files" do

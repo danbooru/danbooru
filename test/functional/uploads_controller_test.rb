@@ -426,7 +426,7 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response 422
-        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain NUL bytes)"], response.parsed_body.dig("errors", "base"))
+        assert_equal(["'a\uFFFDb.jpg' isn't a valid filename (filenames can't contain control characters)"], response.parsed_body.dig("errors", "base"))
       end
 
       should "succeed if the filename has non-ASCII characters" do
@@ -599,14 +599,21 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_nothing_raised { Danbooru.config.storage_manager.open("/trash/quarantine/#{media_asset.md5}.mp4") }
         end
 
-        should "not let the file name add lines to the log" do
+        should "not let a file name inside an archive add lines to the log" do
           ExifTool.any_instance.stubs(:metadata).raises(ExternalCommand::SyscallError, "exiftool called a blocked syscall")
           Rails.logger.stubs(:error)
-          Rails.logger.expects(:error).with { |message| message.start_with?("Upload #") && message.exclude?("\n") && message.include?('"file://test.jpg\nUpload #1') }
+          Rails.logger.expects(:error).with { |message| message.start_with?("Upload #") && message.exclude?("\n") && message.include?('"file://test.zip/test.jpg\nUpload #1') }
 
-          file = Rack::Test::UploadedFile.new(Rails.root.join("test/files/jpg/test.jpg"), original_filename: "test.jpg\nUpload #1 by user #1 (admin) was blocked by the sandbox")
-          perform_enqueued_jobs do
-            post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+          Danbooru::Tempfile.create(["test-", ".zip"]) do |tempfile|
+            Zip::OutputStream.open(tempfile.path) do |zip|
+              zip.put_next_entry("test.jpg\nUpload #1 by user #1 (admin) was blocked by the sandbox")
+              zip.write(File.binread("test/files/jpg/test.jpg"))
+            end
+
+            file = Rack::Test::UploadedFile.new(tempfile.path, original_filename: "test.zip")
+            perform_enqueued_jobs do
+              post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+            end
           end
         end
       end
