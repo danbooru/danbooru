@@ -145,6 +145,17 @@ class ConvertCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "fail when changing the category of an aliased tag" do
+        create(:tag_alias, antecedent_name: "old_name", consequent_name: "new_name")
+
+        assert_invalid_bur(
+          script: "convert favgroup:#{@favgroup.id} -> meta:old_name",
+          errors: ["Can't convert {{favgroup:#{@favgroup.id}}} -> [[old_name|meta:old_name]] ([[old_name]] is aliased to [[new_name]]; use [[new_name]] instead)"],
+        )
+
+        assert_equal(true, build(:bulk_update_request, script: "convert favgroup:#{@favgroup.id} -> old_name").valid?)
+      end
+
       should "refuse to convert a nonexistent or private favgroup" do
         favgroup = create(:private_favorite_group)
 
@@ -173,6 +184,14 @@ class ConvertCommandTest < ActiveSupport::TestCase
     end
 
     context "on approval" do
+      should "fail when the tag was aliased after the request was made" do
+        favgroup = create(:favorite_group)
+        bur = create(:bulk_update_request, script: "convert favgroup:#{favgroup.id} -> meta:old_name")
+        create(:tag_alias, antecedent_name: "old_name", consequent_name: "new_name")
+
+        assert_cannot_approve_bur(bur, create(:mod_user), /\[\[old_name\]\] is aliased to \[\[new_name\]\]/)
+      end
+
       context "for a pool" do
         setup do
           @description = "foo [[aaa]] bar"

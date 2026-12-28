@@ -312,6 +312,18 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
     end
 
     context "when the script is updated" do
+      should "validate the new script" do
+        bur = build(:bulk_update_request, script: "remove alias aaa -> bbb")
+        assert_equal(false, bur.valid?)
+
+        bur.script = "create alias aaa -> bbb"
+        assert_equal(true, bur.valid?)
+
+        bur.script = "remove alias ccc -> ddd"
+        assert_equal(false, bur.valid?)
+        assert_equal(["Can't remove alias [[ccc]] -> [[ddd]] (alias doesn't exist)"], bur.errors[:base])
+      end
+
       should "update the BUR's list of affected tags" do
         create(:tag_alias, antecedent_name: "ccc", consequent_name: "222")
         create(:tag_implication, antecedent_name: "ddd", consequent_name: "333")
@@ -425,6 +437,23 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
         assert_equal("active", @ta.reload.status)
         assert_equal(@admin, @ta.approver)
         assert_equal(@bur.forum_topic, @ta.forum_topic)
+      end
+
+      should "allow it to be approved again after an earlier line created an implication" do
+        bur = create(:bulk_update_request, script: "imply aaa -> bbb\nalias foo -> bar")
+
+        TagAlias.any_instance.stubs(:process!).raises(RuntimeError.new("oh no"))
+        bur.approve!(@admin)
+        assert_raises(RuntimeError) { perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob) }
+        assert_equal("failed", bur.reload.status)
+
+        TagAlias.any_instance.unstub(:process!)
+        bur.approve!(@admin)
+        perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob)
+
+        assert_equal("approved", bur.reload.status)
+        assert_equal(1, TagImplication.active.where(antecedent_name: "aaa", consequent_name: "bbb").count)
+        assert_equal(true, TagAlias.active.exists?(antecedent_name: "foo", consequent_name: "bar"))
       end
     end
 

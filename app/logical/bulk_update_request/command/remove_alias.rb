@@ -28,10 +28,8 @@ class BulkUpdateRequest::Command::RemoveAlias < BulkUpdateRequest::Command
   end
 
   def validate(context:, errors:, **)
-    if context == :approval
-      # ignore non-existing aliases when approving a BUR
-    elsif existing_alias.nil?
-      errors.add(:base, "Can't remove alias [[#{@antecedent}]] -> [[#{@consequent}]] (alias doesn't exist)")
+    if existing_alias.nil?
+      errors.add(:base, "Can't remove alias [[#{@antecedent}]] -> [[#{@consequent}]] (alias doesn't exist)") unless context == :approval
     else
       existing_alias.update(status: "deleted")
     end

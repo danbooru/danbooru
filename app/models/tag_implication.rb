@@ -8,7 +8,8 @@ class TagImplication < TagRelationship
   has_many :child_implications, class_name: "TagImplication", primary_key: :consequent_name, foreign_key: :antecedent_name
   has_many :parent_implications, class_name: "TagImplication", primary_key: :antecedent_name, foreign_key: :consequent_name
 
-  validates :antecedent_name, uniqueness: { scope: [:consequent_name, :status], conditions: -> { active }}
+  # Not validated when a BUR is approved, to allow failed BURs to be reapproved.
+  validates :antecedent_name, uniqueness: { scope: [:consequent_name, :status], conditions: -> { active }, on: %i[create update request] }
   validate :absence_of_circular_relation
   validate :absence_of_transitive_relation
   validate :antecedent_is_not_aliased
@@ -123,6 +124,9 @@ class TagImplication < TagRelationship
       elsif antecedent_tag.post_count < (MINIMUM_TAG_PERCENTAGE * consequent_tag.post_count)
         errors.add(:base, "[[#{antecedent_name}]] must have at least #{(MINIMUM_TAG_PERCENTAGE * consequent_tag.post_count).ceil.to_i} posts")
       end
+
+      # Counting the posts with either tag is slow for big tags. It's at least the consequent's count, so skip it if that's enough.
+      return if antecedent_tag.post_count <= MAXIMUM_TAG_PERCENTAGE * consequent_tag.post_count
 
       max_count = MAXIMUM_TAG_PERCENTAGE * PostQuery.new("~#{antecedent_name} ~#{consequent_name}").fast_count(timeout: 0).to_i
       if antecedent_tag.post_count > max_count && max_count > 0

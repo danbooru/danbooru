@@ -26,6 +26,8 @@ class BulkUpdateRequest::Command::Rename < BulkUpdateRequest::Command::CreateAli
 
     if old_tag.nil?
       errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{@old_name}]] doesn't exist)")
+    elsif @old_name == @new_name
+      errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] (can't rename a tag to itself)")
     elsif old_tag.post_count > MAXIMUM_RENAME_COUNT
       errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{@old_name}]] has more than #{MAXIMUM_RENAME_COUNT} posts, use an alias instead)")
     elsif new_tag.invalid?(:name)
@@ -33,7 +35,14 @@ class BulkUpdateRequest::Command::Rename < BulkUpdateRequest::Command::CreateAli
     elsif reversed_alias.present?
       # Aliases are allowed to be reversed this way, but renames aren't.
       errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{@new_name}]] is aliased to [[#{@old_name}]], use an alias to reverse it instead)")
+    elsif (implication = conflicting_implication)
+      errors.add(:base, "Can't rename [[#{@old_name}]] -> [[#{@new_name}]] ([[#{implication.antecedent_name}]] implies [[#{implication.consequent_name}]], remove the implication first)")
     end
+  end
+
+  # Renaming a tag moves its implications to the new tag, which would make the new tag imply itself.
+  def conflicting_implication #: TagImplication?
+    TagImplication.active.find_by(antecedent_name: affected_tags, consequent_name: affected_tags)
   end
 
   def reversed_alias

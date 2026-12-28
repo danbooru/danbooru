@@ -51,6 +51,14 @@ class RemoveAliasCommandTest < ActiveSupport::TestCase
         assert_equal("approved", @bur.reload.status)
       end
 
+      should "allow later lines to use the old tag" do
+        create(:tag_alias, antecedent_name: "foo", consequent_name: "bar")
+        create_bur!("remove alias foo -> bar\nimply foo -> baz", @admin)
+
+        assert_equal(false, TagAlias.active.exists?(antecedent_name: "foo"))
+        assert_equal(true, TagImplication.active.exists?(antecedent_name: "foo", consequent_name: "baz"))
+      end
+
       should "be processed sequentially after the create alias command" do
         create_bur!("create alias foo -> bar\nremove alias foo -> bar", @admin)
 

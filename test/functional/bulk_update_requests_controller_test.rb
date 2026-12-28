@@ -695,6 +695,11 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_approve_fails("category small_tag -> character", @builder)
           assert_equal(true, Tag.find_by(name: "small_tag").general?)
         end
+
+        should "fail when changing the category of a tag that doesn't exist" do
+          assert_approve_fails("category new_tag -> character", @builder)
+          assert_equal(false, Tag.exists?(name: "new_tag"))
+        end
       end
 
       context "for a mod" do
@@ -940,6 +945,11 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
 
           assert_approve_succeeds("category small_tag -> character", @mod)
           assert_equal(true, Tag.find_by(name: "small_tag").character?)
+        end
+
+        should "succeed when changing the category of a tag that doesn't exist" do
+          assert_approve_succeeds("category new_tag -> character", @mod)
+          assert_equal(true, Tag.find_by(name: "new_tag").character?)
         end
 
         should "fail when changing the category of a tag that's too large" do
