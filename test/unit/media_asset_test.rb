@@ -63,6 +63,23 @@ class MediaAssetTest < ActiveSupport::TestCase
       assert_equal(asset.variants.map { |variant| "#{@temp_dir}/trash#{variant.file_path}" }.sort, files.sort)
     end
 
+    should "delete a failed upload when another failed upload of the same image is stored under the same names" do
+      # Like StorageManager::Rclone, fail when deleting a missing file.
+      storage = Danbooru.config.storage_manager
+      storage.define_singleton_method(:delete) do |path|
+        raise Errno::ENOENT, path unless File.exist?(full_path(path))
+        super(path)
+      end
+
+      MediaAsset.upload!("test/files/jpg/test.jpg").update!(status: :failed)
+      asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+      asset.update!(status: :failed)
+      asset.expunge!(create(:admin_user))
+
+      assert_equal(true, asset.reload.expunged?)
+      assert_equal([], Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) })
+    end
+
     context "when its files can't be deleted" do
       setup do
         @asset = MediaAsset.upload!("test/files/jpg/test.jpg")
@@ -166,6 +183,70 @@ class MediaAssetTest < ActiveSupport::TestCase
 
         files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
         assert_equal(asset.variants.map { |variant| "#{@temp_dir}/trash#{variant.file_path}" }.sort, files.sort)
+      end
+    end
+
+    context "with originals stored by file key and thumbnails stored by md5" do
+      setup do
+        Danbooru.config.define_singleton_method(:media_asset_file_path) do |variant|
+          name = (variant.type == :original) ? variant.file_key : variant.md5
+          "/#{variant.type}/#{name}.#{variant.file_ext}"
+        end
+
+        @failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        @failed_asset.update!(status: :failed)
+        @asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+      end
+
+      teardown do
+        Danbooru.config.singleton_class.remove_method(:media_asset_file_path)
+      end
+
+      should "keep the thumbnails of a newer upload of the same image when a failed upload is expunged" do
+        @failed_asset.expunge!(create(:admin_user))
+
+        files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
+        assert_equal(@asset.variants.map { |variant| "#{@temp_dir}#{variant.file_path}" }.sort, files.sort)
+      end
+
+      should "keep the thumbnails of a newer upload of the same image when a failed upload is deleted" do
+        @failed_asset.trash!(create(:admin_user))
+
+        files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
+        expected_files = @asset.variants.map { |variant| "#{@temp_dir}#{variant.file_path}" }
+        expected_files += ["#{@temp_dir}/trash#{@failed_asset.original.file_path}"]
+        assert_equal(expected_files.sort, files.sort)
+      end
+    end
+
+    context "with originals stored by md5 and thumbnails stored by file key" do
+      setup do
+        Danbooru.config.define_singleton_method(:media_asset_file_path) do |variant|
+          name = (variant.type == :original) ? variant.md5 : variant.file_key
+          "/#{variant.type}/#{name}.#{variant.file_ext}"
+        end
+
+        @failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        @failed_asset.update!(status: :failed)
+        @asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+      end
+
+      teardown do
+        Danbooru.config.singleton_class.remove_method(:media_asset_file_path)
+      end
+
+      should "delete the thumbnails of a failed upload when it's expunged" do
+        @failed_asset.expunge!(create(:admin_user))
+
+        files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
+        assert_equal(@asset.variants.map { |variant| "#{@temp_dir}#{variant.file_path}" }.sort, files.sort)
+      end
+
+      should "delete the thumbnails of failed uploads of the same image when the asset is deleted" do
+        @asset.trash!(create(:admin_user))
+
+        files = Dir.glob("#{@temp_dir}/**/*").reject { |path| File.directory?(path) }
+        assert_equal(@asset.variants.map { |variant| "#{@temp_dir}/trash#{variant.file_path}" }.sort, files.sort)
       end
     end
 

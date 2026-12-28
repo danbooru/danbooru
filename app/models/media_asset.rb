@@ -580,9 +580,7 @@ class MediaAsset < ApplicationRecord
 
     def trash!(current_user, log: true)
       with_lock do
-        if !files_in_use?
-          variants.each(&:trash_file!)
-        end
+        unshared_variants.each(&:trash_file!)
         purge_cached_urls!
         delete_failed_duplicates!
         update!(status: :deleted)
@@ -595,24 +593,32 @@ class MediaAsset < ApplicationRecord
 
     # Failed uploads keep their files, so delete the ones from earlier attempts to upload the same image too.
     def delete_failed_duplicates!
-      MediaAsset.failed.where(md5: md5).where.not(id: id).find_each do |asset|
-        next if asset.original.file_path == original.file_path
+      # This asset's own files were just deleted, and some storage managers fail when deleting a missing file.
+      excluded_paths = [self, *duplicates.live].flat_map(&:variants).map(&:file_path)
 
-        asset.delete_files!
+      duplicates.failed.find_each do |asset|
+        other_variants = asset.variants.reject { |variant| variant.file_path.in?(excluded_paths) }
+        next if other_variants.empty?
+
+        other_variants.each(&:delete_file!)
         asset.purge_cached_urls!
       end
     end
 
     def delete_files!
-      if !files_in_use?
-        variants.each(&:delete_file!)
-      end
+      unshared_variants.each(&:delete_file!)
     end
 
-    # True if another upload of the same image is using the same files. Failed uploads don't count, since their files
-    # are deleted along with the asset's.
-    def files_in_use?
-      MediaAsset.where(md5: md5, status: [:processing, :active]).excluding(self).any? { |asset| asset.original.file_path == original.file_path }
+    # Other uploads of the same image.
+    def duplicates #: MediaAsset::ActiveRecord_Relation
+      MediaAsset.where(md5: md5).excluding(self)
+    end
+
+    # The variants whose files aren't used by another upload of the same image. Failed uploads don't count, since their
+    # files are deleted along with the asset's.
+    def unshared_variants #: Array[Variant]
+      shared_paths = duplicates.live.flat_map(&:variants).map(&:file_path)
+      variants.reject { |variant| variant.file_path.in?(shared_paths) }
     end
 
     def distribute_files!(media_file, variants: self.variants)
