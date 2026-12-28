@@ -237,6 +237,23 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_equal("'foo' is not a valid integer", response.parsed_body["message"])
         end
 
+        should "search dates by age with every operator" do
+          get comments_path(format: :json), params: { group_by: "comment", search: { created_at_lt: "1w" }}
+
+          assert_response 200
+          assert_not_empty(response.parsed_body)
+
+          get comments_path(format: :json), params: { group_by: "comment", search: { created_at_gt: "1w" }}
+
+          assert_response 200
+          assert_empty(response.parsed_body)
+
+          get comments_path(format: :json), params: { group_by: "comment", search: { created_at_not: "<1w" }}
+
+          assert_response 200
+          assert_empty(response.parsed_body)
+        end
+
         should "return an error for a date comparison with an invalid value" do
           get comments_path(format: :json), params: { group_by: "comment", search: { created_at_gt: "foo" }}
 

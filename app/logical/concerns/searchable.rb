@@ -604,19 +604,7 @@ module Searchable
       relation = self.relation
 
       if params[key].present?
-        if type == :datetime
-          # Only try to parse the value as an age if every part of it has a unit, like `<1w` or `1d..2d`.
-          parts = params[key].to_s.split(/[, <>=]+|\.{2,}/).compact_blank
-          first_type = parts.all?(/[a-zA-Z]/) ? :age : type
-
-          relation = begin
-            visible(relation, attr).where_numeric_matches(attr, params[key], first_type)
-          rescue SearchError
-            visible(relation, attr).where_numeric_matches(attr, params[key], type)
-          end
-        else
-          relation = visible(relation, attr).where_numeric_matches(attr, params[key], type)
-        end
+        relation = visible(relation, attr).where_numeric_matches(attr, params[key], type)
       end
 
       if params[:"#{key}_not"].present?
@@ -634,37 +622,42 @@ module Searchable
       end
 
       if params[:"#{key}_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, :eq, comparison_value(:"#{key}_eq", type))
+        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_eq", :eq, type))
       end
 
       if params[:"#{key}_not_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, :not_eq, comparison_value(:"#{key}_not_eq", type))
+        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_not_eq", :not_eq, type))
       end
 
       if params[:"#{key}_gt"].present?
-        relation = visible(relation, attr).where_operator(attr, :gt, comparison_value(:"#{key}_gt", type))
+        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_gt", :gt, type))
       end
 
       if params[:"#{key}_gteq"].present?
-        relation = visible(relation, attr).where_operator(attr, :gteq, comparison_value(:"#{key}_gteq", type))
+        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_gteq", :gteq, type))
       end
 
       if params[:"#{key}_lt"].present?
-        relation = visible(relation, attr).where_operator(attr, :lt, comparison_value(:"#{key}_lt", type))
+        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_lt", :lt, type))
       end
 
       if params[:"#{key}_lteq"].present?
-        relation = visible(relation, attr).where_operator(attr, :lteq, comparison_value(:"#{key}_lteq", type))
+        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_lteq", :lteq, type))
       end
 
       relation
     end
 
-    # Parse the value of a comparison operator like `search[duration_gt]=1d` or `search[id_gt]=1234`. Values are parsed
-    # here because Postgres raises an error for intervals it can't parse, and Rails silently casts invalid numbers like
-    # `1e30` or `foo` to `1` or `0`, casts invalid dates to NULL, and ignores the current time zone.
-    def comparison_value(key, type)
-      ValueParser.parse_value(params[key], type)
+    # Parse a param like `search[id_gt]=1234` into the operator and value for `where_operator`. Don't use the raw param,
+    # because Rails silently casts invalid values, like `foo` to `0`.
+    #
+    # @rbs key: Symbol -- The name of the param, like `:created_at_gt`
+    # @rbs operator: Symbol -- The comparison (:eq, :not_eq, :gt, :gteq, :lt, or :lteq)
+    # @rbs type: Symbol -- The type of the attribute (:integer, :float, :datetime, or :interval)
+    # @rbs return: [Symbol, untyped] -- The operator name and the value
+    # @raise [SearchError] If the value can't be parsed, like `abc` for an integer.
+    def comparison(key, operator, type)
+      ValueParser.parse_comparison(operator, params[key], type)
     rescue ValueParser::ParseError
       expected = { interval: "a duration, like 1d or 2 weeks", integer: "an integer", float: "a number", datetime: "a date, like 2021-11-05" }
       raise SearchError, "#{key} must be #{expected.fetch(type)}"
