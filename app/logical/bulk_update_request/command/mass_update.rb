@@ -135,10 +135,10 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
     end
   end
 
-  def self.mass_update(antecedent, consequent, user: User.system, approved_at: nil)
+  def self.mass_update(antecedent, consequent, approved_at: nil)
     query = antecedent.is_a?(PostQuery) ? antecedent : PostQuery.normalize(antecedent) if approved_at.present?
 
-    CurrentUser.scoped(user) do
+    CurrentUser.scoped(User.system) do
       # Each batch is limited to the IDs found before the check, so posts added to a pool mid-update aren't updated.
       Post.anon_tag_match(antecedent).reorder(nil).in_batches(use_ranges: false).each_with_index do |batch, i|
         validate_unmodified!(query, approved_at) if approved_at.present?
