@@ -310,6 +310,17 @@ class DTextTest < ActiveSupport::TestCase
         assert_match(/tag-type-#{Tag.categories.artist}/, format_text("[[bkub]]", base_url: "/danbooru"))
       end
 
+      should "colorize direct links to wiki pages like wiki links" do
+        Danbooru.config.stubs(:canonical_url).returns("https://danbooru.donmai.us")
+        create(:tag, name: "cat_(animal)", category: Tag.categories.copyright, post_count: 42)
+        create(:wiki_page, title: "cat_(animal)")
+
+        html = format_text("[[cat (animal)]]")
+        assert_match(/tag-type-#{Tag.categories.copyright}/, html)
+        assert_no_match(/does-not-exist/, html)
+        assert_equal(html.sub("cat (animal)", "cat_(animal)"), format_text("https://danbooru.donmai.us/wiki_pages/cat_%28animal%29"))
+      end
+
       should "convert direct links to short links" do
         assert_equal('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', format_text("https://danbooru.donmai.us/posts/1234", domain: "danbooru.donmai.us"))
         assert_equal('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', format_text("https://danbooru.donmai.us/posts/1234", domain: "danbooru.donmai.us", alternate_domains: ["betabooru.donmai.us"]))

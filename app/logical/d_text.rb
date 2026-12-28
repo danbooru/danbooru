@@ -391,8 +391,7 @@ class DText
   #
   #: (String text) -> Hash[Symbol, Array[String | Integer]]
   def self.parse_dtext_references(text)
-    html = DText.parse(text)
-    fragment = DText.parse_html(html)
+    fragment = DText.new(text, media_embeds: true).parsed_html
 
     # Use one XPath query because `DocumentFragment#css` runs a separate query for each top-level node, which is slow
     # for messages with thousands of paragraphs.
