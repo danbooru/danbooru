@@ -46,31 +46,50 @@ class Searchable::ValueParser
     )\z
   }x
 
+  # 1w, 1.5d, .5d, 1d12h, 1m30 (the last unit defaults to seconds)
+  AGE_FORMAT = /\A(?:(?:\d*\.)?\d+[a-zA-Z]+)+(?:(?:\d*\.)?\d+)?\z/
+
   attr_reader :string, :type, :max_items
 
   def self.parse(...)
     new(...).parse
   end
 
-  # Parse a single value, without allowing lists, ranges, or `any` and `none`.
+  # Parse the value of a comparison param, like `search[created_at_gt]=1w`, without allowing lists, ranges, or `any` and
+  # `none`. Greater ages are older, so `created_at_gt=1w` means the same as `created_at=>1w`.
   #
+  # @rbs operator: Symbol -- The comparison (:eq, :not_eq, :gt, :gteq, :lt, or :lteq)
   # @rbs string: String -- The value to parse
   # @rbs type: Symbol -- The type of the value
-  # @rbs return: untyped -- The value as a Ruby type
-  def self.parse_value(string, type)
+  # @rbs return: [Symbol, untyped] -- The operator name and the value
+  def self.parse_comparison(operator, string, type)
     parser = new(string, type)
-    parser.parse_value(parser.string)
+    value = parser.parse_value(parser.string)
+    raise ParseError, "'#{parser.string}' is not a single age" if parser.type == :age && parser.items.many?
+
+    case [parser.type, operator]
+    in :age, :eq
+      [:between, value.all_day]
+    in :age, :not_eq
+      [:not_between, value.all_day]
+    in :age, _
+      parser.reverse_range([operator, value])
+    else
+      [operator, value]
+    end
   end
 
   # @rbs string: String -- The expression to parse
   # @rbs type: Symbol -- The type of the expression (:enum, :integer, :float, :md5, :date, :datetime, :age, :interval,
   #   :ratio, or :filesize)
+  #   A :datetime can also be an age, like `<1w`.
   # @rbs max_items: Integer -- The maximum number of items in a list
   def initialize(string, type = :integer, max_items: MAX_ITEMS)
     # Don't use `normalize_whitespace`, because it removes zero-width spaces, so `1\u200B2` would be read as `12`.
     # Squeeze spaces because `separator` is quadratic on long runs of them.
     @string = string.to_s.normalize_spaces.normalize_eol.squeeze(" ").strip
     @type = type
+    @type = :age if type == :datetime && age?
     @max_items = max_items
   end
 
@@ -124,6 +143,14 @@ class Searchable::ValueParser
 
     range = reverse_range(range) if type == :age
     range
+  end
+
+  # Whether every part of the string is an age, like `<1w` or `1d..2d`. Compact timestamps like `20260201T012344Z` also
+  # match the age format, so they have to be excluded.
+  def age? #: bool
+    # "<1w" => ["1w"], "1d..2d" => ["1d", "2d"], ">=1.5d, none" => ["1.5d"]
+    parts = string.split(/[, <>=]+|\.{2,}/).compact_blank - ["any", "none"]
+    parts.present? && parts.all? { |part| part.match?(AGE_FORMAT) && !part.match?(DATE_FORMAT) }
   end
 
   # The separator between items in a list. The spaces in a date like "2026-11-01 15:00 -0500" don't separate items.

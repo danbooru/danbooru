@@ -89,7 +89,7 @@ class ValueParserTest < ActiveSupport::TestCase
     should "raise ParseError for zero-width spaces" do
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("1234\u200B5678", :integer) }
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("5\u200B", :integer) }
-      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_value("1\u200B2", :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_comparison(:eq, "1\u200B2", :integer) }
     end
 
     should "raise ParseError for a newline inside the value" do
@@ -143,6 +143,36 @@ class ValueParserTest < ActiveSupport::TestCase
 
     should "raise ParseError on invalid duration" do
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("abc", :duration) }
+    end
+  end
+
+  context "Searchable::ValueParser.parse_comparison" do
+    should "return the operator and value" do
+      assert_equal([:gt, 5], Searchable::ValueParser.parse_comparison(:gt, "5", :integer))
+      assert_equal([:lteq, 1.day], Searchable::ValueParser.parse_comparison(:lteq, "1d", :interval))
+      assert_equal([:gt, Time.zone.parse("2021-11-05")], Searchable::ValueParser.parse_comparison(:gt, "2021-11-05", :datetime))
+      assert_equal([:lteq, Time.utc(2026, 2, 1, 1, 23, 44)], Searchable::ValueParser.parse_comparison(:lteq, "20260201T012344Z", :datetime))
+    end
+
+    should "treat greater ages as older" do
+      freeze_time do
+        assert_equal([:lt, 1.week.ago], Searchable::ValueParser.parse_comparison(:gt, "1w", :datetime))
+        assert_equal([:lteq, 36.hours.ago], Searchable::ValueParser.parse_comparison(:gteq, "1d12h", :datetime))
+        assert_equal([:gt, 12.hours.ago], Searchable::ValueParser.parse_comparison(:lt, ".5d", :datetime))
+        assert_equal([:lt, 90.minutes.ago], Searchable::ValueParser.parse_comparison(:gt, "1h30m", :datetime))
+        assert_equal([:lt, 90.seconds.ago], Searchable::ValueParser.parse_comparison(:gt, "1m30", :datetime))
+        assert_equal([:gteq, 1.week.ago], Searchable::ValueParser.parse_comparison(:lteq, " 1w ", :datetime))
+        assert_equal([:between, 1.week.ago.all_day], Searchable::ValueParser.parse_comparison(:eq, "1w", :datetime))
+        assert_equal([:not_between, 1.week.ago.all_day], Searchable::ValueParser.parse_comparison(:not_eq, "1w", :datetime))
+      end
+    end
+
+    should "raise ParseError for anything but a single value" do
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_comparison(:gt, "1,2", :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_comparison(:gt, "<1w", :datetime) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_comparison(:gt, "1d..2d", :datetime) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_comparison(:eq, "1d 12h", :datetime) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_comparison(:eq, "any", :datetime) }
     end
   end
 
@@ -247,6 +277,22 @@ class ValueParserTest < ActiveSupport::TestCase
 
       assert_equal([:eq, Time.zone.parse("2021-11-05 12:00")], Searchable::ValueParser.parse("20211105T120000", :datetime))
       assert_equal([:between, Time.zone.parse("2021-11-05").all_day], Searchable::ValueParser.parse("20211105", :date))
+    end
+
+    should "parse ages for type :datetime" do
+      freeze_time do
+        assert_equal([:gt, 1.week.ago], Searchable::ValueParser.parse("<1w", :datetime))
+        assert_equal([:lt, 36.hours.ago], Searchable::ValueParser.parse(">1d12h", :datetime))
+        assert_equal([:between, (2.days.ago..1.day.ago)], Searchable::ValueParser.parse("1d..2d", :datetime))
+        assert_equal([:between, 1.week.ago.all_day], Searchable::ValueParser.parse(" 1w ", :datetime))
+        assert_equal([:union, [[:lt, 1.week.ago], [:eq, nil]]], Searchable::ValueParser.parse(">1w,none", :datetime))
+        assert_equal([:gt, 90.seconds.ago], Searchable::ValueParser.parse("<1m30", :datetime))
+        assert_equal([:union, [[:gt, 1.week.ago], [:lt, Time.zone.parse("2021-11-05")]]], Searchable::ValueParser.parse("<1w,<2021-11-05", :datetime))
+      end
+
+      assert_equal([:lt, Time.utc(2026, 2, 1, 1, 23, 44)], Searchable::ValueParser.parse("<20260201T012344Z", :datetime))
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("<5x", :datetime) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("1w..2021-11-05", :datetime) }
     end
 
     should "use whole days in the current time zone" do
