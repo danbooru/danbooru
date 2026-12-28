@@ -1040,7 +1040,7 @@ void StateMachine::append_uri_escaped(const std::string_view string) {
 }
 
 void StateMachine::append_relative_url(const auto url) {
-  if ((url[0] == '/' || url[0] == '#') && !options.base_url.url.empty()) {
+  if (url[0] == '/' && !options.base_url.url.empty()) {
     append_html_escaped(options.base_url.url);
   }
 
