@@ -819,7 +819,11 @@ class DTextParserTest < Minitest::Test
     assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="#{evil}">#{evil}</a></p>}, %{<#{evil}>}, domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us\posts">x</a></p>', '"x":[https://danbooru.donmai.us\posts]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us\posts">https://danbooru.donmai.us\posts</a></p>', '[url]https://danbooru.donmai.us\posts[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//">//</a></p>', '[url]//[/url]', domain: "danbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:danbooru.donmai.us">danbooru.donmai.us</a></p>', '<mailto:danbooru.donmai.us>', domain: "danbooru.donmai.us", internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto://danbooru.donmai.us/posts/1">//danbooru.donmai.us/posts/1</a></p>', '<mailto://danbooru.donmai.us/posts/1>', domain: "danbooru.donmai.us", internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto://danbooru.donmai.us/posts/1">x</a></p>', '"x":[mailto://danbooru.donmai.us/posts/1]', domain: "danbooru.donmai.us", internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://danbooru.donmai.us:x/">x</a></p>', '"x":[https://danbooru.donmai.us:x/]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us:/">x</a></p>', '"x":[https://danbooru.donmai.us:/]', domain: "danbooru.donmai.us")
 
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http:/\evil.com">x</a></p>', '[x](/\evil.com)', domain: "danbooru.donmai.us")
@@ -998,7 +1002,7 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="#">test</a></p>', '"test":#')
     assert_parse('<p><a class="dtext-link" href="/">test</a></p>', '"test":/')
     assert_parse('<p><a class="dtext-link" href="/x">test</a></p>', '"test":/x')
-    assert_parse('<p><a class="dtext-link" href="//">test</a></p>', '"test"://')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://">test</a></p>', '"test"://')
 
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">test</a></p>', '"test"://example.com')
     assert_parse('<p>&quot;<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">test</a></p>', '""test"://example.com')
@@ -1032,7 +1036,7 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="#">test</a></p>', '"test":[#]')
     assert_parse('<p><a class="dtext-link" href="/">test</a></p>', '"test":[/]')
     assert_parse('<p><a class="dtext-link" href="/x">test</a></p>', '"test":[/x]')
-    assert_parse('<p><a class="dtext-link" href="//">test</a></p>', '"test":[//]')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://">test</a></p>', '"test":[//]')
 
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">test</a></p>', '"test":[//example.com]')
   end
@@ -1153,7 +1157,7 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="#">test</a></p>', '<a href="#">test</a>')
     assert_parse('<p><a class="dtext-link" href="/">test</a></p>', '<a href="/">test</a>')
     assert_parse('<p><a class="dtext-link" href="/x">test</a></p>', '<a href="/x">test</a>')
-    assert_parse('<p><a class="dtext-link" href="//">test</a></p>', '<a href="//">test</a>')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://">test</a></p>', '<a href="//">test</a>')
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://x">test</a></p>', '<a href="//x">test</a>')
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://evil.com">test</a></p>', '<a href="//evil.com">test</a>')
 

@@ -5,6 +5,14 @@
 #include <algorithm>
 #include <vector>
 
+inline unsigned char ascii_tolower(unsigned char c) {
+  return (c >= 'A' && c <= 'Z') ? c ^ 0x20 : c;
+}
+
+inline bool ascii_iequals(const std::string_view a, const std::string_view b) {
+  return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return ascii_tolower(x) == ascii_tolower(y); });
+}
+
 namespace DText {
 
 class URL {
@@ -20,14 +28,19 @@ class URL {
     parse();
   }
 
+  // True if the URL is on this domain, ignoring case. False if the URL doesn't have a domain, like `/posts`.
+  bool has_domain(const std::string_view name) const {
+    return !domain.empty() && ascii_iequals(domain, name);
+  }
+
   // True for `/posts` or `#dtext-see-also`, but not for protocol-relative URLs like `//example.com`.
   bool is_relative() const {
-    return url.starts_with('#') || (url.starts_with('/') && !url.starts_with("//") && !url.starts_with("/\\"));
+    return url.starts_with('#') || (url.starts_with('/') && !is_protocol_relative());
   }
 
   // True for `//example.com`, or `/\example.com`, which browsers treat the same.
   bool is_protocol_relative() const {
-    return url.size() > 2 && (url.starts_with("//") || url.starts_with("/\\"));
+    return url.starts_with("//") || url.starts_with("/\\");
   }
 
   const std::vector<std::string_view> path_components() const {
@@ -62,8 +75,8 @@ class URL {
       parsed_scheme = rest.substr(0, scheme_end);
       rest.remove_prefix(scheme_end + 1);
 
-      // URLs like `mailto:user@example.com` don't have a domain.
-      if (!rest.starts_with("//")) {
+      // `mailto:` URLs don't have a domain, even when they're written like `mailto://example.com`.
+      if (!rest.starts_with("//") || ascii_iequals(parsed_scheme, "mailto")) {
         scheme = parsed_scheme;
         return;
       }

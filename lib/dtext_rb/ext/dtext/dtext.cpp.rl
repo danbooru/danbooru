@@ -65,14 +65,6 @@ static const std::unordered_map<std::string_view, const std::unordered_set<std::
   { "colgroup", {} },
 };
 
-static unsigned char ascii_tolower(unsigned char c) {
-  return (c >= 'A' && c <= 'Z') ? c ^ 0x20 : c;
-}
-
-static bool ascii_iequals(const std::string_view a, const std::string_view b) {
-  return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return ascii_tolower(x) == ascii_tolower(y); });
-}
-
 static bool ascii_isdigit(unsigned char c) {
   return c >= '0' && c <= '9';
 }
@@ -459,15 +451,15 @@ inline := |*
   };
 
   bracketed_textile_link | named_bbcode_link => {
-    append_named_url({ b1, b2 }, { a1, a2 });
+    append_named_url(DText::URL({ b1, b2 }), { a1, a2 });
   };
 
   backwards_markdown_link | html_link => {
-    append_named_url({ a1, a2 }, { b1, b2 });
+    append_named_url(DText::URL({ a1, a2 }), { b1, b2 });
   };
 
   markdown_link => {
-    append_named_url({ g1, g2 }, { f1, f2 });
+    append_named_url(DText::URL({ g1, g2 }), { f1, f2 });
   };
 
   bare_absolute_url => {
@@ -475,7 +467,7 @@ inline := |*
   };
 
   delimited_url | unnamed_bbcode_link => {
-    append_unnamed_url({ a1, a2 });
+    append_unnamed_url(DText::URL({ a1, a2 }));
   };
 
   (bare_mention | delimited_mention) when mentions_enabled => {
@@ -960,35 +952,8 @@ bool StateMachine::is_allowed_emoji(const std::string_view name) {
   return std::ranges::find(options.emojis, lowercase_name) != options.emojis.end();
 }
 
-bool StateMachine::is_internal_url(const std::string_view url) {
-  if (url.starts_with("/")) {
-    return true;
-  } else if (options.domain.empty() || url.empty()) {
-    return false;
-  } else {
-    // Get the domain name part of the URL (`https://danbooru.donmai.us:443/posts` => `danbooru.donmai.us`). URLs with a
-    // username (`https://user@danbooru.donmai.us`) are external, like they are in append_unnamed_url. This is done by
-    // hand instead of with std::regex because std::regex recurses once per character and overflows the stack on long URLs.
-    auto starts_with_ignore_case = [&](std::string_view prefix) {
-      return url.size() >= prefix.size() && std::equal(prefix.begin(), prefix.end(), url.begin(), [](char a, char b) { return a == ascii_tolower(b); });
-    };
-
-    size_t scheme_size = starts_with_ignore_case("http://") ? 7 : starts_with_ignore_case("https://") ? 8 : 0;
-    if (scheme_size == 0) {
-      return false;
-    }
-
-    auto authority = url.substr(scheme_size, url.find_first_of("/\\?#", scheme_size) - scheme_size);
-    if (authority.find('@') != std::string_view::npos) {
-      return false;
-    }
-
-    return is_current_domain(authority.substr(0, authority.find(':')));
-  }
-}
-
-bool StateMachine::is_current_domain(const std::string_view domain) {
-  return !options.domain.empty() && ascii_iequals(domain, options.domain);
+bool StateMachine::is_internal_url(const DText::URL& url) {
+  return url.is_relative() || url.has_domain(options.domain);
 }
 
 void StateMachine::append(const auto c) {
@@ -1104,21 +1069,19 @@ void StateMachine::append_id_link(const char * title, const char * id_name, cons
 
 void StateMachine::append_bare_unnamed_url(const std::string_view url) {
   auto [trimmed_url, leftovers] = trim_url(url);
-  append_unnamed_url(trimmed_url);
+  append_unnamed_url(DText::URL(trimmed_url));
   append_html_escaped(leftovers);
 }
 
-void StateMachine::append_unnamed_url(const std::string_view url) {
-  DText::URL parsed_url(url);
-
-  if (std::ranges::any_of(options.internal_domains, [&](auto domain) { return ascii_iequals(domain, parsed_url.domain); })) {
-    append_internal_url(parsed_url);
-  } else if (ascii_iequals(parsed_url.scheme, "mailto")) {
-    auto title = url;
+void StateMachine::append_unnamed_url(const DText::URL& url) {
+  if (std::ranges::any_of(options.internal_domains, [&](auto domain) { return url.has_domain(domain); })) {
+    append_internal_url(url);
+  } else if (ascii_iequals(url.scheme, "mailto")) {
+    auto title = url.url;
     title.remove_prefix(sizeof("mailto"));
-    append_absolute_link(url, title, is_current_domain(parsed_url.domain));
+    append_absolute_link(url.url, title);
   } else {
-    append_absolute_link(url, url, parsed_url.is_relative() || is_current_domain(parsed_url.domain));
+    append_absolute_link(url.url, url.url, is_internal_url(url));
   }
 }
 
@@ -1175,33 +1138,29 @@ void StateMachine::append_internal_url(const DText::URL& url) {
     }
   }
 
-  append_absolute_link(url.url, url.url, is_current_domain(url.domain));
+  append_absolute_link(url.url, url.url, is_internal_url(url));
 }
 
-void StateMachine::append_named_url(const std::string_view url, const std::string_view title) {
-  DText::URL parsed_url(url);
-  auto parsed_title = parse_basic_inline(title);
-
+void StateMachine::append_named_url(const DText::URL& url, const std::string_view title) {
   // Treat `//example.com` like `http://example.com`.
-  if (parsed_url.is_protocol_relative()) {
-    auto full_url = "http:" + std::string(url);
-    append_absolute_link(full_url, parsed_title, is_internal_url(full_url), false);
-  } else if (url[0] == '/' || url[0] == '#') {
+  if (url.is_protocol_relative()) {
+    append_absolute_link("http:" + std::string(url.url), parse_basic_inline(title), is_internal_url(url), false);
+  } else if (url.is_relative()) {
     append("<a class=\"dtext-link\" href=\"");
-    append_relative_url(url);
+    append_relative_url(url.url);
     append("\">");
-    append(parsed_title);
+    append(parse_basic_inline(title));
     append("</a>");
-  } else if (url == title) {
+  } else if (url.url == title) {
     append_unnamed_url(url);
   } else {
-    append_absolute_link(url, parsed_title, is_internal_url(url), false);
+    append_absolute_link(url.url, parse_basic_inline(title), is_internal_url(url), false);
   }
 }
 
 void StateMachine::append_bare_named_url(const std::string_view url, std::string_view title) {
   auto [trimmed_url, leftovers] = trim_url(url);
-  append_named_url(trimmed_url, title);
+  append_named_url(DText::URL(trimmed_url), title);
   append_html_escaped(leftovers);
 }
 

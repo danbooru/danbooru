@@ -197,9 +197,9 @@ public:
   void append_mention(const std::string_view name);
   void append_id_link(const char *title, const char *id_name, const char *url, const std::string_view id);
   void append_bare_unnamed_url(const std::string_view url);
-  void append_unnamed_url(const std::string_view url);
-  void append_internal_url(const DText::URL &url);
-  void append_named_url(const std::string_view url, const std::string_view title);
+  void append_unnamed_url(const DText::URL& url);
+  void append_internal_url(const DText::URL& url);
+  void append_named_url(const DText::URL& url, const std::string_view title);
   void append_bare_named_url(const std::string_view url, std::string_view title);
   void append_absolute_link(const std::string_view url, const std::string_view title, bool internal_url = false, bool escape_title = true);
   void append_post_search_link(const std::string_view prefix, const std::string_view search, const std::string_view title, const std::string_view suffix);
@@ -216,8 +216,7 @@ public:
 
   bool is_inline_element(element_t type);
   bool is_allowed_emoji(const std::string_view name);
-  bool is_internal_url(const std::string_view url);
-  bool is_current_domain(const std::string_view domain);
+  bool is_internal_url(const DText::URL& url);
   std::tuple<std::string_view, std::string_view> trim_url(const std::string_view url);
 
 private:
