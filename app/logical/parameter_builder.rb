@@ -34,7 +34,7 @@ class ParameterBuilder
     is_root = seen_objects.empty?
     hash = { only: [], include: [], methods: [] }
     available_includes = object.available_includes
-    attributes, methods = object.api_attributes.partition { |attr| object.has_attribute?(attr) }
+    attributes, methods = object.class.split_api_attributes(object.api_attributes)
     methods -= available_includes
     seen_objects << object.class.name
 

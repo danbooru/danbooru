@@ -152,7 +152,7 @@ class ApplicationPolicy
 
   # The list of attributes that are permitted to be returned by the API.
   def api_attributes
-    record.class.column_names.map(&:to_sym)
+    record.class.column_symbols
   end
 
   # The list of attributes that are permitted to be used as data-* attributes
