@@ -662,6 +662,25 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
       end
     end
 
+    should "be rejected without extracting it if there is a data descriptor before a frame" do
+      Danbooru::Tempfile.create(["danbooru-ugoira-", ".zip"]) do |file|
+        jpg = File.binread("test/files/jpg/test.jpg")
+        write_raw_zip(file, [{ name: "000000.jpg", data: jpg }, { name: "000001.jpg", data: jpg }])
+
+        # rubyzip skips the 16 byte data descriptor, so the second frame is really 16 bytes after its offset in the
+        # central directory.
+        zip = File.binread(file.path)
+        zip[-6, 4] = [zip[-6, 4].unpack1("V") + 16].pack("V")
+        zip.insert(30 + "000000.jpg".size + jpg.size, [0x08074b50, 0, 0, 0].pack("V4"))
+        File.binwrite(file.path, zip)
+
+        MediaFile.open(file.path, frame_delays: [100, 100]) do |ugoira|
+          assert_equal("invalid zip file", ugoira.error)
+          assert_equal([], Dir.children(ugoira.tmpdir.path))
+        end
+      end
+    end
+
     should "truncate long file names in the error message" do
       Danbooru::Tempfile.create(["danbooru-ugoira-", ".zip"]) do |file|
         jpg = File.binread("test/files/jpg/test.jpg")

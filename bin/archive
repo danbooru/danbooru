@@ -258,7 +258,7 @@ class ArchiveCommand
 
         # Files are extracted from the offsets in the central directory, so they must point to the local headers we
         # checked here. Otherwise the central directory could point to a different file hidden inside another file.
-        return INVALID_ZIP if zip.entries[file_n].local_header_offset != offset
+        return INVALID_ZIP if zip.entries[file_n].local_header_offset != offset || entry.local_header_offset != offset
         offset += entry.calculate_local_header_size + entry.compressed_size
 
         if entry.name != "animation.json"
