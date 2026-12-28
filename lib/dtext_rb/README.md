@@ -68,3 +68,14 @@ If you don't have access to the database, you can scrape it from the API instead
 ```json
 {"source":"comment.body","id":1234,"dtext":"See [[touhou]]."}
 ```
+
+To see what a change does to the dump, build the old version of the parser in another folder, then compare it with the new one:
+
+```bash
+mkdir -p /tmp/dtext-old && git archive origin/master . | tar -x -C /tmp/dtext-old
+(cd /tmp/dtext-old && bin/rake clean compile)
+bin/rake compile
+bin/compare-dtext dtext.jsonl.zst /tmp/dtext-old/lib lib
+```
+
+This prints how many rows changed, and writes the changed rows with their old and new HTML to `changed.jsonl` next to the dump.

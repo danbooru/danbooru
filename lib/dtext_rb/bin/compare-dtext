@@ -1,0 +1,107 @@
+#!/usr/bin/env ruby
+
+# Compares the HTML from two builds of the DText parser over a dump made with dump-dtext.sql. See "Dumping the site's
+# DText" in README.md.
+#
+# Usage: bin/compare-dtext DUMP OLD_LIB NEW_LIB [PROCESSES]
+#
+# Prints how many rows changed for each source, and writes the changed rows with their old and new HTML to changed.jsonl
+# next to the dump.
+
+require "json"
+require "tmpdir"
+require "zlib"
+
+# These should match the `dtext_attribute` options in the models.
+INLINE = /title\z|reason\z|message\z|\Amod_action\./
+MEDIA_EMBEDS = /\A(comment|dmail|forum_post|wiki_page|wiki_page_version)\./
+DISABLE_MENTIONS = /\Aartist_commentary/
+
+def render(source, dtext)
+  DText.parse(
+    dtext,
+    inline: source.match?(INLINE),
+    media_embeds: source.match?(MEDIA_EMBEDS),
+    disable_mentions: source.match?(DISABLE_MENTIONS),
+    domain: "danbooru.donmai.us",
+    internal_domains: %w[danbooru.donmai.us betabooru.donmai.us safebooru.donmai.us],
+    emoji_list: dtext.scan(/:([a-zA-Z0-9_]+):/).flatten.map(&:downcase).uniq, # Treat every `:name:` as a valid emoji.
+  ).to_s
+rescue DText::Error => e
+  "#{e.class}: #{e.message}"
+end
+
+# Yields each line of the dump, e.g. `{"source":"comment.body","id":1234,"dtext":"See [[touhou]]."}`.
+def each_line(dump, &)
+  return enum_for(:each_line, dump) unless block_given?
+
+  IO.popen(["zstd", "-dc", "--long=27", dump], external_encoding: "UTF-8") { |io| io.each_line(&) }
+  abort "Couldn't read #{dump}" unless Process.last_status.success?
+end
+
+# Two versions of the parser can't be loaded in the same process, so each one runs in processes of its own.
+case ARGV
+in ["--checksum", dump, shard, shards, output]
+  require "dtext"
+
+  File.open(output, "wb") do |file|
+    each_line(dump).with_index do |line, i|
+      next if i % shards.to_i != shard.to_i
+
+      row = JSON.parse(line)
+      file.write([Zlib.crc32(render(row["source"], row["dtext"]))].pack("L"))
+    end
+  end
+in ["--render", rows]
+  require "dtext"
+
+  File.foreach(rows) do |line|
+    row = JSON.parse(line)
+    puts render(row["source"], row["dtext"]).to_json
+  end
+in [dump, old_lib, new_lib, *processes]
+  libs = [old_lib, new_lib]
+  shards = processes.fetch(0, 3).to_i
+
+  # Without this file, the parser silently falls back to the version installed as a gem.
+  libs.each { |lib| abort "#{lib} isn't compiled" unless File.exist?("#{lib}/dtext/dtext.so") }
+
+  File.umask(0o077)
+
+  Dir.mktmpdir("compare-dtext-", File.dirname(dump)) do |dir|
+    pids = libs.each_with_index.flat_map do |lib, version|
+      Array.new(shards) { |shard| spawn("ruby", "-I#{lib}", __FILE__, "--checksum", dump, shard.to_s, shards.to_s, "#{dir}/#{version}-#{shard}") }
+    end
+    abort "The parser failed" unless pids.map { |pid| Process.wait2(pid).last.success? }.all?
+
+    changed = Array.new(shards) do |shard|
+      old, new = [0, 1].map { |version| File.binread("#{dir}/#{version}-#{shard}").unpack("L*") }
+      old.each_index.reject { |i| old[i] == new[i] }.map { |i| (i * shards) + shard }
+    end.flatten.to_set
+
+    totals = Hash.new(0)
+    rows = []
+    each_line(dump).with_index do |line, i|
+      row = JSON.parse(line)
+      totals[row["source"]] += 1
+      rows << row if changed.include?(i)
+    end
+
+    File.write("#{dir}/rows.jsonl", rows.map { |row| "#{row.to_json}\n" }.join)
+    old_html, new_html = libs.map do |lib|
+      html = IO.popen(["ruby", "-I#{lib}", __FILE__, "--render", "#{dir}/rows.jsonl"], &:readlines)
+      abort "The parser failed" unless Process.last_status.success?
+      html.map { |line| JSON.parse(line) }
+    end
+
+    output = "#{File.dirname(dump)}/changed.jsonl"
+    File.write(output, rows.zip(old_html, new_html).map { |row, old, new| "#{row.merge("old" => old, "new" => new).to_json}\n" }.join)
+
+    counts = rows.map { |row| row["source"] }.tally
+    totals.each { |source, total| puts "#{source.ljust(50)} #{counts.fetch(source, 0)} of #{total}" }
+    puts "#{"total".ljust(50)} #{rows.size} of #{totals.values.sum}"
+    puts "The changed rows are in #{output}"
+  end
+else
+  abort "Usage: bin/compare-dtext DUMP OLD_LIB NEW_LIB [PROCESSES]"
+end

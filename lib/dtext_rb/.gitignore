@@ -1,7 +1,7 @@
 gmon.out
 tmp/
 pkg/
-test/files/*.json.gz
+changed.jsonl
 *.jsonl.zst
 .git
 .ruby-lsp
