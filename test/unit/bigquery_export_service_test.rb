@@ -34,6 +34,17 @@ class BigqueryExportServiceTest < ActiveSupport::TestCase
         file&.close
       end
 
+      should "write times in UTC" do
+        create(:tag, created_at: Time.utc(2026, 1, 15, 12, 30, 45.678r))
+
+        file = BigqueryExportService.new(Tag, credentials: nil).dump_records!
+        record = JSON.parse(Zlib::GzipReader.open(file.path, &:read))
+
+        assert_equal("2026-01-15T12:30:45.678Z", record["created_at"])
+      ensure
+        file&.close
+      end
+
       should "leave out attributes that anonymous users can't see" do
         flag = create(:post_flag)
         file = as(create(:moderator_user)) { BigqueryExportService.new(PostFlag, credentials: nil).dump_records! }

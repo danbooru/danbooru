@@ -93,8 +93,11 @@ class BigqueryExportService
     gzip = Zlib::GzipWriter.new(file)
 
     CurrentUser.scoped(User.anonymous) do
-      records.find_each(batch_size: 5_000) do |record|
-        gzip.puts(record.to_json)
+      # Formatting times in UTC is faster than in other time zones.
+      Time.use_zone("UTC") do
+        records.find_each(batch_size: 5_000) do |record|
+          gzip.puts(record.to_json)
+        end
       end
     end
 
