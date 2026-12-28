@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class TagImplicationsController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  respond_to :html, :xml, :json
 
   def index
     @tag_implications = authorize TagImplication.paginated_search(params, count_pages: true)
@@ -13,12 +13,5 @@ class TagImplicationsController < ApplicationController
   def show
     @tag_implication = authorize TagImplication.find(params[:id])
     respond_with(@tag_implication)
-  end
-
-  def destroy
-    @tag_implication = authorize TagImplication.find(params[:id])
-    @tag_implication.reject!(current_user)
-
-    respond_with(@tag_implication, location: tag_implications_path, notice: "Tag implication was deleted")
   end
 end

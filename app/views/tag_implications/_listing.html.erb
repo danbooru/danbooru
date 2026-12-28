@@ -23,13 +23,9 @@
     <%= link_to_user(tag_implication.approver) if tag_implication.approver %>
   <% end %>
   <% t.column "Status" do |tag_implication| %>
-    <span id="tag-implication-status-for-<%= tag_implication.id %>"><%= tag_implication.status %></span>
+    <%= tag_implication.status %>
   <% end %>
   <% t.column column: "control" do |tag_implication| %>
     <%= link_to "Show", tag_implication_path(tag_implication) %>
-
-    <% if policy(tag_implication).destroy? %>
-      | <%= link_to "Delete", tag_implication_path(tag_implication), :remote => true, :method => :delete, :data => {:confirm => "Are you sure you want to delete this implication?"} %>
-    <% end %>
   <% end %>
 <% end %>

@@ -39,16 +39,9 @@ class TagRelationship < ApplicationRecord
     retired? || deleted?
   end
 
-  # Mark an alias or implication as deleted, and log a mod action if the
-  # deletion was manually performed by an admin, as opposed to automatically by
-  # DanbooruBot as part of a BUR.
-  def reject!(rejector = CurrentUser.user)
+  # Mark an alias or implication as deleted.
+  def reject!
     update!(status: "deleted")
-
-    if rejector != User.system
-      category = (relationship == "tag alias") ? :tag_alias_delete : :tag_implication_delete
-      ModAction.log("deleted #{relationship} #{antecedent_name} -> #{consequent_name}", category, subject: self, user: rejector)
-    end
   end
 
   module SearchMethods

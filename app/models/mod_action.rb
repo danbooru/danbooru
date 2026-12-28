@@ -86,10 +86,10 @@ class ModAction < ApplicationRecord
     moderation_report_rejected: 307,
     tag_alias_create: 120,
     tag_alias_update: 121, # XXX unused
-    tag_alias_delete: 122,
+    tag_alias_delete: 122, # XXX unused
     tag_implication_create: 140,
     tag_implication_update: 141, # XXX unused
-    tag_implication_delete: 142,
+    tag_implication_delete: 142, # XXX unused
     tag_deprecate: 240,
     tag_undeprecate: 242,
     ip_ban_create: 160,

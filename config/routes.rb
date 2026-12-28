@@ -243,8 +243,8 @@ Rails.application.routes.draw do
   resource :source, only: [:show]
   resource :status, only: [:show], controller: "status"
   resources :tags, only: [:index, :show, :edit, :update], id: /.+?(?=\.(?:json|xml|html)\z)|.+/
-  resources :tag_aliases, only: [:show, :index, :destroy]
-  resources :tag_implications, only: [:show, :index, :destroy]
+  resources :tag_aliases, only: [:show, :index]
+  resources :tag_implications, only: [:show, :index]
   resources :tag_versions, only: [:index, :show]
 
   get "/redeem", to: "upgrade_codes#redeem", as: "redeem_upgrade_codes"
