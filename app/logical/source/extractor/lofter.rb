@@ -30,7 +30,13 @@ module Source
       end
 
       def images_from_text_post
-        post.dig(:textPostView, :content)&.parse_html&.css("img").to_a.pluck("src")
+        image_urls = post.dig(:textPostView, :content)&.parse_html&.css("img").to_a.pluck("src")
+
+        # Ignore images from other sites, like Weibo emoticons.
+        image_urls.select do |image_url|
+          url = Source::URL.parse(image_url)
+          url.is_a?(Source::URL::Lofter) && url.image_url?
+        end
       end
 
       def images_from_answer_post

@@ -405,6 +405,36 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A lofter text post with an image from another site" do
+      strategy_should_work(
+        "https://gemi-25.lofter.com/post/1e1f00f8_12496524",
+        image_urls: [],
+        page_url: "https://gemi-25.lofter.com/post/1e1f00f8_12496524",
+        profile_url: "https://gemi-25.lofter.com",
+        profile_urls: %w[https://gemi-25.lofter.com https://www.lofter.com/mentionredirect.do?blogId=505348344],
+        display_name: "鸽咪",
+        username: "gemi-25",
+        published_at: Time.parse("2018-02-18T14:51:32Z"),
+        updated_at: nil,
+        tags: [
+          ["曜梨", "https://www.lofter.com/tag/曜梨"],
+          ["渡边曜", "https://www.lofter.com/tag/渡边曜"],
+          ["樱内梨子", "https://www.lofter.com/tag/樱内梨子"],
+        ],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          魔女集合
+          曜梨的话，大多数人第一反应都会感觉梨子更适合魔女的设定
+
+          但是，就是想画一下明明是魔女的曜，却总是会在暗处帮助有困难的人，而被周围的人所拥护
+          明明是人类的梨子，却因为一出生就有着红发金瞳，被人们认为是魔女的孩子所遗弃
+          为了抚养被人类遗弃的梨子，曜离开的人类，带着梨子过起了二人世界的生活
+
+          （一开始小小的梨子长大后比曜高，也学会了曜教给她的魔法，把曜吃的死死的
+        EOS
+      )
+    end
+
     context "A dead link" do
       strategy_should_work(
         "https://gxszdddd.lofter.com/post/322595b1_1ca5e6f66",
