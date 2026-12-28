@@ -1020,6 +1020,13 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/touhou">touhou</a></p>', 'https://danbooru.donmai.us/wiki_pages/touhou/', internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/wiki_pages/">https://danbooru.donmai.us/wiki_pages/</a></p>', 'https://danbooru.donmai.us/wiki_pages/', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
 
+    assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/booru/posts/1234">post #1234</a></p>', 'https://example.com/booru/posts/1234', base_url: "/booru", domain: "example.com", internal_domains: %w[example.com])
+    assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="https://example.com/booru/posts/1234">post #1234</a></p>', 'https://example.com/booru/posts/1234', base_url: "https://example.com/booru", domain: "example.com", internal_domains: %w[example.com])
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/booru/wiki_pages/touhou">touhou</a></p>', 'https://example.com/booru/wiki_pages/touhou', base_url: "/booru", domain: "example.com", internal_domains: %w[example.com])
+    assert_parse('<p><a class="dtext-link" href="https://example.com/posts/1234">https://example.com/posts/1234</a></p>', 'https://example.com/posts/1234', base_url: "/booru", domain: "example.com", internal_domains: %w[example.com])
+    assert_parse('<p><a class="dtext-link" href="https://example.com/booru2/posts/1234">https://example.com/booru2/posts/1234</a></p>', 'https://example.com/booru2/posts/1234', base_url: "/booru", domain: "example.com", internal_domains: %w[example.com])
+    assert_parse('<p><a class="dtext-link" href="https://example.com/booru">https://example.com/booru</a></p>', 'https://example.com/booru', base_url: "/booru", domain: "example.com", internal_domains: %w[example.com])
+
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts/１２３">https://danbooru.donmai.us/posts/１２３</a></p>', "https://danbooru.donmai.us/posts/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/post/show/１２３">https://danbooru.donmai.us/post/show/１２３</a></p>', "https://danbooru.donmai.us/post/show/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
   end

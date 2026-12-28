@@ -77,10 +77,15 @@ class URL {
 
  private:
 
-  // Parse a URL like `https://danbooru.donmai.us:443/posts/1234?q=touhou#comment-1234`, or without the `https:`. This is
-  // done by hand instead of with std::regex because std::regex recurses once per character and overflows the stack on
-  // long URLs.
+  // Parse a URL like `https://danbooru.donmai.us:443/posts/1234?q=touhou#comment-1234`, or without the `https:`, or only
+  // a path like `/booru`. This is done by hand instead of with std::regex because std::regex recurses once per character
+  // and overflows the stack on long URLs.
   void parse() {
+    if (url.starts_with('/') && !is_protocol_relative()) {
+      parse_path(url);
+      return;
+    }
+
     auto rest = url;
     std::string_view parsed_scheme;
 
@@ -118,6 +123,17 @@ class URL {
     }
     auto parsed_origin = parsed_scheme.empty() ? "" : url.substr(0, url.size() - rest.size());
 
+    if (!parse_path(rest)) {
+      return;
+    }
+
+    scheme = parsed_scheme;
+    origin = parsed_origin;
+    domain = parsed_domain;
+  }
+
+  // Parse the part of the URL after the domain, like `/posts/1234?q=touhou#comment-1234`. Returns false if it's invalid.
+  bool parse_path(std::string_view rest) {
     // `/posts/1234` (browsers treat `\` like `/`)
     std::string_view parsed_path;
     if (rest.starts_with('/') || rest.starts_with('\\')) {
@@ -139,22 +155,20 @@ class URL {
     if (rest.starts_with('#')) {
       parsed_fragment = rest.substr(1);
       if (parsed_fragment.find_first_of("\r\n") != std::string_view::npos) {
-        return;
+        return false;
       }
       rest = {};
     }
 
     // Anything left over (e.g. `:443x`) means the URL is invalid.
     if (!rest.empty()) {
-      return;
+      return false;
     }
 
-    scheme = parsed_scheme;
-    origin = parsed_origin;
-    domain = parsed_domain;
     path = parsed_path;
     query = parsed_query;
     fragment = parsed_fragment;
+    return true;
   }
 };
 

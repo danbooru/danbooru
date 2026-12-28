@@ -1132,6 +1132,14 @@ void StateMachine::append_unnamed_url(const DText::URL& url) {
 
 void StateMachine::append_internal_url(const DText::URL& url) {
   auto path_components = url.path_components();
+  auto base_components = options.base_url.path_components();
+
+  // If the site is at `https://example.com/booru`, then `https://example.com/posts/1` isn't a post on this site.
+  if (path_components.size() < base_components.size() || !std::equal(base_components.begin(), base_components.end(), path_components.begin())) {
+    return append_absolute_link(options.base_url.resolve(url), url.url, is_internal_url(url));
+  }
+  path_components.erase(path_components.begin(), path_components.begin() + base_components.size());
+
   auto query = url.query;
   auto fragment = url.fragment;
 
