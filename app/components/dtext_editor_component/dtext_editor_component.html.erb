@@ -20,7 +20,7 @@
       "x-on:input": ("length = editor.countCharacters($event.target.value)" if max_length.present?),
     )) %>
     <div class="dtext-preview prose" x-ref="preview" tabindex="-1" x-show="editor.previewMode" x-cloak>
-      <div class="dtext-preview-content whitespace-nowrap thin-scrollbar" x-effect="editor.previewMode && editor.renderInlineHtml($el)"></div>
+      <div class="dtext-preview-content whitespace-nowrap thin-scrollbar" x-effect="editor.renderInlineHtml($el)"></div>
     </div>
 
     <a class="dtext-inline-toggle inactive-link" x-show="editor.editMode" x-on:mousedown.prevent x-on:click="editor.toggleModeAndFocus($refs.preview)" title="Preview (Ctrl+P)" data-mac-title="Preview (⌘P)">
