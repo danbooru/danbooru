@@ -1,0 +1,90 @@
+<% if user_action.model_type == "UserEvent" %>
+  <%= render UserEventDescriptionComponent.new(user_event: model) %>
+<% else %>
+  <% if policy(user_action).can_see_user? %>
+    <%= link_to_user user %>
+  <% else %>
+    <i>hidden</i>
+  <% end %>
+
+  <% case user_action.model_type %>
+  <% when "ArtistVersion" %>
+    <%= link_to "updated", model %> the artist <%= link_to model.artist.pretty_name, model.artist, class: "tag-type-#{Tag.categories.artist}" %>.
+  <% when "ArtistCommentaryVersion" %>
+    updated the <%= link_to "commentary", model %> for <%= link_to_post model.post %>.
+  <% when "NoteVersion" %>
+    <%= link_to "updated", model %> a <%= link_to "note", model.note %> on <%= link_to_post model.post %>.
+  <% when "TagVersion" %>
+    updated the tag <%= link_to model.tag.name, model, class: tag_class(model) %>.
+  <% when "WikiPageVersion" %>
+    <%= link_to "updated", model %> the <%= link_to_wiki model.title %> wiki.
+  <% when "Ban" %>
+    was <%= link_to ban_length, model %> by <%= link_to_user model.banner %> (<%= formatted_dtext %>).
+  <% when "BulkUpdateRequest" %>
+    <% if model.forum_post.present? %>
+      created a <%= link_to "new BUR", model %> in <%= link_to topic_title(model.forum_post.topic), model.forum_post %>.
+    <% elsif model.forum_topic.present? %>
+      created a <%= link_to "new BUR", model %> in <%= link_to topic_title(model.forum_topic), model.forum_topic %>.
+    <% else %>
+      created a <%= link_to "new BUR", model %>.
+    <% end %>
+  <% when "Comment" %>
+    <%= link_to "commented", model %> on <%= link_to_post model.post %>.
+  <% when "CommentVote" %>
+    <%= vote_verb(model) %> a <%= link_to "comment", model.comment %> by <%= link_to_user model.comment.creator %> on <%= link_to_post model.comment.post %>.
+  <% when "Dmail" %>
+    sent a dmail to <%= link_to_user model.to %> (<%= link_to model.title.strip, model %>).
+  <% when "FavoriteGroup" %>
+    created <%= favgroup_visibility %> favgroup <%= link_to model.pretty_name, model %>.
+  <% when "ForumPost" %>
+    <%= link_to "posted", model %> in topic <%= link_to topic_title(model.topic), model.topic %>.
+  <% when "ForumTopic" %>
+    created topic "<%= link_to model.title.strip, model %>".
+  <% when "ForumPostVote" %>
+    <% if model.bulk_update_request.present? %>
+      <%= model.vote_type %>voted a <%= link_to "BUR", model.bulk_update_request %> in topic <%= link_to topic_title(model.forum_post.topic), model.forum_post %>.
+    <% else %>
+      <%= model.vote_type %>voted a <%= link_to "post", model.forum_post %> in topic <%= link_to topic_title(model.forum_post.topic), model.forum_post %>.
+    <% end %>
+  <% when "ModAction" %>
+    <%= formatted_dtext %>.
+  <% when "ModerationReport" %>
+    <%= link_to "reported", model %> a <%= link_to model.model_type.titleize.downcase, model.model %> by <%= link_to_user model.reported_user %> (<%= formatted_dtext %>).
+  <% when "TagAlias" %>
+    aliased <%= link_to_search model.antecedent_tag %> to <%= link_to_search model.consequent_tag %>.
+  <% when "TagImplication" %>
+    implied <%= link_to_search model.antecedent_tag %> to <%= link_to_search model.consequent_tag %>.
+  <% when "Post", "Upload" %>
+    created <%= link_to model.dtext_shortlink, model %>.
+  <% when "PostAppeal" %>
+    appealed <%= link_to_post model.post %>.
+  <% when "PostApproval" %>
+    approved <%= link_to_post model.post %>.
+  <% when "PostDisapproval" %>
+    disapproved <%= link_to_post model.post %> (<%= disapproval_reason %>).
+  <% when "PostFlag" %>
+    flagged <%= link_to_post model.post %> (<%= formatted_dtext %>).
+  <% when "PostReplacement" %>
+    replaced <%= link_to_post model.post %> with <%= external_link_to Source::URL.page_url(model.replacement_url) || model.replacement_url %>.
+  <% when "PostVote" %>
+    <%= vote_verb(model) %> <%= link_to_post model.post %>.
+  <% when "SavedSearch" %>
+    saved search <%= link_to model.query, posts_path(tags: model.query) %>.
+  <% when "User" %>
+    created their account.
+  <% when "UserFeedback" %>
+    <% if user_action.event_type == "subject" %>
+      received a <%= link_to "#{model.category} feedback", model %> from <%= link_to_user model.creator %>.
+    <% else %>
+      created a <%= link_to "#{model.category} feedback", model %> for <%= link_to_user model.user %>.
+    <% end %>
+  <% when "UserNameChangeRequest" %>
+    <%= link_to "changed their name", model %> from <%= model.original_name %> to <%= model.desired_name %>.
+  <% when "UserUpgrade" %>
+    <%= link_to "upgraded", model %>
+    <% if model.is_gift? %>
+      <%= link_to_user model.recipient %>
+    <% end %>
+    to <%= model.level_string %><%= " (refunded)" if model.refunded? %>.
+  <% end %>
+<% end %>
