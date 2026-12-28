@@ -147,7 +147,7 @@ class ExifTool
     def is_ai_generated?
       metadata["PNG:Software"] == "NovelAI" ||
         metadata["PNG:Title"] == "AI generated image" ||
-        metadata["PNG:Description"]&.match?(/masterpiece|best quality/) ||
+        metadata["PNG:Description"].to_s.match?(/masterpiece|best quality/) ||
         metadata.key?("PNG:Parameters") ||
         metadata.key?("PNG:Sd-metadata") ||
         metadata.key?("PNG:Dream")

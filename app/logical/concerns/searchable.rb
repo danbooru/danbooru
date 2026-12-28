@@ -254,13 +254,11 @@ module Searchable
 
   #: (String attr, Hash[untyped, untyped] hash) -> untyped
   def where_json_contains(attr, hash)
-    # XXX Hack to transform strings to numbers. Needed to match numeric JSON
-    # values when given string input values from an URL.
+    # Parse numbers, to match numeric JSON values when given strings from a URL. "0210" isn't valid JSON, so it stays a string.
     hash = hash.transform_values do |value|
-      if Integer(value, exception: false)
-        value.to_i
-      elsif Float(value, exception: false)
-        value.to_f
+      number = value.to_s.parse_json
+      if number.is_a?(Numeric)
+        number
       else
         value
       end

@@ -34,7 +34,7 @@ class MediaAssetsController < ApplicationController
   def image
     media_asset = authorize MediaAsset.find(params[:media_asset_id])
     variant = media_asset.variant(params[:variant])
-    raise ActiveRecord::RecordNotFound if variant.nil?
+    raise ActiveRecord::RecordNotFound if variant.nil? || !media_asset.active?
 
     redirect_to variant.file_url, allow_other_host: true
   end

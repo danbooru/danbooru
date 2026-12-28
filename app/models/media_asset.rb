@@ -550,7 +550,9 @@ class MediaAsset < ApplicationRecord
 
     def trash!(current_user, log: true)
       with_lock do
-        variants.each(&:trash_file!)
+        if !files_in_use?
+          variants.each(&:trash_file!)
+        end
         purge_cached_urls!
         delete_failed_duplicates!
         update!(status: :deleted)
@@ -572,7 +574,15 @@ class MediaAsset < ApplicationRecord
     end
 
     def delete_files!
-      variants.each(&:delete_file!)
+      if !files_in_use?
+        variants.each(&:delete_file!)
+      end
+    end
+
+    # True if another upload of the same image is using the same files. Failed uploads don't count, since their files
+    # are deleted along with the asset's.
+    def files_in_use?
+      MediaAsset.where(md5: md5, status: [:processing, :active]).excluding(self).any? { |asset| asset.original.file_path == original.file_path }
     end
 
     def distribute_files!(media_file, variants: self.variants)

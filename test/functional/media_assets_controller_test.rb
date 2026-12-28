@@ -23,6 +23,15 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "not invert the other filters for a negated tag in ai_tags_match" do
+        create(:media_asset)
+
+        get media_assets_path, params: { search: { id: @media_asset.id, ai_tags_match: "-foo" }}, as: :json
+
+        assert_response :success
+        assert_equal([@media_asset.id], response.parsed_body.pluck("id"))
+      end
+
       context "searching for a media asset the user can't see" do
         setup do
           @post = create(:post, is_banned: true)
@@ -121,14 +130,6 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
           get_auth media_assets_path(limit: ""), @user, as: :json
           assert_equal(2, response.parsed_body.size)
         end
-      end
-
-      should_when_fixed "apply the other search filters when ai_tags_match has a negated tag (#7368)" do
-        media_asset = create(:media_asset)
-        create(:media_asset)
-        get media_assets_path(search: { id: media_asset.id, ai_tags_match: "-foo" }), as: :json
-
-        assert_equal([media_asset.id], response.parsed_body.pluck("id"))
       end
 
       should "use the default size" do
@@ -386,6 +387,19 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@old_asset.md5, response.parsed_body[:md5])
       end
 
+      should "not show the md5, pixel_hash, file_key, or variants for assets that are still processing" do
+        @media_asset = create(:media_asset, status: "processing")
+
+        get_auth media_asset_path(@media_asset), create(:admin_user), as: :json
+
+        assert_response :success
+        assert_equal("processing", response.parsed_body["status"])
+        assert_nil(response.parsed_body["md5"])
+        assert_nil(response.parsed_body["pixel_hash"])
+        assert_nil(response.parsed_body["file_key"])
+        assert_nil(response.parsed_body["variants"])
+      end
+
       should "embed Flash files in a sandboxed iframe" do
         @media_asset = create(:media_asset, file_ext: "swf")
         get media_asset_path(@media_asset)
@@ -464,6 +478,13 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @media_asset.variant("original").file_url
       end
 
+      should "return 404 for an asset that is still processing" do
+        @media_asset.update!(status: "processing")
+        get media_asset_image_path(@media_asset, "original")
+
+        assert_response 404
+      end
+
       should "not show the file of a deleted asset" do
         @media_asset.update!(status: "deleted")
         get_auth media_asset_image_path(@media_asset, "original"), create(:admin_user)
@@ -489,6 +510,17 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("media_asset_delete", ModAction.last.category)
         assert_equal(@media_asset, ModAction.last.subject)
         assert_equal(@admin, ModAction.last.creator)
+      end
+
+      should "keep the files of a newer upload of the same image when a failed upload's file is deleted" do
+        failed_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        failed_asset.update!(status: :failed)
+        asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        delete_auth media_asset_path(failed_asset), create(:admin_user)
+
+        assert_redirected_to failed_asset
+        assert_equal("deleted", failed_asset.reload.status)
+        assert_equal([true] * asset.variants.size, asset.variants.map { |variant| File.exist?("#{@temp_dir}#{variant.file_path}") })
       end
 
       should "fail for non-admins" do

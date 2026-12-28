@@ -677,6 +677,17 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
         MediaFile.open(file.path, frame_delays: [100, 100]) do |ugoira|
           assert_equal("invalid zip file", ugoira.error)
           assert_equal([], Dir.children(ugoira.tmpdir.path))
+          end
+        end
+      end
+
+    should "say which file types are allowed for a frame with an unsupported extension" do
+      Danbooru::Tempfile.create(["danbooru-ugoira-", ".zip"]) do |file|
+        jpg = File.binread("test/files/jpg/test.jpg")
+        write_raw_zip(file, [{ name: "000000.webp", data: jpg }, { name: "000001.webp", data: jpg }])
+
+        MediaFile.open(file.path, frame_delays: [100, 100]) do |ugoira|
+          assert_equal("file '000000.webp' has the wrong file extension (frames must be .jpg, .png, or .gif)", ugoira.error)
         end
       end
     end
@@ -755,6 +766,19 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
           MediaFile.open(file.path) do |ugoira|
             assert_equal("unrecognized animation.json format", ugoira.error)
             assert_raises(MediaAsset::Error, "File is corrupt") { MediaAsset.validate_media_file!(ugoira, create(:user)) }
+          end
+        end
+      end
+    end
+
+    should "be rejected as corrupt if animation.json has no frame delays" do
+      ["{", "null", "[]", "\xff".b].each do |animation_json|
+        Danbooru::Tempfile.create(["danbooru-ugoira-", ".zip"]) do |file|
+          create_ugoira_zip(file, animation_json:)
+
+          MediaFile.open(file.path) do |ugoira|
+            error = assert_raises(MediaAsset::Error) { MediaAsset.validate_media_file!(ugoira, create(:user)) }
+            assert_equal("File is corrupt", error.message)
           end
         end
       end
