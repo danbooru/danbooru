@@ -1191,13 +1191,7 @@ void StateMachine::append_internal_url(const DText::URL& url) {
 }
 
 void StateMachine::append_named_url(const DText::URL& url, const std::string_view title) {
-  if (url.is_relative()) {
-    append("<a class=\"dtext-link\" href=\"");
-    append_relative_url(url.url);
-    append("\">");
-    append(parse_basic_inline(title));
-    append("</a>");
-  } else if (url.url == title) {
+  if (url.url == title) {
     append_unnamed_url(url);
   } else {
     append_absolute_link(options.base_url.resolve(url), parse_basic_inline(title), is_internal_url(url), false);

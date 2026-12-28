@@ -67,8 +67,8 @@ class DText
   #   quotes, lists, and tables.
   # @rbs disable_mentions: bool -- If true, don't parse @mentions.
   # @rbs media_embeds: bool -- If true, allow `!post #123` syntax for embedding images.
-  # @rbs base_url: String? -- If present, add it to URLs like `/posts`, and its protocol to URLs like `//example.com`.
-  #   `#section` URLs are left alone.
+  # @rbs base_url: String? -- If present, add it to links like `post #1` and `[[touhou]]`, its domain to URLs like
+  #   `/posts`, and its protocol to URLs like `//example.com`. `#section` URLs are left alone.
   # @rbs domain: String? -- If present, treat links to this domain as internal links rather than external links.
   # @rbs alternate_domains: Array[String] -- A list of additional domains for this site where direct links will be
   #   converted to shortlinks (e.g on betabooru.donmai.us, https://danbooru.donmai.us/posts/1234 is converted to post
