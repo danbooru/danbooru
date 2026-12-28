@@ -20,6 +20,16 @@ class URL {
     parse();
   }
 
+  // True for `/posts` or `#dtext-see-also`, but not for protocol-relative URLs like `//example.com`.
+  bool is_relative() const {
+    return url.starts_with('#') || (url.starts_with('/') && !url.starts_with("//") && !url.starts_with("/\\"));
+  }
+
+  // True for `//example.com`, or `/\example.com`, which browsers treat the same.
+  bool is_protocol_relative() const {
+    return url.size() > 2 && (url.starts_with("//") || url.starts_with("/\\"));
+  }
+
   const std::vector<std::string_view> path_components() const {
     std::vector<std::string_view> output;
 

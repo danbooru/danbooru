@@ -1102,11 +1102,6 @@ void StateMachine::append_id_link(const char * title, const char * id_name, cons
   append("</a>");
 }
 
-// True for `/posts` or `#dtext-see-also`, but not for protocol-relative URLs like `//evil.com` or `/\evil.com`.
-static bool is_relative_url(const std::string_view url) {
-  return url.starts_with('#') || (url.starts_with('/') && !url.starts_with("//") && !url.starts_with("/\\"));
-}
-
 void StateMachine::append_bare_unnamed_url(const std::string_view url) {
   auto [trimmed_url, leftovers] = trim_url(url);
   append_unnamed_url(trimmed_url);
@@ -1123,7 +1118,7 @@ void StateMachine::append_unnamed_url(const std::string_view url) {
     title.remove_prefix(sizeof("mailto"));
     append_absolute_link(url, title, is_current_domain(parsed_url.domain));
   } else {
-    append_absolute_link(url, url, is_relative_url(url) || is_current_domain(parsed_url.domain));
+    append_absolute_link(url, url, parsed_url.is_relative() || is_current_domain(parsed_url.domain));
   }
 }
 
@@ -1184,10 +1179,11 @@ void StateMachine::append_internal_url(const DText::URL& url) {
 }
 
 void StateMachine::append_named_url(const std::string_view url, const std::string_view title) {
+  DText::URL parsed_url(url);
   auto parsed_title = parse_basic_inline(title);
 
-  // protocol-relative url; treat `//example.com` like `http://example.com`. Browsers treat `/\` like `//`.
-  if (url.size() > 2 && (url.starts_with("//") || url.starts_with("/\\"))) {
+  // Treat `//example.com` like `http://example.com`.
+  if (parsed_url.is_protocol_relative()) {
     auto full_url = "http:" + std::string(url);
     append_absolute_link(full_url, parsed_title, is_internal_url(full_url), false);
   } else if (url[0] == '/' || url[0] == '#') {
