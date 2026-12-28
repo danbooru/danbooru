@@ -96,7 +96,8 @@ class BigqueryExportService
       # Formatting times in UTC is faster than in other time zones.
       Time.use_zone("UTC") do
         records.find_each(batch_size: 5_000) do |record|
-          gzip.puts(record.to_json)
+          # Faster than `record.to_json`, which copies the whole hash before encoding it.
+          gzip.puts(ActiveSupport::JSON.encode(record.serializable_hash))
         end
       end
     end
