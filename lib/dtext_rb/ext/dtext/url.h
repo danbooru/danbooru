@@ -46,23 +46,31 @@ class URL {
 
  private:
 
-  // Parse a URL like `https://danbooru.donmai.us:443/posts/1234?q=touhou#comment-1234`. This is done by hand instead
-  // of with std::regex because std::regex recurses once per character and overflows the stack on long URLs.
+  // Parse a URL like `https://danbooru.donmai.us:443/posts/1234?q=touhou#comment-1234`, or without the `https:`. This is
+  // done by hand instead of with std::regex because std::regex recurses once per character and overflows the stack on
+  // long URLs.
   void parse() {
     auto rest = url;
+    std::string_view parsed_scheme;
 
     // `https:`
-    auto scheme_end = rest.find(':');
-    if (scheme_end == 0 || scheme_end == std::string_view::npos || !std::all_of(rest.begin(), rest.begin() + scheme_end, [](unsigned char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); })) {
-      return;
+    if (!is_protocol_relative()) {
+      auto scheme_end = rest.find(':');
+      if (scheme_end == 0 || scheme_end == std::string_view::npos || !std::all_of(rest.begin(), rest.begin() + scheme_end, [](unsigned char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); })) {
+        return;
+      }
+      parsed_scheme = rest.substr(0, scheme_end);
+      rest.remove_prefix(scheme_end + 1);
+
+      // URLs like `mailto:user@example.com` don't have a domain.
+      if (!rest.starts_with("//")) {
+        scheme = parsed_scheme;
+        return;
+      }
     }
-    auto parsed_scheme = rest.substr(0, scheme_end);
-    rest.remove_prefix(scheme_end + 1);
 
     // `//`
-    if (rest.starts_with("//")) {
-      rest.remove_prefix(2);
-    }
+    rest.remove_prefix(2);
 
     // `danbooru.donmai.us`
     auto domain_end = std::min(rest.find_first_of("/\\?#:"), rest.size());
@@ -75,15 +83,12 @@ class URL {
     // `:443`
     if (rest.starts_with(':')) {
       auto port_end = std::min(rest.find_first_not_of("0123456789", 1), rest.size());
-      if (port_end == 1) {
-        return;
-      }
       rest.remove_prefix(port_end);
     }
 
-    // `/posts/1234`
+    // `/posts/1234` (browsers treat `\` like `/`)
     std::string_view parsed_path;
-    if (rest.starts_with('/')) {
+    if (rest.starts_with('/') || rest.starts_with('\\')) {
       auto path_end = std::min(rest.find_first_of("?#"), rest.size());
       parsed_path = rest.substr(1, path_end - 1);
       rest.remove_prefix(path_end);

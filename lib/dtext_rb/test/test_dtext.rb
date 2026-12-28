@@ -818,6 +818,9 @@ class DTextParserTest < Minitest::Test
     assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="#{evil}">x</a></p>}, %{"x":[#{evil}]}, domain: "danbooru.donmai.us")
     assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="#{evil}">#{evil}</a></p>}, %{<#{evil}>}, domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us\posts">x</a></p>', '"x":[https://danbooru.donmai.us\posts]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us\posts">https://danbooru.donmai.us\posts</a></p>', '[url]https://danbooru.donmai.us\posts[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="mailto:danbooru.donmai.us">danbooru.donmai.us</a></p>', '<mailto:danbooru.donmai.us>', domain: "danbooru.donmai.us", internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us:/">x</a></p>', '"x":[https://danbooru.donmai.us:/]', domain: "danbooru.donmai.us")
 
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http:/\evil.com">x</a></p>', '[x](/\evil.com)', domain: "danbooru.donmai.us")
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http:/\evil.com">x</a></p>', '"x":/\evil.com', domain: "danbooru.donmai.us")
@@ -888,6 +891,12 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//evil.com">//evil.com</a></p>', '[url]//evil.com[/url]')
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="/\\evil.com">/\\evil.com</a></p>', '[url]/\\evil.com[/url]')
     assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//evil.com">//evil.com</a></p>', '[url]//evil.com[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link" href="//danbooru.donmai.us/posts">//danbooru.donmai.us/posts</a></p>', '[url]//danbooru.donmai.us/posts[/url]', domain: "danbooru.donmai.us")
+    assert_parse('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1">post #1</a></p>', '[url]//danbooru.donmai.us/posts/1[/url]', internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a class="dtext-link dtext-wiki-link" href="/wiki_pages/touhou">touhou</a></p>', '[url]//danbooru.donmai.us:443/wiki_pages/touhou[/url]', internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//evil.com\@danbooru.donmai.us/posts/1">//evil.com\@danbooru.donmai.us/posts/1</a></p>', '[url]//evil.com\@danbooru.donmai.us/posts/1[/url]', domain: "danbooru.donmai.us", internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="//user@danbooru.donmai.us/posts/1">//user@danbooru.donmai.us/posts/1</a></p>', '[url]//user@danbooru.donmai.us/posts/1[/url]', domain: "danbooru.donmai.us", internal_domains: ["danbooru.donmai.us"])
+    assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us:/posts">https://danbooru.donmai.us:/posts</a></p>', '[url]https://danbooru.donmai.us:/posts[/url]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="/posts">/posts</a></p>', '[url]/posts[/url]', domain: "danbooru.donmai.us")
     assert_parse('<p><a class="dtext-link" href="#dtext-see-also">#dtext-see-also</a></p>', '[url]#dtext-see-also[/url]', domain: "danbooru.donmai.us")
 
