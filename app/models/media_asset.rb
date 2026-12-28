@@ -55,6 +55,7 @@ class MediaAsset < ApplicationRecord
   scope :public_only, -> { where(is_public: true) }
   scope :private_only, -> { where(is_public: false) }
   scope :without_ai_tags, -> { where.not(AITag.where("ai_tags.media_asset_id = media_assets.id").select(1).arel.exists) }
+  scope :live, -> { where(status: [:processing, :active]) } # Only one asset per md5 can be live.
   scope :removed, -> { where(status: [:deleted, :expunged]) }
   scope :expired, -> { processing.where(created_at: ..4.hours.ago) }
 
@@ -72,7 +73,7 @@ class MediaAsset < ApplicationRecord
     failed: 500,
   }, default: :active
 
-  validates :md5, uniqueness: { conditions: -> { where(status: [:processing, :active]) }}, if: :md5_changed?
+  validates :md5, uniqueness: { conditions: -> { live }}, if: :md5_changed?
   validates :file_ext, inclusion: { in: FILE_TYPES, message: "File is not an image or video" }
   validates :file_key, length: { is: FILE_KEY_LENGTH }, uniqueness: true, if: :file_key_changed?
   validates :file_size, comparison: { greater_than: 0 }, if: :file_size_changed?
@@ -334,7 +335,7 @@ class MediaAsset < ApplicationRecord
       rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
         raise if e.is_a?(ActiveRecord::RecordInvalid) && !e.record.errors.of_kind?(:md5, :taken)
 
-        media_asset = find_by!(md5: media_file.md5, status: [:processing, :active])
+        media_asset = live.find_by!(md5: media_file.md5)
         yield media_asset if block_given?
 
         # XXX If the asset is still being processed by another thread, wait up
