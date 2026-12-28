@@ -121,7 +121,10 @@ class BigqueryExportService
 
   # The list of records to dump.
   def records
-    model.visible(User.anonymous)
+    records = model.visible(User.anonymous)
+    records = records.preload(:post) if model == PostReplacement # PostReplacementPolicy hides the md5s of posts the user can't see.
+    records = records.preload(:media_asset) if model == Post
+    records
   end
 
   # Find or create the BigQuery dataset.

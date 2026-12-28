@@ -44,6 +44,35 @@ class BigqueryExportServiceTest < ActiveSupport::TestCase
       ensure
         file&.close
       end
+
+      should "include the media assets of posts, except the md5s of banned posts" do
+        visible = create(:post)
+        hidden = create(:post, is_banned: true)
+
+        file = BigqueryExportService.new(Post, credentials: nil).dump_records!
+        records = Zlib::GzipReader.open(file.path) { |gzip| gzip.readlines.map { |line| JSON.parse(line) } }.index_by { it["id"] }
+
+        assert_equal(visible.media_asset.id, records[visible.id]["media_asset"]["id"])
+        assert_equal(visible.md5, records[visible.id]["media_asset"]["md5"])
+        assert_equal(hidden.media_asset.id, records[hidden.id]["media_asset"]["id"])
+        assert_not_includes(records[hidden.id]["media_asset"].keys, "md5")
+      ensure
+        file&.close
+      end
+
+      should "leave out the md5s of post replacements on banned posts" do
+        visible = create(:post_replacement)
+        hidden = create(:post_replacement, post: create(:post, is_banned: true))
+
+        file = BigqueryExportService.new(PostReplacement, credentials: nil).dump_records!
+        records = Zlib::GzipReader.open(file.path) { |gzip| gzip.readlines.map { |line| JSON.parse(line) } }.index_by { it["id"] }
+
+        assert_equal([visible.md5, visible.old_md5], records[visible.id].values_at("md5", "old_md5"))
+        assert_not_includes(records[hidden.id].keys, "md5")
+        assert_not_includes(records[hidden.id].keys, "old_md5")
+      ensure
+        file&.close
+      end
     end
 
     context "the export! method" do
