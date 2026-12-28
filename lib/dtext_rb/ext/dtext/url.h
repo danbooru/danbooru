@@ -67,7 +67,7 @@ class URL {
     for (size_t previous = 0, current = 0; current != std::string_view::npos; previous = current + 1) {
       current = path.find_first_of('/', previous);
 
-      if (current > previous) {
+      if (current > previous && previous < path.size()) {
         output.push_back(path.substr(previous, current - previous));
       }
     }
