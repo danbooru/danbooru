@@ -104,8 +104,8 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
       should "describe every category of event in table mode" do
         messages = {
           login: "Logged in.",
-          login_pending_verification: "Tried to login from a new location. Awaiting verification.",
-          login_verification: "Verified a new login location.",
+          login_pending_verification: "Tried to login. Awaiting email verification.",
+          login_verification: "Verified a login.",
           login_location_verified: "Can now login from this location.",
           reauthenticate: "Reauthenticated.",
           failed_login: "Had a failed login attempt.",

@@ -35,7 +35,7 @@ class UserMailer < ApplicationMailer
     )
   end
 
-  # The email sent when a user logs in from a new location and needs to verify it.
+  # The email sent when a user has to verify a login.
   #
   # @rbs user_event: UserEvent -- The login event that triggered this email.
   def login_verification(user_event)
@@ -45,7 +45,7 @@ class UserMailer < ApplicationMailer
     mail_user(
       @user,
       from: "#{Danbooru.config.canonical_app_name} <#{Danbooru.config.account_security_email}>",
-      subject: "Verify login from new location",
+      subject: @user.must_verify_every_login? ? "Verify your login" : "Verify login from new location",
       require_verified_email: false,
     )
   end

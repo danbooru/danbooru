@@ -146,6 +146,20 @@ class UserMailerTest < ActionMailer::TestCase
         mail = UserMailer.login_verification(@user_event)
         assert_emails(1) { mail.deliver_now }
         assert_match("/login_verification/new?signed_login_event=", mail.body.to_s)
+        assert_match(%r{href="http://[^"]*/password_reset"}, mail.body.to_s)
+      end
+
+      should "say the login is from a new location unless the user has to verify every login" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        Danbooru.config.stubs(:mail_delivery_url).returns("smtp://localhost")
+
+        mail = UserMailer.login_verification(create(:user_event, user: create(:builder_user), category: :login_pending_verification))
+        assert_equal("Verify login from new location", mail.subject)
+        assert_match(/from a new location/, mail.body.to_s)
+
+        mail = UserMailer.login_verification(create(:user_event, user: create(:approver_user), category: :login_pending_verification))
+        assert_equal("Verify your login", mail.subject)
+        assert_no_match(/new location/, mail.body.to_s)
       end
     end
 

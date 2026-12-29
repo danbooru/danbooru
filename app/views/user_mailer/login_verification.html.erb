@@ -1,8 +1,8 @@
 <h2>Hi <%= @user.name %>,</h2>
 
 <p>
-  Someone tried to log into your <%= Danbooru.config.canonical_app_name %> account from a new location. If this is you,
-  click the link below to verify the login.
+  Someone tried to log into your <%= Danbooru.config.canonical_app_name %> account<%= " from a new location" unless @user.must_verify_every_login? %>.
+  If this is you, click the link below to verify the login.
 </p>
 
 <p style="margin-left: 2em">
@@ -35,5 +35,6 @@
 </p>
 
 <p>
-  If this wasn't you, you should login to your account and change your password immediately.
+  If this wasn't you, don't verify it. <%= link_to "Reset your password", password_reset_url %> immediately, or
+  <%= link_to "change it", edit_password_url %> if you're already logged in.
 </p>

@@ -34,11 +34,11 @@ class UserEvent < ApplicationRecord
 
   enum :category, {
     login: 0,                             # The user successfully logged in. Only used for users without 2FA enabled.
-    login_pending_verification: 10,       # The user entered the correct password on the login page, but logged in from a new
-                                          # location. Only used for users with a valid email but without 2FA enabled.
-    login_verification: 15,               # The user clicked the link in the email sent to verify their new login location.
+    login_pending_verification: 10,       # The user entered the correct password on the login page, but has to verify the login
+                                          # by email. Only used for users with a valid email but without 2FA enabled.
+    login_verification: 15,               # The user clicked the link in the email sent to verify their login.
                                           # Not an authorized event, so the network it was clicked from isn't trusted.
-    login_location_verified: 16,          # The new login location the user verified. Has the IP, session, and device of the
+    login_location_verified: 16,          # The login location the user verified. Has the IP, session, and device of the
                                           # login, not of the device the user verified it from.
     reauthenticate: 25,                   # The user entered the correct password on the confirm password page. Only used for users without 2FA enabled.
     failed_login: 50,                     # The user entered an incorrect password on the login page.
@@ -173,7 +173,7 @@ class UserEvent < ApplicationRecord
       user.user_events.login_location_verified.exists?(ip_addr:, session_id:, created_at: created_at..)
     end
 
-    # Verify the login from a new location that this event recorded. Authorizes the login's location, and records the
+    # Verify the login that this event recorded. Authorizes the login's location, and records the
     # device that verified it.
     #
     # @rbs request: ActionDispatch::Request -- The request of the user who verified the login.

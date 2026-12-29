@@ -4,8 +4,8 @@
 class UserEventDescriptionComponent < ApplicationComponent
   MESSAGES = {
     "login" => "logged in.",
-    "login_pending_verification" => "tried to login from a new location. Awaiting verification.",
-    "login_verification" => "verified a new login location.",
+    "login_pending_verification" => "tried to login. Awaiting email verification.",
+    "login_verification" => "verified a login.",
     "login_location_verified" => "can now login from this location.",
     "reauthenticate" => "reauthenticated.",
     "failed_login" => "had a failed login attempt.",

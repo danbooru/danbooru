@@ -54,17 +54,28 @@ class SessionLoader
         UserEvent.create_from_request!(user, :totp_login_pending_verification, request)
 
         user
+      elsif user.must_verify_every_login? && !user.can_receive_email?(require_verified_email: false)
+        UserEvent.create_from_request!(user, :failed_login, request)
+        errors.add(:base, "Your account needs a working email address before you can log in. Contact the site staff to update it")
+
+        nil
       # Don't let builders without 2FA log in from a new location when their email bounced, since they can't verify it.
       elsif user.is_builder? && user.email_address.present? && !user.email_address.is_deliverable? && !user.authorized_ip?(ip_address)
         UserEvent.create_from_request!(user, :failed_login, request)
         errors.add(:base, "New login location detected, but your email address can't receive mail. Log in from a location you've used before and update your email address, or contact the site staff")
 
         nil
-      # Require email verification for builders without 2FA enabled who are logging in from a new location.
-      elsif user.is_builder? && user.can_receive_email?(require_verified_email: false) && !user.authorized_ip?(ip_address)
+      # Require email verification for builders without 2FA enabled who are logging in from a new location, or who must
+      # enable 2FA after they log in.
+      elsif user.is_builder? && user.can_receive_email?(require_verified_email: false) && !login_verified?(user)
         user_event = UserEvent.create_from_request!(user, :login_pending_verification, request)
         user.send_login_verification_email!(request, user_event)
-        errors.add(:base, "New login location detected. Check your email to continue")
+
+        if user.must_verify_every_login?
+          errors.add(:base, "Check your email to verify this login, then come back here and log in again")
+        else
+          errors.add(:base, "New login location detected. Check your email to verify this login, then come back here and log in again")
+        end
 
         nil
       else
@@ -226,6 +237,19 @@ class SessionLoader
   def login_rate_limit_key(name_or_email)
     normalized = Danbooru::EmailAddress.canonicalize(name_or_email)&.to_s || User.normalize_name(name_or_email)
     "login/#{Digest::SHA256.hexdigest(normalized)}"
+  end
+
+  # @rbs user: User -- The user logging in. They don't have 2FA enabled.
+  # @rbs return: bool -- True if the login doesn't need to be verified, or has already been verified.
+  def login_verified?(user)
+    return true if user.authorized_ip?(ip_address) && !user.must_verify_every_login?
+
+    # Match the browser's session, not the IP, because the IP may have changed since the email was sent. Logging out
+    # keeps the session ID, so ignore verifications from before the last login, so that each one only works once.
+    return false if session[:session_id].blank?
+    session_events = user.user_events.where(session_id: session[:session_id])
+    verified_after = [15.minutes.ago, session_events.login.maximum(:created_at)].compact.max
+    session_events.login_location_verified.exists?(created_at: verified_after..)
   end
 
   # @rbs return: bool -- True if the user has logged in from this IP's subnet before, and the IP isn't a proxy or Tor.
