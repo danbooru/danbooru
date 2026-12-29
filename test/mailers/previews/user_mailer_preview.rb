@@ -13,6 +13,10 @@ class UserMailerPreview < ActionMailer::Preview
     UserMailer.email_change_confirmation(user)
   end
 
+  def password_change_notice
+    UserMailer.password_change_notice(user)
+  end
+
   def welcome_user
     UserMailer.welcome_user(user)
   end

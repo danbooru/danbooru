@@ -348,6 +348,7 @@ class User < ApplicationRecord
           false
         elsif update(password: new_password, password_confirmation: password_confirmation.to_s, totp_last_used_at: totp_timestamp || totp_last_used_at)
           UserEvent.create_from_request!(self, :password_reset, request)
+          send_password_change_notice(request)
           login_sessions.active.find_each(&:revoke!)
           verify_backup_code!(verification_code) unless totp_verified
           true
@@ -377,12 +378,22 @@ class User < ApplicationRecord
           false
         elsif update(password: new_password, password_confirmation: password_confirmation.to_s, totp_last_used_at: totp_timestamp || totp_last_used_at)
           UserEvent.create_from_request!(self, :password_change, request)
+          send_password_change_notice(request)
           login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
           true
         else
           false
         end
       end
+    end
+
+    # Email the user when their password is changed or reset.
+    #
+    # @rbs request: ActionDispatch::Request -- The HTTP request.
+    def send_password_change_notice(request)
+      # Limit emails per account, so someone who signs up with another person's address can't flood their inbox.
+      limited = RateLimiter.new("password_changes:email", [cache_key], rate: 1.0 / 10.minutes, burst: 3).limited?
+      UserMailer.with_request(request).password_change_notice(self).deliver_later unless limited
     end
   end
 

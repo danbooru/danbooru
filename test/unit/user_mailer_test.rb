@@ -140,6 +140,22 @@ class UserMailerTest < ActionMailer::TestCase
       end
     end
 
+    context "password_change_notice method" do
+      should "tell the user their password changed, with a link to reset it" do
+        mail = UserMailer.password_change_notice(@user)
+
+        assert_equal([@user.email_address.address], mail.to)
+        assert_includes(mail.body.to_s.parse_html.css("a").pluck("href"), Routes.password_reset_url)
+        assert_includes(mail.body.to_s, Danbooru.config.contact_email)
+        assert_emails(1) { mail.deliver_now }
+      end
+
+      should "not fail for a user without an email address" do
+        mail = UserMailer.password_change_notice(create(:user))
+        assert_emails(0) { mail.deliver_now }
+      end
+    end
+
     context "login_verification method" do
       should "send a link that verifies the login" do
         @user_event = create(:user_event, user: @user, category: :login_pending_verification)

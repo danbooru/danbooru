@@ -35,6 +35,19 @@ class UserMailer < ApplicationMailer
     )
   end
 
+  # The email sent when a user changes or resets their password.
+  #
+  # @rbs user: User -- The user whose password was changed.
+  def password_change_notice(user)
+    @user = user
+    mail_user(
+      @user,
+      from: "#{Danbooru.config.canonical_app_name} <#{Danbooru.config.account_security_email}>",
+      subject: "Your #{Danbooru.config.app_name} password was changed",
+      require_verified_email: false,
+    )
+  end
+
   # The email sent when a user has to verify a login.
   #
   # @rbs user_event: UserEvent -- The login event that triggered this email.
