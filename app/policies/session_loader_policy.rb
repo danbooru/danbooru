@@ -6,9 +6,9 @@ class SessionLoaderPolicy < ApplicationPolicy
     user.is_anonymous?
   end
 
-  # Logout action
+  # Logout action. Only for login sessions, since API keys don't have a session to end.
   def destroy?
-    true
+    !record.has_api_authentication?
   end
 
   # Enter password before sensitive actions. Only for login sessions, since API keys can't be used for these actions.

@@ -1467,6 +1467,13 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @user.login_sessions.exists?)
         assert_equal(false, @user.user_events.logout.exists?)
       end
+
+      should "not work with an API key" do
+        delete session_path(format: :json), headers: api_key_headers(@user)
+
+        assert_response 403
+        assert_equal(false, @user.user_events.logout.exists?)
+      end
     end
 
     context "logout action" do
