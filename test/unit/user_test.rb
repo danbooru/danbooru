@@ -218,6 +218,14 @@ class UserTest < ActiveSupport::TestCase
         assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
       end
 
+      should "not have appeared in a data breach unless insecure passwords are allowed" do
+        Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+
+        user = build(:user, password: "password")
+        assert_equal(["Password has appeared in a data breach on another site. Choose a password you haven't used anywhere else"], user.tap(&:validate).errors.full_messages)
+        assert_equal(true, build(:user, password: "password", allow_insecure_password: true).valid?)
+      end
+
       should "not be revalidated for existing users with short passwords" do
         @user.update_columns(bcrypt_password_hash: BCrypt::Password.create(@user.hash_password("12345"))) # rubocop:disable Rails/SkipsModelValidations
         @user.reload

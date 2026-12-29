@@ -33,12 +33,12 @@ def populate_users(n, password: DEFAULT_PASSWORD)
   Rails.logger.info "*** Creating users ***"
 
   User::Levels.constants.without(:ANONYMOUS).each do |level|
-    user = User.create(name: "#{level.to_s.downcase}_user", password: password, password_confirmation: password, level: User::Levels.const_get(level))
+    user = User.create(name: "#{level.to_s.downcase}_user", password: password, password_confirmation: password, allow_insecure_password: true, level: User::Levels.const_get(level))
     Rails.logger.info "Created user ##{user.id} (#{user.name})"
   end
 
   n.times do
-    user = User.create(name: Faker::Internet.unique.username, password: password, password_confirmation: password, level: User::Levels::MEMBER)
+    user = User.create(name: Faker::Internet.unique.username, password: password, password_confirmation: password, allow_insecure_password: true, level: User::Levels::MEMBER)
     Rails.logger.info "Created user ##{user.id}"
   end
 end

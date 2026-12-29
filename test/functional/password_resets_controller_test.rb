@@ -262,6 +262,18 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, @user.login_sessions.find_by!(login_id: session[:login_id]).active?)
         end
 
+        should "not change the user's password to a password that was in a data breach" do
+          Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+
+          put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "password", password_confirmation: "password" })
+
+          assert_response :success
+          assert_match(/Password has appeared in a data breach/, response.body)
+          assert_nil(session[:user_id])
+          assert_equal(true, @user.reload.authenticate_password("old_password").present?)
+          assert_equal(false, @user.user_events.password_reset.exists?)
+        end
+
         should "not change the user's password when the passwords don't match" do
           put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "password", password_confirmation: "wrong" })
 

@@ -114,7 +114,9 @@ class User < ApplicationRecord
   }, suffix: true, validate: { if: -> { new_record? || theme_changed? }}
 
   attr_reader :password
-  attr_accessor :request # The HTTP request, used during signup.
+  # request: The HTTP request, used during signup.
+  # allow_insecure_password: If true, allow passwords that were in a data breach.
+  attr_accessor :request, :allow_insecure_password
 
   normalizes :blacklisted_tags, with: ->(string) { string.to_s.lines.map(&:strip).join("\n").strip }
   normalizes :favorite_tags, with: ->(string) { string.normalize_whitespace.strip }
@@ -134,6 +136,7 @@ class User < ApplicationRecord
   validates :comment_threshold, numericality: { only_integer: true, in: -100..5, message: "must be a whole number between -100 and 5" }, if: -> { new_record? || comment_threshold_changed? }
   validates :level, inclusion: { in: User::Levels.constants.map { |c| User::Levels.const_get(c) }}, if: :level_changed?
   validates :level, exclusion: { in: [User::Levels::ANONYMOUS] }, if: :level_changed?
+  validates :password, password: true, if: -> { !allow_insecure_password && bcrypt_password_hash_changed? }
   validate :validate_enable_private_favorites, on: :update
   validate :validate_blacklisted_tags, if: :blacklisted_tags_changed?
   validate :validate_favorite_tags, if: :favorite_tags_changed?
