@@ -371,6 +371,16 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, @session.reload.active?)
       end
 
+      should "fail for a password that was in a data breach" do
+        Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+
+        _, stderr, success = booructl("user", "set-password", "alice", "--password-stdin", "--yes", stdin: "password\n")
+
+        assert_equal(false, success)
+        assert_match(/Password has appeared in a data breach/, stderr)
+        assert_equal(true, @session.reload.active?)
+      end
+
       should "fail for a deleted user" do
         @user.update!(is_deleted: true)
         _, stderr, success = booructl("user", "set-password", "##{@user.id}", "--password-stdin", "--yes", stdin: "newpassword123\n")

@@ -37,6 +37,16 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not change the password to a password that was in a data breach" do
+        Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "password", password_confirmation: "password" }}
+
+        assert_response :success
+        assert_match(/Password has appeared in a data breach/, response.body)
+        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+      end
+
       should "update the password when given a valid old password" do
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 

@@ -1045,6 +1045,28 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "not create a user with a password that was in a data breach" do
+        Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+
+        assert_no_difference("User.count") do
+          post users_path, params: { user: { name: "xxx", password: "password", password_confirmation: "password" }}
+        end
+
+        assert_response :success
+        assert_match(/Password has appeared in a data breach/, response.body)
+      end
+
+      should "create a user if the data breach check fails" do
+        Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+        stub_request(:get, "https://api.pwnedpasswords.com/range/5BAA6").to_timeout
+
+        assert_difference("User.count", 1) do
+          post users_path, params: { user: { name: "xxx", password: "password", password_confirmation: "password" }}
+        end
+
+        assert_redirected_to User.last
+      end
+
       should "return an error instead of 500 for missing or invalid user params" do
         assert_no_difference("User.count") do
           post users_path, as: :json

@@ -252,6 +252,14 @@ module Danbooru
       !Rails.env.local?
     end
 
+    # If true, reject new passwords that have appeared in data breaches on other sites, by checking them against the
+    # Pwned Passwords API (https://haveibeenpwned.com/API/v3#PwnedPasswords) when a user's password is set.
+    # Only the first 5 characters of the password's SHA-1 hash are sent to the API. If the API is down or slow, the
+    # password is allowed. Disabled during testing.
+    def pwned_passwords_enabled?
+      !Rails.env.test?
+    end
+
     # An array of regexes containing disallowed usernames.
     def user_name_blacklist
       []
