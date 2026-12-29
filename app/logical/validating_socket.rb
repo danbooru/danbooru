@@ -11,9 +11,10 @@ require "resolv"
 class ValidatingSocket < TCPSocket
   class ProhibitedIpError < StandardError; end
 
-  def initialize(hostname, port, *args, **options)
-    ip = validate_hostname!(hostname)
-    super(ip, port, *args, **options)
+  def initialize(hostname, port, *args, connect_timeout: nil, **options)
+    # `connect_timeout` only covers the TCP connection, so the DNS lookup needs its own timeout.
+    ip = Timeout.timeout(connect_timeout, IO::TimeoutError) { validate_hostname!(hostname) }
+    super(ip, port, *args, connect_timeout: connect_timeout, **options)
   end
 
   def validate_hostname!(hostname)

@@ -842,6 +842,18 @@ class DanbooruHttpTest < ActiveSupport::TestCase
     end
 
     context "public_only feature" do
+      should "fail if the DNS server doesn't respond within the timeout" do
+        server = UDPSocket.new.tap { |socket| socket.bind("127.0.0.1", 0) }
+        dns = Resolv::DNS.new(nameserver_port: [["127.0.0.1", server.addr[1]]]).tap { |resolver| resolver.timeouts = 3 }
+
+        stub_const(Resolv, :DefaultResolver, Resolv.new([dns])) do
+          response = Danbooru::Http.public_only.timeout(0.5).get("http://example.com")
+          assert_equal(597, response.status)
+        end
+      ensure
+        server.close
+      end
+
       should "disallow connections to non-public IPs" do
         response = Danbooru::Http.public_only.get("http://127.0.0.1/foo.txt")
         assert_equal(591, response.status)
