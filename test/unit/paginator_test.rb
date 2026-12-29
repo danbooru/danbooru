@@ -94,6 +94,18 @@ class PaginatorTest < ActiveSupport::TestCase
       assert_equal(201, Tag.from("generate_series(1, 20001) AS tags(id)").paginate(1, limit: 100, page_limit: 5000, cap_count: 30_000).total_pages)
     end
 
+    should "return an unknown number of pages when counting them takes over a second" do
+      tags = Tag.from("(SELECT 1 AS id FROM pg_sleep(1.5)) AS tags")
+      assert_equal(Float::INFINITY, tags.paginate(1, limit: 1).load.total_pages)
+    end
+
+    should "treat a page that isn't full as the last page when the number of results is unknown" do
+      assert_equal(false, Post.paginate(1, limit: 2, search_count: false).is_last_page?)
+      assert_equal(false, Post.paginate(2, limit: 2, search_count: false).is_last_page?)
+      assert_equal(true, Post.paginate(3, limit: 2, search_count: false).is_last_page?)
+      assert_equal(true, Post.paginate(4, limit: 2, search_count: false).is_last_page?)
+    end
+
     should "detect the first and last page correctly" do
       assert_equal(true, Post.paginate(0, limit: 1).is_first_page?)
       assert_equal(true, Post.paginate(1, limit: 1).is_first_page?)
