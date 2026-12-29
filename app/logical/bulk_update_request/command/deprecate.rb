@@ -20,8 +20,7 @@ class BulkUpdateRequest::Command::Deprecate < BulkUpdateRequest::Command
     tag = Tag.find_or_create_by_name(@tag_name)
     tag.update!(is_deprecated: true, updater: User.system)
     TagAlias.active.where(consequent_name: tag.name).find_each(&:reject!)
-    TagImplication.active.where(consequent_name: tag.name).find_each(&:reject!)
-    TagImplication.active.where(antecedent_name: tag.name).find_each(&:reject!)
+    implications.find_each(&:reject!)
   end
 
   def to_dtext
@@ -44,6 +43,14 @@ class BulkUpdateRequest::Command::Deprecate < BulkUpdateRequest::Command
     elsif affected_tag.wiki_page.is_deleted?
       errors.add(:base, "Can't deprecate [[#{@tag_name}]] (wiki page is deleted)")
     end
+
+    # Remove the implications here too, so later lines are validated without them.
+    implications.find_each { |implication| implication.update(status: "deleted") }
+  end
+
+  # The active implications to or from the deprecated tag.
+  def implications #: ActiveRecord::Relation
+    TagImplication.active.where(consequent_name: @tag_name).or(TagImplication.active.where(antecedent_name: @tag_name))
   end
 
   def approval_level(tags: nil)

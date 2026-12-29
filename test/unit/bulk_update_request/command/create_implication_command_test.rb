@@ -160,6 +160,15 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
           errors: ["Can't create implication [[tag]] -> [[tag_]] ('tag_' cannot end with an underscore)"],
         )
       end
+
+      should "fail to validate if an earlier line already moved an identical implication to the tag" do
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "xxx")
+
+        assert_invalid_bur(
+          script: "alias aaa -> bbb\nimply bbb -> xxx",
+          errors: ["Can't create implication [[bbb]] -> [[xxx]] (Implication already exists)"],
+        )
+      end
     end
 
     context "on approval" do

@@ -30,8 +30,7 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
 
   def process!(**)
     if query.is_simple_tag?
-      TagImplication.active.where(consequent_name: @tag_or_pool).find_each(&:reject!)
-      TagImplication.active.where(antecedent_name: @tag_or_pool).find_each(&:reject!)
+      implications.find_each(&:reject!)
     end
 
     if query.is_metatag?(:pool)
@@ -54,6 +53,14 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
       errors.add(:base, "Can't nuke {{#{query}}} (pool doesn't exist)")
     elsif !query.is_metatag?(:pool) && !query.is_simple_tag?
       errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (must be a tag or a pool)")
+    elsif query.is_simple_tag?
+      # Remove the implications here too, so later lines are validated without them.
+      implications.find_each { |implication| implication.update(status: "deleted") }
     end
+  end
+
+  # The active implications to or from the nuked tag.
+  def implications #: ActiveRecord::Relation
+    TagImplication.active.where(consequent_name: @tag_or_pool).or(TagImplication.active.where(antecedent_name: @tag_or_pool))
   end
 end

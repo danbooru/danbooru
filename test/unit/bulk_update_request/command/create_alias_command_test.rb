@@ -42,6 +42,37 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "fail if one tag indirectly implies the other" do
+        create(:tag_implication, antecedent_name: "lady_avalon_(third_ascension)_(fate)", consequent_name: "lady_avalon_(fate)")
+        create(:tag_implication, antecedent_name: "lady_avalon_(fate)", consequent_name: "merlin_(fate/prototype)")
+
+        assert_invalid_bur(
+          script: "alias lady_avalon_(third_ascension)_(fate) -> merlin_(fate/prototype)",
+          errors: ["Can't create alias [[lady_avalon_(third_ascension)_(fate)]] -> [[merlin_(fate/prototype)]] ([[lady_avalon_(third_ascension)_(fate)]] implies [[merlin_(fate/prototype)]], remove the implications between them first)"],
+        )
+
+        assert_invalid_bur(
+          script: "alias merlin_(fate/prototype) -> lady_avalon_(third_ascension)_(fate)",
+          errors: ["Can't create alias [[merlin_(fate/prototype)]] -> [[lady_avalon_(third_ascension)_(fate)]] ([[lady_avalon_(third_ascension)_(fate)]] implies [[merlin_(fate/prototype)]], remove the implications between them first)"],
+        )
+
+        create_bur!(<<~SCRIPT, @admin)
+          remove implication lady_avalon_(third_ascension)_(fate) -> lady_avalon_(fate)
+          alias lady_avalon_(third_ascension)_(fate) -> merlin_(fate/prototype)
+        SCRIPT
+        assert_equal(true, TagAlias.active.exists?(antecedent_name: "lady_avalon_(third_ascension)_(fate)", consequent_name: "merlin_(fate/prototype)"))
+      end
+
+      should "fail if an earlier alias makes one tag indirectly imply the other" do
+        create(:tag_implication, antecedent_name: "aaa", consequent_name: "xxx")
+        create(:tag_implication, antecedent_name: "yyy", consequent_name: "bbb")
+
+        assert_invalid_bur(
+          script: "alias xxx -> yyy\nalias aaa -> bbb",
+          errors: ["Can't create alias [[aaa]] -> [[bbb]] ([[aaa]] implies [[bbb]], remove the implications between them first)"],
+        )
+      end
+
       should "not advance tag_aliases_id_seq during validation" do
         create(:tag_alias, antecedent_name: "existing_a", consequent_name: "existing_b")
         create(:tag, name: "aaa")
@@ -178,6 +209,23 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
 
         assert_equal(true, @implication.reload.deleted?)
         assert_equal(true, TagAlias.active.exists?(antecedent_name: "aaa", consequent_name: "bbb"))
+      end
+
+      # https://danbooru.donmai.us/bulk_update_requests/40574
+      should "remove an implication from the old tag to the new tag" do
+        @implication = create(:tag_implication, antecedent_name: "guitarfreaks", consequent_name: "gitadora")
+        create_bur!("alias guitarfreaks -> gitadora", @admin)
+
+        assert_equal(true, @implication.reload.deleted?)
+        assert_equal(true, TagAlias.active.exists?(antecedent_name: "guitarfreaks", consequent_name: "gitadora"))
+      end
+
+      should "fail if the old tag was made to indirectly imply the new tag after the request was made" do
+        bur = create(:bulk_update_request, script: "alias lady_avalon_(third_ascension)_(fate) -> merlin_(fate/prototype)")
+        create(:tag_implication, antecedent_name: "lady_avalon_(third_ascension)_(fate)", consequent_name: "lady_avalon_(fate)")
+        create(:tag_implication, antecedent_name: "lady_avalon_(fate)", consequent_name: "merlin_(fate/prototype)")
+
+        assert_cannot_approve_bur(bur, @admin, /remove the implications between them first/)
       end
 
       should "allow aliasing together two tags with the same implication" do
