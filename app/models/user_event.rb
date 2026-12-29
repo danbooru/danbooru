@@ -17,6 +17,9 @@ class UserEvent < ApplicationRecord
     api_key_create api_key_update api_key_delete account_verification
   ]
 
+  # Events that start a new login session.
+  LOGIN_EVENTS = %i[login totp_login backup_code_login user_creation]
+
   attribute :id
   attribute :created_at
   attribute :updated_at
@@ -44,6 +47,8 @@ class UserEvent < ApplicationRecord
     failed_login: 50,                     # The user entered an incorrect password on the login page.
     failed_reauthenticate: 75,            # The user entered an incorrect password on the confirm password page.
     logout: 100,
+    login_session_revoke: 110,            # The user logged out one of their other sessions on the login sessions page.
+                                          # Not an authorized event, so a stolen session can't make its network trusted.
     user_creation: 200,
     user_deletion: 300,
     user_undeletion: 310,

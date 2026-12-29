@@ -1,0 +1,57 @@
+<% page_title "Login Sessions" %>
+<%= render "users/secondary_links" %>
+
+<div id="c-login-sessions">
+  <div id="a-index" class="max-w-720px mx-auto">
+    <div class="card mt-4 p-4 flex flex-col gap-4">
+      <h1 class="text-center">Login Sessions</h1>
+
+      <p>
+        These are the places where you're logged in to your account. If you don't recognize one, log it out and
+        <%= link_to "change your password", edit_user_password_path(CurrentUser.user) %>. Changing your password also
+        logs out all of your other sessions.
+      </p>
+
+      <div class="divide-y-1 border-t">
+        <% @login_sessions.each do |login_session| %>
+          <% login_event = login_session.login_event %>
+          <% user_agent = login_event&.parsed_user_agent %>
+
+          <div class="login-session flex items-center justify-between gap-4 py-2" data-id="<%= login_session.id %>">
+            <div class="flex flex-col gap-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span title="<%= login_event&.user_agent %>">
+                  <%= [user_agent&.product_version, user_agent&.os].compact_blank.join(" on ").presence || "Unknown device" %>
+                </span>
+
+                <% if login_session.login_id == session[:login_id] %>
+                  <span class="chip-green text-xxs leading-none">This session</span>
+                <% end %>
+              </div>
+
+              <div class="text-xs text-muted break-words">
+                <div>Last seen <%= humanized_time(login_session.last_seen_at) %></div>
+
+                <div>
+                  Logged in <%= humanized_time(login_session.created_at) %>
+                  <% if login_event.present? %>
+                    from <%= login_event.ip_addr %>
+                    <% if login_event.city.present? && login_event.country.present? %>
+                      (<%= login_event.city %>, <%= login_event.country %>)
+                    <% end %>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+
+            <% if login_session.login_id != session[:login_id] %>
+              <%= link_to "Log out", login_session_path(login_session), method: :delete, class: "button-outline-danger button-sm flex-none", "data-confirm": "Log out this session?" %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <%= numbered_paginator(@login_sessions) %>
+  </div>
+</div>

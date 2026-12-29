@@ -257,6 +257,7 @@ Rails.application.routes.draw do
     end
     resources :upload_media_assets, only: [:show, :index], path: "assets"
   end
+  resources :login_sessions, only: [:index, :show, :destroy]
   resources :upload_media_assets, only: [:show, :index]
   resources :user_actions, only: [:index]
   resources :users, except: [:edit] do
