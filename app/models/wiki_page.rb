@@ -181,7 +181,7 @@ class WikiPage < ApplicationRecord
   end
 
   def self.normalize_title(title)
-    title.to_s.downcase.delete_prefix("~").gsub(/[[:space:]]+/, "_").squeeze("_").gsub(/\A_|_\z/, "")
+    title.to_s.downcase.gsub(/[[:space:]]+/, "_").squeeze("_").gsub(/\A[~_]+|_\z/, "")
   end
 
   def self.normalize_other_names(other_names)

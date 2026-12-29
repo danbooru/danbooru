@@ -364,6 +364,13 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-0 dtext-wiki-does-not-exist dtext-tag-empty" href="/wiki_pages/empty_tag" title="This wiki page does not exist">empty tag</a></p>', format_text("[[empty tag]]"))
       end
 
+      should "show the URL of wiki links with invisible text" do
+        assert_equal("/wiki_pages/_", DText.parse_html(format_text("https://danbooru.donmai.us/wiki_pages/%20", domain: "danbooru.donmai.us")).text)
+        assert_equal("/wiki_pages/%E3%80%80", DText.parse_html(format_text("https://danbooru.donmai.us/wiki_pages/%E3%80%80", domain: "danbooru.donmai.us")).text)
+        assert_equal("/wiki_pages/%E2%80%8B", DText.parse_html(format_text("https://danbooru.donmai.us/wiki_pages/%E2%80%8B", domain: "danbooru.donmai.us")).text)
+        assert_equal("/wiki_pages/touhou", DText.parse_html(format_text("[[touhou|\u200B]]")).text)
+      end
+
       should "not mark links to a section of an existing wiki page as broken" do
         create(:tag, name: "foo_bar", post_count: 1)
         create(:wiki_page, title: "foo_bar")
@@ -512,6 +519,17 @@ class DTextTest < ActiveSupport::TestCase
 
       should "parse wiki links in dtext" do
         assert_equal(["foo"], DText.new("[[foo]] [[FOO]").wiki_titles)
+      end
+
+      should "ignore links to blank titles" do
+        assert_equal([], DText.new("[[_]]").wiki_titles)
+        assert_equal([], DText.new("[[~~]]").wiki_titles)
+        assert_equal([], DText.new("[[_~]]").wiki_titles)
+        assert_equal([], DText.new("[[\u200B]]").wiki_titles)
+        assert_equal([], DText.new("https://danbooru.donmai.us/wiki_pages/%20", domain: "danbooru.donmai.us").wiki_titles)
+        assert_equal([], DText.new("https://danbooru.donmai.us/wiki_pages/%E3%80%80", domain: "danbooru.donmai.us").wiki_titles)
+        assert_equal([], DText.new("https://danbooru.donmai.us/wiki_pages/%E2%80%8B", domain: "danbooru.donmai.us").wiki_titles)
+        assert_equal([], DText.new("https://danbooru.donmai.us/wiki_pages/%7E%7E", domain: "danbooru.donmai.us").wiki_titles)
       end
 
       should "parse wiki links correctly when using a relative base url" do

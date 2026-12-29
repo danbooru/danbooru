@@ -159,6 +159,8 @@ class WikiPageTest < ActiveSupport::TestCase
     context "during title validation" do
       should normalize_attribute(:title).from(" foo ").to("foo")
       should normalize_attribute(:title).from("~foo").to("foo")
+      should normalize_attribute(:title).from("~~foo").to("foo")
+      should normalize_attribute(:title).from("_~foo").to("foo")
       should normalize_attribute(:title).from("_foo").to("foo")
       should normalize_attribute(:title).from("foo_").to("foo")
       should normalize_attribute(:title).from("FOO").to("foo")
