@@ -41,9 +41,9 @@
       <% end %>
       <% t.column column: "control" do |ip_ban| %>
         <% if ip_ban.is_deleted? %>
-          <%= link_to "Undelete", ip_ban_path(ip_ban), remote: true, method: :put, "data-params": "ip_ban[is_deleted]=false", "data-confirm": "Are you sure you want to undelete this IP ban?" %>
+          <%= link_to "Undelete", ip_ban_path(ip_ban, ip_ban: { is_deleted: false }), method: :put, "data-confirm": "Are you sure you want to undelete this IP ban?" %>
         <% else %>
-          <%= link_to "Delete", ip_ban_path(ip_ban), remote: true, method: :put, "data-params": "ip_ban[is_deleted]=true", "data-confirm": "Are you sure you want to remove this IP ban?" %>
+          <%= link_to "Delete", ip_ban_path(ip_ban, ip_ban: { is_deleted: true }), method: :put, "data-confirm": "Are you sure you want to remove this IP ban?" %>
         <% end %>
       <% end %>
     <% end %>

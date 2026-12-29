@@ -51,17 +51,17 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "render for a superadmin" do
-        get_auth user_actions_path(limit: 1000), create(:superadmin_user)
+        get_auth user_actions_path(limit: 1000), create(:superadmin_user), reauthenticate: true
         assert_response :success
       end
 
       should "render for an admin" do
-        get_auth user_actions_path(limit: 1000), create(:admin_user)
+        get_auth user_actions_path(limit: 1000), create(:admin_user), reauthenticate: true
         assert_response :success
       end
 
       should "render for a mod" do
-        get_auth user_actions_path(limit: 1000), create(:moderator_user)
+        get_auth user_actions_path(limit: 1000), create(:moderator_user), reauthenticate: true
         assert_response :success
       end
 
@@ -72,7 +72,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         reported_dmail = create(:dmail, owner: @user, from: @user, to: create(:user))
         create(:moderation_report, model: reported_dmail)
 
-        get_auth user_actions_path(limit: 1000), moderator, as: :json
+        get_auth user_actions_path(limit: 1000), moderator, as: :json, reauthenticate: true
 
         assert_response :success
         dmail_ids = response.parsed_body.select { it["model_type"] == "Dmail" }.pluck("model_id")
@@ -86,13 +86,13 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         sent_dmail = create(:dmail, owner: moderator, from: moderator, to: @user)
         received_dmail = create(:dmail, owner: moderator, from: @user, to: moderator)
 
-        get_auth user_actions_path(search: { model_type: "Dmail" }), moderator, as: :json
+        get_auth user_actions_path(search: { model_type: "Dmail" }), moderator, as: :json, reauthenticate: true
         assert_response :success
         assert_equal([sent_dmail.id], response.parsed_body.pluck("model_id") & [sent_dmail.id, received_dmail.id])
       end
 
       should "list the oldest actions first when ordering by event_at_asc" do
-        get_auth user_actions_path(search: { order: "event_at_asc" }, limit: 1000), create(:moderator_user), as: :json
+        get_auth user_actions_path(search: { order: "event_at_asc" }, limit: 1000), create(:moderator_user), as: :json, reauthenticate: true
 
         assert_response :success
         assert_operator(response.parsed_body.size, :>, 1)
@@ -100,14 +100,53 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "fail for a normal user" do
-        get_auth user_actions_path(limit: 1000), create(:user)
+        get_auth user_actions_path(limit: 1000), create(:user), reauthenticate: true
         assert_response 403
+      end
+
+      should "fail for an anonymous user" do
+        get user_actions_path
+        assert_response 403
+      end
+
+      should "require moderators to confirm their password" do
+        mod = create(:moderator_user)
+
+        get_auth user_actions_path, mod
+        assert_redirected_to confirm_password_session_path(url: user_actions_path)
+
+        get_auth user_user_actions_path(@user, format: :json), mod
+        assert_redirected_to confirm_password_session_path(url: user_user_actions_path(@user, format: :json))
+      end
+
+      should "not work with an API key" do
+        mod = create(:moderator_user)
+        api_key = create(:api_key, user: mod, permitted_ip_addresses: ["5.6.7.8"])
+
+        get user_actions_path(format: :json), headers: { REMOTE_ADDR: "5.6.7.8", HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{mod.name}:#{api_key.key}")}" }
+        assert_redirected_to confirm_password_session_path(url: user_actions_path(format: :json))
+      end
+
+      should "not return more than 100 actions per page" do
+        event_attributes = create(:user_event, user: @user).attributes.except("id")
+        UserEvent.insert_all!(Array.new(100) { event_attributes }) # rubocop:disable Rails/SkipsModelValidations
+
+        get_auth user_actions_path(limit: 1000), create(:moderator_user), as: :json, reauthenticate: true
+
+        assert_response :success
+        assert_equal(100, response.parsed_body.size)
+      end
+
+      should "be rate limited" do
+        get_auth user_actions_path(format: :json), create(:moderator_user), reauthenticate: true
+        assert_response :success
+        assert_rate_limit("user_actions:index", per_minute: 6, burst: 30)
       end
 
       should "only show the actions of a single user when filtering on a user" do
         comment = create(:comment, creator: @user)
         other_comment = create(:comment)
-        get_auth user_actions_path(user_id: @user.id, limit: 1000), create(:moderator_user)
+        get_auth user_actions_path(user_id: @user.id, limit: 1000), create(:moderator_user), reauthenticate: true
 
         assert_response :success
         assert_select "a[href='#{comment_path(comment)}']", text: "commented"
@@ -115,7 +154,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "render for /user/:id/actions" do
-        get_auth user_user_actions_path(@user, limit: 1000), create(:moderator_user)
+        get_auth user_user_actions_path(@user, limit: 1000), create(:moderator_user), reauthenticate: true
 
         assert_response :success
         assert_select "h1", text: "User Actions: #{@user.pretty_name}"
@@ -123,7 +162,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
 
       should "link saved searches to their search" do
         saved_search = create(:saved_search, query: "touhou solo", user: create(:moderator_user))
-        get_auth user_user_actions_path(saved_search.user), saved_search.user
+        get_auth user_user_actions_path(saved_search.user), saved_search.user, reauthenticate: true
 
         assert_response :success
         assert_select "a[href='#{posts_path(tags: "touhou solo")}']", text: "touhou solo"
@@ -132,7 +171,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       should "return the full date and time of each event" do
         comment = travel_to(Time.zone.parse("2025-06-15 12:34:56")) { create(:comment) }
 
-        get_auth user_user_actions_path(comment.creator, format: :json), create(:moderator_user)
+        get_auth user_user_actions_path(comment.creator, format: :json), create(:moderator_user), reauthenticate: true
 
         assert_response :success
         assert_equal(comment.created_at, Time.zone.parse(response.parsed_body.first["event_at"]))
@@ -148,7 +187,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "not show flags by other users" do
-          get_auth user_actions_path(format: :json, search: { model_type: "PostFlag" }), @mod
+          get_auth user_actions_path(format: :json, search: { model_type: "PostFlag" }), @mod, reauthenticate: true
 
           assert_response :success
           assert_not_includes(response.parsed_body.pluck("model_id"), @own_flag.id)
@@ -157,7 +196,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "not show flags by other users when filtering by the flagger" do
-          get_auth user_actions_path(format: :json, search: { user_id: @flagger.id, model_type: "PostFlag" }), @mod
+          get_auth user_actions_path(format: :json, search: { user_id: @flagger.id, model_type: "PostFlag" }), @mod, reauthenticate: true
 
           assert_response :success
           assert_equal([@other_flag.id], response.parsed_body.pluck("model_id"))
@@ -173,14 +212,14 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "not show the topic title to a moderator" do
-          get_auth user_actions_path(search: { model_type: "BulkUpdateRequest", user_id: @admin.id }), @mod
+          get_auth user_actions_path(search: { model_type: "BulkUpdateRequest", user_id: @admin.id }), @mod, reauthenticate: true
 
           assert_response :success
           assert_not_includes(response.body, "Secret admin topic")
         end
 
         should "show the topic title to an admin" do
-          get_auth user_actions_path(search: { model_type: "BulkUpdateRequest", user_id: @admin.id }), @admin
+          get_auth user_actions_path(search: { model_type: "BulkUpdateRequest", user_id: @admin.id }), @admin, reauthenticate: true
 
           assert_response :success
           assert_includes(response.body, "Secret admin topic")
@@ -188,7 +227,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
 
         should "render when the BUR has no forum topic" do
           @bur.update!(forum_topic: nil, forum_post: nil)
-          get_auth user_actions_path(search: { model_type: "BulkUpdateRequest", user_id: @admin.id }), @admin
+          get_auth user_actions_path(search: { model_type: "BulkUpdateRequest", user_id: @admin.id }), @admin, reauthenticate: true
 
           assert_response :success
           assert_select "td", text: "#{@admin.pretty_name} created a new BUR."
@@ -197,26 +236,26 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "return 400 for a user_id param that is an array or hash" do
-        get_auth user_actions_path(user_id: [@user.id]), create(:moderator_user)
+        get_auth user_actions_path(user_id: [@user.id]), create(:moderator_user), reauthenticate: true
         assert_response 400
 
-        get_auth user_actions_path(user_id: { a: @user.id }), create(:moderator_user)
+        get_auth user_actions_path(user_id: { a: @user.id }), create(:moderator_user), reauthenticate: true
         assert_response 400
       end
 
       should "return 422 for a search[user_id] param that is an array or hash" do
-        get_auth user_actions_path(search: { user_id: [@user.id] }), create(:moderator_user)
+        get_auth user_actions_path(search: { user_id: [@user.id] }), create(:moderator_user), reauthenticate: true
         assert_response 422
 
-        get_auth user_actions_path(search: { user_id: { a: @user.id }}), create(:moderator_user)
+        get_auth user_actions_path(search: { user_id: { a: @user.id }}), create(:moderator_user), reauthenticate: true
         assert_response 422
       end
 
       should "return 422 for a search[user_name] param that is an array or hash" do
-        get_auth user_actions_path(search: { user_name: [@user.name] }), create(:moderator_user)
+        get_auth user_actions_path(search: { user_name: [@user.name] }), create(:moderator_user), reauthenticate: true
         assert_response 422
 
-        get_auth user_actions_path(search: { user_name: { a: @user.name }}), create(:moderator_user)
+        get_auth user_actions_path(search: { user_name: { a: @user.name }}), create(:moderator_user), reauthenticate: true
         assert_response 422
       end
     end
@@ -230,7 +269,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       should "show the tag that was updated" do
         tag = create(:tag, name: "hatsune_miku")
         version = create(:tag_version, tag: tag, name: tag.name, updater: @user)
-        get_auth user_actions_path(search: { model_type: "TagVersion", user_id: @user.id }), @mod
+        get_auth user_actions_path(search: { model_type: "TagVersion", user_id: @user.id }), @mod, reauthenticate: true
 
         assert_response :success
         assert_select "td.event-column", text: "#{@user.name} updated the tag hatsune_miku."
@@ -239,7 +278,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
 
       should "show what a post was replaced with" do
         replacement = create(:post_replacement, creator: @user, replacement_url: "https://www.example.com/image.jpg")
-        get_auth user_actions_path(search: { model_type: "PostReplacement", user_id: @user.id }), @mod
+        get_auth user_actions_path(search: { model_type: "PostReplacement", user_id: @user.id }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal(["#{@user.name} replaced post ##{replacement.post_id} with https://www.example.com/image.jpg."], event_descriptions)
@@ -249,7 +288,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         banner = create(:admin_user)
         create(:ban, user: @user, banner: banner, duration: 1.week, reason: "spam.", created_at: 2.weeks.ago)
         create(:ban, user: @user, banner: banner, duration: Ban::FOREVER, reason: "more spam")
-        get_auth user_actions_path(search: { model_type: "Ban" }), @mod
+        get_auth user_actions_path(search: { model_type: "Ban" }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal([
@@ -262,21 +301,21 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         post = create(:post)
         comment = create(:comment, post: post)
         create(:comment_vote, comment: comment, user: @user, score: 1)
-        get_auth user_actions_path(search: { model_type: "CommentVote", user_id: @user.id }), @mod
+        get_auth user_actions_path(search: { model_type: "CommentVote", user_id: @user.id }), @mod, reauthenticate: true
         assert_equal(["#{@user.name} upvoted a comment by #{comment.creator.name} on post ##{post.id}."], event_descriptions)
 
         voter = create(:user)
         create(:comment_vote, comment: comment, user: voter, score: -1)
-        get_auth user_actions_path(search: { model_type: "CommentVote", user_id: voter.id }), @mod
+        get_auth user_actions_path(search: { model_type: "CommentVote", user_id: voter.id }), @mod, reauthenticate: true
         assert_equal(["#{voter.name} downvoted a comment by #{comment.creator.name} on post ##{post.id}."], event_descriptions)
 
         create(:post_vote, post: post, user: @mod, score: 1)
-        get_auth user_actions_path(search: { model_type: "PostVote", user_id: @mod.id }), @mod
+        get_auth user_actions_path(search: { model_type: "PostVote", user_id: @mod.id }), @mod, reauthenticate: true
         assert_equal(["#{@mod.name} upvoted post ##{post.id}."], event_descriptions)
 
         other_mod = create(:moderator_user)
         create(:post_vote, post: post, user: other_mod, score: -1)
-        get_auth user_actions_path(search: { model_type: "PostVote", user_id: other_mod.id }), other_mod
+        get_auth user_actions_path(search: { model_type: "PostVote", user_id: other_mod.id }), other_mod, reauthenticate: true
         assert_equal(["#{other_mod.name} downvoted post ##{post.id}."], event_descriptions)
       end
 
@@ -284,18 +323,18 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         create(:favorite_group, creator: @mod, name: "my_private_group", is_public: false)
         create(:favorite_group, creator: @mod, name: "my_public_group")
 
-        get_auth user_actions_path(search: { model_type: "FavoriteGroup" }), @mod
+        get_auth user_actions_path(search: { model_type: "FavoriteGroup" }), @mod, reauthenticate: true
         assert_response :success
         assert_equal(["#{@mod.name} created public favgroup my public group.", "#{@mod.name} created private favgroup my private group."], event_descriptions)
 
-        get_auth user_actions_path(search: { model_type: "FavoriteGroup" }), create(:moderator_user)
+        get_auth user_actions_path(search: { model_type: "FavoriteGroup" }), create(:moderator_user), reauthenticate: true
         assert_response :success
         assert_equal(["#{@mod.name} created public favgroup my public group."], event_descriptions)
       end
 
       should "show dmails sent by the moderator" do
         dmail = create(:dmail, owner: @mod, from: @mod, to: @user, title: "hello there")
-        get_auth user_actions_path(search: { model_type: "Dmail", user_id: @mod.id }), @mod
+        get_auth user_actions_path(search: { model_type: "Dmail", user_id: @mod.id }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal(["#{@mod.name} sent a dmail to #{@user.name} (hello there)."], event_descriptions)
@@ -308,7 +347,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         bur = as(@user) { create(:bulk_update_request, user: @user, forum_topic: topic) }
         create(:forum_post_vote, forum_post: forum_post, creator: @user, score: 1, created_at: 1.minute.ago)
         create(:forum_post_vote, forum_post: bur.forum_post, creator: @user, score: -1)
-        get_auth user_actions_path(search: { model_type: "ForumPostVote", user_id: @user.id }), @mod
+        get_auth user_actions_path(search: { model_type: "ForumPostVote", user_id: @user.id }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal(["#{@user.name} downvoted a BUR in topic Tag questions.", "#{@user.name} upvoted a post in topic Tag questions."], event_descriptions)
@@ -319,7 +358,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       should "show the reason and message of a disapproval" do
         disapproval1 = create(:post_disapproval, user: @user, reason: "poor_quality", message: "bad anatomy.", created_at: 1.minute.ago)
         disapproval2 = create(:post_disapproval, user: @user, reason: "disinterest", message: nil)
-        get_auth user_actions_path(search: { model_type: "PostDisapproval" }), @mod
+        get_auth user_actions_path(search: { model_type: "PostDisapproval" }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal([
@@ -331,11 +370,11 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
       should "show feedback in both the giver's and the receiver's history" do
         feedback = create(:user_feedback, user: @user, creator: @mod, category: "neutral")
 
-        get_auth user_actions_path(search: { model_type: "UserFeedback", user_id: @mod.id }), @mod
+        get_auth user_actions_path(search: { model_type: "UserFeedback", user_id: @mod.id }), @mod, reauthenticate: true
         assert_equal(["#{@mod.name} created a neutral feedback for #{@user.name}."], event_descriptions)
         assert_select "td.event-column a[href='#{user_feedback_path(feedback)}']", text: "neutral feedback"
 
-        get_auth user_actions_path(search: { model_type: "UserFeedback", user_id: @user.id }), @mod
+        get_auth user_actions_path(search: { model_type: "UserFeedback", user_id: @user.id }), @mod, reauthenticate: true
         assert_equal(["#{@user.name} received a neutral feedback from #{@mod.name}."], event_descriptions)
       end
 
@@ -344,7 +383,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         create(:gift_gold_upgrade, recipient: @user, purchaser: @mod, status: "complete", created_at: 2.minutes.ago)
         create(:gift_gold_upgrade, recipient: @user, purchaser: @mod, status: "refunded", created_at: 1.minute.ago)
         create(:gift_gold_upgrade, recipient: @user, purchaser: @mod, status: "pending")
-        get_auth user_actions_path(search: { model_type: "UserUpgrade" }), @mod
+        get_auth user_actions_path(search: { model_type: "UserUpgrade" }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal([
@@ -353,24 +392,24 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
           "#{@mod.name} upgraded to Gold.",
         ], event_descriptions)
 
-        get_auth user_actions_path(search: { model_type: "UserUpgrade" }), create(:moderator_user)
+        get_auth user_actions_path(search: { model_type: "UserUpgrade" }), create(:moderator_user), reauthenticate: true
         assert_response :success
         assert_equal([], event_descriptions)
       end
 
       should "show which tag was aliased or implied to which" do
         create(:tag_alias, creator: @user, antecedent_name: "kitten", consequent_name: "cat")
-        get_auth user_actions_path(search: { model_type: "TagAlias" }), @mod
+        get_auth user_actions_path(search: { model_type: "TagAlias" }), @mod, reauthenticate: true
         assert_equal(["#{@user.name} aliased kitten to cat."], event_descriptions)
 
         create(:tag_implication, creator: @user, antecedent_name: "cat_ears", consequent_name: "animal_ears")
-        get_auth user_actions_path(search: { model_type: "TagImplication" }), @mod
+        get_auth user_actions_path(search: { model_type: "TagImplication" }), @mod, reauthenticate: true
         assert_equal(["#{@user.name} implied cat ears to animal ears."], event_descriptions)
       end
 
       should "show who was reported and why" do
         report = create(:moderation_report, creator: @user, reason: "spam")
-        get_auth user_actions_path(search: { model_type: "ModerationReport" }), @mod
+        get_auth user_actions_path(search: { model_type: "ModerationReport" }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal(["#{@user.name} reported a comment by #{report.model.creator.name} (spam)."], event_descriptions)
@@ -378,7 +417,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
 
       should "show the old and new name of a name change" do
         create(:user_name_change_request, user: @user, original_name: "alice", desired_name: "bob")
-        get_auth user_actions_path(search: { model_type: "UserNameChangeRequest" }), @mod
+        get_auth user_actions_path(search: { model_type: "UserNameChangeRequest" }), @mod, reauthenticate: true
 
         assert_response :success
         assert_equal(["bob changed their name from alice to bob."], event_descriptions)
@@ -386,7 +425,7 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
 
       should "show the user and link to their history" do
         create(:post_appeal, creator: @user)
-        get_auth user_actions_path(search: { model_type: "PostAppeal" }), @mod
+        get_auth user_actions_path(search: { model_type: "PostAppeal" }), @mod, reauthenticate: true
 
         assert_response :success
         assert_select "td.date-column a[href='#{user_path(@user)}']", text: @user.name

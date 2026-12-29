@@ -12,22 +12,30 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
     context "#index" do
       should "not let regular users see emails belonging to other users" do
-        get_auth emails_path, @user
+        get_auth emails_path, @user, reauthenticate: true
         assert_response 403
       end
 
-      should "let mods see emails belonging to themselves and all users below mod level" do
-        @mod1 = create(:user_with_2fa, level: User::Levels::MODERATOR, email_address: build(:email_address))
-        @mod2 = create(:user_with_2fa, level: User::Levels::MODERATOR, email_address: build(:email_address))
+      should "not let mods or admins list emails" do
+        get_auth emails_path, create(:moderator_user), reauthenticate: true
+        assert_response 403
 
-        get_auth emails_path, @mod1
+        get_auth emails_path(format: :json), create(:admin_user), reauthenticate: true
+        assert_response 403
+      end
+
+      should "let superadmins see emails belonging to themselves and all users below superadmin level" do
+        @superadmin1 = create(:user_with_2fa, level: User::Levels::SUPERADMIN, email_address: build(:email_address))
+        @superadmin2 = create(:user_with_2fa, level: User::Levels::SUPERADMIN, email_address: build(:email_address))
+
+        get_auth emails_path, @superadmin1, reauthenticate: true
 
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#email-address-#{@user.email_address.id}", count: 1
         assert_select "#email-address-#{@other_user.email_address.id}", count: 1
-        assert_select "#email-address-#{@mod1.email_address.id}", count: 1
-        assert_select "#email-address-#{@mod2.email_address.id}", count: 0
+        assert_select "#email-address-#{@superadmin1.email_address.id}", count: 1
+        assert_select "#email-address-#{@superadmin2.email_address.id}", count: 0
       end
 
       should "search for disposable email addresses" do
@@ -35,11 +43,52 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         @other_user.email_address.update!(address: "user@mailinator.com")
         ids = [@user.email_address.id, @other_user.email_address.id].join(",")
 
-        get_auth emails_path, create(:moderator_user), params: { search: { id: ids, is_restricted: "true" }}, as: :json
+        login_as(create(:superadmin_user), reauthenticate: true)
+        get emails_path, params: { search: { id: ids, is_restricted: "true" }}, as: :json
         assert_equal(["user@mailinator.com"], response.parsed_body.pluck("address"))
 
-        get_auth emails_path, create(:moderator_user), params: { search: { id: ids, is_restricted: "false" }}, as: :json
+        get emails_path, params: { search: { id: ids, is_restricted: "false" }}, as: :json
         assert_equal(["user@gmail.com"], response.parsed_body.pluck("address"))
+      end
+
+      should "require superadmins to confirm their password" do
+        superadmin = create(:superadmin_user)
+
+        get_auth emails_path, superadmin
+        assert_redirected_to confirm_password_session_path(url: emails_path)
+
+        get_auth emails_path(format: :json), superadmin
+        assert_redirected_to confirm_password_session_path(url: emails_path(format: :json))
+      end
+
+      should "not let anonymous users see emails" do
+        get emails_path
+        assert_response 403
+      end
+
+      should "not work with an API key" do
+        superadmin = create(:superadmin_user)
+        api_key = create(:api_key, user: superadmin, permitted_ip_addresses: ["5.6.7.8"])
+
+        get emails_path(format: :json), headers: { REMOTE_ADDR: "5.6.7.8", HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{superadmin.name}:#{api_key.key}")}" }
+        assert_redirected_to confirm_password_session_path(url: emails_path(format: :json))
+      end
+
+      should "not return more than 20 emails per page" do
+        user_attributes = @user.attributes.slice(*User.column_names).except("id")
+        user_ids = User.insert_all!(Array.new(20) { |n| { **user_attributes, name: "emailtest#{n}" } }).pluck("id") # rubocop:disable Rails/SkipsModelValidations
+        EmailAddress.insert_all!(user_ids.map { |id| { user_id: id, address: "#{id}@ogres.net", normalized_address: "#{id}@ogres.net" } }) # rubocop:disable Rails/SkipsModelValidations
+
+        get_auth emails_path(limit: 1000), create(:superadmin_user), as: :json, reauthenticate: true
+
+        assert_response :success
+        assert_equal(20, response.parsed_body.size)
+      end
+
+      should "be rate limited" do
+        get_auth emails_path(format: :json), create(:superadmin_user), reauthenticate: true
+        assert_response :success
+        assert_rate_limit("emails:index", per_minute: 6, burst: 10)
       end
     end
 
@@ -95,15 +144,82 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         @mod2 = create(:moderator_user)
         @user.email_address.destroy!
 
-        get_auth user_email_path(@user), @mod1, as: :json
+        get_auth user_email_path(@user), @mod1, as: :json, reauthenticate: true
         assert_response 404
 
         get_auth user_email_path(@mod2), @mod1, as: :json
         assert_response 403
       end
+
+      should "require mods to confirm their password to see another user's email" do
+        mod = create(:user_with_2fa, level: User::Levels::MODERATOR, email_address: build(:email_address))
+
+        get_auth user_email_path(@user, format: :json), mod
+        assert_redirected_to confirm_password_session_path(url: user_email_path(@user, format: :json))
+
+        get_auth email_path(@user.email_address, format: :json), mod
+        assert_redirected_to confirm_password_session_path(url: email_path(@user.email_address, format: :json))
+
+        get_auth user_email_path(mod, format: :json), mod
+        assert_response :success
+
+        get_auth user_email_path(@user, format: :json), mod, reauthenticate: true
+        assert_response :success
+        assert_equal("bob@ogres.net", response.parsed_body["address"])
+
+        get_auth email_path(@user.email_address, format: :json), mod
+        assert_response :success
+        assert_equal("bob@ogres.net", response.parsed_body["address"])
+      end
+
+      should "only let API keys see the user's own email" do
+        mod = create(:moderator_user, email_address: build(:email_address, address: "mod@ogres.net"))
+        api_key = create(:api_key, user: mod, permitted_ip_addresses: ["5.6.7.8"])
+        headers = { REMOTE_ADDR: "5.6.7.8", HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{mod.name}:#{api_key.key}")}" }
+
+        get user_email_path(mod, format: :json), headers: headers
+        assert_response :success
+        assert_equal("mod@ogres.net", response.parsed_body["address"])
+
+        get user_email_path(@user, format: :json), headers: headers
+        assert_redirected_to confirm_password_session_path(url: user_email_path(@user, format: :json))
+
+        get email_path(@user.email_address, format: :json), headers: headers
+        assert_redirected_to confirm_password_session_path(url: email_path(@user.email_address, format: :json))
+      end
+
+      should "be rate limited when viewing other users' emails" do
+        mod = create(:user_with_2fa, level: User::Levels::MODERATOR, email_address: build(:email_address))
+        login_as(mod, reauthenticate: true)
+
+        get user_email_path(@user, format: :json)
+        assert_response :success
+        assert_rate_limit("emails:show", per_minute: 6, burst: 10)
+
+        get email_path(@other_user.email_address, format: :json)
+        assert_response :success
+        assert_rate_limit("emails:show", per_minute: 6, burst: 10)
+
+        get user_email_path(mod, format: :json)
+        assert_response :success
+        assert_nil(response.headers["X-Rate-Limit"])
+      end
     end
 
     context "#edit" do
+      should "be rate limited when viewing other users' emails" do
+        admin = create(:user_with_2fa, level: User::Levels::ADMIN, email_address: build(:email_address))
+        login_as(admin, reauthenticate: true)
+
+        get edit_user_email_path(@user)
+        assert_response :success
+        assert_rate_limit("emails:edit", per_minute: 6, burst: 10)
+
+        get edit_user_email_path(admin)
+        assert_response :success
+        assert_nil(response.headers["X-Rate-Limit"])
+      end
+
       should "return 404 for a nonexistent user" do
         get edit_user_email_path(0)
         assert_response 404

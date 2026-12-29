@@ -2,7 +2,7 @@
 
 class EmailAddressPolicy < ApplicationPolicy
   def index?
-    user.is_moderator?
+    user.is_superadmin?
   end
 
   def show?
@@ -44,6 +44,21 @@ class EmailAddressPolicy < ApplicationPolicy
     record.id == user.id && record.email_address.present?
   end
 
+  def rate_limit_for_index(**_options)
+    { rate: 1.0 / 10.seconds, burst: 10 }
+  end
+
+  def rate_limit_for_show(**_options)
+    if record.user_id == user.id
+      {}
+    else
+      { rate: 1.0 / 10.seconds, burst: 10 }
+    end
+  end
+
+  # The edit page shows the user's current email.
+  alias_method :rate_limit_for_edit, :rate_limit_for_show
+
   def rate_limit_for_send_confirmation(**_options)
     { rate: 1.0 / 10.minutes, burst: 3 }
   end
@@ -66,7 +81,7 @@ class EmailAddressPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if user.is_superadmin?
       relation.where(user: User.where(level: ...user.level).or(User.where(id: user.id)))
     else
       relation.none

@@ -74,8 +74,8 @@ class ApiKey < ApplicationRecord
     end
   end
 
-  # Moderator API keys can read IPs, emails, and other private user data through any endpoint (e.g. with
-  # `only=uploader[last_ip_addr]`), so they must be bound to IP addresses in case they're leaked.
+  # Moderator API keys can read private user data, like who flagged a post, so they must be bound to IP addresses in
+  # case they're leaked.
   def validate_ip_addresses
     if missing_required_ip_restriction?
       errors.add(:permitted_ip_addresses, "can't be blank")

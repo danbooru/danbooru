@@ -6,10 +6,10 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
       should "return 400 for a user_id param that isn't a string or integer" do
         @mod = create(:moderator_user)
 
-        get_auth user_events_path(user_id: [@user.id]), @mod
+        get_auth user_events_path(user_id: [@user.id]), @mod, reauthenticate: true
         assert_response 400
 
-        get_auth user_events_path(user_id: { a: 1 }), @mod, as: :json
+        get_auth user_events_path(user_id: { a: 1 }), @mod, as: :json, reauthenticate: true
         assert_response 400
       end
 
@@ -30,8 +30,77 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("no-store", response.headers["Cache-Control"])
       end
 
+      should "require moderators to confirm their password" do
+        mod = create(:moderator_user)
+
+        get_auth user_events_path, mod
+        assert_redirected_to confirm_password_session_path(url: user_events_path)
+
+        get_auth user_events_path(format: :json), mod
+        assert_redirected_to confirm_password_session_path(url: user_events_path(format: :json))
+
+        get_auth user_user_events_path(@user), mod
+        assert_redirected_to confirm_password_session_path(url: user_user_events_path(@user))
+      end
+
+      should "let moderators see only their own events without confirming their password" do
+        mod = create(:moderator_user)
+        create(:user_event, user: mod)
+
+        get_auth user_user_events_path(mod), mod
+        assert_response :success
+
+        get_auth user_user_events_path(mod), mod, as: :json
+        assert_response :success
+        assert_equal([mod.id], response.parsed_body.pluck("user_id").uniq)
+
+        get_auth user_user_events_path(mod, search: { user_id: @user.id }), mod, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "only let API keys see the key owner's events" do
+        mod = create(:moderator_user)
+        mod_key = create(:api_key, user: mod, permitted_ip_addresses: ["5.6.7.8"])
+        user_key = create(:api_key, user: @user)
+
+        get user_events_path(format: :json), headers: { REMOTE_ADDR: "5.6.7.8", HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{mod.name}:#{mod_key.key}")}" }
+        assert_redirected_to confirm_password_session_path(url: user_events_path(format: :json))
+
+        create(:user_event, user: mod)
+        get user_user_events_path(mod, format: :json), headers: { REMOTE_ADDR: "5.6.7.8", HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{mod.name}:#{mod_key.key}")}" }
+        assert_response :success
+        assert_equal([mod.id], response.parsed_body.pluck("user_id").uniq)
+
+        get user_events_path(format: :json), headers: { HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{@user.name}:#{user_key.key}")}" }
+        assert_response :success
+        assert_equal([@user.id], response.parsed_body.pluck("user_id").uniq)
+      end
+
+      should "not return more than 100 events per page" do
+        event_attributes = @user.user_events.first.attributes.except("id")
+        UserEvent.insert_all!(Array.new(100) { event_attributes }) # rubocop:disable Rails/SkipsModelValidations
+
+        get_auth user_events_path(limit: 1000), create(:moderator_user), as: :json, reauthenticate: true
+
+        assert_response :success
+        assert_equal(100, response.parsed_body.size)
+      end
+
+      should "be rate limited for moderators" do
+        get_auth user_events_path(format: :json), create(:moderator_user), reauthenticate: true
+        assert_response :success
+        assert_rate_limit("user_events:index", per_minute: 6, burst: 30)
+      end
+
+      should "not be rate limited for regular users" do
+        get_auth user_events_path(format: :json), @user
+        assert_response :success
+        assert_nil(response.headers["X-Rate-Limit"])
+      end
+
       should "only link to the user actions page for moderators" do
-        get_auth user_events_path, create(:moderator_user)
+        get_auth user_events_path, create(:moderator_user), reauthenticate: true
         assert_select "a#subnav-user-actions[href='#{user_actions_path}']", count: 1
 
         get_auth user_events_path, @user
@@ -40,7 +109,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "show the user's navbar links to moderators on the user's events page" do
-        get_auth user_user_events_path(@user), create(:moderator_user)
+        get_auth user_user_events_path(@user), create(:moderator_user), reauthenticate: true
 
         assert_response :success
         assert_select "#subnav-menu a[href='#{new_dmail_path(dmail: { to_id: @user.id })}']", text: "Send message", count: 1
@@ -50,7 +119,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         @mod = create(:moderator_user)
         create(:user_event, user: @mod, category: :login)
 
-        get_auth user_events_path, @mod
+        get_auth user_events_path, @mod, reauthenticate: true
 
         assert_response :success
         assert_select "tbody tr", count: UserEvent.count
@@ -71,7 +140,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal([false], response.parsed_body.map { |event| event.key?("session_id") || event.key?("user_agent") }.uniq)
 
-        get_auth user_events_path(search: { user_id: @user.id }), create(:moderator_user), as: :json
+        get_auth user_events_path(search: { user_id: @user.id }), create(:moderator_user), as: :json, reauthenticate: true
         assert_response :success
         assert_equal([true], response.parsed_body.map { |event| event.key?("session_id") && event.key?("user_agent") }.uniq)
       end
@@ -81,12 +150,12 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         create(:user_event, user: @user, category: :failed_login, user_agent: "Chrome/131.0.0.0")
         create(:user_event, user: @user, category: :failed_login, user_agent: "NSPlayer/abc")
 
-        get_auth user_events_path, @mod
+        get_auth user_events_path, @mod, reauthenticate: true
         assert_response :success
         assert_select "a[title='Chrome/131.0.0.0']"
         assert_select "a[title='NSPlayer/abc']"
 
-        get_auth user_user_events_path(@user), @mod
+        get_auth user_user_events_path(@user), @mod, reauthenticate: true
         assert_response :success
         assert_select "a[title='Chrome/131.0.0.0']"
         assert_select "a[title='NSPlayer/abc']"
@@ -95,7 +164,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
       should "describe every category of event in list mode" do
         UserEvent.categories.each_key { |category| create(:user_event, user: @user2, category: category) }
 
-        get_auth user_user_events_path(@user2, limit: 100), create(:moderator_user)
+        get_auth user_user_events_path(@user2, limit: 100), create(:moderator_user), reauthenticate: true
 
         assert_response :success
         assert_select "#p-list-listing a[href='#{user_path(@user2)}']", text: @user2.name, count: @user2.user_events.count
@@ -148,7 +217,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         banned_user = create(:banned_user)
         create(:user_event, user: banned_user)
 
-        get_auth user_events_path, create(:moderator_user)
+        get_auth user_events_path, create(:moderator_user), reauthenticate: true
         assert_response :success
         assert_select "tbody tr", text: /Banned/, count: 1
         assert_select "tr[data-user-id='#{banned_user.id}'] a", text: "Banned", count: 1
@@ -177,14 +246,14 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           create(:user_event, user: @user3, ip_addr: "8.8.8.8")
           create(:ip_geolocation, ip_addr: "8.8.8.8", city: "Mountain View", country: "US", is_proxy: true)
 
-          get_auth user_events_path(search: { user_id: @user3.id }), @mod
+          get_auth user_events_path(search: { user_id: @user3.id }), @mod, reauthenticate: true
           assert_response :success
           assert_select "td.location-column", text: /Mountain View,\s+US/
           assert_select "td.ip-address-column a", text: "8.8.8.8"
           assert_select "td.ip-address-column a", text: "Proxy"
           assert_select "td.ip-address-column a[href='#{ip_address_path("8.8.8.8")}']"
 
-          get_auth user_user_events_path(@user3), @mod
+          get_auth user_user_events_path(@user3), @mod, reauthenticate: true
           assert_response :success
           assert_select "#p-list-listing a", text: "Mountain View"
           assert_select "#p-list-listing a", text: "US"
@@ -239,13 +308,13 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         should "label Tor addresses" do
           create(:user_event, user: @user3, ip_addr: "2405:8100:8000::1")
 
-          get_auth user_events_path(search: { user_id: @user3.id }), @mod
+          get_auth user_events_path(search: { user_id: @user3.id }), @mod, reauthenticate: true
           assert_response :success
           assert_select "td.location-column a", text: "Tor"
           assert_select "td.ip-address-column a", text: "Proxy"
           assert_select "td.ip-address-column a[title='2405:8100:8000::1']", text: "2405:8100:8000::/64"
 
-          get_auth user_user_events_path(@user3), @mod
+          get_auth user_user_events_path(@user3), @mod, reauthenticate: true
           assert_response :success
           assert_select "#p-list-listing a", text: "Tor"
           assert_select "#p-list-listing a", text: "Proxy"
@@ -256,7 +325,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           event = create(:user_event, user: @user3, user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
           create(:user_event, user: @user3, user_agent: "curl/7.61.1")
 
-          get_auth user_events_path(search: { user_id: @user3.id }), @mod
+          get_auth user_events_path(search: { user_id: @user3.id }), @mod, reauthenticate: true
           assert_response :success
           browser_link = css_select("td.browser-column a").find { |a| a.text == "Firefox 128" }
           os_link = css_select("td.os-column a").find { |a| a.text == "Linux x86_64" }
@@ -272,7 +341,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
 
         should "not show a browser or OS in list mode when the user agent is blank" do
           create(:user_event, user: @user3, user_agent: "")
-          get_auth user_user_events_path(@user3), @mod
+          get_auth user_user_events_path(@user3), @mod, reauthenticate: true
 
           assert_response :success
           assert_select "#p-list-listing a[title='']", count: 0
@@ -292,7 +361,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           create(:user_event, user: sockpuppet, ip_addr: "8.8.8.9")
           create(:ip_geolocation, ip_addr: "8.8.8.9", city: "Los Angeles", country: "US")
 
-          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user)
+          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user), reauthenticate: true
 
           assert_response :success
           assert_select "strong", text: "Other Accounts"
@@ -306,7 +375,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           sockpuppet = create(:user)
           create(:user_event, user: sockpuppet, ip_addr: "8.8.8.9")
 
-          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user)
+          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user), reauthenticate: true
 
           assert_response :success
           assert_select ".chip-primary-bg a[data-user-id='#{sockpuppet.id}']"
@@ -317,7 +386,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           sockpuppet = create(:banned_user)
           create(:user_event, user: sockpuppet, session_id: @shared_event.session_id)
 
-          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user)
+          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user), reauthenticate: true
 
           assert_response :success
           assert_select "a.user-banned-color[data-user-id='#{sockpuppet.id}']"
@@ -340,7 +409,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         create(:user_event, user: create(:moderator_user), category: :login)
         create(:user_event, user: create(:admin_user), category: :login)
 
-        get_auth user_events_path, @mod, as: :json
+        get_auth user_events_path, @mod, as: :json, reauthenticate: true
 
         assert_response :success
         assert_equal([@user.id, @user2.id, @mod.id].sort, response.parsed_body.pluck("user_id").uniq.sort)
@@ -350,7 +419,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         @superadmin = create(:superadmin_user)
         create(:user_event, user: @superadmin, category: :login)
 
-        get_auth user_events_path, create(:admin_user), as: :json
+        get_auth user_events_path, create(:admin_user), as: :json, reauthenticate: true
 
         assert_response :success
         assert_not_includes(response.parsed_body.pluck("user_id"), @superadmin.id)
@@ -364,7 +433,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         create(:user_event, user: @admin, category: :login, session_id: session_id)
         create(:user_event, user: @user3, category: :login, session_id: session_id)
 
-        get_auth user_events_path(user_id: @user.id, mode: "table"), @mod
+        get_auth user_events_path(user_id: @user.id, mode: "table"), @mod, reauthenticate: true
 
         assert_response :success
         assert_match(/sockpuppet_user/, response.body)
@@ -400,13 +469,13 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         @mod = create(:moderator_user)
         event = @user.user_events.first
 
-        get_auth user_events_path(search: { session_id: event.session_id }), @mod, as: :json
+        get_auth user_events_path(search: { session_id: event.session_id }), @mod, as: :json, reauthenticate: true
         assert_equal([event.id], response.parsed_body.pluck("id"))
 
-        get_auth user_events_path(search: { user_agent_ilike: "nonexistent*" }), @mod, as: :json
+        get_auth user_events_path(search: { user_agent_ilike: "nonexistent*" }), @mod, as: :json, reauthenticate: true
         assert_equal([], response.parsed_body)
 
-        get_auth user_events_path(search: { session_id_like: "*" }), @mod, as: :json
+        get_auth user_events_path(search: { session_id_like: "*" }), @mod, as: :json, reauthenticate: true
         assert_response 422
       end
 
@@ -415,16 +484,16 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         windows = create(:user_event, user: create(:user), user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
         linux = create(:user_event, user: windows.user, user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
 
-        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "windows" }), mod, as: :json
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "windows" }), mod, as: :json, reauthenticate: true
         assert_equal([windows.id], response.parsed_body.pluck("id"))
 
-        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "*linux*firefox*" }), mod, as: :json
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "*linux*firefox*" }), mod, as: :json, reauthenticate: true
         assert_equal([linux.id], response.parsed_body.pluck("id"))
 
-        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "linux*" }), mod, as: :json
+        get_auth user_events_path(search: { user_id: windows.user_id, user_agent_matches: "linux*" }), mod, as: :json, reauthenticate: true
         assert_equal([], response.parsed_body)
 
-        get_auth user_events_path(search: { user_agent_matches: ["windows"] }), mod, as: :json
+        get_auth user_events_path(search: { user_agent_matches: ["windows"] }), mod, as: :json, reauthenticate: true
         assert_response 422
 
         get_auth user_events_path(search: { user_agent_matches: "windows" }), windows.user, as: :json
@@ -436,7 +505,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "input#search_session_id", count: 0
         assert_select "input#search_user_agent_matches", count: 0
 
-        get_auth user_events_path(mode: "table", search: { user_agent_matches: "Windows" }), create(:moderator_user)
+        get_auth user_events_path(mode: "table", search: { user_agent_matches: "Windows" }), create(:moderator_user), reauthenticate: true
         assert_select "input#search_session_id", count: 1
         assert_select "input#search_user_agent_matches[value='Windows']", count: 1
       end
@@ -462,7 +531,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tbody a", text: event.session_id.first(7), count: 0
         assert_select "a[href=?]", ip_address_path(event.ip_addr), count: 0
 
-        get_auth user_user_events_path(user), create(:moderator_user)
+        get_auth user_user_events_path(user), create(:moderator_user), reauthenticate: true
         assert_select "#p-list-listing a", text: "Proxy"
         assert_select "#p-list-listing a", text: "Firefox 128"
         assert_select "#p-list-listing a", text: event.session_id.first(7)
@@ -473,10 +542,10 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         event = create(:user_event, user: @user, user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0")
         mod = create(:moderator_user)
 
-        get_auth user_user_events_path(@user), mod
+        get_auth user_user_events_path(@user), mod, reauthenticate: true
         link = css_select("#p-list-listing a").find { |a| a.text == "Windows 10" }
 
-        get_auth link["href"], mod
+        get_auth link["href"], mod, reauthenticate: true
         assert_select "a", text: event.session_id.first(7)
       end
 
@@ -486,10 +555,10 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         other_event = create(:user_event, user: @user, user_agent: "#{user_agent} Grabber/7.5.1")
         mod = create(:moderator_user)
 
-        get_auth user_events_path(mode: "table"), mod
+        get_auth user_events_path(mode: "table"), mod, reauthenticate: true
         link = css_select("tbody a").find { |a| a.text == "Firefox 128" }.next_element
 
-        get_auth link["href"], mod
+        get_auth link["href"], mod, reauthenticate: true
         assert_select "input#search_user_agent_matches[value=?]", %{"#{user_agent}"}
         assert_select "tbody a", text: event.session_id.first(7), count: 1
         assert_select "tbody a", text: other_event.session_id.first(7), count: 0
@@ -500,7 +569,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         missing_event = create(:user_event, user: @user, user_agent: nil)
         create(:user_event, user: @user, user_agent: "curl/8.0")
 
-        get_auth user_events_path(search: { user_id: @user.id, user_agent_matches: '""' }), create(:moderator_user), as: :json
+        get_auth user_events_path(search: { user_id: @user.id, user_agent_matches: '""' }), create(:moderator_user), as: :json, reauthenticate: true
 
         assert_response :success
         assert_equal([missing_event.id, empty_event.id], response.parsed_body.pluck("id"))
@@ -523,7 +592,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         event = create(:user_event, user: @user)
         create(:ip_geolocation, ip_addr: event.ip_addr, is_proxy: true)
 
-        get_auth user_events_path(mode: "table", search: { ip_addr: event.ip_addr.to_s }), create(:moderator_user)
+        get_auth user_events_path(mode: "table", search: { ip_addr: event.ip_addr.to_s }), create(:moderator_user), reauthenticate: true
         assert_response :success
 
         link = css_select("#c-user-events a").find { |a| a.text == "Proxy" }

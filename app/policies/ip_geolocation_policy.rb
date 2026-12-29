@@ -5,6 +5,10 @@ class IpGeolocationPolicy < ApplicationPolicy
     user.is_moderator?
   end
 
+  def rate_limit_for_index(**_options)
+    { rate: 1.0 / 10.seconds, burst: 30 }
+  end
+
   def visible(relation)
     if user.is_moderator?
       relation
