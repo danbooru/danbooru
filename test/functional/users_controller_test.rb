@@ -873,11 +873,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           create(:email_address, user: @user)
         end
 
-        should "show the email address to the user themselves" do
+        should "not show the email address to the user themselves" do
           get_auth user_path(@user), @user
 
           assert_response :success
-          assert_select ".user-email-address", count: 1
+          assert_select ".user-email-address", count: 0
         end
 
         should "show the email address to mods" do
