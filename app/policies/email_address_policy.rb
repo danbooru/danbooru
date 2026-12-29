@@ -2,7 +2,7 @@
 
 class EmailAddressPolicy < ApplicationPolicy
   def index?
-    user.is_moderator?
+    user.is_superadmin?
   end
 
   def show?
@@ -81,7 +81,7 @@ class EmailAddressPolicy < ApplicationPolicy
   end
 
   def visible(relation)
-    if user.is_moderator?
+    if user.is_superadmin?
       relation.where(user: User.where(level: ...user.level).or(User.where(id: user.id)))
     else
       relation.none

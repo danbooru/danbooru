@@ -16,18 +16,26 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
-      should "let mods see emails belonging to themselves and all users below mod level" do
-        @mod1 = create(:user_with_2fa, level: User::Levels::MODERATOR, email_address: build(:email_address))
-        @mod2 = create(:user_with_2fa, level: User::Levels::MODERATOR, email_address: build(:email_address))
+      should "not let mods or admins list emails" do
+        get_auth emails_path, create(:moderator_user), reauthenticate: true
+        assert_response 403
 
-        get_auth emails_path, @mod1, reauthenticate: true
+        get_auth emails_path(format: :json), create(:admin_user), reauthenticate: true
+        assert_response 403
+      end
+
+      should "let superadmins see emails belonging to themselves and all users below superadmin level" do
+        @superadmin1 = create(:user_with_2fa, level: User::Levels::SUPERADMIN, email_address: build(:email_address))
+        @superadmin2 = create(:user_with_2fa, level: User::Levels::SUPERADMIN, email_address: build(:email_address))
+
+        get_auth emails_path, @superadmin1, reauthenticate: true
 
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
         assert_select "#email-address-#{@user.email_address.id}", count: 1
         assert_select "#email-address-#{@other_user.email_address.id}", count: 1
-        assert_select "#email-address-#{@mod1.email_address.id}", count: 1
-        assert_select "#email-address-#{@mod2.email_address.id}", count: 0
+        assert_select "#email-address-#{@superadmin1.email_address.id}", count: 1
+        assert_select "#email-address-#{@superadmin2.email_address.id}", count: 0
       end
 
       should "search for disposable email addresses" do
@@ -35,7 +43,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         @other_user.email_address.update!(address: "user@mailinator.com")
         ids = [@user.email_address.id, @other_user.email_address.id].join(",")
 
-        login_as(create(:moderator_user), reauthenticate: true)
+        login_as(create(:superadmin_user), reauthenticate: true)
         get emails_path, params: { search: { id: ids, is_restricted: "true" }}, as: :json
         assert_equal(["user@mailinator.com"], response.parsed_body.pluck("address"))
 
@@ -43,13 +51,13 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["user@gmail.com"], response.parsed_body.pluck("address"))
       end
 
-      should "require mods to confirm their password" do
-        mod = create(:moderator_user)
+      should "require superadmins to confirm their password" do
+        superadmin = create(:superadmin_user)
 
-        get_auth emails_path, mod
+        get_auth emails_path, superadmin
         assert_redirected_to confirm_password_session_path(url: emails_path)
 
-        get_auth emails_path(format: :json), mod
+        get_auth emails_path(format: :json), superadmin
         assert_redirected_to confirm_password_session_path(url: emails_path(format: :json))
       end
 
@@ -59,10 +67,10 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not work with an API key" do
-        mod = create(:moderator_user)
-        api_key = create(:api_key, user: mod, permitted_ip_addresses: ["5.6.7.8"])
+        superadmin = create(:superadmin_user)
+        api_key = create(:api_key, user: superadmin, permitted_ip_addresses: ["5.6.7.8"])
 
-        get emails_path(format: :json), headers: { REMOTE_ADDR: "5.6.7.8", HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{mod.name}:#{api_key.key}")}" }
+        get emails_path(format: :json), headers: { REMOTE_ADDR: "5.6.7.8", HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{superadmin.name}:#{api_key.key}")}" }
         assert_redirected_to confirm_password_session_path(url: emails_path(format: :json))
       end
 
@@ -71,14 +79,14 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         user_ids = User.insert_all!(Array.new(20) { |n| { **user_attributes, name: "emailtest#{n}" } }).pluck("id") # rubocop:disable Rails/SkipsModelValidations
         EmailAddress.insert_all!(user_ids.map { |id| { user_id: id, address: "#{id}@ogres.net", normalized_address: "#{id}@ogres.net" } }) # rubocop:disable Rails/SkipsModelValidations
 
-        get_auth emails_path(limit: 1000), create(:moderator_user), as: :json, reauthenticate: true
+        get_auth emails_path(limit: 1000), create(:superadmin_user), as: :json, reauthenticate: true
 
         assert_response :success
         assert_equal(20, response.parsed_body.size)
       end
 
       should "be rate limited" do
-        get_auth emails_path(format: :json), create(:moderator_user), reauthenticate: true
+        get_auth emails_path(format: :json), create(:superadmin_user), reauthenticate: true
         assert_response :success
         assert_rate_limit("emails:index", per_minute: 6, burst: 10)
       end
