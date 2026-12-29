@@ -799,6 +799,33 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           end
         end
 
+        context "who verified their email while self-verification was disabled" do
+          should "be able to resend the confirmation email to unrestrict their account" do
+            @restricted_user.email_address.update!(address: "test@gmail.com", is_verified: true)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+            assert_response :success
+            assert_select "#a-verify h1", text: "Verify Account"
+            assert_select "form[action=?]", send_confirmation_user_email_path(@restricted_user)
+
+            get email_verification_url(@restricted_user)
+            assert_equal(true, @restricted_user.reload.is_member?)
+          end
+        end
+
+        context "with a verified email address that can't be used to verify their account" do
+          should "tell the user to change their email address" do
+            @restricted_user.email_address.update!(address: "test@mailinator.com", is_verified: true)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+
+            assert_response :success
+            assert_select "#a-verify p", text: /can't be used to unrestrict your account/
+            assert_select "#a-verify a[href=?]", "https://mail.google.com", text: "Gmail"
+            assert_select "#a-verify a[href=?]", edit_user_email_path(@restricted_user)
+          end
+        end
+
         context "with a disposable email address" do
           should "leave the user's account restricted" do
             @restricted_user.email_address.update!(address: "test@mailinator.com")
