@@ -1,17 +1,18 @@
 # frozen_string_literal: true
 
 class IpBansController < ApplicationController
-  respond_to :html, :xml, :json, :js
+  requires_reauthentication
+  respond_to :html, :xml, :json
 
   def index
-    @ip_bans = authorize IpBan.paginated_search(params, count_pages: true)
+    @ip_bans = authorize IpBan.paginated_search(params, max_limit: 100, count_pages: true)
     @ip_bans = @ip_bans.includes(:creator) if request.format.html?
 
     respond_with(@ip_bans)
   end
 
   def show
-    @ip_ban = authorize IpBan.find(params[:id])
+    @ip_ban = authorize IpBan.visible(current_user).find(params[:id])
 
     respond_with(@ip_ban) do |format|
       format.html { redirect_to ip_bans_path(search: { id: @ip_ban.id }) }
@@ -30,9 +31,9 @@ class IpBansController < ApplicationController
   end
 
   def update
-    @ip_ban = authorize IpBan.find(params[:id])
+    @ip_ban = authorize IpBan.visible(current_user).find(params[:id])
     @ip_ban.update(permitted_attributes(@ip_ban))
 
-    respond_with(@ip_ban)
+    respond_with(@ip_ban, location: ip_bans_path)
   end
 end

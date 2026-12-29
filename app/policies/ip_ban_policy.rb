@@ -13,6 +13,12 @@ class IpBanPolicy < ApplicationPolicy
     user.is_moderator?
   end
 
+  def rate_limit_for_index(**_options)
+    { rate: 1.0 / 10.seconds, burst: 60 }
+  end
+
+  alias_method :rate_limit_for_show, :rate_limit_for_index
+
   def rate_limit_for_write(**_options)
     { action: "ip_bans:write", rate: 1.0 / 1.minute, burst: 60 } # 60 per hour, 120 in first hour
   end
