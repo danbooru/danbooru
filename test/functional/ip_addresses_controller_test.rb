@@ -20,6 +20,12 @@ class IpAddressesControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "be rate limited" do
+        get_auth ip_address_path("1.2.3.4"), @mod
+        assert_response :success
+        assert_rate_limit("ip_addresses:show", per_minute: 6, burst: 30)
+      end
+
       should "return 404 for an invalid IP address" do
         get_auth ip_address_path("abc"), @mod
         assert_response 404
