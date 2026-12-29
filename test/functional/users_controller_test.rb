@@ -1210,6 +1210,48 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "when new users are Restricted by default" do
+        setup do
+          Danbooru.config.stubs(:new_user_level).returns("Restricted")
+        end
+
+        should "create a Restricted user who can verify their email to become a Member" do
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "webmaster@danbooru.donmai.us" }}}
+
+          user = User.last
+          assert_redirected_to user
+          assert_equal("xxx", user.name)
+          assert_equal(User::Levels::RESTRICTED, user.level)
+
+          user.email_address.update!(address: "test@gmail.com")
+          get verify_user_email_path(user, email_verification_key: user.email_address.verification_key)
+          assert_equal(User::Levels::MEMBER, user.reload.level)
+        end
+
+        should "not tell the user that they signed up from a proxy" do
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "webmaster@danbooru.donmai.us" }}}
+          user = User.last
+
+          get user_path(user)
+          assert_select "#verify-account-notice", text: /You must verify your account/
+          assert_select "#verify-account-notice", text: /proxy/, count: 0
+
+          get verify_user_email_path(user)
+          assert_select "#a-verify", text: /Your account is restricted/
+          assert_select "#a-verify", text: /proxy/, count: 0
+        end
+
+        should "not tell the user to verify their account if self-verification is disabled" do
+          Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "webmaster@danbooru.donmai.us" }}}
+          user = User.last
+
+          get user_path(user)
+          assert_select "#verify-account-notice", text: /A moderator must approve your account/
+          assert_select "#verify-account-notice a[href=?]", verify_user_email_path(user), count: 0
+        end
+      end
+
       context "with a dummy captcha key" do
         should "not create a user if the captcha response is invalid" do
           # https://developers.cloudflare.com/turnstile/reference/testing/#dummy-sitekeys-and-secret-keys

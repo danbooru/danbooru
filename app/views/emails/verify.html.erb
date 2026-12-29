@@ -1,32 +1,66 @@
-<% page_title "Verify account" %>
+<% title = Danbooru.config.self_verification_enabled?.to_s.truthy? ? "Verify Account" : "Verify Email" %>
+<% page_title title %>
 
 <div id="c-emails">
-  <div id="a-verify" class="fixed-width-container">
-    <h1>Verify account</h1>
+  <div id="a-verify">
+    <div class="card mt-4 p-4 max-w-540px mx-auto flex flex-col items-center gap-2">
+      <h1 class="text-center"><%= title %></h1>
 
-    <% if @email_address.is_verified? %>
-      <p>Your email address <strong><%= @email_address.address %></strong> is verified.</p>
-    <% else %>
-      <% if @user.is_restricted? %>
-        <p>Your account is restricted because you signed up from a VPN or proxy.
-        You can still use the site, but you must verify your email address to be
-        able to leave comments, edit tags, or upload posts.</p>
-      <% end %>
+      <div class="prose">
+        <% if @email_address.is_verified? && (!@user.is_restricted? || !Danbooru.config.self_verification_enabled?.to_s.truthy?) %>
+          <p>Your email address <strong><%= @email_address.address %></strong> is verified.</p>
 
-      <% if @email_address.is_deliverable? %>
-        <p>We sent a confirmation email to <strong><%= @email_address.address %></strong>.
-        Click the link in the email to verify your address. It can take a few minutes
-        to arrive. If you don't see it, check your spam folder.</p>
+          <% if @user.is_restricted? %>
+            <p>Your account is still restricted. You won't be able to leave comments, edit
+            tags, or upload posts until a moderator approves your account.</p>
+          <% end %>
+        <% elsif @email_address.is_verified? && @email_address.is_restricted? %>
+          <p>Your email address <strong><%= @email_address.address %></strong> is verified, but
+          it can't be used to unrestrict your account because it isn't from a well-known email provider.
+          <% if policy(@email_address).edit? %>
+            Change it to one from a provider like
+            <%= external_link_to "https://mail.google.com", "Gmail" %>, <%= external_link_to "https://outlook.com", "Outlook" %>,
+            or <%= external_link_to "https://mail.yahoo.com", "Yahoo" %>.
+          <% end %></p>
 
-        <%= edit_form_for(@user, method: :post, url: send_confirmation_user_email_path(@user)) do |f| %>
-          <%= f.submit_button "Resend confirmation email" %>
+          <% if policy(@email_address).edit? %>
+            <p class="text-center"><%= link_to "Change email address", edit_user_email_path(@user), class: "button-primary" %></p>
+          <% end %>
+        <% else %>
+          <% if @user.is_restricted? %>
+            <p>Your account is restricted<%= " because you signed up from a VPN or proxy" if @user.requires_verification? %>.
+            <% if Danbooru.config.self_verification_enabled?.to_s.truthy? %>
+              You can still use the site, but you must verify your email address to be
+              able to leave comments, edit tags, or upload posts.
+            <% else %>
+              You can still use the site, but you won't be able to leave comments, edit
+              tags, or upload posts until a moderator approves your account.
+            <% end %></p>
+          <% end %>
+
+          <% if @email_address.is_deliverable? %>
+            <% if @email_address.is_verified? %>
+              <p>Resend the confirmation email to <strong><%= @email_address.address %></strong>
+              and click the link in it to verify your account.</p>
+            <% else %>
+              <p>We sent a confirmation email to <strong><%= @email_address.address %></strong>.
+              Click the link in the email to verify your address. It can take a few minutes
+              to arrive. If you don't see it, check your spam folder.</p>
+            <% end %>
+
+            <%= edit_form_for(@user, method: :post, url: send_confirmation_user_email_path(@user), html: { class: "text-center" }) do |f| %>
+              <%= f.submit_button "Resend confirmation email" %>
+            <% end %>
+          <% else %>
+            <p>We can't send email to <strong><%= @email_address.address %></strong>.
+            <%= "Change it to one that works." if policy(@email_address).edit? %></p>
+
+            <% if policy(@email_address).edit? %>
+              <p class="text-center"><%= link_to "Change email address", edit_user_email_path(@user), class: "button-primary" %></p>
+            <% end %>
+          <% end %>
         <% end %>
-      <% else %>
-        <p>We can't send email to <strong><%= @email_address.address %></strong>.
-        <% if policy(@email_address).edit? %>
-          <%= link_to "Change your email address", edit_user_email_path(@user) %> to verify your account.
-        <% end %></p>
-      <% end %>
-    <% end %>
+      </div>
+    </div>
   </div>
 </div>

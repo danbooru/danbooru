@@ -15,13 +15,18 @@
           <p>Don't change someone's email address unless they've lost access to their account and you've verified from
           their <%= link_to "login history", user_user_events_path(@user) %> that they are the real account owner.</p>
         <% elsif @user.is_restricted? %>
-          <p>Your account is restricted because you signed up from a proxy or VPN.</p>
+          <p>Your account is restricted<%= " because you signed up from a proxy or VPN" if @user.requires_verification? %>.</p>
 
-          <p>You can still use the site, but you won't be able to leave comments, edit
-          tags, or upload posts until you add a verified email address to your
-          account.</p>
+          <% if Danbooru.config.self_verification_enabled?.to_s.truthy? %>
+            <p>You can still use the site, but you won't be able to leave comments, edit
+            tags, or upload posts until you add a verified email address to your
+            account.</p>
 
-          <p>Disposable or throwaway email addresses can't be used to verify your account.</p>
+            <p>Disposable or throwaway email addresses can't be used to verify your account.</p>
+          <% else %>
+            <p>You can still use the site, but you won't be able to leave comments, edit
+            tags, or upload posts until a moderator approves your account.</p>
+          <% end %>
         <% end %>
 
         <% if CurrentUser.user == @user && @user.recently_verified_account? %>

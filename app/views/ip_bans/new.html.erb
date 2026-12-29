@@ -9,7 +9,11 @@
 
     <p>
       A partial IP ban prevents new signups from editing anything until after
-      they've verified their email address.
+      <% if Danbooru.config.self_verification_enabled?.to_s.truthy? %>
+        they've verified their email address.
+      <% else %>
+        a moderator has approved their account.
+      <% end %>
     </p>
 
     <%= edit_form_for(@ip_ban) do |f| %>

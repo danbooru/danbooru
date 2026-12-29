@@ -265,6 +265,24 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "p", text: /Your account is restricted because you signed up from a proxy or VPN/
+          assert_select "#verify-account-notice", count: 0
+        end
+
+        should "not blame a proxy if the account wasn't restricted for a suspicious signup" do
+          @restricted_user.update!(requires_verification: false)
+          get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+
+          assert_response :success
+          assert_select "p", text: "Your account is restricted."
+        end
+
+        should "say that a moderator has to approve the account when self-verification is disabled" do
+          Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+          get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+
+          assert_response :success
+          assert_select "#a-edit p", text: /until a moderator approves your account/
+          assert_select "#a-edit p", text: /until you add a verified email address/, count: 0
         end
 
         context "who was recently promoted from Restricted by verifying their email" do
@@ -751,6 +769,83 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
             assert_equal(true, @restricted_user.reload.email_address.is_verified)
             assert_equal(false, @restricted_user.is_restricted?)
             assert_equal(true, @restricted_user.is_member?)
+          end
+        end
+
+        context "when self-verification is disabled" do
+          should "verify the email but leave the user's account restricted" do
+            Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+            @restricted_user.email_address.update!(address: "test@gmail.com")
+
+            get email_verification_url(@restricted_user)
+
+            assert_redirected_to @restricted_user
+            assert_equal(true, @restricted_user.reload.email_address.is_verified)
+            assert_equal(true, @restricted_user.is_restricted?)
+            assert_equal(false, @restricted_user.user_events.account_verification.exists?)
+          end
+
+          should "tell the user that a moderator has to approve their account" do
+            Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+
+            assert_response :success
+            assert_select "#verify-account-notice", count: 0
+            assert_select "title", text: /Verify Email/
+            assert_select "#a-verify h1", text: "Verify Email"
+            assert_select "#a-verify p", text: /until a moderator approves your account/
+            assert_select "#a-verify p", text: /you must verify your email address/, count: 0
+          end
+
+          should "tell the user that a moderator has to approve their account after they've verified their email" do
+            Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+            @restricted_user.email_address.update!(is_verified: true)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+
+            assert_response :success
+            assert_select "#a-verify p", text: /is verified/
+            assert_select "#a-verify p", text: /until a moderator approves your account/
+          end
+        end
+
+        context "who verified their email while self-verification was disabled" do
+          should "be able to resend the confirmation email to unrestrict their account" do
+            @restricted_user.email_address.update!(address: "test@gmail.com", is_verified: true)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+            assert_response :success
+            assert_select "#a-verify h1", text: "Verify Account"
+            assert_select "form[action=?]", send_confirmation_user_email_path(@restricted_user)
+
+            get email_verification_url(@restricted_user)
+            assert_equal(true, @restricted_user.reload.is_member?)
+          end
+        end
+
+        context "with a verified email address that can't be used to verify their account" do
+          should "tell the user to change their email address" do
+            @restricted_user.email_address.update!(address: "test@mailinator.com", is_verified: true)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+
+            assert_response :success
+            assert_select "#a-verify p", text: /can't be used to unrestrict your account/
+            assert_select "#a-verify a[href=?]", "https://mail.google.com", text: "Gmail"
+            assert_select "#a-verify a[href=?]", edit_user_email_path(@restricted_user)
+          end
+        end
+
+        context "with an old confirmation link" do
+          should "link to the verify page in the restricted account notice" do
+            old_url = email_verification_url(@restricted_user)
+            @restricted_user.email_address.update!(address: "test@gmail.com")
+
+            get_auth old_url, @restricted_user
+
+            assert_response 403
+            assert_select "#verify-account-notice a[href=?]", verify_user_email_path(@restricted_user)
           end
         end
 
