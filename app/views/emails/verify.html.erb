@@ -8,7 +8,7 @@
       <p>Your email address <strong><%= @email_address.address %></strong> is verified.</p>
     <% else %>
       <% if @user.is_restricted? %>
-        <p>Your account is restricted because you signed up from a VPN or proxy.
+        <p>Your account is restricted<%= " because you signed up from a VPN or proxy" if @user.requires_verification? %>.
         You can still use the site, but you must verify your email address to be
         able to leave comments, edit tags, or upload posts.</p>
       <% end %>

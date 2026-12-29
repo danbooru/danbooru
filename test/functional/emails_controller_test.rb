@@ -267,6 +267,14 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_select "p", text: /Your account is restricted because you signed up from a proxy or VPN/
         end
 
+        should "not blame a proxy if the account wasn't restricted for a suspicious signup" do
+          @restricted_user.update!(requires_verification: false)
+          get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+
+          assert_response :success
+          assert_select "p", text: "Your account is restricted."
+        end
+
         context "who was recently promoted from Restricted by verifying their email" do
           should "not show the delete button" do
             @restricted_user.email_address.update!(address: "test@gmail.com")

@@ -260,6 +260,14 @@ module Danbooru
       !Rails.env.test?
     end
 
+    # The level of new signups, e.g. "Member" or "Restricted". Restricted users can't upload, comment, edit, or post on
+    # the forum until they verify an email address from a well-known provider, which makes them a Member, so sending
+    # emails must be set up (see `mail_delivery_url`). Suspicious signups are always Restricted if
+    # `new_user_verification?` is enabled.
+    def new_user_level
+      "Member"
+    end
+
     # An array of regexes containing disallowed usernames.
     def user_name_blacklist
       []

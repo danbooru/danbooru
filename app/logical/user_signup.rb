@@ -42,12 +42,12 @@ class UserSignup
     is_ip_banned? || is_sockpuppet? || is_recently_used_ip? || is_proxy?
   end
 
-  # The level the new account should start at: Restricted or Member.
+  # The level the new account should start at: Restricted if the signup is suspicious, or the site's default level.
   def initial_level #: Integer
     if requires_verification?
       User::Levels::RESTRICTED
     else
-      User::Levels::MEMBER
+      User.level_hash.fetch(Danbooru.config.new_user_level)
     end
   end
 
