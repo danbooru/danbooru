@@ -27,6 +27,10 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
       # The first user on a new instance is automatically a Superadmin. Don't demote them.
       set_level!(user, level) if level && !user.is_superadmin?
       say "Created user #{user.name} (#{user.level_string})"
+
+      if user.must_verify_every_login?
+        say "#{user.name} can't log in without an email address. To add one, run: booructl user set-email #{user.name} <email>"
+      end
     end
   end
 

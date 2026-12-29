@@ -10,7 +10,7 @@ class TOTPPolicy < ApplicationPolicy
   end
 
   def destroy?
-    record == user
+    record == user && !user.requires_2fa?
   end
 
   def rate_limit_for_write(**_options)

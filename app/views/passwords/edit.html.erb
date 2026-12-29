@@ -15,7 +15,7 @@
         <% end %>
 
         <% if @user.totp.present? %>
-          <%= f.input :verification_code, placeholder: "123456", required: true, minlength: 6, maxlength: User::BACKUP_CODE_LENGTH, pattern: '\d+', input_html: { value: nil }, hint: "Lost your phone? #{link_to "Disable two-factor authentication", edit_user_totp_path(@user) }.".html_safe %>
+          <%= f.input :verification_code, placeholder: "123456", required: true, minlength: 6, maxlength: User::BACKUP_CODE_LENGTH, pattern: '\d+', input_html: { value: nil }, hint: "Lost your phone? #{link_to "Change your two-factor authentication settings", edit_user_totp_path(@user) }.".html_safe %>
         <% end %>
 
         <%= f.input :password, required: true, label: "New password", input_html: { autocomplete: "new-password", minlength: User::MIN_PASSWORD_LENGTH }, hint: "At least #{User::MIN_PASSWORD_LENGTH} characters", hint_html: { class: "validation-hint" } %>

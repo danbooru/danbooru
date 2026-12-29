@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
-# Verifies a login from a new location, from the link in the login verification email. Opening the link only shows the
-# login, and the form on that page verifies it, so email scanners that open links can't verify logins.
+# Verifies a login from the link in the login verification email. Opening the link only shows the login, and
+# the form on that page verifies it, so email scanners that open links can't verify logins.
 class LoginVerificationsController < ApplicationController
   respond_to :html
+  skip_before_action :require_2fa
   after_action :no_store
 
   rescue_from ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound do

@@ -3,6 +3,7 @@
 class BackupCodesController < ApplicationController
   respond_to :text, :html, :xml, :json
 
+  skip_before_action :redirect_if_name_invalid?, only: :index
   requires_reauthentication only: [:index, :create, :recover, :confirm_recover]
   after_action :no_store
 

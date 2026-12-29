@@ -7,16 +7,15 @@
 
       <% if @login_event.nil? %>
         <p class="w-full">
-          This link has expired. <%= link_to "Log in again", login_path %> on the new device to be sent a new one.
+          This link has expired. <%= link_to "Log in again", login_path %> to get a new one.
         </p>
       <% elsif @login_event.login_verified? %>
         <p class="w-full">
-          Login verified. Go back to the device you were logging in from and log in again.
+          Login verified. To finish logging in, go back to the browser you started in and log in again within 15 minutes.
         </p>
       <% else %>
         <p class="w-full">
-          Someone tried to log into your account from a new location. If this was you, verify the login, then log in
-          again from that device.
+          Someone tried to log into your account<%= " from a new location" unless @login_event.user.must_verify_every_login? %>. If this was you, verify the login below.
         </p>
 
         <table class="w-full mb-4">
@@ -44,7 +43,7 @@
         <% end %>
 
         <p class="w-full fineprint">
-          If this wasn't you, don't verify it. <%= link_to "Change your password", edit_password_path %> instead.
+          If this wasn't you, don't verify it. <%= link_to "Change your password", CurrentUser.user.is_anonymous? ? password_reset_path : edit_password_path %> instead.
         </p>
       <% end %>
     </div>

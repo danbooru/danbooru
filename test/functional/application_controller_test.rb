@@ -567,6 +567,98 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "when 2FA is required for approvers" do
+      setup do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+      end
+
+      should "redirect approvers without 2FA to the 2FA setup page" do
+        @user = create(:approver_user)
+        login_as(@user)
+
+        get posts_path
+        assert_redirected_to edit_user_totp_path(@user)
+
+        put user_path(@user), params: { user: { comment_threshold: -5 }}
+        assert_redirected_to edit_user_totp_path(@user)
+        assert_not_equal(-5, @user.reload.comment_threshold)
+      end
+
+      should "redirect admins without 2FA to the 2FA setup page" do
+        @user = create(:admin_user)
+
+        get_auth posts_path, @user
+
+        assert_redirected_to edit_user_totp_path(@user)
+      end
+
+      should "return 403 for non-HTML requests by approvers without 2FA" do
+        login_as(create(:approver_user))
+
+        get posts_path(format: :json)
+        assert_response 403
+        assert_match(/two-factor authentication/, response.parsed_body["message"])
+
+        get posts_path(format: :xml)
+        assert_response 403
+      end
+
+      should "return 403 for API keys of approvers without 2FA" do
+        @user = create(:approver_user)
+        @api_key = create(:api_key, user: @user)
+
+        get profile_path(format: :json), params: { login: @user.name, api_key: @api_key.key }
+
+        assert_response 403
+      end
+
+      should "let approvers without 2FA confirm their password, enable 2FA, and then use the site" do
+        @user = create(:approver_user, password: "password")
+        login_as(@user)
+
+        get edit_user_totp_path(@user)
+        assert_redirected_to confirm_password_session_path(url: edit_user_totp_path(@user))
+
+        follow_redirect!
+        assert_response :success
+        assert_select ".notice-error", text: /2FA Required/
+        assert_select ".notice-error a[href='#{logout_path}']"
+
+        post reauthenticate_session_path, params: { session: { password: "password", url: edit_user_totp_path(@user) }}
+        assert_redirected_to edit_user_totp_path(@user)
+
+        follow_redirect!
+        assert_response :success
+        assert_select ".notice-error", text: /2FA Required/
+
+        @totp = TOTP.new(username: @user.name)
+        put user_totp_path(@user), params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}
+        assert_redirected_to user_backup_codes_path(@user, continue: true)
+
+        follow_redirect!
+        assert_response :success
+        assert_select ".notice-error", text: /2FA Required/, count: 0
+      end
+
+      should "not affect approvers with 2FA" do
+        get_auth posts_path, create(:approver_user, :with_2fa)
+
+        assert_response :success
+      end
+
+      should "not affect users below approver" do
+        get_auth posts_path, create(:contributor_user)
+
+        assert_response :success
+      end
+    end
+
+    should "not redirect approvers without 2FA when 2FA isn't required" do
+      get_auth posts_path, create(:approver_user)
+
+      assert_response :success
+    end
+
     context "when an action sets a long flash notice" do
       should "truncate the notice so it fits in the session cookie" do
         user = create(:user)

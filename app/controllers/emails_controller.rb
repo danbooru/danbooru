@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class EmailsController < ApplicationController
+  # Don't combine `only:` and `if:` here. Rails skips the callback if either one matches.
+  skip_before_action :require_2fa, if: -> { action_name == "verify" && params[:email_verification_key].present? }
   requires_reauthentication only: [:edit, :update, :destroy]
   after_action :no_store
   respond_to :html, :xml, :json

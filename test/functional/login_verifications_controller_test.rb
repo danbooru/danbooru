@@ -19,13 +19,27 @@ class LoginVerificationsControllerTest < ActionDispatch::IntegrationTest
         assert_select "form[action='#{login_verification_path}']"
         assert_select "input[name='signed_login_event'][value='#{@signed_login_event}']"
         assert_match("1.2.3.4", response.body)
+        assert_select "a[href='#{password_reset_path}']", text: "Change your password"
       end
 
       should "show the login to verify if the user is logged in on another device" do
         get_auth new_login_verification_path, @user, params: { signed_login_event: @signed_login_event }
 
         assert_response :success
+        assert_select "a[href='#{edit_password_path}']", text: "Change your password"
         assert_select "form[action='#{login_verification_path}']"
+      end
+
+      should "show the login to verify if the user is logged in on another device and has to enable 2FA" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        login_as(@user)
+        @user.update!(level: User::Levels::APPROVER)
+
+        get new_login_verification_path, params: { signed_login_event: @signed_login_event }
+        assert_response :success
+
+        post login_verification_path, params: { signed_login_event: @signed_login_event }
+        assert_equal(true, @user.user_events.login_location_verified.exists?)
       end
 
       should "show that the login was verified instead of the form after it's verified" do

@@ -573,6 +573,24 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "let approvers without 2FA verify their email address" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        @user = create(:approver_user)
+        login_as(@user)
+        @email_address = create(:email_address, user: @user, is_verified: false)
+
+        get verify_user_email_path(@user)
+        assert_redirected_to edit_user_totp_path(@user)
+
+        get edit_user_email_path(@user, email_verification_key: @email_address.verification_key)
+        assert_redirected_to edit_user_totp_path(@user)
+
+        get verify_user_email_path(@user, email_verification_key: @email_address.verification_key)
+
+        assert_redirected_to @user
+        assert_equal(true, @email_address.reload.is_verified?)
+      end
+
       context "with a verification key for a previous email address" do
         should "not mark the new email address as verified" do
           url = email_verification_url(@user)

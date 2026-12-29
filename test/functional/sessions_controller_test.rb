@@ -473,6 +473,21 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
             assert_no_enqueued_jobs
           end
 
+          should "accept a verified login if the user's IP address changes before they log in again" do
+            user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com" })
+
+            get login_path, headers: { REMOTE_ADDR: "1.2.3.4" }
+            post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+            assert_response 401
+
+            signed_login_event = user.user_events.login_pending_verification.last.generate_token_for(:login_verification)
+            open_session.post login_verification_path, params: { signed_login_event: signed_login_event }
+            post session_path, params: { session: { name: user.name, password: "password" }}, headers: { REMOTE_ADDR: "5.6.7.8" }
+
+            assert_redirected_to root_path
+            assert_equal(user.id, session[:user_id])
+          end
+
           should "not count failed login attempts as authorized IPs" do
             user = create(:builder_user, password: "password", email_address_attributes: { address: "user@example.com" })
             create(:user_event, user: user, category: :failed_login, ip_addr: "1.2.3.4")
@@ -534,6 +549,112 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
             assert_equal(true, user.user_events.login.exists?(login_session_id: session[:login_id]))
             assert_no_enqueued_jobs
           end
+        end
+      end
+
+      context "for an approver without 2FA when 2FA is required" do
+        setup do
+          Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+          Danbooru.config.stubs(:mail_delivery_url).returns("smtp://localhost")
+          @approver = create(:approver_user, password: "password", email_address_attributes: { address: "user@example.com" })
+          create(:user_event, user: @approver, category: :login, ip_addr: "1.2.3.4", created_at: 1.day.ago)
+          @login_params = { session: { name: @approver.name, password: "password" }}
+        end
+
+        should "require every login to be verified by email, even from an authorized IP address" do
+          get login_path, headers: { REMOTE_ADDR: "1.2.3.4" }
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+          assert_response 401
+          assert_match(/Check your email to verify this login/, response.body)
+          assert_nil(session[:user_id])
+          assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer login_verification] })
+
+          signed_login_event = @approver.user_events.login_pending_verification.last.generate_token_for(:login_verification)
+          open_session.post login_verification_path, params: { signed_login_event: signed_login_event }
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+          assert_redirected_to root_path
+          assert_equal(@approver.id, session[:user_id])
+
+          follow_redirect!
+          assert_redirected_to edit_user_totp_path(@approver)
+        end
+
+        should "not accept a login verified in another browser" do
+          get login_path, headers: { REMOTE_ADDR: "1.2.3.4" }
+          create(:user_event, user: @approver, category: :login_location_verified, ip_addr: "1.2.3.4")
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+          assert_response 401
+          assert_nil(session[:user_id])
+        end
+
+        should "not accept the same verified login twice" do
+          get login_path, headers: { REMOTE_ADDR: "1.2.3.4" }
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+          signed_login_event = @approver.user_events.login_pending_verification.last.generate_token_for(:login_verification)
+          open_session.post login_verification_path, params: { signed_login_event: signed_login_event }
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+          assert_equal(@approver.id, session[:user_id])
+
+          delete session_path, headers: { REMOTE_ADDR: "1.2.3.4" }
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+          assert_response 401
+          assert_match(/Check your email to verify this login/, response.body)
+          assert_nil(session[:user_id])
+        end
+
+        should "not accept a login verified too long ago" do
+          get login_path, headers: { REMOTE_ADDR: "1.2.3.4" }
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+          create(:user_event, user: @approver, category: :login_location_verified, ip_addr: "1.2.3.4", session_id: session[:session_id], created_at: 1.hour.ago)
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+          assert_response 401
+          assert_nil(session[:user_id])
+        end
+
+        should "deny logins if the user doesn't have an email address, even from an authorized IP address" do
+          @approver.email_address.destroy!
+
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+          assert_response 401
+          assert_match(/Your account needs a working email address/, response.body)
+          assert_nil(session[:user_id])
+          assert_equal(true, @approver.user_events.failed_login.exists?)
+          assert_no_enqueued_jobs
+        end
+
+        should "deny logins if the user's email address is undeliverable, even from an authorized IP address" do
+          @approver.email_address.update!(is_deliverable: false)
+
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+          assert_response 401
+          assert_match(/Your account needs a working email address/, response.body)
+          assert_nil(session[:user_id])
+          assert_no_enqueued_jobs
+        end
+
+        should "allow logins without an email address if the site can't send email" do
+          Danbooru.config.stubs(:mail_delivery_url).returns(nil)
+          @approver.email_address.destroy!
+
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "5.6.7.8" }
+
+          assert_redirected_to root_path
+          assert_equal(@approver.id, session[:user_id])
+        end
+
+        should "allow logins from an authorized IP address if the site can't send email" do
+          Danbooru.config.stubs(:mail_delivery_url).returns(nil)
+
+          post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
+
+          assert_redirected_to root_path
+          assert_equal(@approver.id, session[:user_id])
         end
       end
 
@@ -1319,6 +1440,16 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         user.save!(validate: false)
 
         delete_auth session_path, user
+
+        assert_redirected_to root_path
+        assert_nil(session[:user_id])
+      end
+
+      should "let approvers without 2FA log out" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        login_as(create(:approver_user))
+
+        delete session_path
 
         assert_redirected_to root_path
         assert_nil(session[:user_id])

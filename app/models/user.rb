@@ -432,7 +432,7 @@ class User < ApplicationRecord
       user_events.authorized.exists?(["ip_addr <<= ?", ip_addr.subnet.to_s])
     end
 
-    # Send the user a login verification email when they try to login from a new location.
+    # Send the user a login verification email when they have to verify a login.
     #
     # @rbs request: ActionDispatch::Request -- The HTTP request of the login attempt that triggered this email.
     # @rbs user_event: UserEvent -- The user event that triggered this email.
@@ -528,6 +528,18 @@ class User < ApplicationRecord
     # @raise [RateLimiter::RateLimitError] If the account has made too many attempts.
     def limit_2fa_attempts!
       RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 30.minutes, burst: 10).limit!
+    end
+
+    # True if the user can't use the site without enabling 2FA.
+    def requires_2fa? #: bool
+      is_approver? && Danbooru.config.require_2fa_for_approvers?.to_s.truthy?
+    end
+
+    # True if the user has to verify every login by email, even from a known location, because they must enable 2FA but
+    # haven't yet, and whoever logs in first gets to set it up. False if the site can't send email, since then nobody
+    # could verify their login.
+    def must_verify_every_login? #: bool
+      requires_2fa? && !has_2fa? && Danbooru.config.mail_delivery_url.present?
     end
 
     # True if the user has 2FA enabled.

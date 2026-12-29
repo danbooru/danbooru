@@ -86,6 +86,19 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(User.system, ModAction.last.creator)
       end
 
+      should "warn that a user who needs an email address to log in doesn't have one" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        Danbooru.config.stubs(:mail_delivery_url).returns("smtp://localhost")
+
+        stdout, _, success = booructl("user", "create", "alice", "--level", "admin", "--password-stdin", stdin: "password123\n")
+        assert_equal(true, success)
+        assert_match(/alice can't log in without an email address/, stdout)
+
+        stdout, _, success = booructl("user", "create", "bob", "--password-stdin", stdin: "password123\n")
+        assert_equal(true, success)
+        assert_no_match(/email address/, stdout)
+      end
+
       should "fail for an invalid username" do
         _, stderr, success = booructl("user", "create", "bad name!", "--password-stdin", stdin: "password123\n")
 
