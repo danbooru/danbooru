@@ -54,3 +54,28 @@ ruby -Ilib -rdtext -e '[1000, 2000, 4000, 8000].each { |n| s = "a" + " " * n + "
 
 When you add a loop to the action code whose cost depends on the input, count it with the `DTEXT_WORK` macro in
 `dtext.cpp.rl`. Rebuild without `DTEXT_COUNT_WORK` when you're done.
+
+## Dumping the site's DText
+
+To test parser changes against real DText, you can dump it from the database with `bin/dump-dtext.sql`. It's compressed on the database server, so it needs `zstd` there.
+
+```bash
+bash -o pipefail -c 'psql -X -v ON_ERROR_STOP=1 -U danbooru danbooru2 | nice zstd -T0 --long' < bin/dump-dtext.sql > dtext.jsonl.zst
+```
+
+If you don't have access to the database, you can scrape it from the API instead. The dump is a list of JSON objects, one per line:
+
+```json
+{"source":"comment.body","id":1234,"dtext":"See [[touhou]]."}
+```
+
+To see what a change does to the dump, build the old version of the parser in another folder, then compare it with the new one:
+
+```bash
+mkdir -p /tmp/dtext-old && git archive origin/master . | tar -x -C /tmp/dtext-old
+(cd /tmp/dtext-old && bin/rake clean compile)
+bin/rake compile
+bin/compare-dtext dtext.jsonl.zst /tmp/dtext-old/lib lib
+```
+
+This prints how many rows changed, and writes the changed rows with their old and new HTML to `changed.jsonl` next to the dump.

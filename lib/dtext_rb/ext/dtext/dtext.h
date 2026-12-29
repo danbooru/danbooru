@@ -109,8 +109,10 @@ struct DTextOptions {
   // If false, ignore `!post #1234` media embeds.
   bool f_media_embeds = true;
 
-  // If set, convert relative URLs to absolute URLs (used for sending dmails).
-  std::string base_url;
+  // The URL of the site, e.g. `https://booru.example.com` or `https://example.com/booru`. Links like `post #1` or `[[tag]]`
+  // are relative to this. On web pages, it's only the path, e.g. `/booru`, or empty if the site isn't in a subdirectory.
+  // Links like `/posts/1` are relative to the origin, e.g. `https://example.com`.
+  DText::URL base_url = DText::URL("");
 
   // Links to this domain are considered internal URLs, rather than external URLs (used so links to https://danbooru.donmai.us don't get marked as external).
   std::string domain;

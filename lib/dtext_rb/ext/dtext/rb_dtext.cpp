@@ -87,7 +87,7 @@ static VALUE c_parse(VALUE self, VALUE input, VALUE base_url, VALUE domain, VALU
       .f_inline = RTEST(f_inline),
       .f_mentions = !RTEST(f_disable_mentions),
       .f_media_embeds = RTEST(f_media_embeds),
-      .base_url = NIL_P(base_url) ? "" : std::string(to_string_view(base_url)),
+      .base_url = DText::URL(NIL_P(base_url) ? "" : to_string_view(base_url)),
       .domain = NIL_P(domain) ? "" : std::string(to_string_view(domain)),
       .internal_domains = to_string_views(internal_domains),
       .emojis = to_string_views(emojis),

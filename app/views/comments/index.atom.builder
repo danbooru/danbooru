@@ -12,14 +12,16 @@ atom_feed(root_url: comments_url) do |feed|
     feed.entry(comment, published: comment.created_at, updated: comment.updated_at) do |entry|
       entry.title("@#{comment.creator.name} on post ##{comment.post_id} (#{comment.post.presenter.humanized_essential_tag_string(tags_by_name: @tags_by_name)})")
 
+      body = format_text(comment.body, media_embeds: true, references: dtext_references, base_url: root_url.chomp("/"))
+
       if comment.post.has_preview?
         entry.content(<<~EOS, type: "html")
           <img src="#{comment.post.media_asset.variant("360x360").file_url}"/>
 
-          #{comment.dtext_body.format_text(references: dtext_references)}
+          #{body}
         EOS
       else
-        entry.content(comment.dtext_body.format_text(references: dtext_references), type: "html")
+        entry.content(body, type: "html")
       end
 
       entry.author do |author|

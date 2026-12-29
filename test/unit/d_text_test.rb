@@ -260,6 +260,7 @@ class DTextTest < ActiveSupport::TestCase
 
         html = Nokogiri::HTML5.fragment(format_text("!asset ##{image.id}: [b]caption[/b]", media_embeds: true))
         assert_equal("/media_assets/#{image.id}", html.at(".media-embed-image a")["href"])
+        assert_equal("/danbooru/media_assets/#{image.id}", Nokogiri::HTML5.fragment(format_text("!asset ##{image.id}", media_embeds: true, base_url: "/danbooru")).at(".media-embed-image a")["href"])
         assert_equal(image.variant(:"720x720").file_url, html.at(".media-embed-image img")["src"])
         assert_equal("<strong>caption</strong>", html.at(".media-embed-caption").inner_html.strip)
 
@@ -307,6 +308,17 @@ class DTextTest < ActiveSupport::TestCase
       should "parse wiki links correctly when using a relative base_url" do
         create(:tag, name: "bkub", category: Tag.categories.artist, post_count: 42)
         assert_match(/tag-type-#{Tag.categories.artist}/, format_text("[[bkub]]", base_url: "/danbooru"))
+      end
+
+      should "colorize direct links to wiki pages like wiki links" do
+        Danbooru.config.stubs(:canonical_url).returns("https://danbooru.donmai.us")
+        create(:tag, name: "cat_(animal)", category: Tag.categories.copyright, post_count: 42)
+        create(:wiki_page, title: "cat_(animal)")
+
+        html = format_text("[[cat (animal)]]")
+        assert_match(/tag-type-#{Tag.categories.copyright}/, html)
+        assert_no_match(/does-not-exist/, html)
+        assert_equal(html.sub("cat (animal)", "cat_(animal)"), format_text("https://danbooru.donmai.us/wiki_pages/cat_%28animal%29"))
       end
 
       should "convert direct links to short links" do
@@ -563,6 +575,14 @@ class DTextTest < ActiveSupport::TestCase
         ]
 
         assert_equal(links, DText.new(dtext).external_links)
+      end
+
+      should "add the site's protocol to links without one" do
+        Danbooru.config.stubs(:canonical_url).returns("https://danbooru.donmai.us")
+        assert_equal(["https://test1.com", "https://test2.com"], DText.new('"test"://test1.com [url]//test2.com[/url]').external_links)
+
+        Danbooru.config.stubs(:canonical_url).returns("http://danbooru.test")
+        assert_equal(["http://test1.com", "http://test2.com"], DText.new('"test"://test1.com [url]//test2.com[/url]').external_links)
       end
     end
 

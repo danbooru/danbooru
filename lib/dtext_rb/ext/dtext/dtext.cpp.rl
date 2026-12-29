@@ -1040,8 +1040,8 @@ void StateMachine::append_uri_escaped(const std::string_view string) {
 }
 
 void StateMachine::append_relative_url(const auto url) {
-  if ((url[0] == '/' || url[0] == '#') && !options.base_url.empty()) {
-    append_html_escaped(options.base_url);
+  if (url[0] == '/' && !options.base_url.url.empty()) {
+    append_html_escaped(options.base_url.url);
   }
 
   append_html_escaped(url);
@@ -1126,12 +1126,20 @@ void StateMachine::append_unnamed_url(const DText::URL& url) {
     title.remove_prefix(sizeof("mailto"));
     append_absolute_link(url.url, title);
   } else {
-    append_absolute_link(url.url, url.url, is_internal_url(url));
+    append_absolute_link(options.base_url.resolve(url), url.url, is_internal_url(url));
   }
 }
 
 void StateMachine::append_internal_url(const DText::URL& url) {
   auto path_components = url.path_components();
+  auto base_components = options.base_url.path_components();
+
+  // If the site is at `https://example.com/booru`, then `https://example.com/posts/1` isn't a post on this site.
+  if (path_components.size() < base_components.size() || !std::equal(base_components.begin(), base_components.end(), path_components.begin())) {
+    return append_absolute_link(options.base_url.resolve(url), url.url, is_internal_url(url));
+  }
+  path_components.erase(path_components.begin(), path_components.begin() + base_components.size());
+
   auto query = url.query;
   auto fragment = url.fragment;
 
@@ -1187,23 +1195,14 @@ void StateMachine::append_internal_url(const DText::URL& url) {
     }
   }
 
-  append_absolute_link(url.url, url.url, is_internal_url(url));
+  append_absolute_link(options.base_url.resolve(url), url.url, is_internal_url(url));
 }
 
 void StateMachine::append_named_url(const DText::URL& url, const std::string_view title) {
-  // Treat `//example.com` like `http://example.com`.
-  if (url.is_protocol_relative()) {
-    append_absolute_link("http:" + std::string(url.url), parse_basic_inline(title), is_internal_url(url), false);
-  } else if (url.is_relative()) {
-    append("<a class=\"dtext-link\" href=\"");
-    append_relative_url(url.url);
-    append("\">");
-    append(parse_basic_inline(title));
-    append("</a>");
-  } else if (url.url == title) {
+  if (url.url == title) {
     append_unnamed_url(url);
   } else {
-    append_absolute_link(url.url, parse_basic_inline(title), is_internal_url(url), false);
+    append_absolute_link(options.base_url.resolve(url), parse_basic_inline(title), is_internal_url(url), false);
   }
 }
 

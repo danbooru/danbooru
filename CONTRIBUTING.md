@@ -411,7 +411,7 @@ Read [app/logical/source/README.md](app/logical/source/README.md) before changin
 The DText parser is a C++ Ruby extension in `lib/dtext_rb`, generated from a Ragel grammar. See [lib/dtext_rb/README.md](lib/dtext_rb/README.md) for how to build and test it.
 
 - Edit `dtext.cpp.rl`, not the generated `dtext.cpp`. Rebuild with `bin/rake compile` and run `bin/rake test` in `lib/dtext_rb` after every change.
-- Keep existing DText working. There are millions of comments, forum posts, and wiki pages written in it. Test every change to the grammar or pattern rules against a dump of all DText on the site with `lib/dtext_rb/bin/test-dtext`, and make sure the amount of changed output is acceptable.
+- Keep existing DText working. There are millions of comments, forum posts, and wiki pages written in it. Test every change to the grammar or pattern rules against a dump of all DText on the site with `lib/dtext_rb/bin/compare-dtext`, and make sure the amount of changed output is acceptable.
 - Build with `DTEXT_DEBUG=true` when you change C++ code. It turns on the undefined behavior and leak sanitizers and the standard library debug checks.
 - Don't write rules that scan ahead looking for a closing tag, then backtrack when they don't find one. Many unclosed tags make parsing quadratic.
   - Test large amounts of repeated unclosed tags, and check `bin/rake bench` ([3ebff34b4], [8ece9bcc5], [fc95d7585], [ea6d799de]).
