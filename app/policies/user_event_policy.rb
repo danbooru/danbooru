@@ -13,6 +13,14 @@ class UserEventPolicy < ApplicationPolicy
     user.is_moderator?
   end
 
+  def rate_limit_for_index(**_options)
+    if can_see_events_by_others?
+      { rate: 1.0 / 10.seconds, burst: 30 }
+    else
+      {}
+    end
+  end
+
   def visible(relation)
     if user.is_moderator?
       relation.where(user: User.where(level: ...user.level).or(User.where(id: user.id)))
