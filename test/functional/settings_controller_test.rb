@@ -42,24 +42,51 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href='#{edit_user_totp_path(user)}']", text: "Manage"
       end
 
+      should "show the user's name" do
+        get_auth settings_path, @user
+
+        assert_response :success
+        assert_select "#basic-settings-section div", text: @user.name
+        assert_select "a[href=?]", change_name_user_path(@user), text: "Change"
+      end
+
+      should "link to the add email page when the user doesn't have an email address" do
+        get_auth settings_path, @user
+
+        assert_response :success
+        assert_select "a[href=?]", edit_user_email_path(@user), text: "Add"
+        assert_select "a[href=?]", verify_user_email_path(@user), count: 0
+      end
+
       should "show the user's verified email address" do
         create(:email_address, user: @user, address: "test@example.com", is_verified: true)
         get_auth settings_path, @user
 
         assert_response :success
-        assert_select "#basic-settings-section p", text: /test@example\.com/ do
-          assert_select "a[href=?]", edit_user_email_path(@user), text: "Change email"
-          assert_select "a", text: "Verify email", count: 0
-        end
+        assert_select "#basic-settings-section div", text: "test@example.com"
+        assert_select "a[href=?]", edit_user_email_path(@user), text: "Change"
+        assert_select "a[href=?]", verify_user_email_path(@user), count: 0
+        assert_select "#basic-settings-section span", text: "Unverified", count: 0
       end
 
-      should "link to the email verification page for an unverified email address" do
+      should "show that an unverified email address is unverified and link to the verification page" do
         create(:email_address, user: @user, address: "test@example.com", is_verified: false)
         get_auth settings_path, @user
 
         assert_response :success
-        assert_select "a[href=?]", edit_user_email_path(@user), text: "Change email"
-        assert_select "a[href=?]", verify_user_email_path(@user), text: "Verify email"
+        assert_select "a[href=?]", edit_user_email_path(@user), text: "Change"
+        assert_select "a[href=?]", verify_user_email_path(@user), text: "Verify"
+        assert_select "#basic-settings-section span", text: "Unverified"
+      end
+
+      should "tell the user to change an undeliverable email address instead of verifying it" do
+        create(:email_address, user: @user, address: "test@example.com", is_verified: false, is_deliverable: false)
+        get_auth settings_path, @user
+
+        assert_response :success
+        assert_select "#basic-settings-section .fineprint", text: "We can't send email to this address. Change it to get site notifications."
+        assert_select "a[href=?]", edit_user_email_path(@user), text: "Change"
+        assert_select "a[href=?]", verify_user_email_path(@user), count: 0
       end
 
       should "not link to the change email page for banned users" do

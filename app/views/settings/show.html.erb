@@ -9,35 +9,55 @@
       <% t.panel("Basic", active: true) do %>
         <%= edit_form_for @user, url: settings_form_path(@user, "basic"), error_notice: params[:tab] != "advanced", formatted_errors: true do |f| %>
           <div id="basic-settings-section">
-            <div class="input">
-              <label>Name</label>
-              <p><%= link_to "Change your name", change_name_user_path(@user) %></p>
-            </div>
+            <div class="space-y-8 mb-8 max-w-480px">
+              <div class="flex justify-between gap-4">
+                <div class="min-w-0 space-y-1">
+                  <span class="font-bold leading-normal">Name</span>
+                  <div class="break-words"><%= @user.name %></div>
+                </div>
 
-            <% if @user == CurrentUser.user %>
-              <div class="input">
-                <label>Email</label>
-                <p>
-                  <% can_edit_email = policy(EmailAddress.new(user_id: @user.id)).edit? %>
+                <div>
+                  <%= link_to "Change", change_name_user_path(@user), class: "button-outline-primary" %>
+                </div>
+              </div>
 
-                  <% if @user.email_address.present? %>
-                    <%= @user.email_address.address %>
+              <% if @user == CurrentUser.user %>
+                <% can_edit_email = policy(EmailAddress.new(user_id: @user.id)).edit? %>
+                <% can_verify_email = @user.can_receive_email?(require_verified_email: false) && !@user.email_address.is_verified? %>
+
+                <div class="flex justify-between gap-4">
+                  <div class="min-w-0 space-y-1">
+                    <span class="font-bold leading-normal">Email</span>
+
+                    <% if @user.email_address.present? %>
+                      <% if !@user.email_address.is_verified? %>
+                        <span class="chip-yellow text-warning text-xs">Unverified</span>
+                      <% end %>
+
+                      <div class="break-words"><%= @user.email_address.address %></div>
+
+                      <% if can_verify_email %>
+                        <div class="fineprint max-w-360px">Verify your email to get site notifications.</div>
+                      <% elsif can_edit_email && !@user.email_address.is_deliverable? %>
+                        <div class="fineprint max-w-360px">We can't send email to this address. Change it to get site notifications.</div>
+                      <% end %>
+                    <% else %>
+                      <div><em>none</em></div>
+                    <% end %>
+                  </div>
+
+                  <div class="flex flex-col gap-2">
+                    <% if can_verify_email %>
+                      <%= link_to "Verify", verify_user_email_path(@user), class: "button-primary" %>
+                    <% end %>
 
                     <% if can_edit_email %>
-                      (<%= link_to "Change email", edit_user_email_path(@user) %>)
+                      <%= link_to (@user.email_address.present? ? "Change" : "Add"), edit_user_email_path(@user), class: "button-outline-primary" %>
                     <% end %>
-
-                    <% if !@user.email_address.is_verified? %>
-                      (<%= link_to "Verify email", verify_user_email_path(@user) %>)
-                    <% end %>
-                  <% elsif can_edit_email %>
-                    <%= link_to "Add email", edit_user_email_path(@user) %>
-                  <% else %>
-                    <em>none</em>
-                  <% end %>
-                </p>
-              </div>
-            <% end %>
+                  </div>
+                </div>
+              <% end %>
+            </div>
 
             <%= f.input :theme,
               as: :radio_buttons,
