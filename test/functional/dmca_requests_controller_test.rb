@@ -798,7 +798,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         get_auth report_path("mod_actions", format: :json, search: { category: "dmca_request_handled" }), @admin
         assert_equal([0], response.parsed_body.pluck("mod_actions"))
 
-        get_auth user_actions_path(search: { model_type: "ModAction" }), @admin, as: :json
+        get_auth user_actions_path(search: { model_type: "ModAction" }), @admin, as: :json, reauthenticate: true
         assert_equal(0, response.parsed_body.count)
       end
     end

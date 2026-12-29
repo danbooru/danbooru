@@ -134,6 +134,7 @@ class ApiKeyTest < ActiveSupport::TestCase
       should "not include actions that require reauthentication" do
         assert_not_includes(ApiKey.permissions_list, "api_keys:index")
         assert_not_includes(ApiKey.permissions_list, "emails:index")
+        assert_not_includes(ApiKey.permissions_list, "user_actions:index")
         assert_not_includes(ApiKey.permissions_list, "emails:edit")
         assert_not_includes(ApiKey.permissions_list, "users:deactivate")
         assert_not_includes(ApiKey.permissions_list, "admin/users:update")
