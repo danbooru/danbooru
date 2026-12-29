@@ -78,6 +78,12 @@ class SessionLoader
         end
 
         nil
+      # Don't let users with a leaked password log in from a new location when they can't verify it by email.
+      elsif !login_verified?(user) && PasswordValidator.breached?(password)
+        UserEvent.create_from_request!(user, :failed_login, request)
+        errors.add(:base, "Your password has appeared in a data breach on another site, so you can only log in from locations you've logged in from before. Log in from one of them and change your password, or contact the site staff")
+
+        nil
       else
         login_user(user, :login)
         session[:insecure_password] = true if PasswordValidator.breached?(password)
