@@ -658,6 +658,140 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      context "for a user whose password was in a data breach" do
+        setup do
+          Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+          Danbooru.config.stubs(:mail_delivery_url).returns("smtp://localhost")
+        end
+
+        should "send a login verification email when logging in from a new IP address" do
+          login(@user.name, "password", "1.2.3.4")
+
+          assert_response 401
+          assert_match(/Check your email to verify this login/, response.body)
+          assert_nil(session[:user_id])
+          assert_equal(false, @user.login_sessions.exists?)
+          assert_equal(true, @user.user_events.login_pending_verification.exists?)
+          assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer login_verification] })
+        end
+
+        should "allow logins from a new IP address if the user doesn't have an email address, and ask them to change their password" do
+          user = create(:user, password: "password", allow_insecure_password: true)
+          login(user.name, "password", "1.2.3.4")
+
+          assert_redirected_to root_path
+          assert_equal(user.id, session[:user_id])
+          assert_no_enqueued_jobs
+
+          get user_path(user)
+          assert_select ".insecure-password-notice"
+        end
+
+        should "allow logins from a new IP address if the user's email address is undeliverable" do
+          user = create(:user, password: "password", allow_insecure_password: true, email_address_attributes: { address: "user@example.com", is_deliverable: false })
+          login(user.name, "password", "1.2.3.4")
+
+          assert_redirected_to root_path
+          assert_equal(user.id, session[:user_id])
+          assert_no_enqueued_jobs
+        end
+
+        should "allow logins from an authorized IP address, and ask the user to change their password" do
+          user = create(:user, password: "password", allow_insecure_password: true)
+          create(:user_event, user: user, category: :login, ip_addr: "1.2.3.4")
+          login(user.name, "password", "1.2.3.4")
+
+          assert_redirected_to root_path
+          assert_equal(user.id, session[:user_id])
+
+          get user_path(user)
+          assert_select ".insecure-password-notice"
+        end
+
+        should "allow logins from a new IP address after the user verifies the login" do
+          login(@user.name, "password", "1.2.3.4")
+          signed_login_event = @user.user_events.login_pending_verification.last.generate_token_for(:login_verification)
+          post login_verification_path, params: { signed_login_event: signed_login_event }
+          login(@user.name, "password", "1.2.3.4")
+
+          assert_redirected_to root_path
+          assert_equal(@user.id, session[:user_id])
+        end
+
+        should "allow logins after the user verifies the login, even if their IP address changed since then" do
+          login(@user.name, "password", "1.2.3.4")
+          signed_login_event = @user.user_events.login_pending_verification.last.generate_token_for(:login_verification)
+          open_session.post login_verification_path, params: { signed_login_event: signed_login_event }
+          post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "5.6.7.8" }
+
+          assert_redirected_to root_path
+          assert_equal(@user.id, session[:user_id])
+        end
+
+        should "ask for a 2FA code as usual if the user has 2FA enabled" do
+          user = create(:user_with_2fa, password: "password", allow_insecure_password: true)
+          login(user.name, "password", "1.2.3.4")
+
+          assert_response :success
+          assert_nil(session[:user_id])
+          assert_equal(true, user.user_events.totp_login_pending_verification.exists?)
+          assert_no_enqueued_jobs
+        end
+
+        should "stop sending login verification emails after too many logins" do
+          Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+          assert_enqueued_jobs(3, only: MailDeliveryJob) do
+            5.times do |n|
+              login(@user.name, "password", "1.2.#{n}.4")
+              assert_match(/Check your email to verify this login/, response.body)
+            end
+          end
+        end
+
+        should "not reveal that the password was in a data breach when the password is wrong for the account" do
+          user = create(:user, password: "different_password", allow_insecure_password: true)
+          login(user.name, "password", "1.2.3.4")
+
+          assert_response 401
+          assert_match(/Incorrect username or password/, response.body)
+          assert_no_match(/data breach/, response.body)
+        end
+
+        should "allow logins from a new IP address if the site can't send email" do
+          Danbooru.config.stubs(:mail_delivery_url).returns(nil)
+          login(@user.name, "password", "1.2.3.4")
+
+          assert_redirected_to root_path
+          assert_equal(@user.id, session[:user_id])
+          assert_no_enqueued_jobs
+        end
+
+        should "not ask users who must enable 2FA to change their password before they enable it" do
+          Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+          Danbooru.config.stubs(:mail_delivery_url).returns(nil)
+          user = create(:approver_user, password: "password", allow_insecure_password: true)
+          create(:user_event, user: user, category: :login, ip_addr: "1.2.3.4")
+          login(user.name, "password", "1.2.3.4")
+          assert_equal(user.id, session[:user_id])
+
+          get confirm_password_session_path
+          assert_response :success
+          assert_select ".insecure-password-notice", count: 0
+        end
+
+        should "allow logins from a new IP address if the data breach check fails" do
+          stub_request(:get, "https://api.pwnedpasswords.com/range/5BAA6").to_return(status: 503)
+          login(@user.name, "password", "1.2.3.4")
+
+          assert_redirected_to root_path
+          assert_equal(@user.id, session[:user_id])
+
+          get user_path(@user)
+          assert_select ".insecure-password-notice", count: 0
+        end
+      end
+
       should "rate limit logins to 1 per 5 minutes per IP" do
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         freeze_time
@@ -1355,6 +1489,37 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, Time.zone.parse(session[:last_authenticated_at]) > 1.second.ago)
           assert_equal(@user.login_sessions.last.login_id, session[:login_id])
           assert_equal(true, @user.user_events.reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
+        end
+
+        should "ask the user to change their password if it was in a data breach" do
+          login_as(@user)
+          Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+          post reauthenticate_session_path, params: { session: { password: "password", url: users_path }}
+          assert_redirected_to users_path
+
+          get user_path(@user)
+          assert_select ".insecure-password-notice"
+        end
+
+        should "stop asking the user to change their password after they enable 2FA" do
+          login_as(@user)
+          Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+          post reauthenticate_session_path, params: { session: { password: "password", url: users_path }}
+          @user.update!(totp_secret: TOTP.generate_secret)
+
+          get user_path(@user)
+          assert_select ".insecure-password-notice", count: 0
+        end
+
+        should "stop asking the user to change their password after it's changed to a safe one" do
+          login_as(@user)
+          Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+          post reauthenticate_session_path, params: { session: { password: "password", url: users_path }}
+          @user.update!(password: "unbreached password 373317")
+          post reauthenticate_session_path, params: { session: { password: "unbreached password 373317", url: users_path }}
+
+          get user_path(@user)
+          assert_select ".insecure-password-notice", count: 0
         end
 
         should "fail if the user enters the wrong password" do

@@ -65,9 +65,9 @@ class SessionLoader
         errors.add(:base, "New login location detected, but your email address can't receive mail. Log in from a location you've used before and update your email address, or contact the site staff")
 
         nil
-      # Require email verification for builders without 2FA enabled who are logging in from a new location, or who must
-      # enable 2FA after they log in.
-      elsif user.is_builder? && user.can_receive_email?(require_verified_email: false) && !login_verified?(user)
+      # Require email verification for users without 2FA who are logging in from a new location, if they're a builder or
+      # their password was leaked, and for users who must enable 2FA after they log in.
+      elsif user.can_receive_email?(require_verified_email: false) && !login_verified?(user) && (user.is_builder? || (Danbooru.config.mail_delivery_url.present? && PasswordValidator.breached?(password)))
         user_event = UserEvent.create_from_request!(user, :login_pending_verification, request)
         user.send_login_verification_email!(request, user_event)
 
@@ -80,6 +80,7 @@ class SessionLoader
         nil
       else
         login_user(user, :login)
+        session[:insecure_password] = true if PasswordValidator.breached?(password)
         user
       end
     elsif user.nil?
@@ -128,6 +129,7 @@ class SessionLoader
 
       # Don't let a password confirmation from before the login carry over to the new user.
       session.delete(:last_authenticated_at)
+      session.delete(:insecure_password)
       request.reset_csrf_token
 
       session[:user_id] = user.id
@@ -155,6 +157,7 @@ class SessionLoader
     elsif user.totp.blank? # right password and user doesn't have 2FA
       UserEvent.create_from_request!(user, :reauthenticate, request)
       session[:last_authenticated_at] = Time.now.utc.inspect
+      session[:insecure_password] = PasswordValidator.breached?(password)
       true
     elsif user.verify_totp!(verification_code) # right password and right 2FA code
       UserEvent.create_from_request!(user, :totp_reauthenticate, request)
@@ -328,6 +331,7 @@ class SessionLoader
     session.delete(:user_id)
     session.delete(:login_id)
     session.delete(:last_authenticated_at)
+    session.delete(:insecure_password)
   end
 
   def update_last_logged_in_at

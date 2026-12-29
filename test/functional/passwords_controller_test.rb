@@ -37,10 +37,32 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
-      should "not change the password to a password that was in a data breach" do
+      should "stop asking the user to change a password that was in a data breach after they change it" do
+        @user.update!(password: "password")
+        login_as(@user)
         Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
 
-        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "password", password_confirmation: "password" }}
+        post reauthenticate_session_path, params: { session: { password: "password" }}
+        get user_path(@user)
+        assert_select ".insecure-password-notice"
+
+        get edit_password_path
+        assert_select ".insecure-password-notice", count: 0
+
+        # The hash starts with the same 5 characters as the hash of "password", so they share a saved response.
+        new_password = "unbreached password 373317"
+        put user_password_path(@user), params: { user: { current_password: "password", password: new_password, password_confirmation: new_password }}
+        assert_redirected_to @user
+
+        get user_path(@user)
+        assert_select ".insecure-password-notice", count: 0
+      end
+
+      should "not change the password to a password that was in a data breach" do
+        login_as(@user)
+        Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+
+        put user_password_path(@user), params: { user: { current_password: "12345678", password: "password", password_confirmation: "password" }}
 
         assert_response :success
         assert_match(/Password has appeared in a data breach/, response.body)

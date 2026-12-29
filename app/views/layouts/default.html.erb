@@ -104,6 +104,16 @@
       </div>
     <% end %>
 
+    <% if !CurrentUser.user.is_anonymous? && !CurrentUser.user.has_2fa? && !CurrentUser.user.requires_2fa? && session[:insecure_password] && controller_name != "passwords" %>
+      <div class="notice notice-error notice-large insecure-password-notice">
+        <h2>Change your password</h2>
+        <p>
+          Your password has appeared in a data breach on another site. Anyone who has it can try to log in to your account.
+        </p>
+        <div><%= link_to "Change your password", main_app.edit_password_path %></div>
+      </div>
+    <% end %>
+
     <% if UserUpgrade.enabled? && !CurrentUser.is_anonymous? && !CurrentUser.is_gold? && !CurrentUser.user.is_banned? && cookies[:hide_upgrade_account_notice].blank? && controller_name != "user_upgrades" %>
       <%= render "users/upgrade_notice" %>
     <% end %>

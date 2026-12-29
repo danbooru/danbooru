@@ -25,7 +25,11 @@ class PasswordsController < ApplicationController
       request: request,
     )
 
-    notice = "Password updated" if success
+    if success
+      session.delete(:insecure_password)
+      notice = "Password updated"
+    end
+
     respond_with(@user, notice: notice)
   end
 

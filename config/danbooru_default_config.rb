@@ -253,11 +253,14 @@ module Danbooru
     end
 
     # If true, reject new passwords that have appeared in data breaches on other sites, by checking them against the
-    # Pwned Passwords API (https://haveibeenpwned.com/API/v3#PwnedPasswords) when a user's password is set.
-    # Only the first 5 characters of the password's SHA-1 hash are sent to the API. If the API is down or slow, the
-    # password is allowed. Disabled during testing.
+    # Pwned Passwords API (https://haveibeenpwned.com/API/v3#PwnedPasswords) when a user's password is set, or when
+    # users without 2FA log in or confirm their password. Only the first 5 characters of the password's SHA-1 hash are
+    # sent to the API. If the API is down or slow, the password is allowed. Disabled by default in development and testing.
+    #
+    # Users without 2FA whose existing password was in a breach are asked to change it, and have to verify logins from new
+    # locations by email if they have an email address and your site can send emails (see `mail_delivery_url`).
     def pwned_passwords_enabled?
-      !Rails.env.test?
+      !Rails.env.local?
     end
 
     # The level of new signups, e.g. "Member" or "Restricted". Restricted users can't upload, comment, edit, or post on
