@@ -87,6 +87,24 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(100, response.parsed_body.size)
       end
 
+      should "only show the last page number when the events are filtered" do
+        mod = create(:moderator_user)
+        create_list(:user_event, 10, user: @user)
+
+        get_auth user_events_path(limit: 1), mod, reauthenticate: true
+        assert_response :success
+        assert_select "a.paginator-page", text: "2", count: 1
+        assert_select "a.paginator-page", text: UserEvent.count.to_s, count: 0
+
+        get_auth user_events_path(limit: 1, search: { user_id: @user.id }), mod, reauthenticate: true
+        assert_response :success
+        assert_select "a.paginator-page", text: "13", count: 1
+
+        get_auth user_user_events_path(@user, limit: 1), mod, reauthenticate: true
+        assert_response :success
+        assert_select "a.paginator-page", text: "13", count: 1
+      end
+
       should "be rate limited for moderators" do
         get_auth user_events_path(format: :json), create(:moderator_user), reauthenticate: true
         assert_response :success
