@@ -112,6 +112,23 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
         assert_select "form[action='#{user_path(@user)}'] #user_favorite_tags"
       end
 
+      should "not show the email address when a superadmin views another user's settings" do
+        create(:email_address, user: @user, address: "test@example.com")
+        get_auth user_settings_path(@user), create(:superadmin_user)
+
+        assert_response :success
+        assert_not_includes response.body, "test@example.com"
+        assert_select "a[href=?]", edit_user_email_path(@user), count: 0
+      end
+
+      should "not show the Security tab when a superadmin views another user's settings" do
+        get_auth user_settings_path(@user, tab: "security"), create(:superadmin_user)
+
+        assert_response :success
+        assert_select ".security-tab", count: 0
+        assert_select ".tab-panel.basic-tab.active-tab"
+      end
+
       should "not show the Beta tab when a superadmin views another user's settings" do
         stub_const(BetaFeature, :FEATURES, [BetaFeature.new(name: "test_feature", label: "Test feature", description: "A feature for testing.", released_to: "production")]) do
           get_auth user_settings_path(@user), create(:superadmin_user)
