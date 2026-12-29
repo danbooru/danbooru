@@ -11,6 +11,7 @@ class UserEventDescriptionComponent < ApplicationComponent
     "failed_login" => "had a failed login attempt.",
     "failed_reauthenticate" => "entered an incorrect password.",
     "logout" => "logged out.",
+    "login_session_revoke" => "logged out another session.",
     "user_creation" => "created their account.",
     "user_deletion" => "deleted their account.",
     "user_undeletion" => "had their account undeleted.",

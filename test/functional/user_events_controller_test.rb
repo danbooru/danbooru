@@ -180,6 +180,7 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           failed_login: "Had a failed login attempt.",
           failed_reauthenticate: "Entered an incorrect password.",
           logout: "Logged out.",
+          login_session_revoke: "Logged out another session.",
           user_creation: "Created their account.",
           user_deletion: "Deleted their account.",
           user_undeletion: "Had their account undeleted.",

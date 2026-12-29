@@ -39,6 +39,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "a[href='#{api_keys_path}']", text: "View"
+        assert_select "a[href='#{login_sessions_path}']", text: "View"
         assert_select "a[href='#{edit_user_totp_path(user)}']", text: "Manage"
       end
 
