@@ -62,6 +62,24 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href=?]", verify_user_email_path(@user), text: "Verify email"
       end
 
+      should "not link to the change email page for banned users" do
+        user = create(:banned_user)
+        create(:email_address, user: user, address: "test@example.com")
+        get_auth settings_path, user
+
+        assert_response :success
+        assert_includes response.body, "test@example.com"
+        assert_select "a[href=?]", edit_user_email_path(user), count: 0
+      end
+
+      should "not link to the add email page for banned users" do
+        user = create(:banned_user)
+        get_auth settings_path, user
+
+        assert_response :success
+        assert_select "a[href=?]", edit_user_email_path(user), count: 0
+      end
+
       should "warn members who still have private favorites that they can't re-enable them" do
         user = create(:gold_user, enable_private_favorites: true)
         user.update!(level: User::Levels::MEMBER)

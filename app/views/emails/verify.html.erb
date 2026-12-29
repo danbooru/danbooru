@@ -23,7 +23,9 @@
         <% end %>
       <% else %>
         <p>We can't send email to <strong><%= @email_address.address %></strong>.
-        <%= link_to "Change your email address", edit_user_email_path(@user) %> to verify your account.</p>
+        <% if policy(@email_address).edit? %>
+          <%= link_to "Change your email address", edit_user_email_path(@user) %> to verify your account.
+        <% end %></p>
       <% end %>
     <% end %>
   </div>

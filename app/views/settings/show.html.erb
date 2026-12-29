@@ -18,16 +18,22 @@
               <div class="input">
                 <label>Email</label>
                 <p>
+                  <% can_edit_email = policy(EmailAddress.new(user_id: @user.id)).edit? %>
+
                   <% if @user.email_address.present? %>
                     <%= @user.email_address.address %>
 
-                    <% if @user.email_address.is_verified %>
+                    <% if can_edit_email %>
                       (<%= link_to "Change email", edit_user_email_path(@user) %>)
-                    <% else %>
-                      (<%= link_to "Change email", edit_user_email_path(@user) %> | <%= link_to "Verify email", verify_user_email_path(@user) %>)
                     <% end %>
-                  <% else %>
+
+                    <% if !@user.email_address.is_verified? %>
+                      (<%= link_to "Verify email", verify_user_email_path(@user) %>)
+                    <% end %>
+                  <% elsif can_edit_email %>
                     <%= link_to "Add email", edit_user_email_path(@user) %>
+                  <% else %>
+                    <em>none</em>
                   <% end %>
                 </p>
               </div>
