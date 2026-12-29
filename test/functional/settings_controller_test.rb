@@ -121,6 +121,13 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href=?]", edit_user_email_path(@user), count: 0
       end
 
+      should "not show the Update buttons when a superadmin views another user's settings" do
+        get_auth user_settings_path(@user), create(:superadmin_user)
+
+        assert_response :success
+        assert_select ".tab-panel [type=submit]", count: 0
+      end
+
       should "not show the Security tab when a superadmin views another user's settings" do
         get_auth user_settings_path(@user, tab: "security"), create(:superadmin_user)
 
