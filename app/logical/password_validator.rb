@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Validates that a password hasn't appeared in a data breach on another site. Used to stop users from choosing passwords
-# that attackers will try first.
+# that attackers will try first, and to verify logins with existing passwords that were leaked.
 #
 # @example
 #   validates :password, password: true
@@ -28,7 +28,8 @@ class PasswordValidator < ActiveModel::EachValidator
     sha1 = Digest::SHA1.hexdigest(password.to_s).upcase
     prefix, suffix = sha1.first(5), sha1.from(5)
 
-    # Cached because signing up validates the user twice. Failures are cached too, so that they only wait for one timeout.
+    # Cached because signing up and logging in can check the password more than once. Failures are cached too, so
+    # that they only wait for one timeout.
     http = Danbooru::Http.external.timeout(2).cache(1.minute, if: ->(response) { response.status != 429 })
     response = http.headers("Add-Padding": "true").get("https://api.pwnedpasswords.com/range/#{prefix}")
     if response.status != 200

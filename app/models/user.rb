@@ -451,7 +451,10 @@ class User < ApplicationRecord
     # @rbs request: ActionDispatch::Request -- The HTTP request of the login attempt that triggered this email.
     # @rbs user_event: UserEvent -- The user event that triggered this email.
     def send_login_verification_email!(request, user_event)
-      if can_receive_email?(require_verified_email: false)
+      # Limit emails per account, so someone with the password and many IPs can't flood the user's inbox.
+      limited = RateLimiter.new("login_verifications:email", [cache_key], rate: 1.0 / 10.minutes, burst: 3).limited?
+
+      if can_receive_email?(require_verified_email: false) && !limited
         UserMailer.with_request(request).login_verification(user_event).deliver_later
       end
     end
