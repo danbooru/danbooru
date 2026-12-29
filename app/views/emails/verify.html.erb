@@ -9,6 +9,11 @@
       <div class="prose">
         <% if @email_address.is_verified? && (!@user.is_restricted? || !Danbooru.config.self_verification_enabled?.to_s.truthy?) %>
           <p>Your email address <strong><%= @email_address.address %></strong> is verified.</p>
+
+          <% if @user.is_restricted? %>
+            <p>Your account is still restricted. You won't be able to leave comments, edit
+            tags, or upload posts until a moderator approves your account.</p>
+          <% end %>
         <% elsif @email_address.is_verified? && @email_address.is_restricted? %>
           <p>Your email address <strong><%= @email_address.address %></strong> is verified, but
           it can't be used to unrestrict your account because it isn't from a well-known email provider.

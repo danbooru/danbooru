@@ -265,6 +265,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select "p", text: /Your account is restricted because you signed up from a proxy or VPN/
+          assert_select "#verify-account-notice", count: 0
         end
 
         should "not blame a proxy if the account wasn't restricted for a suspicious signup" do
@@ -790,12 +791,22 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
             get_auth verify_user_email_path(@restricted_user), @restricted_user
 
             assert_response :success
-            assert_select "#verify-account-notice", text: /A moderator must approve your account/
-            assert_select "#verify-account-notice a[href=?]", verify_user_email_path(@restricted_user), count: 0
+            assert_select "#verify-account-notice", count: 0
             assert_select "title", text: /Verify Email/
             assert_select "#a-verify h1", text: "Verify Email"
             assert_select "#a-verify p", text: /until a moderator approves your account/
             assert_select "#a-verify p", text: /you must verify your email address/, count: 0
+          end
+
+          should "tell the user that a moderator has to approve their account after they've verified their email" do
+            Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+            @restricted_user.email_address.update!(is_verified: true)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+
+            assert_response :success
+            assert_select "#a-verify p", text: /is verified/
+            assert_select "#a-verify p", text: /until a moderator approves your account/
           end
         end
 
@@ -823,6 +834,18 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
             assert_select "#a-verify p", text: /can't be used to unrestrict your account/
             assert_select "#a-verify a[href=?]", "https://mail.google.com", text: "Gmail"
             assert_select "#a-verify a[href=?]", edit_user_email_path(@restricted_user)
+          end
+        end
+
+        context "with an old confirmation link" do
+          should "link to the verify page in the restricted account notice" do
+            old_url = email_verification_url(@restricted_user)
+            @restricted_user.email_address.update!(address: "test@gmail.com")
+
+            get_auth old_url, @restricted_user
+
+            assert_response 403
+            assert_select "#verify-account-notice a[href=?]", verify_user_email_path(@restricted_user)
           end
         end
 

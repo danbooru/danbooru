@@ -1240,6 +1240,16 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_select "#a-verify", text: /Your account is restricted/
           assert_select "#a-verify", text: /proxy/, count: 0
         end
+
+        should "not tell the user to verify their account if self-verification is disabled" do
+          Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "webmaster@danbooru.donmai.us" }}}
+          user = User.last
+
+          get user_path(user)
+          assert_select "#verify-account-notice", text: /A moderator must approve your account/
+          assert_select "#verify-account-notice a[href=?]", verify_user_email_path(user), count: 0
+        end
       end
 
       context "with a dummy captcha key" do
