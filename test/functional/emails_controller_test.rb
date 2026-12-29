@@ -702,6 +702,16 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#a-verify a[href=?]", edit_user_email_path(@user)
           assert_select "input[type=submit]", count: 0
         end
+
+        should "not ask banned users to change their email address" do
+          create(:ban, user: @user)
+          @user.email_address.update!(is_deliverable: false)
+          get_auth verify_user_email_path(@user), @user
+
+          assert_response :success
+          assert_select "#a-verify", text: /can't send email to bob@ogres\.net/
+          assert_select "#a-verify a[href=?]", edit_user_email_path(@user), count: 0
+        end
       end
 
       context "for an unauthorized user" do

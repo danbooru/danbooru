@@ -9,26 +9,54 @@
       <% t.panel("Basic", active: true) do %>
         <%= edit_form_for @user, url: settings_form_path(@user, "basic"), error_notice: params[:tab] != "advanced", formatted_errors: true do |f| %>
           <div id="basic-settings-section">
-            <div class="input">
-              <label>Name</label>
-              <p><%= link_to "Change your name", change_name_user_path(@user) %></p>
-            </div>
+            <div class="space-y-8 mb-8 max-w-480px">
+              <div class="flex justify-between gap-4">
+                <div class="min-w-0 space-y-1">
+                  <span class="font-bold leading-normal">Name</span>
+                  <div class="break-words"><%= @user.name %></div>
+                </div>
 
-            <div class="input">
-              <label>Email</label>
-              <p>
-                <% if @user.email_address.present? %>
-                  <%= @user.email_address.address %>
+                <div>
+                  <%= link_to "Change", change_name_user_path(@user), class: "button-outline-primary" %>
+                </div>
+              </div>
 
-                  <% if @user.email_address.is_verified %>
-                    (<%= link_to "Change email", edit_user_email_path(@user) %>)
-                  <% else %>
-                    (<%= link_to "Change email", edit_user_email_path(@user) %> | <%= link_to "Verify email", verify_user_email_path(@user) %>)
-                  <% end %>
-                <% else %>
-                  <%= link_to "Add email", edit_user_email_path(@user) %>
-                <% end %>
-              </p>
+              <% if @user == CurrentUser.user %>
+                <% can_edit_email = policy(EmailAddress.new(user_id: @user.id)).edit? %>
+                <% can_verify_email = @user.can_receive_email?(require_verified_email: false) && !@user.email_address.is_verified? %>
+
+                <div class="flex justify-between gap-4">
+                  <div class="min-w-0 space-y-1">
+                    <span class="font-bold leading-normal">Email</span>
+
+                    <% if @user.email_address.present? %>
+                      <% if !@user.email_address.is_verified? %>
+                        <span class="chip-yellow text-warning text-xs">Unverified</span>
+                      <% end %>
+
+                      <div class="break-words"><%= @user.email_address.address %></div>
+
+                      <% if can_verify_email %>
+                        <div class="fineprint max-w-360px">Verify your email to get site notifications.</div>
+                      <% elsif can_edit_email && !@user.email_address.is_deliverable? %>
+                        <div class="fineprint max-w-360px">We can't send email to this address. Change it to get site notifications.</div>
+                      <% end %>
+                    <% else %>
+                      <div><em>none</em></div>
+                    <% end %>
+                  </div>
+
+                  <div class="flex flex-col gap-2">
+                    <% if can_verify_email %>
+                      <%= link_to "Verify", verify_user_email_path(@user), class: "button-primary" %>
+                    <% end %>
+
+                    <% if can_edit_email %>
+                      <%= link_to (@user.email_address.present? ? "Change" : "Add"), edit_user_email_path(@user), class: "button-outline-primary" %>
+                    <% end %>
+                  </div>
+                </div>
+              <% end %>
             </div>
 
             <%= f.input :theme,
@@ -56,7 +84,7 @@
             <%= f.input :blacklisted_tags, hint: "Posts with these tags will be hidden. Put each tag on a separate line. <a href='/wiki_pages/help:blacklists'>View help.</a>".html_safe, :input_html => { :data => {:autocomplete => "tag-query"}} %>
           </div>
 
-          <%= f.submit_button %>
+          <%= f.submit_button if policy(@user).update? %>
         <% end %>
       <% end %>
 
@@ -89,7 +117,7 @@
             <%= f.input :favorite_tags, :label => "Frequent tags", :hint => "A list of tags that you use often. They will appear when using the list of Related Tags.", :input_html => { :data => { :autocomplete => "tag-query" } } %>
             <%= f.input :custom_style, :label => "Custom <a href='https://en.wikipedia.org/wiki/Cascading_Style_Sheets'>CSS</a> style".html_safe, :hint => "CSS rules to apply to the whole site." %>
           </div>
-          <%= f.submit_button %>
+          <%= f.submit_button if policy(@user).update? %>
         <% end %>
       <% end %>
 
@@ -105,87 +133,89 @@
         <% end %>
       <% end %>
 
-      <% t.panel("Security") do %>
-        <div class="space-y-4">
-          <div class="flex justify-between gap-4">
-            <div>
-              <span class="font-bold leading-normal">Password</span>
-              <p class="fineprint max-w-360px">Update your password.</p>
+      <% if @user == CurrentUser.user %>
+        <% t.panel("Security") do %>
+          <div class="space-y-4">
+            <div class="flex justify-between gap-4">
+              <div>
+                <span class="font-bold leading-normal">Password</span>
+                <p class="fineprint max-w-360px">Update your password.</p>
+              </div>
+
+              <div>
+                <%= link_to "Change password", edit_user_password_path(user_id: @user.id), class: "button-primary" %>
+              </div>
             </div>
 
-            <div>
-              <%= link_to "Change password", edit_user_password_path(user_id: @user.id), class: "button-primary" %>
-            </div>
-          </div>
+            <div class="flex justify-between gap-4">
+              <div>
+                <div class="mb-1">
+                  <span class="font-bold leading-normal">Two-factor authentication</span>
 
-          <div class="flex justify-between gap-4">
-            <div>
-              <div class="mb-1">
-                <span class="font-bold leading-normal">Two-factor authentication</span>
+                  <% if @user.totp.present? %>
+                    <span class="chip-green text-success text-xs">Enabled</span>
+                  <% else %>
+                    <span class="chip-red text-error text-xs">Disabled</span>
+                  <% end %>
+                </div>
 
+                <p class="fineprint max-w-360px">Protect your account by requiring both your password and a security code to login.</p>
+              </div>
+
+              <div>
                 <% if @user.totp.present? %>
-                  <span class="chip-green text-success text-xs">Enabled</span>
+                  <%= link_to "Manage", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
                 <% else %>
-                  <span class="chip-red text-error text-xs">Disabled</span>
+                  <%= link_to "Enable", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
+                <% end %>
+              </div>
+            </div>
+
+            <% if @user.totp.present? %>
+              <div class="flex justify-between gap-4">
+                <div>
+                  <span class="font-bold leading-normal">Backup codes</span>
+                  <p class="fineprint max-w-360px">Backup codes let you login in case you lose your two-factor authentication device.</p>
+                </div>
+
+                <div>
+                  <%= link_to "View", user_backup_codes_path(@user), class: "button-primary" %>
+                </div>
+              </div>
+            <% end %>
+
+            <div class="flex justify-between gap-4">
+              <div>
+                <span class="font-bold leading-normal">API keys</span>
+                <p class="fineprint max-w-360px">Give programs access to your account through the <%= link_to_wiki "API", "help:api" %>.</p>
+              </div>
+
+              <div>
+                <%= link_to "View", api_keys_path, class: "button-primary" %>
+              </div>
+            </div>
+
+            <div class="flex justify-between gap-4">
+              <div>
+                <span class="font-bold leading-normal">Account history</span>
+
+                <div class="fineprint max-w-360px">
+                  View your logins and other account activity.<br>
+                </div>
+
+                <% if @user.user_events.last.present? %>
+                  <div class="fineprint max-w-360px">
+                    Last activity: <%= time_ago_in_words_tagged(@user.user_events.last.created_at) %>.
+                  </div>
                 <% end %>
               </div>
 
-              <p class="fineprint max-w-360px">Protect your account by requiring both your password and a security code to login.</p>
-            </div>
-
-            <div>
-              <% if @user.totp.present? %>
-                <%= link_to "Manage", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
-              <% else %>
-                <%= link_to "Enable", edit_user_totp_path(user_id: @user.id), class: "button-primary" %>
-              <% end %>
-            </div>
-          </div>
-
-          <% if @user.totp.present? %>
-            <div class="flex justify-between gap-4">
               <div>
-                <span class="font-bold leading-normal">Backup codes</span>
-                <p class="fineprint max-w-360px">Backup codes let you login in case you lose your two-factor authentication device.</p>
+                <%= link_to "View", user_user_events_path(@user), class: "button-primary" %>
               </div>
-
-              <div>
-                <%= link_to "View", user_backup_codes_path(@user), class: "button-primary" %>
-              </div>
-            </div>
-          <% end %>
-
-          <div class="flex justify-between gap-4">
-            <div>
-              <span class="font-bold leading-normal">API keys</span>
-              <p class="fineprint max-w-360px">Give programs access to your account through the <%= link_to_wiki "API", "help:api" %>.</p>
-            </div>
-
-            <div>
-              <%= link_to "View", api_keys_path, class: "button-primary" %>
             </div>
           </div>
-
-          <div class="flex justify-between gap-4">
-            <div>
-              <span class="font-bold leading-normal">Account history</span>
-
-              <div class="fineprint max-w-360px">
-                View your logins and other account activity.<br>
-              </div>
-
-              <% if @user.user_events.last.present? %>
-                <div class="fineprint max-w-360px">
-                  Last activity: <%= time_ago_in_words_tagged(@user.user_events.last.created_at) %>.
-                </div>
-              <% end %>
-            </div>
-
-            <div>
-              <%= link_to "View", user_user_events_path(@user), class: "button-primary" %>
-            </div>
-          </div>
-        </div>
+        <% end %>
       <% end %>
     <% end) %>
   </div>

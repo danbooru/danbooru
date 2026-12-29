@@ -38,32 +38,24 @@ class UserProfileComponentTest < ViewComponent::TestCase
       render_user(@user, viewer: @user)
 
       assert_css("th", text: "Votes")
-      assert_css(".user-email-address")
+      assert_no_css(".user-email-address")
       assert_no_css("th", text: "Last Seen")
       assert_no_css("th", text: "Last IP")
     end
 
-    should "show that the email address is verified" do
-      render_user(@user)
+    should "show moderators that the email address is verified" do
+      render_user(@user, viewer: create(:moderator_user))
 
       assert_css(".user-email-address .user-verified-email-icon")
       assert_no_css(".user-email-address .user-unverified-email-icon")
     end
 
-    should "link users with an unverified email address to the verification page" do
+    should "show moderators that the email address is unverified" do
       @user.email_address.update!(is_verified: false)
-      render_user(@user)
-
-      assert_css(".user-email-address a[href='/users/#{@user.id}/email/verify'] .user-unverified-email-icon")
-      assert_no_css(".user-email-address .user-verified-email-icon")
-    end
-
-    should "not link to the verification or edit pages for another user's email address" do
-      @user.email_address.update!(is_verified: false)
-      render_user(@user, viewer: create(:admin_user))
+      render_user(@user, viewer: create(:moderator_user))
 
       assert_css(".user-email-address .user-unverified-email-icon")
-      assert_no_css(".user-email-address a")
+      assert_no_css(".user-email-address .user-verified-email-icon")
     end
 
     should "only show saved searches to the user themselves" do
