@@ -6,7 +6,7 @@ class AutocompleteComponent < ApplicationComponent
   attr_reader :autocomplete_service
 
   delegate :humanized_number, to: :helpers
-  delegate :autocomplete_results, :query, :metatag, to: :autocomplete_service
+  delegate :autocomplete_results, :query, :type, :metatag, :show_no_results?, to: :autocomplete_service
 
   #: (autocomplete_service: AutocompleteService) -> void
   def initialize(autocomplete_service:)
