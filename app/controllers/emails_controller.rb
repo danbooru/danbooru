@@ -3,12 +3,12 @@
 class EmailsController < ApplicationController
   # Don't combine `only:` and `if:` here. Rails skips the callback if either one matches.
   skip_before_action :require_2fa, if: -> { action_name == "verify" && params[:email_verification_key].present? }
-  requires_reauthentication only: [:edit, :update, :destroy]
+  requires_reauthentication only: [:index, :edit, :update, :destroy]
   after_action :no_store
   respond_to :html, :xml, :json
 
   def index
-    @email_addresses = authorize EmailAddress.visible(current_user).paginated_search(params, count_pages: true)
+    @email_addresses = authorize EmailAddress.visible(current_user).paginated_search(params, max_limit: 20, count_pages: true)
     @email_addresses = @email_addresses.includes(:user) if request.format.html?
     respond_with(@email_addresses)
   end
@@ -17,11 +17,17 @@ class EmailsController < ApplicationController
     if params[:user_id]
       @user = User.find(params.expect(:user_id))
       authorize EmailAddress.new(user_id: @user.id)
-      @email_address = @user.email_address || raise(ActiveRecord::RecordNotFound)
+      @email_address = @user.email_address
     else
       @email_address = authorize EmailAddress.find(params[:id])
+      @user = @email_address.user
     end
 
+    # Users can see their own email without reauthenticating, so that API keys can still read it.
+    requires_reauthentication unless @user == current_user
+    return if performed?
+
+    raise ActiveRecord::RecordNotFound if @email_address.nil?
     respond_with(@email_address)
   end
 
