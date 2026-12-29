@@ -67,7 +67,7 @@ class EmailAddress < ApplicationRecord
       update!(is_verified: true)
       UserEvent.create_from_request!(user, :email_verification, request) if saved_change_to_is_verified?
 
-      if user.is_restricted? && !is_restricted?
+      if user.is_restricted? && !is_restricted? && Danbooru.config.self_verification_enabled?.to_s.truthy?
         user.update!(level: User::Levels::MEMBER, is_verified: is_verified?)
         UserEvent.create_from_request!(user, :account_verification, request)
       end

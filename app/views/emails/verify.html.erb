@@ -1,16 +1,22 @@
-<% page_title "Verify account" %>
+<% title = Danbooru.config.self_verification_enabled?.to_s.truthy? ? "Verify Account" : "Verify Email" %>
+<% page_title title %>
 
 <div id="c-emails">
   <div id="a-verify" class="fixed-width-container">
-    <h1>Verify account</h1>
+    <h1><%= title %></h1>
 
     <% if @email_address.is_verified? %>
       <p>Your email address <strong><%= @email_address.address %></strong> is verified.</p>
     <% else %>
       <% if @user.is_restricted? %>
         <p>Your account is restricted<%= " because you signed up from a VPN or proxy" if @user.requires_verification? %>.
-        You can still use the site, but you must verify your email address to be
-        able to leave comments, edit tags, or upload posts.</p>
+        <% if Danbooru.config.self_verification_enabled?.to_s.truthy? %>
+          You can still use the site, but you must verify your email address to be
+          able to leave comments, edit tags, or upload posts.
+        <% else %>
+          You can still use the site, but you won't be able to leave comments, edit
+          tags, or upload posts until a moderator approves your account.
+        <% end %></p>
       <% end %>
 
       <% if @email_address.is_deliverable? %>
@@ -24,7 +30,7 @@
       <% else %>
         <p>We can't send email to <strong><%= @email_address.address %></strong>.
         <% if policy(@email_address).edit? %>
-          <%= link_to "Change your email address", edit_user_email_path(@user) %> to verify your account.
+          <%= link_to "Change your email address", edit_user_email_path(@user) %> to one that works.
         <% end %></p>
       <% end %>
     <% end %>

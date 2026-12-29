@@ -275,6 +275,15 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_select "p", text: "Your account is restricted."
         end
 
+        should "say that a moderator has to approve the account when self-verification is disabled" do
+          Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+          get_auth edit_user_email_path(@restricted_user), @restricted_user, reauthenticate: true
+
+          assert_response :success
+          assert_select "#a-edit p", text: /until a moderator approves your account/
+          assert_select "#a-edit p", text: /until you add a verified email address/, count: 0
+        end
+
         context "who was recently promoted from Restricted by verifying their email" do
           should "not show the delete button" do
             @restricted_user.email_address.update!(address: "test@gmail.com")
@@ -759,6 +768,34 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
             assert_equal(true, @restricted_user.reload.email_address.is_verified)
             assert_equal(false, @restricted_user.is_restricted?)
             assert_equal(true, @restricted_user.is_member?)
+          end
+        end
+
+        context "when self-verification is disabled" do
+          should "verify the email but leave the user's account restricted" do
+            Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+            @restricted_user.email_address.update!(address: "test@gmail.com")
+
+            get email_verification_url(@restricted_user)
+
+            assert_redirected_to @restricted_user
+            assert_equal(true, @restricted_user.reload.email_address.is_verified)
+            assert_equal(true, @restricted_user.is_restricted?)
+            assert_equal(false, @restricted_user.user_events.account_verification.exists?)
+          end
+
+          should "tell the user that a moderator has to approve their account" do
+            Danbooru.config.stubs(:self_verification_enabled?).returns(false)
+
+            get_auth verify_user_email_path(@restricted_user), @restricted_user
+
+            assert_response :success
+            assert_select "#verify-account-notice", text: /A moderator must approve your account/
+            assert_select "#verify-account-notice a[href=?]", verify_user_email_path(@restricted_user), count: 0
+            assert_select "title", text: /Verify Email/
+            assert_select "#a-verify h1", text: "Verify Email"
+            assert_select "#a-verify p", text: /until a moderator approves your account/
+            assert_select "#a-verify p", text: /you must verify your email address/, count: 0
           end
         end
 

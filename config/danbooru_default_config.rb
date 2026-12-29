@@ -268,6 +268,12 @@ module Danbooru
       "Member"
     end
 
+    # Whether Restricted users can become Members by verifying their email address. If false, a moderator has to promote
+    # them instead.
+    def self_verification_enabled?
+      true
+    end
+
     # An array of regexes containing disallowed usernames.
     def user_name_blacklist
       []
