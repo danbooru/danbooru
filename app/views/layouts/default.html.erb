@@ -86,13 +86,13 @@
       </div>
     <% end %>
 
-    <% if CurrentUser.user.is_approver? && !CurrentUser.user.has_2fa? && controller_name != "totp" && !Rails.env.development? %>
+    <% if CurrentUser.user.requires_2fa? && !CurrentUser.user.has_2fa? %>
       <div class="notice notice-error notice-large">
         <h2>2FA Required</h2>
         <p>
-          Because you have a privileged account, you must enable two-factor authentication to ensure your account is secure.
+          Because you have a privileged account, you must enable two-factor authentication to use the site.
         </p>
-        <div><%= link_to "Enable two-factor authentication", main_app.edit_user_totp_path(CurrentUser.user) %></div>
+        <div><%= link_to "Log out", main_app.logout_path %></div>
       </div>
     <% end %>
 

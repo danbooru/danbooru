@@ -591,6 +591,13 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal("max-age=#{10.years.to_i}, private", response.headers["Cache-Control"])
       end
 
+      should "let approvers without 2FA load their custom CSS" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        get_auth custom_style_users_path(format: "css"), create(:approver_user, custom_style: "span { color: red; }")
+
+        assert_response :success
+      end
+
       should "be linked unless the css param is false" do
         @user.update!(custom_style: "span { color: red; }")
 

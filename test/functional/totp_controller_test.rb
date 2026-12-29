@@ -112,6 +112,25 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, @user.login_sessions.find_by!(login_id: session[:login_id]).active?)
         end
 
+        should "let approvers with an invalid name enable 2FA before changing their name" do
+          Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+          @user = create(:approver_user)
+          login_as(@user, reauthenticate: true)
+          @user.update_columns(name: "foo__bar") # rubocop:disable Rails/SkipsModelValidations
+
+          get edit_user_totp_path(@user)
+          assert_response :success
+
+          @totp = TOTP.new(username: @user.name)
+          put user_totp_path(@user), params: { totp: { signed_secret: @totp.signed_secret, verification_code: @totp.code }}
+          follow_redirect!
+          assert_response :success
+          assert_select "#c-totp pre"
+
+          get posts_path
+          assert_redirected_to change_name_user_path(@user)
+        end
+
         should "not allow the code used to enable 2FA to be used again" do
           @user = create(:user, password: "password")
           @totp = TOTP.new(username: @user.name)
@@ -260,6 +279,21 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
         assert_nil(@user.totp_secret)
         assert_nil(@user.backup_codes)
         assert_equal(true, @user.user_events.totp_disable.exists?(login_session_id: @user.login_sessions.last.login_id))
+      end
+
+      should "not allow an approver to disable 2FA when it's required" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        @user = create(:approver_user, :with_2fa)
+        login_as(@user, reauthenticate: true)
+
+        get edit_user_totp_path(user_id: @user)
+        assert_response :success
+        assert_select "input[type=submit][value=Replace]"
+        assert_select "input[type=submit][value=Disable]", count: 0
+
+        delete user_totp_path(user_id: @user)
+        assert_response 403
+        assert_equal(true, @user.reload.has_2fa?)
       end
 
       should "not allow a user to disable 2FA for another user" do

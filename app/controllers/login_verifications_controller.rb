@@ -4,6 +4,7 @@
 # login, and the form on that page verifies it, so email scanners that open links can't verify logins.
 class LoginVerificationsController < ApplicationController
   respond_to :html
+  skip_before_action :require_2fa
   after_action :no_store
 
   rescue_from ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound do

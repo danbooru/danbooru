@@ -146,6 +146,7 @@ includes the following:
 * Setting the current user based on their session cookies or API keys.
 * Checking rate limits.
 * Checking for IP bans.
+* Making users at the Approver level or above enable 2FA.
 * Adding certain HTTP headers.
 * Handling exceptions.
 

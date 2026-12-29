@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
   class PageRemovedError < StandardError; end
   class RequestBodyNotAllowedError < StandardError; end
   class ParamTooLongError < StandardError; end
+  class TwoFactorRequiredError < StandardError; end
 
   # Max length of a GET parameter value.
   MAX_GET_PARAMETER_LENGTH = 16.kilobytes
@@ -51,6 +52,7 @@ class ApplicationController < ActionController::Base
   before_action :ip_ban_check
   before_action :set_variant
   before_action :add_headers
+  before_action :require_2fa
   before_action :redirect_if_name_invalid?
   after_action :verify_authorized, if: -> { Rails.env.local? }
   after_action :skip_session_if_publicly_cached
@@ -207,7 +209,7 @@ class ApplicationController < ActionController::Base
         render_error_page(400, exception, message: "Request body not allowed for #{request.method} request")
       when SessionLoader::AuthenticationFailure, CaptchaService::Error
         render_error_page(401, exception, message: exception.message)
-      when ActionController::InvalidAuthenticityToken, ActionController::UnpermittedParameters, ActionController::Redirecting::UnsafeRedirectError
+      when TwoFactorRequiredError, ActionController::InvalidAuthenticityToken, ActionController::UnpermittedParameters, ActionController::Redirecting::UnsafeRedirectError
         render_error_page(403, exception, message: exception.message)
       when ActionController::InvalidCrossOriginRequest
         # Raised after rendering when another site loads a .js page in a <script> tag. Don't send the error page as Javascript either.
@@ -306,6 +308,14 @@ class ApplicationController < ActionController::Base
       CurrentUser.user = nil
       CurrentUser.safe_mode = false
       CurrentUser.request = nil
+    end
+
+    def require_2fa
+      return if !current_user.requires_2fa? || current_user.has_2fa?
+
+      raise TwoFactorRequiredError, "You must enable two-factor authentication to use your account" if !request.format.html?
+
+      redirect_to main_app.edit_user_totp_path(current_user)
     end
 
     def requires_reauthentication

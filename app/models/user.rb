@@ -530,6 +530,11 @@ class User < ApplicationRecord
       RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 30.minutes, burst: 10).limit!
     end
 
+    # True if the user can't use the site without enabling 2FA.
+    def requires_2fa? #: bool
+      is_approver? && Danbooru.config.require_2fa_for_approvers?.to_s.truthy?
+    end
+
     # True if the user has 2FA enabled.
     def has_2fa? #: bool
       totp_secret.present?

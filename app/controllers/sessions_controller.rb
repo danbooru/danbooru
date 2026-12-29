@@ -4,7 +4,7 @@ class SessionsController < ApplicationController
   respond_to :html
 
   verify_captcha only: :create
-  skip_before_action :redirect_if_name_invalid?, only: [:confirm_password, :reauthenticate, :destroy, :logout]
+  skip_before_action :require_2fa, :redirect_if_name_invalid?, only: [:confirm_password, :reauthenticate, :destroy, :logout]
   skip_before_action :ip_ban_check, only: [:create, :verify_totp] # Moderators can log in from IP banned addresses; checked in SessionLoader.
   after_action :no_store
 

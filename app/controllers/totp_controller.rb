@@ -7,6 +7,7 @@
 class TOTPController < ApplicationController
   respond_to :html, :xml, :json
 
+  skip_before_action :require_2fa, :redirect_if_name_invalid?, only: [:edit, :update]
   requires_reauthentication only: [:edit, :update, :destroy]
   after_action :no_store
 

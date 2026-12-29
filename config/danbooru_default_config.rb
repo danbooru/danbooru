@@ -244,6 +244,13 @@ module Danbooru
       true
     end
 
+    # If true, users at the Approver level or above must enable two-factor authentication before they can use the site,
+    # and can't disable it. Until they enable it, every page redirects to the 2FA setup page, and their API keys don't
+    # work. Disabled by default in development and testing.
+    def require_2fa_for_approvers?
+      !Rails.env.local?
+    end
+
     # An array of regexes containing disallowed usernames.
     def user_name_blacklist
       []

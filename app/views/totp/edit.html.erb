@@ -65,7 +65,7 @@
         <% end %>
       <% end %>
 
-      <% if @user.totp.present? %>
+      <% if @user.totp.present? && !@user.requires_2fa? %>
         <div class="prose w-full my-4">
           <hr>
           <p>To disable 2FA, click <b>Disable</b> below.</p>

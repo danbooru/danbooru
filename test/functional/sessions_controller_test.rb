@@ -1324,6 +1324,16 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(session[:user_id])
       end
 
+      should "let approvers without 2FA log out" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        login_as(create(:approver_user))
+
+        delete session_path
+
+        assert_redirected_to root_path
+        assert_nil(session[:user_id])
+      end
+
       should "not fail if the user is already logged out" do
         delete session_path
 

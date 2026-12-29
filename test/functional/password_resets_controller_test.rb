@@ -242,6 +242,17 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
           assert_nil(session[:last_authenticated_at])
         end
 
+        should "log in an approver and make them enable 2FA when 2FA is required" do
+          Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+          @approver = create(:approver_user)
+
+          put password_reset_path(user: { signed_id: @approver.generate_token_for(:password_reset), password: "password", password_confirmation: "password" })
+          assert_equal(@approver.id, session[:user_id])
+
+          follow_redirect!
+          assert_redirected_to edit_user_totp_path(@approver)
+        end
+
         should "revoke the user's existing login sessions" do
           @old_session = create(:login_session, user: @user)
           put password_reset_path(user: { signed_id: @user.generate_token_for(:password_reset), password: "password", password_confirmation: "password" })

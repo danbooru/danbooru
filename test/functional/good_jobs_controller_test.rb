@@ -16,6 +16,15 @@ class GoodJobsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to Routes.confirm_password_session_path(url: "/good_job/jobs", locale: "en")
       end
 
+      should "redirect a superadmin without 2FA to the 2FA setup page when 2FA is required" do
+        Danbooru.config.stubs(:require_2fa_for_approvers?).returns(true)
+        superadmin = create(:superadmin_user)
+
+        get_auth good_job.jobs_path, superadmin, reauthenticate: true
+
+        assert_redirected_to Routes.edit_user_totp_path(superadmin, locale: "en")
+      end
+
       should "deny access for an admin" do
         get_auth good_job.jobs_path, create(:admin_user), reauthenticate: true
 
