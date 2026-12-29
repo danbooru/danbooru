@@ -351,6 +351,7 @@ class User < ApplicationRecord
           false
         elsif update(password: new_password, password_confirmation: password_confirmation.to_s, totp_last_used_at: totp_timestamp || totp_last_used_at)
           UserEvent.create_from_request!(self, :password_reset, request)
+          send_password_change_notice(request)
           login_sessions.active.find_each(&:revoke!)
           verify_backup_code!(verification_code) unless totp_verified
           true
@@ -380,12 +381,22 @@ class User < ApplicationRecord
           false
         elsif update(password: new_password, password_confirmation: password_confirmation.to_s, totp_last_used_at: totp_timestamp || totp_last_used_at)
           UserEvent.create_from_request!(self, :password_change, request)
+          send_password_change_notice(request)
           login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
           true
         else
           false
         end
       end
+    end
+
+    # Email the user when their password is changed or reset.
+    #
+    # @rbs request: ActionDispatch::Request -- The HTTP request.
+    def send_password_change_notice(request)
+      # Limit emails per account, so someone who signs up with another person's address can't flood their inbox.
+      limited = RateLimiter.new("password_changes:email", [cache_key], rate: 1.0 / 10.minutes, burst: 3).limited?
+      UserMailer.with_request(request).password_change_notice(self).deliver_later unless limited
     end
   end
 
@@ -487,9 +498,11 @@ class User < ApplicationRecord
 
         if secret.nil?
           UserEvent.create_from_request!(self, :totp_disable, request)
+          send_account_change_notice("totp_disable", request)
           update!(backup_codes: nil)
         else
           UserEvent.create_from_request!(self, totp_secret_before_last_save.nil? ? :totp_enable : :totp_update, request)
+          send_account_change_notice("totp_update", request) unless totp_secret_before_last_save.nil?
           generate_backup_codes!(request)
           login_sessions.active.where.not(login_id: request.session[:login_id]).find_each(&:revoke!)
         end
@@ -742,6 +755,18 @@ class User < ApplicationRecord
 
     def can_receive_email?(require_verified_email: true)
       email_address.present? && email_address.is_deliverable? && (email_address.is_verified? || !require_verified_email)
+    end
+
+    # Email the user when their 2FA is changed or disabled, or an API key is created.
+    #
+    # @rbs change: String -- What changed. One of the keys in `UserMailer::ACCOUNT_CHANGES`.
+    # @rbs request: ActionDispatch::Request? -- The HTTP request.
+    def send_account_change_notice(change, request = nil)
+      return unless can_receive_email?(require_verified_email: false)
+
+      # Limit each type of change separately, so creating many API keys can't hide 2FA being disabled.
+      limited = RateLimiter.new("account_changes:#{change}:email", [cache_key], rate: 1.0 / 10.minutes, burst: 3).limited?
+      UserMailer.with_request(request).account_change_notice(self, change).deliver_later unless limited
     end
   end
 

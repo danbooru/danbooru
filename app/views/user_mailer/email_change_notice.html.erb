@@ -1,0 +1,13 @@
+<h2>Hi <%= link_to_user @user %>,</h2>
+
+<p>
+  The email address for your <%= link_to Danbooru.config.canonical_app_name, root_url %> account was changed or removed.
+  Emails about your account will no longer be sent to this address. If this was you, you don't need to do anything.
+</p>
+
+<p>
+  If this wasn't you, someone else may have access to your account.
+  <%= link_to "Log in and change your password", edit_password_url %> immediately, then
+  <%= link_to "change your email address back", edit_user_email_url(@user) %>. If you can't get into your account, contact
+  us at <%= mail_to Danbooru.config.contact_email %>.
+</p>

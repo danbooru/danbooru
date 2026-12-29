@@ -420,7 +420,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
 
     context "user disable-2fa command" do
       setup do
-        @user = create(:user_with_2fa, name: "alice", totp_last_used_at: Time.zone.now)
+        @user = create(:user_with_2fa, name: "alice", totp_last_used_at: Time.zone.now, email_address: build(:email_address))
         @session = create(:login_session, user: @user)
       end
 
@@ -435,6 +435,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, @session.reload.revoked?)
         assert_equal("user_2fa_disable", ModAction.last.category)
         assert_equal(User.system, ModAction.last.creator)
+        assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer account_change_notice] && args.last[:args] == [@user, "totp_disable"] })
       end
 
       should "not log the user out with --no-logout" do
@@ -659,6 +660,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, success)
         assert_equal("new@gmail.com", @user.reload.email_address.address)
         assert_equal("changed user ##{@user.id}'s email from old@gmail.com to new@gmail.com", ModAction.last.description)
+        assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_notice] })
       end
 
       should "mark the email as verified with --verified" do
@@ -684,6 +686,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal("email_address_update", ModAction.last.category)
         assert_equal(User.system, ModAction.last.creator)
         assert_equal("removed user ##{@user.id}'s email alice@gmail.com", ModAction.last.description)
+        assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_notice] })
       end
 
       should "fail to remove an email address the user doesn't have" do

@@ -140,6 +140,57 @@ class UserMailerTest < ActionMailer::TestCase
       end
     end
 
+    context "password_change_notice method" do
+      should "tell the user their password changed, with a link to reset it" do
+        mail = UserMailer.password_change_notice(@user)
+
+        assert_equal([@user.email_address.address], mail.to)
+        assert_includes(mail.body.to_s.parse_html.css("a").pluck("href"), Routes.password_reset_url)
+        assert_includes(mail.body.to_s, Danbooru.config.contact_email)
+        assert_emails(1) { mail.deliver_now }
+      end
+
+      should "not fail for a user without an email address" do
+        mail = UserMailer.password_change_notice(create(:user))
+        assert_emails(0) { mail.deliver_now }
+      end
+    end
+
+    context "account_change_notice method" do
+      should "say what changed, and link to the change password page and the account history" do
+        mail = UserMailer.account_change_notice(@user, "totp_disable")
+        links = mail.body.to_s.parse_html.css("a").pluck("href")
+
+        assert_equal([@user.email_address.address], mail.to)
+        assert_equal("Two-factor authentication was disabled on your #{Danbooru.config.app_name} account", mail.subject)
+        assert_includes(mail.body.to_s, "Two-factor authentication was disabled")
+        assert_includes(links, Routes.edit_password_url)
+        assert_includes(links, Routes.user_user_events_url(@user))
+        assert_emails(1) { mail.deliver_now }
+      end
+
+      should "not fail for a user without an email address" do
+        mail = UserMailer.account_change_notice(create(:user), "api_key_create")
+        assert_emails(0) { mail.deliver_now }
+      end
+    end
+
+    context "email_change_notice method" do
+      should "tell the old address about the change without revealing the new address" do
+        @user.email_address.update!(address: "new@gmail.com")
+        mail = UserMailer.email_change_notice(@user, UserMailer.encrypt_address("old@gmail.com"))
+        links = mail.body.to_s.parse_html.css("a").pluck("href")
+
+        assert_equal(["old@gmail.com"], mail.to)
+        assert_includes(mail.body.to_s, @user.name)
+        assert_includes(links, Routes.edit_password_url)
+        assert_includes(links, Routes.edit_user_email_url(@user))
+        assert_includes(mail.body.to_s, Danbooru.config.contact_email)
+        assert_not_includes(mail.encoded, "new@gmail.com")
+        assert_emails(1) { mail.deliver_now }
+      end
+    end
+
     context "login_verification method" do
       should "send a link that verifies the login" do
         @user_event = create(:user_event, user: @user, category: :login_pending_verification)

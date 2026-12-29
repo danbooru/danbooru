@@ -130,7 +130,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
   desc "disable-2fa USER", "Disable two-factor authentication for a user"
   long_desc <<~EOS
     Disable 2FA for a user who lost their 2FA device and backup codes, and log them out everywhere. Their backup codes
-    are deleted too. They can enable 2FA again from their account settings.
+    are deleted too, and they're sent an email about it. They can enable 2FA again from their account settings.
   EOS
   option :logout, type: :boolean, default: true, desc: "Log the user out of all their sessions"
   option :yes, type: :boolean, default: false, desc: "Don't ask for confirmation"
@@ -143,6 +143,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
       raise Thor::Error, user.errors.full_messages.join(", ") unless user.update(totp_secret: nil, backup_codes: nil, totp_last_used_at: nil)
 
       ModAction.log("disabled 2FA for user ##{user.id}", :user_2fa_disable, subject: user, user: User.system)
+      user.send_account_change_notice("totp_disable")
       say "Disabled 2FA for #{user.name}"
       revoke_sessions!(user) if options[:logout]
     end
@@ -226,7 +227,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
   desc "set-email USER [EMAIL]", "Change or remove a user's email address"
   long_desc <<~EOS
     Change a user's email address, or remove it with --remove. The new address is unverified unless --verified is
-    given. Either way, a confirmation email is sent to the new address.
+    given. Either way, a confirmation email is sent to the new address, and a notice to the old one.
   EOS
   option :remove, type: :boolean, default: false, desc: "Remove the user's email address"
   option :verified, type: :boolean, default: false, desc: "Mark the new address as verified"

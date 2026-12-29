@@ -1,0 +1,14 @@
+<h2>Hi <%= link_to_user @user %>,</h2>
+
+<p>
+  <%= @change %> on your <%= link_to Danbooru.config.canonical_app_name, root_url %> account.
+  If this was you, you don't need to do anything.
+</p>
+
+<p>
+  If this wasn't you, someone else may have access to your account.
+  <%= link_to "Change your password", edit_password_url %> immediately, then check your
+  <%= link_to "account history", user_user_events_url(@user) %>, <%= link_to "API keys", api_keys_url %>, and
+  <%= link_to "two-factor authentication settings", edit_user_totp_url(@user) %>. If you can't get into your account,
+  contact us at <%= mail_to Danbooru.config.contact_email %>.
+</p>

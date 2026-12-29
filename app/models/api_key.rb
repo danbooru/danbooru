@@ -36,7 +36,7 @@ class ApiKey < ApplicationRecord
   validates :name, visible_string: { allow_empty: true }, if: :name_changed?
   validates :permitted_ip_addresses, length: { maximum: 20 }, if: :permitted_ip_addresses_changed?
 
-  after_create :send_creation_dmail
+  after_create :send_creation_notice
   after_destroy :create_user_event
   after_save :create_user_event
 
@@ -100,8 +100,9 @@ class ApiKey < ApplicationRecord
   end
 
   # Tell the user when a key is created, so they notice if someone else got into their account and made one.
-  def send_creation_dmail
-    Dmail.create_automated(to: user, title: "New API key created", body: <<~EOS)
+  def send_creation_notice
+    user.send_account_change_notice("api_key_create", request)
+    Dmail.create_automated(to: user, disable_email_notifications: true, title: "New API key created", body: <<~EOS)
       A new API key was created for your account.
 
       If this was you, you can safely ignore this message.

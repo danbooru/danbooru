@@ -85,6 +85,7 @@ class UserDeletionTest < ActiveSupport::TestCase
       perform_enqueued_jobs { @deletion.delete! }
       assert_nil(@user.reload.email_address)
       assert_equal(false, ModAction.email_address_update.exists?)
+      assert_performed_jobs(0, only: MailDeliveryJob)
     end
 
     should "rename the user" do
