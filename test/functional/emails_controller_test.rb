@@ -261,7 +261,7 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
           assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_confirmation] })
           perform_enqueued_jobs
-          assert_performed_jobs(1, only: MailDeliveryJob)
+          assert_equal([["new@danbooru.donmai.us"], ["old@danbooru.donmai.us"]], ActionMailer::Base.deliveries.map(&:to).sort)
         end
 
         should "allow adding a new address for a user without an email" do
@@ -343,7 +343,23 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
           assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_confirmation] })
           perform_enqueued_jobs
-          assert_performed_jobs(1, only: MailDeliveryJob)
+          assert_equal([["bob@ogres.net"], ["new@danbooru.donmai.us"]], ActionMailer::Base.deliveries.map(&:to).sort)
+        end
+
+        should "not put the old address in the job's arguments, where admins could see it" do
+          put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+
+          assert_enqueued_emails 2
+          assert_not_includes(enqueued_jobs.pluck("arguments").to_json, "bob@ogres.net")
+        end
+
+        should "not email the old address if it bounced" do
+          @user.email_address.update!(is_deliverable: false)
+          perform_enqueued_jobs(only: MailDeliveryJob) do
+            put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true
+          end
+
+          assert_equal([["new@danbooru.donmai.us"]], ActionMailer::Base.deliveries.map(&:to))
         end
 
         should "mark the new address as deliverable when the old one bounced" do
@@ -511,7 +527,8 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(settings_path)
         assert_nil(@user.reload.email_address)
         assert_equal(true, @user.user_events.email_change.exists?)
-        assert_no_enqueued_jobs
+        perform_enqueued_jobs
+        assert_equal([["bob@ogres.net"]], ActionMailer::Base.deliveries.map(&:to))
       end
 
       should "not allow a user to remove another user's email address" do

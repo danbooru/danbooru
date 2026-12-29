@@ -156,6 +156,22 @@ class UserMailerTest < ActionMailer::TestCase
       end
     end
 
+    context "email_change_notice method" do
+      should "tell the old address about the change without revealing the new address" do
+        @user.email_address.update!(address: "new@gmail.com")
+        mail = UserMailer.email_change_notice(@user, UserMailer.encrypt_address("old@gmail.com"))
+        links = mail.body.to_s.parse_html.css("a").pluck("href")
+
+        assert_equal(["old@gmail.com"], mail.to)
+        assert_includes(mail.body.to_s, @user.name)
+        assert_includes(links, Routes.edit_password_url)
+        assert_includes(links, Routes.edit_user_email_url(@user))
+        assert_includes(mail.body.to_s, Danbooru.config.contact_email)
+        assert_not_includes(mail.encoded, "new@gmail.com")
+        assert_emails(1) { mail.deliver_now }
+      end
+    end
+
     context "login_verification method" do
       should "send a link that verifies the login" do
         @user_event = create(:user_event, user: @user, category: :login_pending_verification)

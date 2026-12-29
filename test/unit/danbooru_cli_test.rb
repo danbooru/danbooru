@@ -649,6 +649,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, success)
         assert_equal("new@gmail.com", @user.reload.email_address.address)
         assert_equal("changed user ##{@user.id}'s email from old@gmail.com to new@gmail.com", ModAction.last.description)
+        assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_notice] })
       end
 
       should "mark the email as verified with --verified" do
@@ -674,6 +675,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal("email_address_update", ModAction.last.category)
         assert_equal(User.system, ModAction.last.creator)
         assert_equal("removed user ##{@user.id}'s email alice@gmail.com", ModAction.last.description)
+        assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_notice] })
       end
 
       should "fail to remove an email address the user doesn't have" do

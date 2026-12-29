@@ -226,7 +226,7 @@ class Danbooru::CLI::UserCommand < Danbooru::CLI::Command
   desc "set-email USER [EMAIL]", "Change or remove a user's email address"
   long_desc <<~EOS
     Change a user's email address, or remove it with --remove. The new address is unverified unless --verified is
-    given. Either way, a confirmation email is sent to the new address.
+    given. Either way, a confirmation email is sent to the new address, and a notice to the old one.
   EOS
   option :remove, type: :boolean, default: false, desc: "Remove the user's email address"
   option :verified, type: :boolean, default: false, desc: "Mark the new address as verified"

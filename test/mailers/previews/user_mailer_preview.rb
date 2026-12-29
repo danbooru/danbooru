@@ -17,6 +17,10 @@ class UserMailerPreview < ActionMailer::Preview
     UserMailer.password_change_notice(user)
   end
 
+  def email_change_notice
+    UserMailer.email_change_notice(user, UserMailer.encrypt_address("old@example.com"))
+  end
+
   def welcome_user
     UserMailer.welcome_user(user)
   end

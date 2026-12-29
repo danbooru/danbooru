@@ -16,7 +16,9 @@ class EmailAddress < ApplicationRecord
   validate :validate_deliverable, on: :deliverable
 
   after_destroy :create_mod_action
+  after_destroy :notify_old_address
   after_save :create_mod_action, if: :saved_change_to_address?
+  after_save :notify_old_address, if: :saved_change_to_address?
   after_save :update_email_address, if: -> { saved_change_to_address? || saved_change_to_is_verified?(to: false) || saved_change_to_is_deliverable?(to: true) }
 
   def address=(value)
@@ -78,6 +80,16 @@ class EmailAddress < ApplicationRecord
     unless user.previously_new_record?
       UserMailer.with_request(request).email_change_confirmation(user).deliver_later
     end
+  end
+
+  # Tell the old address that it was changed or removed, in case the account was stolen. Not sent when there's no
+  # updater, like when the address is removed because the account was deactivated.
+  def notify_old_address
+    old_address = destroyed? ? address : address_before_last_save
+    old_deliverable = destroyed? ? is_deliverable? : is_deliverable_before_last_save
+    return unless updater.present? && old_address.present? && old_deliverable
+
+    UserMailer.with_request(request).email_change_notice(user, UserMailer.encrypt_address(old_address)).deliver_later
   end
 
   def create_mod_action

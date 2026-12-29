@@ -48,6 +48,36 @@ class UserMailer < ApplicationMailer
     )
   end
 
+  # The email sent to a user's old address when their email address is changed or removed. Leaves out the new address,
+  # because the old one may no longer belong to the user.
+  #
+  # @rbs user: User -- The user whose email address was changed.
+  # @rbs encrypted_address: String -- The old address, encrypted with `encrypt_address`.
+  def email_change_notice(user, encrypted_address)
+    @user = user
+    headers["X-Request-Id"] = params[:request_id] if params.to_h[:request_id]
+
+    mail(
+      from: "#{Danbooru.config.canonical_app_name} <#{Danbooru.config.account_security_email}>",
+      to: self.class.address_encryptor.decrypt_and_verify(encrypted_address),
+      subject: "Your #{Danbooru.config.app_name} email address was changed",
+    )
+  end
+
+  # Encrypt an email address that has to be passed to a mail job. Job arguments are logged, and shown to admins on the
+  # /jobs page, who aren't allowed to see the addresses of other admins.
+  #
+  # @rbs address: String
+  # @rbs return: String
+  def self.encrypt_address(address)
+    address_encryptor.encrypt_and_sign(address)
+  end
+
+  def self.address_encryptor #: ActiveSupport::MessageEncryptor
+    key = Rails.application.key_generator.generate_key("user_mailer/address", ActiveSupport::MessageEncryptor.key_len)
+    ActiveSupport::MessageEncryptor.new(key, serializer: JSON)
+  end
+
   # The email sent when a user has to verify a login.
   #
   # @rbs user_event: UserEvent -- The login event that triggered this email.
