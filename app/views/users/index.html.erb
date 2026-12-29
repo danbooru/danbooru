@@ -18,20 +18,6 @@
         <%= link_to_user user %>
       <% end %>
 
-      <% if policy(:ip_address).show? %>
-        <% t.column "IP" do |user| %>
-          <% if user.last_ip_addr.present? && policy(user).can_see_last_ip_addr? %>
-            <% if user.last_ip_addr.ipv6? %>
-              <%= link_to user.last_ip_addr.subnet, user_events_path(search: { ip_addr: user.last_ip_addr.subnet }), title: user.last_ip_addr %>
-            <% else %>
-              <%= link_to user.last_ip_addr, user_events_path(search: { ip_addr: user.last_ip_addr.subnet }), title: user.last_ip_addr %>
-            <% end %>
-
-            <%= link_to search_icon, ip_address_path(user.last_ip_addr) %>
-          <% end %>
-        <% end %>
-      <% end %>
-
       <% t.column "Posts" do |user| %>
         <%= link_to user.post_upload_count, posts_path(:tags => "user:#{user.name}") %>
       <% end %>

@@ -123,8 +123,6 @@ class UserPolicy < ApplicationPolicy
       ]
     end
 
-    attributes += [:last_ip_addr] if can_see_last_ip_addr?
-
     attributes
   end
 
