@@ -105,6 +105,23 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a.paginator-page", text: "13", count: 1
       end
 
+      should "not show the last page number when a search has more pages than the user can view" do
+        mod = create(:moderator_user)
+        create_list(:user_event, 5, user: @user, category: :failed_login)
+
+        User.any_instance.stubs(:page_limit).returns(5)
+        get_auth user_events_path(limit: 1, search: { category: "failed_login" }), mod, reauthenticate: true
+        assert_response :success
+        assert_select "a.paginator-page", text: "5", count: 1
+
+        User.any_instance.stubs(:page_limit).returns(3)
+        create_list(:user_event, 5, user: @user, category: :failed_login)
+        get_auth user_events_path(limit: 1, search: { category: "failed_login" }), mod, reauthenticate: true
+        assert_response :success
+        assert_select "a.paginator-page", text: "2", count: 1
+        assert_select "a.paginator-page", text: "10", count: 0
+      end
+
       should "be rate limited for moderators" do
         get_auth user_events_path(format: :json), create(:moderator_user), reauthenticate: true
         assert_response :success

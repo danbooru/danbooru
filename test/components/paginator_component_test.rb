@@ -80,7 +80,7 @@ class PaginatorComponentTest < ViewComponent::TestCase
           html = render_numbered_paginator(Tag.all, page: 1, limit: 1, page_limit: 3)
 
           assert_equal(["2", "3"], html.css("a.paginator-page:not([hidden])").map { |link| link.text.strip })
-          assert_equal(["4", "5", "10"], html.css("a.paginator-page[hidden]").map { |link| link.text.strip })
+          assert_equal(["4", "5"], html.css("a.paginator-page[hidden]").map { |link| link.text.strip })
         end
       end
 

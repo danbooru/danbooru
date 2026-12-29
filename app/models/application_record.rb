@@ -24,17 +24,18 @@ class ApplicationRecord < ActiveRecord::Base
       # @rbs page: Integer -- The page number
       # @rbs limit: Integer -- The number of posts per page
       # @rbs max_limit: Integer -- The maximum number of posts per page
-      # @rbs count_pages: bool -- If true, calculate the exact number of pages of
-      #   results. If false (the default), don't calculate the exact number of pages
-      #   of results; assume there are too many pages to count.
+      # @rbs count_pages: bool -- If true, calculate the number of pages of results, unless
+      #   there are too many to count. If false (the default), don't calculate the number of
+      #   pages of results; assume there are too many pages to count.
+      # @rbs cap_count: Integer? -- The most results to count (see `PaginationExtension#paginate`).
       # @rbs count: Integer? -- the precalculated number of search results, or nil to calculate it
       # @rbs defaults: Hash[untyped, untyped] -- The default params for the search
       # @rbs current_user: User -- The user performing the search
-      def paginated_search(params, page: params[:page], limit: params[:limit], max_limit: 1_000, count_pages: params[:search].present?, count: nil, defaults: {}, current_user: CurrentUser.user)
+      def paginated_search(params, page: params[:page], limit: params[:limit], max_limit: 1_000, count_pages: params[:search].present?, cap_count: nil, count: nil, defaults: {}, current_user: CurrentUser.user)
         search_params = params.fetch(:search, {}).permit!
         search_params = defaults.merge(search_params).with_indifferent_access
 
-        search(search_params, current_user).paginate(page, limit: limit, max_limit: max_limit, count: count, search_count: count_pages)
+        search(search_params, current_user).paginate(page, limit: limit, max_limit: max_limit, count: count, search_count: count_pages, cap_count: cap_count)
       end
     end
   end
