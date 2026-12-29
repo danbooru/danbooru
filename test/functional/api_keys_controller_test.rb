@@ -161,6 +161,30 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.api_key_create.exists?(login_session_id: @user.login_sessions.last.login_id))
       end
 
+      should "send a single email about the new key, without the key in it" do
+        create(:email_address, user: @user)
+        @user.update!(receive_email_notifications: true)
+
+        perform_enqueued_jobs(only: MailDeliveryJob) do
+          post_auth api_keys_path, @user, params: { api_key: { name: "blah" }}, reauthenticate: true
+        end
+
+        mail = ActionMailer::Base.deliveries.sole
+        assert_match(/API key was created/, mail.subject)
+        assert_not_includes(mail.body.to_s, @user.api_keys.last.key)
+      end
+
+      should "email the user even if they turned off email notifications" do
+        create(:email_address, user: @user)
+        @user.update!(receive_email_notifications: false)
+
+        perform_enqueued_jobs(only: MailDeliveryJob) do
+          post_auth api_keys_path, @user, params: { api_key: { name: "blah" }}, reauthenticate: true
+        end
+
+        assert_match(/API key was created/, ActionMailer::Base.deliveries.sole.subject)
+      end
+
       should "show the form with the errors and no key when the key is invalid" do
         moderator = create(:moderator_user)
         post_auth api_keys_path, moderator, params: { api_key: { name: "blah", permitted_ip_addresses: "" }}, reauthenticate: true

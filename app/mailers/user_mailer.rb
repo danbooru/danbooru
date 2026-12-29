@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 class UserMailer < ApplicationMailer
+  # The changes that `account_change_notice` can tell a user about.
+  ACCOUNT_CHANGES = {
+    "totp_update" => "Two-factor authentication was changed",
+    "totp_disable" => "Two-factor authentication was disabled",
+    "api_key_create" => "An API key was created",
+  }
+
   # The email sent when a user receives a DMail.
   def dmail_notice(dmail)
     @dmail = dmail
@@ -44,6 +51,22 @@ class UserMailer < ApplicationMailer
       @user,
       from: "#{Danbooru.config.canonical_app_name} <#{Danbooru.config.account_security_email}>",
       subject: "Your #{Danbooru.config.app_name} password was changed",
+      require_verified_email: false,
+    )
+  end
+
+  # The email sent when a user's 2FA is changed or disabled, or an API key is created.
+  #
+  # @rbs user: User -- The user whose account was changed.
+  # @rbs change: String -- What changed. One of the keys in `ACCOUNT_CHANGES`.
+  def account_change_notice(user, change)
+    @user = user
+    @change = ACCOUNT_CHANGES.fetch(change)
+
+    mail_user(
+      @user,
+      from: "#{Danbooru.config.canonical_app_name} <#{Danbooru.config.account_security_email}>",
+      subject: "#{@change} on your #{Danbooru.config.app_name} account",
       require_verified_email: false,
     )
   end

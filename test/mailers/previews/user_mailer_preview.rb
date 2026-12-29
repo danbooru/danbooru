@@ -17,6 +17,10 @@ class UserMailerPreview < ActionMailer::Preview
     UserMailer.password_change_notice(user)
   end
 
+  def account_change_notice
+    UserMailer.account_change_notice(user, "totp_disable")
+  end
+
   def email_change_notice
     UserMailer.email_change_notice(user, UserMailer.encrypt_address("old@example.com"))
   end

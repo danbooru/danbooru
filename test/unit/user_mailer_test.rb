@@ -156,6 +156,25 @@ class UserMailerTest < ActionMailer::TestCase
       end
     end
 
+    context "account_change_notice method" do
+      should "say what changed, and link to the change password page and the account history" do
+        mail = UserMailer.account_change_notice(@user, "totp_disable")
+        links = mail.body.to_s.parse_html.css("a").pluck("href")
+
+        assert_equal([@user.email_address.address], mail.to)
+        assert_equal("Two-factor authentication was disabled on your #{Danbooru.config.app_name} account", mail.subject)
+        assert_includes(mail.body.to_s, "Two-factor authentication was disabled")
+        assert_includes(links, Routes.edit_password_url)
+        assert_includes(links, Routes.user_user_events_url(@user))
+        assert_emails(1) { mail.deliver_now }
+      end
+
+      should "not fail for a user without an email address" do
+        mail = UserMailer.account_change_notice(create(:user), "api_key_create")
+        assert_emails(0) { mail.deliver_now }
+      end
+    end
+
     context "email_change_notice method" do
       should "tell the old address about the change without revealing the new address" do
         @user.email_address.update!(address: "new@gmail.com")
