@@ -6,6 +6,9 @@ import { wordAtCaret } from "./utility";
 // A textarea can't color parts of its text, so its text is made transparent, and drawn again in colors by an overlay
 // behind it. Both fill the same resizable wrapper and have the same text styles, so the text lines up. See the
 // TagEditorComponent template.
+//
+// The overlay is colored with the CSS Custom Highlight API instead of `<span>`s, because Chrome rounds up the width of
+// each `<span>`, which adds up and makes the overlay wrap before the textarea does.
 export default class ColoredTagInput {
   // Post tags, search tags, and related tags.
   static TAG_LIST_SELECTOR = ["#tag-list", "#tag-box", "#related-tags-container"]
@@ -36,6 +39,7 @@ export default class ColoredTagInput {
 
     this.tags = new Map(); // Tag name => `{ category, isDeprecated }`, or null if there's no such tag.
     this.tagNames = new Set(); // The tag names in the textarea when it was last rendered.
+    this.highlightNames = []; // The names of the highlights that are coloring the overlay.
     this.renderedValue = null;
     this.lookups = 0;
     this.request = null;
@@ -79,10 +83,16 @@ export default class ColoredTagInput {
       }
     };
     $(document).on("danbooru:related-tags-updated.danbooru", this.onRelatedTagsUpdated);
+
+    // Safari doesn't draw highlights that were added while the form was hidden, so add them again when it's shown.
+    this.resizeObserver = new ResizeObserver(() => this.render());
+    this.resizeObserver.observe(this.wrapper);
   }
 
   destroy() {
     this.request?.abort();
+    this.resizeObserver.disconnect();
+    this.setHighlights([]);
     $(this.textarea).off(".colored-tag-input");
     $(document).off("danbooru:related-tags-updated.danbooru", this.onRelatedTagsUpdated);
   }
@@ -92,22 +102,22 @@ export default class ColoredTagInput {
     this.fetchTags();
   }
 
-  // Redraw the overlay from the textarea's text. Text that's too long to be a tag list is left uncolored.
+  // Redraw the overlay from the textarea's text. Text that's too long to be a tag list is left uncolored, and so is all
+  // text in browsers without the CSS Custom Highlight API (before Chrome 105, Safari 17.2, and Firefox 140).
   render() {
     let { value } = this.textarea;
 
-    if (value.length > this.maxLength) {
+    if (!CSS.highlights || value.length > this.maxLength) {
       this.disable();
       return;
     }
 
     let tagNames = new Set();
-    let nodes = [];
+    let colors = [];
     let wordCount = 0;
 
-    for (let token of value.match(this.tokenRegexp) ?? []) {
+    for (let { 0: token, index } of value.matchAll(this.tokenRegexp)) {
       if (/^\s/.test(token)) {
-        nodes.push(token);
         continue;
       }
 
@@ -118,7 +128,6 @@ export default class ColoredTagInput {
 
       // Words inside quoted metatags like `pool:"my 1girl pool"` aren't tags.
       if (this.quotedMetatagRegexp.test(token)) {
-        nodes.push(token);
         continue;
       }
 
@@ -126,19 +135,16 @@ export default class ColoredTagInput {
       if (parsed.term !== "") {
         tagNames.add(parsed.term.toLowerCase());
       }
-      nodes.push(...this.renderWord(parsed));
-    }
-
-    // A trailing newline starts a new line in a textarea, but not in a div.
-    if (value.endsWith("\n")) {
-      nodes.push(" ");
+      colors.push(...this.wordColors(parsed, index));
     }
 
     this.rewrapTextarea();
     this.wrapper.classList.remove("colored-tag-input-disabled");
     this.tagNames = tagNames;
     this.renderedValue = value;
-    this.overlay.replaceChildren(...nodes);
+    // A trailing newline starts a new line in a textarea, but not in a div.
+    this.overlay.textContent = value.endsWith("\n") ? `${value} ` : value;
+    this.setHighlights(colors);
     this.syncScroll();
   }
 
@@ -146,7 +152,28 @@ export default class ColoredTagInput {
     this.wrapper.classList.add("colored-tag-input-disabled");
     this.tagNames = new Set();
     this.renderedValue = null;
+    this.setHighlights([]);
     this.overlay.replaceChildren();
+  }
+
+  // Color the overlay's text, replacing the old colors. Highlight names are global, so this only supports one tag box per
+  // page.
+  //
+  // @param colors [Array<Object>] The parts of the text to color. See `wordColors`.
+  setHighlights(colors) {
+    this.highlightNames.forEach(name => CSS.highlights.delete(name));
+
+    let ranges = {};
+    let node = this.overlay.firstChild;
+    colors.forEach(({ name, start, end }) => {
+      // A normal Range would be lost when the form is moved to the edit dialog.
+      let range = new StaticRange({ startContainer: node, startOffset: start, endContainer: node, endOffset: end });
+      (ranges[name] ??= []).push(range);
+    });
+
+    // Set each highlight with all of its ranges at once. Adding or removing them one at a time is quadratic in Firefox.
+    Object.entries(ranges).forEach(([name, nameRanges]) => CSS.highlights.set(name, new Highlight(...nameRanges)));
+    this.highlightNames = Object.keys(ranges);
   }
 
   // Split a word the way the server does (see PostEdit#tag and PostEdit#metatag): `-` is the only operator, category
@@ -160,45 +187,30 @@ export default class ColoredTagInput {
     return { operator, category, term };
   }
 
-  static span(text, className) {
-    let el = document.createElement("span");
-    el.className = className;
-    el.append(text);
-    return el;
-  }
-
   // Color the category prefix by the category it sets, and the tag by its current category. Negated prefixes stay
   // uncolored, because `-art:bkub` only removes bkub.
   //
-  // @returns [Array<String, HTMLElement>] The word as text and colored spans, e.g. [<span>art:</span>, "bkub"].
-  renderWord({ operator, category, term }) {
-    let tag = this.tags.get(term.toLowerCase());
-    let setsCategory = category !== "" && operator === "" && term !== "";
+  // @param start [Number] The position of the word in the text.
+  // @returns [Array<Object>] The parts of the word to color, by the name of their highlight in colored_tag_input.css,
+  //   e.g. [{ name: "tag-type-1", start: 0, end: 4 }] for the prefix in "art:bkub".
+  wordColors({ operator, category, term }, start) {
+    let colors = [];
+    let categoryStart = start + operator.length;
+    let termStart = categoryStart + category.length;
+    let termEnd = termStart + term.length;
 
-    if (!tag && !setsCategory) {
-      return [operator + category + term];
-    }
-
-    let nodes = [];
-    if (operator) {
-      nodes.push(operator);
-    }
-
-    if (setsCategory) {
+    if (category !== "" && operator === "" && term !== "") {
       let categoryId = this.categoryPrefixes[category.slice(0, -1).toLowerCase()];
-      nodes.push(ColoredTagInput.span(category, `tag-type-${categoryId}`));
-    } else if (category) {
-      nodes.push(category);
+      colors.push({ name: `tag-type-${categoryId}`, start: categoryStart, end: termStart });
     }
 
+    let tag = this.tags.get(term.toLowerCase());
     if (tag) {
-      let className = tag.isDeprecated ? `tag-type-${tag.category} line-through` : `tag-type-${tag.category}`;
-      nodes.push(ColoredTagInput.span(term, className));
-    } else {
-      nodes.push(term);
+      let name = tag.isDeprecated ? `deprecated-tag-type-${tag.category}` : `tag-type-${tag.category}`;
+      colors.push({ name, start: termStart, end: termEnd });
     }
 
-    return nodes;
+    return colors;
   }
 
   // Safari doesn't rewrap a textarea after text is deleted, so force it to by changing a style that affects wrapping.

@@ -11,10 +11,10 @@
   <% tag_input_html = { value: value, "data-autocomplete": "tag-edit", **input_html } %>
   <% if BetaFeature.enabled?("colored_tag_input", helpers.cookies) %>
     <%= form.input :tag_string, as: :text, label: false, hint: helpers.submit_shortcut_hint do %>
-      <%# The overlay and the textarea need the same size, padding, border, and font, so their text lines up. %>
+      <%# The overlay and the textarea need the same size, padding, border, and font, so their text lines up. The overlay can't be `select-none`, because Safari draws highlights in the wrong place in unselectable text. %>
       <% text_classes = "w-full h-full m-0 px-1 py-0.5 border text-sm whitespace-pre-wrap break-words overflow-auto" %>
       <div class="colored-tag-input colored-tag-input-disabled relative resize overflow-hidden w-full !max-h-40" x-data="coloredTagInput($root, <%= colored_tag_input_options.to_json %>)">
-        <div class="colored-tag-input-overlay absolute top-0 left-0 <%= text_classes %> pointer-events-none select-none" aria-hidden="true" tabindex="-1"></div>
+        <div class="colored-tag-input-overlay absolute top-0 left-0 <%= text_classes %> pointer-events-none" aria-hidden="true" tabindex="-1"></div>
         <%= form.text_area :tag_string, class: "block #{text_classes} resize-none", **tag_input_html %>
       </div>
     <% end %>

@@ -26,8 +26,8 @@
   border-color: transparent;
   background-color: var(--form-input-background);
 
-  /* Show the plain textarea when the text is too long, or in forced colors mode, where the overlay's colors would be
-   * overridden anyway. */
+  /* Show the plain textarea when the text is too long, in browsers that don't support highlights, or in forced colors
+   * mode, where the overlay's colors would be overridden anyway. */
   .colored-tag-input-disabled & {
     display: none;
   }
@@ -36,9 +36,15 @@
     display: none;
   }
 
-  .tag-type-0 { color: var(--general-tag-color); }
-  .tag-type-1 { color: var(--artist-tag-color); }
-  .tag-type-3 { color: var(--copyright-tag-color); }
-  .tag-type-4 { color: var(--character-tag-color); }
-  .tag-type-5 { color: var(--meta-tag-color); }
+  /* Deprecated tags have their own highlights, because Safari only uses the color of one highlight when they overlap. */
+  &::highlight(tag-type-0) { color: var(--general-tag-color); }
+  &::highlight(deprecated-tag-type-0) { color: var(--general-tag-color); text-decoration: line-through; }
+  &::highlight(tag-type-1) { color: var(--artist-tag-color); }
+  &::highlight(deprecated-tag-type-1) { color: var(--artist-tag-color); text-decoration: line-through; }
+  &::highlight(tag-type-3) { color: var(--copyright-tag-color); }
+  &::highlight(deprecated-tag-type-3) { color: var(--copyright-tag-color); text-decoration: line-through; }
+  &::highlight(tag-type-4) { color: var(--character-tag-color); }
+  &::highlight(deprecated-tag-type-4) { color: var(--character-tag-color); text-decoration: line-through; }
+  &::highlight(tag-type-5) { color: var(--meta-tag-color); }
+  &::highlight(deprecated-tag-type-5) { color: var(--meta-tag-color); text-decoration: line-through; }
 }
