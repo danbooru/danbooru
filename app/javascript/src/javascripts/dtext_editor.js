@@ -35,19 +35,25 @@ export default class DTextEditor {
   // the input, so it works in preview mode too.
   static PREVIEW_KEY = "mod+p";
 
-  // The list of URLs that will be converted to DText links when pasted into the editor.
+  // The list of URLs that will be converted to DText links when pasted into the editor. These are matched against the
+  // path, page number, and anchor, like /forum_topics/1234?page=2#forum_post_5678. Other URL params are ignored.
   static SHORTLINKS = new Map([
     [/^\/artists\/(\d+)$/,              (id) => `artist #${id}`],
     [/^\/bulk_update_requests\/(\d+)$/, (id) => `bur #${id}`],
     [/^\/comments\/(\d+)$/,             (id) => `comment #${id}`],
     [/^\/forum_posts\/(\d+)$/,          (id) => `forum #${id}`],
     [/^\/forum_topics\/(\d+)$/,         (id) => `topic #${id}`],
+    [/^\/forum_topics\/(\d+)\?page=(\d+)$/, (id, page) => `topic #${id}/p${page}`],
+    [/^\/forum_topics\/\d+(?:\?page=[^#]*)?#forum_post_(\d+)$/, (id) => `forum #${id}`],
     [/^\/media_assets\/(\d+)$/,         (id) => `asset #${id}`],
     [/^\/notes\/(\d+)$/,                (id) => `note #${id}`],
     [/^\/pools\/(\d+)$/,                (id) => `pool #${id}`],
     [/^\/posts\/(\d+)$/,                (id) => `post #${id}`],
-    // /wiki_pages/st._louis_(azur_lane), but not /wiki_pages/touhou.json, /wiki_pages/new, or /wiki_pages/show_or_new
-    [/^\/wiki_pages\/(?!.*\.(?:json|xml|html)$)(?!(?:new|show_or_new)\/?$)(.+)$/, (title) => `[[${title.replace(/_/g, " ")}]]`],
+    [/^\/wiki_pages\/(\d+)$/,           (id) => `wiki #${id}`],
+    // /wiki_pages/st._louis_(azur_lane) or /wiki_pages/fate/stay_night, but not /wiki_pages/touhou.json,
+    // /wiki_pages/touhou/edit, /wiki_pages/new, or /wiki_pages/show_or_new. Not /wiki_pages/8%7C either, because [[8|]]
+    // is a link to `8`.
+    [/^\/wiki_pages\/(?!.*(?:\.(?:json|xml|html)|\/edit\/?)$)(?!(?:new|show_or_new)\/?$)(?!.*(?:\||%7[Cc]))([^?#]+)$/, (title) => `[[${title.replace(/_/g, " ")}]]`],
     [/^\/users\/(\d+)$/,                (id) => `user #${id}`],
   ]);
 
@@ -310,9 +316,11 @@ export default class DTextEditor {
   // Insert a URL. If the URL is a full link (e.g. "https://example.com/posts/123"), it will be converted to a shortlink (e.g. "post #123").
   insertUrl(text) {
     let url = URL.parse(text);
-    let path = decodeURIComponent(url.pathname);
-    let [regex, formatter] = DTextEditor.SHORTLINKS.entries().find(([regex, _formatter]) => path.match(regex)) || [];
-    let dtext = formatter?.(path.match(regex)[1]);
+    let page = url.searchParams.get("page");
+    let path = url.pathname + (page === null ? "" : `?page=${page}`) + url.hash;
+
+    let [regex, formatter] = DTextEditor.SHORTLINKS.entries().find(([pattern]) => pattern.test(path)) || [];
+    let dtext = formatter?.(...path.match(regex).slice(1).map((value) => decodeURIComponent(value)));
 
     if (dtext) {
       this.insertText(dtext);
