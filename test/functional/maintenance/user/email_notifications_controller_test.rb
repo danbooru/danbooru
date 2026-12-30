@@ -34,6 +34,23 @@ module Maintenance
             assert_equal(false, @user.reload.receive_email_notifications)
           end
 
+          should "disable email notifications for a user with an invalid name" do
+            user = build(:user, name: "bad name_", receive_email_notifications: true)
+            user.save!(validate: false)
+            post maintenance_user_email_notification_path(user_id: user.id, sig: @verifier.generate(user.id.to_s)), params: { "List-Unsubscribe": "One-Click" }
+
+            assert_response :success
+            assert_equal(false, user.reload.receive_email_notifications)
+          end
+
+          should "disable email notifications for a banned user" do
+            user = create(:banned_user, receive_email_notifications: true)
+            delete_auth maintenance_user_email_notification_path(user_id: user.id, sig: @verifier.generate(user.id.to_s)), user
+
+            assert_response :success
+            assert_equal(false, user.reload.receive_email_notifications)
+          end
+
           should "not disable email notifications when given an incorrect signature" do
             delete maintenance_user_email_notification_path(user_id: @user.id, sig: "foo")
 
