@@ -267,6 +267,14 @@ class MediaAssetTest < ActiveSupport::TestCase
         assert_tag_match([@asset1], "md5:#{@asset1.md5}")
       end
 
+      should "let members search for a list of MD5s in any case" do
+        asset1 = create(:media_asset, md5: "a" * 32)
+        asset2 = create(:media_asset, md5: "b" * 32)
+        create(:media_asset, md5: "c" * 32)
+
+        assert_equal([asset2, asset1], MediaAsset.ai_tags_match("md5:#{"A" * 32},#{"b" * 32}", current_user: create(:user)).order(id: :desc))
+      end
+
       should "return assets for the pixelhash: metatag" do
         assert_tag_match([@asset1], "pixelhash:#{@asset1.pixel_hash}")
       end
@@ -329,6 +337,18 @@ class MediaAssetTest < ActiveSupport::TestCase
       should "return assets for the exif: tag" do
         assert_tag_match([@asset2, @asset1], "exif:File:FileType")
         assert_tag_match([@asset1], "exif:File:FileType=JPEG")
+      end
+
+      should "return assets for searches with several exif: values" do
+        asset1 = create(:media_asset, media_metadata: build(:media_metadata, metadata: { "File:Foo" => 3, "File:Bar" => 9 }))
+        asset2 = create(:media_asset, media_metadata: build(:media_metadata, metadata: { "File:Foo" => 3, "File:Bar" => 5 }))
+        asset3 = create(:media_asset, media_metadata: build(:media_metadata, metadata: { "File:Foo" => 1, "File:Bar" => 7 }))
+        asset4 = create(:media_asset, media_metadata: build(:media_metadata, metadata: { "File:Foo" => 2, "File:Bar" => 7 }))
+
+        assert_tag_match([asset1], "exif:File:Foo=3 exif:File:Bar=9")
+        assert_tag_match([asset3, asset2, asset1], "exif:File:Foo=3 or exif:File:Foo=1")
+        assert_tag_match([asset1], "exif:File:Foo=3 -exif:File:Bar=5")
+        assert_tag_match([asset4, @asset2, @asset1], "-(exif:File:Foo=3 or exif:File:Foo=1)")
       end
 
       should "only match tags with at least 50% confidence by default" do
@@ -416,6 +436,20 @@ class MediaAssetTest < ActiveSupport::TestCase
         MediaFile.open("test/files/jpg/test.jpg") { |file| MediaAsset.upload!(file) }
 
         assert_equal([], Dir.glob("#{Dir.tmpdir}/danbooru-image-preview-ecef68c44edb8a0d6a3070b5f8e8ee76-*"))
+      end
+    end
+
+    context "#regenerate! method" do
+      setup do
+        @media_asset = MediaAsset.upload!("test/files/dupes/countergirl-progressive.jpg")
+        @pixel_hash = @media_asset.pixel_hash
+        assert_not_equal(@media_asset.md5, @pixel_hash)
+      end
+
+      should "keep the same pixel hash" do
+        @media_asset.regenerate!(files: false, ai_tags: false)
+
+        assert_equal(@pixel_hash, @media_asset.reload.pixel_hash)
       end
     end
 
