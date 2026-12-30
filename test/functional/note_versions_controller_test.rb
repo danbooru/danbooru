@@ -35,6 +35,16 @@ class NoteVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#note-version-#{@note.versions.first.id} td", text: "10x10"
       end
 
+      should "show when a note was created and deleted" do
+        note = as(@user) { create(:note) }
+        delete_auth note_path(note), @user2
+
+        get note_versions_path(search: { note_id: note.id })
+        assert_response :success
+        assert_select "#note-version-#{note.versions.first.id} .changes-column", text: "New"
+        assert_select "#note-version-#{note.versions.last.id} .changes-column", text: "Deleted"
+      end
+
       should "link to the edit page when showing a single note" do
         get_auth note_versions_path(search: { note_id: @note.id }), @user
         assert_response :success

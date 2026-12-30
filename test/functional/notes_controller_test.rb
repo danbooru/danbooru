@@ -255,6 +255,18 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, post.notes.count)
       end
 
+      should "show an error and keep the text when the post doesn't exist" do
+        get_auth new_note_path(note: { post_id: 999_999_999 }), create(:user)
+        assert_response :success
+
+        post notes_path, params: { note: { post_id: 999_999_999, x: 10, y: 10, width: 100, height: 100, body: "my translation" }}
+
+        assert_response :success
+        assert_match(/Post must exist/, response.body)
+        assert_select "input[name='note[post_id]'][value='999999999']"
+        assert_select "textarea[name='note[body]']", text: "my translation"
+      end
+
       should "return an error for a body with HTML that can't be parsed" do
         assert_no_difference("Note.count") do
           note = { x: 0, y: 0, width: 10, height: 10, body: "<b>" * 41, post_id: @note.post_id }
@@ -281,6 +293,46 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 422
         assert_equal(0, post.notes.count)
+      end
+
+      should "return an error for a null field" do
+        post = create(:post)
+
+        post_auth notes_path(format: :json), @user, params: { note: { x: nil, y: 10, width: 20, height: 20, body: "foo", post_id: post.id }}, as: :json
+        assert_response 422
+        assert_equal(["X can't be blank"], response.parsed_body["reasons"])
+
+        post_auth notes_path(format: :json), @user, params: { note: { x: 10, y: nil, width: 20, height: 20, body: "foo", post_id: post.id }}, as: :json
+        assert_response 422
+        assert_equal(["Y can't be blank"], response.parsed_body["reasons"])
+
+        post_auth notes_path(format: :json), @user, params: { note: { x: 10, y: 10, width: nil, height: 20, body: "foo", post_id: post.id }}, as: :json
+        assert_response 422
+        assert_equal(["Width can't be blank"], response.parsed_body["reasons"])
+
+        post_auth notes_path(format: :json), @user, params: { note: { x: 10, y: 10, width: 20, height: nil, body: "foo", post_id: post.id }}, as: :json
+        assert_response 422
+        assert_equal(["Height can't be blank"], response.parsed_body["reasons"])
+
+        post_auth notes_path(format: :json), @user, params: { note: { x: 10, y: 10, width: 20, height: 20, body: nil, post_id: post.id }}, as: :json
+        assert_response 422
+        assert_equal(["Body can't be blank"], response.parsed_body["reasons"])
+
+        assert_equal(0, post.notes.count)
+      end
+
+      should "return an error for a post that's missing or doesn't exist" do
+        user = create(:user)
+
+        assert_no_difference("Note.count") do
+          post_auth notes_path(format: :json), user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: 0 }}
+          assert_response 422
+          assert_equal(["Post must exist"], response.parsed_body["reasons"])
+
+          post_auth notes_path(format: :json), user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc" }}
+          assert_response 422
+          assert_equal(["Post must exist"], response.parsed_body["reasons"])
+        end
       end
 
       should "not create a note on a banned post" do
@@ -417,6 +469,41 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @note.reload.is_active?)
       end
 
+      should "return an error for a null is_active" do
+        note = as(@user) { create(:note) }
+        put_auth note_path(note, format: :json), @user, params: { note: { is_active: nil }}, as: :json
+
+        assert_response 422
+        assert_equal(["Is active is not included in the list"], response.parsed_body["reasons"])
+        assert_equal(true, note.reload.is_active)
+      end
+
+      should "return an error for a null field and keep the note's position" do
+        note = as(@user) { create(:note, x: 10, y: 11, width: 20, height: 21, body: "foo") }
+
+        put_auth note_path(note, format: :json), @user, params: { note: { x: nil }}, as: :json
+        assert_response 422
+        assert_equal(["X can't be blank"], response.parsed_body["reasons"])
+
+        put_auth note_path(note, format: :json), @user, params: { note: { y: nil }}, as: :json
+        assert_response 422
+        assert_equal(["Y can't be blank"], response.parsed_body["reasons"])
+
+        put_auth note_path(note, format: :json), @user, params: { note: { width: nil }}, as: :json
+        assert_response 422
+        assert_equal(["Width can't be blank"], response.parsed_body["reasons"])
+
+        put_auth note_path(note, format: :json), @user, params: { note: { height: nil }}, as: :json
+        assert_response 422
+        assert_equal(["Height can't be blank"], response.parsed_body["reasons"])
+
+        put_auth note_path(note, format: :json), @user, params: { note: { body: nil }}, as: :json
+        assert_response 422
+        assert_equal(["Body can't be blank"], response.parsed_body["reasons"])
+
+        assert_equal([10, 11, 20, 21, "foo"], note.reload.values_at(:x, :y, :width, :height, :body))
+      end
+
       should "rate limit repeated edits to the same note separately" do
         editor = create(:user)
 
@@ -470,6 +557,24 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to post_path(@note.post, anchor: "note-#{@note.id}")
         assert_equal(true, @note.reload.is_active?)
         assert_equal("000", @note.body)
+      end
+
+      should "mark the post as having notes again when its only note is undeleted" do
+        post = as(@user) { create(:post) }
+        note = as(@user) { create(:note, post: post) }
+        travel(2.hours)
+        as(create(:user)) { note.update!(is_active: false) }
+
+        get posts_path(tags: "has:notes id:#{post.id}"), as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+
+        put_auth revert_note_path(note), @user, params: { version_id: note.versions.first.id }
+
+        assert_equal(true, note.reload.is_active)
+        assert_not_nil(post.reload.last_noted_at)
+
+        get posts_path(tags: "has:notes id:#{post.id}"), as: :json
+        assert_equal([post.id], response.parsed_body.pluck("id"))
       end
 
       should "show the unclosed tags if the old version has unclosed HTML tags" do
@@ -608,6 +713,13 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         post_auth preview_notes_path, @user, params: { note: note, format: "json" }
 
         assert_response 429
+      end
+
+      should "return an error for a post that doesn't exist" do
+        post_auth preview_notes_path(format: :json), create(:user), params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: 0 }}
+
+        assert_response 422
+        assert_equal(["Post must exist"], response.parsed_body["reasons"])
       end
     end
   end

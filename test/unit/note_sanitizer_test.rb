@@ -38,6 +38,11 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_equal('<p style="color: red;">test</p>', NoteSanitizer.sanitize('<p style="position: fixed; ; ; ; color: red;">test</p>'))
       end
 
+      should "only strip the declarations that have a mistake" do
+        assert_equal('<p style="font-size: 1em">x</p>', NoteSanitizer.sanitize('<p style="color red; font-size: 1em">x</p>'))
+        assert_equal('<p style="color: red;position: absolute">x</p>', NoteSanitizer.sanitize('<p style="color: red; font size: 2em; position: absolute">x</p>'))
+      end
+
       should "strip disallowed style values regardless of property name case" do
         assert_style_stripped("POSITION: fixed")
         assert_style_stripped("Position: Fixed")
@@ -302,6 +307,11 @@ class NoteSanitizerTest < ActiveSupport::TestCase
         assert_equal('<a href="http://www.google.com" rel="external noreferrer nofollow">google</a>', NoteSanitizer.sanitize(body))
       end
 
+      should "keep relative links that have a colon in the query" do
+        html = NoteSanitizer.sanitize('<a href="/posts?tags=rating:g">x</a>')
+        assert_equal("/posts?tags=rating:g", Nokogiri::HTML5.fragment(html).at("a")["href"])
+      end
+
       should "convert newlines in text to line breaks" do
         assert_equal("foo<br>bar", NoteSanitizer.sanitize("foo\nbar"))
         assert_equal("foo<br>bar", NoteSanitizer.sanitize("foo\r\nbar"))
@@ -396,6 +406,16 @@ class NoteSanitizerTest < ActiveSupport::TestCase
       assert_equal([], NoteSanitizer.tag_errors("<p>x<p>y"))
       assert_equal([], NoteSanitizer.tag_errors("<ul><li>x<li>y</ul>"))
       assert_equal([], NoteSanitizer.tag_errors("<ruby>x<rp>(<rt>y<rp>)</ruby>"))
+    end
+
+    should "allow <rb> and <rtc> tags in ruby text" do
+      assert_equal([], NoteSanitizer.tag_errors("<ruby><rb>x</rb><rt>y</rt></ruby>"))
+      assert_equal([], NoteSanitizer.tag_errors("<ruby><rb>x<rt>y</ruby>"))
+      assert_equal([], NoteSanitizer.tag_errors("<ruby><rb>x</rb><rtc><rt>y</rt></rtc></ruby>"))
+    end
+
+    should "allow nested lists" do
+      assert_equal([], NoteSanitizer.tag_errors("<ul><li>x<ul><li>y</li></ul></li></ul>"))
     end
 
     should "ignore closing tags that don't close anything" do
