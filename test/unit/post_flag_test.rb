@@ -60,6 +60,17 @@ class PostFlagTest < ActiveSupport::TestCase
         assert_equal(["have already flagged this post"], @post_flag.errors[:creator_id])
       end
 
+      should "not be able to flag a post that someone else flagged after it was loaded" do
+        @post = create(:post)
+        stale_post = Post.find(@post.id)
+        create(:post_flag, post: @post)
+        @post_flag = build(:post_flag, post: stale_post, creator: create(:moderator_user))
+
+        assert_equal(false, @post_flag.save)
+        assert_equal(["Post is already flagged"], @post_flag.errors.full_messages)
+        assert_equal(1, @post.reload.flags.count)
+      end
+
       should "not edit the post's tags when flagging it" do
         @post = create(:post, tag_string: "aaa")
         create(:tag_implication, antecedent_name: "aaa", consequent_name: "bbb")

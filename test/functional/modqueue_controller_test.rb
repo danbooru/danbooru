@@ -83,6 +83,16 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         assert_select "#sidebar li", text: /#{tag.pretty_name}\s+2/
       end
 
+      should "count the posts on every page in the sidebar" do
+        create_list(:pending_post, 3)
+
+        get_auth modqueue_index_path(limit: 1), create(:approver)
+
+        assert_response :success
+        assert_select ".mod-queue-preview", count: 1
+        assert_select "#sidebar li", text: /status:pending\s+3/
+      end
+
       should "show problems with a post under its thumbnail" do
         bad_post = create(:pending_post, source: "", tag_string: "bad_source")
         create(:post_disapproval, post: bad_post, reason: "poor_quality")
@@ -190,6 +200,17 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal([member_post.id], response.parsed_body.pluck("id"))
+      end
+
+      should "support searching by tags and seen posts" do
+        post = create(:pending_post, tag_string: "foo")
+        create(:pending_post, tag_string: "bar")
+
+        get_auth modqueue_index_path(format: :json, search: { tags: "foo" }), @admin
+        assert_equal([post.id], response.parsed_body.pluck("id"))
+
+        get_auth modqueue_index_path(format: :json, search: { modqueue: "seen" }), @admin
+        assert_equal([], response.parsed_body)
       end
 
       should "order posts correctly when searching for tags" do

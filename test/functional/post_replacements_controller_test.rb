@@ -295,8 +295,22 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to @post
           assert_equal("Post replaced", flash[:notice])
+          assert_equal(Digest::MD5.file("test/files/jpg/test.jpg").hexdigest, @post.reload.md5)
+          assert_equal([500, 335], [@post.image_width, @post.image_height])
 
           assert_equal([40, 41, 40, 41], [@note.reload.x, @note.y, @note.width, @note.height])
+        end
+
+        should "rescale notes at the edge of the image when the replacement is larger" do
+          post = create(:post, image_width: 250, image_height: 167)
+          note = as(create(:user)) { post.notes.create!(x: 200, y: 107, width: 50, height: 60, body: "test") }
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+
+          post_auth post_replacements_path, create(:moderator_user), params: { post_id: post.id, post_replacement: { replacement_file: file }}
+
+          assert_equal("Post replaced", flash[:notice])
+          assert_equal([500, 335], [post.reload.image_width, post.image_height])
+          assert_equal([400, 215, 100, 120], [note.reload.x, note.y, note.width, note.height])
         end
       end
 
@@ -341,6 +355,18 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to @post
           assert_match(/has no images/, flash[:notice])
         end
+
+        should "show an error when the replacement URL isn't a URL, like the source of a book" do
+          post = create(:post, source: "Some Artist Book, page 27")
+
+          assert_no_difference("PostReplacement.count") do
+            post_auth post_replacements_path(format: :json), create(:moderator_user), params: { post_id: post.id, post_replacement: { replacement_url: "Some Artist Book, page 27" }}
+          end
+
+          assert_response 422
+          assert_equal(["Some Artist Book, page 27 has no images"], response.parsed_body.dig("errors", "base"))
+          assert_equal([post.md5, "Some Artist Book, page 27"], Post.where(id: post.id).pick(:md5, :source))
+        end
       end
 
       context "a replacement that fails" do
@@ -359,6 +385,19 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
             assert_equal("File is not an image or video", flash[:notice])
           end
         end
+      end
+
+      should "show an error and leave the post unchanged when the final source is too long" do
+        post = create(:post, source: "https://example.com/page/1")
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+
+        assert_no_difference("PostReplacement.count") do
+          post_auth post_replacements_path(format: :json), create(:moderator_user), params: { post_id: post.id, post_replacement: { replacement_file: file, final_source: "https://example.com/#{"x" * 1300}" }}
+        end
+
+        assert_response 422
+        assert_equal(["Source is too long (maximum is 1200 characters)"], response.parsed_body.dig("errors", "base"))
+        assert_equal([post.md5, "https://example.com/page/1", 1500], Post.where(id: post.id).pick(:md5, :source, :image_width))
       end
 
       should "return 400 for a missing or malformed post" do

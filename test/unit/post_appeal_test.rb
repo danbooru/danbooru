@@ -35,6 +35,16 @@ class PostAppealTest < ActiveSupport::TestCase
         assert_equal(["Post cannot be appealed"], @post_appeal.errors.full_messages)
       end
 
+      should "not be able to appeal a post that was undeleted after it was loaded" do
+        stale_post = Post.find(@post.id)
+        create(:post_approval, post: @post)
+        @post_appeal = build(:post_appeal, post: stale_post, creator: @user)
+
+        assert_equal(false, @post_appeal.save)
+        assert_equal(["Post cannot be appealed"], @post_appeal.errors.full_messages)
+        assert_equal(true, @post.reload.is_active?)
+      end
+
       should "not be able to appeal a banned post" do
         @post.update!(is_banned: true)
         @post_appeal = build(:post_appeal, post: @post, creator: @user)
