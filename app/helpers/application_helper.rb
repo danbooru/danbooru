@@ -332,7 +332,7 @@ module ApplicationHelper
   #   form), or `:none` to not show them, for when another form on the page does.
   # @rbs **options: untyped -- options passed to `simple_form_for`
   # @rbs return: ActiveSupport::SafeBuffer
-  def edit_form_for(model, validate: false, errors: :form, warning_notice: true, formatted_errors: false, **options, &block)
+  def edit_form_for(model, validate: false, errors: :form, **options, &block)
     options[:html] = { autocomplete: "off", novalidate: !validate, **options[:html].to_h }
     options[:authenticity_token] = true if options[:remote] == true
 
@@ -342,16 +342,14 @@ module ApplicationHelper
 
       if errors != :none && model.try(:errors).try(:any?)
         messages = form.form_errors.map(&:full_message)
-        error_msg = formatted_errors ? format_messages(messages) : messages.join("; ")
-        concat tag.div(format_text(error_msg), class: "notice notice-error notice-small prose") if messages.present?
+        concat tag.div(format_text(format_messages(messages)), class: "notice notice-error notice-small prose") if messages.present?
 
         # Don't repeat the error in the popup notice. The layout is rendered after the form, so it sees this.
         flash.delete(:notice)
       end
 
-      if warning_notice && model.try(:warnings).try(:any?)
-        warning_msg = formatted_errors ? format_messages(model.warnings.full_messages) : model.warnings.full_messages.join("; ")
-        concat tag.div(format_text(warning_msg), class: "notice notice-info notice-small prose")
+      if model.try(:warnings).try(:any?)
+        concat tag.div(format_text(format_messages(model.warnings.full_messages)), class: "notice notice-info notice-small prose")
       end
 
       concat fields
