@@ -1254,6 +1254,21 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p><a class="dtext-link" href="#toc">test</a></p>', '"test":[#toc]')
   end
 
+  def test_auto_urls_with_brackets_in_query
+    assert_parse('<p>[<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a=1">https://example.com/?a=1</a>]</p>', '[https://example.com/?a=1]')
+    assert_parse('<p>[<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a=1">https://example.com/?a=1</a>].</p>', '[https://example.com/?a=1].')
+    assert_parse('<p>([<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a=1">https://example.com/?a=1</a>])</p>', '([https://example.com/?a=1])')
+    assert_parse('<p>[(<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a=1">https://example.com/?a=1</a>)]</p>', '[(https://example.com/?a=1)]')
+    assert_parse('<p>[<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a=1">https://example.com/?a=1</a>][/quote]</p>', '[https://example.com/?a=1][/quote]')
+    assert_parse('<p>[<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://example.com/?a=1">test</a>]</p>', '["test":https://example.com/?a=1]')
+    assert_parse('<p>[<a class="dtext-link" href="/posts?tags=touhou">test</a>]</p>', '["test":/posts?tags=touhou]')
+    assert_parse('<p><strong><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a=1">https://example.com/?a=1</a></strong></p>', '[b]https://example.com/?a=1[/b]')
+
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a[]=1&amp;b[c][d]=2">https://example.com/?a[]=1&amp;b[c][d]=2</a></p>', 'https://example.com/?a[]=1&b[c][d]=2')
+    assert_parse('<p>[<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://example.com/?a[]=1">https://example.com/?a[]=1</a>]</p>', '[https://example.com/?a[]=1]')
+    assert_parse('<p><a class="dtext-link" href="/posts?a[b]=^([^[:word:]]|[\[-~[:space:]])*%24">test</a></p>', '"test":/posts?a[b]=^([^[:word:]]|[\[-~[:space:]])*%24')
+  end
+
   def test_auto_url_boundaries
     assert_parse('<p>a （<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a>） b</p>', 'a （http://test.com） b')
     assert_parse('<p>a 〜<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a>〜 b</p>', 'a 〜http://test.com〜 b')
@@ -1303,7 +1318,7 @@ class DTextParserTest < Minitest::Test
     assert_parse(%{<p>(<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com/path?query">http://example.com/path?query</a>),</p>}, %{(http://example.com/path?query),})
     assert_parse(%{<p>「<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com/path?query">http://example.com/path?query</a>」</p>}, %{「http://example.com/path?query」})
     assert_parse(%{<p>（<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com/path?query">http://example.com/path?query</a>）</p>}, %{（http://example.com/path?query）})
-    #assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com/path?query">http://example.com/path?query</a>[/quote]</p>}, %{http://example.com/path?query[/quote]})
+    assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com/path?query">http://example.com/path?query</a>[/quote]</p>}, %{http://example.com/path?query[/quote]})
 
     assert_parse(%{<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com:80/path?query#fragment">http://example.com:80/path?query#fragment</a></p>}, %{http://example.com:80/path?query#fragment})
     assert_parse(%{<p>'<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com/path?query#fragment">http://example.com/path?query#fragment</a>'</p>}, %{'http://example.com/path?query#fragment'})
@@ -2325,9 +2340,11 @@ class DTextParserTest < Minitest::Test
     end
   end
 
-  def test_url_with_many_trailing_parentheses
+  def test_url_with_many_trailing_brackets
     assert_fast_parse("http://a.co/#{")" * 200_000}")
     assert_fast_parse(%{"a":http://a.co/#{")" * 200_000}})
+    assert_fast_parse("http://a.co/?#{"])" * 100_000}")
+    assert_fast_parse("http://a.co/?a[/" * 50_000)
   end
 
   def test_many_unclosed_brackets
