@@ -28,6 +28,31 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_select "td", text: /touhou/
       end
 
+      should "redirect /tag to the same search" do
+        tag = create(:tag, name: "aaa", category: Tag.categories.artist, post_count: 1)
+        create(:tag, name: "aab", category: Tag.categories.general, post_count: 1)
+        create(:tag, name: "bbb", category: Tag.categories.artist, post_count: 1)
+
+        get "/tag?name=a*&order=date&type=1"
+        follow_redirect! while response.redirect?
+
+        assert_response :success
+        assert_select "#tags-table tbody tr", count: 1
+        assert_select "#tag-#{tag.id}"
+      end
+
+      should "include empty tags in the API, but not in HTML" do
+        tag = create(:tag, post_count: 0)
+
+        get tags_path
+        assert_response :success
+        assert_select "#tag-#{tag.id}", count: 0
+
+        get tags_path(format: :json)
+        assert_response :success
+        assert_equal([tag.id, @tag.id], response.parsed_body.pluck("id"))
+      end
+
       should "show which alias matched the search" do
         tag_alias = create(:tag_alias, antecedent_name: "toho", consequent_name: @tag.name)
 
@@ -36,10 +61,63 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#tag-#{@tag.id} a[href='#{tag_alias_path(tag_alias)}']", text: "toho"
       end
 
+      should "link to untagged and mistagged posts in the menu for general tags, but not for meta tags" do
+        create(:tag, name: "solo")
+        create(:meta_tag, name: "highres")
+
+        get tags_path(search: { name: "solo" })
+        assert_response :success
+        assert_select "a", text: "Untagged posts"
+        assert_select "a", text: "Mistagged posts"
+
+        get tags_path(search: { name: "highres" })
+        assert_response :success
+        assert_select "a", text: "Related tags"
+        assert_select "a", text: "Untagged posts", count: 0
+        assert_select "a", text: "Mistagged posts", count: 0
+      end
+
       should "render for a sitemap" do
         get tags_path(format: :sitemap)
         assert_response :success
         assert_equal(Tag.count, response.parsed_body.css("urlset url loc").size)
+      end
+
+      should "link back to the first and last pages on a page past the last one" do
+        create(:tag, name: "bow_red")
+        create(:tag, name: "bow_blue")
+        create(:tag, name: "bow_green")
+
+        get tags_path(limit: 1, page: 50, search: { name_matches: "bow_*" })
+        assert_response :success
+        assert_select ".paginator a[href*='page=1&']", text: "1", count: 1
+        assert_select ".paginator a[href*='page=3&']", text: "3", count: 1
+        assert_select ".paginator a.paginator-next", count: 0
+      end
+
+      should "lead back to the newest page through Previous on a sequential page" do
+        tags = create_list(:tag, 2, post_count: 1)
+
+        get tags_path(page: "b#{tags.first.id}", limit: 2)
+        assert_response :success
+        assert_select "#c-tags tbody tr", count: 1
+        assert_select "a.paginator-next", count: 0
+
+        get css_select("a.paginator-prev").first["href"]
+        assert_response :success
+        assert_select "#c-tags tbody tr", count: 2
+        assert_select "a.paginator-prev", count: 0
+        assert_select "a.paginator-next", count: 1
+      end
+
+      should "escape tags with special characters in the sitemap" do
+        create(:tag, name: "a&b'<c>")
+
+        get tags_path(format: :sitemap)
+
+        assert_response :success
+        xml = Nokogiri::XML(response.body, &:strict)
+        assert_includes(xml.remove_namespaces!.xpath("//loc").map(&:text), "http://www.example.com/posts?tags=a%26b%27%3Cc%3E")
       end
 
       should "order tags with the same post count by id" do
@@ -48,6 +126,22 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         get tags_path(search: { id: tags.map(&:id).join(","), category: Tag.categories.meta, order: "count" }, format: :json)
         assert_response :success
         assert_equal(tags.map(&:id).sort.reverse, response.parsed_body.pluck("id"))
+      end
+
+      should "use the default order when the order is an array or hash" do
+        tag1 = create(:tag, name: "aaa")
+        tag2 = create(:tag, name: "bbb")
+
+        get tags_path(format: :json, search: { order: "name" })
+        assert_equal([tag1.id, tag2.id, @tag.id], response.parsed_body.pluck("id"))
+
+        get tags_path(format: :json, search: { order: ["name"] })
+        assert_response :success
+        assert_equal([tag2.id, tag1.id, @tag.id], response.parsed_body.pluck("id"))
+
+        get tags_path(format: :json, search: { order: { x: "name" }})
+        assert_response :success
+        assert_equal([tag2.id, tag1.id, @tag.id], response.parsed_body.pluck("id"))
       end
 
       context "with blank search parameters" do
@@ -129,6 +223,15 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "filter by true in the JSON body of a POST request sent as a GET" do
+        deprecated = create(:tag, is_deprecated: true)
+        create(:tag, is_deprecated: false)
+
+        post tags_path, params: { search: { is_deprecated: true }}, headers: { "X-Http-Method-Override": "GET" }, as: :json
+        assert_response :success
+        assert_equal([deprecated.id], response.parsed_body.pluck("id"))
+      end
+
       context "searching by name" do
         subject { Tag }
 
@@ -139,6 +242,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
           assert_search_equals([t1], name_or_alias_matches: ":\\")    # the literal tag :\
           assert_search_equals([t2], name_or_alias_matches: "\\\\//") # the literal tag \\//
           assert_search_equals([], name_or_alias_matches: ":\\\\")    # the literal tag :\\
+        end
+
+        should "find a tag with a backslash in its name by wildcard" do
+          tag = create(:tag, name: "\\o/")
+          create(:tag, name: "o/")
+
+          assert_search_equals([tag], name_matches: "\\o*")
+          assert_search_equals([tag], name_like: "\\o*")
         end
       end
     end
@@ -157,6 +268,36 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "h1", text: "Tag: #{tag.name}"
+      end
+
+      should "find a tag by name when the name ends in /edit or contains a question mark" do
+        create(:tag, name: "a")
+        create(:tag, name: "a/edit")
+        create(:tag, name: "a?b")
+
+        get tag_path("a/edit")
+        assert_response :success
+        assert_select "h1", text: "Tag: a/edit"
+
+        get tag_path("a?b")
+        assert_response :success
+        assert_select "h1", text: "Tag: a?b"
+      end
+
+      should "return JSON for a name ending in .js when .json is added" do
+        create(:tag, name: "p5.js")
+
+        get "/tags/p5.js.json"
+        assert_response :success
+        assert_equal("p5.js", response.parsed_body["name"])
+      end
+
+      should "find the tag by a name with capital letters and spaces" do
+        tag = create(:tag, name: "fate/stay_night")
+
+        get tag_path("Fate/Stay Night", format: :json)
+        assert_response :success
+        assert_equal(tag.id, response.parsed_body["id"])
       end
 
       should "say when the tag is deprecated" do
@@ -203,8 +344,25 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(tag.id, response.parsed_body["id"])
       end
 
+      should "find the tag by ID before name when another tag's name is the same number" do
+        numeric_tag = create(:tag, name: @tag.id.to_s)
+
+        get tag_path(@tag.id.to_s, format: :json)
+        assert_response :success
+        assert_equal(@tag.id, response.parsed_body["id"])
+
+        get tag_path("~#{@tag.id}", format: :json)
+        assert_response :success
+        assert_equal(numeric_tag.id, response.parsed_body["id"])
+      end
+
       should "return 404 for a tag name that doesn't exist" do
         get tag_path("does_not_exist")
+        assert_response 404
+      end
+
+      should "return 404 for a tag ID that's too large for the database" do
+        get tag_path("99999999999999999999", format: :json)
         assert_response 404
       end
     end
@@ -293,6 +451,20 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(Tag.categories.copyright, @tag.reload.category)
       end
 
+      should "show the edit form with an error for an unknown category" do
+        put_auth tag_path(@tag), @user, params: { tag: { category: "99" }}
+        assert_response :success
+        assert_select "select[name='tag[category]']"
+        assert_select "#a-edit", text: /Category is not included in the list/
+
+        put_auth tag_path(@tag), @user, params: { tag: { category: "" }}
+        assert_response :success
+        assert_select "select[name='tag[category]']"
+        assert_select "#a-edit", text: /Category is not included in the list/
+
+        assert_equal(Tag.categories.copyright, @tag.reload.category)
+      end
+
       should "update the category for an empty tag" do
         @tag = create(:tag, category: Tag.categories.copyright, post_count: 0)
         put_auth tag_path(@tag), @user, params: { tag: { category: Tag.categories.general }}
@@ -311,6 +483,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(2, @tag.last_version.version)
         assert_equal(@user, @tag.last_version.updater)
         assert_equal(Tag.categories.general, @tag.last_version.category)
+      end
+
+      should "update the tag counts of posts when a tag's category is changed" do
+        post = create(:post, tag_string: "bkub")
+        put_auth tag_path(Tag.find_by_name("bkub")), @user, params: { tag: { category: Tag.categories.artist }}
+        perform_enqueued_jobs(only: UpdateTagCategoryPostCountsJob)
+
+        assert_equal(1, post.reload.tag_count_artist)
       end
 
       context "for a tag with >50 posts" do

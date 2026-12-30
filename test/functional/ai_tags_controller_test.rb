@@ -45,6 +45,24 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".media-asset-preview"
       end
 
+      should "only enable the Add button for users who can edit tags" do
+        create(:ai_tag, tag: create(:tag, name: "touhou"), media_asset: @posted_asset1)
+
+        get_auth ai_tags_path(search: { tag_name: "touhou" }), @user
+        assert_response :success
+        assert_select "button:not([disabled])", text: "Add", count: 1
+
+        get_auth ai_tags_path(search: { tag_name: "touhou" }), create(:banned_user)
+        assert_response :success
+        assert_select "button[disabled]", text: "Add", count: 1
+        assert_select "button:not([disabled])", text: "Add", count: 0
+
+        get ai_tags_path(search: { tag_name: "touhou" })
+        assert_response :success
+        assert_select "button[disabled]", text: "Add", count: 1
+        assert_select "button:not([disabled])", text: "Add", count: 0
+      end
+
       should "render the table view" do
         get_auth ai_tags_path(mode: "table"), @user
 
@@ -68,6 +86,26 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_select "td a", text: "asset ##{@posted_asset1.id}", count: 0
       end
 
+      should "find the AI tags of posted assets by a post search, sorted by score" do
+        post1 = create(:post)
+        post2 = create(:post)
+        post3 = create(:post)
+        create(:comment, post: post1)
+        create(:comment, post: post2)
+        create(:ai_tag, media_asset: post1.media_asset, score: 60)
+        create(:ai_tag, media_asset: post2.media_asset, score: 50)
+        create(:ai_tag, media_asset: post3.media_asset, score: 70)
+        create(:ai_tag, score: 80)
+
+        get_auth ai_tags_path(format: :json, search: { is_posted: true, post_tags_match: "comments:>0", order: "score" }), @user
+        assert_response :success
+        assert_equal([post1.media_asset.id, post2.media_asset.id], response.parsed_body.pluck("media_asset_id"))
+
+        get_auth ai_tags_path(format: :json, search: { is_posted: false, post_tags_match: "comments:>0", order: "score" }), @user
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       should "work for search[has_post]" do
         get_auth ai_tags_path(search: { has_post: true }), @user, as: :json
         assert_response :success
@@ -78,12 +116,27 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, Post.where(md5: MediaAsset.where(id: response.parsed_body.pluck("media_asset_id")).select(:md5)).count)
       end
 
+      should "find the tags of unposted files with search[has_post]=false" do
+        get ai_tags_path(search: { has_post: false }), as: :json
+        assert_response :success
+        assert_equal([@unposted_asset1.id, @unposted_asset2.id], response.parsed_body.pluck("media_asset_id").uniq.sort)
+
+        get ai_tags_path(search: { has_post: true }), as: :json
+        assert_response :success
+        assert_equal([@posted_asset1.id, @posted_asset2.id], response.parsed_body.pluck("media_asset_id").uniq.sort)
+      end
+
       should "search by tag name" do
         get ai_tags_path(search: { tag_name: "solo" }), as: :json
         assert_equal([@tag1.id], response.parsed_body.pluck("tag_id").uniq)
 
         get ai_tags_path(search: { tag_name: "rating:general" }), as: :json
         assert_equal([Tag.find_by!(name: "rating:g").id], response.parsed_body.pluck("tag_id").uniq)
+      end
+
+      should "find no AI tags for a tag that doesn't exist" do
+        get ai_tags_path(search: { tag_name: "does_not_exist" }), as: :json
+        assert_equal([], response.parsed_body)
       end
 
       should "order tags by score or by media asset" do
@@ -102,6 +155,16 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
 
         get ai_tags_path(search: { tag_name: "solo", order: "media_asset_id_asc" }), as: :json
         assert_equal(assets, response.parsed_body.pluck("media_asset_id"))
+      end
+
+      should "return 410 for page=a<id> and page=b<id>, because AI tags don't have IDs" do
+        get ai_tags_path(page: "b1", format: :json)
+        assert_response 410
+        assert_equal("You can't use page=b on this page.", response.parsed_body["message"])
+
+        get ai_tags_path(page: "a0")
+        assert_response 410
+        assert_select "p", text: /You can't use page=a on this page\./
       end
 
       should "work for search[score_not]" do
@@ -270,6 +333,22 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal(false, @post.reload.has_tag?("touhou"))
         assert_match(/Couldn't update/, flash[:notice])
+      end
+
+      should "still show the Add button when adding the tag fails" do
+        ai_tag = create(:ai_tag, media_asset: @post.media_asset, tag: create(:tag, name: "solo"))
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+
+        stub_const(Post, :MAX_CHANGED_TAGS, 1) do
+          put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset, tag_id: @ai_tag.tag), @user, params: { mode: "add" }, xhr: true
+          assert_match(/>Remove</, response.body)
+
+          put_auth tag_ai_tag_path(media_asset_id: ai_tag.media_asset, tag_id: ai_tag.tag), @user, params: { mode: "add" }, xhr: true
+        end
+
+        assert_match(/add or remove more than 1 tags/, response.body)
+        assert_equal(false, @post.reload.has_tag?("solo"))
+        assert_match(/>Add</, response.body)
       end
     end
   end

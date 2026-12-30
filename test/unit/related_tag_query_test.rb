@@ -64,6 +64,10 @@ class RelatedTagQueryTest < ActiveSupport::TestCase
         assert_equal(["bbb", "ccc"], @query.wiki_page_tags.pluck(:name))
       end
 
+      should "not find the tags in the wiki page of an excluded tag" do
+        assert_equal([], RelatedTagQuery.new(query: "-aaa").wiki_page_tags.pluck(:name))
+      end
+
       should "return the tags in the same order as given by the wiki" do
         create(:wiki_page, title: "wiki", body: "[[ccc]] [[bbb]] [[ccc]] [[bbb]] [[aaa]]")
 

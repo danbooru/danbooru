@@ -149,6 +149,14 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_autocomplete_equals(["pool:foobar"], "pool:foo")
       end
 
+      should "work for a tag containing two backslashes in a row" do
+        create(:tag, name: 'foo\\\\bar_baz', post_count: 1)
+
+        get autocomplete_index_path(search: { query: 'foo\\\\bar_b', type: "tag_query" })
+        assert_response :success
+        assert_equal(['foo\\\\bar_baz'], response.parsed_body.css("li").pluck("data-autocomplete-value"))
+      end
+
       should "highlight matches correctly" do
         create(:tag, name: "short_hair")
         create(:tag, name: "very_long_hair")
@@ -199,6 +207,14 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal("<b>a*b</b>", response.parsed_body.at_css("li a").inner_html.strip)
+      end
+
+      should "only highlight the text before the wildcard when it follows an escaped asterisk" do
+        user = create(:user)
+        create(:saved_search, query: "bkub", labels: ["a*bc"], user: user)
+
+        get_auth autocomplete_index_path(search: { query: 'search:a\**', type: "tag_query" }), user
+        assert_equal("<b>a*</b><span>bc</span>", response.parsed_body.at_css("li a").inner_html.strip)
       end
 
       should "work for a missing type" do
