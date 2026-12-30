@@ -196,6 +196,17 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, moderator.api_keys.count)
       end
 
+      should "keep the IPs and permissions as typed when the key is invalid" do
+        assert_no_difference("ApiKey.count") do
+          post_auth api_keys_path, @user, params: { api_key: { name: "test", permitted_ip_addresses: "8.8.8.8 10.0.0.1", permissions: ["", "posts:index"] }}, reauthenticate: true
+        end
+
+        assert_response :success
+        assert_select ".error", text: /can't include private IP address '10.0.0.1'/
+        assert_select "input[name='api_key[permitted_ip_addresses]'][value='8.8.8.8 10.0.0.1']"
+        assert_equal(["posts:index"], css_select("input[name='api_key[permissions][]'][checked]").pluck("value"))
+      end
+
       should "not create a new API key through the API" do
         post_auth api_keys_path, @user, params: { api_key: { name: "blah" }}, as: :json, reauthenticate: true
 
@@ -220,6 +231,15 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_select "form[action='#{api_key_path(@api_key)}'] input[name='api_key[name]']"
       end
 
+      should "show the key's current IPs and permissions" do
+        api_key = create(:api_key, user: @user, request: nil, permitted_ip_addresses: ["8.8.8.8", "9.9.9.0/24"], permissions: ["posts:index"])
+        get_auth edit_api_key_path(api_key), @user, reauthenticate: true
+
+        assert_response :success
+        assert_select "input[name='api_key[permitted_ip_addresses]'][value='8.8.8.8 9.9.9.0/24']"
+        assert_equal(["posts:index"], css_select("input[name='api_key[permissions][]'][checked]").pluck("value"))
+      end
+
       should "fail for someone else" do
         get_auth edit_api_key_path(@api_key.id), create(:user), reauthenticate: true
         assert_response 403
@@ -234,6 +254,16 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
         assert_equal("blah", @api_key.reload.name)
         assert_equal(["1.2.3.4"], @api_key.permitted_ip_addresses.map(&:to_s))
         assert_equal(true, @user.user_events.api_key_update.exists?(login_session_id: @user.login_sessions.last.login_id))
+      end
+
+      should "keep the key's IPs and permissions when only the name is changed" do
+        api_key = create(:api_key, user: @user, request: nil, name: "old", permitted_ip_addresses: ["8.8.8.8", "9.9.9.0/24"], permissions: ["posts:index"])
+        put_auth api_key_path(api_key), @user, params: { api_key: { name: "new" }}, reauthenticate: true
+
+        assert_redirected_to api_keys_path
+        assert_equal("new", api_key.reload.name)
+        assert_equal(["8.8.8.8", "9.9.9.0/24"], api_key.permitted_ip_addresses.map(&:to_s))
+        assert_equal(["posts:index"], api_key.permissions)
       end
 
       should "fail for someone else" do

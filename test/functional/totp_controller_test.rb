@@ -265,6 +265,21 @@ class TOTPControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, @user.user_events.totp_enable.exists?)
         end
 
+        should "not enable 2FA when the code is an array or hash" do
+          @user = create(:user)
+          @totp = TOTP.new(username: @user.name)
+
+          put_auth user_totp_path(user_id: @user, format: :json), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: [@totp.code] }}, reauthenticate: true
+          assert_response 422
+          assert_equal(["is incorrect"], response.parsed_body.dig("errors", "verification_code"))
+
+          put_auth user_totp_path(user_id: @user, format: :json), @user, params: { totp: { signed_secret: @totp.signed_secret, verification_code: { a: @totp.code }}}
+          assert_response 422
+          assert_equal(["is incorrect"], response.parsed_body.dig("errors", "verification_code"))
+
+          assert_equal(false, @user.reload.totp.present?)
+        end
+
         should "not replace the 2FA secret for a user with 2FA enabled" do
           @user = create(:user_with_2fa)
           @old_secret = @user.totp_secret

@@ -152,6 +152,15 @@ class BackupCodesControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "button[disabled]", text: "Send backup code"
         end
+
+        should "disable the button for a user with an undeliverable email" do
+          @user = create(:user, :with_2fa, :with_email)
+          @user.email_address.update!(is_deliverable: false)
+          get_auth confirm_recover_user_backup_codes_path(@user), create(:admin_user), reauthenticate: true
+
+          assert_response :success
+          assert_select "button[disabled]", text: "Send backup code"
+        end
       end
 
       context "for an admin recovering a moderator account" do
