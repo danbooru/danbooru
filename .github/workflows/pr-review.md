@@ -37,6 +37,67 @@ tools:
   github: false
   bash: [cat, find, grep, head, tail, wc, ls]
 
+jobs:
+  # Skip the review when we're out of API credits. gh-aw would report it as a failure.
+  check_credits:
+    needs: [activation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    outputs:
+      exhausted: ${{ steps.check.outputs.exhausted }}
+    steps:
+      - name: Check for API credits
+        id: check
+        # If the check itself breaks, run the review anyway, so that the real error shows up there.
+        continue-on-error: true
+        env:
+          FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          jwt=$(curl -sS --fail --max-time 30 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er .value)
+          echo "::add-mask::$jwt"
+
+          token=$(jq -n --arg jwt "$jwt" '{
+            grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            assertion: $jwt,
+            federation_rule_id: env.FEDERATION_RULE_ID,
+            organization_id: env.ORGANIZATION_ID,
+            service_account_id: env.SERVICE_ACCOUNT_ID,
+            workspace_id: env.WORKSPACE_ID
+          }' | curl -sS --fail --max-time 30 https://api.anthropic.com/v1/oauth/token \
+            -H "content-type: application/json" -d @- | jq -er .access_token)
+          echo "::add-mask::$token"
+
+          response=$(curl -sS --max-time 60 https://api.anthropic.com/v1/messages \
+            -H "authorization: Bearer $token" \
+            -H "anthropic-version: 2026-10-21" \
+            -H "content-type: application/json" \
+            -d '{"model": "claude-sonnet-5-5", "max_tokens": 1, "messages": [{"role": "user", "content": "Hi"}]}')
+
+          # A spend limit we set is a plain 400 error, so it can only be told apart by its message:
+          # "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."
+          message=$(jq -r '.error // empty | select(
+            .type == "billing_error" or
+            .details.error_code == "enforced_spend_limit_reached" or
+            (.message | test("reached your specified API usage limits|credit balance is too low"))
+          ) | .message' <<< "$response")
+
+          if [ -n "$message" ]; then
+            echo "exhausted=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=PR review skipped::$message"
+          else
+            jq -r '.error // empty | "::warning title=API credit check failed::\(.type): \(.message)"' <<< "$response"
+          fi
+
+  agent:
+    needs: [check_credits]
+    if: needs.check_credits.outputs.exhausted != 'true'
+
 steps:
   - name: Write the review context
     env:
