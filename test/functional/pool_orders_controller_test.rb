@@ -17,6 +17,19 @@ class PoolOrdersControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "keep posts the user can't see in the list" do
+        user = create(:user)
+        visible_post = create(:post)
+        banned_post = create(:post, is_banned: true)
+        pool = as(user) { create(:pool, post_ids: [visible_post.id, banned_post.id]) }
+
+        get_auth edit_pool_order_path(pool), user
+        assert_response :success
+        assert_select "#sortable li", count: 2
+        assert_select "#sortable li[id='pool[post_ids]_#{visible_post.id}'] article.post-preview", count: 1
+        assert_select "#sortable li[id='pool[post_ids]_#{banned_post.id}']", text: "Hidden: Post ##{banned_post.id}"
+      end
+
       should "show a text box instead of thumbnails for a large pool" do
         user = create(:user)
         pool = as(user) { create(:pool, post_ids: create_list(:post, 2).pluck(:id)) }
