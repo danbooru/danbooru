@@ -2399,6 +2399,12 @@ class DTextParserTest < Minitest::Test
     assert_fast_parse("[quote]a#{"\n\n\r\r\r" * 30_000}b")
   end
 
+  def test_many_blocks_on_one_line
+    assert_fast_parse("[quote]* a[/quote]" * 30_000)
+    assert_fast_parse("[spoiler]* a[/spoiler]" * 30_000)
+    assert_fast_parse("[expand]* a[/expand]" * 30_000)
+  end
+
   def test_many_unclosed_bbcode_links
     assert_fast_parse("[url=/a]" * 50_000)
     assert_fast_parse("[url=/a]b " * 50_000)

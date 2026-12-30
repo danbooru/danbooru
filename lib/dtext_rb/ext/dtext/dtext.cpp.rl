@@ -341,7 +341,9 @@ header_with_id = 'h'i [123456] >mark_a1 %mark_a2 '#' header_id >mark_b1 %mark_b2
 aliased_expand = (('[expand'i (ws* '=' ws* | ws+) ((nonnewline - ']')* >mark_a1 %mark_a2) ']')
                | ('<expand'i (ws* '=' ws* | ws+) ((nonnewline - '>')* >mark_a1 %mark_a2) '>')) when below_max_depth;
 
-list_item = '*'+ >mark_e1 %mark_e2 ws+ nonnewline+ >mark_f1 %mark_f2;
+# This stops at the first character of the text. The inline scanner parses the rest, so matching the whole line here would
+# make the parser read it twice, or many times when there are several blocks on it.
+list_item = '*'+ >mark_e1 %mark_e2 ws+ nonnewline;
 
 hr = ws* ('[hr]'i | '<hr>'i) ws* eol+;
 
@@ -922,7 +924,7 @@ main := |*
 
   list_item => {
     dstack_open_list(e2 - e1);
-    fexec f1;
+    fexec te - 1; // go back to the first character of the text
     fcall inline;
   };
 
