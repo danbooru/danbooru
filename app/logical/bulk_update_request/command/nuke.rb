@@ -30,8 +30,9 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
 
   def process!(**)
     if query.is_simple_tag?
-      TagImplication.active.where(consequent_name: @tag_or_pool).find_each(&:reject!)
-      TagImplication.active.where(antecedent_name: @tag_or_pool).find_each(&:reject!)
+      tag_name = TagAlias.to_aliased(Tag.normalize_name(@tag_or_pool)).sole
+      TagImplication.active.where(consequent_name: tag_name).find_each(&:reject!)
+      TagImplication.active.where(antecedent_name: tag_name).find_each(&:reject!)
     end
 
     if query.is_metatag?(:pool)
@@ -54,6 +55,8 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
       errors.add(:base, "Can't nuke {{#{query}}} (pool doesn't exist)")
     elsif !query.is_metatag?(:pool) && !query.is_simple_tag?
       errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (must be a tag or a pool)")
+    elsif @tag_or_pool.starts_with?("/")
+      errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (use the full tag name instead of an abbreviation)")
     end
   end
 end

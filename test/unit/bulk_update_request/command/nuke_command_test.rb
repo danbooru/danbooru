@@ -57,6 +57,15 @@ class NukeCommandTest < ActiveSupport::TestCase
         assert_equal(User.system, @post.versions.last.updater)
       end
 
+      should "not allow abbreviations" do
+        create(:tag, name: "foo_bar", post_count: 1)
+
+        assert_invalid_bur(
+          script: "nuke /fb",
+          errors: ["Can't nuke {{/fb}} (use the full tag name instead of an abbreviation)"],
+        )
+      end
+
       should "remove implications" do
         @ti1 = create(:tag_implication, antecedent_name: "fly", consequent_name: "insect")
         @ti2 = create(:tag_implication, antecedent_name: "insect", consequent_name: "bug")
@@ -64,6 +73,18 @@ class NukeCommandTest < ActiveSupport::TestCase
 
         assert_equal("deleted", @ti1.reload.status)
         assert_equal("deleted", @ti2.reload.status)
+      end
+
+      should "remove the implications of the aliased tag when nuking an alias" do
+        create(:tag_alias, antecedent_name: "foo", consequent_name: "bar")
+        @ti1 = create(:tag_implication, antecedent_name: "baz", consequent_name: "bar")
+        @ti2 = create(:tag_implication, antecedent_name: "bar", consequent_name: "qux")
+        @post = create(:post, tag_string: "baz")
+        create_bur!("nuke foo", @admin)
+
+        assert_equal("deleted", @ti1.reload.status)
+        assert_equal("deleted", @ti2.reload.status)
+        assert_equal("baz qux", @post.reload.tag_string)
       end
 
       should "remove pools by id" do

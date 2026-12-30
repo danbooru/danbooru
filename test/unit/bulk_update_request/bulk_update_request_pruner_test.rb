@@ -38,6 +38,20 @@ class BulkUpdateRequest::PrunerTest < ActiveSupport::TestCase
       assert_equal(1, expired_bur.forum_topic.forum_posts.count)
       assert_equal(1, rejected_bur.forum_topic.forum_posts.count)
     end
+
+    should "warn once about each request in the same forum topic" do
+      topic = create(:forum_topic)
+      created_at = (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD - 1.day).ago
+      bur1 = create(:bulk_update_request, forum_topic: topic, script: "create alias aaa -> bbb", created_at: created_at)
+      bur2 = create(:bulk_update_request, forum_topic: topic, script: "create alias ccc -> ddd", created_at: created_at)
+
+      2.times { BulkUpdateRequest::Pruner.warn_old }
+      warnings = topic.forum_posts.where("forum_posts.body LIKE ?", "%pending automatic rejection%").order(:id).pluck(:body)
+
+      assert_equal(2, warnings.size)
+      assert_match(/bulk update request ##{bur1.id}"/, warnings.first)
+      assert_match(/bulk update request ##{bur2.id}"/, warnings.second)
+    end
   end
 
   context "#reject_expired" do
@@ -67,6 +81,15 @@ class BulkUpdateRequest::PrunerTest < ActiveSupport::TestCase
       assert_equal("approved", approved_bur.reload.status)
       assert_equal(1, new_bur.forum_topic.forum_posts.count)
       assert_equal(1, approved_bur.forum_topic.forum_posts.count)
+    end
+
+    should "not reject a request that was approved after the expired requests were loaded" do
+      bur = create(:bulk_update_request, status: "approved", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD + 1.day).ago)
+      BulkUpdateRequest::Pruner.stubs(:expired_requests).returns(BulkUpdateRequest.where(id: bur.id))
+
+      BulkUpdateRequest::Pruner.reject_expired
+      assert_equal("approved", bur.reload.status)
+      assert_equal(1, bur.forum_topic.forum_posts.count)
     end
   end
 end

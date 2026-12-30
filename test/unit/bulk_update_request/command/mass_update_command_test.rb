@@ -77,6 +77,19 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "not allow abbreviations" do
+        create(:tag, name: "foo_bar", post_count: 1)
+
+        assert_invalid_bur(
+          script: "mass update /fb -> bbb",
+          errors: ["Can't mass update {{/fb}} -> {{bbb}} (use the full tag name instead of the abbreviation {{/fb}})"],
+        )
+        assert_invalid_bur(
+          script: "mass update aaa -> bbb -/fb",
+          errors: ["Can't mass update {{aaa}} -> {{bbb -/fb}} (use the full tag name instead of the abbreviation {{/fb}})"],
+        )
+      end
+
       should "not allow unclosed quotes on metatags in mass update destinations" do
         assert_invalid_bur(
           script: 'update xyz -> pool:"foo',
