@@ -702,11 +702,12 @@ class DanbooruHttpTest < ActiveSupport::TestCase
       end
 
       should "not cache requests with multipart bodies" do
-        with_scripted_server([200, {}, "1"], [200, {}, "2"]) do |url|
+        with_scripted_server([200, {}, "1"], [200, {}, "2"]) do |url, requests|
           http = Danbooru::Http.cache(1.hour)
 
-          assert_equal("1", http.post(url, form: { file: StringIO.new("a") }).to_s)
-          assert_equal("2", http.post(url, form: { file: StringIO.new("a") }).to_s)
+          assert_equal("1", http.post(url, form: { file: HTTP::FormData::Part.new("a") }).body)
+          assert_equal("2", http.post(url, form: { file: HTTP::FormData::Part.new("a") }).body)
+          assert_match(%r{multipart/form-data}, requests.first)
         end
       end
 
