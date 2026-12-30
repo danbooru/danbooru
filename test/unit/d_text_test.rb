@@ -906,7 +906,7 @@ class DTextTest < ActiveSupport::TestCase
       end
 
       should "convert the <summary> to a one-line plain text [expand] title" do
-        assert_equal("[expand=a [b c]\nfoo\n[/expand]", DText.from_html("<details><summary><b>a [b]</b>\nc</summary>foo</details>"))
+        assert_equal("[expand=a b c]\nfoo\n[/expand]", DText.from_html("<details><summary><b>a [b]</b>\nc</summary>foo</details>"))
         assert_equal("[expand]\nfoo\n[/expand]", DText.from_html("<details><summary> </summary>foo</details>"))
         assert_equal("", DText.from_html("<details><summary>title</summary></details>"))
       end

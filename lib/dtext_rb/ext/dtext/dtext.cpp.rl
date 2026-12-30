@@ -343,8 +343,8 @@ captioned_media_embed = media_embed_id ':' ws+ nonspace;
 header_id = (alnum | [_/#!:&\-])+; # XXX '/', '#', '!', ':', and '&' are grandfathered in for old wiki versions.
 header = 'h'i [123456] >mark_a1 %mark_a2 '.' >mark_b1 >mark_b2 ws*;
 header_with_id = 'h'i [123456] >mark_a1 %mark_a2 '#' header_id >mark_b1 %mark_b2 '.' ws*;
-aliased_expand = (('[expand'i (ws* '=' ws* | ws+) ((nonnewline - ']')* >mark_a1 %mark_a2) ']')
-               | ('<expand'i (ws* '=' ws* | ws+) ((nonnewline - '>')* >mark_a1 %mark_a2) '>')) when below_max_depth;
+aliased_expand = (('[expand'i (ws* '=' ws* | ws+) (nonnewline - [\[\]])* >mark_a1 %mark_a2 ']')
+               | ('<expand'i (ws* '=' ws* | ws+) (nonnewline - [<>])* >mark_a1 %mark_a2 '>')) when below_max_depth;
 
 list_item = '*'+ >mark_e1 %mark_e2 ws+ nonnewline;
 
