@@ -137,6 +137,18 @@ class WikiPageVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".diff-body"
       end
 
+      should "return the first version of a page in the API" do
+        version = as(@user) { create(:wiki_page) }.versions.sole
+
+        get diff_wiki_page_versions_path(thispage: version.id, format: :json)
+        assert_response :success
+        assert_equal(version.id, response.parsed_body.first["id"])
+
+        get diff_wiki_page_versions_path(thispage: version.id, format: :xml)
+        assert_response :success
+        assert_equal(version.id.to_s, response.parsed_body.at("id").text)
+      end
+
       should "show changes to the other names when the body didn't change" do
         as(create(:user)) { @wiki_page.update!(other_names: ["new_name"]) }
         get diff_wiki_page_versions_path, params: { thispage: @wiki_page.versions.last.id }
