@@ -331,6 +331,9 @@ module ApplicationHelper
       if error_notice && model.try(:errors).try(:any?)
         error_msg = formatted_errors ? format_errors(model.errors) : model.errors.full_messages.join("; ")
         concat tag.div(format_text(error_msg), class: "notice notice-error notice-small prose")
+
+        # Don't repeat the error in the popup notice. The layout is rendered after the form, so it sees this.
+        flash.delete(:notice)
       end
 
       if warning_notice && model.try(:warnings).try(:any?)

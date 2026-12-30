@@ -282,7 +282,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "x" * 1000 }}
 
         assert_response :success
-        assert_select "#notice", text: /Reason is too long/
+        assert_select ".notice-error", text: /Reason is too long/
         assert_equal("xxx", @post_flag.reload.reason)
       end
 

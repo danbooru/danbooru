@@ -69,6 +69,14 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@user, @user.reload.authenticate_password("12345678"))
       end
 
+      should "show the error in the form instead of the popup when the password is too short" do
+        put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abc", password_confirmation: "abc" }}
+
+        assert_response :success
+        assert_select "#c-passwords form", text: /Password is too short/
+        assert_select "#notice", text: /Password is too short/, count: 0
+      end
+
       should "update the password when given a valid old password" do
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 

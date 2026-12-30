@@ -683,7 +683,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response :success
-        assert_select "#notice", text: /mentioned too many users recently/
+        assert_select ".notice-error", text: /mentioned too many users recently/
       end
 
       should "rate limit the creation of new forum topics" do
@@ -832,7 +832,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         put_auth forum_topic_path(topic), @mod, params: { forum_topic: { original_post_attributes: { id: topic.original_post.id, body: "a\n" * 1001 }}}
 
         assert_response :success
-        assert_select "#notice", text: /can't be more than 1000 lines long/
+        assert_select ".notice-error", text: /can't be more than 1000 lines long/
         assert_equal("abc", topic.original_post.reload.body)
       end
 
@@ -846,7 +846,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response :success
-        assert_select "#notice", text: /mentioned too many users recently/
+        assert_select ".notice-error", text: /mentioned too many users recently/
         assert_equal("my forum topic", @forum_topic.reload.title)
         assert_equal("xxx", @forum_topic.original_post.body)
       end
@@ -859,7 +859,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response :success
-        assert_select "#notice", text: /can't mention users in someone else's message/
+        assert_select ".notice-error", text: /can't mention users in someone else's message/
         assert_equal("xxx", @forum_topic.original_post.reload.body)
       end
 

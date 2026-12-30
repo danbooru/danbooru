@@ -219,7 +219,7 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         put_auth post_appeal_path(@post_appeal), @appealer, params: { post_appeal: { reason: "x" * 1000 }}
 
         assert_response :success
-        assert_select "#notice", text: /Reason is too long/
+        assert_select ".notice-error", text: /Reason is too long/
         assert_equal("xxx", @post_appeal.reload.reason)
       end
 

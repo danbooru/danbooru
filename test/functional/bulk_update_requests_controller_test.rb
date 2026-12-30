@@ -122,8 +122,8 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response :success
-        assert_select "#notice", text: /can't mention more than 10 users/
-        assert_select "#notice", text: /is invalid/, count: 0
+        assert_select ".notice-error", text: /can't mention more than 10 users/
+        assert_select ".notice-error", text: /is invalid/, count: 0
       end
 
       should "show the forum post's error when the reason mentions too many users in an existing topic" do
@@ -134,8 +134,8 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response :success
-        assert_select "#notice", text: /can't mention more than 10 users/
-        assert_select "#notice", text: /is invalid/, count: 0
+        assert_select ".notice-error", text: /can't mention more than 10 users/
+        assert_select ".notice-error", text: /is invalid/, count: 0
       end
 
       should "show the forum post's error when the user's mention limit is exhausted" do
@@ -147,7 +147,7 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response :success
-        assert_select "#notice", text: /mentioned too many users recently/
+        assert_select ".notice-error", text: /mentioned too many users recently/
       end
 
       should "count requests that create a new topic against the user's forum topic limit" do
