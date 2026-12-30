@@ -2403,6 +2403,8 @@ class DTextParserTest < Minitest::Test
     assert_fast_parse("[quote]* a[/quote]" * 30_000)
     assert_fast_parse("[spoiler]* a[/spoiler]" * 30_000)
     assert_fast_parse("[expand]* a[/expand]" * 30_000)
+    assert_fast_parse("[quote]!post #1: a[/quote]" * 30_000)
+    assert_fast_parse("[quote]* !post #1: a[/quote]" * 30_000)
   end
 
   def test_many_unclosed_bbcode_links
