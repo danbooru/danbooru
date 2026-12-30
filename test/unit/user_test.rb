@@ -838,6 +838,21 @@ class UserTest < ActiveSupport::TestCase
         assert_nil(accounts[:ip_addresses][Danbooru::IpAddress.new("5.6.7.0/24")])
       end
 
+      should "only list an account that shares both a session and an IP under the session" do
+        user = create(:user)
+        other = create(:user)
+        mod = create(:moderator_user)
+        create(:ip_geolocation, ip_addr: "1.2.3.4", is_proxy: false)
+        event = create(:user_event, user: user, category: :login, ip_addr: "1.2.3.4")
+        create(:user_event, user: other, category: :login, session_id: event.session_id, ip_addr: "1.2.3.5")
+        create(:user_event, user: other, category: :login, ip_addr: "1.2.3.6")
+
+        accounts = user.sockpuppet_accounts(mod)
+
+        assert_equal({ event.session_id => [other] }, accounts[:session_ids])
+        assert_empty(accounts[:ip_addresses])
+      end
+
       should "return the location of a subnet when only some of its IPs have a known location" do
         user = create(:user)
         mod = create(:moderator_user)

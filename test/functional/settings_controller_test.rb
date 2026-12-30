@@ -244,6 +244,37 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("xyz", @user.reload.favorite_tags)
       end
 
+      should "not change the settings on the other tab" do
+        user = create(:user, enable_safe_mode: true, show_deleted_posts: true, disable_post_tooltips: true, favorite_tags: "xyz")
+
+        get_auth settings_path, user
+        basic_fields = css_select("form[action='/settings?tab=basic'] [name^='user[']").pluck("name").uniq
+        advanced_fields = css_select("form[action='/settings?tab=advanced'] [name^='user[']").pluck("name").uniq
+        assert_includes(basic_fields, "user[enable_safe_mode]")
+        assert_includes(advanced_fields, "user[show_deleted_posts]")
+        assert_equal([], basic_fields & advanced_fields)
+
+        put_auth settings_path(tab: "basic"), user, params: { user: { enable_safe_mode: "0", per_page: "50" }}
+
+        assert_redirected_to settings_path(tab: "basic")
+        assert_equal(false, user.reload.enable_safe_mode)
+        assert_equal(50, user.per_page)
+        assert_equal(true, user.show_deleted_posts)
+        assert_equal(true, user.disable_post_tooltips)
+        assert_equal("xyz", user.favorite_tags)
+      end
+
+      should "save the settings of a user whose password was in a data breach" do
+        user = create(:user, password: "password")
+        Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
+        stub_request(:get, "https://api.pwnedpasswords.com/range/5BAA6").to_return(body: "1E4C9B93F3F0682250B6CF8331B7EE68FD8:1")
+
+        put_auth settings_path, user, params: { user: { per_page: 42 }}
+
+        assert_redirected_to settings_path
+        assert_equal(42, user.reload.per_page)
+      end
+
       should "show the error on the same tab and keep the input when the settings are invalid" do
         put_auth settings_path(tab: "advanced"), @user, params: { user: { favorite_tags: "tag " * 1001 }}
 

@@ -381,6 +381,28 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           should respond_to_search(forum_posts: { body: "public" }).with { [@user] }
         end
       end
+
+      should "find a user by a past name that nobody else uses now" do
+        renamed = create(:builder_user, name: "foo_old")
+        travel_to(2.years.ago) { create(:user_name_change_request, user: renamed, original_name: "foo_old", desired_name: "bar_new") }
+
+        get_auth users_path(format: :json), create(:user), params: { search: { name_or_past_name_matches: "foo_old", level: renamed.level }}
+
+        assert_response :success
+        assert_equal([renamed.id], response.parsed_body.pluck("id"))
+      end
+
+      should "not find uninvited users by the name of a missing inviter" do
+        inviter = create(:admin_user)
+        invited = create(:user, inviter: inviter)
+
+        get users_path(search: { inviter_name: inviter.name }), as: :json
+        assert_equal([invited.id], response.parsed_body.pluck("id"))
+
+        get users_path(search: { inviter_name: "does_not_exist" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
     end
 
     context "the user tooltip" do
@@ -573,6 +595,30 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to posts_path
         assert_equal(true, @user.reload.is_deleted?)
       end
+
+      should "keep post scores, favorite counts, and the unread dmail count right" do
+        user = create(:gold_user, enable_private_favorites: true)
+        favorited = create(:post)
+        downvoted = create(:post)
+        comment = create(:comment, post: favorited, creator: @user)
+        create(:favorite, post: favorited, user: user)
+        create(:post_vote, post: downvoted, user: user, score: -1)
+        create(:post_vote, post: favorited, user: @user, score: 1)
+        create(:comment_vote, comment: comment, user: user, score: 1)
+        create(:dmail, owner: user, to: user, from: @user)
+        assert_equal([2, 2, 0, 1], favorited.reload.slice(:score, :up_score, :down_score, :fav_count).values)
+        assert_equal([-1, 0, -1, 0], downvoted.reload.slice(:score, :up_score, :down_score, :fav_count).values)
+
+        delete_auth user_path(user), user, params: { user: { password: "password" }}, reauthenticate: true
+        perform_enqueued_jobs
+
+        assert_equal(true, user.reload.is_deleted?)
+        assert_equal([1, 1, 0, 0], favorited.reload.slice(:score, :up_score, :down_score, :fav_count).values)
+        assert_equal([0, 0, 0, 0], downvoted.reload.slice(:score, :up_score, :down_score, :fav_count).values)
+        assert_equal(comment.votes.active.sum(:score), comment.reload.score)
+        assert_equal(0, user.favorite_count)
+        assert_equal(user.dmails.active.unread.count, user.unread_dmail_count)
+      end
     end
 
     context "custom_style action" do
@@ -622,6 +668,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         get user_path(@user)
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "redirect /user/show/:id to the user" do
+        get "/user/show/#{@user.id}"
+        assert_redirected_to user_path(@user)
       end
 
       should "show who promoted the user" do
@@ -1434,6 +1485,36 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
         end
       end
+
+      should "return an error for a name, password, or email address of the wrong type" do
+        assert_no_difference("User.count") do
+          post users_path, params: { user: { name: { a: "x" }, password: "zxcvasdf12", password_confirmation: "zxcvasdf12" }}, as: :json
+          assert_response 422
+          assert_not_empty(response.parsed_body.dig("errors", "name"))
+
+          post users_path, params: { user: { name: "new_user", password: ["zxcvasdf12"], password_confirmation: ["zxcvasdf12"] }}, as: :json
+          assert_response 422
+          assert_not_empty(response.parsed_body.dig("errors", "password"))
+
+          post users_path, params: { user: { name: "new_user", password: "zxcvasdf12", password_confirmation: "zxcvasdf12", email_address: { address: ["a@gmail.com"] }}}, as: :json
+          assert_response 422
+          assert_not_empty(response.parsed_body.dig("errors", "email_address.address"))
+        end
+      end
+
+      should "create an account without an email address when it's null" do
+        post users_path(format: :json), params: { user: { name: "aaa", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: nil }}, as: :json
+
+        assert_response 201
+        assert_nil(User.find_by_name("aaa").email_address)
+      end
+
+      should "create an account without an email address when it's blank" do
+        post users_path(format: :json), params: { user: { name: "bbb", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: "" }}, as: :json
+
+        assert_response 201
+        assert_nil(User.find_by_name("bbb").email_address)
+      end
     end
 
     context "edit action" do
@@ -1481,6 +1562,15 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to settings_path
           assert_equal(false, @user.reload.enable_private_favorites)
         end
+
+        should "keep private favorites on when a user demoted from Gold saves other settings" do
+          user = create(:gold_user, enable_private_favorites: true)
+          user.update!(level: User::Levels::MEMBER)
+          put_auth user_path(user, format: :json), user, params: { user: { enable_private_favorites: true, per_page: 50 }}
+
+          assert_response 204
+          assert_equal([true, 50], [user.reload.enable_private_favorites, user.per_page])
+        end
       end
 
       context "for a Gold-level user" do
@@ -1510,6 +1600,51 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
           assert_equal("xyz", @user.reload.favorite_tags)
         end
+      end
+
+      should "accept a number for the theme in JSON" do
+        user = create(:user, theme: "auto")
+        put_auth user_path(user, format: :json), user, params: { user: { theme: 50 }}, as: :json
+
+        assert_response 204
+        assert_equal("light", user.reload.theme)
+      end
+
+      should "not break any pages when text settings are set to null" do
+        user = create(:user, favorite_tags: "a", blacklisted_tags: "b", custom_style: "span { color: red; }")
+        post = create(:post)
+        put_auth user_path(user, format: :json), user, params: { user: { favorite_tags: nil, blacklisted_tags: nil, custom_style: nil }}, as: :json
+        assert_response 204
+        assert_equal([nil, nil], [user.reload.favorite_tags, user.custom_style])
+
+        get posts_path
+        assert_response :success
+
+        get post_path(post)
+        assert_response :success
+
+        get user_path(user)
+        assert_response :success
+
+        get settings_path
+        assert_response :success
+
+        get custom_style_users_path(format: :css)
+        assert_response :success
+      end
+
+      should "return an error for true or false in settings that take a number or a name" do
+        user = create(:user, theme: "dark", comment_threshold: -8, per_page: 40)
+
+        put_auth user_path(user, format: :json), user, params: { user: { theme: false }}, as: :json
+        assert_response 422
+
+        put_auth user_path(user, format: :json), user, params: { user: { comment_threshold: true }}, as: :json
+        assert_response 422
+
+        put_auth user_path(user, format: :json), user, params: { user: { per_page: false }}, as: :json
+        assert_response 422
+        assert_equal(["dark", -8, 40], user.reload.values_at(:theme, :comment_threshold, :per_page))
       end
     end
 
