@@ -72,6 +72,36 @@ class ArtistVersionsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "only show the added name when a name was added without reordering the others" do
+        as(@user) { @artist.update!(other_names: %w[alpha beta]) }
+        as(@builder) { @artist.update!(other_names: %w[alpha beta something_else]) }
+
+        get artist_versions_path(search: { id: @artist.versions.order(:id).last.id })
+        assert_response :success
+        assert_equal(["something_else"], css_select("td.diff-body .diff-list li").map(&:text))
+      end
+
+      should "not list the other names when only the group changed" do
+        artist = as(@user) { create(:artist, other_names: %w[alpha beta]) }
+        as(@builder) { artist.update!(group_name: "new_group") }
+
+        get artist_versions_path(search: { id: artist.versions.order(:id).last.id })
+        assert_response :success
+        assert_select "td.diff-body ins", text: "new_group"
+        assert_select "td.diff-body .diff-list li", count: 0
+      end
+
+      should "order versions with the same update time by ID" do
+        versions = @versions.order(:id).to_a
+        versions.values_at(1, 0, 2).each { |version| version.update_columns(updated_at: Time.utc(2026, 1, 1)) } # rubocop:disable Rails/SkipsModelValidations
+
+        get artist_versions_path(search: { order: "updated_at_asc" }), as: :json
+        assert_equal(versions.map(&:id), response.parsed_body.pluck("id"))
+
+        get artist_versions_path(search: { order: "updated_at_desc" }), as: :json
+        assert_equal(versions.map(&:id).reverse, response.parsed_body.pluck("id"))
+      end
+
       should "ignore orders with Unicode characters" do
         get artist_versions_path(search: { order: "id_aſc" })
         assert_response :success

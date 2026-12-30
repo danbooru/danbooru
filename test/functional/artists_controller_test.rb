@@ -76,6 +76,27 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("https://.auone-net.jp/~hakueki/", artist.urls.last.url)
       end
+
+      should "say the search timed out when the search for the artist's posts times out" do
+        artist = create(:artist, name: "bkub")
+        artist.tag.update!(post_count: 1)
+        PostQuery.any_instance.stubs(:paginated_posts).raises(ActiveRecord::QueryCanceled)
+        get artist_path(artist)
+
+        assert_response :success
+        assert_select "#c-artists", text: /The search timed out/
+      end
+
+      should "redirect /artist/show to the artist" do
+        get "/artist/show/#{@masao.id}"
+        assert_redirected_to artist_path(@masao)
+
+        get "/artist/show?name=masao"
+        follow_redirect!
+        assert_response :success
+        assert_select "#artists-table tbody tr", count: 1
+        assert_select "#artists-table a[href='#{artist_path(@masao)}']", text: "masao"
+      end
     end
 
     context "new action" do
@@ -94,6 +115,15 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#artist_name[value=?]", "stanley_artgerm_lau"
         assert_select "#artist_other_names_string[value=?]", "Stanley_Artgerm_Lau"
         assert_select "#artist_url_string", text: "https://artgerm.com"
+      end
+
+      should "prefill the form from a post with the artist's tag" do
+        create(:post, tag_string: "foo_bar", source: "https://twitter.com/alice")
+
+        get_auth new_artist_path(artist: { name: "foo_bar" }), @user
+        assert_response :success
+        assert_select "#artist_name[value=?]", "foo_bar"
+        assert_select "#artist_url_string", text: "https://x.com/alice"
       end
     end
 
@@ -191,6 +221,20 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_equal(false, @artist.reload.is_banned?)
       end
+
+      should "ban the artist's posts" do
+        admin = create(:admin_user)
+        artist = create(:artist, name: "artist1")
+        post1 = create(:post, tag_string: "artist1 aaa bbb ccc")
+        post2 = create(:post, tag_string: "artist1")
+
+        put_auth ban_artist_path(artist), admin
+
+        assert_redirected_to(artist)
+        assert_equal(true, artist.reload.is_banned?)
+        assert_equal(true, post1.reload.is_banned?)
+        assert_equal(true, post2.reload.is_banned?)
+      end
     end
 
     context "unban action" do
@@ -254,6 +298,17 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_no_match(/SELECT/, response.parsed_body["message"])
       end
 
+      should "return 422 for an invalid regex in a URL search" do
+        create(:artist, name: "bob", url_string: "https://example.com/bob")
+
+        get artists_path(format: :json, search: { url_matches: "/bob$/" })
+        assert_equal(["bob"], response.parsed_body.pluck("name"))
+
+        get artists_path(format: :json, search: { url_matches: "/(/" })
+        assert_response 422
+        assert_match(/Invalid regular expression/, response.parsed_body["message"])
+      end
+
       should "list the artists" do
         get artists_path
 
@@ -309,6 +364,22 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([@artgerm.id, @artist.id], response.parsed_body.pluck("id"))
         end
 
+        should "combine a full URL with the other filters" do
+          artist = create(:artist, name: "liv", url_string: "https://twitter.com/barbar")
+
+          get artists_path(search: { url_matches: "https://twitter.com/barbar" }), as: :json
+          assert_response :success
+          assert_equal([artist.id], response.parsed_body.pluck("id"))
+
+          get artists_path(search: { url_matches: "https://twitter.com/barbar", name: "nope" }), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+
+          get artists_path(search: { any_name_or_url_matches: "https://twitter.com/barbar", name: "nope" }), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
+
         should "order artists by post count" do
           create(:post, tag_string: "artgerm")
           create(:post, tag_string: "artgerm")
@@ -341,6 +412,26 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
           should respond_to_search(url_count: "0").with { [@banned, @deleted, @artist] }
           should respond_to_search(url_count: "1").with { [@artgerm, @masao] }
           should respond_to_search(url_count: ">0").with { [@artgerm, @masao] }
+
+          should "return an error for an array or hash in url_count" do
+            get artists_path(format: :json, search: { url_count: ["1"] })
+            assert_response 422
+
+            get artists_path(format: :json, search: { url_count: { x: "1" }})
+            assert_response 422
+          end
+
+          should "sort artists by post count when searching by number of URLs" do
+            popular = create(:artist, name: "popular", url_string: "https://a.example.com\nhttps://b.example.com")
+            unpopular = create(:artist, name: "unpopular", url_string: "https://c.example.com\nhttps://d.example.com")
+            create(:artist, name: "one_url", url_string: "https://e.example.com")
+            Tag.find_by!(name: "popular").update!(post_count: 100)
+            Tag.find_by!(name: "one_url").update!(post_count: 200)
+
+            get artists_path(format: :json, search: { url_count: 2, order: "post_count" })
+            assert_response :success
+            assert_equal([popular.id, unpopular.id], response.parsed_body.pluck("id"))
+          end
         end
       end
 
@@ -407,6 +498,24 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         get_auth artists_path, @user
         assert_rate_limit("artists:index", per_minute: 120, burst: 40)
       end
+
+      should "return the same artists in every format for page=a<id> and page=b<id>" do
+        artists = create_list(:artist, 5)
+
+        get artists_path(page: "a#{artists[0].id}", limit: 2)
+        assert_response :success
+        assert_equal(["artist-#{artists[2].id}", "artist-#{artists[1].id}"], response.parsed_body.css("tbody tr").pluck("id"))
+
+        get artists_path(page: "a#{artists[0].id}", limit: 2, format: :json)
+        assert_equal([artists[2].id, artists[1].id], response.parsed_body.pluck("id"))
+
+        get artists_path(page: "b#{artists[4].id}", limit: 2)
+        assert_response :success
+        assert_equal(["artist-#{artists[3].id}", "artist-#{artists[2].id}"], response.parsed_body.css("tbody tr").pluck("id"))
+
+        get artists_path(page: "b#{artists[4].id}", limit: 2, format: :json)
+        assert_equal([artists[3].id, artists[2].id], response.parsed_body.pluck("id"))
+      end
     end
 
     context "create action" do
@@ -449,6 +558,17 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "keep every field in the form when the name is invalid" do
+        post_auth artists_path, create(:user), params: { artist: { name: "a*b", group_name: "circle", other_names_string: "foo bar", url_string: "https://www.example.com/a\nhttps://www.example.com/b" }}
+
+        assert_response :success
+        assert_equal(false, Artist.exists?(name: "a*b"))
+        assert_select "input[name='artist[name]'][value='a*b']"
+        assert_select "input[name='artist[group_name]'][value=circle]"
+        assert_select "input[name='artist[other_names_string]'][value='foo bar']"
+        assert_select "textarea[name='artist[url_string]']", text: "https://www.example.com/a\nhttps://www.example.com/b"
+      end
     end
 
     context "destroy action" do
@@ -483,6 +603,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @artist.reload.is_deleted)
       end
 
+      should "undelete an artist when is_deleted is the string false in the API" do
+        artist = create(:artist, is_deleted: true)
+        put_auth artist_path(artist, format: :json), create(:user), params: { artist: { is_deleted: "false" }}
+
+        assert_response 204
+        assert_equal(false, artist.reload.is_deleted)
+      end
+
       should "warn about duplicate artists" do
         @artist1 = create(:artist, name: "artist1", url_string: "https://www.pixiv.net/users/1234")
         @artist2 = create(:artist, name: "artist2")
@@ -509,6 +637,62 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         travel(25.hours)
         put_auth artist_path(@artist), @user, params: { artist: { group_name: "ccc" }}
         assert_rate_limit("artists:write", per_minute: 2, burst: 30)
+      end
+
+      should "not change the artist's URLs when the edit is invalid" do
+        artist = as(@user) { create(:artist, name: "bob", url_string: "https://x.com/one") }
+
+        put_auth artist_path(artist, format: :json), @user, params: { artist: { url_string: "https://x.com/three", group_name: "x" * 90 }}
+        assert_response 422
+        assert_equal(["https://x.com/one"], Artist.find(artist.id).url_array)
+
+        put_auth artist_path(artist, format: :json), @user, params: { artist: { url_string: "https://x.com/three" }}
+        assert_response 204
+        assert_equal(["https://x.com/three"], Artist.find(artist.id).url_array)
+      end
+
+      should "save a new version when a URL is only marked as dead" do
+        artist = as(@user) { create(:artist, name: "bob", url_string: "https://x.com/one") }
+
+        put_auth artist_path(artist, format: :json), create(:builder_user), params: { artist: { url_string: "-https://x.com/one" }}
+        assert_response 204
+
+        get artist_versions_path(format: :json, search: { artist_id: artist.id })
+        assert_equal([["-https://x.com/one"], ["https://x.com/one"]], response.parsed_body.pluck("urls"))
+      end
+
+      should "show every error and the duplicate artist warning on the form" do
+        as(@user) { create(:artist, name: "artist1", url_string: "https://www.example.com/artist1") }
+        artist = as(@user) { create(:artist, name: "artist2") }
+        put_auth artist_path(artist), @user, params: { artist: { group_name: "a" * 81, other_names_string: "b" * 81, url_string: "https://www.example.com/artist1" }}
+
+        assert_response :success
+        assert_select "form.edit_artist", text: /Group name is too long/
+        assert_select "form.edit_artist", text: /Other names can't have names more than 80 characters long/
+        assert_select "form.edit_artist", text: /Potential duplicate of artist1/
+        assert_equal("", artist.reload.group_name)
+      end
+
+      should "save an artist's group, names, and URLs as empty and still show its pages" do
+        artist = as(@user) { create(:artist, name: "foo", group_name: "bar", other_names: ["baz"], url_string: "https://www.example.com/foo") }
+        put_auth artist_path(artist, format: :json), @user, params: { artist: { group_name: nil, other_names: nil, url_string: nil }}, as: :json
+
+        assert_response :success
+        assert_equal("", artist.reload.group_name)
+        assert_equal([], artist.other_names)
+        assert_equal([], artist.urls)
+
+        get artist_path(artist)
+        assert_response :success
+
+        get artist_path(artist, format: :json)
+        assert_response :success
+
+        get edit_artist_path(artist)
+        assert_response :success
+
+        get artist_versions_path(search: { artist_id: artist.id })
+        assert_response :success
       end
     end
 
@@ -602,6 +786,31 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         put_auth revert_artist_path(@artist), @user, params: { version_id: { a: @artist.versions.first.id }}
         assert_response 400
       end
+
+      should "restore the URLs, dead URLs, order of the other names, group, and deleted status" do
+        vandal = create(:user)
+        artist = as(@user) { create(:artist, name: "foo", url_string: "https://a.com/1 -https://b.com/2", other_names: %w[x y], group_name: "grp") }
+        travel(2.hours)
+        as(vandal) { artist.update!(url_string: "https://a.com/1 https://b.com/2", other_names: %w[y x], group_name: "vandal") }
+        travel(2.hours)
+        as(@user) { artist.update!(is_deleted: true) }
+        travel(2.hours)
+
+        put_auth revert_artist_path(artist), @user, params: { version_id: artist.versions.first.id }
+
+        assert_redirected_to artist
+        artist = Artist.find(artist.id)
+        assert_equal(["-https://b.com/2", "https://a.com/1"], artist.url_array)
+        assert_equal(%w[x y], artist.other_names)
+        assert_equal("grp", artist.group_name)
+        assert_equal(false, artist.is_deleted)
+
+        version = artist.versions.last
+        assert_equal(4, artist.versions.size)
+        assert_equal(["-https://b.com/2", "https://a.com/1"], version.urls)
+        assert_equal(%w[x y], version.other_names)
+        assert_equal(["grp", false], [version.group_name, version.is_deleted])
+      end
     end
 
     context "when finding an artist" do
@@ -631,6 +840,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_artist_found(create(:artist, url_string: "http://www.tinami.com/creator/profile/10262").name, "http://www.tinami.com/creator/profile/10262")
         assert_artist_found(create(:artist, url_string: "https://seiga.nicovideo.jp/user/illust/14767435").name, "https://seiga.nicovideo.jp/user/illust/14767435")
         assert_artist_found(create(:artist, url_string: "https://fantia.jp/fanclubs/15340").name, "https://fantia.jp/fanclubs/15340")
+      end
+
+      should "find a Dotpict artist by a work URL on the user's subdomain" do
+        artist = create(:artist, url_string: "https://dotpict.net/users/1158591")
+        get artists_path(format: :json, search: { url_matches: "https://jumpanaatta.dotpict.net/works/5356301" })
+
+        assert_response :success
+        assert_equal([artist.id], response.parsed_body.pluck("id"))
       end
     end
   end
