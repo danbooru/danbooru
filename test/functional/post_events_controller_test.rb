@@ -61,6 +61,18 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#c-post-events form", count: 0
       end
 
+      should "keep showing only the post's events after removing blank search params" do
+        create(:post_flag)
+
+        get post_post_events_path(@post.id, format: :json, search: { category: "" })
+        assert_response :redirect
+
+        follow_redirect!
+        assert_response :success
+        assert_includes(response.parsed_body.pluck("model_type"), "PostFlag")
+        assert_equal([@post.id], response.parsed_body.pluck("post_id").uniq)
+      end
+
       should "show reasons that are only a period" do
         @flag.update!(reason: ".")
         @appeal.update!(reason: ".")
