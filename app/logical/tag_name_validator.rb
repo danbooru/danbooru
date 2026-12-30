@@ -46,7 +46,7 @@ class TagNameValidator < ActiveModel::EachValidator
       record.errors.add(attribute, "'#{value}' cannot begin with '#{$1}:'")
     when /\A(#{PostEdit::METATAGS.join("|")}):(.+)\z/io
       record.errors.add(attribute, "'#{value}' cannot begin with '#{$1}:'")
-    when "new", "search", "and", "or", "not"
+    when "new", "show_or_new", "search", "and", "or", "not"
       record.errors.add(attribute, "'#{value}' is a reserved name and cannot be used")
     when /\A(.+)_\(cosplay\)\z/i
       tag_name = $1

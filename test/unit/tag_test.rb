@@ -441,6 +441,7 @@ class TagTest < ActiveSupport::TestCase
 
         should_not allow_value("new").for(:name).on(:create)
         should_not allow_value("search").for(:name).on(:create)
+        should_not allow_value("show_or_new").for(:name).on(:create)
         should_not allow_value("and").for(:name).on(:create)
         should_not allow_value("or").for(:name).on(:create)
         should_not allow_value("not").for(:name).on(:create)
