@@ -19,6 +19,7 @@ CI runs the review on each new pull request with GitHub Agentic Workflows. It re
 
 The workflow differs from SKILL.md only where CI has to:
 
+- It checks for API credits first, with a one-token request, and skips the review if there are none left.
 - It writes the context folder in a setup step, with the pull request's base commit in place of `master`.
 - Its subagents are defined in the workflow itself, not in `.claude/agents/`, since the checkout is the pull request's and could edit them.
 - Its subagents return their JSON, and the main agent writes `candidates.json`, since its Bash only allows a few read-only commands.
