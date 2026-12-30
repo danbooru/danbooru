@@ -11,6 +11,19 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".media-asset-preview", count: 1
       end
 
+      should "find uploads by whether they have a media asset" do
+        user = create(:user)
+        upload = create(:upload, uploader: user)
+        active = create(:upload_media_asset, upload: upload, status: "active")
+        failed = create(:upload_media_asset, upload: upload, media_asset: nil, status: "failed")
+
+        get_auth upload_media_assets_path(search: { has_media_asset: true }), user, as: :json
+        assert_equal([active.id], response.parsed_body.pluck("id"))
+
+        get_auth upload_media_assets_path(search: { has_media_asset: false }), user, as: :json
+        assert_equal([failed.id], response.parsed_body.pluck("id"))
+      end
+
       context "with uploads by different users" do
         setup do
           @upload_media_asset = create(:upload_media_asset)
@@ -112,6 +125,15 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "form[action='#{posts_path}'] input[name='upload_media_asset_id'][value='#{@upload_media_asset.id}']"
+      end
+
+      should "prefill the source with the page URL when the image URL can't be converted to a page URL" do
+        user = create(:user)
+        upload_media_asset = create(:upload_media_asset, status: "active", upload: create(:upload, uploader: user), source_url: "https://pbs.twimg.com/media/DCdZ_FhUIAAYKFN.jpg:orig", page_url: "https://twitter.com/noizave/status/875768175136317440")
+        get_auth upload_media_asset_path(upload_media_asset), user
+
+        assert_response :success
+        assert_select "input[name='post[source]'][value='https://x.com/noizave/status/875768175136317440']"
       end
 
       should "redirect to the post if the file was already posted" do
