@@ -107,7 +107,6 @@ class UsersController < ApplicationController
 
   def custom_style
     @user = authorize current_user
-    @custom_css = @user.custom_css
     expires_in 10.years
   end
 

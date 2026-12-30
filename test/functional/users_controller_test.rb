@@ -651,7 +651,15 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         @user.update!(custom_style: "span { color: red; }")
         get_auth custom_style_users_path(format: "css"), @user
         assert_response :success
+        assert_equal("span { color: red; }", response.body.strip)
         assert_equal("max-age=#{10.years.to_i}, private", response.headers["Cache-Control"])
+      end
+
+      should "render nothing for users without custom CSS" do
+        get custom_style_users_path(format: "css")
+
+        assert_response :success
+        assert_equal("", response.body.strip)
       end
 
       should "let approvers without 2FA load their custom CSS" do
