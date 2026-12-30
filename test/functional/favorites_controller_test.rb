@@ -59,6 +59,30 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post_#{other_favorite.post_id}", count: 0
       end
 
+      should "find no favorites for a user that doesn't exist" do
+        favorite = create(:favorite)
+
+        get favorites_path(search: { user_name: favorite.user.name }), as: :json
+        assert_equal([favorite.id], response.parsed_body.pluck("id"))
+
+        get favorites_path(search: { user_name: "does_not_exist" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get favorites_path(search: { user_name: "does_not_exist" })
+        assert_response :success
+        assert_select "article.post-preview", count: 0
+      end
+
+      should "only link to pages that exist when searching for a post's favorites" do
+        create_list(:favorite, 2, post: @post)
+
+        get favorites_path(search: { post_id: @post.id }, limit: 1)
+
+        assert_response :success
+        assert_equal(["2"], css_select(".paginator a.paginator-page").map { |link| link.text.strip }.uniq)
+      end
+
       context "for a user with private favorites" do
         setup do
           @private_favorite = create(:private_favorite)
@@ -168,6 +192,18 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @post
         assert_equal(1, @post.favorites.count)
+      end
+
+      should "not count the vote twice when favoriting a post the user already upvoted" do
+        vote = create(:post_vote, post: @post, user: @user, score: 1)
+
+        post_auth favorites_path(post_id: @post.id), @user, as: :json
+
+        assert_response 201
+        assert_equal(1, @post.reload.fav_count)
+        assert_equal(1, @post.score)
+        assert_equal(1, @post.up_score)
+        assert_equal([vote.id], @post.votes.active.pluck(:id))
       end
 
       should "return 404 for a nonexistent post" do
@@ -321,6 +357,29 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @faved_post
         assert_equal(0, @faved_post.favorites.count)
+      end
+
+      should "return 204 and keep the post when removing a favorite as JSON" do
+        delete_auth favorite_path(@faved_post.id, format: :json), @user
+
+        assert_response 204
+        assert_equal(0, @faved_post.reload.favorites.count)
+        assert_equal(0, @faved_post.fav_count)
+        assert_equal(false, @faved_post.is_deleted?)
+      end
+
+      should "keep the user's downvote when unfavoriting a post they downvoted after favoriting it" do
+        post_auth post_post_votes_path(post_id: @faved_post.id, score: -1), @user, as: :json
+        assert_response 201
+        assert_equal(-1, @faved_post.reload.score)
+
+        delete_auth favorite_path(@faved_post.id), @user, as: :json
+
+        assert_response :success
+        assert_equal(0, @faved_post.reload.fav_count)
+        assert_equal(-1, @faved_post.score)
+        assert_equal(0, @faved_post.up_score)
+        assert_equal([-1], @faved_post.votes.active.pluck(:score))
       end
 
       should "allow banned users to destroy favorites" do
