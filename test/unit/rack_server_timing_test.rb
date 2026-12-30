@@ -34,6 +34,13 @@ class RackServerTimingTest < ActiveSupport::TestCase
       assert_in_delta(0.02, prom[/^rails_http_request_queue_duration_seconds_sum (\S+)$/, 1].to_f, 0.0001)
     end
 
+    should "report the queue time of each proxy in the Server-Timing header" do
+      response = request("HTTP_X_REQUEST_START" => "#{@now - 0.5}, #{@now - 0.02}")
+
+      assert_match(/request\.queue_time_0;dur=20\.0/, response.headers["Server-Timing"])
+      assert_match(/request\.queue_time_1;dur=480\.0/, response.headers["Server-Timing"])
+    end
+
     should "record a negative queue time from clock differences as zero" do
       request("HTTP_X_REQUEST_START" => (@now + 0.003).to_s)
 

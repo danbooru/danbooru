@@ -108,6 +108,19 @@ class ApplicationMetricsTest < ActiveSupport::TestCase
 
         assert_match(/^ruby_yjit_enabled\{worker="3"\} 0$/, prom)
       end
+
+      should "report each series only once when the metrics of the master and a worker are combined" do
+        Puma.stubs(:stats_hash).returns({ started_at: Time.now.utc.iso8601, workers: 1, worker_status: [] }) # Puma isn't running in tests
+        master = ApplicationMetrics.new.tap { |metrics| metrics.puma_worker_id = "master" }
+        worker = ApplicationMetrics.new.tap { |metrics| metrics.puma_worker_id = "3" }
+
+        prom = master.update_process_metrics.merge(worker.update_process_metrics).to_prom
+        series = prom.lines.grep_v(/\A(#|$)/).map { |line| line.rpartition(" ").first }
+
+        assert_includes(series, %{ruby_pid{worker="master"}})
+        assert_includes(series, %{ruby_pid{worker="3"}})
+        assert_equal([], series.tally.select { |_, count| count > 1 }.keys)
+      end
     end
 
     context "#instance_process_metrics" do

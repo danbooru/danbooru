@@ -47,6 +47,15 @@ class MetricsControllerTest < ActionDispatch::IntegrationTest
         assert_match(/^danbooru_artists_total\{status="active"\} 2$/, response.body)
       end
 
+      should "only show each series once" do
+        get metrics_path
+
+        assert_response :success
+        series = response.body.lines.grep_v(/\A(#|$)/).map { |line| line.rpartition(" ").first }
+        assert_includes(series, "danbooru_users_total")
+        assert_equal(series.uniq, series)
+      end
+
       should "show the metrics as JSON" do
         get metrics_path(format: :json)
 
