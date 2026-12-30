@@ -22,6 +22,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     Post.last
   end
 
+  def search_ids(tags, user: create(:gold_user), **params)
+    get_auth posts_path(format: :json, tags: tags, **params), user
+    assert_response :success
+    response.parsed_body.pluck("id")
+  end
+
   context "The posts controller" do
     setup do
       @user = travel_to(1.month.ago) { create(:user) }
@@ -54,6 +60,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#mode-box", count: 0
         assert_select "#quick-edit-form", count: 0
+      end
+
+      should "highlight Posts in the navbar" do
+        get posts_path
+
+        assert_response :success
+        assert_select "#main-menu .current", count: 1
+        assert_select "#nav-posts.current"
       end
 
       context "the page layout" do
@@ -473,6 +487,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-preview-score"
           assert_select "body[data-current-user-save-data=?]", "true"
         end
+
+        should "keep the search and page number in the thumbnail size menu" do
+          get posts_path(tags: "1girl", page: 2, size: 225)
+
+          assert_response :success
+          small = URI.parse(css_select(".preview-size-menu a").find { |link| link.text == "Small" }["href"])
+          assert_equal("/posts", small.path)
+          assert_equal({ "tags" => "1girl", "page" => "2", "size" => "150" }, Rack::Utils.parse_query(small.query))
+          assert_select ".preview-size-menu a.font-bold", text: "Large", count: 1
+        end
       end
 
       context "when using sequential pagination" do
@@ -498,6 +522,28 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-preview", count: 3
           assert_select "a.paginator-prev", count: 1
           assert_select "a.paginator-next", count: 0
+        end
+
+        should "go through every post of a sorted search once with page=b<id>" do
+          user = create(:gold_user)
+          post1 = create(:post, tag_string: "aaa", score: 5)
+          post2 = create(:post, tag_string: "aaa", score: 1)
+          post3 = create(:post, tag_string: "bbb", score: 9)
+          post4 = create(:post, tag_string: "aaa", score: 3)
+          create(:favorite, post: post4, user: user)
+          create(:favorite, post: post1, user: user)
+          create(:favorite, post: post2, user: user)
+          as(create(:user)) { create(:pool, name: "Foo", post_ids: [post2.id, post4.id, post1.id]) }
+
+          assert_equal([post2.id, post1.id, post4.id], search_ids("ordfav:#{user.name}", user: user))
+          assert_equal([post4.id, post2.id], search_ids("ordfav:#{user.name}", user: user, limit: 2, page: "b#{post4.id + 1}"))
+          assert_equal([post1.id], search_ids("ordfav:#{user.name}", user: user, limit: 2, page: "b#{post2.id}"))
+
+          assert_equal([post4.id, post2.id], search_ids("ordpool:foo", user: user, limit: 2, page: "b#{post4.id + 1}"))
+          assert_equal([post1.id], search_ids("ordpool:foo", user: user, limit: 2, page: "b#{post2.id}"))
+
+          assert_equal([post4.id, post2.id], search_ids("aaa order:score", user: user, limit: 2, page: "b#{post4.id + 1}"))
+          assert_equal([post1.id], search_ids("aaa order:score", user: user, limit: 2, page: "b#{post2.id}"))
         end
 
         should "work with page=a100000" do
@@ -742,11 +788,24 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-preview", count: 0
         end
 
+        should "link to the next page of a search:all search" do
+          create_list(:post, 2, tag_string: "aaa")
+          create(:saved_search, query: "aaa", user: @user)
+
+          SavedSearch.stubs(:redis).returns(MockRedis.new)
+          SavedSearch.populate("aaa")
+          get_auth posts_path(tags: "search:all", limit: 1), @user
+
+          assert_select ".post-preview", count: 1
+          assert_select "a.paginator-next", count: 1
+        end
+
         should "show the wiki excerpt for a wiki page without a tag" do
-          as(@user) { create(:wiki_page, title: "no_tag") }
+          as(@user) { create(:wiki_page, title: "no_tag", body: "hello there") }
           get posts_path(tags: "no_tag")
           assert_select "#show-excerpt-link", count: 1
           assert_select "#excerpt", count: 1
+          assert_select "#excerpt .prose", text: /hello there/
         end
 
         should "show a notice for a single tag search with a pending BUR" do
@@ -785,6 +844,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           create(:deleted_post)
           get_auth posts_path(tags: "status:DELETED"), @user
           assert_select ".post-preview.post-status-deleted", count: 1
+        end
+
+        should "show the wiki tab for a negated tag" do
+          create(:post, tag_string: "touhou")
+          as(create(:user)) { create(:wiki_page, title: "touhou") }
+
+          get posts_path(tags: "-touhou")
+          assert_response :success
+          assert_select "#show-excerpt-link", count: 1, text: "Wiki"
         end
       end
 
@@ -908,6 +976,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
 
+        should "not count filesize:, width:, height:, and limit: for logged-out users" do
+          post = create(:post, tag_string: "aaa bbb")
+          get posts_path(format: :json, tags: "aaa bbb filesize:<100mb width:<10000 height:<10000 limit:20")
+          assert_response :success
+          assert_equal([post.id], response.parsed_body.pluck("id"))
+
+          get posts_path(format: :json, tags: "aaa bbb ccc")
+          assert_response 422
+        end
+
         should "render an error for a random: metatag that isn't a number" do
           get posts_path(format: :json), params: { tags: "random:abc" }
 
@@ -961,6 +1039,43 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
         end
+
+        should "link to the deleted artist entry when searching for the artist with a metatag" do
+          artist = create(:artist, name: "bkub", is_deleted: true)
+          create(:post, tag_string: "bkub", rating: "s")
+
+          get posts_path(tags: "bkub rating:s")
+          assert_response :success
+          assert_select "#excerpt a[href='#{artist_path(artist)}']", text: "View deleted artist entry"
+        end
+      end
+
+      context "with an invalid search" do
+        should "return an error for an ID with an underscore" do
+          create(:post)
+
+          get posts_path(format: :json, tags: "id:1_0")
+          assert_response 422
+          assert_match(/'1_0' is not a valid integer/, response.parsed_body["message"])
+
+          get pools_path(format: :json, search: { id: "1_2" })
+          assert_response 422
+
+          get users_path(format: :json, search: { level: "2_0" })
+          assert_response 422
+        end
+
+        should "find no posts when mpixels: or duration: is too large for a float" do
+          create(:post)
+
+          get posts_path(tags: "mpixels:1e400"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+
+          get posts_path(tags: "duration:#{"9" * 400}"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
       end
 
       context "with a pool: search" do
@@ -993,6 +1108,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get posts_path(tags: "pool:#{pool1.id} -pool:#{pool2.id}")
           assert_response :success
           assert_select "#show-excerpt-link", count: 0
+        end
+
+        should "not find a pool or favgroup when the ID has extra characters after it" do
+          pool = as(@user) { create(:pool, post_ids: [@post.id]) }
+          favgroup = create(:favorite_group, creator: @user, post_ids: [@post.id])
+
+          get_auth posts_path(format: :json, tags: "pool:#{pool.id}abc"), @user
+          assert_response :success
+          assert_equal([], response.parsed_body)
+
+          get_auth posts_path(format: :json, tags: "favgroup:#{favgroup.id}abc"), @user
+          assert_response :success
+          assert_equal([], response.parsed_body)
         end
 
         should "show the pool, with an edit shortcut for users who can edit it" do
@@ -1166,6 +1294,34 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, response.parsed_body.is_a?(Array))
           assert_equal(2, response.parsed_body.size)
         end
+
+        should "work for the random param on an OR search" do
+          # `random:` picks the posts closest to random MD5s, so spread them out to make sure that both are picked.
+          post1 = create(:post, tag_string: "aaa", md5: "0" * 32)
+          post2 = create(:post, tag_string: "bbb", md5: "8".ljust(32, "0"))
+          user = create(:gold_user)
+
+          get_auth posts_path(format: :json, tags: "aaa or bbb", random: "1"), user
+          assert_redirected_to posts_path(format: :json, tags: "aaa or bbb random:20")
+
+          follow_redirect!
+          assert_response :success
+          assert_equal([post1.id, post2.id], response.parsed_body.pluck("id").sort)
+        end
+
+        should "only return rating:g posts for the random param on an OR search in safe mode" do
+          # `random:` picks the posts closest to random MD5s, so spread them out to make sure that both are picked.
+          post1 = create(:post, tag_string: "aaa", rating: "g", md5: "0" * 32)
+          post2 = create(:post, tag_string: "bbb", rating: "g", md5: "8".ljust(32, "0"))
+          create(:post, tag_string: "aaa", rating: "e", md5: "4".ljust(32, "0"))
+
+          get_auth posts_path(format: :json, tags: "aaa or bbb", random: "1", safe_mode: true), create(:gold_user)
+          assert_redirected_to posts_path(format: :json, tags: "(aaa or bbb) rating:g random:20")
+
+          follow_redirect!
+          assert_response :success
+          assert_equal([post1.id, post2.id], response.parsed_body.pluck("id").sort)
+        end
       end
 
       context "with the .atom format" do
@@ -1222,6 +1378,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select("entry", 0)
           assert_equal(3, Post.count)
         end
+
+        should "show the file URL of Flash posts in the Atom feed" do
+          post = create(:post, tag_string: "aaa", file_ext: "swf", media_asset: build(:media_asset, file_ext: "swf"))
+          get posts_path(tags: "aaa", format: :atom)
+
+          assert_response :success
+          assert_select "entry", 1
+          assert_includes(response.body, post.media_asset.original.file_url)
+        end
       end
 
       context "with the .sitemap format" do
@@ -1238,6 +1403,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_includes(response.body, "<video:content_loc>#{post.media_asset.variant("original").file_url}</video:content_loc>")
           assert_includes(response.body, "<video:thumbnail_loc>#{post.media_asset.variant("360x360").file_url}</video:thumbnail_loc>")
+        end
+
+        should "leave the file URLs of banned posts out of the sitemap" do
+          post = create(:post_with_file, filename: "jpg/test-blank.jpg")
+          banned_post = create(:post_with_file, filename: "jpg/test-rotation-180.jpg", is_banned: true)
+          get posts_path(format: :sitemap)
+
+          assert_response :success
+          assert_includes(response.body, "<loc>#{post_url(post)}</loc>")
+          assert_includes(response.body, post.media_asset.variant("original").file_url)
+          assert_includes(response.body, "<loc>#{post_url(banned_post)}</loc>")
+          assert_not_includes(response.body, banned_post.md5)
         end
       end
 
@@ -1268,6 +1445,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get posts_path(tags: "-status:active")
           assert_response :success
           assert_select "#post_#{@post.id}", 1
+        end
+
+        should "show deleted posts when a status metatag is inside a group or an OR" do
+          deleted = create(:deleted_post, tag_string: "aaa")
+          create(:post, tag_string: "bbb")
+
+          get posts_path(tags: "aaa")
+          assert_select "#post_#{deleted.id}", count: 0
+
+          get posts_path(tags: "bbb or status:deleted")
+          assert_response :success
+          assert_select "#post_#{deleted.id}", count: 1
+
+          get posts_path(tags: "bbb or (aaa -is:active)")
+          assert_response :success
+          assert_select "#post_#{deleted.id}", count: 1
         end
       end
 
@@ -1343,6 +1536,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "#post_#{post.id}", 1
         end
+
+        should "only show rating:g posts for OR searches and negated groups" do
+          general_a = create(:post, tag_string: "aaa", rating: "g")
+          general_b = create(:post, tag_string: "bbb", rating: "g")
+          create(:post, tag_string: "aaa", rating: "s")
+          create(:post, tag_string: "bbb", rating: "e")
+
+          assert_equal(4, search_ids("aaa or bbb").size)
+          assert_equal([general_b.id, general_a.id], search_ids("aaa or bbb", safe_mode: true))
+          assert_equal([general_b.id, general_a.id], search_ids("~aaa ~bbb", safe_mode: true))
+          assert_equal([general_b.id, general_a.id], search_ids("-(aaa bbb)", safe_mode: true))
+          assert_equal([general_b.id, general_a.id], search_ids("rating:e or rating:g", safe_mode: true))
+          assert_equal([], search_ids("rating:e or rating:s", safe_mode: true))
+        end
       end
 
       context "for a search that times out" do
@@ -1387,6 +1594,25 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
             assert_select "h1", text: "Search Timeout"
           end
         end
+      end
+
+      should "redirect /post/index, but not the old API" do
+        get "/post/index", params: { tags: "touhou rating:g", page: "2" }
+        assert_redirected_to "/posts?tags=touhou+rating%3Ag&page=2"
+
+        get "/post/index.json", params: { tags: "touhou" }
+        assert_response 404
+
+        get "/post/index.xml", params: { tags: "touhou" }
+        assert_response 404
+      end
+
+      should "redirect /post/show/:id to the post" do
+        get "/post/show/1"
+        assert_redirected_to post_path(1)
+
+        get "/post/show/1/touhou-solo"
+        assert_redirected_to post_path(1)
       end
     end
 
@@ -1448,6 +1674,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to(posts[1])
         end
       end
+
+      context "with a search" do
+        setup do
+          @posts = [create(:post, tag_string: "touhou"), create(:post, tag_string: "solo"), create(:post, tag_string: "touhou")]
+        end
+
+        should "keep searching for the q param after going to the next post" do
+          get show_seq_post_path(@posts[2]), params: { seq: "next", q: "touhou" }
+          assert_redirected_to(post_path(@posts[0], q: "touhou"))
+        end
+
+        should "return 400 for an empty array in the tags param" do
+          get "/posts/#{@posts[2].id}/show_seq?seq=next&tags[]"
+          assert_response 400
+        end
+      end
     end
 
     context "random action" do
@@ -1461,6 +1703,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         get random_posts_path, params: { tags: "ordfav:#{@user.name}" }
 
         assert_redirected_to(post_path(@post, q: "ordfav:#{@user.name}"))
+      end
+
+      should "return a random post for an ordfav: search combined with a count" do
+        post = create(:comment).post
+        create(:favorite, post: post, user: @user)
+        create(:favorite, post: @post, user: @user)
+
+        get random_posts_path(tags: "ordfav:#{@user.name} comment_count:>0", format: :json)
+        assert_response :success
+        assert_equal(post.id, response.parsed_body["id"])
       end
 
       should "render for a ordvote: search" do
@@ -1481,6 +1733,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
       should "return a 404 when no random posts can be found" do
         get random_posts_path, params: { tags: "qoigjegoi" }
         assert_response 404
+      end
+
+      should "return 400 for an empty array in the tags param" do
+        get "/posts/random?tags[]"
+        assert_response 400
+      end
+
+      should "redirect to a random post without tags or with blank tags" do
+        get random_posts_path
+        assert_redirected_to post_path(@post)
+
+        get "/posts/random?tags="
+        assert_response :redirect
+        assert_equal("/posts/#{@post.id}", URI.parse(response.location).path)
       end
     end
 
@@ -1720,6 +1986,47 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".new-comment form button[name=cancel]", text: "Cancel"
       end
 
+      should "respect the user's tagged filenames setting in the post's image URL" do
+        post = create(:post, tag_string: "touhou chen", media_asset: build(:media_asset, image_width: 500, image_height: 500))
+        Danbooru.config.stubs(:media_asset_file_url).returns("/untagged.jpg")
+        Danbooru.config.stubs(:media_asset_file_url).with(anything, post.seo_tags).returns("/tagged.jpg")
+
+        get_auth post_path(post), create(:user, disable_tagged_filenames: false)
+        assert_select "#image[src$='/tagged.jpg']"
+
+        get_auth post_path(post), create(:user, disable_tagged_filenames: true)
+        assert_select "#image[src$='/untagged.jpg']"
+      end
+
+      should "use the user's default image size for a ugoira" do
+        user = create(:user, default_image_size: "original")
+        post = create(:post, file_ext: "zip", media_asset: build(:media_asset, file_ext: "zip", duration: 2))
+        get_auth post_path(post), user
+        assert_select ".video-component[data-quality=original]"
+      end
+
+      # Firefox restores the visible fields after a reload, but not the hidden old_* fields they're compared to.
+      should "keep the browser from restoring old values in the post edit form" do
+        get_auth post_path(create(:post)), create(:user)
+
+        assert_response :success
+        assert_select "form[autocomplete='off'] input[name='post[old_tag_string]'], form[autocomplete='off'] textarea[name='post[old_tag_string]']", count: 1
+      end
+
+      should "shorten links to a post in comments, and drop the search it was opened from" do
+        comment = create(:comment, post: @post, body: "http://www.example.com/posts/#{@post.id}?q=touhou")
+
+        get_auth post_path(@post), @user
+
+        assert_response :success
+        assert_select "#comment_#{comment.id} .body a[href=?]", "/posts/#{@post.id}", text: "post ##{@post.id}", count: 1
+      end
+
+      should "return 400 for a q param that's a hash" do
+        get post_path(@post), params: { q: { a: "touhou" }}
+        assert_response 400
+      end
+
       context "with everything" do
         setup do
           @admin = create(:admin_user)
@@ -1909,6 +2216,29 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_select ".post-tooltip-body:not(.has-preview)"
+        end
+
+        should "find a post whose source is the word none, and not posts without a source" do
+          post = create(:post, source: "none")
+          create(:post, source: "")
+
+          get post_path(post, variant: "tooltip")
+          get css_select("a.post-tooltip-source").first["href"]
+
+          assert_response :success
+          assert_equal([post.id.to_s], css_select(".post-preview").pluck("data-id"))
+        end
+
+        should "find a post whose source is a network path that starts with two backslashes" do
+          post = create(:post, source: '\\\\server\\share\\a.jpg')
+          create(:post, source: '\\server\\share\\a.jpg')
+          assert_equal(20, post.source.length) # Two backslashes, then server, share, and a.jpg.
+
+          get post_path(post, variant: "tooltip")
+          get css_select("a.post-tooltip-source").first["href"]
+
+          assert_response :success
+          assert_equal([post.id.to_s], css_select(".post-preview").pluck("data-id"))
         end
       end
 

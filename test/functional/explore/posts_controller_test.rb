@@ -61,6 +61,28 @@ module Explore
           assert_response 422
         end
 
+        should "work for the first and last dates" do
+          get popular_explore_posts_path(date: "0000-01-01", scale: "week")
+          assert_response :success
+
+          get popular_explore_posts_path(date: "0000-01-01", scale: "month"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+
+          get popular_explore_posts_path(date: "9999-12-31", scale: "month")
+          assert_response :success
+
+          get popular_explore_posts_path(date: "9999-12-31", scale: "week"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
+
+        should "link to a next page that works" do
+          get popular_explore_posts_path(date: "9999-12-30")
+          get css_select("#paginator-next").first["href"]
+          assert_response :success
+        end
+
         should "use the site's time zone for the current date" do
           travel_to(Time.zone.local(2026, 11, 7, 20, 0)) do
             @post = create(:post)
@@ -175,6 +197,24 @@ module Explore
           assert_response :success
           assert_select "#post_#{@post.id}"
         end
+
+        should "hide deleted posts on the page, but return them in the API, like post searches" do
+          deleted_post = create(:post, is_deleted: true)
+          stub_request(:get, "http://localhost:1234/post_views/rank?date=2020-01-02").to_return_json(body: [[deleted_post.id, 200], [@post.id, 100]])
+
+          get viewed_explore_posts_path(date: "2020-01-02")
+          assert_response :success
+          assert_select "#post_#{@post.id}"
+          assert_select "#post_#{deleted_post.id}", count: 0
+
+          get viewed_explore_posts_path(date: "2020-01-02"), as: :json
+          assert_response :success
+          assert_equal([deleted_post.id, @post.id], response.parsed_body.pluck("id"))
+
+          get posts_path, as: :json
+          assert_response :success
+          assert_equal([deleted_post.id, @post.id], response.parsed_body.pluck("id"))
+        end
       end
 
       context "#searches" do
@@ -199,6 +239,18 @@ module Explore
             end
           end
         end
+
+        should "return popular searches as JSON and XML" do
+          stub_request(:get, "http://localhost:1234/post_searches/rank?date=2020-01-02").to_return_json(body: [["1girl", 100.0], ["original", 50.0]])
+
+          get searches_explore_posts_path(date: "2020-01-02", format: :json)
+          assert_response :success
+          assert_equal([["1girl", 100.0], ["original", 50.0]], response.parsed_body)
+
+          get searches_explore_posts_path(date: "2020-01-02", format: :xml)
+          assert_response :success
+          assert_includes(response.body, "1girl")
+        end
       end
 
       context "#missed_searches" do
@@ -207,6 +259,18 @@ module Explore
           get missed_searches_explore_posts_path
           assert_response :success
           assert_select "tbody tr", count: 2
+        end
+
+        should "return missed searches as JSON and XML" do
+          stub_request(:get, "http://localhost:1234/missed_searches").to_return(body: "1girl 100\noriginal 50")
+
+          get missed_searches_explore_posts_path(format: :json)
+          assert_response :success
+          assert_equal([["1girl", 100], ["original", 50]], response.parsed_body)
+
+          get missed_searches_explore_posts_path(format: :xml)
+          assert_response :success
+          assert_includes(response.body, "1girl")
         end
       end
     end
