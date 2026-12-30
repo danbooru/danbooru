@@ -31,6 +31,25 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#mod-action-#{mod_action.id} .created-column a[href='#{user_path(mod_action.creator)}']", text: mod_action.creator.pretty_name
       end
 
+      should "link to the subject of the mod action" do
+        mod_action = create(:mod_action)
+        get mod_actions_path
+
+        assert_response :success
+        assert_select "#mod-action-#{mod_action.id} a[href='#{post_path(mod_action.subject)}']", text: "Details", count: 1
+      end
+
+      should "link admins to the details of a news update" do
+        news_update = create(:news_update)
+
+        get_auth mod_actions_path, create(:admin_user)
+        assert_response :success
+        assert_select "a[href='#{news_update_path(news_update)}']", text: "Details", count: 1
+
+        get_auth news_update_path(news_update), create(:admin_user)
+        assert_redirected_to news_updates_path(search: { id: news_update.id })
+      end
+
       should "only link to the user actions page for moderators" do
         get_auth mod_actions_path, create(:moderator_user)
         assert_select "a#subnav-user-actions[href='#{user_actions_path}']", count: 1
@@ -55,6 +74,19 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal(0, response.parsed_body.count)
+      end
+
+      # Delete it when the XML API is removed.
+      should "only list IP ban actions for moderators in XML" do
+        mod_action = create(:mod_action, category: "ip_ban_create", subject: create(:ip_ban))
+
+        get_auth mod_actions_path(format: :xml), create(:user)
+        assert_response :success
+        assert_equal([], response.parsed_body.xpath("mod-actions/mod-action/id").map(&:text))
+
+        get_auth mod_actions_path(format: :xml), create(:moderator_user)
+        assert_response :success
+        assert_includes(response.parsed_body.xpath("mod-actions/mod-action/id").map(&:text), mod_action.id.to_s)
       end
 
       should "hide moderation report actions from non-moderators" do
@@ -108,6 +140,17 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
         get_auth mod_actions_path, create(:moderator_user), as: :json
         assert_response :success
         assert_equal(5, response.parsed_body.count)
+      end
+
+      should "find mod actions by category ID" do
+        create(:mod_action, category: :user_ban)
+        post_delete = create(:mod_action, category: :post_delete)
+
+        get mod_actions_path(search: { category_id: "42" }), as: :json
+        assert_equal([post_delete.id], response.parsed_body.pluck("id"))
+
+        get mod_actions_path(search: { category_id_gt: "4" }), as: :json
+        assert_equal([post_delete.id], response.parsed_body.pluck("id"))
       end
 
       context "searching" do
@@ -164,6 +207,17 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
         get_auth mod_action_path(mod_action), create(:moderator_user)
 
         assert_redirected_to mod_actions_path(search: { id: mod_action.id })
+      end
+
+      should "only show IP ban actions to moderators in the API" do
+        mod_action = create(:mod_action, category: "ip_ban_create", subject: create(:ip_ban))
+
+        get_auth mod_action_path(mod_action, format: :json), create(:user)
+        assert_response 403
+
+        get_auth mod_action_path(mod_action, format: :json), create(:moderator_user)
+        assert_response :success
+        assert_equal(mod_action.id, response.parsed_body["id"])
       end
     end
   end

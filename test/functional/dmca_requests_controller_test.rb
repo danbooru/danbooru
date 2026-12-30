@@ -278,6 +278,16 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[type='checkbox'][name='dmca_request[perjury_agree]'][checked]", count: 0
       assert_select "input[type='checkbox'][name='dmca_request[good_faith_agree]'][checked]", count: 0
     end
+
+    should "require each agreement, and say which one is missing" do
+      assert_no_difference("DmcaRequest.count") { post dmca_path, params: { dmca_request: { **@valid_dmca, perjury_agree: "1" }} }
+      assert_response 422
+      assert_select "#notice", text: "Good faith statement must be accepted"
+
+      assert_no_difference("DmcaRequest.count") { post dmca_path, params: { dmca_request: { **@valid_dmca, good_faith_agree: "1" }} }
+      assert_response 422
+      assert_select "#notice", text: "Perjury statement must be accepted"
+    end
   end
 
   context "The DMCA requests controller" do
@@ -555,6 +565,16 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         perform_enqueued_jobs
         assert_equal(true, @post.reload.is_banned?)
         assert_equal(@superadmin, ModAction.post_ban.last.creator)
+      end
+
+      should "only log the ban once" do
+        post_auth ban_dmca_request_path(@dmca_request), @superadmin, reauthenticate: true
+        post_auth ban_dmca_request_path(@dmca_request), @superadmin, reauthenticate: true
+        assert_enqueued_jobs 2, only: BanDmcaRequestPostsJob
+        perform_enqueued_jobs
+
+        assert_equal(true, @post.reload.is_banned?)
+        assert_equal(1, ModAction.post_ban.where(subject: @post).count)
       end
 
       should "not ban the posts of a rejected request" do

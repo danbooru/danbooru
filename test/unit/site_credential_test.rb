@@ -25,6 +25,17 @@ class SiteCredentialTest < ActiveSupport::TestCase
       assert_equal({ "rate_limit" => { "TweetDetail" => { "remaining" => 38, "limit" => 300 }}}, @credential.reload.metadata)
     end
 
+    should "count both uses when it's used again from an old copy" do
+      credential = create(:site_credential)
+      stale_credential = SiteCredential.find(credential.id)
+
+      credential.success!(rate_limit: { a: 1 })
+      stale_credential.success!(rate_limit: { b: 2 })
+
+      assert_equal(2, credential.reload.usage_count)
+      assert_equal({ "a" => 1, "b" => 2 }, credential.metadata["rate_limit"])
+    end
+
     should "merge metadata with existing metadata when used unsuccessfully" do
       @credential.reload.error!(:rate_limited, rate_limit: { TweetDetail: { remaining: 0 }})
 

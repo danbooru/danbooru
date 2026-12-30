@@ -15,6 +15,22 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_select "select[name='site_credential[site]'] option", text: "Pixiv"
       end
 
+      should "fill in the site and fields given in the URL" do
+        get_auth new_site_credential_path(site_credential: { site: "Pixiv", credential: { phpsessid: "abcd" }}), @admin, reauthenticate: true
+
+        assert_response :success
+        assert_select "select[name='site_credential[site]'] option[selected]", text: "Pixiv"
+        assert_select "input[name='site_credential[credential][phpsessid]'][value='abcd']", count: 1
+      end
+
+      should "not select a site when the site in the URL is unknown" do
+        get_auth new_site_credential_path(site_credential: { site: "foo" }), @admin, reauthenticate: true
+
+        assert_response :success
+        assert_select "select[name='site_credential[site]']"
+        assert_select "select[name='site_credential[site]'] option[selected]", count: 0
+      end
+
       should "not be viewable by non-admins" do
         get_auth new_site_credential_path, @member, reauthenticate: true
         assert_response 403
@@ -55,6 +71,26 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, SiteCredential.count)
       end
 
+      should "return an error for an unknown or missing site" do
+        post_auth site_credentials_path, @admin, params: { site_credential: { site: "foo", credential: { phpsessid: "foo" }}}, reauthenticate: true, as: :json
+        assert_response 422
+        assert_includes(response.parsed_body.dig("errors", "site"), "is not included in the list")
+
+        post_auth site_credentials_path, @admin, params: { site_credential: { site: nil, credential: { phpsessid: "foo" }}}, as: :json
+        assert_response 422
+        assert_includes(response.parsed_body.dig("errors", "site"), "is not included in the list")
+
+        assert_equal(0, SiteCredential.count)
+      end
+
+      should "show the form again for an unknown site" do
+        post_auth site_credentials_path, @admin, params: { site_credential: { site: "Foo", credential: { foo: "bar" }}}, reauthenticate: true
+
+        assert_response :success
+        assert_select "select[name='site_credential[site]']"
+        assert_equal(0, SiteCredential.count)
+      end
+
       should "keep the selected site and entered values when the form fails validation" do
         post_auth site_credentials_path, @admin, params: { site_credential: { site: "Gelbooru", credential: { user_id: "1234" }}}, reauthenticate: true
         assert_response :success
@@ -87,6 +123,19 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         get_auth site_credentials_path, @admin, reauthenticate: true
         assert_response :success
         assert_equal("no-store", response.headers["Cache-Control"])
+      end
+
+      should "link to the credentials of a site with a space in its name" do
+        nico_seiga = create(:site_credential, site: "Nico Seiga", credential: { user_session: "foo" })
+        pixiv = create(:site_credential, site: "Pixiv")
+
+        get_auth site_credentials_path, @admin, reauthenticate: true
+        assert_response :success
+
+        get css_select("#c-site-credentials a").find { |link| link.text == "Nico Seiga" }["href"]
+        assert_response :success
+        assert_select "[data-id='#{nico_seiga.id}']"
+        assert_select "[data-id='#{pixiv.id}']", count: 0
       end
 
       should "show the status of each credential" do

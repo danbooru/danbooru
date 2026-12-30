@@ -34,6 +34,13 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[type=submit][value='Ban'][disabled]"
       end
 
+      should "ask for the user's name when the user doesn't exist" do
+        get_auth new_ban_path(ban: { user_id: 0 }), create(:moderator_user), reauthenticate: true
+
+        assert_response :success
+        assert_select "input[name='ban[user_name]']"
+      end
+
       context "for a user with recent content" do
         setup do
           @user = create(:user)
@@ -183,6 +190,15 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_match(/duration_eq must be a duration/, response.parsed_body["message"])
       end
 
+      should "find bans by a duration in days or weeks" do
+        week = create(:ban, duration: 1.week)
+        create(:ban, duration: 1.day)
+
+        get bans_path(format: :json, search: { duration: "1w" })
+        assert_response :success
+        assert_equal([week.id], response.parsed_body.pluck("id"))
+      end
+
       should respond_to_search(banner_name: -> { @mod.name }).with { @ban2 }
       should respond_to_search(banner: { level: User::Levels::MODERATOR }).with { @ban2 }
     end
@@ -269,6 +285,68 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         post_auth bans_path, @mod, reauthenticate: true, params: {}
         assert_response :success
       end
+
+      should "show the form again with an error when the user ID doesn't exist" do
+        mod = create(:moderator_user)
+
+        assert_no_difference("Ban.count") do
+          post_auth bans_path, mod, params: { ban: { user_id: 0, reason: "spam", duration: 1.day.iso8601 }}, reauthenticate: true
+          assert_select "input[name='ban[reason]'][value=spam]"
+          assert_select "#page", text: /User must exist/
+
+          post_auth bans_path(format: :json), mod, params: { ban: { user_id: 0, reason: "spam", duration: 1.day.iso8601 }}, reauthenticate: true
+          assert_response 422
+          assert_equal(["must exist"], response.parsed_body.dig("errors", "user"))
+        end
+      end
+
+      should "show the form again with an error when the user name doesn't exist" do
+        post_auth bans_path, create(:moderator_user), params: { ban: { user_name: "nobody", reason: "spam", duration: "P1D" }}, reauthenticate: true
+
+        assert_match(/User must exist/, response.body)
+        assert_select "input[name='ban[reason]'][value='spam']"
+        assert_equal(0, Ban.count)
+      end
+
+      should "show the form again for a duration that's too long for the database" do
+        user = create(:user)
+        mod = create(:moderator_user)
+
+        post_auth bans_path, mod, params: { ban: { user_id: user.id, reason: "spam", duration: "P99999999999Y" }}, reauthenticate: true
+        assert_response :success
+        assert_select "input[name='ban[reason]'][value='spam']"
+        assert_match(/is not a valid ban duration/, response.body)
+
+        post_auth bans_path(format: :json), mod, params: { ban: { user_id: user.id, reason: "spam", duration: "P99999999999Y" }}, reauthenticate: true
+        assert_response 422
+        assert_match(/is not a valid ban duration/, response.body)
+
+        post_auth bans_path(format: :json), mod, params: { ban: { user_id: user.id, reason: "spam", duration: "PT999999999999999999999999999999S" }}, reauthenticate: true
+        assert_response 422
+        assert_equal(false, user.reload.is_banned?)
+      end
+
+      should "keep the scores and favorite count right when the user's votes are deleted" do
+        user = travel_to(1.month.ago) { create(:user) }
+        spammer = travel_to(1.month.ago) { create(:user) }
+        mod = travel_to(1.month.ago) { create(:moderator_user) }
+        admin = travel_to(1.month.ago) { create(:admin_user) }
+
+        post = create(:post)
+        comment = create(:comment, post: post, creator: user)
+        create(:post_vote, post: post, user: user, score: 1)
+        create(:favorite, post: post, user: spammer)
+        create(:comment_vote, comment: comment, user: spammer, score: -1)
+        assert_equal([2, 2, 0, 1], post.reload.slice(:score, :up_score, :down_score, :fav_count).values)
+        assert_equal(-1, comment.reload.score)
+
+        post_auth bans_path, admin, params: { ban: { user_id: spammer.id, duration: 3.days.iso8601, reason: "spam", delete_post_votes: true, delete_comment_votes: true }}, reauthenticate: true
+
+        assert_redirected_to spammer
+        assert_equal([1, 1, 0, 1], post.reload.slice(:score, :up_score, :down_score, :fav_count).values)
+        assert_equal(0, comment.reload.score)
+        assert_equal(1, spammer.reload.favorite_count)
+      end
     end
 
     context "update action" do
@@ -279,6 +357,23 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_match(/not a valid ban duration/, response.body)
         assert_equal(ban.duration, ban.reload.duration)
+      end
+
+      should "show the edit form again for a duration that isn't one of the options" do
+        ban = create(:ban, duration: 3.days)
+        put_auth ban_path(ban), create(:moderator_user), params: { ban: { duration: "P4D" }}, reauthenticate: true
+
+        assert_select "select[name='ban[duration]']"
+        assert_equal(3.days, ban.reload.duration)
+      end
+
+      should "not change a ban to a duration that's too long for the database" do
+        ban = create(:ban, duration: 1.day)
+
+        put_auth ban_path(ban), create(:moderator_user), params: { ban: { duration: "P99999999999Y" }}, reauthenticate: true
+        assert_response :success
+        assert_match(/is not a valid ban duration/, response.body)
+        assert_equal(1.day, ban.reload.duration)
       end
 
       should "allow mods to change the ban reason" do
@@ -294,6 +389,15 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_equal("user_ban_update", ModAction.last.category)
         assert_equal(@ban.user, ModAction.last.subject)
         assert_equal(@mod, ModAction.last.creator)
+      end
+
+      should "keep the duration when only the reason is changed" do
+        ban = create(:ban, duration: 3.days)
+        put_auth ban_path(ban, format: :json), create(:moderator_user), params: { ban: { reason: "new" }}, as: :json, reauthenticate: true
+
+        assert_response 204
+        assert_equal("new", ban.reload.reason)
+        assert_equal(3.days, ban.duration)
       end
 
       should "unban the user if the ban duration is reduced" do
@@ -372,6 +476,15 @@ class BansControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @ban.user
         assert_not_equal("Ban removed", flash[:notice])
+      end
+
+      should "say why an expired ban can't be removed" do
+        ban = create(:ban, created_at: 6.months.ago, duration: 1.day)
+        delete_auth ban_path(ban), create(:mod_user), reauthenticate: true
+
+        assert_redirected_to ban.user
+        assert_match(/You can't update an expired ban/, flash[:notice])
+        assert_equal(true, Ban.exists?(ban.id))
       end
 
       should "not destroy the ban if the moderator hasn't recently reauthenticated" do

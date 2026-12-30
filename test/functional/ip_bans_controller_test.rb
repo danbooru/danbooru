@@ -60,6 +60,18 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return an error for a blank category" do
+        assert_no_difference("IpBan.count") do
+          post_auth ip_bans_path, @admin, params: { ip_ban: { ip_addr: "1.2.3.4", reason: "xyz", category: nil }}, as: :json, reauthenticate: true
+          assert_response 422
+          assert_equal(["is not included in the list"], response.parsed_body.dig("errors", "category"))
+
+          post_auth ip_bans_path, @admin, params: { ip_ban: { ip_addr: "1.2.3.4", reason: "xyz", category: "" }}, as: :json
+          assert_response 422
+          assert_equal(["is not included in the list"], response.parsed_body.dig("errors", "category"))
+        end
+      end
+
       should "create a new ip ban and log a mod action" do
         assert_difference("IpBan.count", 1) do
           post_auth ip_bans_path, @admin, params: { ip_ban: { ip_addr: "1.2.3.4", reason: "xyz" }}, reauthenticate: true
