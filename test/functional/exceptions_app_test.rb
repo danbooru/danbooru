@@ -106,6 +106,15 @@ class ExceptionsAppTest < ActionDispatch::IntegrationTest
       assert_equal("Invalid request parameters: invalid %-encoding (�%)", response.parsed_body["message"])
     end
 
+    should "return valid XML for malformed params that contain control characters" do
+      post "/posts.xml", params: "tags=\x00%".b, headers: { "Content-Type" => "application/x-www-form-urlencoded" }
+
+      assert_response 400
+      assert_equal("application/xml", response.media_type)
+      xml = Nokogiri::XML(response.body, &:strict)
+      assert_equal("Invalid request parameters: invalid %-encoding (\uFFFD%)", xml.at("result/message").text)
+    end
+
     should "return 400 for a malformed multipart form" do
       post "/posts.json", params: "x", headers: { "Content-Type" => "multipart/form-data; boundary=#{"a" * 100}" }
 

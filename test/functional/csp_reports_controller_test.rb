@@ -31,6 +31,17 @@ class CSPReportsControllerTest < ActionDispatch::IntegrationTest
         assert_includes(@log.string, "Content-Security-Policy violation: #{report.to_json}")
       end
 
+      should "accept reports that aren't in the expected format" do
+        post csp_reports_path, params: { "csp-report": ["a"] }.to_json, headers: { "Content-Type": "application/csp-report" }
+        assert_response 204
+
+        post csp_reports_path, params: { "csp-report": 1 }.to_json, headers: { "Content-Type": "application/csp-report" }
+        assert_response 204
+
+        post csp_reports_path, params: "null", headers: { "Content-Type": "application/csp-report" }
+        assert_response 204
+      end
+
       should "not overwrite the session cookie" do
         # A report sent with a stale session cookie could log the user out if it finished after they logged in.
         get login_path

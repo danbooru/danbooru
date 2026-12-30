@@ -26,6 +26,11 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_response 406
     end
 
+    should "return 406 Not Acceptable for an Accept header that isn't valid UTF-8" do
+      get tags_path, headers: { "Accept" => "\xff".b }
+      assert_response 406
+    end
+
     should "return 400 Bad Request for a GET request with a body" do
       get root_path, headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" }, env: { RAW_POST_DATA: "tags=touhou" }
 
@@ -262,6 +267,12 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_response 401
     end
 
+    should "return 401 for a basic auth API key that isn't valid UTF-8" do
+      user = create(:user)
+      get profile_path, headers: { Authorization: ActionController::HttpAuthentication::Basic.encode_credentials(user.name, "\xFF") }, as: :json
+      assert_response 401
+    end
+
     should "not fail for the only param on pages without a model when there are no results" do
       get autocomplete_index_path(search: { type: "tag_query", query: "zzzznonexistent" }, only: "id"), as: :json
       assert_response :success
@@ -285,6 +296,20 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       post_auth wiki_pages_path, create(:user), params: { wiki_page: attributes_for(:wiki_page, body: "a" * (ApplicationController::MAX_GET_PARAMETER_LENGTH + 1)) }
 
       assert_redirected_to wiki_page_path(WikiPage.last)
+    end
+
+    should "treat a JSON body that isn't an object like a request without params" do
+      post comments_path(format: :json), params: "null", headers: { "Content-Type" => "application/json" }
+      assert_response 403
+
+      post comments_path(format: :json), params: '"x"', headers: { "Content-Type" => "application/json" }
+      assert_response 403
+
+      post comments_path(format: :json), params: "1", headers: { "Content-Type" => "application/json" }
+      assert_response 403
+
+      post comments_path(format: :json), params: "[1]", headers: { "Content-Type" => "application/json" }
+      assert_response 403
     end
 
     context "on a request with an unparseable JSON body" do
@@ -374,6 +399,22 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_response 406
         assert_nil(response.location)
         assert_empty(response.body)
+      end
+
+      should "return the same status as GET for show pages, redirects, and errors" do
+        note = as(create(:user)) { create(:note) }
+        head note_path(note, format: :json)
+        assert_response 200
+
+        head upload_path(create(:upload), format: :json)
+        assert_response 403
+
+        head note_path(id: 0, format: :json)
+        assert_response 404
+
+        version = create(:tag_version)
+        head tag_version_path(version)
+        assert_redirected_to tag_versions_path(search: { id: version.id })
       end
     end
 
@@ -519,6 +560,22 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_response 500
         assert_match(/NoMethodError/, response.body.to_s)
       end
+    end
+
+    should "escape HTML in the error notice for .js requests" do
+      get tags_path(format: :js, search: { id: "x<b>'y" }), xhr: true
+
+      assert_response 422
+      assert_match(/Danbooru\.Notice\.error\(".*&lt;b&gt;.*"\);/, response.body)
+      assert_not_includes(response.body, "<b>")
+    end
+
+    should "return valid XML when the error message contains control characters" do
+      get tags_path(format: :xml, search: { id: "a\u0001b" })
+
+      assert_response 422
+      assert_equal("application/xml", response.media_type)
+      assert_match(/not a valid integer/, Nokogiri::XML(response.body, &:strict).xpath("/result/message").text)
     end
 
     context "when the database is down" do
@@ -749,6 +806,22 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         get_auth posts_path, @user
         assert_redirected_to change_name_user_path(@user)
       end
+    end
+
+    should "unban a user on their next visit after their ban expires" do
+      user = create(:user)
+      create(:ban, user: user, duration: 3.days)
+      get_auth posts_path, user
+      assert_response :success
+      assert_select "#ban-notice", count: 1
+
+      travel_to(4.days.from_now)
+      assert_equal(true, user.reload.is_banned?)
+      get_auth posts_path, user
+
+      assert_response :success
+      assert_select "#ban-notice", count: 0
+      assert_equal(false, user.reload.is_banned?)
     end
 
     context "on api authentication" do
@@ -1322,12 +1395,49 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_equal(tags.first.id, response.parsed_body.first.fetch("id"))
     end
 
+    should "work for searches by an age or date that's too large for the database" do
+      tag = create(:tag)
+
+      get tags_path(search: { created_at: ">99999y" }), as: :json
+      assert_response :success
+      assert_equal([], response.parsed_body)
+
+      get tags_path(search: { created_at: "<99999y" }), as: :json
+      assert_response :success
+      assert_equal([tag.id], response.parsed_body.pluck("id"))
+
+      get tags_path(search: { created_at_gt: "999999-01-01" }), as: :json
+      assert_response :success
+      assert_equal([], response.parsed_body)
+
+      get tags_path(search: { created_at_lt: "999999-01-01" }), as: :json
+      assert_response :success
+      assert_equal([tag.id], response.parsed_body.pluck("id"))
+    end
+
     should "support ordering by search[order]=custom" do
       tags = create_list(:tag, 2, post_count: 42)
       get tags_path(search: { id: "#{tags[0].id},#{tags[1].id}", order: "custom" }), as: :json
 
       assert_response :success
       assert_equal(tags.pluck(:id), response.parsed_body.pluck("id"))
+    end
+
+    should "ignore IDs that are too large in a search[order]=custom search" do
+      tags = create_list(:tag, 2, post_count: 42)
+      get tags_path(format: :json, search: { id: "#{tags[0].id},99999999999999999999,#{tags[1].id}", order: "custom" })
+
+      assert_response :success
+      assert_equal(tags.pluck(:id), response.parsed_body.pluck("id"))
+    end
+
+    should "support ordering by search[order]=custom when the IDs have spaces after the commas" do
+      tag1 = create(:tag)
+      tag2 = create(:tag)
+      tag3 = create(:tag)
+
+      get tags_path(search: { id: "#{tag3.id}, #{tag1.id}, #{tag2.id}", order: "custom" }), as: :json
+      assert_equal([tag3.id, tag1.id, tag2.id], response.parsed_body.pluck("id"))
     end
 
     should "return nothing if the search[order]=custom param isn't accompanied by search[id]" do
@@ -1395,6 +1505,30 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_equal("tags", response.parsed_body.root.name)
       assert_equal(0, response.parsed_body.root.children.size)
+    end
+
+    should "return the same attributes in the XML API as in the JSON API" do
+      user = create(:user)
+      note = as(user) { create(:note) }
+      wiki_page = as(user) { create(:wiki_page) }
+
+      get post_path(note.post, format: :json)
+      json = response.parsed_body
+      get post_path(note.post, format: :xml)
+      assert_equal(json.keys.sort, response.parsed_body.root.element_children.map { it.name.underscore }.sort)
+      assert_equal(json["id"].to_s, response.parsed_body.at_xpath("post/id").text)
+
+      get notes_path(format: :json)
+      json = response.parsed_body.sole
+      get notes_path(format: :xml)
+      assert_equal(json.keys.sort, response.parsed_body.xpath("notes/note").sole.element_children.map { it.name.underscore }.sort)
+      assert_equal(note.id.to_s, response.parsed_body.at_xpath("notes/note/id").text)
+
+      get wiki_page_path(wiki_page, format: :json)
+      json = response.parsed_body
+      get wiki_page_path(wiki_page, format: :xml)
+      assert_equal(json.keys.sort, response.parsed_body.root.element_children.map { it.name.underscore }.sort)
+      assert_equal(wiki_page.id.to_s, response.parsed_body.at_xpath("wiki-page/id").text)
     end
 
     context "for the only= param" do
