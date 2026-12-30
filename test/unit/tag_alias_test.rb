@@ -245,6 +245,16 @@ class TagAliasTest < ActiveSupport::TestCase
         assert_equal("first", @wiki2.reload.body)
       end
 
+      should "keep the lock when moving a locked wiki body to the new wiki" do
+        @wiki1 = create(:wiki_page, title: "aaa", body: "first", is_locked: true)
+        @wiki2 = create(:wiki_page, title: "bbb", other_names: "333", body: "")
+
+        TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
+
+        assert_equal("first", @wiki2.reload.body)
+        assert_equal(true, @wiki2.is_locked)
+      end
+
       should "ignore the old wiki if it has been deleted" do
         @wiki1 = create(:wiki_page, title: "aaa", other_names: "111 222", body: "first", is_deleted: true)
         @wiki2 = create(:wiki_page, title: "bbb", other_names: "111 333", body: "second")
@@ -258,6 +268,36 @@ class TagAliasTest < ActiveSupport::TestCase
         assert_equal(false, @wiki2.reload.is_deleted)
         assert_equal(%w[111 333], @wiki2.other_names)
         assert_equal("second", @wiki2.body)
+      end
+
+      should "replace the body of a deleted new wiki with the old wiki body" do
+        @wiki1 = create(:wiki_page, title: "aaa", body: "first")
+        @wiki2 = create(:wiki_page, title: "bbb", body: "second", is_deleted: true)
+
+        TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
+
+        assert_equal(false, @wiki2.reload.is_deleted)
+        assert_equal("first", @wiki2.body)
+      end
+
+      should "keep the body of a deleted new wiki if the old wiki has no body" do
+        @wiki1 = create(:wiki_page, title: "aaa", other_names: "111", body: "")
+        @wiki2 = create(:wiki_page, title: "bbb", body: "second", is_deleted: true)
+
+        TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
+
+        assert_equal(false, @wiki2.reload.is_deleted)
+        assert_equal("second", @wiki2.body)
+      end
+
+      should "remove the moved notice from a deleted new wiki if the old wiki has no body" do
+        @wiki1 = create(:wiki_page, title: "a_a", other_names: "111", body: "")
+        @wiki2 = create(:wiki_page, title: "bbb", body: "This tag has been moved to [[a a]].", is_deleted: true)
+
+        TagAlias.approve!(antecedent_name: "a_a", consequent_name: "bbb", approver: @admin)
+
+        assert_equal(false, @wiki2.reload.is_deleted)
+        assert_equal("", @wiki2.body)
       end
 
       should "rewrite links in other wikis to use the new tag" do

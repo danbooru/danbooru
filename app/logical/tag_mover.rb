@@ -73,7 +73,10 @@ class TagMover
   def move_posts!
     old_tag.posts.parallel_find_each do |post|
       DanbooruLogger.info("post ##{post.id}: moving #{old_tag.name} -> #{new_tag.name}")
-      post.with_lock do
+      Post.transaction do
+        post = Post.lock.find_by(id: post.id)
+        next if post.nil?
+
         post.remove_tag(old_tag.name)
         post.add_tag(new_tag.name)
         post.save! # XXX should do `validate: false`, but validations currently need to parse the tags
@@ -171,16 +174,24 @@ class TagMover
     end
   end
 
-  # Merge the other names from both wikis. Transfer the body from the old wiki
-  # to the new wiki if the new wiki has an empty body. Then mark the old wiki
+  # Merge the other names from both wikis. Transfer the body and lock from the old
+  # wiki to the new wiki if the new wiki has an empty body. Then mark the old wiki
   # as deleted.
   def merge_wikis!
     ApplicationRecord.transaction do
       [old_wiki, new_wiki].sort_by(&:id).each(&:lock!)
 
+      moved_to_old_wiki = new_wiki.body.match?(/\AThis tag has been moved to \[\[.+\]\]\.\z/) && new_wiki.dtext_body.wiki_titles == [old_wiki.title]
+      if new_wiki.is_deleted? && (old_wiki.body.present? || moved_to_old_wiki)
+        new_wiki.body = ""
+      end
+
       new_wiki.other_names += old_wiki.other_names
       new_wiki.is_deleted = false
-      new_wiki.body = old_wiki.body if new_wiki.body.blank? && old_wiki.body.present?
+      if new_wiki.body.blank? && old_wiki.body.present?
+        new_wiki.body = old_wiki.body
+        new_wiki.is_locked ||= old_wiki.is_locked
+      end
       new_wiki.save!(validate: false)
 
       old_wiki.body = "This tag has been moved to [[#{new_wiki.title}]]."

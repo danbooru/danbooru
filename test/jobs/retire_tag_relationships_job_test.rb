@@ -115,6 +115,22 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
       ], ForumPost.order(:id).pluck(:body))
     end
 
+    should "not retire anything without listing it if the job is interrupted" do
+      create(:tag, name: "empty", post_count: 0)
+      create(:tag_alias, antecedent_name: "old", consequent_name: "empty")
+      create(:tag_implication, antecedent_name: "empty", consequent_name: "parent")
+      TagImplication.any_instance.stubs(:update!).raises(ApplicationJob::JobTimeoutError)
+
+      assert_raises(ApplicationJob::JobTimeoutError) { RetireTagRelationshipsJob.perform_now }
+      TagImplication.any_instance.unstub(:update!)
+      RetireTagRelationshipsJob.perform_now
+
+      assert_equal([
+        TagRelationshipRetirementService::FORUM_TOPIC_BODY,
+        "The tag alias [[old]] -> [[empty]] has been retired.\r\nThe tag implication [[empty]] -> [[parent]] has been retired.",
+      ], ForumPost.order(:id).pluck(:body))
+    end
+
     should "split the list into multiple forum posts if it's too long for one" do
       new_name = "b" * TagNameValidator::MAX_TAG_LENGTH
       old_names = 520.times.map { |n| n.to_s.ljust(TagNameValidator::MAX_TAG_LENGTH, "a") }

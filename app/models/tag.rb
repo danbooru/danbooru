@@ -475,6 +475,7 @@ class Tag < ApplicationRecord
   end
 
   def tag_alias_for_pattern(pattern)
+    pattern = Tag.normalize_name(pattern)
     return nil if pattern.blank? || name.ilike?(pattern)
 
     aliases = consequent_aliases.select { |tag_alias| tag_alias.antecedent_name.ilike?(pattern) }
