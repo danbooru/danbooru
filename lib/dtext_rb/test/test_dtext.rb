@@ -623,6 +623,8 @@ class DTextParserTest < Minitest::Test
     assert_parse('<blockquote><table class="striped"><td>foo</td></table></blockquote>', "[quote][table][td]foo[/quote]")
     assert_parse('<blockquote><ul><li>foo</li></ul></blockquote>', "[quote]* foo[/quote]")
     assert_parse('<blockquote><h1>foo</h1></blockquote>', "[quote]h1. foo[/quote]")
+
+    assert_parse('<blockquote><details><summary>Show</summary><div><p>a</p></div></details></blockquote><p>b</p>', "[quote]\n[expand]\na\n[/quote]\nb")
   end
 
   def test_quote_blocks_nested
@@ -685,6 +687,8 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>inline</p><pre>[/i]</pre>', "inline\n[code][/i][/code]")
     assert_parse('<p><em>inline</em></p><pre>[/i]</pre>', "[i]inline\n[code]\n[/i]\n[/code]")
     assert_parse('<p><em>inline</em></p><pre>[/i]</pre>', "[i]inline\n[code][/i][/code]")
+
+    assert_parse("<blockquote><pre>x</pre></blockquote><p>my reply</p>", "[quote]\n[code]\nx\n[/code][/quote]\nmy reply")
   end
 
   def test_inline_code
@@ -1029,6 +1033,8 @@ class DTextParserTest < Minitest::Test
 
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts/１２３">https://danbooru.donmai.us/posts/１２３</a></p>', "https://danbooru.donmai.us/posts/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
     assert_parse('<p><a class="dtext-link" href="https://danbooru.donmai.us/post/show/１２３">https://danbooru.donmai.us/post/show/１２３</a></p>', "https://danbooru.donmai.us/post/show/１２３", domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
+
+    assert_parse('<p>(<a class="dtext-link dtext-wiki-link" href="/wiki_pages/fate_%28series%29">fate_(series)</a>)</p>', '(https://danbooru.donmai.us/wiki_pages/fate_(series))', domain: "danbooru.donmai.us", internal_domains: %w[danbooru.donmai.us])
   end
 
   def test_old_style_links
@@ -1048,6 +1054,8 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>&quot;te<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="//example.com">st</a></p>', '"te"st"://example.com')
 
     assert_parse('<p>&quot;test&quot;&quot;://example.com</p>', '"test""://example.com')
+
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://en.wikipedia.org/wiki/Orange_(fruit)">foo</a>, bar</p>', '"foo":https://en.wikipedia.org/wiki/Orange_(fruit), bar')
   end
 
   def test_old_style_links_with_inline_tags
@@ -1247,6 +1255,8 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>[url=<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://google.com">http://google.com</a>][/url]</p>', '[url=http://google.com][/url]')
     assert_parse('<p>[url=<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://google.com">http://google.com</a>] [/url]</p>', '[url=http://google.com] [/url]')
     assert_parse('<p>[url=<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://google.com">http://google.com</a>]     [/url]</p>', '[url=http://google.com]     [/url]')
+
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="https://en.wikipedia.org/wiki/Orange_(fruit)">foo</a></p>', '[url=https://en.wikipedia.org/wiki/Orange_(fruit)]foo[/url]')
   end
 
   def test_fragment_only_urls
@@ -1259,6 +1269,7 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>a 〜<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a>〜 b</p>', 'a 〜http://test.com〜 b')
     assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://test.com">http://test.com</a>　 b</p>', 'a http://test.com　 b')
     assert_parse('<p>a <a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://dic.pixiv.net/a/姉ヶ崎寧々">http://dic.pixiv.net/a/姉ヶ崎寧々</a> b</p>', 'a http://dic.pixiv.net/a/姉ヶ崎寧々 b')
+    assert_parse('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://example.com/">http://example.com/</a>。次の文</p>', 'http://example.com/。次の文')
 
     assert_parse('<p>https:///</p>', 'https:///')
     assert_parse('<p>https://#</p>', 'https://#')
@@ -1480,6 +1491,9 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>*<br>*<br>*</p>', "*\n*\n*")
     assert_parse('<p>* <br>blah</p>', "* \r\nblah")
     assert_parse('<p>* </p>', '* ')
+
+    assert_parse('<ul><li>foo <strong>bar</strong></li></ul><p>baz</p><p>next</p>', "* foo [b]bar\nbaz\n\nnext")
+    assert_parse('<ul><li>foo <span class="spoiler">bar</span></li></ul><p>next</p>', "* foo [spoiler]bar\n\nnext")
   end
 
   def test_many_unclosed_post_search_links
@@ -1758,6 +1772,8 @@ class DTextParserTest < Minitest::Test
     assert_parse('<table class="striped"><colgroup><col align="left"><col align="right" span="2"></colgroup><td>one</td><td>two</td><td>three</td></table>', '[table][colgroup][col align="left"][col align="right" span="2"][/colgroup][td]one[/td][td]two[/td][td]three[/td][/table]')
 
     assert_parse('<table class="striped"><tr><th>foo</th></tr><tr><td>bar</td></tr></table>', "[table][tr][th]foo\n [/th][/tr][tr][td]bar\n [/td][/tr][/table]")
+
+    assert_parse('<p>foo</p><table class="striped"><tr><td>a</td></tr></table>', "foo\n\n [table][tr][td]a[/td][/tr][/table]")
   end
 
   def test_unclosed_tables
@@ -1907,6 +1923,12 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>!<a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a>:  </p>', "!post #1234:  ")
 
     assert_parse('<p>!<a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', "!post #1234", media_embeds: false)
+
+    assert_parse('<media-embed data-type="post" data-id="1"><code>foo</code></media-embed><p>bar</p>', "!post #1: [code]\nfoo[/code]\n\nbar")
+
+    assert_parse('<blockquote><media-embed data-type="post" data-id="1">cap</media-embed></blockquote><p>foo</p>', "[quote]\n!post #1: cap[/quote]\nfoo")
+    assert_parse('<details><summary>Show</summary><div><media-embed data-type="post" data-id="1">cap</media-embed></div></details><p>foo</p>', "[expand]\n!post #1: cap[/expand]\nfoo")
+    assert_parse('<div class="spoiler"><media-embed data-type="post" data-id="1">cap</media-embed></div><p>foo</p>', "[spoiler]\n!post #1: cap[/spoiler]\nfoo")
   end
 
   def test_media_galleries
@@ -1927,7 +1949,11 @@ class DTextParserTest < Minitest::Test
     assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><h4>See also</h4>', "* !post #1\nh4. See also")
     assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><pre>foo</pre>', "* !post #1\n[code]\nfoo\n[/code]")
     # assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><hr>', "* !post #1\n[hr]") # XXX
-    # assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><pre>foo</pre>', "* !post #1\n```\nfoo\n```") # XXX
+    assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><pre>foo</pre>', "* !post #1\n```\nfoo\n```")
+    assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><blockquote><p>a</p></blockquote>', "* !post #1\n[quote]a[/quote]")
+    assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><div class="spoiler"><p>a</p></div>', "* !post #1\n[spoiler]\na\n[/spoiler]")
+    assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><details><summary>Show</summary><div><p>a</p></div></details>', "* !post #1\n[expand]\na\n[/expand]")
+    assert_parse('<media-gallery><media-embed data-type="post" data-id="1"></media-embed></media-gallery><table class="striped"><tr><td>a</td></tr></table>', "* !post #1\n[table][tr][td]a[/td][/tr][/table]")
 
     assert_parse('<media-gallery><media-embed data-type="post" data-id="1">foo </media-embed></media-gallery><blockquote><p>blah</p></blockquote>', "* !post #1: foo [quote]blah[/quote]")
 
@@ -2127,6 +2153,8 @@ class DTextParserTest < Minitest::Test
 
   def test_mention_boundaries
     assert_parse('<p>「hi <a class="dtext-link dtext-user-mention-link" data-user-name="葉月" href="/users?name=%E8%91%89%E6%9C%88">@葉月</a>」</p>', "「hi @葉月」")
+
+    assert_mention("user", "@user、")
   end
 
   def test_delimited_mentions
