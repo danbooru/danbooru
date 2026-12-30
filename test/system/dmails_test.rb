@@ -29,5 +29,22 @@ class DmailsSystemTest < ApplicationSystemTestCase
       within_window(new_window) { assert_current_path dmail_path(dmail, key: dmail.key) }
       assert_no_text "Share link copied to clipboard"
     end
+
+    should "keep the unread dmail notice closed until there's a newer dmail" do
+      user = create(:user)
+      create(:dmail, owner: user, to: user)
+      fast_signin user
+      visit tags_path
+
+      assert_no_navigation { click_link "Close this" }
+      assert_no_selector "#dmail-notice"
+
+      visit tags_path
+      assert_no_selector "#dmail-notice"
+
+      create(:dmail, owner: user, to: user)
+      visit tags_path
+      assert_selector "#dmail-notice"
+    end
   end
 end

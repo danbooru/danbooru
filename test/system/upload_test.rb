@@ -230,6 +230,16 @@ class UploadsSystemTest < ApplicationSystemTestCase
         assert_visible "#iqdb-similar"
       end
 
+      should "show the number of similar images" do
+        post = create(:post)
+        IqdbClient.any_instance.stubs(:search).returns([{ "post_id" => post.id, "score" => 90, "post" => post }.with_indifferent_access])
+        visit upload_path(@upload)
+
+        assert_selector "a.tab.similar-tab", text: /Similar\s*1/
+        click_link "Similar"
+        assert_visible "#iqdb-similar #{post_selector(post)}"
+      end
+
       should "show an error when the iqdb results fail to load" do
         stub_browser_request("**/iqdb_queries.js*", status: 500, body: "")
         visit upload_path(@upload)

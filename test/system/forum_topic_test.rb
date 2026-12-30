@@ -120,6 +120,17 @@ class ForumTopicsSystemTest < ApplicationSystemTestCase
         assert_includes editor_value, "#{@user.name} said in forum ##{@forum_post.id}:"
         assert_includes editor_value, @forum_post.body
       end
+
+      should "add the quote of a second post after the first one" do
+        reply = create(:forum_post, topic: @topic, creator: @user, body: "the second body")
+        visit forum_topic_path(@topic)
+
+        within("#forum_post_#{reply.id}") { click_link "Reply" }
+        within("#topic-response") { assert_field type: "textarea", with: /the second body/ }
+
+        within("#forum_post_#{@forum_post.id}") { click_link "Reply" }
+        within("#topic-response") { assert_field type: "textarea", with: /the second body.*#{Regexp.escape(@forum_post.body)}/m }
+      end
     end
 
     context "the vote buttons on a bulk update request's post" do

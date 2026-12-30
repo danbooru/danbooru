@@ -36,6 +36,17 @@ class UserSettingsSystemTest < ApplicationSystemTestCase
       assert_current_path settings_path(tab: "security")
     end
 
+    should "open a tab in a new browser tab when it's ctrl+clicked" do
+      window = window_opened_by { find("a.advanced-tab").click(:control) }
+      within_window(window) do
+        assert_current_path settings_path(tab: "advanced")
+        assert_selector ".tab-panel.advanced-tab.active-tab"
+      end
+
+      assert_current_path settings_path
+      assert_selector ".tab-panel.basic-tab.active-tab"
+    end
+
     should "stay on the same tab after saving the settings" do
       find("a.advanced-tab").click
       within(".tab-panel.advanced-tab") { click_button "Update" }
