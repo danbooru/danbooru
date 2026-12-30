@@ -259,6 +259,31 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @comment.votes.count)
       end
 
+      should "not count a malformed score as a comment vote" do
+        comment = create(:comment)
+        vote = create(:comment_vote, comment: comment, user: @user, score: -1)
+        post_auth comment_comment_votes_path(comment_id: comment.id), @user, params: { score: "1abc" }, as: :json
+
+        assert_response 422
+        assert_equal(false, vote.reload.is_deleted?)
+        assert_equal(-1, comment.reload.score)
+      end
+
+      should "not vote on a comment when the score is missing or blank" do
+        comment = create(:comment)
+
+        assert_no_difference("CommentVote.count") do
+          post_auth comment_comment_votes_path(comment, format: :json), @user, params: {}, as: :json
+          assert_response 400
+
+          post_auth comment_comment_votes_path(comment, format: :json), @user, params: { score: nil }, as: :json
+          assert_response 400
+
+          post_auth comment_comment_votes_path(comment, format: :json), @user, params: { score: "" }, as: :json
+          assert_response 400
+        end
+      end
+
       should "not allow members to vote on comments on banned posts" do
         @comment.post.update!(is_banned: true)
         post_auth comment_comment_votes_path(comment_id: @comment.id, score: -1), @user, as: :json
@@ -321,6 +346,20 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
 
           assert_equal(false, ModAction.comment_vote_delete.exists?)
         end
+      end
+
+      should "allow users to remove their vote from a deleted comment without showing the comment" do
+        comment = create(:comment, body: "secret")
+        vote = create(:comment_vote, comment: comment, user: @user, score: 1)
+        assert_equal(1, comment.reload.score)
+        comment.update!(is_deleted: true, updater: create(:moderator_user))
+
+        delete_auth comment_vote_path(vote), @user, xhr: true
+
+        assert_response :success
+        assert_equal(true, vote.reload.is_deleted?)
+        assert_equal(0, comment.reload.score)
+        assert_no_match(/secret/, response.body)
       end
 
       should "not allow normal users to remove comment votes by other users" do

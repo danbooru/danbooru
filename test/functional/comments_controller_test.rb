@@ -101,6 +101,24 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "#post_#{@post.id}", 0
         end
+
+        should "return 400 for an empty array in the tags param of /comments?group_by=post" do
+          get "/comments?group_by=post&tags[]"
+          assert_response 400
+        end
+
+        should "list the last bumped posts first when searching by a count and an image size" do
+          post1 = create(:post)
+          post2 = create(:post)
+          uncommented = create(:post)
+          create(:comment, post: post2, created_at: 2.days.ago)
+          create(:comment, post: post1, created_at: 1.day.ago)
+
+          get_auth comments_path(group_by: "post", tags: "comments:>0 width:>1"), create(:gold_user)
+          assert_response :success
+          assert_equal([post1.id.to_s, post2.id.to_s], css_select("article.post-preview").pluck("data-id"))
+          assert_select "article.post-preview[data-id='#{uncommented.id}']", count: 0
+        end
       end
 
       context "grouped by comment" do
@@ -168,6 +186,16 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_equal([comment.id.to_s], response.parsed_body.xpath("/comments/comment/id").map(&:text))
+        end
+
+        should "accept a number as a user name in a JSON request body" do
+          comment = create(:comment, creator: create(:user, name: "123456"))
+          create(:comment)
+
+          post comments_path(format: :json), params: { search: { creator_name: 123_456 }}.to_json, headers: { "Content-Type": "application/json", "X-HTTP-Method-Override": "GET" }
+
+          assert_response :success
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
         end
       end
 
@@ -360,6 +388,85 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(0, response.parsed_body.css("entry").size)
         end
       end
+
+      context "searching by date" do
+        should "return nothing for an age when there are no recent records" do
+          create(:comment, created_at: 2.days.ago)
+          get comments_path(format: :json, group_by: "comment", search: { created_at: "<1h" })
+
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
+
+        should "treat ages with two digits as ages, not days of the month" do
+          travel_to(Time.utc(2026, 12, 29, 12))
+          old_comment = create(:comment, created_at: 40.days.ago)
+          create(:comment, created_at: 15.days.ago)
+
+          get comments_path(format: :json), params: { group_by: "comment", search: { created_at_gt: "30d" }}
+          assert_equal([old_comment.id], response.parsed_body.pluck("id"))
+
+          get comments_path(format: :json), params: { group_by: "comment", search: { created_at_not: "15d" }}
+          assert_equal([old_comment.id], response.parsed_body.pluck("id"))
+        end
+
+        should "say which value is wrong when a list of ages contains a number without a unit" do
+          get comments_path(format: :json), params: { group_by: "comment", search: { created_at: "<1w,3600" }}
+          assert_response 422
+          assert_equal("'3600' is not a valid date. Use the format YYYY-MM-DD", response.parsed_body["message"])
+        end
+
+        should "stop at the given time when the date and time are separated by a space" do
+          morning = create(:comment, created_at: Time.zone.parse("2026-11-21 09:00"))
+          create(:comment, created_at: Time.zone.parse("2026-11-21 18:00"))
+
+          get comments_path(format: :json, group_by: "comment", search: { created_at: "<=2026-11-21 12:00" })
+
+          assert_response :success
+          assert_equal([morning.id], response.parsed_body.pluck("id"))
+        end
+
+        should "match whole days in a list of dates" do
+          morning = create(:comment, created_at: Time.zone.parse("2026-11-21 09:00"))
+          evening = create(:comment, created_at: Time.zone.parse("2026-11-21 18:00"))
+
+          get comments_path(format: :json, group_by: "comment", search: { created_at: "2026-11-21,2026-11-22" })
+
+          assert_response :success
+          assert_equal([evening.id, morning.id], response.parsed_body.pluck("id"))
+        end
+
+        should "leave out the user's own whole day in created_at_not searches" do
+          tokyo_user = create(:user, time_zone: "Asia/Tokyo")
+          eastern_user = create(:user, time_zone: "Eastern Time (US & Canada)")
+
+          # 2026-11-21 05:00 in Tokyo, 2026-11-20 15:00 in New York.
+          comment = create(:comment, created_at: Time.utc(2026, 11, 20, 20, 0))
+
+          get_auth comments_path(format: :json, group_by: "comment", search: { created_at_not: "2026-11-21" }), tokyo_user
+          assert_equal([], response.parsed_body.pluck("id"))
+
+          get_auth comments_path(format: :json, group_by: "comment", search: { created_at_not: "2026-11-20" }), tokyo_user
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
+
+          get_auth comments_path(format: :json, group_by: "comment", search: { created_at_not: "2026-11-21" }), eastern_user
+          assert_equal([comment.id], response.parsed_body.pluck("id"))
+
+          get_auth comments_path(format: :json, group_by: "comment", search: { created_at_not: "2026-11-20" }), eastern_user
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+      end
+
+      should "find comments on posts without children" do
+        parent = create(:post)
+        child = create(:post, parent: parent)
+        parent_comment = create(:comment, post: parent)
+        child_comment = create(:comment, post: child)
+
+        get comments_path(format: :json, group_by: "comment", search: { post: { has_children: "false" }})
+        assert_response :success
+        assert_equal([child_comment.id], response.parsed_body.pluck("id"))
+      end
     end
 
     context "search action" do
@@ -396,6 +503,20 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_nil(response.parsed_body["updater_id"])
           assert_nil(response.parsed_body["body"])
         end
+      end
+
+      # Delete it when the XML API is removed.
+      should "hide the body, score, creator, and updater of deleted comments in XML" do
+        comment = create(:comment, body: "secret", is_deleted: true)
+
+        get_auth comment_path(comment, format: :xml), create(:user)
+        assert_response :success
+        assert_equal(%w[created-at id is-deleted post-id updated-at], response.parsed_body.root.element_children.map(&:name).sort)
+
+        get_auth comment_path(comment, format: :xml), create(:moderator_user)
+        assert_response :success
+        assert_equal("secret", response.parsed_body.at("body").text)
+        assert_equal(comment.creator_id.to_s, response.parsed_body.at("creator-id").text)
       end
     end
 
@@ -564,6 +685,33 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_equal(@post.id, @comment.reload.post_id)
       end
+
+      should "only send mention dmails when an edit adds a mention outside of a quote" do
+        bobby = create(:user, name: "bobby")
+        comment = create(:comment, creator: @user, body: "[quote]\nhi @bobby\n[/quote]\n\nhello")
+        assert_equal(0, bobby.dmails.count)
+
+        put_auth comment_path(comment), @user, params: { comment: { body: "hi @bobby" }}
+        assert_equal("hi @bobby", comment.reload.body)
+        assert_equal(1, bobby.dmails.count)
+
+        put_auth comment_path(comment), @user, params: { comment: { body: "hi <@Bobby>!!" }}
+        assert_equal("hi <@Bobby>!!", comment.reload.body)
+        assert_equal(1, bobby.dmails.count)
+      end
+
+      should "not mark a comment as edited when its creator saves it without changes" do
+        comment = travel_to(1.day.ago) { create(:comment, creator: @user, body: "test") }
+
+        put_auth comment_path(comment), @user, params: { comment: { body: "test" }}
+        assert_response :redirect
+        assert_equal(comment.created_at.to_i, comment.reload.updated_at.to_i)
+        assert_equal(0, ModAction.count)
+
+        get post_path(comment.post)
+        assert_select "#comment_#{comment.id}"
+        assert_select "#comment_#{comment.id} .edit-notice", count: 0
+      end
     end
 
     context "new action" do
@@ -592,6 +740,42 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth new_comment_path(id: { a: create(:comment).id }), @user
         assert_response 400
+      end
+
+      should "not allow members to quote comments on banned posts" do
+        comment = create(:comment, post: create(:post, is_banned: true))
+
+        get_auth new_comment_path(id: comment.id), @user
+        assert_response 403
+
+        get_auth new_comment_path(id: comment.id), @user, xhr: true
+        assert_response 403
+
+        get_auth new_comment_path(id: comment.id), create(:approver)
+        assert_response :success
+      end
+
+      should "leave out nested quotes when quoting a comment" do
+        comment = as(@user) { create(:comment, creator: @user, body: "[quote]see [[touhou]] tag[/quote]\n\nmy reply") }
+        get_auth new_comment_path(id: comment.id), @user
+
+        assert_response :success
+        assert_match(/my reply/, response.parsed_body.at_css("textarea").text)
+        assert_no_match(/touhou/, response.parsed_body.at_css("textarea").text)
+      end
+
+      should "quote the comment when replying to it" do
+        comment = create(:comment, body: "hello there")
+        get_auth new_comment_path(id: comment.id), @user, xhr: true
+
+        assert_response :success
+        assert_includes(response.body, "#{comment.creator.name} said in comment ##{comment.id}:")
+        assert_includes(response.body, "hello there")
+      end
+
+      should "not need an id param when given a post" do
+        get_auth new_comment_path(comment: { post_id: create(:post).id }), @user
+        assert_response :success
       end
     end
 
@@ -709,6 +893,25 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "" }}
         assert_rate_limit("comments:create:invalid", per_minute: 60, burst: 1)
       end
+
+      should "not cause errors when a comment embeds a post ID that's too big for the database" do
+        user = create(:user)
+        post = create(:post)
+        post_auth comments_path, user, params: { comment: { post_id: post.id, body: "!post #99999999999999999999999" }}
+        assert_equal("!post #99999999999999999999999", post.comments.last&.body)
+
+        get post_path(post)
+        assert_response :success
+        assert_select ".comment .media-embed-caption", text: "This post is unavailable."
+      end
+
+      should "go back to the page the comment was posted from" do
+        comment = create(:comment)
+
+        post_auth comments_path, @user, params: { comment: { post_id: comment.post_id, body: "a reply" }}, headers: { Referer: comments_url(page: 2) }
+
+        assert_redirected_to comments_url(page: 2)
+      end
     end
 
     context "destroy action" do
@@ -753,6 +956,19 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, report1.reload.handled?)
         assert_equal(true, report2.reload.rejected?)
         assert_equal(1, ModAction.moderation_report_handled.where(creator: @mod).count)
+      end
+
+      should "thank each user who reported a comment once when the comment is deleted" do
+        other_user = create(:user)
+        comment = create(:comment)
+        report1 = create(:moderation_report, model: comment, creator: @user)
+        report2 = create(:moderation_report, model: comment, creator: other_user)
+        delete_auth comment_path(comment), create(:moderator_user)
+
+        assert_equal(true, comment.reload.is_deleted?)
+        assert_equal(%w[handled handled], [report1.reload.status, report2.reload.status])
+        assert_equal(["Thank you for reporting comment ##{comment.id}"], @user.dmails.pluck(:title))
+        assert_equal(["Thank you for reporting comment ##{comment.id}"], other_user.dmails.pluck(:title))
       end
     end
 
