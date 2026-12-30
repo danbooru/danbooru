@@ -75,6 +75,37 @@ class PaginatorTest < ActiveSupport::TestCase
       assert_equal(1, Post.paginate(1, limit: 5).total_pages)
     end
 
+    should "return an unknown number of pages when there are more than the page limit" do
+      assert_equal(5, Post.paginate(1, limit: 1, page_limit: 5).total_pages)
+      assert_equal(3, Post.paginate(1, limit: 2, page_limit: 3).total_pages)
+      assert_equal(Float::INFINITY, Post.paginate(1, limit: 1, page_limit: 4).total_pages)
+      assert_equal(Float::INFINITY, Post.paginate(1, limit: 2, page_limit: 2).total_pages)
+    end
+
+    should "return an unknown number of pages when there are more results than the cap" do
+      assert_equal(5, Post.paginate(1, limit: 1, cap_count: 5).total_pages)
+      assert_equal(Float::INFINITY, Post.paginate(1, limit: 1, cap_count: 4).total_pages)
+      assert_equal(5, Post.paginate(1, limit: 1, page_limit: 2, cap_count: 5).total_pages)
+    end
+
+    should "count at most 20,000 results by default" do
+      assert_equal(200, Tag.from("generate_series(1, 20000) AS tags(id)").paginate(1, limit: 100, page_limit: 5000).total_pages)
+      assert_equal(Float::INFINITY, Tag.from("generate_series(1, 20001) AS tags(id)").paginate(1, limit: 100, page_limit: 5000).total_pages)
+      assert_equal(201, Tag.from("generate_series(1, 20001) AS tags(id)").paginate(1, limit: 100, page_limit: 5000, cap_count: 30_000).total_pages)
+    end
+
+    should "return an unknown number of pages when counting them takes over a second" do
+      tags = Tag.from("(SELECT 1 AS id FROM pg_sleep(1.5)) AS tags")
+      assert_equal(Float::INFINITY, tags.paginate(1, limit: 1).load.total_pages)
+    end
+
+    should "treat a page that isn't full as the last page when the number of results is unknown" do
+      assert_equal(false, Post.paginate(1, limit: 2, search_count: false).is_last_page?)
+      assert_equal(false, Post.paginate(2, limit: 2, search_count: false).is_last_page?)
+      assert_equal(true, Post.paginate(3, limit: 2, search_count: false).is_last_page?)
+      assert_equal(true, Post.paginate(4, limit: 2, search_count: false).is_last_page?)
+    end
+
     should "detect the first and last page correctly" do
       assert_equal(true, Post.paginate(0, limit: 1).is_first_page?)
       assert_equal(true, Post.paginate(1, limit: 1).is_first_page?)

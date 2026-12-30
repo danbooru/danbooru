@@ -23,7 +23,7 @@
 module PaginationExtension
   class PaginationError < StandardError; end
 
-  attr_accessor :current_page, :records_per_page, :paginator_count, :paginator_mode, :paginator_page_limit
+  attr_accessor :current_page, :records_per_page, :paginator_count, :paginator_mode, :paginator_page_limit, :paginator_cap_count
 
   # Paginate an ActiveRecord relation. Returns a relation for the given page and number of posts per page.
   #
@@ -33,10 +33,15 @@ module PaginationExtension
   # @rbs page_limit: Integer -- the highest page the user can view
   # @rbs count: Integer? -- the precalculated number of search results, or nil to calculate it
   # @rbs search_count: untyped -- if truthy, don't calculate the number of results; assume a large number of results
-  def paginate(page, limit: nil, max_limit: 1000, page_limit: CurrentUser.user.page_limit, count: nil, search_count: nil)
+  # @rbs cap_count: Integer? -- the most results to count. If there are more, assume a large number of results. Defaults to
+  #   20,000, or the number of results the user can page through if it's lower.
+  def paginate(page, limit: nil, max_limit: 1000, page_limit: CurrentUser.user.page_limit, count: nil, search_count: nil, cap_count: nil) # rubocop:disable Metrics/ParameterLists
     @records_per_page = limit.presence || Danbooru.config.posts_per_page
     @records_per_page = @records_per_page.to_i.clamp(1, max_limit)
     @paginator_page_limit = page_limit
+    # Higher caps can be slower than counting everything, because Postgres picks plans that are slow for many rows when it
+    # expects to stop early.
+    @paginator_cap_count = cap_count || [page_limit * records_per_page, 20_000].min
 
     if count.present?
       @paginator_count = count
@@ -141,17 +146,24 @@ module PaginationExtension
     end
   end
 
-  # Return the number of pages of results, or infinity if it takes too long to count.
+  # Return the number of pages of results, or infinity if there are too many results or it takes too long to count them.
+  # If the results weren't counted, but the current page isn't full, then it's the last page.
   def total_pages
-    return Float::INFINITY if total_count.infinite?
-    (total_count.to_f / records_per_page).ceil
+    if total_count.finite?
+      (total_count.to_f / records_per_page).ceil
+    elsif paginator_mode == :numbered && records.size < records_per_page
+      current_page
+    else
+      Float::INFINITY
+    end
   end
 
-  # Return the number of results, or infinity if it takes too long to count.
+  # Return the number of results, or infinity if there are more than the capped count, or it takes too long to count them.
   def total_count
-    @paginator_count ||= unscoped.from(except(:offset, :limit, :order).reorder(nil)).count
-  rescue ActiveRecord::StatementInvalid => e
-    raise unless e.to_s.include?("statement timeout")
-    @paginator_count ||= Float::INFINITY
+    self.paginator_count ||= begin
+      results = except(:offset, :order).reorder(nil).limit(paginator_cap_count + 1)
+      count = klass.with_timeout(1_000, Float::INFINITY) { unscoped.from(results).count }
+      (count > paginator_cap_count) ? Float::INFINITY : count
+    end
   end
 end

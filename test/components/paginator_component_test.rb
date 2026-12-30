@@ -80,7 +80,7 @@ class PaginatorComponentTest < ViewComponent::TestCase
           html = render_numbered_paginator(Tag.all, page: 1, limit: 1, page_limit: 3)
 
           assert_equal(["2", "3"], html.css("a.paginator-page:not([hidden])").map { |link| link.text.strip })
-          assert_equal(["4", "5", "10"], html.css("a.paginator-page[hidden]").map { |link| link.text.strip })
+          assert_equal(["4", "5"], html.css("a.paginator-page[hidden]").map { |link| link.text.strip })
         end
       end
 
@@ -112,14 +112,26 @@ class PaginatorComponentTest < ViewComponent::TestCase
 
       context "for a search with an unknown number of pages" do
         should "show the unlimited paginator" do
+          create(:tag)
           @tags = Tag.all
           @tags.stubs(:total_count).returns(Float::INFINITY)
-          render_numbered_paginator(@tags, page: 1, limit: 200)
+          render_numbered_paginator(@tags, page: 1, limit: 1)
 
           assert_css("span.paginator-current", text: "1")
           assert_css("span.paginator-prev")
           assert_css("a.paginator-next")
           assert_css(".paginator a.paginator-page", count: 4, visible: :all)
+        end
+
+        should "not link to pages after a page that isn't full" do
+          create(:tag)
+          @tags = Tag.all
+          @tags.stubs(:total_count).returns(Float::INFINITY)
+          render_numbered_paginator(@tags, page: 1, limit: 200)
+
+          assert_css("span.paginator-current", text: "1")
+          assert_css("span.paginator-next")
+          assert_css(".paginator a.paginator-page", count: 0, visible: :all)
         end
       end
     end
