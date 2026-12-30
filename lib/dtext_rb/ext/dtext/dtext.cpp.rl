@@ -18,7 +18,7 @@
 #endif
 
 // Counts how much work the parser does, to find inputs that make it do superlinear work. Only enabled when built with
-// -DDTEXT_COUNT_WORK. Each parse resets the count, and `DText.work` returns it.
+// -DDTEXT_COUNT_WORK. Each parse resets the count, and `DTextParser.work` returns it.
 #ifdef DTEXT_COUNT_WORK
 thread_local size_t dtext_work = 0;
 thread_local size_t dtext_work_limit = SIZE_MAX;

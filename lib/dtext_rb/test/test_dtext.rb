@@ -8,7 +8,7 @@ require "minitest/autorun"
 
 class DTextParserTest < Minitest::Test
   def parse(*args, **options)
-    DText.parse(*args, **options)
+    DTextParser.parse(*args, **options)
   end
 
   def parse_inline(dtext)
@@ -45,7 +45,7 @@ class DTextParserTest < Minitest::Test
   end
 
   def assert_wiki_pages(expected, dtext)
-    assert_equal(expected.sort, DText.c_parse_wiki_pages(dtext).sort)
+    assert_equal(expected.sort, DTextParser.c_parse_wiki_pages(dtext).sort)
   end
 
   def assert_fast_parse(input, max_time: 0.5)
@@ -2285,8 +2285,8 @@ class DTextParserTest < Minitest::Test
   end
 
   def test_null_bytes
-    assert_raises(DText::Error) { parse("foo\0bar") }
-    assert_raises(DText::Error) { DText.c_parse_wiki_pages("foo\0bar") }
+    assert_raises(DTextParser::Error) { parse("foo\0bar") }
+    assert_raises(DTextParser::Error) { DTextParser.c_parse_wiki_pages("foo\0bar") }
     assert_raises(ArgumentError) { parse("foo", base_url: "foo\0bar") }
     assert_raises(ArgumentError) { parse("foo", domain: "foo\0bar") }
   end
@@ -2302,25 +2302,25 @@ class DTextParserTest < Minitest::Test
   def test_encodings
     assert_parse("<p>foo</p>", "foo".dup.force_encoding("US-ASCII"))
     assert_parse("<p>foo</p>", "foo".dup.force_encoding("UTF-8"))
-    assert_raises(DText::Error) { parse("foo".dup.force_encoding("ASCII-8BIT")) }
-    assert_raises(DText::Error) { parse("\xFF".dup.force_encoding("US-ASCII")) }
-    assert_raises(DText::Error) { parse("\xFF".dup.force_encoding("UTF-8")) }
+    assert_raises(DTextParser::Error) { parse("foo".dup.force_encoding("ASCII-8BIT")) }
+    assert_raises(DTextParser::Error) { parse("\xFF".dup.force_encoding("US-ASCII")) }
+    assert_raises(DTextParser::Error) { parse("\xFF".dup.force_encoding("UTF-8")) }
   end
 
   def test_wiki_link_xss
-    assert_raises(DText::Error) do
+    assert_raises(DTextParser::Error) do
       parse("[[\xFA<script \xFA>alert(42); //\xFA</script \xFA>]]")
     end
   end
 
   def test_mention_xss
-    assert_raises(DText::Error) do
+    assert_raises(DTextParser::Error) do
       parse("@user\xF4<b>xss\xFA</b>")
     end
   end
 
   def test_url_xss
-    assert_raises(DText::Error) do
+    assert_raises(DTextParser::Error) do
       parse(%("url":/page\xF4">x\xFA<b>xss\xFA</b>))
     end
   end
@@ -2373,13 +2373,13 @@ class DTextParserTest < Minitest::Test
   end
 
   def test_work_count
-    skip "build with DTEXT_COUNT_WORK=true to test the work counter" unless DText.respond_to?(:work)
+    skip "build with DTEXT_COUNT_WORK=true to test the work counter" unless DTextParser.respond_to?(:work)
 
-    DText.parse("a" * 1_000)
-    assert_operator(DText.work, :>=, 1_000)
+    DTextParser.parse("a" * 1_000)
+    assert_operator(DTextParser.work, :>=, 1_000)
 
-    DText.parse("a")
-    assert_operator(DText.work, :<, 100)
+    DTextParser.parse("a")
+    assert_operator(DTextParser.work, :<, 100)
   end
 
   def test_long_whitespace_runs

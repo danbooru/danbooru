@@ -2,4 +2,4 @@
 
 require 'dtext'
 
-puts DText.parse(ARGF.read)
+puts DTextParser.parse(ARGF.read)

@@ -417,7 +417,7 @@ The DText parser is a C++ Ruby extension in `lib/dtext_rb`, generated from a Rag
   - Test large amounts of repeated unclosed tags, and check `bin/rake bench` ([3ebff34b4], [8ece9bcc5], [fc95d7585], [ea6d799de]).
   - Test long runs between other text too (`"a" + " " * n + "b"`), not only on their own. A run that fills the whole input can take a different, fast path.
   - Watch out for Ragel's `space` class. It also matches `\r`, `\v`, and `\f`, which DText's `ws` doesn't, so a rule using `space*` can read through text that other rules split into many tokens.
-  - Build with `DTEXT_COUNT_WORK=true` and check that `DText.work` per byte stays the same as these inputs grow. It counts the parser's work exactly, so superlinear growth shows up even at a few KB (see [lib/dtext_rb/README.md](lib/dtext_rb/README.md)).
+  - Build with `DTEXT_COUNT_WORK=true` and check that `DTextParser.work` per byte stays the same as these inputs grow. It counts the parser's work exactly, so superlinear growth shows up even at a few KB (see [lib/dtext_rb/README.md](lib/dtext_rb/README.md)).
 - Reset the match marks (`c1`, `c2`, and so on) for optional parts of a token. Otherwise they keep positions from an earlier failed match ([692355592]).
 - Don't use recursion on user input.
 - Use a nesting limit when parsing HTML. Deeply nested HTML is slow or crashes the code that processes it afterwards ([1682ad927], [a889cc6a6]).

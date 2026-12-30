@@ -3,24 +3,24 @@
 #include <ruby.h>
 #include <ruby/encoding.h>
 
-static VALUE cDText = Qnil;
-static VALUE cDTextError = Qnil;
+static VALUE cDTextParser = Qnil;
+static VALUE cDTextParserError = Qnil;
 
 static void validate_dtext(VALUE string) {
   // if input.encoding != Encoding::UTF_8 || input.encoding != Encoding::USASCII
   int encoding = rb_enc_get_index(string);
   if (encoding != rb_usascii_encindex() && encoding != rb_utf8_encindex()) {
-    rb_raise(cDTextError, "input must be US-ASCII or UTF-8");
+    rb_raise(cDTextParserError, "input must be US-ASCII or UTF-8");
   }
 
   // if !input.valid_encoding?
   // https://github.com/ruby/ruby/blob/2d9812713171097eb4a3f38e49d9be39d90da2f6/string.c#L10847
   if (rb_enc_str_coderange(string) == ENC_CODERANGE_BROKEN) {
-    rb_raise(cDTextError, "input contains invalid UTF-8");
+    rb_raise(cDTextParserError, "input contains invalid UTF-8");
   }
 
   if (memchr(RSTRING_PTR(string), 0, RSTRING_LEN(string))) {
-    rb_raise(cDTextError, "input contains null byte");
+    rb_raise(cDTextParserError, "input contains null byte");
   }
 }
 
@@ -58,7 +58,7 @@ static VALUE rescue(F f) {
     snprintf(error, sizeof(error), "%s", e.what());
   }
 
-  rb_raise(cDTextError, "%s", error);
+  rb_raise(cDTextParserError, "%s", error);
 }
 
 
@@ -122,12 +122,12 @@ static VALUE c_work(VALUE self) {
 #endif
 
 extern "C" void Init_dtext() {
-  cDText = rb_define_class("DText", rb_cObject);
-  cDTextError = rb_define_class_under(cDText, "Error", rb_eStandardError);
-  rb_define_singleton_method(cDText, "c_parse", c_parse, 8);
-  rb_define_singleton_method(cDText, "c_parse_wiki_pages", c_parse_wiki_pages, 1);
+  cDTextParser = rb_define_class("DTextParser", rb_cObject);
+  cDTextParserError = rb_define_class_under(cDTextParser, "Error", rb_eStandardError);
+  rb_define_singleton_method(cDTextParser, "c_parse", c_parse, 8);
+  rb_define_singleton_method(cDTextParser, "c_parse_wiki_pages", c_parse_wiki_pages, 1);
 
 #ifdef DTEXT_COUNT_WORK
-  rb_define_singleton_method(cDText, "work", c_work, 0);
+  rb_define_singleton_method(cDTextParser, "work", c_work, 0);
 #endif
 }
