@@ -2885,6 +2885,28 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([20, 20, 20, 20], [note.x, note.y, note.width, note.height])
       end
 
+      should "return an error when copying notes to a video" do
+        video = create(:post, file_ext: "webm")
+        put_auth copy_notes_post_path(@src), @user, params: { other_post_id: video.id }
+
+        assert_response 400
+        assert_equal("Couldn't copy notes: Post cannot have notes", response.parsed_body["reason"])
+        assert_equal(0, video.notes.count)
+      end
+
+      should "not copy any notes if they would put the post over the max number of notes" do
+        stub_const(Note, :MAX_NOTES_PER_POST, 2) do
+          as(@user) { create(:note, post: @src, x: 20, y: 20, width: 10, height: 10, body: "test2") }
+          as(@user) { create(:note, post: @dst, body: "existing") }
+
+          put_auth copy_notes_post_path(@src), @user, params: { other_post_id: @dst.id }
+        end
+
+        assert_response 400
+        assert_equal("Couldn't copy notes: Post can't have more than 2 notes", response.parsed_body["reason"])
+        assert_equal(["existing"], @dst.notes.pluck(:body))
+      end
+
       should "be rate limited" do
         freeze_time
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)

@@ -45,6 +45,13 @@ class NotesSystemTest < ApplicationSystemTestCase
     find(".note-body").click
   end
 
+  # Click the bottom left corner of the image, where it isn't covered by the note or the edit dialog.
+  def hide_notes
+    box = find("#image").with_playwright_element_handle(&:bounding_box)
+    page.driver.with_playwright_page { |playwright_page| playwright_page.mouse.click(box["x"] + 8, box["y"] + box["height"] - 8) }
+    assert_selector ".note-container.hide-notes"
+  end
+
   context "Notes:" do
     setup do
       @user = create(:user, created_at: 1.month.ago)
@@ -629,6 +636,63 @@ class NotesSystemTest < ApplicationSystemTestCase
 
         find("#image").click
         assert_selector ".note-container.hide-notes"
+      end
+    end
+
+    context "an embedded note with text styled as visible" do
+      setup do
+        as(@user) do
+          @post.update!(has_embedded_notes: true)
+          create(:note, post: @post, x: 10, y: 10, width: 100, height: 50, body: '<span style="visibility: visible !important">Embedded text</span>')
+        end
+        visit post_path(@post)
+      end
+
+      should "hide the text when the notes are hidden, so that clicking it shows the notes again" do
+        box = find(".note-box span", text: "Embedded text").with_playwright_element_handle(&:bounding_box)
+
+        find("#image").click
+        assert_selector ".note-container.hide-notes"
+
+        page.driver.with_playwright_page do |playwright_page|
+          playwright_page.mouse.click(box["x"] + (box["width"] / 2), box["y"] + (box["height"] / 2))
+        end
+        assert_no_selector ".note-container.hide-notes"
+
+        # Move the mouse off the note first, so hovering it again fires a mouseenter event.
+        find("#image").hover
+        find(".note-box span", text: "Embedded text").hover
+        assert_selector ".note-body", text: "Click to edit"
+      end
+    end
+
+    context "an embedded note that is hidden while it's being edited" do
+      setup do
+        as(@user) do
+          @post.update!(has_embedded_notes: true)
+          create(:note, post: @post, x: 150, y: 120, width: 100, height: 60, body: '<div class="note-box-attributes" style="transform: rotate(30deg)">Rotated</div>')
+        end
+        visit post_path(@post)
+      end
+
+      should "show the note's body below the note when it's previewed" do
+        note_box = find(".note-box").with_playwright_element_handle(&:bounding_box)
+        open_note_edit_dialog
+        hide_notes
+        find(".note-preview-button").click
+
+        body_box = find(".note-body").with_playwright_element_handle(&:bounding_box)
+        assert_operator body_box["x"], :>=, note_box["x"]
+        assert_operator body_box["y"], :>=, note_box["y"] + (note_box["height"] / 2)
+      end
+
+      should "not move the note when it's resized with the keyboard" do
+        find(".note-box").click
+        hide_notes
+        page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press("Shift+ArrowDown") }
+
+        assert_selector ".note-box.unsaved", visible: :all
+        assert_equal [150, 120, 100, 61], note_position.take(4)
       end
     end
 

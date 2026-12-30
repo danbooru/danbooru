@@ -7,6 +7,15 @@
     visibility: hidden;
   }
 
+  /* Don't use `display: none`, because notes.js needs to measure the notes even while they're hidden. */
+  &.hide-notes div.embedded-notes {
+    opacity: 0;
+
+    div.note-box {
+      pointer-events: none;
+    }
+  }
+
   /* Embedded notes may overflow their note box, but not the image. `contain: paint` also clips fixed-position content. */
   div.embedded-notes {
     position: absolute;
@@ -50,6 +59,10 @@
 
     > :last-child {
       margin-bottom: 0;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      color: inherit;
     }
 
     b, strong {
