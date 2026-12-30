@@ -292,6 +292,18 @@ class TagScriptSystemTest < ApplicationSystemTestCase
         assert_equal "1", current_tag_script_slot
       end
 
+      should "switch tag scripts with shift and a number key on layouts that type digits with shift" do
+        switch_mode "Tag script"
+        tag_script_field.set("solo")
+        blur_tag_script_field
+
+        # On a French AZERTY keyboard, the 2 key types "é", and shift+2 types "2".
+        send_keydown(key: "2", code: "Digit2", shiftKey: true)
+
+        assert_notice "Switched to tag script #2. To switch tag scripts, use the number keys."
+        assert_equal "2", current_tag_script_slot
+      end
+
       should "ignore the number key shortcuts while not in tag script mode" do
         send_global_key("2")
 

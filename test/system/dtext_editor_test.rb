@@ -132,6 +132,16 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           end
         end
 
+        should "remove the markup when a shortcut is pressed again with the cursor in the word" do
+          @full_editor_field.set("hello")
+
+          @full_editor_field.send_keys([mod_key, "b"])
+          assert_equal "[b]hello[/b]", @full_editor_field.value
+
+          @full_editor_field.send_keys([mod_key, "b"])
+          assert_equal "hello", @full_editor_field.value
+        end
+
         should "work on non-Latin keyboard layouts" do
           @full_editor_field.set("hello world")
           select_dtext(6, 11, selector: @full_editor_selector)
@@ -472,6 +482,14 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           paste_dtext(url, selector: @full_editor_selector)
 
           assert_equal "hello [[st. louis (azur lane)]]", @full_editor_field.value
+        end
+
+        should "convert a wiki page URL with a # in the title to a working wiki link" do
+          paste_dtext(URI.join(current_url, "/wiki_pages/foo_%23bar").to_s, selector: @full_editor_selector)
+          assert_equal "[[foo #bar]]", @full_editor_field.value
+
+          click_dtext_button("Preview")
+          assert_selector ".new-comment .dtext-preview a[href='/wiki_pages/foo_%23bar']", text: "foo #bar"
         end
 
         should "not convert a wiki page API URL to a wiki link" do

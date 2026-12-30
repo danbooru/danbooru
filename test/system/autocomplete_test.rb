@@ -145,6 +145,32 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_no_selector "ul.ui-autocomplete", visible: true
     end
 
+    should "insert the highlighted completion when Enter is pressed" do
+      create(:tag, name: "bkub", post_count: 42)
+      visit posts_path
+      field = autocomplete("#tags", "bk")
+
+      # Wait for the search for the first letter to finish, so it doesn't replace the highlighted completion.
+      assert_not_matches_css field, ".ui-autocomplete-loading"
+      assert_selector "li[data-autocomplete-value='bkub']", visible: true
+
+      field.send_keys(:down)
+      field.send_keys(:enter)
+
+      assert_equal "bkub ", field.value
+    end
+
+    should "submit the search with ctrl+enter when suggestions are open but none is highlighted" do
+      create(:tag, name: "bkub", post_count: 42)
+      visit posts_path
+      field = autocomplete("#tags", "bku")
+      assert_selector "li[data-autocomplete-value='bkub']", visible: true
+
+      field.send_keys([:control, :enter])
+
+      assert_current_path(/tags=bku(&|\z)/, url: true)
+    end
+
     should "move the cursor and selection by word with ctrl and the arrow keys" do
       visit posts_path
       field = find("#tags")
@@ -187,6 +213,19 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
 
       field.send_keys([:meta, :shift, "z"])
       assert_equal "one", field.value
+    end
+
+    should "undo and redo picking a completion" do
+      create(:tag, name: "1girl", post_count: 42)
+      visit posts_path
+      assert_clicked_autocomplete_equals("1girl ", "1gi")
+      field = find("#tags")
+
+      field.send_keys([mod_key, "z"])
+      assert_equal "1gi", field.value
+
+      field.send_keys([mod_key, :shift, "z"])
+      assert_equal "1girl ", field.value
     end
 
     should "insert completions on click" do
@@ -235,6 +274,13 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
       assert_clicked_autocomplete_equals("[[1girl]] ", "[[1g", selector: @selector)
     end
 
+    should "keep the capitals and underscores that were typed when completing a tag" do
+      create(:tag, name: "long_hair", post_count: 42)
+
+      assert_clicked_autocomplete_equals("[[Long hair]] ", "[[Long h", selector: @selector)
+      assert_clicked_autocomplete_equals("[[Long_hair]] ", "[[Long_h", selector: @selector)
+    end
+
     should "work for mentions" do
       assert_autocomplete_results(["@oneuser"], "@o", selector: @selector)
       assert_autocomplete_results(["@oneuser"], "@oneuser", selector: @selector)
@@ -245,6 +291,17 @@ class AutocompleteSystemTest < ApplicationSystemTestCase
     should "work for searches" do
       create(:tag, name: "solo", post_count: 43)
       assert_clicked_autocomplete_equals("{{1girl solo}} ", "{{1girl so", selector: @selector)
+    end
+
+    should "complete the last tag of a closed search link" do
+      field = find(@selector)
+      field.set("{{solo 1gi}}")
+      field.evaluate_script("this.setSelectionRange(10, 10)")
+      field.send_keys("r") # "{{solo 1gir|}}"
+      assert_selector "ul.ui-autocomplete li[data-autocomplete-value='1girl']"
+
+      field.send_keys(:tab)
+      assert_equal "{{solo 1girl}} ", field.value
     end
 
     should "work for emojis" do
