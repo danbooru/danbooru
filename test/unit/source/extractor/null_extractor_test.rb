@@ -38,6 +38,23 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A profile URL from a site that doesn't have an extractor" do
+      strategy_should_work(
+        "https://ameblo.jp/hanauta-os",
+        image_urls: %w[https://ameblo.jp/hanauta-os],
+        page_url: nil,
+        profile_url: "https://ameblo.jp/hanauta-os",
+        profile_urls: %w[https://ameblo.jp/hanauta-os],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: nil,
+        dtext_artist_commentary_desc: nil,
+      )
+    end
+
     context "A null source with a referer" do
       strategy_should_work(
         "https://httpbin.org/image/jpeg",

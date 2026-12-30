@@ -158,6 +158,9 @@ module Source::Tests::Extractor
       assert_redirects_to("https://vk.com/away.php?to=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq=test%26foo=1", "https://www.google.com/search?q=test&foo=1")
       assert_redirects_to("https://nijie.info/jump.php?https%3A%2F%2Fwww.google.com%2Fsearch%3Fq=test%26foo=1", "https://www.google.com/search?q=test&foo=1")
 
+      assert_redirects_to("https://www.pixiv.net/jump.php?https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Da%2526b", "https://www.google.com/search?q=a%26b")
+      assert_redirects_to("https://unsafelink.com/https://example.com/a%2520b%23c?x=1%262", "https://example.com/a%2520b%23c?x=1%262")
+
       assert_redirects_to("https://www.deviantart.com/users/outgoing?https://www.google.com/search?q=test&foo=1", "https://www.google.com/search?q=test&foo=1")
       assert_redirects_to("https://weibo.cn/sinaurl?u=https://www.google.com/search?q=test&foo=1", "https://www.google.com/search?q=test")
       assert_redirects_to("https://www.pixiv.net/jump.php?https://www.google.com/search?q=test&foo=1", "https://www.google.com/search?q=test&foo=1")

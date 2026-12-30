@@ -113,6 +113,47 @@ module Source::Tests::Extractor
       end
     end
 
+    # Not in the context above, because public posts don't need an access token.
+    context "A public Pawoo post" do
+      strategy_should_work(
+        "https://pawoo.net/@evazion/19451018",
+        image_urls: %w[
+          https://img.pawoo.net/media_attachments/files/001/297/997/original/c4272a09570757c2.png
+          https://img.pawoo.net/media_attachments/files/001/298/028/original/55a6fd252778454b.mp4
+          https://img.pawoo.net/media_attachments/files/001/298/081/original/2588ee9ba808f38f.webm
+          https://img.pawoo.net/media_attachments/files/001/298/084/original/media.mp4
+        ],
+        media_files: [
+          { file_size: 286 },
+          { file_size: 59_950 },
+          { file_size: 47_833 },
+          { file_size: 25_146 },
+        ],
+        page_url: "https://pawoo.net/@evazion/19451018",
+        profile_url: "https://pawoo.net/@evazion",
+        profile_urls: %w[https://pawoo.net/@evazion https://pawoo.net/web/accounts/47806],
+        display_name: nil,
+        username: "evazion",
+        published_at: Time.parse("2017-06-10T23:02:48.412000Z"),
+        updated_at: nil,
+        tags: [
+          ["foo", "https://pawoo.net/tags/foo"],
+          ["bar", "https://pawoo.net/tags/bar"],
+          ["baz", "https://pawoo.net/tags/baz"],
+        ],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          test post please ignore
+
+          blah blah blah
+
+          this is a test 🍕
+
+          "#foo":[https://pawoo.net/tags/foo] "#bar":[https://pawoo.net/tags/bar] "#baz":[https://pawoo.net/tags/baz]
+        EOS
+      )
+    end
+
     context "A status whose API returns an HTML page instead of JSON" do
       should "not raise an error" do
         Source::Extractor::Mastodon.any_instance.stubs(:parsed_get).returns(Nokogiri::HTML5.parse("<html><title>Error</title></html>"))

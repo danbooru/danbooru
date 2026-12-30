@@ -71,6 +71,23 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A malformed Apple Music thumbnail" do
+      strategy_should_work(
+        "https://is1-ssl.mzstatic.com/image/thumb/Music113",
+        image_urls: %w[https://is1-ssl.mzstatic.com/image/thumb/Music113],
+        page_url: nil,
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A deleted or nonexistent Apple Music album page" do
       strategy_should_work(
         "https://music.apple.com/jp/album/1",

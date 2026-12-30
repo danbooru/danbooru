@@ -408,6 +408,46 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A bilibili image url with a t.bilibili.com/:id referer" do
+      strategy_should_work(
+        "https://i0.hdslb.com/bfs/new_dyn/675526fd8baa2f75d7ea0e7ea957bc0811742550.jpg",
+        referer: "https://t.bilibili.com/686082748803186697",
+        image_urls: %w[https://i0.hdslb.com/bfs/new_dyn/675526fd8baa2f75d7ea0e7ea957bc0811742550.jpg],
+        media_files: [{ file_size: 1_536_450 }],
+        page_url: "https://www.bilibili.com/opus/686082748803186697",
+        profile_url: "https://space.bilibili.com/11742550",
+        profile_urls: %w[https://space.bilibili.com/11742550],
+        display_name: "哈米伦的弄笛者",
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          "【崩坏3】少女，泳装，夏日时光！":[https://www.bilibili.com/video/av598699440] 新视频的图片分享！大家记得来康"[崩坏3_送你一朵花]":[https://i0.hdslb.com/bfs/emote/d8c665db9fdc69b3b90c71de3fe05536ac795409.png]
+        EOS
+      )
+    end
+
+    context "A bilibili album image url with a h.bilibili.com/:id referer" do
+      strategy_should_work(
+        "https://i0.hdslb.com/bfs/album/669c0974a2a7508cbbb60b185eddaa0ccf8c5b7a.jpg",
+        referer: "https://h.bilibili.com/83341894",
+        image_urls: %w[https://i0.hdslb.com/bfs/album/669c0974a2a7508cbbb60b185eddaa0ccf8c5b7a.jpg],
+        media_files: [{ file_size: 672_786 }],
+        page_url: "https://h.bilibili.com/83341894",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A t.bilibili.com post with hashtags, mentions, emotes" do
       strategy_should_work(
         "https://t.bilibili.com/601343542258368998",
