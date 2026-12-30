@@ -5,6 +5,7 @@ Generated test files:
   libvips' built-in Display P3 profile (CC0), a hand-written RGB profile with Adobe RGB primaries and gamma 2.2, and a
   hand-written gray profile with gamma 1.8.
 * `test-grey-alpha.png`: the same gradient in greyscale, with an alpha gradient.
+* `test-16bit-transparent.png`, `test-grey-16bit-transparent.png`: fully transparent 64x48 images drawn with libvips.
 * `test-gamma-1.8.png`: the same gradient with a `gAMA` chunk of 1/1.8 and a `cHRM` chunk, but no color profile (#2870).
 * `test-offset-canvas.png`: the same gradient with an `oFFs` offset inside a larger `vpAg` canvas (#7030).
 * `test-1x30000.png`: a 1x30000 greyscale gradient, for extreme aspect ratios (#3570).

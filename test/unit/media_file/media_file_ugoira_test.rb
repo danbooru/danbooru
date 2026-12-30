@@ -35,7 +35,10 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
         "test/files/ugoira/ugoira-95239241-pixiv.zip" => nil,
         "test/files/ugoira/ugoira-95239241-pixivtoolkit.zip" => [150, 150, "952e9401c2268a7cb32d668f5c7db82e"],
         "test/files/ugoira/ugoira-95239241-pixivutil2.zip" => [150, 150, "952e9401c2268a7cb32d668f5c7db82e"],
+        "test/files/ugoira/ugoira-blank-first-frame.zip" => [150, 150, "48da90aa71f889e274ab339806aeae27"],
         "test/files/ugoira/ugoira-compressed.zip" => nil,
+        "test/files/ugoira/ugoira-mixed-jpegs.zip" => [149, 150, "f34d6ca0b45d9fb6bb3b89bf79817aaa"],
+        "test/files/ugoira/ugoira-mixed-pngs.zip" => [147, 150, "5e7752c64558553e2c9bbecd8ba9440f"],
         "test/files/ugoira/ugoira-zip64.zip" => nil,
         "test/files/ugoira/ugoira.zip" => nil,
       )
@@ -53,10 +56,19 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
         "test/files/ugoira/ugoira-95239241-pixiv.zip" => nil,
         "test/files/ugoira/ugoira-95239241-pixivtoolkit.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
         "test/files/ugoira/ugoira-95239241-pixivutil2.zip" => [720, 720, "9384b649c7feccbedc332d4662eda097"],
+        "test/files/ugoira/ugoira-blank-first-frame.zip" => [720, 720, "9c577ca1b32c49bba87a60c9a2e61cba"],
         "test/files/ugoira/ugoira-compressed.zip" => nil,
+        "test/files/ugoira/ugoira-mixed-jpegs.zip" => [713, 720, "92af090adf42dcda0a542fb7abb9a413"],
+        "test/files/ugoira/ugoira-mixed-pngs.zip" => [706, 720, "19b76a8931fc92fbfd5f176839ed7011"],
         "test/files/ugoira/ugoira-zip64.zip" => nil,
         "test/files/ugoira/ugoira.zip" => nil,
       )
+    end
+
+    should "not be blank if the first frame is blank" do
+      preview = MediaFile.open("test/files/ugoira/ugoira-blank-first-frame.zip").preview!(100, 100)
+
+      assert_not_equal([255, 255, 255], Vips::Image.new_from_file(preview.path).getpoint(50, 50))
     end
   end
 
@@ -882,6 +894,32 @@ class MediaFileUgoiraTest < ActiveSupport::TestCase
       b = Thread.new { MediaFile.open("test/files/ugoira/ugoira-100260240-png-danbooru.zip").convert }
 
       assert_nothing_raised { [a, b].each(&:value) }
+    end
+
+    should "keep every frame if the frames are a mix of greyscale, 4:4:4, and 4:2:0 JPEGs" do
+      video = MediaFile.open("test/files/ugoira/ugoira-mixed-jpegs.zip").webm
+
+      assert_equal([100, 2000, 300], video.frame_durations)
+      assert_equal([100, 101], video.dimensions)
+    end
+
+    should "keep every frame if the frames are a mix of greyscale, RGB, and RGBA PNGs" do
+      video = MediaFile.open("test/files/ugoira/ugoira-mixed-pngs.zip").webm
+
+      assert_equal([100, 2000, 300], video.frame_durations)
+      assert_equal([50, 51], video.dimensions)
+    end
+
+    should "keep the timing of identical frames with very short and very long delays" do
+      frame = Rails.root.join("test/files/jpg/test.jpg").to_s
+
+      video = MediaFile::Ugoira.new([frame] * 4, frame_delays: [10, 10, 15, 30_000]).webm
+      assert_equal([10, 10, 15, 30_000], video.frame_durations)
+      assert_equal(30.035, video.duration)
+
+      video = MediaFile::Ugoira.new([frame] * 2, frame_delays: [30_000, 10]).webm
+      assert_equal([30_000, 10], video.frame_durations)
+      assert_equal(30.01, video.duration)
     end
 
     context "with odd dimensions" do
