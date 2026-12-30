@@ -2488,6 +2488,29 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["The file isn't available. It may have failed to upload or been deleted. Try uploading it again"], response.parsed_body.dig("errors", "base"))
       end
 
+      should "return a 422 error when posting a file that's still processing in the API" do
+        upload = create(:upload, uploader: @user, status: "processing", media_asset_count: 1, upload_media_assets: [build(:upload_media_asset, media_asset: nil, status: "pending")])
+
+        assert_no_difference("Post.count") do
+          post_auth posts_path(format: :json), @user, params: { upload_media_asset_id: upload.upload_media_assets.first.id, post: { rating: "g", tag_string: "tagme" }}
+        end
+
+        assert_response 422
+        assert_equal(["The file isn't available. It may have failed to upload or been deleted. Try uploading it again"], response.parsed_body.dig("errors", "base"))
+      end
+
+      should "re-render the upload form with the tags as they were typed when the file failed or was deleted" do
+        upload = create(:upload, uploader: @user, media_asset_count: 1, status: "completed")
+        asset = create(:upload_media_asset, upload: upload, status: "active", media_asset: create(:media_asset, status: "failed"))
+
+        assert_no_difference("Post.count") do
+          post_auth posts_path, @user, params: { upload_media_asset_id: asset.id, post: { rating: "q", tag_string: "tagme" }}
+        end
+
+        assert_response :success
+        assert_select "textarea[name='post[tag_string]']", text: "tagme"
+      end
+
       should "show the original post's errors if merging tags into a duplicate fails" do
         media_asset = create(:media_asset)
         post = create_post!(tag_string: "post1", media_asset: media_asset)
@@ -2769,6 +2792,126 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         create_post!(user: create(:contributor_user))
         assert_rate_limit("posts:create", per_minute: 1, burst: 1)
       end
+
+      should "allow posting the old file of a replaced post as a new post" do
+        create_upload!("test/files/jpg/test.jpg", user: @user)
+        post_auth posts_path, @user, params: { upload_media_asset_id: UploadMediaAsset.last.id, post: { rating: "g", tag_string: "tagme" }}
+        original = Post.last
+        old_md5 = original.md5
+        file = Rack::Test::UploadedFile.new("test/files/png/test.png")
+        post_auth post_replacements_path, create(:admin_user), params: { post_id: original.id, post_replacement: { replacement_file: file }}
+        assert_not_equal(old_md5, original.reload.md5)
+
+        create_upload!("test/files/jpg/test.jpg", user: @user)
+        upload = Upload.last
+        get_auth upload_path(upload), @user
+        assert_response :success
+
+        assert_difference("Post.count", 1) do
+          post_auth posts_path, @user, params: { upload_media_asset_id: upload.upload_media_assets.sole.id, post: { rating: "g", tag_string: "tagme" }}
+        end
+        assert_equal(old_md5, Post.last.md5)
+      end
+
+      should "still create the post when it's autobanned and has the fav:me metatag" do
+        user = create(:user)
+        artist = create(:artist, is_banned: true)
+        upload = create(:upload, uploader: user, media_asset_count: 1, status: "completed")
+        asset = create(:upload_media_asset, upload: upload, media_asset: create(:media_asset))
+
+        post_auth posts_path, user, params: { upload_media_asset_id: asset.id, post: { rating: "g", tag_string: "#{artist.name} fav:me upvote:me aaa" }}
+
+        assert_redirected_to Post.last
+        assert_equal(user, Post.last.uploader)
+        assert_equal(true, Post.last.is_banned?)
+        assert_equal([artist.name, "aaa"].sort, Post.last.tag_array.sort)
+        assert_equal(0, Post.last.favorites.count)
+      end
+
+      context "with metatags" do
+        setup do
+          @uploader = create(:gold_user)
+          upload = create(:upload, uploader: @uploader, media_asset_count: 1, status: "completed")
+          @asset = create(:upload_media_asset, upload: upload, media_asset: build(:media_asset))
+        end
+
+        should "apply the metatags that need the new post's ID" do
+          parent, child1, child2 = create_list(:post, 3)
+          pool = as(@user) { create(:pool) }
+          favgroup = create(:favorite_group, creator: @uploader)
+          tags = "aaa rating:e parent:#{parent.id} child:#{child1.id},#{child2.id} pool:#{pool.id} newpool:Fresh favgroup:#{favgroup.id} newfavgroup:New fav:me upvote:self"
+
+          assert_difference("Post.count", 1) do
+            post_auth posts_path, @uploader, params: { upload_media_asset_id: @asset.id, post: { tag_string: tags }}
+          end
+
+          post = Post.last
+          assert_redirected_to post
+          assert_equal("aaa", post.tag_string)
+          assert_equal(["e", parent.id], [post.rating, post.parent_id])
+          assert_equal([child1.id, child2.id], post.children.map(&:id))
+          assert_equal([true, true], [post.has_children?, parent.reload.has_children?])
+          assert_equal([post.id], pool.reload.post_ids)
+          assert_equal([post.id], Pool.find_by!(name: "Fresh").post_ids)
+          assert_equal([post.id], favgroup.reload.post_ids)
+          assert_equal([post.id], FavoriteGroup.find_by!(name: "New").post_ids)
+          assert_equal([1, 1], [post.score, post.fav_count])
+          assert_equal(1, post.versions.count)
+        end
+
+        should "not create the pool in newpool: when the upload fails" do
+          assert_no_difference(["Post.count", "Pool.count"]) do
+            post_auth posts_path, @uploader, params: { upload_media_asset_id: @asset.id, post: { rating: "g", tag_string: "aaa newpool:Failing_Pool parent:99999999" }}
+          end
+
+          assert_match(/Parent post does not exist/, response.body)
+        end
+      end
+
+      context "with blank or malformed params" do
+        setup do
+          @media_asset = create(:media_asset)
+          @upload_media_asset = create(:upload_media_asset, upload: create(:upload, uploader: @user, media_asset_count: 1, status: "completed"), media_asset: @media_asset)
+        end
+
+        should "keep the original post's rating if a duplicate is uploaded with a blank one" do
+          original = create(:post, rating: "s", tag_string: "aaa", media_asset: @media_asset)
+          post_auth posts_path(format: :json), @user, params: { upload_media_asset_id: @upload_media_asset.id, post: { tag_string: "bbb", rating: "" }}, as: :json
+
+          assert_equal("aaa bbb", original.reload.tag_string)
+          assert_equal("s", original.rating)
+        end
+
+        should "show the upload page again when the rating is invalid" do
+          upload_media_asset = create(:upload_media_asset, upload: create(:upload, uploader: @user, media_asset_count: 1, status: "completed"), media_asset: create(:media_asset), status: "active")
+          post_auth posts_path, @user, params: { upload_media_asset_id: upload_media_asset.id, post: { rating: "x", tag_string: "aaa" }}
+          assert_select "textarea[name='post[tag_string]']", text: "aaa"
+        end
+      end
+
+      should "keep the rating, source, parent, commentary, and approval checkbox when posting fails" do
+        user = create(:contributor_user)
+        parent = create(:post)
+        upload = create(:completed_file_upload, uploader: user)
+        source = "https://example.com/#{"a" * 1200}"
+
+        assert_no_difference("Post.count") do
+          post_auth posts_path, user, params: {
+            upload_media_asset_id: upload.upload_media_assets.first.id,
+            post: { rating: "q", tag_string: "tagme", source: source, parent_id: parent.id, is_pending: "1", artist_commentary: { original_title: "title", translated_description: "text" }},
+          }
+        end
+
+        assert_response :success
+        assert_equal("Source is too long (maximum is 1200 characters)", flash[:notice])
+        assert_select "input[name='post[rating]'][checked]", count: 1
+        assert_select "input[name='post[rating]'][value=q][checked]"
+        assert_equal(source, css_select("input[name='post[source]']").first["value"])
+        assert_equal(parent.id.to_s, css_select("input[name='post[parent_id]']").first["value"])
+        assert_equal("title", css_select("input[name='post[artist_commentary][original_title]']").first["value"])
+        assert_equal("text", css_select("textarea[name='post[artist_commentary][translated_description]']").text.strip)
+        assert_select "input[type=checkbox][name='post[is_pending]'][checked]"
+      end
     end
 
     context "update action" do
@@ -2787,6 +2930,35 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to post_path(@post)
         assert_equal("bbb", @post.reload.tag_string)
         assert_match(/Couldn't add post to pool ##{pool.id}: You can't add posts to a deleted pool/, flash[:notice])
+      end
+
+      should "add the post to pools and favgroups with special characters in their names" do
+        pool1 = as(@user) { create(:pool, name: '\(^o^)/') }
+        pool2 = as(@user) { create(:pool, name: "foo_(bar") }
+        pool3 = as(@user) { create(:pool, name: "foo)_x") }
+        pool4 = as(@user) { create(:pool, name: 'x"y"') }
+        favgroup = create(:favorite_group, creator: @user, name: '\(^o^)/')
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: 'aaa pool:\(^o^)/ pool:foo_(bar pool:foo)_x pool:x"y" favgroup:\(^o^)/ zzz' }}
+
+        assert_redirected_to post_path(@post)
+        assert_equal("aaa zzz", @post.reload.tag_string)
+        assert_equal([@post.id], pool1.reload.post_ids)
+        assert_equal([@post.id], pool2.reload.post_ids)
+        assert_equal([@post.id], pool3.reload.post_ids)
+        assert_equal([@post.id], pool4.reload.post_ids)
+        assert_equal([@post.id], favgroup.reload.post_ids)
+      end
+
+      should "not add the post to a pool or favgroup when the ID has extra characters after it" do
+        pool = as(@user) { create(:pool) }
+        favgroup = create(:favorite_group, creator: @user)
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaaa pool:#{pool.id}abc favgroup:#{favgroup.id}abc" }}
+
+        assert_redirected_to post_path(@post)
+        assert_match(/Pool not found/, flash[:notice])
+        assert_equal([], pool.reload.post_ids)
+        assert_equal([], favgroup.reload.post_ids)
       end
 
       should "not overflow the session cookie when adding many new tags" do
@@ -2824,6 +2996,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_match(/post-preview-225/, response.body)
         assert_match(/post-preview-score/, response.body)
+      end
+
+      should "keep the post's other tags when a tag script is applied" do
+        post = create(:post, tag_string: "aaa ccc")
+        put_auth post_path(post, format: :js), create(:user), xhr: true, params: { mode: "tag-script", post: { old_tag_string: "", tag_string: "bbb -ccc" }}
+
+        assert_response :success
+        assert_equal("aaa bbb", post.reload.tag_string)
       end
 
       should "show an error when a tag script has an invalid parent: metatag" do
@@ -2946,6 +3126,292 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("aaaa", @post.reload.tag_string)
         assert_nil(Tag.find_by_name("cccc"))
       end
+
+      should "keep other people's changes when approving with status:active" do
+        approver = create(:approver)
+        post = as(@user) { create(:pending_post, tag_string: "aaa bbb", rating: "s", source: "https://example.com/a") }
+        as(create(:user)) { post.update!(tag_string: "aaa bbb zzz", rating: "e", source: "https://example.com/b") }
+
+        assert_difference("post.versions.count", 1) do
+          put_auth post_path(post), approver, params: { post: { old_tag_string: "aaa bbb", tag_string: "aaa ccc status:active", old_rating: "s", rating: "s", old_source: "https://example.com/a", source: "https://example.com/a" }}
+        end
+
+        assert_redirected_to post
+        assert_equal("aaa ccc zzz", post.reload.tag_string)
+        assert_equal("e", post.rating)
+        assert_equal("https://example.com/b", post.source)
+        assert_equal(true, post.is_active?)
+        assert_equal(approver, post.approver)
+      end
+
+      should "keep the other changes made in the same edit when approving with status:active" do
+        approver = create(:approver)
+        post = as(@user) { create(:pending_post, tag_string: "aaa bbb", rating: "g", source: "https://example.com/a") }
+        put_auth post_path(post), approver, params: { post: { old_tag_string: "aaa bbb", tag_string: "aaa ccc status:active", old_rating: "g", rating: "s", old_source: "https://example.com/a", source: "https://example.com/b" }}
+
+        assert_redirected_to post
+        assert_equal(true, post.reload.is_active?)
+        assert_equal(approver, post.approver)
+        assert_equal(["aaa ccc", "s", "https://example.com/b"], [post.tag_string, post.rating, post.source])
+      end
+
+      should "keep a parent changed by someone else while the edit form was open" do
+        old_parent = create(:post)
+        new_parent = create(:post)
+        post = create(:post, parent: old_parent)
+        as(create(:user)) { post.update!(parent: new_parent) }
+
+        put_auth post_path(post), create(:user), params: { post: { tag_string: "aaa", old_tag_string: "", parent_id: old_parent.id, old_parent_id: old_parent.id }}
+        assert_redirected_to post
+        assert_equal(new_parent.id, post.reload.parent_id)
+        assert_includes(post.tag_array, "aaa")
+      end
+
+      should "let metatags override the unchanged fields in the edit form" do
+        parent = create(:post)
+        as(@user) { @post.update!(rating: "e", source: "https://example.com/1", parent: parent) }
+        fields = { old_rating: "e", rating: "e", old_source: "https://example.com/1", source: "https://example.com/1", old_parent_id: parent.id, parent_id: parent.id }
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa source:none parent:none rating:s", **fields }}
+        assert_redirected_to @post
+        assert_equal(["s", "", nil], [@post.reload.rating, @post.source, @post.parent_id])
+
+        fields = { old_rating: "s", rating: "s", old_source: "", source: "", old_parent_id: "", parent_id: "" }
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa rating:e source:https://example.com/2 parent:#{parent.id}", **fields }}
+        assert_redirected_to @post
+        assert_equal(["e", "https://example.com/2", parent.id], [@post.reload.rating, @post.source, @post.parent_id])
+      end
+
+      should "keep the score and votes consistent when favoriting and downvoting" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa downvote:self" }}
+        assert_equal([-1, 0], [@post.reload.score, @post.fav_count])
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa fav:self" }}
+        assert_equal([1, 1], [@post.reload.score, @post.fav_count])
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa downvote:self" }}
+        assert_equal([-1, 1], [@post.reload.score, @post.fav_count])
+
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa -fav:self" }}
+        assert_equal([-1, 0], [@post.reload.score, @post.fav_count])
+        assert_equal([-1], @post.votes.active.map(&:score))
+      end
+
+      should "count favoriting and upvoting in the same edit as one vote" do
+        user = create(:builder_user)
+        post = create(:post, tag_string: "aaa")
+
+        put_auth post_path(post), user, params: { post: { tag_string: "aaa fav:me upvote:me" }}
+
+        assert_redirected_to post
+        assert_equal([1, 1, 1], [post.reload.score, post.up_score, post.fav_count])
+        assert_equal(1, post.votes.active.count)
+      end
+
+      should "not create new tags when an edit from the post index fails validation" do
+        post = create(:post, tag_string: "aaaa")
+
+        put_auth post_path(post, format: :js), create(:user), params: { post: { tag_string: "aaaa brand_new_tag parent:999999999" }}
+
+        assert_response :success
+        assert_equal("aaaa", post.reload.tag_string)
+        assert_nil(Tag.find_by_name("brand_new_tag"))
+      end
+
+      should "return a 422 error for a blank rating" do
+        post = create(:post, rating: "s")
+        put_auth post_path(post, format: :json), @user, params: { post: { rating: "" }}, as: :json
+
+        assert_response 422
+        assert_equal(["not selected"], response.parsed_body.dig("errors", "rating"))
+        assert_equal("s", post.reload.rating)
+      end
+
+      should "save a null source as empty and still show the post's pages" do
+        post = create(:post, source: "https://www.example.com/foo.jpg")
+        put_auth post_path(post, format: :json), @user, params: { post: { source: nil }}, as: :json
+
+        assert_response :success
+        assert_equal("", post.reload.source)
+
+        get post_path(post)
+        assert_response :success
+
+        get post_path(post, format: :json)
+        assert_response :success
+
+        get post_versions_path(search: { post_id: post.id })
+        assert_response :success
+      end
+
+      should "apply the other metatags when the favgroup doesn't exist or the user doesn't have permission" do
+        post = create(:post, tag_string: "aaa")
+        user = create(:gold_user)
+
+        put_auth post_path(post), user, params: { post: { tag_string: "aaa favgroup:does_not_exist status:banned upvote:self" }}
+        assert_equal([1], post.reload.votes.pluck(:score))
+      end
+
+      should "still save the edit when it adds a restricted tag and has the fav:me metatag" do
+        user = create(:user)
+        post = create(:post, tag_string: "aaa")
+
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          put_auth post_path(post), user, params: { post: { tag_string: "aaa bbb restricted_tag fav:me" }}
+        end
+
+        assert_response :redirect
+        assert_equal("aaa bbb restricted_tag", post.reload.tag_string)
+        assert_equal(0, post.favorites.count)
+      end
+
+      should "link to every tag in the notice when an edit creates a few new tags" do
+        post = as(@user) { create(:post, tag_string: "tagme") }
+        put_auth post_path(post), @user, params: { post: { tag_string: "tagme new_tag_1 new_tag_2" }}
+        follow_redirect!
+
+        assert_select "#notice a", text: "new_tag_1"
+        assert_select "#notice a", text: "new_tag_2"
+      end
+
+      should "keep a tag when one of its aliases is added next to it" do
+        create(:tag_alias, antecedent_name: "miku_h", consequent_name: "hatsune_miku")
+        as(@user) { @post.update!(tag_string: "hatsune_miku solo") }
+
+        put_auth post_path(@post), @user, params: { post: { old_tag_string: "hatsune_miku solo", tag_string: "solo hatsune_miku miku_h" }}
+
+        assert_redirected_to @post
+        assert_equal("hatsune_miku solo", @post.reload.tag_string)
+      end
+
+      should "remove a tag without creating a new one when it has a negated and capitalized category prefix" do
+        builder = create(:builder_user)
+
+        as(builder) { @post.update!(tag_string: "aaaa chen") }
+
+        put_auth post_path(@post), builder, params: { post: { old_tag_string: "", tag_string: "-Char:Chen" }}
+
+        assert_redirected_to @post
+        assert_equal("aaaa", @post.reload.tag_string)
+        assert_equal(false, Tag.exists?(name: "char:chen"))
+      end
+
+      should "add the post to a pool whose name starts with a quote" do
+        post = as(@user) { create(:post, tag_string: "aaa bbb") }
+
+        pool1 = as(@user) { create(:pool, name: "'Til_Dawn") }
+        pool2 = as(@user) { create(:pool, name: "\"Oh\"_My") }
+        put_auth post_path(post), @user, params: { post: { tag_string: "aaa bbb pool:\"'Til_Dawn\" pool:\"\\\"Oh\\\"_My\"" }}
+
+        assert_redirected_to post
+        assert_equal([post.id], pool1.reload.post_ids)
+        assert_equal([post.id], pool2.reload.post_ids)
+        assert_equal("aaa bbb", post.reload.tag_string)
+      end
+
+      should "show a warning for a newpool: metatag with a name of only digits" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa bbb newpool:2147483647" }}
+
+        assert_redirected_to @post
+        assert_match(/Couldn't create pool: .*digits/, flash[:notice])
+        assert_equal(0, Pool.count)
+      end
+
+      should "show a warning for a search metatag that can't be used in edits" do
+        post = as(@user) { create(:post, tag_string: "aaa bbb") }
+
+        put_auth post_path(post), @user, params: { post: { tag_string: "aaa bbb score:5" }}
+
+        assert_redirected_to post
+        assert_match(/score:5/, flash[:notice])
+        assert_equal("aaa bbb", post.reload.tag_string)
+      end
+
+      should "not add a tag that starts with the name of a search metatag" do
+        post = create(:post, tag_string: "tagme")
+
+        put_auth post_path(post), create(:user), params: { post: { tag_string: "tagme width:abc" }}
+
+        assert_redirected_to post_path(post)
+        assert_equal("tagme", post.reload.tag_string)
+        assert_match(/'width:abc' cannot begin with 'width:'/, flash[:notice])
+      end
+
+      context "with an ID too big for the database" do
+        setup do
+          @post = as(@user) { create(:post, tag_string: "aaa bbb") }
+        end
+
+        should "save the tags and show a warning for a pool" do
+          put_auth post_path(@post), @user, params: { post: { tag_string: "aaa pool:99999999999999999999 zzz" }}
+
+          assert_redirected_to @post
+          assert_match(/Couldn't add post to pool: Pool not found/, flash[:notice])
+          assert_equal("aaa zzz", @post.reload.tag_string)
+        end
+
+        should "show an error for a parent" do
+          put_auth post_path(@post), @user, params: { post: { tag_string: "aaa parent:99999999999999999999" }}
+
+          assert_redirected_to @post
+          assert_match(/Parent post does not exist/, flash[:notice])
+          assert_equal(["aaa bbb", nil], [@post.reload.tag_string, @post.parent_id])
+        end
+
+        should "still save the other tags" do
+          post = create(:post, tag_string: "aaa")
+          user = create(:user, created_at: 2.weeks.ago)
+
+          put_auth post_path(post, format: :json), user, params: { post: { tag_string: "aaa bbb pool:99999999999999999999 -pool:99999999999999999999" }}
+          assert_response 200
+          assert_equal("aaa bbb", post.reload.tag_string)
+
+          put_auth post_path(post, format: :json), user, params: { post: { tag_string: "aaa bbb ccc favgroup:99999999999999999999 -favgroup:99999999999999999999" }}
+          assert_response 200
+          assert_equal("aaa bbb ccc", post.reload.tag_string)
+
+          put_auth post_path(post, format: :json), user, params: { post: { tag_string: "aaa bbb ccc ddd child:99999999999999999999 -child:99999999999999999999" }}
+          assert_response 200
+          assert_equal("aaa bbb ccc ddd", post.reload.tag_string)
+        end
+      end
+
+      should "add a tag with a quoted name and a category prefix" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa char:\"xx yy\"" }}
+
+        assert_redirected_to @post
+        assert_equal("aaa xx_yy", @post.reload.tag_string)
+        assert_equal("Character", Tag.find_by!(name: "xx_yy").category_name)
+      end
+
+      should "return the new score after upvoting with a metatag" do
+        put_auth post_path(@post, format: :json), @user, params: { post: { tag_string: "aaa upvote:me" }}
+
+        assert_response :success
+        assert_equal(1, response.parsed_body["score"])
+        assert_equal(1, @post.reload.score)
+      end
+
+      should "save a DeviantArt image URL as the source when its token isn't valid JSON" do
+        url = "https://api-da.wixmp.com/_api/download/file?downloadToken=e30.#{Base64.strict_encode64("{nope")}.x"
+        post = as(@user) { create(:post) }
+        put_auth post_path(post), @user, params: { post: { source: url }}
+
+        assert_redirected_to post
+        assert_match(/downloadToken=e30/, post.reload.source)
+      end
+
+      should "not let users add more tags to a post that's over the tag limit" do
+        post = create(:post, tag_string: "aaa bbb ccc ddd", rating: "g")
+
+        stub_const(Post, :MAX_TAG_COUNT, 3) do
+          put_auth post_path(post), create(:user), params: { post: { tag_string: "aaa bbb ccc ddd eee" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["Post cannot have more than 3 tags"], response.parsed_body.dig("errors", "base"))
+        assert_equal("aaa bbb ccc ddd", post.reload.tag_string)
+      end
     end
 
     context "destroy action" do
@@ -3023,6 +3489,42 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, @post.flags.count)
         assert_match(/Danbooru\.Utility\.error/, response.body)
       end
+
+      should "show an error and leave a flagged post in the modqueue when the reason is too long" do
+        flag = create(:post_flag, post: @post, reason: "blah")
+        assert_equal(true, @post.reload.is_flagged?)
+        delete_auth post_path(@post), @approver, params: { commit: "Delete", post: { reason: "x" * 200 }}
+
+        assert_redirected_to @post
+        assert_match(/too long/, flash[:notice])
+        assert_equal([false, true], [@post.reload.is_deleted?, @post.is_flagged?])
+        assert_equal("pending", flag.reload.status)
+        assert_equal([flag], @post.flags.to_a)
+      end
+
+      should "return an error for a blank reason in the API" do
+        post = create(:post)
+        delete_auth post_path(post), create(:approver), params: { commit: "Delete", post: { reason: "" }}, as: :json
+
+        assert_response 422
+        assert_match(/blank/, response.parsed_body.dig("errors", "base").join)
+        assert_equal(false, post.reload.is_deleted?)
+        assert_equal(0, post.flags.count)
+      end
+
+      should "only update the parent's active children flag when deleting and undeleting its only child" do
+        parent = create(:post)
+        child = create(:post, parent: parent)
+        assert_equal([true, true], [parent.reload.has_children?, parent.has_active_children?])
+
+        delete_auth post_path(child), @approver, params: { commit: "Delete", post: { reason: "test" }}
+        assert_equal(true, child.reload.is_deleted?)
+        assert_equal([true, false], [parent.reload.has_children?, parent.has_active_children?])
+
+        post_auth post_approvals_path(post_id: child.id, format: :js), @approver
+        assert_equal(false, child.reload.is_deleted?)
+        assert_equal([true, true], [parent.reload.has_children?, parent.has_active_children?])
+      end
     end
 
     context "revert action" do
@@ -3093,6 +3595,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         put_auth revert_post_path(@post), @user, params: { version_id: { a: @post.versions.first.id }}
         assert_response 400
+      end
+
+      should "keep the current rating when the version doesn't have one" do
+        post = as(@user) { create(:post, tag_string: "aaa", rating: "s") }
+        post.versions.first.update_columns(rating: nil) # rubocop:disable Rails/SkipsModelValidations
+        travel(2.hours)
+        as(create(:user)) { post.update!(tag_string: "bbb", rating: "q") }
+
+        put_auth revert_post_path(post), @user, params: { version_id: post.versions.first.id }
+
+        assert_redirected_to post
+        assert_nil(flash[:notice])
+        assert_equal("aaa", post.reload.tag_string)
+        assert_equal("q", post.rating)
       end
     end
 

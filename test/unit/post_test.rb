@@ -196,6 +196,19 @@ class PostTest < ActiveSupport::TestCase
         post.delete!("test")
         assert_equal(true, post.is_deleted?)
       end
+
+      should "not delete the post again from an old copy of it" do
+        post = create(:post)
+        stale_post = Post.find(post.id)
+        approver = create(:approver)
+
+        post.delete!("one", user: approver)
+        stale_post.delete!("two", user: create(:approver))
+
+        assert_equal(["Post is deleted and cannot be flagged"], stale_post.errors.full_messages)
+        assert_equal([["one", approver.id]], post.flags.pluck(:reason, :creator_id))
+        assert_equal([approver.id], ModAction.post_delete.where(subject: post).pluck(:creator_id))
+      end
     end
   end
 
@@ -1712,6 +1725,21 @@ class PostTest < ActiveSupport::TestCase
             assert_equal(0, @post.disapprovals.count)
             assert_equal(true, @post.reload.is_active?)
             assert_equal([@post.id], pool.reload.post_ids)
+          end
+
+          should "apply the rest of the metatags after ones with blank values" do
+            approver = create(:approver)
+            as(approver) do
+              @post.update(tag_string: "aaa pool: favgroup: -pool:none -favgroup: newpool: newfavgroup: child: disapproved: status: fav:me")
+            end
+
+            warnings = @post.warnings.full_messages.join("\n")
+            assert_match(/Couldn't add post to pool: Pool not found/, warnings)
+            assert_match(/Couldn't create pool/, warnings)
+            assert_match(/Couldn't create favgroup/, warnings)
+            assert_match(/Couldn't apply disapproved: metatag/, warnings)
+            assert_equal("aaa", @post.reload.tag_string)
+            assert_equal(true, Favorite.exists?(post: @post, user: approver))
           end
         end
 
