@@ -65,9 +65,22 @@ class DanbooruURLTest < ActiveSupport::TestCase
         assert_equal("https://example.com/Foo", parse("HTTPS://EXAMPLE.com/Foo").to_normalized_s)
       end
 
+      should "ignore a trailing dot in the host" do
+        url = parse("https://www.pixiv.net./artworks/1")
+
+        assert_equal("www.pixiv.net", url.host)
+        assert_equal("pixiv.net", url.domain)
+        assert_equal("https://www.pixiv.net/artworks/1", url.to_normalized_s)
+      end
+
       should "treat backslashes as slashes and resolve dot segments like browsers do" do
         assert_equal("/a/b", parse('https://example.com\a\b').path)
         assert_equal("/b/c", parse("https://example.com/a/../b/./c").path)
+      end
+
+      should "not treat dots next to an encoded newline as dot segments" do
+        assert_equal("https://example.com/foo%0A.jpg", parse("https://example.com/foo%0A.jpg").to_normalized_s)
+        assert_equal("https://example.com/a/b/..%0Ac/d", parse("https://example.com/a/b/..%0Ac/d").to_normalized_s)
       end
 
       should "percent-encode Unicode spaces in the path as UTF-8" do
@@ -144,6 +157,12 @@ class DanbooruURLTest < ActiveSupport::TestCase
         assert_equal("https://www.example.com/a/b.png?x=1#top", @url.with(file_ext: "png").to_s)
         assert_equal("https://www.example.com/a/b.jpg?y=2%20%263#top", @url.with(params: { y: "2 &3" }).to_s)
         assert_equal("https://www.example.com/a/b.jpg?z=1#top", @url.with("query" => "z=1").to_s)
+      end
+
+      should "keep double-escaped characters in the other components" do
+        url = parse("https://example.com/a%2525b%2Fc?x=%2525#%2525")
+
+        assert_equal("https://foo.com/a%2525b%2Fc?x=%2525#%2525", url.with(host: "foo.com").to_normalized_s)
       end
 
       should "return the same URL if nothing changes" do

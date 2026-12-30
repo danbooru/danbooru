@@ -172,6 +172,21 @@ class DanbooruUserAgentTest < ActiveSupport::TestCase
     end
   end
 
+  context "UserAgent#product_version" do
+    should "return the browser and its major version" do
+      assert_equal("Chrome 137", Danbooru::UserAgent.new("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36").product_version)
+      assert_equal("Chrome 91", Danbooru::UserAgent.new("Mozilla/5.0 (iPhone; CPU iPhone OS 14_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/91.0.4472.80 Mobile/15E148 Safari/604.1").product_version)
+      assert_equal("Firefox 89", Danbooru::UserAgent.new("Mozilla/5.0 (X11; Linux x86_64; rv:89.0) Gecko/20100101 Firefox/89.0").product_version)
+      assert_equal("Safari 14", Danbooru::UserAgent.new("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1.1 Safari/605.1.15").product_version)
+    end
+  end
+
+  context "UserAgent#full_product_version" do
+    should "return the product and its full version" do
+      assert_equal("curl/7.61.1", Danbooru::UserAgent.new("curl/7.61.1").full_product_version)
+    end
+  end
+
   context "UserAgent#device" do
     should "parse Android manufacturer and model names correctly" do
       assert_device_equals("SAMSUNG SM-G781B", "Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-G781B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36")

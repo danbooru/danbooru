@@ -149,6 +149,14 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "parse JSON responses that aren't in UTF-8" do
+        body = { a: "東方" }.to_json.encode("Shift_JIS")
+
+        with_scripted_server([200, { "Content-Type" => "application/json; charset=Shift_JIS" }, body]) do |url|
+          assert_equal({ "a" => "東方" }, Danbooru::Http.parsed_get(url))
+        end
+      end
+
       should "decompress gzipped responses under the max size" do
         with_local_server("<p>hello</p>", gzip: true) do |url|
           response = Danbooru::Http.max_size(1_000).get(url)
@@ -259,6 +267,16 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         assert_equal({ abc: "1", def: "3", ghi: "4" }, resp4.parse["cookies"].symbolize_keys)
       end
 
+      should "stop sending a cookie after the site deletes it" do
+        http = Danbooru::Http.new
+
+        http.get("https://httpbingo.org/cookies/set?abc=1&def=2")
+        assert_equal({ "abc" => "1", "def" => "2" }, http.get("https://httpbingo.org/cookies").parse["cookies"])
+
+        http.get("https://httpbingo.org/cookies/delete?abc")
+        assert_equal({ "def" => "2" }, http.get("https://httpbingo.org/cookies").parse["cookies"])
+      end
+
       should "work for a URL with an invalid percent-escape in the query string" do
         resp = Danbooru::Http.get(httpbin_url("get?q=100%zz"))
 
@@ -345,6 +363,15 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
 
         assert_equal(404, error.response.status)
+      end
+
+      should "return the response for a successful get! request" do
+        with_scripted_server([200, {}, "abc"]) do |url|
+          response = Danbooru::Http.new.get!(url)
+
+          assert_equal(200, response.status)
+          assert_equal("abc", response.body)
+        end
       end
 
       should "return a Danbooru::Http::Response" do
@@ -515,6 +542,20 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         end
       end
 
+      should "follow redirects to URLs with unescaped UTF-8 characters" do
+        with_scripted_server([302, { "Location" => "/日本語.jpg" }, ""], [200, {}, "ok"]) do |url, requests|
+          assert_equal("ok", Danbooru::Http.get(url).body)
+          assert_match(%r{\AGET /%E6%97%A5%E6%9C%AC%E8%AA%9E\.jpg HTTP}, requests.second)
+        end
+      end
+
+      should "follow redirects to URLs with unescaped characters that aren't UTF-8" do
+        with_scripted_server([302, { "Location" => "/caf\xE9" }, ""], [200, {}, "ok"]) do |url, requests|
+          assert_equal("ok", Danbooru::Http.get(url).body)
+          assert_match(%r{\AGET /caf%E9 HTTP}, requests.second)
+        end
+      end
+
       should "convert POST to GET and drop the body on a cross-origin 301 redirect" do
         with_redirect_server do |port|
           to = Danbooru::URL.escape("http://localhost:#{port}/echo")
@@ -594,6 +635,15 @@ class DanbooruHttpTest < ActiveSupport::TestCase
         url = Danbooru::Http.redirect_url(httpbin_url("redirect-to"), method: "GET", params: { url: "https://example.com/?a=1&b=2" })
         assert_equal("https://example.com/?a=1&b=2", url.to_s)
       end
+
+      should "return a usable URL when the Location header has unescaped UTF-8 characters" do
+        with_scripted_server([302, { "Location" => "https://example.com/東方" }, ""]) do |url|
+          redirect_url = Source::URL.parse(Danbooru::Http.redirect_url(url).to_s)
+
+          assert_equal("https://example.com/東方", redirect_url.to_normalized_s)
+          assert_equal(Encoding::UTF_8, redirect_url.to_normalized_s.encoding)
+        end
+      end
     end
 
     context "cache feature" do
@@ -619,6 +669,19 @@ class DanbooruHttpTest < ActiveSupport::TestCase
           assert_equal([200, body, "text/plain", url], [response1.status, response1.to_s, response1.mime_type, response1.uri.to_s])
           assert_equal([200, body, "text/plain", url], [response2.status, response2.to_s, response2.mime_type, response2.uri.to_s])
           assert_equal(response1.headers.to_h, response2.headers.to_h)
+        end
+      end
+
+      should "keep the encoding of cached responses that aren't UTF-8" do
+        body = "<p>日本語</p>".encode("Shift_JIS")
+
+        with_scripted_server([200, { "Content-Type" => "text/html; charset=Shift_JIS" }, body]) do |url, requests|
+          http = Danbooru::Http.cache(1.minute)
+
+          assert_equal(body, http.get(url).body)
+          assert_equal(body, http.get(url).body)
+          assert_equal(Encoding::Shift_JIS, http.get(url).body.encoding)
+          assert_equal(1, requests.size)
         end
       end
 

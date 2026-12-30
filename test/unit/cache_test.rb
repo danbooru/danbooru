@@ -16,6 +16,12 @@ class CacheTest < ActiveSupport::TestCase
       travel(2.hours) { assert_equal("baz", Cache.get("foo", 1.hour) { "baz" }) }
     end
 
+    should "only generate the keys that aren't cached with get_multi, once each" do
+      assert_equal({ "a" => "A", "b" => "B" }, Cache.get_multi(%w[a b a], "test", 1.minute) { |keys| keys.index_with(&:upcase) })
+      assert_equal({ "a" => "A", "b" => "B", "c" => "c again" }, Cache.get_multi(%w[c b a c], "test", 1.minute) { |keys| keys.index_with { |key| "#{key} again" } })
+      assert_equal({}, Cache.get_multi([], "test", 1.minute) { { "a" => "not used" } })
+    end
+
     should "not allow writing values without an expiry" do
       assert_raises(ArgumentError) { Cache.put("foo", "bar", nil) }
       assert_raises(ArgumentError) { Cache.get("foo", nil) { "bar" } }
