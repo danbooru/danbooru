@@ -32,6 +32,13 @@ class UpdateNoticeComponentTest < ViewComponent::TestCase
       assert_css(".edit-notice a", text: @mod.pretty_name)
     end
 
+    should "show the name of a moderator who edited their own comment to everyone" do
+      comment = create(:comment, creator: @mod, created_at: 1.hour.ago, updated_at: 30.minutes.ago)
+      render_inline(UpdateNoticeComponent.new(record: comment, current_user: @user))
+
+      assert_css(".edit-notice", text: /Updated\s+by #{Regexp.escape(@mod.pretty_name)}/)
+    end
+
     should "not say who updated records that don't save it" do
       feedback = create(:user_feedback, created_at: 1.hour.ago, updated_at: 59.minutes.ago)
       render_inline(UpdateNoticeComponent.new(record: feedback, current_user: @user, interval: 0.minutes))

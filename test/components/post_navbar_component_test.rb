@@ -23,6 +23,13 @@ class PostNavbarComponentTest < ViewComponent::TestCase
 
         assert_no_css(".search-navbar")
       end
+
+      should "not show the search navbar for an ordpool: search with another term" do
+        as(@user) { create(:pool, name: "Foo", post_ids: [@post.id]) }
+        render_post_navbar(@post, current_user: @user, search: "ordpool:foo status:any")
+
+        assert_no_css(".search-navbar")
+      end
     end
 
     context "for a post with pools" do
