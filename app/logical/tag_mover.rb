@@ -73,7 +73,10 @@ class TagMover
   def move_posts!
     old_tag.posts.parallel_find_each do |post|
       DanbooruLogger.info("post ##{post.id}: moving #{old_tag.name} -> #{new_tag.name}")
-      post.with_lock do
+      Post.transaction do
+        post = Post.lock.find_by(id: post.id)
+        next if post.nil?
+
         post.remove_tag(old_tag.name)
         post.add_tag(new_tag.name)
         post.save! # XXX should do `validate: false`, but validations currently need to parse the tags
