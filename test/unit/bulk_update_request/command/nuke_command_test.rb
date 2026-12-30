@@ -66,6 +66,16 @@ class NukeCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "nuke a tag from deleted posts too" do
+        active_post = create(:post, tag_string: "foo zzz")
+        deleted_post = create(:post, tag_string: "foo zzz", is_deleted: true)
+
+        create_bur!("nuke foo", @admin)
+
+        assert_equal("zzz", active_post.reload.tag_string)
+        assert_equal("zzz", deleted_post.reload.tag_string)
+      end
+
       should "remove implications" do
         @ti1 = create(:tag_implication, antecedent_name: "fly", consequent_name: "insect")
         @ti2 = create(:tag_implication, antecedent_name: "insect", consequent_name: "bug")
@@ -85,6 +95,17 @@ class NukeCommandTest < ActiveSupport::TestCase
         assert_equal("deleted", @ti1.reload.status)
         assert_equal("deleted", @ti2.reload.status)
         assert_equal("baz qux", @post.reload.tag_string)
+      end
+
+      should "nuke a tag typed with capital letters, and its implications" do
+        implication = create(:tag_implication, antecedent_name: "child", consequent_name: "touhou")
+        post1 = create(:post, tag_string: "foo touhou")
+        post2 = create(:post, tag_string: "child touhou")
+        create_bur!("nuke Touhou", @admin)
+
+        assert_equal("deleted", implication.reload.status)
+        assert_equal("foo", post1.reload.tag_string)
+        assert_equal("child", post2.reload.tag_string)
       end
 
       should "remove pools by id" do

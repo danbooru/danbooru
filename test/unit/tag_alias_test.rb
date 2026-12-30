@@ -370,6 +370,22 @@ class TagAliasTest < ActiveSupport::TestCase
         assert_equal(%w[-https://x.com/222 -https://x.com/333 https://x.com/111 https://x.com/444], @artist2.url_array)
       end
 
+      should "move the names and URLs back when an alias between two artists is reversed" do
+        @artist1 = create(:artist, name: "aaa", other_names: ["n1"], url_string: "https://x.com/a1")
+        @artist2 = create(:artist, name: "bbb", other_names: ["n2"], url_string: "https://x.com/b1")
+
+        create_bur!("alias aaa -> bbb", @admin)
+        create_bur!("alias bbb -> aaa", @admin)
+
+        assert_equal(false, @artist1.reload.is_deleted)
+        assert_equal(%w[bbb n1 n2], @artist1.other_names.sort)
+        assert_equal(%w[https://x.com/a1 https://x.com/b1], @artist1.url_array)
+
+        assert_equal(true, @artist2.reload.is_deleted)
+        assert_equal(["aaa"], @artist2.other_names)
+        assert_equal([], @artist2.url_array)
+      end
+
       should "keep the new artist's group name if both artists have one" do
         create(:artist, name: "aaa", group_name: "g_aaa")
         @new_artist = create(:artist, name: "bbb", group_name: "g_bbb")

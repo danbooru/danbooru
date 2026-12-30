@@ -53,6 +53,10 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         assert_equal(true, bur.valid?, bur.errors.full_messages.join(", "))
         assert_equal(seq_before, TagAlias.connection.select_value("SELECT last_value FROM tag_aliases_id_seq"))
       end
+
+      should "allow aliasing a tag and then aliasing the new tag" do
+        assert_equal(true, build(:bulk_update_request, script: "alias aaa -> ddd\nalias ddd -> eee").valid?)
+      end
     end
 
     context "on approval" do
@@ -172,6 +176,20 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         assert_equal(true, TagAlias.active.exists?(antecedent_name: "bbb", consequent_name: "aaa"))
       end
 
+      should "move implications and other aliases when an alias is reversed" do
+        create(:tag_alias, antecedent_name: "aaa", consequent_name: "bbb")
+        create(:tag_alias, antecedent_name: "xxx", consequent_name: "bbb")
+        create(:tag_implication, antecedent_name: "bbb", consequent_name: "ccc")
+        create(:tag_implication, antecedent_name: "ddd", consequent_name: "bbb")
+        post = create(:post, tag_string: "bbb")
+
+        create_bur!("alias bbb -> aaa", @admin)
+
+        assert_equal([%w[bbb aaa], %w[xxx aaa]], TagAlias.active.pluck(:antecedent_name, :consequent_name).sort)
+        assert_equal([%w[aaa ccc], %w[ddd aaa]], TagImplication.active.pluck(:antecedent_name, :consequent_name).sort)
+        assert_equal("aaa ccc", post.reload.tag_string)
+      end
+
       should "remove an implication in the opposite direction" do
         @implication = create(:tag_implication, antecedent_name: "bbb", consequent_name: "aaa")
         create_bur!("create alias aaa -> bbb", @admin)
@@ -200,6 +218,51 @@ class CreateAliasCommandTest < ActiveSupport::TestCase
         @alias = TagAlias.find_by(antecedent_name: "aaa", consequent_name: "bbb")
         assert_equal(true, @alias.present?)
         assert_equal(true, @alias.active?)
+      end
+
+      should "move the posts and wiki to the last tag when two aliases in one request form a chain" do
+        post = create(:post, tag_string: "aaa")
+        wiki = create(:wiki_page, title: "aaa", body: "about aaa")
+
+        create_bur!("alias aaa -> bbb\nalias bbb -> ccc", @admin)
+
+        assert_equal("ccc", post.reload.tag_string)
+        assert_equal(["ccc", "about aaa"], [wiki.reload.title, wiki.body])
+        assert_equal([%w[aaa ccc], %w[bbb ccc]], TagAlias.active.pluck(:antecedent_name, :consequent_name).sort)
+      end
+
+      should "allow a retired alias to be created again" do
+        retired_alias = create(:tag_alias, antecedent_name: "aaa", consequent_name: "bbb", status: "retired")
+        post = create(:post, tag_string: "aaa")
+
+        create_bur!("alias aaa -> bbb", @admin)
+
+        assert_equal("retired", retired_alias.reload.status)
+        assert_equal(true, TagAlias.active.exists?(antecedent_name: "aaa", consequent_name: "bbb"))
+        assert_equal("bbb", post.reload.tag_string)
+      end
+
+      should "succeed if the same alias was created since the request was made" do
+        post = create(:post, tag_string: "aaa")
+        bur = create(:bulk_update_request, script: "alias aaa -> x1")
+        create(:tag_alias, antecedent_name: "aaa", consequent_name: "x1")
+
+        assert_can_approve_bur(bur, @admin)
+        bur.processor.process!
+
+        assert_equal("approved", bur.reload.status)
+        assert_equal("x1", post.reload.tag_string)
+      end
+
+      should "update the tag counts of posts when a general tag is aliased to an empty character tag" do
+        create(:character_tag, name: "ddd", post_count: 0)
+        post = create(:post, tag_string: "aaa ccc")
+
+        create_bur!("alias ccc -> ddd", @admin)
+
+        assert_equal("aaa ddd", post.reload.tag_string)
+        assert_equal(1, post.tag_count_general)
+        assert_equal(1, post.tag_count_character)
       end
 
       context "when aliasing a character tag with a *_(cosplay) tag" do
