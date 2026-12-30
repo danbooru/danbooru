@@ -84,7 +84,7 @@ group :development do
   gem "steep", "~> 2.2", require: false
   gem "rbs_rails", "~> 0.13", require: false
   # gem 'meta_request'
-  gem "rack-mini-profiler", "~> 5"
+  gem "rack-mini-profiler", "~> 6"
   gem "stackprof", "~> 0.2"
   gem "flamegraph", "~> 0.9"
   gem "memory_profiler", "~> 1"
