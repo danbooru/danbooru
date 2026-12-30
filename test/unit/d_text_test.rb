@@ -501,11 +501,10 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal('<p><a class="dtext-link dtext-wiki-link tag-type-1" href="/artists/show_or_new?name=m%26m">m&amp;m</a></p>', format_text("[[m&m]]"))
       end
 
-      should_when_fixed "not drop the text after block markup in a table cell (#7011)" do
+      should "not drop the text after block markup in a table cell" do
         html = format_text("[table][tr][td]x\n[hr]\nafter[/td][/tr][/table]\nvisible")
 
-        assert_match(/after/, html)
-        assert_match(/visible/, html)
+        assert_equal('<table class="striped"><tbody><tr><td>x<hr><p>after</p></td></tr></tbody></table><p>visible</p>', html)
       end
 
       should_when_fixed "show the names of pools made of pipes (#6021)" do
