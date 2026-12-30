@@ -34,6 +34,11 @@ module Source::Tests::URL
         profile_url: "https://movw2000.gumroad.com",
       )
 
+      should parse_url("https://app.gumroad.com/l/HelmV2T3", "https://www.gumroad.com/l/HelmV2T3").into(
+        page_url: "https://www.gumroad.com/l/HelmV2T3",
+        profile_url: nil,
+      )
+
       should parse_url("https://gum.co/dkvcip").into(
         page_url: nil,
       )

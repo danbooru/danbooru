@@ -80,6 +80,12 @@ module Source::Tests::URL
         page_url: "https://www.deviantart.com/deviation/792268029",
       )
 
+      should parse_url("https://orig00.deviantart.net/4274/f/2010/230/8/a/pkmn_king_and_queen_by_mikoto_chan.jpg").into(
+        username: "mikoto-chan",
+        page_url: nil,
+        profile_url: "https://www.deviantart.com/mikoto-chan",
+      )
+
       should parse_url("https://noizave.deviantart.com/art/test-post-please-ignore-685436408").into(
         username: "noizave",
         title: "test-post-please-ignore",
@@ -142,6 +148,7 @@ module Source::Tests::URL
       should parse_url("https://www.deviantart.com/view.php?id=685436408").into(page_url: "https://www.deviantart.com/deviation/685436408")
       should parse_url("https://www.deviantart.com/view-full.php?id=685436408").into(page_url: "https://www.deviantart.com/deviation/685436408")
       should parse_url("https://www.deviantart.com/noizave/art/685436408").into(page_url: "https://www.deviantart.com/deviation/685436408")
+      should parse_url("https://deviantart.com/art/test-post-please-ignore-685436408").into(username: nil, page_url: "https://www.deviantart.com/deviation/685436408", profile_url: nil)
       should parse_url("https://www.deviantart.com/stash/0wxs31o7nn2").into(page_url: "https://sta.sh/0wxs31o7nn2")
       should parse_url("https://noizave.daportfolio.com").into(profile_url: "https://www.deviantart.com/noizave")
       should parse_url("https://noizave.artworkfolio.com").into(profile_url: "https://www.deviantart.com/noizave")

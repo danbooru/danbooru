@@ -32,6 +32,10 @@ module Source::Tests::URL
         "https://www.youtube.com/post/UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf",
         "https://www.youtube.com/channel/UCykMWf8B8I7c_jA8FTy2tGw/community?lb=UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf",
       )
+
+      should parse_url("https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ").into(page_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+      should parse_url("https://music.youtube.com/channel/UCfrCa2Y6VulwHD3eNd3HBRA").into(profile_url: "https://www.youtube.com/channel/UCfrCa2Y6VulwHD3eNd3HBRA")
+      should parse_url("https://www.youtube.com/hashtag/pixelart").into(profile_url: nil)
     end
 
     should parse_url("https://yt3.ggpht.com/U3N1xsa0RLryoiEUvEug69qB3Ke8gSdqXOld3kEU6T8DGCTRnAZdqW9QDt4zSRDKq_Sotb0YpZqG0RY=s1600-rw-nd-v1").into(site_name: "YouTube")

@@ -81,6 +81,8 @@ module Source::Tests::URL
         page_url: "https://manga.nicovideo.jp/watch/mg316708",
       )
 
+      should parse_url("https://lohas.nicoseiga.jp/thumb/1591081q").into(page_url: "https://seiga.nicovideo.jp/seiga/im1591081")
+      should parse_url("https://lohas.nicoseiga.jp/thumb/4744553p").into(image_id: "4744553", page_url: nil, bad_link?: true)
       should parse_url("https://deliver.cdn.nicomanga.jp/thumb/10543313p?1592370039").into(image_id: "10543313")
       should parse_url("https://deliver.cdn.nicomanga.jp/thumb/aHR0cHM6Ly9kZWxpdmVyLmNkbi5uaWNvbWFuZ2EuanAvdGh1bWIvODEwMDk2OHA_MTU2NTY5OTg4MA.webp").into(image_id: nil, page_url: nil)
       should parse_url("https://dic.nicovideo.jp/oekaki/176310.png").into(page_url: "https://dic.nicovideo.jp/oekaki_id/176310")

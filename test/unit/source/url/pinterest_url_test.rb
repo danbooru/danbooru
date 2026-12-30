@@ -40,6 +40,18 @@ module Source::Tests::URL
         "https://pin.it/4A1N0Rd5W",
       )
 
+      should parse_url(
+        "https://pinterest.de/pin/551409548144250908",
+        "https://www.pinterest.co.uk/pin/551409548144250908/",
+        "https://jp.pinterest.com/pin/551409548144250908/",
+      ).into(page_url: "https://www.pinterest.com/pin/551409548144250908/")
+
+      should parse_url("https://www.pinterest.com/pin/580612576989556785/sent/?invite_code=9e94baa7faae405d84a7787593fa46fd&sender=580612714368486682&sfo=1").into(
+        page_url: "https://www.pinterest.com/pin/580612576989556785/",
+      )
+
+      should parse_url("https://www.pinterest.co.uk/uchihajake/").into(profile_url: "https://www.pinterest.com/uchihajake/")
+
       should parse_url("https://pin.it/4A1N0Rd5W").into(extractor_class: Source::Extractor::URLShortener)
     end
 

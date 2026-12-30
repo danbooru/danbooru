@@ -49,6 +49,11 @@ module Source::Tests::URL
         username: "kbnr32rbfs",
         profile_url: "https://ameblo.jp/kbnr32rbfs",
       )
+
+      should parse_url("http://s.ameblo.jp/ma-chi-no/").into(
+        username: "ma-chi-no",
+        profile_url: "https://ameblo.jp/ma-chi-no",
+      )
     end
 
     should parse_url("http://marilyn77.ameblo.jp/").into(site_name: "Ameba")

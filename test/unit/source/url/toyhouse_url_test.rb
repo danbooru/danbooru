@@ -51,5 +51,6 @@ module Source::Tests::URL
     end
 
     should parse_url("https://f2.toyhou.se/foo").into(username: nil, profile_url: nil)
+    should parse_url("https://toyhou.se/~account/login", "https://toyhou.se/~browse").into(profile_url: nil, bad_source?: true)
   end
 end

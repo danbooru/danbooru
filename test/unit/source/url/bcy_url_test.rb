@@ -27,6 +27,10 @@ module Source::Tests::URL
       )
 
       should parse_url("https://bcy.net/item/detail/6576655701886632206").into(profile_url: nil)
+
+      should parse_url("https://img5.bcyimg.com/drawer/103785/post/178q3/88fdb790392d11e7b58d17da09c22716.jpg/w650").into(
+        full_image_url: "http://img5.bcyimg.com/drawer/103785/post/178q3/88fdb790392d11e7b58d17da09c22716.jpg",
+      )
     end
 
     should parse_url("https://img5.bcyimg.com/drawer/103785/post/178q3/88fdb790392d11e7b58d17da09c22716.jpg/w650").into(site_name: "BCY")

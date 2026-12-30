@@ -78,5 +78,6 @@ module Source::Tests::URL
 
     should parse_url("https://pawoo.net/web/statuses/abc").into(page_url: nil)
     should parse_url("https://pawoo.net/web/accounts/abc").into(profile_url: nil)
+    should parse_url("https://pawoo.net/about", "https://pawoo.net/explore").into(page_url: nil, profile_url: nil)
   end
 end

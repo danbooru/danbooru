@@ -208,6 +208,9 @@ module Source::Tests::URL
       should parse_url("https://x.com/jack/status/20").into(status_id: "20", parsed_date: nil)
       should parse_url("https://x.com/motty08111213").into(parsed_date: nil)
       should parse_url("https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg").into(full_image_url: "https://pbs.twimg.com/ad_img/1415875929608396801/pklSzcPz?format=jpg&name=orig")
+
+      should parse_url("https://x.com/i/communities/1493446837214187523").into(page_url: nil, profile_url: nil)
+      should parse_url("https://x.com/i/lists/1493446837214187523").into(page_url: nil, profile_url: nil)
     end
 
     should parse_url("https://pbs.twimg.com/media/EBGbJe_U8AA4Ekb.jpg").into(site_name: "Twitter")

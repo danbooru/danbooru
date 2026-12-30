@@ -74,6 +74,10 @@ module Source::Tests::URL
       should parse_url("https://share.api.weibo.cn/share/304950356,4767694689143828.html").into(illust_long_id: "4767694689143828", illust_id: "4767694689143828", page_url: "https://m.weibo.cn/detail/4767694689143828")
       should parse_url("https://www.weibo.com/5501756072/J2UNKfbqV").into(illust_id: "J2UNKfbqV", extractor_class: Source::Extractor::Weibo)
       should parse_url("https://t.cn/A6c3ZAE3", "http://weibo.cn/sinaurl?u=https%3A%2F%2Fwww.google.com").into(extractor_class: Source::Extractor::URLShortener)
+
+      should parse_url("https://f.us.sinaimg.cn/003K8vB7lx07rz92ubWg010412002UHB0E010.mp4?label=mp4_1080p&template=1920x1080.20.0&media_id=4339747921802209&tp=8x8A3El:YTkl0eM8&us=0&ori=1&bf=4&ot=h&lp=00002g58dE&ps=mZ6WB&uid=zszavag&ab=13038-g0,&Expires=1716411960&ssig=qmkXwFd%2B1m&KID=unistore,video").into(
+        full_image_url: "https://f.us.sinaimg.cn/003K8vB7lx07rz92ubWg010412002UHB0E010.mp4?Expires=1716411960&ssig=qmkXwFd%2B1m&KID=unistore,video",
+      )
     end
 
     should parse_url("http://ww1.sinaimg.cn/large/69917555gw1f6ggdghk28j20c87lbhdt.jpg").into(site_name: "Weibo")

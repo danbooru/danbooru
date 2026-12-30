@@ -101,6 +101,10 @@ module Source::Tests::URL
       assert_equal(false, Source::URL::Instagram.match?(Danbooru::URL.parse("https://fbcdn.net/x.jpg")))
     end
 
+    # The canonical URL of this page is the user's Reels tab, not the reel.
+    should parse_url("https://www.instagram.com/itomugi/reels/").into(page_url: nil, profile_url: "https://www.instagram.com/itomugi/")
+    should parse_url("https://www.instagram.com/reels/audio/123456/").into(page_url: nil, profile_url: nil)
+
     should parse_url("https://help.instagram.com/477434105621119").into(username: nil, profile_url: nil)
     should parse_url("https://about.instagram.com/blog").into(username: nil, profile_url: nil)
     should parse_url("https://instagram.com/itomugi").into(username: "itomugi", profile_url: "https://www.instagram.com/itomugi/")

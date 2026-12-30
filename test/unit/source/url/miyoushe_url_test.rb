@@ -35,6 +35,8 @@ module Source::Tests::URL
       )
 
       should parse_url("https://www.hoyolab.com/genshin/article/196109").into(page_url: "https://www.hoyolab.com/article/196109", extractor_class: Source::Extractor::Miyoushe)
+      should parse_url("https://bbs.mihoyo.com/ys/#/article/38961158").into(page_url: "https://www.miyoushe.com/ys/article/38961158")
+      should parse_url("https://m.hoyolab.com/#/accountCenter/0?id=275785895").into(profile_url: "https://www.hoyolab.com/accountCenter/postList?id=275785895")
       should parse_url("https://hoyo.link/aifgFBAL").into(extractor_class: Source::Extractor::URLShortener)
     end
 
@@ -42,6 +44,7 @@ module Source::Tests::URL
 
     should parse_url("https://www.miyoushe.com/ys/accountCenter/postList?id=1%26x%3Dy").into(user_id: nil, profile_url: nil)
     should parse_url("https://www.hoyolab.com/accountCenter/postList?id=1%26x%3Dy").into(user_id: nil, profile_url: nil)
+    should parse_url("https://m.hoyolab.com/#/accountCenter/0?id=abc").into(profile_url: nil)
 
     should parse_url("https://m.miyoushe.com/bh3#/#/article/27266673").into(article_id: nil, page_url: nil)
 
