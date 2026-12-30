@@ -230,6 +230,16 @@ class ForumPostTest < ActiveSupport::TestCase
       assert_equal(0, @topic.reload.response_count)
     end
 
+    should "count both replies when they're made from old copies of the topic" do
+      first_copy = ForumTopic.find(@topic.id)
+      second_copy = ForumTopic.find(@topic.id)
+
+      assert_difference("@topic.reload.response_count", 2) do
+        create(:forum_post, topic: first_copy)
+        create(:forum_post, topic: second_copy)
+      end
+    end
+
     should "not be undeletable while its topic is deleted" do
       post = create(:forum_post, topic: @topic, is_deleted: true)
       @topic.update!(is_deleted: true, updater: create(:moderator_user))
@@ -307,6 +317,14 @@ class ForumPostTest < ActiveSupport::TestCase
 
         forum_post.body = "[bur:#{bur.id}]\n\nnew reason"
         assert_equal(true, forum_post.valid?)
+      end
+
+      should "allow editing a BUR's forum post when the BUR's ID has leading zeros" do
+        bur = create(:bulk_update_request)
+        bur.forum_post.body = "[bur:0#{bur.id}]\n\nnew reason"
+
+        assert_equal([bur.id], bur.forum_post.dtext_body.embedded_bur_ids)
+        assert_equal(true, bur.forum_post.valid?)
       end
 
       should "allow editing an old BUR forum post that doesn't contain the BUR" do

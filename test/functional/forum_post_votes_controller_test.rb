@@ -27,6 +27,14 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#forum-post-vote-#{@vote.id} a", text: @vote.creator.pretty_name
       end
 
+      should "show the score of upvotes and downvotes with a sign" do
+        get forum_post_votes_path
+
+        assert_response :success
+        assert_select "#forum-post-vote-#{@vote.id} a[href='#{forum_post_votes_path(search: { score: 1 })}']", text: "+1"
+        assert_select "#forum-post-vote-#{@negative_vote.id} a[href='#{forum_post_votes_path(search: { score: -1 })}']", text: "-1"
+      end
+
       should respond_to_search.with { [@unrelated_vote, @negative_vote, @vote] }
       should respond_to_search(score: -1).with { @negative_vote }
 
@@ -97,6 +105,13 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
         assert_equal(["must be 1, 0, or -1"], response.parsed_body.dig("errors", "score"))
 
+        assert_equal(0, @forum_post.votes.count)
+      end
+
+      should "not allow a score with extra characters after the number" do
+        post_auth forum_post_votes_path, @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: "1abc" }}, as: :json
+
+        assert_response 422
         assert_equal(0, @forum_post.votes.count)
       end
 
