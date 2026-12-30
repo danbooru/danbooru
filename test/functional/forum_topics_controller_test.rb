@@ -833,6 +833,7 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select ".notice-error", text: /can't be more than 1000 lines long/
+        assert_equal(1, response.body.scan(/can(?:'|&#39;)t be more than 1000 lines long/).size)
         assert_equal("abc", topic.original_post.reload.body)
       end
 

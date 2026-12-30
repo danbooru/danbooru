@@ -184,14 +184,10 @@ class ApplicationHelperTest < ActionView::TestCase
       end
     end
 
-    context "format_errors method" do
-      should "only make a list when there's more than one error" do
-        user = User.new
-        user.errors.add(:base, "First error")
-        assert_equal("First error", format_errors(user.errors))
-
-        user.errors.add(:base, "Second error")
-        assert_equal("* First error\n* Second error", format_errors(user.errors))
+    context "format_messages method" do
+      should "only make a list when there's more than one message" do
+        assert_equal("First error", format_messages(["First error"]))
+        assert_equal("* First error\n* Second error", format_messages(["First error", "Second error"]))
       end
     end
 

@@ -1183,6 +1183,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxxxx1", email_address: { address: "test" }}}
 
           assert_response :success
+          assert_select "#signup-form .user_email_address_address .error", text: /Address is invalid/
+          assert_equal(1, response.body.scan("ddress is invalid").size)
           assert_nil(session[:user_id])
           assert_nil(session[:login_id])
           assert_nil(session[:last_authenticated_at])

@@ -323,30 +323,46 @@ module ApplicationHelper
     end
   end
 
-  def edit_form_for(model, validate: false, error_notice: true, warning_notice: true, formatted_errors: false, **options, &block)
+  # Build a form for creating or editing a record.
+  #
+  # @rbs model: untyped -- the record to edit, or a symbol for a form without a record
+  # @rbs validate: bool -- whether the browser checks the fields before submitting the form
+  # @rbs errors: Symbol -- where to show the errors if the record failed validation: `:form` to list them above the form,
+  #   `:field` to show them under each field (errors that don't belong to a visible field are still listed above the
+  #   form), or `:none` to not show them, for when another form on the page does.
+  # @rbs **options: untyped -- options passed to `simple_form_for`
+  # @rbs return: ActiveSupport::SafeBuffer
+  def edit_form_for(model, validate: false, errors: :form, warning_notice: true, formatted_errors: false, **options, &block)
     options[:html] = { autocomplete: "off", novalidate: !validate, **options[:html].to_h }
     options[:authenticity_token] = true if options[:remote] == true
 
-    simple_form_for(model, builder: Danbooru::FormBuilder, **options) do |form|
-      if error_notice && model.try(:errors).try(:any?)
-        error_msg = formatted_errors ? format_errors(model.errors) : model.errors.full_messages.join("; ")
-        concat tag.div(format_text(error_msg), class: "notice notice-error notice-small prose")
+    simple_form_for(model, builder: Danbooru::FormBuilder, errors: errors, **options) do |form|
+      # Render the fields first, to find out which errors they show.
+      fields = capture(form, &block)
+
+      if errors != :none && model.try(:errors).try(:any?)
+        messages = form.form_errors.map(&:full_message)
+        error_msg = formatted_errors ? format_messages(messages) : messages.join("; ")
+        concat tag.div(format_text(error_msg), class: "notice notice-error notice-small prose") if messages.present?
 
         # Don't repeat the error in the popup notice. The layout is rendered after the form, so it sees this.
         flash.delete(:notice)
       end
 
       if warning_notice && model.try(:warnings).try(:any?)
-        warning_msg = formatted_errors ? format_errors(model.warnings) : model.warnings.full_messages.join("; ")
+        warning_msg = formatted_errors ? format_messages(model.warnings.full_messages) : model.warnings.full_messages.join("; ")
         concat tag.div(format_text(warning_msg), class: "notice notice-info notice-small prose")
       end
 
-      yield(form)
+      concat fields
     end
   end
 
-  def format_errors(errors)
-    messages = errors.full_messages
+  # Join messages as DText, as a list if there's more than one.
+  #
+  # @rbs messages: Array[String]
+  # @rbs return: String
+  def format_messages(messages)
     messages = messages.map { |e| "* #{e}" } if messages.count > 1
     messages.join("\n")
   end

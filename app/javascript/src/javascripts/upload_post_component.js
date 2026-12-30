@@ -26,6 +26,9 @@ export default class UploadPostComponent {
     this.initializeDraggable();
     this.initializeSimilar();
 
+    // If posting failed, the errors may be off the screen, because the form can be below the image.
+    this.$container.find(".upload-form .notice-error").get(0)?.scrollIntoView({ block: "center" });
+
     // Bound with jQuery instead of Alpine because the form can be moved out of the component into the edit dialog.
     this.$container.find(".upload-form").on("submit.danbooru", event => this.checkRating(event));
 

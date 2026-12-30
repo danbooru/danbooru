@@ -16,7 +16,7 @@
 
     <hr class="border">
 
-    <%= edit_form_for(@dmca, url: dmca_path, method: :post, validate: true, error_notice: false, html: { autocomplete: "on", "data-validate-form": "true" }) do |f| %>
+    <%= edit_form_for(@dmca, url: dmca_path, method: :post, validate: true, html: { autocomplete: "on", "data-validate-form": "true" }) do |f| %>
       <%= f.input :submitter_name, label: "Your name (required)", required: true, input_html: { maxlength: 200 } %>
       <%= f.input :submitter_email, label: "Your email address (required)", as: :email, required: true, input_html: { maxlength: 200 } %>
       <%= f.input :address, label: "Your contact information (physical address and phone number)", as: :text, required: false, input_html: { maxlength: 1000 } %>

@@ -34,7 +34,7 @@
         <% end %>
       </div>
 
-      <%= edit_form_for(@email_address, url: user_email_path(@user), method: "put", html: { class: "w-full stacked-form" }) do |f| %>
+      <%= edit_form_for(@email_address, url: user_email_path(@user), method: "put", errors: :field, html: { class: "w-full stacked-form" }) do |f| %>
         <%= f.input :address, as: :email, input_html: { autofocus: true } %>
 
         <div>
@@ -48,7 +48,7 @@
         </div>
       <% end %>
 
-      <%= edit_form_for(@email_address, url: user_email_path(@user), method: "delete", html: { id: "delete-form", class: "hidden" }) do |f| %>
+      <%= edit_form_for(@email_address, url: user_email_path(@user), method: "delete", errors: :none, html: { id: "delete-form", class: "hidden" }) do |f| %>
       <% end %>
     </div>
   </div>
