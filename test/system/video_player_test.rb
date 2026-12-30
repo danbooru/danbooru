@@ -133,6 +133,45 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       assert_selector("#image") { (it["data-volume"].to_f - 1.0).abs < 0.02 }
     end
 
+    should "be unmuted when raising the volume with the up arrow" do
+      send_global_key("m")
+      assert_selector "#image[data-muted='true']"
+
+      send_global_key("ArrowUp")
+      assert_selector "#image[data-muted='false']"
+    end
+
+    should "lower the volume when scrolling down over the volume button" do
+      hover_and_wait(main_video)
+      hover_and_wait(main_video.find(".volume-controls"))
+      page.driver.with_playwright_page { |playwright_page| playwright_page.mouse.wheel(0, 100) }
+
+      assert_selector("#image") { (it["data-volume"].to_f - 0.9).abs < 0.02 }
+    end
+
+    should "be paused while the tab is hidden if it's muted" do
+      # Start muted, because browsers only autoplay videos with sound when they're muted.
+      page.execute_script("localStorage.setItem('video.muted', 'true')")
+      visit post_path(@post)
+      assert_selector "#image[data-state='ready'][data-paused='false']", wait: 10
+
+      page.execute_script("Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+      assert_selector "#image[data-paused='true']"
+
+      page.execute_script("Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+      assert_selector "#image[data-paused='false']"
+    end
+
+    should "start at the time in the URL when the browser blocks autoplay" do
+      page.driver.with_playwright_page do |playwright_page|
+        playwright_page.add_init_script(script: "HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('Blocked', 'NotAllowedError'))")
+      end
+      visit post_path(@post, time: 0.5)
+
+      assert_selector "#image[data-state='ready'][data-paused='true']", wait: 10
+      assert_equal 0.5, playback_time
+    end
+
     should "not mute other videos after showing an embedded video" do
       visit post_path(@post)
 
@@ -183,6 +222,20 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
       slider.send_keys(:right)
 
       main_video.assert_selector(".video-slider[data-default-prevented='true']") { |s| s.value.to_f > 0 }
+    end
+
+    should "toggle a focused checkbox with space while the mouse isn't over a video" do
+      fast_signin @user
+      visit post_path(@post)
+      assert_selector "#image[data-state='ready']", wait: 10
+      find(".new-comment .expand-comment-response").click
+      checkbox = find_field("No bump")
+      hover_and_wait(find("#nav"))
+      checkbox.evaluate_script("this.focus({ preventScroll: true })")
+
+      send_global_key("Space")
+
+      assert_equal true, checkbox.checked?
     end
 
     should "seek a hovered embedded video with the arrow keys instead of going to the next page" do
