@@ -357,6 +357,12 @@ class PostQueryParserTest < ActiveSupport::TestCase
       assert_parse_equals("(or a b c d)", "(a or b) or (c or d)")
     end
 
+    should "treat tags that start with 'and' or 'or' as tags" do
+      assert_parse_equals("(or android orange_hair)", "android or orange_hair")
+      assert_parse_equals("(and android orange_hair)", "android and orange_hair")
+      assert_parse_equals("(and android orange_hair)", "orange_hair android")
+    end
+
     should "parse the '~' operator correctly" do
       assert_parse_equals("(or a b)", "~a ~b")
       assert_parse_equals("(or a b c)", "~a ~b ~c")

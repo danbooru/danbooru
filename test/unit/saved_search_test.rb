@@ -313,6 +313,34 @@ class SavedSearchTest < ActiveSupport::TestCase
       assert_equal("yyy xxx", @saved_search.query)
     end
 
+    should "keep the parentheses around an OR group that's in doubled parentheses" do
+      saved_search = create(:saved_search, query: "((touhou or vocaloid)) solo")
+
+      assert_equal("(touhou or vocaloid) solo", saved_search.query)
+      assert_equal("(touhou or vocaloid) solo", saved_search.normalized_query)
+    end
+
+    should "keep the meaning of quoted and escaped metatag values" do
+      pool_post = create(:post, tag_string: "ccc")
+      other_pool_post = create(:post, tag_string: "ddd")
+      quote_post = create(:post, tag_string: "eee", source: 'a "b" c')
+      space_post = create(:post, tag_string: "fff", source: "foo bar")
+      create(:post, tag_string: "fff", source: "foo")
+      as(@user) { create(:pool, name: "My_Pool_(Series)", post_ids: [pool_post.id, other_pool_post.id]) }
+
+      searches = {
+        '(pool:"My_Pool_(Series)" ccc) or eee' => [quote_post, pool_post],
+        %q{source:'a "b" c' eee} => [quote_post],
+        '(source:foo\ bar fff) or ddd' => [space_post, other_pool_post],
+      }
+
+      searches.each do |query, posts|
+        saved_search = create(:saved_search, user: @user, query: query)
+        assert_equal(posts, Post.system_tag_match(saved_search.query).to_a)
+        assert_equal(posts, Post.system_tag_match(saved_search.normalized_query).to_a)
+      end
+    end
+
     should "normalize the label string" do
       @saved_search.label_string = "Foo Bar"
       assert_equal(%w[foo bar], @saved_search.labels)

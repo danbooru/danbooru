@@ -133,6 +133,25 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2], "-*c -a*a")
     end
 
+    should "return posts for a negated group of patterns" do
+      post1 = create(:post, tag_string: "aaa")
+      post2 = create(:post, tag_string: "bbb")
+      post3 = create(:post, tag_string: "aaa bbb")
+      post4 = create(:post, tag_string: "ccc")
+
+      assert_tag_match([post4, post2, post1], "-(aa* bb*)")
+      assert_tag_match([post4], "-(aa* or bb*)")
+    end
+
+    should "find nothing for a wildcard that matches no tags, and every post when it's negated" do
+      post = create(:post, tag_string: "aaa")
+
+      assert_tag_match([post], "a*")
+      assert_tag_match([], "zzz*")
+      assert_tag_match([], "aaa zzz*")
+      assert_tag_match([post], "-zzz*")
+    end
+
     should "not exclude a tag that's explicitly searched for from a negated wildcard that would otherwise match it" do
       post1 = create(:post, tag_string: "aaa")
       post2 = create(:post, tag_string: "aaa aab")
@@ -155,6 +174,31 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       post9 = create(:post, tag_string: "original smile multiple_girls multiple_boys")
 
       assert_tag_match([post7, post4], "original smile ~1girl ~multiple_girls -1boy -multiple_boys", tag_limit: 100)
+    end
+
+    should "return the posts that don't match a negated group of metatags" do
+      user = create(:gold_user)
+      neither = create(:post, tag_string: "aaa", media_asset: build(:media_asset, image_width: 400, image_height: 300))
+      wide = create(:post, tag_string: "aaa", media_asset: build(:media_asset, image_width: 800, image_height: 600))
+      commented = create(:post, tag_string: "bbb", media_asset: build(:media_asset, image_width: 400, image_height: 300))
+      both = create(:post, tag_string: "aaa", media_asset: build(:media_asset, image_width: 800, image_height: 600))
+      create_list(:comment, 2, post: commented)
+      create_list(:comment, 2, post: both)
+
+      assert_tag_match([both, commented, wide], "width:>500 or comments:>0", current_user: user)
+      assert_tag_match([neither], "-(width:>500 or comments:>0)", current_user: user)
+      assert_tag_match([commented, wide, neither], "-(width:>500 comments:>0)", current_user: user)
+      assert_tag_match([wide, neither], "-(width:>500 comments:>0) aaa", current_user: user)
+      assert_fast_count(3, "-(width:>500 comments:>0)", { current_user: user })
+
+      create(:favorite, post: wide, user: user)
+      create(:favorite, post: both, user: user)
+      as(user) { create(:note, post: both) }
+      create(:pool, post_ids: [commented.id])
+
+      assert_tag_match([commented, wide, neither], "-(fav:#{user.name} has:notes)", current_user: user)
+      assert_tag_match([neither], "-(pool:any or fav:#{user.name})", current_user: user)
+      assert_tag_match([both, wide, neither], "-(pool:any or commentary:any) aaa", current_user: user)
     end
 
     should "not fail for metatags that only match because of Unicode case folding" do
@@ -259,6 +303,16 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "width:800,99999999999999999999")
     end
 
+    should "return no posts for durations that are too large" do
+      asset = create(:media_asset, file_ext: "mp4", duration: 10)
+      video = create(:post, md5: asset.md5, media_asset: asset)
+      create(:post)
+
+      assert_tag_match([video], "duration:10")
+      assert_tag_match([], "duration:>#{"9" * 400}")
+      assert_tag_match([], "duration:#{"9" * 400}")
+    end
+
     should "not fail for dates and ages too far away for the database" do
       post = create(:post)
 
@@ -333,12 +387,38 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2], "score:0")
     end
 
+    should "return posts for ranges of negative scores" do
+      post1 = create(:post, score: -3)
+      post2 = create(:post, score: 0)
+
+      assert_tag_match([post1], "score:-3")
+      assert_tag_match([post1], "score:<0")
+      assert_tag_match([post1], "score:-5..-1")
+      assert_tag_match([post1], "score:-1..-5")
+      assert_tag_match([post2, post1], "score:-3..0")
+      assert_tag_match([post1], "score:-3...0")
+      assert_tag_match([post1], "score:0...-3")
+      assert_tag_match([post2], "score:>-3")
+      assert_tag_match([post2], "-score:-5..-1")
+    end
+
     should "return posts for the upvotes:<N> metatag" do
       post1 = create(:post, up_score: 5)
       post2 = create(:post, up_score: 0)
 
       assert_tag_match([post1], "upvotes:5")
       assert_tag_match([post2], "upvotes:0")
+    end
+
+    should "return posts for the favcount:<N> metatag" do
+      post1 = create(:post, fav_count: 0)
+      post2 = create(:post, fav_count: 7)
+
+      assert_tag_match([post2], "favcount:7")
+      assert_tag_match([post2], "favcount:>0")
+      assert_tag_match([post2], "favcount:5..10")
+      assert_tag_match([post1], "favcount:<7")
+      assert_tag_match([post1], "-favcount:7")
     end
 
     should "return posts for the downvotes:<N> metatag" do
@@ -416,6 +496,21 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post1, post2], "ordfav:#{CurrentUser.user.name}")
     end
 
+    should "ignore a repeated ordfav: or order: with different capitalization" do
+      user = create(:gold_user, name: "Bob")
+      post1 = create(:post, score: 2)
+      post2 = create(:post, score: 3)
+      post3 = create(:post, score: 1)
+      create(:favorite, post: post2, user: user)
+      create(:favorite, post: post3, user: user)
+      create(:favorite, post: post1, user: user)
+
+      assert_tag_match([post1, post3, post2], "ordfav:Bob", current_user: user)
+      assert_tag_match([post1, post3, post2], "ordfav:Bob ordfav:bob", current_user: user)
+      assert_tag_match([post2, post1, post3], "order:score order:SCORE", current_user: user)
+      assert_tag_match([post2, post1, post3], "ORDER:score order:score", current_user: user)
+    end
+
     should "order ordvote: searches by when the posts were voted on instead of by ID" do
       post1 = create(:post)
       post2 = create(:post)
@@ -440,6 +535,24 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2], "ordvote:#{CurrentUser.user.name} downvotes:>0")
       assert_tag_match([post2, post1], "ordvote:#{CurrentUser.user.name} comments:0")
       assert_tag_match([post2, post1], "ordvote:#{CurrentUser.user.name} -has:comments")
+    end
+
+    should "keep the order of the votes across pages when ordvote: is combined with other terms" do
+      user = create(:gold_user)
+      post1 = create(:post, tag_string: "aaa")
+      post2 = create(:post, tag_string: "bbb")
+      post3 = create(:post, tag_string: "aaa")
+      post4 = create(:post, tag_string: "ccc")
+      create(:post_vote, post: post2, user: user, score: 1)
+      create(:post_vote, post: post4, user: user, score: 1)
+      create(:post_vote, post: post3, user: user, score: -1)
+      create(:post_vote, post: post1, user: user, score: 1)
+
+      assert_tag_match([post1, post3, post2], "ordvote:#{user.name} (aaa or bbb)", current_user: user)
+      assert_equal([post1.id, post3.id], Post.user_tag_match("ordvote:#{user.name} (aaa or bbb)", user, tag_limit: nil).paginate(1, limit: 2).map(&:id))
+      assert_equal([post2.id], Post.user_tag_match("ordvote:#{user.name} (aaa or bbb)", user, tag_limit: nil).paginate(2, limit: 2).map(&:id))
+      assert_tag_match([post4, post2], "ordvote:#{user.name} -aaa width:>500", current_user: user)
+      assert_fast_count(3, "ordvote:#{user.name} (aaa or bbb)", { current_user: user })
     end
 
     should "return posts for the pool:<name> metatag" do
@@ -477,6 +590,24 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post1], "-pool:collection")
     end
 
+    should "return posts for the pool:<name> metatag when the name has parentheses or quotes" do
+      post = create(:post, tag_string: "aaa", rating: "g")
+      create(:post, tag_string: "aaa", rating: "g")
+      create(:pool, name: '\(^o^)/', post_ids: [post.id])
+      create(:pool, name: "foo_(bar", post_ids: [post.id])
+      create(:pool, name: "foo)_x", post_ids: [post.id])
+      create(:pool, name: 'x"y"', post_ids: [post.id])
+
+      assert_tag_match([post], 'pool:\(^o^)/ rating:g')
+      assert_tag_match([post], '(pool:\(^o^)/ or id:0)')
+      assert_tag_match([post], "pool:foo_(bar rating:g")
+      assert_tag_match([post], "(pool:foo_(bar or id:0)")
+      assert_tag_match([post], "pool:foo)_x rating:g")
+      assert_tag_match([post], "(pool:foo)_x or id:0)")
+      assert_tag_match([post], 'pool:x"y" rating:g')
+      assert_tag_match([post], '(pool:x"y" or id:0)')
+    end
+
     should "ignore deleted pools for the pool:<none|any|series|collection> metatags" do
       post1 = create(:post)
       post2 = create(:post)
@@ -495,6 +626,45 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       posts = create_list(:post, 2, tag_string: "newpool:test")
 
       assert_tag_match(posts, "ordpool:test")
+    end
+
+    should "keep the pool's order across pages when ordpool: is combined with other terms" do
+      post1 = create(:post, tag_string: "aaa")
+      post2 = create(:post, tag_string: "bbb")
+      post3 = create(:post, tag_string: "aaa ccc")
+      post4 = create(:post, tag_string: "ddd")
+      post5 = create(:post, tag_string: "bbb")
+      create(:post, tag_string: "aaa")
+      create(:comment, post: post3)
+      create(:pool, name: "Foo", post_ids: [post3.id, post5.id, post4.id, post1.id, post2.id])
+
+      assert_tag_match([post3, post5, post1, post2], "ordpool:foo (aaa or bbb)")
+      assert_equal([post3.id, post5.id], Post.user_tag_match("ordpool:foo (aaa or bbb)", CurrentUser.user, tag_limit: nil).paginate(1, limit: 2).map(&:id))
+      assert_equal([post1.id, post2.id], Post.user_tag_match("ordpool:foo (aaa or bbb)", CurrentUser.user, tag_limit: nil).paginate(2, limit: 2).map(&:id))
+      assert_equal([], Post.user_tag_match("ordpool:foo (aaa or bbb)", CurrentUser.user, tag_limit: nil).paginate(3, limit: 2).map(&:id))
+      assert_fast_count(4, "ordpool:foo (aaa or bbb)")
+      assert_tag_match([post5, post4, post2], "ordpool:foo -aaa width:>500")
+      assert_tag_match([post3], "ordpool:foo comments:>0")
+      assert_tag_match([post3, post1], "ordpool:foo aa*")
+    end
+
+    should "keep the ordpool: order when it's combined with a count and an image size" do
+      post1 = create(:post)
+      post2 = create(:post)
+      post3 = create(:post)
+      create(:pool, name: "test", post_ids: [post2.id, post3.id, post1.id])
+
+      assert_tag_match([post2, post3, post1], "ordpool:test comments:0 width:>1")
+      assert_equal([post3.id], Post.user_tag_match("ordpool:test comments:0 width:>1", CurrentUser.user, tag_limit: nil).paginate(2, limit: 1).map(&:id))
+    end
+
+    should "allow ordpool: to be repeated with different capitalization" do
+      post1 = create(:post)
+      post2 = create(:post)
+      post3 = create(:post)
+      create(:pool, name: "Foo", post_ids: [post3.id, post1.id, post2.id])
+
+      assert_tag_match([post3, post1, post2], "ordpool:Foo ordpool:foo")
     end
 
     should "return posts for the parent:<N> metatag" do
@@ -577,6 +747,22 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       end
     end
 
+    should "return posts for the favgroup:<name> metatag when the name has parentheses" do
+      post = create(:post, rating: "g")
+      create(:post, rating: "g")
+      create(:favorite_group, creator: CurrentUser.user, name: '\(^o^)/', post_ids: [post.id])
+
+      assert_tag_match([post], 'favgroup:\(^o^)/ rating:g')
+    end
+
+    should "treat logged-out users as having no favorite groups for favgroup:none and favgroup:any" do
+      post = create(:post)
+      create(:favorite_group, is_public: true, post_ids: [post.id])
+
+      assert_tag_match([post], "favgroup:none", current_user: User.anonymous)
+      assert_tag_match([], "favgroup:any", current_user: User.anonymous)
+    end
+
     should "return posts for the ordfavgroup:<name> metatag" do
       post1 = create(:post)
       post2 = create(:post)
@@ -598,6 +784,20 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       end
     end
 
+    should "keep the favgroup's order across pages when ordfavgroup: is combined with other terms" do
+      post1 = create(:post, tag_string: "aaa")
+      post2 = create(:post, tag_string: "bbb")
+      post3 = create(:post, tag_string: "bbb")
+      post4 = create(:post, tag_string: "ccc")
+      favgroup = create(:favorite_group, post_ids: [post3.id, post1.id, post4.id, post2.id])
+
+      assert_tag_match([post3, post4, post2], "ordfavgroup:#{favgroup.id} -aaa")
+      assert_equal([post3.id, post4.id], Post.user_tag_match("ordfavgroup:#{favgroup.id} -aaa", CurrentUser.user, tag_limit: nil).paginate(1, limit: 2).map(&:id))
+      assert_equal([post2.id], Post.user_tag_match("ordfavgroup:#{favgroup.id} -aaa", CurrentUser.user, tag_limit: nil).paginate(2, limit: 2).map(&:id))
+      assert_tag_match([post3, post1, post2], "ordfavgroup:#{favgroup.id} (aaa or bbb) width:>500")
+      assert_fast_count(3, "ordfavgroup:#{favgroup.id} -aaa")
+    end
+
     should "return posts for the user:<name> metatag" do
       users = create_list(:user, 2, created_at: 2.weeks.ago)
       posts = users.map { |u| create(:post, uploader: u) }
@@ -608,6 +808,21 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match(posts.reverse, "user:any")
       assert_tag_match([], "user:none")
       assert_tag_match([], "user:does_not_exist")
+    end
+
+    should "find every post for negated searches by a user that doesn't exist" do
+      moderator = create(:moderator_user)
+      approved = create(:post, approver: create(:approver))
+      unapproved = create(:post, approver: nil)
+      posts = [unapproved, approved]
+      create(:comment, post: approved)
+
+      assert_tag_match(posts, "-user:does_not_exist", current_user: moderator)
+      assert_tag_match(posts, "-approver:does_not_exist", current_user: moderator)
+      assert_tag_match(posts, "-commenter:does_not_exist", current_user: moderator)
+      assert_tag_match(posts, "-noter:does_not_exist", current_user: moderator)
+      assert_tag_match(posts, "-flagger:does_not_exist", current_user: moderator)
+      assert_tag_match(posts, "-upvote:does_not_exist", current_user: moderator)
     end
 
     should "return posts for the ai:<tag> metatag" do
@@ -892,6 +1107,22 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2, post1], "comment:*ing*")
     end
 
+    should "allow full-text search operators in text searches" do
+      post1 = create(:comment, body: "red fox jumps").post
+      post2 = create(:comment, body: "fox is red").post
+      create(:note, post: post1, body: "red fox jumps")
+      create(:artist_commentary, post: post1, original_title: "red fox jumps")
+
+      assert_tag_match([post2, post1], 'comment:"red fox"')
+      assert_tag_match([post1], %q{comment:'"red fox"'})
+      assert_tag_match([post1], %q{comment:'"red fox'})
+      assert_tag_match([], 'comment:"& |"')
+      assert_tag_match([], 'comment:"!!! ((("')
+      assert_tag_match([], 'note:"<-> !"')
+      assert_tag_match([post1], 'note:"fox <-> !"')
+      assert_tag_match([post1], 'commentary:"fox:& | ("')
+    end
+
     should "not return posts with deleted comments for the comment:<query> metatag" do
       post = create(:post)
       create(:comment, post: post, body: "secret", is_deleted: true)
@@ -936,6 +1167,17 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "date:15.5.2017")
 
       assert_tag_match([], "-date:2017-05-15")
+    end
+
+    should "match the whole of each day in a list of dates" do
+      nov5_start = create(:post, created_at: Time.zone.parse("2021-11-05 00:00"))
+      nov5_end = create(:post, created_at: Time.zone.parse("2021-11-05 23:59"))
+      nov6 = create(:post, created_at: Time.zone.parse("2021-11-06 12:00"))
+      nov7 = create(:post, created_at: Time.zone.parse("2021-11-07 23:59"))
+      nov8 = create(:post, created_at: Time.zone.parse("2021-11-08 00:00"))
+
+      assert_tag_match([nov5_start, nov5_end, nov7], "date:2021-11-05,2021-11-07 order:id")
+      assert_tag_match([nov6, nov8], "-date:2021-11-05,2021-11-07 order:id")
     end
 
     should "include the whole end date for the date:<a>..<b> metatag" do
@@ -1006,6 +1248,14 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "age:>1h30m")
     end
 
+    should "read open-ended ages as older or newer than the age" do
+      month = create(:post, created_at: 1.month.ago)
+      yesterday = create(:post, created_at: 1.day.ago)
+
+      assert_tag_match([month], "age:1w..")
+      assert_tag_match([yesterday], "age:..1w")
+    end
+
     should "return posts for the ratio:<x:y> metatag" do
       post = create(:post_with_file, filename: "jpg/test.jpg")
 
@@ -1018,6 +1268,15 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post], "ratio:149/100")
 
       assert_tag_match([], "-ratio:1.49")
+    end
+
+    should "round each ratio in a list" do
+      post1 = create(:post, media_asset: create(:media_asset, image_width: 1024, image_height: 768))
+      post2 = create(:post, media_asset: create(:media_asset, image_width: 1920, image_height: 1080))
+      post3 = create(:post, media_asset: create(:media_asset, image_width: 1000, image_height: 1000))
+
+      assert_tag_match([post2, post1], "ratio:4:3,16:9")
+      assert_tag_match([post3], "-ratio:4:3,16:9")
     end
 
     should "not fail for the ratio:<x:y> metatag when a post has a height of 0" do
@@ -1140,6 +1399,16 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([e, q], "is:nsfw")
     end
 
+    should "leave out both ratings for -is:nsfw and -is:sfw" do
+      general = create(:post, rating: "g")
+      sensitive = create(:post, rating: "s")
+      questionable = create(:post, rating: "q")
+      explicit = create(:post, rating: "e")
+
+      assert_tag_match([sensitive, general], "-is:nsfw")
+      assert_tag_match([explicit, questionable], "-is:sfw")
+    end
+
     should "return posts for the is:<filetype> metatag" do
       jpg = create(:post, file_ext: "jpg", media_asset: build(:media_asset, file_ext: "jpg"))
       png = create(:post, file_ext: "png", media_asset: build(:media_asset, file_ext: "png"))
@@ -1201,6 +1470,37 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([note.post], "has:notes")
       assert_tag_match([pooled], "has:pools")
       assert_tag_match([], "has:blah")
+    end
+
+    should "return every post that has: doesn't return for a negated has: search" do
+      parent = create(:post)
+      child = create(:post, parent: parent)
+      commented = create(:comment).post
+      noted = create(:note).post
+      flagged = create(:post_flag).post
+      pooled = create(:post)
+      create(:pool, post_ids: [pooled.id])
+
+      assert_tag_match([pooled, flagged, noted, commented, parent], "-has:parent")
+      assert_tag_match([pooled, flagged, noted, commented, child], "-has:children")
+      assert_tag_match([pooled, flagged, noted, child, parent], "-has:comments")
+      assert_tag_match([pooled, flagged, commented, child, parent], "-has:notes")
+      assert_tag_match([pooled, noted, commented, child, parent], "-has:flags")
+      assert_tag_match([flagged, noted, commented, child, parent], "-has:pools")
+    end
+
+    should "ignore case and quotes in is:, has:, parent:, child:, embedded:, and rating: values" do
+      parent = create(:post, rating: "e", has_embedded_notes: true)
+      child = create(:post, rating: "g", parent: parent)
+      create(:note, post: child)
+
+      assert_tag_match([child], 'has:"NOTES"')
+      assert_tag_match([parent], 'parent:"NONE"')
+      assert_tag_match([child], 'child:"NONE"')
+      assert_tag_match([child], 'is:"SFW"')
+      assert_tag_match([parent], 'embedded:"TRUE"')
+      assert_tag_match([parent], 'rating:"E,Q"')
+      assert_tag_match([child], "-rating:E")
     end
 
     should "return posts for the has:<source> metatag" do
@@ -1298,6 +1598,14 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "filetype:png filetype:jpg")
       assert_tag_match([], "-filetype:png -filetype:jpg")
       assert_tag_match([], "filetype:garbage")
+    end
+
+    should "accept a list of file types in uppercase" do
+      jpg = create(:post, media_asset: build(:media_asset, file_ext: "jpg"))
+      mp4 = create(:post, media_asset: build(:media_asset, file_ext: "mp4"))
+
+      assert_tag_match([jpg], "filetype:JPG,PNG")
+      assert_tag_match([mp4], "-filetype:JPG,PNG")
     end
 
     should "return posts for the embedded:<true|false> metatag" do
@@ -1661,6 +1969,29 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       end
     end
 
+    should "find no posts for disapproved:<missing user>, and every post when it's negated" do
+      approver = create(:approver)
+      disapproved = create(:pending_post)
+      pending = create(:pending_post)
+      create(:post_disapproval, post: disapproved, user: approver)
+
+      assert_tag_match([disapproved], "disapproved:#{approver.name}", current_user: approver)
+      assert_tag_match([], "disapproved:does_not_exist", current_user: approver)
+      assert_tag_match([pending, disapproved], "-disapproved:does_not_exist", current_user: approver)
+    end
+
+    should "not reveal who disapproved a post when a member searches for -disapproved:<name>" do
+      moderator = create(:moderator_user)
+      disapproved = create(:pending_post)
+      other = create(:pending_post)
+      create(:post_disapproval, post: disapproved, user: moderator, reason: "disinterest")
+
+      assert_tag_match([other, disapproved], "-disapproved:#{moderator.name}")
+      assert_tag_match([other], "-disapproved:disinterest")
+      assert_tag_match([other], "-disapproved:#{moderator.name}", current_user: moderator)
+      assert_tag_match([other], "-disapproved:disinterest", current_user: moderator)
+    end
+
     should "return posts for an exif:<value> metatag" do
       jpg = create(:post_with_file, filename: "jpg/test.jpg")
       gif = create(:post_with_file, filename: "gif/test.gif")
@@ -1673,6 +2004,16 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([png], "exif:PNG:ColorType")
       assert_tag_match([png], "exif:PNG:ColorType=RGB")
       assert_tag_match([], "exif:DNE")
+    end
+
+    should "return posts for exif: searches combined with a count using or" do
+      both = create(:post, media_asset: build(:media_asset, media_metadata: build(:media_metadata, metadata: { "File:A" => 1, "File:B" => 2 })))
+      commented = create(:post, media_asset: build(:media_asset, media_metadata: build(:media_metadata, metadata: { "File:A" => 1 })))
+      other = create(:post, media_asset: build(:media_asset, media_metadata: build(:media_metadata, metadata: { "File:B" => 2 })))
+      create(:comment, post: commented)
+
+      assert_tag_match([commented, both], "(exif:File:A exif:File:B) or comments:>0")
+      assert_tag_match([other, both], "exif:File:B comments:0")
     end
 
     should "return posts for the random:<N> metatag" do
@@ -1827,6 +2168,17 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post2, post1, post3], "order:comment_bumped_asc")
     end
 
+    should "sort posts without comments last for order:comment and order:comment_asc" do
+      post1 = create(:post)
+      post2 = create(:post)
+      post3 = create(:post)
+      create(:comment, post: post2, created_at: 2.days.ago)
+      create(:comment, post: post1, created_at: 1.day.ago)
+
+      assert_tag_match([post1, post2, post3], "order:comment")
+      assert_tag_match([post2, post1, post3], "order:comment_asc")
+    end
+
     should "return posts for order:custom" do
       p1 = create(:post)
       p2 = create(:post)
@@ -1841,6 +2193,14 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
         assert_tag_match([], "(id:#{p1.id} or id:#{p2.id}) order:custom")
         assert_tag_match([], "order:custom")
       end
+    end
+
+    should "ignore IDs that are too large in order:custom searches" do
+      post1 = create(:post)
+      create(:post)
+      post3 = create(:post)
+
+      assert_tag_match([post3, post1], "id:#{post3.id},99999999999,#{post1.id} order:custom")
     end
 
     should "return posts for order:random" do
@@ -2009,6 +2369,26 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([post3, post2, post1], "rating:s or rating:q or rating:e")
 
       assert_tag_match([post2, post1], "id:#{post1.id} or rating:q")
+    end
+
+    should "sort by order: when it's inside a group or next to one" do
+      post1 = create(:post, tag_string: "aaa zzz", score: 2)
+      post2 = create(:post, tag_string: "aaa zzz", score: 3)
+      post3 = create(:post, tag_string: "bbb zzz", score: 1)
+
+      assert_tag_match([post2, post1], "(aaa order:score)")
+      assert_tag_match([post2, post1], "zzz (aaa order:score)")
+      assert_tag_match([post2, post1, post3], "(aaa or bbb) order:score")
+      assert_tag_match([post2, post1, post3], "order:score (aaa or bbb)")
+    end
+
+    should "apply order: at the end of an OR search to the whole search" do
+      post1 = create(:post, tag_string: "aaa", score: 1)
+      post2 = create(:post, tag_string: "bbb", score: 3)
+      post3 = create(:post, tag_string: "aaa", score: 2)
+      create(:post, tag_string: "ccc", score: 4)
+
+      assert_tag_match([post2, post3, post1], "aaa or bbb order:score")
     end
 
     should "work on a relation with pre-existing filters" do
