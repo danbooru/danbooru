@@ -894,7 +894,7 @@ class DText
           ""
         end
       in "details"
-        title = element.at("summary")&.text.to_s.strip.tr("\n", " ").delete("[]")
+        title = element.at("summary")&.text.to_s.strip.tr("\n\r\v", " ").delete("[]")
         content = html_to_dtext(element, **options, &block).strip
 
         if title.present? && content.present?
