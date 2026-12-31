@@ -40,6 +40,16 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#dmail_body", text: %r{\[quote\]\s+#{@user.pretty_name} said:\s+#{@dmail.body}\s+\[/quote\]}
         end
 
+        should "return the recipient for replies, but not for forwarded messages, in the API" do
+          dmail = create(:dmail, owner: @user, to: @user, from: @unrelated_user)
+
+          get_auth new_dmail_path(respond_to_id: dmail.id, format: :json), @user
+          assert_equal(@unrelated_user.id, response.parsed_body["to_id"])
+
+          get_auth new_dmail_path(respond_to_id: dmail.id, forward: "true", format: :json), @user
+          assert_nil(response.parsed_body["to_id"])
+        end
+
         context "and a forward flag" do
           should "not populate the to field" do
             get_auth new_dmail_path, @user, params: { respond_to_id: @dmail.id, forward: true }
@@ -280,6 +290,22 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return an error and not send the dmail when the recipient is missing" do
+        post_auth dmails_path(format: :json), @user, params: { dmail: { to_id: nil, title: "foo", body: "bar" }}, as: :json
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "to"))
+
+        post_auth dmails_path(format: :json), @user, params: { dmail: { to_name: nil, title: "foo", body: "bar" }}, as: :json
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "to"))
+
+        post_auth dmails_path(format: :json), @user, params: { dmail: { title: "foo", body: "bar" }}, as: :json
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "to"))
+
+        assert_equal(0, Dmail.where(title: "foo").count)
+      end
+
       setup do
         @user2 = create(:user)
       end
@@ -365,6 +391,20 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @dmail.reload.is_read)
         assert_equal(2, @user.reload.unread_dmail_count)
       end
+
+      should "update the unread dmail count when an unread dmail is deleted and undeleted" do
+        user = create(:user)
+        dmail = create(:dmail, owner: user, to: user)
+        assert_equal(1, user.reload.unread_dmail_count)
+
+        put_auth dmail_path(dmail, format: :js), user, params: { dmail: { is_deleted: true }}
+        assert_response :success
+        assert_equal(0, user.reload.unread_dmail_count)
+
+        put_auth dmail_path(dmail, format: :js), user, params: { dmail: { is_deleted: false }}
+        assert_response :success
+        assert_equal(1, user.reload.unread_dmail_count)
+      end
     end
 
     context "mark all as read action" do
@@ -430,6 +470,18 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#dmail-notice", 0
         assert_select "#nav-my-account", text: "My Account (2)"
+      end
+
+      should "come back when a new dmail arrives after closing it" do
+        user = create(:user)
+        old_dmail = create(:dmail, owner: user, to: user)
+        cookies[:hide_dmail_notice] = old_dmail.id
+        get_auth posts_path, user
+        assert_select "#dmail-notice", count: 0
+
+        new_dmail = create(:dmail, owner: user, to: user)
+        get_auth posts_path, user
+        assert_select "#dmail-notice[data-id='#{new_dmail.id}']", count: 1
       end
     end
   end

@@ -34,6 +34,14 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         get_auth new_moderation_report_path(moderation_report: { model_type: "User", model_id: @user.id }), @user
         assert_response 403
       end
+
+      should "return 403 for a message that doesn't exist" do
+        get_auth new_moderation_report_path(moderation_report: { model_type: "Comment", model_id: 0 }), @user
+        assert_response 403
+
+        get_auth new_moderation_report_path(moderation_report: { model_type: "Comment" }), @user
+        assert_response 403
+      end
     end
 
     context "index action" do
@@ -87,6 +95,14 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
           assert_select "tbody tr", count: ModerationReport.count
         end
 
+        should "show the links for handling reports to moderators" do
+          get_auth moderation_reports_path, @mod
+
+          assert_response :success
+          assert_select "#moderation-report-#{@comment_report.id} a", text: "Mark as handled", count: 1
+          assert_select "#moderation-report-#{@comment_report.id} a", text: "Reject", count: 1
+        end
+
         modreports = respond_to_search.as_user { @mod }
         should modreports.with { [@dmail_report, @forum_report, @comment_report] }
         should modreports.search_params(reason_matches: "spam").with { @dmail_report }
@@ -127,6 +143,41 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(@dmail.id, response.parsed_body.sole.dig("model", "id"))
           assert_equal(false, response.parsed_body.sole["model"].key?("key"))
         end
+
+        should "find reported dmails by their sender, not by the user who received them" do
+          sender = create(:user, created_at: 2.weeks.ago)
+          recipient = create(:user, created_at: 2.weeks.ago)
+          report = create(:moderation_report, model: create(:dmail, owner: recipient, from: sender, to: recipient), creator: recipient)
+
+          get_auth moderation_reports_path(search: { recipient_name: sender.name }), @mod, as: :json
+          assert_response :success
+          assert_equal([report.id], response.parsed_body.pluck("id"))
+
+          get_auth moderation_reports_path(search: { recipient_name: recipient.name }), @mod, as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body.pluck("id"))
+        end
+
+        should "return an error for an array or hash in recipient_id" do
+          get_auth moderation_reports_path(format: :json, search: { recipient_id: [@spammer.id] }), @mod
+          assert_response 422
+
+          get_auth moderation_reports_path(format: :json, search: { recipient_id: { x: @spammer.id }}), @mod
+          assert_response 422
+        end
+
+        should "return no reports when searching for two kinds of reported content at once" do
+          get_auth moderation_reports_path(search: { Comment: { id: @comment.id }}, format: :json), @mod
+          assert_equal([@comment_report.id], response.parsed_body.pluck("id"))
+
+          get_auth moderation_reports_path(search: { Comment: { id: @comment.id }, Dmail: { id: @dmail.id }}, format: :json), @mod
+          assert_response :success
+          assert_equal([], response.parsed_body)
+
+          get_auth moderation_reports_path(search: { Comment: { id: @comment.id }, model_type: "Dmail" }, format: :json), @mod
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
       end
     end
 
@@ -155,6 +206,19 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
 
         post_auth moderation_reports_path, @user, params: { moderation_report: { model_id: @user.id, model_type: "foo", reason: "xxx" }}
         assert_response 403
+      end
+
+      should "return 403 for a message that doesn't exist" do
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, @user, params: { moderation_report: { model_type: "Comment", model_id: 0, reason: "spam" }}
+          assert_response 403
+
+          post_auth moderation_reports_path(format: :js), @user, params: { moderation_report: { model_type: "Dmail", model_id: 0, reason: "spam" }}, xhr: true
+          assert_response 403
+
+          post_auth moderation_reports_path(format: :json), @user, params: { moderation_report: { model_type: "ForumPost", model_id: "", reason: "spam" }}
+          assert_response 403
+        end
       end
 
       should "create a new moderation report on a comment" do
@@ -286,6 +350,14 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
       should "return an error for an unknown status" do
         report = create(:moderation_report, model: @comment, creator: @user)
         put_auth moderation_report_path(report), @mod, params: { moderation_report: { status: "bogus" }}, as: :json
+
+        assert_response 422
+        assert_equal("pending", report.reload.status)
+      end
+
+      should "return an error for a status that's a decimal number" do
+        report = create(:moderation_report, model: @comment, creator: @user)
+        put_auth moderation_report_path(report, format: :json), @mod, params: { moderation_report: { status: "1.9" }}
 
         assert_response 422
         assert_equal("pending", report.reload.status)

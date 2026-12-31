@@ -28,6 +28,15 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(@hidden_post.body, response.parsed_body.first.dig("model", "body"))
       end
 
+      should "show reactions on a comment with the same ID as a hidden forum post" do
+        comment = create(:comment, id: @hidden_post.id)
+        comment_reaction = Reaction.new(creator: @user, model: comment, reaction_id: "like").tap { it.save!(validate: false) }
+
+        get_auth reactions_path, @user, as: :json
+        assert_response :success
+        assert_equal([comment_reaction.id, @public_reaction.id], response.parsed_body.pluck("id"))
+      end
+
       should "return no results when searching two types of model" do
         get_auth reactions_path(search: { Comment: { id: 1 }, ForumPost: { id: @public_post.id }}), @user, as: :json
 

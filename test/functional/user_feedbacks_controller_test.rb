@@ -16,6 +16,13 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         assert_select "#subnav-new[href='#{new_user_feedback_path(user_feedback: { user_id: @user.id })}']"
         assert_select "#subnav-edit", count: 0
       end
+
+      should "ask for the user's name when the user doesn't exist" do
+        get_auth new_user_feedback_path(user_feedback: { user_id: 0 }), @critic
+
+        assert_response :success
+        assert_select "input[name='user_feedback[user_name]']"
+      end
     end
 
     context "edit action" do
@@ -236,6 +243,27 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
 
         post_auth user_feedbacks_path, @mod, params: { user_feedback: { category: "positive", user_name: @user.name, body: "xxx" }}
         assert_rate_limit("user_feedbacks:write", per_minute: 1, burst: 60)
+      end
+
+      should "show the form again with an error when the user doesn't exist" do
+        assert_no_difference("UserFeedback.count") do
+          post_auth user_feedbacks_path, @critic, params: { user_feedback: { user_id: 0, category: "positive", body: "good" }}
+          assert_select "textarea[name='user_feedback[body]']", text: /good/
+          assert_select "#page", text: /User must exist/
+
+          post_auth user_feedbacks_path(format: :json), @critic, params: { user_feedback: { user_id: 0, category: "positive", body: "good" }}
+          assert_response 422
+          assert_equal(["must exist"], response.parsed_body.dig("errors", "user"))
+        end
+      end
+
+      should "save the feedback when it embeds an SFW post" do
+        user = create(:user)
+        post = create(:post, rating: "g")
+        post_auth user_feedbacks_path, @mod, params: { user_feedback: { category: "negative", user_name: user.name, body: "Don't post this:\n\n!post ##{post.id}" }}
+
+        assert_equal(1, user.feedback.count)
+        assert_equal(1, user.dmails.count)
       end
     end
 

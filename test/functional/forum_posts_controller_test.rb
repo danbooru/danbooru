@@ -48,6 +48,13 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([zzz_forum.id, @bur_forum.id, @linked_forum.id].sort, response.parsed_body.pluck("id").sort)
       end
 
+      should "find links at the end of long forum posts" do
+        forum_post = create(:forum_post, body: "#{"line\n" * 900}[[touhou]]")
+
+        get forum_posts_path(search: { linked_to: "touhou" }, format: :json)
+        assert_equal([forum_post.id], response.parsed_body.pluck("id"))
+      end
+
       should "return 422 for a linked_to param that isn't a string or a list of strings" do
         get forum_posts_path, params: { search: { linked_to: [{ a: "yyy" }] }}, as: :json
         assert_response 422
@@ -90,6 +97,18 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
 
         get forum_posts_path, params: { search: { linked_to_forum_post: [1] }}, as: :json
         assert_response 422
+      end
+
+      should "find posts by topic title when the search form's category is left blank" do
+        forum_post = create(:forum_post, topic: create(:forum_topic, title: "foo thing"))
+
+        get forum_posts_path(search: { topic: { title_matches: "foo", category: "" }, body_matches: "", creator_name: "", linked_to: "" })
+        assert_response :redirect
+        follow_redirect!
+
+        assert_response :success
+        assert_select "[id^=forum-post-]", count: 1
+        assert_select "#forum-post-#{forum_post.id}", count: 1
       end
 
       context "as a user" do
@@ -168,6 +187,14 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         get_auth forum_post_path(deleted_forum_post), @user
 
         assert_response 403
+      end
+
+      should "escape the ID and page when redirecting from old Danbooru 1 URLs" do
+        get "/forum/show/1", params: { page: "2" }
+        assert_redirected_to "/forum_posts/1?page=2"
+
+        get "/forum/show/%C3%A9", params: { page: "é&a=b" }
+        assert_redirected_to "/forum_posts/%C3%A9?page=%C3%A9%26a%3Db"
       end
     end
 
@@ -337,6 +364,36 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_redirected_to(forum_topic_path(@forum_topic))
+      end
+
+      should "not save replies to deleted topics" do
+        topic = travel_to(1.month.ago) { create(:forum_topic, creator: @user, original_post: build(:forum_post, creator: @user)) }
+        delete_auth forum_topic_path(topic), @mod
+        topic.reload
+        assert_equal(true, topic.is_deleted?)
+
+        post_auth forum_posts_path, @user, params: { forum_post: { topic_id: topic.id, body: "a reply" }}
+        post_auth forum_posts_path, @mod, params: { forum_post: { topic_id: topic.id, body: "a reply" }}
+
+        assert_equal(1, topic.forum_posts.count)
+        assert_equal([topic.updated_at, topic.response_count], ForumTopic.find(topic.id).then { [it.updated_at, it.response_count] })
+      end
+
+      should "return an error for non-ASCII links that are under 2048 characters, but over 2048 bytes" do
+        body = "https://example.com/#{("あ".."ん").to_a.join * 18}"
+        assert_operator(body.length, :<, 2048)
+
+        post_auth forum_posts_path(format: :json), @user, params: { forum_post: { topic_id: @forum_topic.id, body: body }}
+        assert_response 422
+      end
+
+      should "not cause errors when a forum post embeds a bulk update request or links to a forum post with an ID too big for the database" do
+        post_auth forum_posts_path, @user, params: { forum_post: { topic_id: @forum_topic.id, body: "[bur:99999999999999999999999] forum #99999999999999999999999" }}
+        assert_equal(@user, @forum_topic.forum_posts.last.creator)
+
+        get forum_topic_path(@forum_topic)
+        assert_response :success
+        assert_select ".forum-post .prose", text: /bulk update request #99999999999999999999999 does not exist\./
       end
 
       should "not allow banned users to create posts" do

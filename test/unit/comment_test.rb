@@ -22,6 +22,29 @@ class CommentTest < ActiveSupport::TestCase
         end
       end
 
+      context "whose name only changes case in an edit" do
+        should "not create another dmail" do
+          @user1 = create(:user, name: "bobby")
+          @comment = create(:comment, post_id: @post.id, body: "hi @Bobby")
+          assert_equal(1, @user1.dmails.count)
+
+          @comment.update!(body: "hi @bobby")
+          assert_equal(1, @user1.dmails.count)
+        end
+      end
+
+      context "in a spoiler block" do
+        should "keep the spoiler hidden in the dmail" do
+          @user1 = create(:user, name: "bobby")
+          create(:comment, post_id: @post.id, body: "[spoiler]\n@bobby he dies\n[/spoiler]")
+
+          html = DText.parse_html(DText.new(@user1.dmails.last.body).format_text)
+          assert_includes(html.css(".spoiler").text, "he dies")
+          html.css(".spoiler").remove
+          assert_not_includes(html.text, "he dies")
+        end
+      end
+
       context "in a quote block" do
         setup do
           @user2 = create(:user, created_at: 2.weeks.ago)

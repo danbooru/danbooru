@@ -277,6 +277,15 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "let members reply to a topic that isn't deleted" do
+        get_auth forum_topic_path(@forum_topic), @user
+
+        assert_response :success
+        assert_select "#new-response-link"
+        assert_select "#topic-response form"
+        assert_select "a", text: "Reply"
+      end
     end
 
     context "index action" do
@@ -533,6 +542,26 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           assert_select "tr[data-id='#{@other_topic.id}'] a.topic-status.pending", text: /\A\s*2\s+pending\s*\z/
         end
 
+        should "label the same topics as new that a search for unread topics finds" do
+          @user.update!(last_forum_read_at: 1.week.ago)
+          recent_topics = [@forum_topic, @sticky_topic, @other_topic]
+          old_topic = travel_to(1.month.ago) { create(:forum_topic) }
+          marked_unread_topic = travel_to(1.month.ago) { create(:forum_topic) }
+          new_topic = create(:forum_topic)
+          read_topic = create(:forum_topic)
+          ignored_topic = travel_to(1.day.ago) { create(:forum_topic) }
+          create(:forum_topic_visit, user: @user, forum_topic: marked_unread_topic, last_read_at: marked_unread_topic.updated_at, status: :unread)
+          create(:forum_topic_visit, user: @user, forum_topic: read_topic, last_read_at: read_topic.updated_at)
+          create(:forum_topic_visit, user: @user, forum_topic: ignored_topic, last_read_at: 1.month.ago, status: :ignored)
+
+          get_auth forum_topics_path, @user
+          assert_equal([*recent_topics, old_topic, marked_unread_topic, new_topic, read_topic, ignored_topic].map(&:id).sort, css_select("tr[data-id]").map { it["data-id"].to_i }.sort)
+          assert_equal([*recent_topics, marked_unread_topic, new_topic].map(&:id).sort, css_select("tr[data-id]:has(.topic-status.new)").map { it["data-id"].to_i }.sort)
+
+          get_auth forum_topics_path(search: { is_read: "false" }, format: :json), @user
+          assert_equal([*recent_topics, marked_unread_topic, new_topic].map(&:id).sort, response.parsed_body.pluck("id").sort)
+        end
+
         should "show ignored topics as read and label them as ignored" do
           create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
 
@@ -572,6 +601,20 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([@forum_topic.id, @other_topic.id], response.parsed_body.pluck("id"))
         end
 
+        should "combine the read and unread searches with other filters" do
+          user = create(:user)
+          apple = create(:forum_topic, title: "apple")
+          create(:forum_topic, title: "banana")
+
+          get_auth forum_topics_path(search: { is_read: "false", title: "apple" }), user, as: :json
+          assert_equal([apple.id], response.parsed_body.pluck("id"))
+
+          user.update!(last_forum_read_at: 1.day.from_now)
+
+          get_auth forum_topics_path(search: { is_read: "true", title: "apple" }), user, as: :json
+          assert_equal([apple.id], response.parsed_body.pluck("id"))
+        end
+
         should "search by the status of the topic's bulk update requests" do
           approved_topic = create(:forum_topic, category: "Tags", creator: @user, original_post: build(:forum_post, creator: @user))
           rejected_topic = create(:forum_topic, category: "Tags", creator: @user, original_post: build(:forum_post, creator: @user))
@@ -595,6 +638,86 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
           assert_equal("ignored", visit.reload.status)
         end
+
+        should "show topics marked as unread as read after marking all as read" do
+          user = create(:user, last_forum_read_at: 1.year.ago)
+          topic = create(:forum_topic)
+          login_as(user)
+
+          get forum_topic_path(topic)
+          put forum_topic_visit_path(topic), params: { forum_topic_visit: { status: "unread" }}
+          get forum_topics_path
+          assert_select "tr[data-id='#{topic.id}'][data-is-read='false']", count: 1
+
+          post mark_all_as_read_forum_topics_path
+          assert_redirected_to forum_topics_path
+          get forum_topics_path
+          assert_select "tr[data-id='#{topic.id}'][data-is-read='true']", count: 1
+        end
+      end
+
+      should "highlight Forum on the forum page" do
+        get forum_topics_path
+
+        assert_response :success
+        assert_select "#main-menu a.current", text: "Forum", count: 1
+        assert_select "#main-menu a.current", count: 1
+      end
+
+      should "find approved and rejected topics while a request without a topic is pending" do
+        approver = create(:admin_user)
+        approved_topic = create(:forum_topic, category: "Tags")
+        rejected_topic = create(:forum_topic, category: "Tags")
+        create(:bulk_update_request, forum_topic: approved_topic, status: "approved", approver: approver)
+        create(:bulk_update_request, forum_topic: rejected_topic, status: "rejected")
+        create(:bulk_update_request, status: "pending").update!(forum_topic: nil, forum_post: nil)
+
+        get forum_topics_path(search: { status: "approved" }), as: :json
+        assert_response :success
+        assert_equal([approved_topic.id], response.parsed_body.pluck("id"))
+
+        get forum_topics_path(search: { status: "rejected" }), as: :json
+        assert_response :success
+        assert_equal([rejected_topic.id], response.parsed_body.pluck("id"))
+      end
+
+      should "show topics with no posts on the forum pages and feeds" do
+        topic = create(:forum_topic, title: "empty topic")
+        assert_nil(topic.original_post)
+
+        get forum_topics_path
+        assert_response :success
+        assert_select "a[href='#{forum_topic_path(topic)}']", text: "empty topic"
+
+        get forum_topics_path(format: :atom)
+        assert_response :success
+        assert_select "entry > title", text: "[General] empty topic"
+
+        get forum_topic_path(topic)
+        assert_response :success
+        assert_select "h1", text: "empty topic"
+        assert_select ".forum-post", count: 0
+
+        get forum_topic_path(topic, format: :atom)
+        assert_response :success
+        assert_select "feed > title", text: "empty topic"
+        assert_select "entry", count: 0
+      end
+
+      should "link to the page with the newest reply when earlier replies are deleted" do
+        Danbooru.config.stubs(:posts_per_page).returns(2)
+        topic = create(:forum_topic, creator: @user, original_post: build(:forum_post, creator: @user))
+        replies = create_list(:forum_post, 4, topic: topic, creator: @user)
+        delete_auth forum_post_path(replies.first), @mod
+        delete_auth forum_post_path(replies.second), @mod
+        assert_equal([true, true, false, false], replies.map { |reply| reply.reload.is_deleted? })
+
+        get_auth forum_topics_path, @other_user
+        assert_select "a.last-page[href='#{forum_topic_path(topic, page: 3)}']", text: "page 3", count: 1
+
+        get_auth forum_topic_path(topic, page: 3), @other_user
+        assert_response :success
+        assert_select "#forum_post_#{replies.last.id}", count: 1
       end
     end
 
@@ -746,6 +869,12 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
       should "rate limit invalid topics separately" do
         post_auth forum_topics_path, @user, params: { forum_topic: { title: "", original_post_attributes: { body: "test" }}}
         assert_rate_limit("forum_topics:create:invalid", per_minute: 60, burst: 5)
+      end
+
+      should "return 422 in the API when the minimum level is unknown" do
+        post_auth forum_topics_path(format: :json), create(:moderator_user), params: { forum_topic: { title: "a", category: "General", min_level: "abc", original_post_attributes: { body: "b" }}}
+        assert_response 422
+        assert_equal(["is not included in the list"], response.parsed_body.dig("errors", "min_level"))
       end
     end
 
@@ -951,6 +1080,83 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         put_auth forum_topic_path(@forum_topic), @user, params: { forum_topic: { category: "General" }}
         assert_response 403
         assert_equal("Contests", @forum_topic.reload.category)
+      end
+
+      should "not change the title when the original post is changed to a blank body" do
+        user = create(:user)
+        topic = create(:forum_topic, creator: user, title: "old title", original_post: build(:forum_post, creator: user, body: "old body"))
+        put_auth forum_topic_path(topic), user, params: { forum_topic: { title: "new title", original_post_attributes: { body: "" }}}, as: :json
+
+        assert_response 422
+        assert_equal("old title", topic.reload.title)
+        assert_equal("old body", topic.original_post.reload.body)
+      end
+
+      should "not let moderators raise a topic's level above their own" do
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { min_level: "Admin" }}
+        assert_equal("None", @forum_topic.reload.min_level)
+
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { min_level: "Moderator" }}
+        assert_equal("Moderator", @forum_topic.reload.min_level)
+      end
+
+      should "return 422 for a blank min_level" do
+        mod = create(:moderator_user)
+        topic = create(:forum_topic, creator: mod)
+
+        put_auth forum_topic_path(topic), mod, params: { forum_topic: { min_level: "" }}, as: :json
+
+        assert_response 422
+        assert_equal("None", topic.reload.min_level)
+      end
+
+      should "not allow removing the BUR from the first post when editing the topic" do
+        user = create(:user, created_at: 1.month.ago)
+        bur = as(user) { create(:bulk_update_request, user: user) }
+        forum_post = bur.forum_post
+        assert_equal(true, forum_post.is_original_post?)
+
+        put_auth forum_topic_path(forum_post.topic), user, params: { forum_topic: { original_post_attributes: { id: forum_post.id, body: "nothing here" }}}
+
+        assert_response :success
+        assert_select "body", text: /must contain \[bur:#{bur.id}\]/
+        assert_match(/\[bur:#{bur.id}\]/, forum_post.reload.body)
+
+        put_auth forum_topic_path(forum_post.topic), user, params: { forum_topic: { original_post_attributes: { id: forum_post.id, body: "[bur:#{bur.id}]\n\nnew reason" }}}
+        assert_match(/new reason/, forum_post.reload.body)
+      end
+
+      context "with malformed values" do
+        setup do
+          @moderator = create(:moderator_user)
+          @topic = create(:mod_up_forum_topic, category: "Tags")
+          @original_post = create(:forum_post, topic: @topic, creator: @topic.creator, body: "old body")
+        end
+
+        should "not change the original post when its ID is malformed" do
+          put_auth forum_topic_path(@topic, format: :json), @moderator, params: { forum_topic: { original_post_attributes: { id: "#{@original_post.id}abc", body: "new body" }}}
+
+          assert_response 404
+          assert_equal("old body", @original_post.reload.body)
+        end
+
+        should "not change the minimum level or category when they're false" do
+          put_auth forum_topic_path(@topic, format: :json), @moderator, params: { forum_topic: { min_level: false }}, as: :json
+          assert_response 422
+          assert_equal("Moderator", @topic.reload.min_level)
+
+          put_auth forum_topic_path(@topic, format: :json), @moderator, params: { forum_topic: { category_id: false }}, as: :json
+          assert_response 422
+          assert_equal("Tags", @topic.reload.category)
+        end
+
+        should "not change the minimum level when it has extra characters after the number" do
+          put_auth forum_topic_path(@topic, format: :json), @moderator, params: { forum_topic: { min_level: "0abc" }}
+
+          assert_response 422
+          assert_equal(["is not included in the list"], response.parsed_body.dig("errors", "min_level"))
+          assert_equal("Moderator", @topic.reload.min_level)
+        end
       end
     end
 
