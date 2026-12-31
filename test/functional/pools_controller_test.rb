@@ -31,6 +31,53 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#pool-#{@pool.id}", count: 1
       end
 
+      should "include deleted pools in the API" do
+        as(@user) { @pool.update!(is_deleted: true) }
+
+        get pools_path(format: :json)
+        assert_response :success
+        assert_equal([@pool.id], response.parsed_body.pluck("id"))
+      end
+
+      should "not treat % and _ as wildcards in name searches" do
+        percent = as(@user) { create(:pool, name: "100% Orange") }
+        as(@user) { create(:pool, name: "100 Percent") }
+        underscore = as(@user) { create(:pool, name: "a_b_c") }
+        as(@user) { create(:pool, name: "axb_c") }
+
+        get pools_path(search: { name_contains: "100%" }), as: :json
+        assert_equal([percent.id], response.parsed_body.pluck("id"))
+
+        get pools_path(search: { name_contains: "a_b" }), as: :json
+        assert_equal([underscore.id], response.parsed_body.pluck("id"))
+      end
+
+      should "accept numbers too large for the column in the _gt, _gteq, _lt, _lteq, _eq, and _not_eq params" do
+        get pools_path(format: :json, search: { id_gt: "99999999999999999999" })
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get pools_path(format: :json, search: { id_eq: "99999999999999999999" })
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get pools_path(format: :json, search: { id_lteq: "-99999999999999999999" })
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get pools_path(format: :json, search: { id_lt: "99999999999999999999" })
+        assert_response :success
+        assert_equal([@pool.id], response.parsed_body.pluck("id"))
+
+        get pools_path(format: :json, search: { id_gteq: "-99999999999999999999" })
+        assert_response :success
+        assert_equal([@pool.id], response.parsed_body.pluck("id"))
+
+        get pools_path(format: :json, search: { id_not_eq: "99999999999999999999" })
+        assert_response :success
+        assert_equal([@pool.id], response.parsed_body.pluck("id"))
+      end
+
       should "link to the last page of pools with more than one page" do
         user = create(:user, per_page: 2)
         short_pool = as(@user) { create(:pool, post_ids: [1, 2]) }
@@ -40,6 +87,15 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "tbody a.last-page[href='#{pool_path(@pool, page: 2)}']", text: "page 2"
         assert_select "#pool-#{short_pool.id} a.last-page", count: 0
+      end
+
+      should "only link to pages that exist in the listing" do
+        as(@user) { create(:pool, category: "series") }
+
+        get pools_path(limit: 1)
+
+        assert_response :success
+        assert_equal(["2"], css_select(".paginator a.paginator-page").map { |link| link.text.strip }.uniq)
       end
 
       should "render for a sitemap" do
@@ -107,6 +163,11 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "h1", text: /Beautiful Smile/
         assert_select "#description a[href='#{wiki_page_path("touhou")}']", text: "touhou"
+      end
+
+      should "redirect /pool/show/:id to the pool" do
+        get "/pool/show/#{@pool.id}"
+        assert_redirected_to pool_path(@pool)
       end
     end
 
@@ -177,6 +238,20 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to Pool.last
         assert_equal(true, Pool.exists?(name: "xxx", description: "abc"))
         assert_equal("Pool created", flash[:notice])
+      end
+
+      should "show the form again when the name is invalid" do
+        post_auth pools_path, @user, params: { pool: { name: "_", description: "my long description", category: "series", post_ids_string: @post.id.to_s }}
+
+        assert_select "textarea[name='pool[description]']", text: /my long description/
+        assert_select "textarea[name='pool[post_ids_string]']", text: /#{@post.id}/
+      end
+
+      should "save a null description as blank" do
+        post_auth pools_path(format: :json), create(:user), params: { pool: { name: "foo", category: "series", description: nil }}, as: :json
+
+        assert_response 201
+        assert_equal("", Pool.last.description)
       end
     end
 
@@ -293,6 +368,47 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         travel(25.hours)
         put_auth pool_path(@pool), @user, params: { pool: { description: "ddd" }}
         assert_rate_limit("pools:write", per_minute: 2, burst: 30)
+      end
+
+      should "show the edit form again when a pool's name is blank" do
+        pool = as(@user) { create(:pool, name: "foo") }
+        put_auth pool_path(pool), @user, params: { pool: { name: "" }}
+
+        assert_select "input[name='pool[name]']"
+        assert_equal("foo", pool.reload.name)
+      end
+
+      should "accept a post list separated by spaces, commas, or lines" do
+        post2 = create(:post)
+        post3 = create(:post)
+        put_auth pool_path(@pool, format: :json), @user, params: { pool: { post_ids_string: "#{post3.id}, #{post2.id}\r\n#{@post.id}" }}
+
+        assert_response 204
+        assert_equal([post3.id, post2.id, @post.id], @pool.reload.post_ids)
+      end
+
+      should "save a pool's description and posts as empty and still show its pages" do
+        pool = as(@user) { create(:pool, description: "foo", post_ids: [create(:post).id]) }
+        put_auth pool_path(pool, format: :json), @user, params: { pool: { description: nil, post_ids: nil }}, as: :json
+
+        assert_response :success
+        assert_equal("", pool.reload.description)
+        assert_equal([], pool.post_ids)
+
+        get pool_path(pool)
+        assert_response :success
+
+        get pool_path(pool, format: :json)
+        assert_response :success
+
+        get edit_pool_path(pool)
+        assert_response :success
+
+        get pool_versions_path(search: { pool_id: pool.id })
+        assert_response :success
+
+        get diff_pool_version_path(pool.versions.last)
+        assert_response :success
       end
     end
 

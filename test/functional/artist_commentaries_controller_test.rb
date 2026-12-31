@@ -167,6 +167,37 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_equal("foo", @commentary.reload.original_title)
       end
 
+      should "keep the fields that weren't sent" do
+        put_auth create_or_update_post_artist_commentary_path(@commentary.post, format: :json), @user, params: { artist_commentary: { original_title: "new" }}, as: :json
+
+        assert_response :success
+        assert_equal("new", @commentary.reload.original_title)
+        assert_equal("tt1", @commentary.translated_title)
+      end
+
+      should "leave the post's commentary tags alone when no commentary tags are given" do
+        post = as(@user) { create(:post, tag_string: "aaaa commentary check_commentary") }
+        put_auth create_or_update_post_artist_commentary_path(post, format: :json), @user, params: { artist_commentary: { original_title: "foo" }}
+
+        assert_response :success
+        assert_equal("foo", post.reload.artist_commentary.original_title)
+        assert_equal(%w[aaaa check_commentary commentary], post.tag_array.sort)
+      end
+
+      should "save null fields as empty" do
+        post = create(:post)
+        put_auth create_or_update_post_artist_commentary_path(post, format: :json), @user, params: { artist_commentary: { original_title: "foo", original_description: nil, translated_title: nil, translated_description: nil }}, as: :json
+        assert_response :success
+        assert_equal(["foo", "", "", ""], post.reload.artist_commentary.values_at(:original_title, :original_description, :translated_title, :translated_description))
+
+        put_auth create_or_update_post_artist_commentary_path(post, format: :json), @user, params: { artist_commentary: { original_title: nil }}, as: :json
+        assert_response :success
+        assert_equal("", post.reload.artist_commentary.original_title)
+
+        get post_path(post)
+        assert_response :success
+      end
+
       should "show the form with the errors and the submitted values when the commentary is invalid" do
         put_auth create_or_update_post_artist_commentary_path(@commentary.post), @user, params: { artist_commentary: { original_title: "x" * 601, translated_description: "new description", commentary_tags: "check_commentary" }}
 

@@ -84,6 +84,16 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([other_pool.versions.sole.id], response.parsed_body.pluck("id"))
       end
 
+      should "find the versions of a pool that added or removed a post" do
+        pool = as(@user) { create(:pool, post_ids: [1, 2]) }
+        as(@user2) { pool.update!(post_ids: [2]) }
+        as(@user3) { pool.update!(post_ids: [2, 3]) }
+
+        get pool_versions_path(search: { post_id: 1, pool_id: pool.id }), as: :json
+        assert_response :success
+        assert_equal([[pool.id, 2], [pool.id, 1]], response.parsed_body.map { |version| version.values_at("pool_id", "version") })
+      end
+
       should "order versions with the same update time by id" do
         @versions.update_all(updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
 

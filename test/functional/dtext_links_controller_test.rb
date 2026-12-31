@@ -41,6 +41,44 @@ class DtextLinksControllerTest < ActionDispatch::IntegrationTest
       assert_select "td.link-column a[href='#{media_asset_path(post.media_asset)}']", text: "asset ##{post.media_asset.id}"
     end
 
+    should "show mailto: links" do
+      as(@user) { create(:wiki_page, title: "contact", body: "mailto:foo@example.com") }
+      get dtext_links_path(search: { WikiPage: { title: "contact" }})
+
+      assert_response :success
+      assert_select "td.link-column", text: /mailto:foo@example.com/
+    end
+
+    should "include the embedded post and the linked wiki and tag in the API" do
+      post = create(:post)
+      create(:tag, name: "touhou")
+      as(@user) do
+        create(:wiki_page, title: "touhou", body: "series")
+        create(:wiki_page, title: "embeds", body: "[[touhou]]\n\n* !post ##{post.id}")
+      end
+
+      get dtext_links_path(format: :json, search: { WikiPage: { title: "embeds" }}, only: "link_type,embedded_post[id],linked_wiki[title],linked_tag[name]")
+
+      assert_response :success
+      links = response.parsed_body.index_by { |link| link["link_type"] }
+      assert_equal(post.id, links["embedded_post"]["embedded_post"]["id"])
+      assert_equal("touhou", links["wiki_link"]["linked_wiki"]["title"])
+      assert_equal("touhou", links["wiki_link"]["linked_tag"]["name"])
+    end
+
+    should "show the links of a pool with the same ID as a forum post the user can't see" do
+      id = @pool.id + @forum_with_post_link.id
+      create(:forum_post, id: id, topic: @secret_forum.topic, body: "[[vocaloid]]")
+      pool = as(@user) { create(:pool, id: id, description: "[[vocaloid]]") }
+
+      get dtext_links_path(search: { link_target: "vocaloid" }), as: :json
+      assert_response :success
+      assert_equal([["Pool", pool.id]], response.parsed_body.map { |link| link.values_at("model_type", "model_id") })
+    end
+
+    should respond_to_search(has_linked_tag: "false").with { @pool.dtext_links + @forum.dtext_links }
+    should respond_to_search(has_linked_wiki: "false").with { @wiki.dtext_links }
+
     should respond_to_search.with { @pool.dtext_links + @forum_with_post_link.dtext_links.reverse + @forum.dtext_links + @wiki.dtext_links }
     should respond_to_search(ForumPost: { topic: { min_level: 40 }}).with { [] }
     should respond_to_search(ForumPost: { topic: { min_level: 40 }}).as_user { create(:moderator_user) }.with { @secret_forum.dtext_links }

@@ -284,6 +284,13 @@ class ArtistTest < ActiveSupport::TestCase
       assert_artist_found("warhol", "http://warhol.com/x/test.jpg")
     end
 
+    should "find the artist of a Twitter post by the username in the URL" do
+      create(:artist, name: "hammer", url_string: "https://twitter.com/hamaororon")
+      create(:artist, name: "other", url_string: "https://twitter.com/hamaoro")
+
+      assert_artist_found("hammer", "https://twitter.com/hamaororon/status/684338785744637952")
+    end
+
     should "warn about duplicates of each new url" do
       create(:artist, name: "warhol", url_string: "http://warhol.com/x/a/image.jpg")
       create(:artist, name: "rembrandt", url_string: "http://rembrandt.com/x/test.jpg")

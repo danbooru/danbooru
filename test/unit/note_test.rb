@@ -322,6 +322,16 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal(@user.id, @note.versions.last.updater_id)
       end
 
+      should "keep someone else's changes in the history when it's deleted from an old copy" do
+        stale_note = Note.find(@note.id)
+
+        as(create(:user)) { Note.find(@note.id).update!(x: 50, body: "new") }
+        as(create(:user)) { stale_note.update!(is_active: false) }
+
+        assert_equal([50, "new", false], @note.reload.then { [it.x, it.body, it.is_active] })
+        assert_equal([50, "new", false], @note.versions.order(:id).last.then { [it.x, it.body, it.is_active] })
+      end
+
       context "without making any changes" do
         should "not create a new version" do
           assert_no_difference("@note.versions.count") do

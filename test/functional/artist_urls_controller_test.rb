@@ -21,6 +21,35 @@ class ArtistURLsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "use the default order for an order that's an array or hash" do
+        get artist_urls_path(search: { order: ["url"] }), as: :json
+        assert_response :success
+        assert_equal((@banned.urls + @artist.urls).map(&:id), response.parsed_body.pluck("id"))
+
+        get artist_urls_path(search: { order: { x: "url" }}), as: :json
+        assert_response :success
+        assert_equal((@banned.urls + @artist.urls).map(&:id), response.parsed_body.pluck("id"))
+      end
+
+      should "order URLs with the same update time by ID" do
+        urls = [@artist, @banned, create(:artist, url_string: "https://example.com")].map { |artist| artist.urls.first }
+        urls.values_at(1, 0, 2).each { |url| url.update!(updated_at: Time.utc(2026, 1, 1)) }
+
+        get artist_urls_path(search: { order: "updated_at_asc" }), as: :json
+        assert_equal(urls.map(&:id), response.parsed_body.pluck("id"))
+
+        get artist_urls_path(search: { order: "updated_at_desc" }), as: :json
+        assert_equal(urls.map(&:id).reverse, response.parsed_body.pluck("id"))
+      end
+
+      should "find URLs by an artist name with a space" do
+        artist = create(:artist, name: "ver_artist", url_string: "https://twitter.com/barbar")
+        get artist_urls_path(search: { artist: { name: "Ver Artist" }}), as: :json
+
+        assert_response :success
+        assert_equal([artist.urls.sole.id], response.parsed_body.pluck("id"))
+      end
+
       should respond_to_search.with { @banned.urls + @artist.urls }
       should respond_to_search(url_matches: "*bkub*").with { @artist.urls }
       should respond_to_search(is_active: "false").with { @artist.urls }

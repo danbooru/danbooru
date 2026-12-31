@@ -184,6 +184,7 @@ class WikiPageTest < ActiveSupport::TestCase
       should_not allow_value("東方").for(:title).on(:create)
       should_not allow_value("FAV:blah").for(:title).on(:create)
       should_not allow_value("X" * 171).for(:title).on(:create)
+      should_not allow_value("new").for(:title).on(:create).with_message("'new' is a reserved name and cannot be used")
     end
 
     context "during body validation" do

@@ -51,6 +51,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(WikiPage.count, response.parsed_body.css("urlset url loc").size)
       end
 
+      should "link to pages with a numeric title by title instead of ID in the sitemap" do
+        as(@user) { create(:wiki_page, title: "1234") }
+
+        get wiki_pages_path(format: :sitemap)
+        assert_response :success
+        paths = response.parsed_body.css("loc").map { |loc| URI(loc.text).path }
+        assert_includes(paths, "/wiki_pages/vocaloid")
+        assert_includes(paths, "/wiki_pages/~1234")
+        assert_not_includes(paths, "/wiki_pages/1234")
+      end
+
       should "render for a JSON response" do
         get wiki_pages_path(format: :json)
 
@@ -179,6 +190,85 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(has_dtext_links: "true").with { @miku }
       should respond_to_search(has_artist: "true").with { @picasso }
       should respond_to_search(artist: { is_banned: "true" }).with { @picasso }
+
+      should "return 422 for a tag param that's a string on the wiki pages listing" do
+        get wiki_pages_path(search: { tag: "foo" })
+        assert_response 422
+      end
+    end
+
+    context "searching wiki pages" do
+      should "combine the post_count order with every filter" do
+        wiki_page = create(:wiki_page, title: "aaa", other_names: ["foo"])
+        create(:tag, name: "aaa", post_count: 5)
+        create(:wiki_page, title: "bbb", other_names: ["foo"], is_deleted: true)
+        create(:wiki_page, title: "ccc", other_names: [])
+
+        get wiki_pages_path(search: { order: "post_count", hide_deleted: "yes", other_names_present: "yes", created_at: ">2000-01-01", updated_at: ">2000-01-01", is_deleted: "false" }), as: :json
+        assert_response :success
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path(search: { order: "post_count", id: wiki_page.id, title: "aaa", other_names_match: "foo", title_or_body_matches: "aaa" }), as: :json
+        assert_response :success
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+      end
+
+      should "ignore case in accented letters in other_names_include_any_lower" do
+        wiki_page = create(:wiki_page, other_names: ["É"])
+        create(:wiki_page, other_names: ["e"])
+
+        get wiki_pages_path(search: { other_names_include_any_lower: "é" }), as: :json
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path(search: { other_names_include_any_lower: "É" }), as: :json
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+      end
+
+      should "find no wiki pages for other_names_match with only an underscore" do
+        wiki = create(:wiki_page, title: "hatsune_miku", other_names: ["初音ミク"])
+        create(:wiki_page, title: "no_other_names")
+
+        get wiki_pages_path(search: { other_names_match: "初音ミク" }), as: :json
+        assert_equal([wiki.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path(search: { other_names_match: "_" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "find other names containing an apostrophe" do
+        wiki_page = create(:wiki_page, other_names: ["a'b"])
+        create(:wiki_page, other_names: ["ab"])
+
+        get wiki_pages_path(search: { other_names_match: "a'b" }), as: :json
+        assert_response :success
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path(search: { other_names_match: "a'*" }), as: :json
+        assert_response :success
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+      end
+
+      context "by title or body" do
+        setup do
+          @miku = as(@user) { create(:wiki_page, title: "hatsune_miku", body: "a singer") }
+          as(@user) { create(:wiki_page, title: "kagamine_rin", body: "another singer") }
+        end
+
+        should "find a title typed with spaces" do
+          get wiki_pages_path(format: :json), params: { search: { title_or_body_matches: "hatsune miku" }}
+
+          assert_response :success
+          assert_equal([@miku.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find a title typed with a wildcard and underscores" do
+          get wiki_pages_path(format: :json), params: { search: { title_or_body_matches: "*hatsune_mi*" }}
+
+          assert_response :success
+          assert_equal([@miku.id], response.parsed_body.pluck("id"))
+        end
+      end
     end
 
     context "show action" do
@@ -192,6 +282,32 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         get wiki_page_path(@wiki_page.id), as: :json
         assert_response :success
+      end
+
+      should "redirect /wiki/show and /help to the wiki page" do
+        as(@user) do
+          create(:wiki_page, title: "foo_bar")
+          create(:wiki_page, title: "help:api")
+        end
+
+        get "/wiki/show?title=foo%20bar"
+        follow_redirect! while response.redirect?
+        assert_response :success
+        assert_equal("/wiki_pages/foo_bar", request.path)
+
+        get "/help/api"
+        follow_redirect! while response.redirect?
+        assert_response :success
+        assert_equal("/wiki_pages/help:api", request.path)
+      end
+
+      should "show a page with a title that ends in /edit" do
+        as(@user) { create(:wiki_page, title: "a") }
+        as(@user) { create(:wiki_page, title: "a/edit") }
+
+        get wiki_page_path("a/edit")
+        assert_response :success
+        assert_select "#wiki-page-title", text: "a/edit"
       end
 
       should "show the other names of a tag" do
@@ -416,6 +532,76 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_select ".fineprint", text: /This tag has been aliased to new_name/
         assert_select ".fineprint a.wiki-link[href=?]", wiki_page_path("new_name")
       end
+
+      should "show posts on wiki pages in safe mode when the newest posts are rated general" do
+        wiki_page = create(:wiki_page, title: "bkub")
+        post = create(:post, tag_string: "bkub", rating: "g")
+
+        get wiki_page_path(wiki_page.title, safe_mode: true)
+        assert_response :success
+        assert_select ".recent-posts .post-preview[data-id='#{post.id}']", count: 1
+      end
+
+      should "show posts for a tag made of punctuation that ends in a parenthesis" do
+        wiki_page = create(:wiki_page, title: ":)")
+        post = create(:post, tag_string: ":)")
+        create(:post, tag_string: "touhou")
+
+        get wiki_page_path(wiki_page.title)
+        assert_response :success
+        assert_equal([post.id.to_s], css_select(".recent-posts .post-preview").pluck("data-id"))
+
+        get css_select(".recent-posts-header a").first["href"]
+        assert_response :success
+        assert_equal([post.id.to_s], css_select(".post-preview").pluck("data-id"))
+      end
+
+      should "show posts for a tag that contains plus signs" do
+        wiki_page = create(:wiki_page, title: "+_+")
+        post = create(:post, tag_string: "+_+")
+        create(:post, tag_string: "touhou")
+
+        get wiki_page_path(wiki_page.title)
+        assert_response :success
+        assert_equal([post.id.to_s], css_select(".recent-posts .post-preview").pluck("data-id"))
+
+        get css_select(".recent-posts-header a").first["href"]
+        assert_response :success
+        assert_equal([post.id.to_s], css_select(".post-preview").pluck("data-id"))
+      end
+
+      should "show posts for a tag that contains a colon" do
+        wiki_page = create(:wiki_page, title: "a:b")
+        post = create(:post, tag_string: "a:b")
+        create(:post, tag_string: "touhou")
+
+        get wiki_page_path(wiki_page.title)
+        assert_response :success
+        assert_equal([post.id.to_s], css_select(".recent-posts .post-preview").pluck("data-id"))
+
+        get css_select(".recent-posts-header a").first["href"]
+        assert_response :success
+        assert_equal([post.id.to_s], css_select(".post-preview").pluck("data-id"))
+      end
+
+      should "say the search timed out when the search for the tag's posts times out" do
+        create(:tag, name: "touhou", post_count: 1)
+        wiki_page = create(:wiki_page, title: "touhou")
+        PostQuery.any_instance.stubs(:paginated_posts).raises(ActiveRecord::QueryCanceled)
+        get wiki_page_path(wiki_page.id)
+        follow_redirect! if response.redirect?
+
+        assert_response :success
+        assert_select "#c-wiki-pages", text: /The search timed out/
+      end
+
+      should "use the first line of the wiki page as the page description" do
+        wiki_page = create(:wiki_page, title: "hatsune_miku", body: "A virtual singer.\n\nSee also:")
+        get wiki_page_path(wiki_page)
+
+        assert_response :success
+        assert_select "meta[name=description][content='A virtual singer.']", count: 1
+      end
     end
 
     context "show_or_new action" do
@@ -494,6 +680,22 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "form[action='#{wiki_pages_path}'] input[name='wiki_page[title]']"
       end
+
+      should "say that the page doesn't exist when it doesn't" do
+        get_auth new_wiki_page_path(wiki_page: { title: "touhou" }), @user
+
+        assert_response :success
+        assert_select "#new-wiki-page-notice", text: /does not yet exist/
+      end
+
+      should "have an other names field for tags that aren't artists" do
+        create(:character_tag, name: "hatsune_miku")
+
+        get_auth new_wiki_page_path(wiki_page: { title: "hatsune_miku" }), @user
+
+        assert_response :success
+        assert_select "input[name='wiki_page[other_names_string]']"
+      end
     end
 
     context "edit action" do
@@ -554,6 +756,15 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should "rate limit invalid wiki pages separately" do
         post_auth wiki_pages_path, @user, params: { wiki_page: { title: "", body: "abc" }}
         assert_rate_limit("wiki_pages:write:invalid", per_minute: 60, burst: 1)
+      end
+
+      should "not allow other names for an artist tag" do
+        create(:artist_tag, name: "bkub")
+
+        post_auth wiki_pages_path, @user, params: { wiki_page: { title: "bkub", body: "abc", other_names_string: "foo" }}, as: :json
+
+        assert_response 422
+        assert_equal(["An artist wiki can't have other names"], response.parsed_body.dig("errors", "base"))
       end
     end
 
@@ -616,6 +827,14 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, flash[:notice].scan("still has 42 posts").size)
       end
 
+      should "warn about other wiki pages that link to the old title" do
+        wiki_page = as(@user) { create(:wiki_page, title: "old_title", body: "text") }
+        as(@user) { create(:wiki_page, title: "other", body: "[[old_title]]") }
+
+        put_auth wiki_page_path(wiki_page), @user, params: { wiki_page: { title: "bar" }}
+        assert_match(/\[\[old_title\]\] is still linked from "1 other wiki page"/, flash[:notice])
+      end
+
       should "rate limit edits by level and experience" do
         wiki_page = as(@mod) { create(:wiki_page) }
         member = create(:user)
@@ -642,6 +861,107 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should "rate limit repeated edits to the same wiki page separately, even for builders" do
         2.times { |n| put_auth wiki_page_path(@wiki_page), @builder, params: { wiki_page: { body: "edit #{n}" }} }
         assert_rate_limit("wiki_pages:write:wiki-page-#{@wiki_page.id}", per_minute: 4, burst: 10)
+      end
+
+      should "be shown, edited, saved, and found by quick search when the title has a slash" do
+        as(@user) { create(:wiki_page, title: "fate/stay_night") }
+
+        get "/wiki_pages/fate%2Fstay_night"
+        assert_response :success
+        assert_select "#wiki-page-title", text: "fate/stay night"
+
+        get_auth "/wiki_pages/fate%2Fstay_night/edit", @user
+        assert_response :success
+        assert_select "#subnav-menu a", text: "Delete"
+
+        put_auth "/wiki_pages/fate%2Fstay_night", @user, params: { wiki_page: { body: "a visual novel" }}
+        assert_redirected_to "/wiki_pages/fate%2Fstay_night"
+
+        follow_redirect!
+        assert_response :success
+        assert_select "#wiki-page-body", text: /a visual novel/
+
+        get wiki_pages_path(redirect: true, search: { title_normalize: "fate/stay_night" })
+        assert_redirected_to "/wiki_pages/fate%2Fstay_night"
+      end
+
+      should "be shown, edited, saved, and found by quick search when the title has ?, #, and &" do
+        as(@user) { create(:wiki_page, title: "a&b?c#d") }
+
+        get "/wiki_pages/a&b%3Fc%23d"
+        assert_response :success
+        assert_select "#wiki-page-title", text: "a&b?c#d"
+
+        get_auth "/wiki_pages/a&b%3Fc%23d/edit", @user
+        assert_response :success
+        assert_select "#subnav-menu a", text: "Delete"
+
+        put_auth "/wiki_pages/a&b%3Fc%23d", @user, params: { wiki_page: { body: "a visual novel" }}
+        assert_redirected_to "/wiki_pages/a&b%3Fc%23d"
+
+        follow_redirect!
+        assert_response :success
+        assert_select "#wiki-page-body", text: /a visual novel/
+
+        get wiki_pages_path(redirect: true, search: { title_normalize: "a&b?c#d" })
+        assert_redirected_to "/wiki_pages/a&b%3Fc%23d"
+      end
+
+      should "still save to the same wiki page after a rename fails" do
+        old_title = as(@user) { create(:wiki_page, title: "old_title") }
+        as(@user) { create(:wiki_page, title: "bar") }
+
+        put_auth wiki_page_path("old_title"), @user, params: { wiki_page: { title: "bar", body: "xyz" }}
+        assert_response :success
+        assert_match(/Title has already been taken/, response.body)
+        assert_select "#form-content form[action='/wiki_pages/#{old_title.id}']"
+
+        put_auth wiki_page_path("old_title"), @user, params: { wiki_page: { title: "", body: "xyz" }}
+        assert_response :success
+        assert_match(/Title can't be blank/, response.body)
+        assert_select "#form-content form[action='/wiki_pages/#{old_title.id}']"
+      end
+
+      should "save a wiki page's other names as empty" do
+        wiki_page = as(@user) { create(:wiki_page, title: "touhou", body: "bar", other_names: ["baz"]) }
+        put_auth wiki_page_path(wiki_page, format: :json), @user, params: { wiki_page: { other_names: nil }}, as: :json
+
+        assert_response :success
+        assert_equal([], wiki_page.reload.other_names)
+      end
+
+      should "save a wiki page's body as empty and still show its pages" do
+        wiki_page = as(@user) { create(:wiki_page, title: "touhou", body: "bar", other_names: ["baz"]) }
+        put_auth wiki_page_path(wiki_page, format: :json), @user, params: { wiki_page: { body: nil }}, as: :json
+
+        assert_response :success
+        assert_equal("", wiki_page.reload.body)
+
+        get wiki_page_path(wiki_page)
+        assert_response :success
+
+        get wiki_page_path(wiki_page, format: :json)
+        assert_response :success
+
+        get edit_wiki_page_path(wiki_page)
+        assert_response :success
+
+        get wiki_page_versions_path(search: { wiki_page_id: wiki_page.id })
+        assert_response :success
+
+        get wiki_page_version_path(wiki_page.versions.last)
+        assert_response :success
+      end
+
+      should "allow a page with other names to be renamed to a general tag" do
+        user = create(:user)
+        create(:general_tag, name: "some_tag")
+        wiki_page = as(user) { create(:wiki_page, title: "touhou", other_names: ["bar"]) }
+        put_auth wiki_page_path(wiki_page.id, format: :json), user, params: { wiki_page: { title: "some_tag" }}, as: :json
+
+        assert_response 204
+        assert_equal("some_tag", wiki_page.reload.title)
+        assert_equal(["bar"], wiki_page.other_names)
       end
     end
 
@@ -773,6 +1093,26 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
         put_auth revert_wiki_page_path(@wiki_page), @user, params: { version_id: { a: @wiki_page.versions.first.id }}
         assert_response 400
+      end
+
+      should "update the wiki links when a page is edited and reverted" do
+        other_user = create(:user)
+        wiki_page = as(@user) { create(:wiki_page, title: "page", body: "[[foo]]") }
+        put_auth wiki_page_path(wiki_page), other_user, params: { wiki_page: { body: "[[baz]]" }}
+        assert_equal(2, wiki_page.versions.count)
+
+        get wiki_pages_path(search: { linked_to: "foo" }, format: :json)
+        assert_equal([], response.parsed_body.pluck("title"))
+        get wiki_pages_path(search: { linked_to: "baz" }, format: :json)
+        assert_equal(["page"], response.parsed_body.pluck("title"))
+
+        put_auth revert_wiki_page_path(wiki_page), @user, params: { version_id: wiki_page.versions.first.id }
+        assert_equal("[[foo]]", wiki_page.reload.body)
+
+        get wiki_pages_path(search: { linked_to: "foo" }, format: :json)
+        assert_equal(["page"], response.parsed_body.pluck("title"))
+        get wiki_pages_path(search: { linked_to: "baz" }, format: :json)
+        assert_equal([], response.parsed_body.pluck("title"))
       end
     end
   end
