@@ -30,6 +30,16 @@ class RateLimitTest < ActiveSupport::TestCase
         assert_equal(9, limiter.rate_limits.first.points)
       end
 
+      should "be limited if the first action costs more than the burst limit" do
+        limiter = RateLimiter.new("write", ["users/1"], burst: 20, cost: 21, minimum_points: -0.1)
+        assert_equal(true, limiter.limited?)
+        assert_equal(-0.1, limiter.rate_limits.first.points)
+
+        limiter = RateLimiter.new("write", ["users/2"], burst: 20, cost: 20, minimum_points: -0.1)
+        assert_equal(false, limiter.limited?)
+        assert_equal(0, limiter.rate_limits.first.points)
+      end
+
       should "be limited and penalize the caller 1 second if the point count is negative" do
         freeze_time
         create(:rate_limit, action: "write", key: "users/1", points: -1)

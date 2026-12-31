@@ -518,6 +518,77 @@ class DTextTest < ActiveSupport::TestCase
 
         assert_match(%r{/wiki_pages/cat}, format_text("[[cat]]"))
       end
+
+      should "hide inline spoilers in the middle of a commentary's title" do
+        html = format_text("foo [spoiler]secret[/spoiler]", inline: true)
+        assert_equal(["secret"], DText.parse_html(html).css(".spoiler").map(&:text))
+      end
+
+      context "DText links to the site" do
+        should "be shortened when the URL has the site's own port" do
+          Danbooru.config.stubs(:canonical_url).returns("http://localhost:3000")
+
+          html = DText.new("<http://localhost:3000/posts/1>").format_text
+          assert_equal('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1">post #1</a></p>', html)
+        end
+
+        should "be shortened when they use the old /post/show URL with tags" do
+          html = DText.new("https://danbooru.donmai.us/post/show/1234/touhou", domain: "danbooru.donmai.us").format_text
+          assert_equal('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1234">post #1234</a></p>', html)
+        end
+
+        should "go to the right wiki when the title has an escaped `#`, `|`, or `]`" do
+          hash = DText.new("https://danbooru.donmai.us/wiki_pages/evo_moment_%2337", domain: "danbooru.donmai.us")
+          link = DText.parse_html(hash.format_text).at_css("a.dtext-wiki-link")
+          assert_equal("/wiki_pages/evo_moment_%2337", link["href"])
+          assert_equal("evo_moment_#37", link.text)
+          assert_equal(["evo_moment_#37"], hash.wiki_titles)
+
+          pipe = DText.new("https://danbooru.donmai.us/wiki_pages/a%7Cb", domain: "danbooru.donmai.us")
+          link = DText.parse_html(pipe.format_text).at_css("a.dtext-wiki-link")
+          assert_equal("/wiki_pages/a%7Cb", link["href"])
+          assert_equal("a|b", link.text)
+          assert_equal(["a|b"], pipe.wiki_titles)
+
+          bracket = DText.new("https://danbooru.donmai.us/wiki_pages/00_qan%5Bt%5D", domain: "danbooru.donmai.us")
+          link = DText.parse_html(bracket.format_text).at_css("a.dtext-wiki-link")
+          assert_equal("/wiki_pages/00_qan%5Bt%5D", link["href"])
+          assert_equal("00_qan[t]", link.text)
+          assert_equal(["00_qan[t]"], bracket.wiki_titles)
+        end
+
+        should "go to the right wiki when the title has an escaped percent sign" do
+          dtext = DText.new("https://danbooru.donmai.us/wiki_pages/a%2523b", domain: "danbooru.donmai.us")
+          link = DText.parse_html(dtext.format_text).at_css("a.dtext-wiki-link")
+
+          assert_equal("/wiki_pages/a%2523b", link["href"])
+          assert_equal("a%23b", link.text)
+          assert_equal(["a%23b"], dtext.wiki_titles)
+        end
+
+        should "be external when the site's name and port are only the URL's username and password" do
+          html = DText.new("<https://danbooru.donmai.us:443@evil.com/posts/1>", domain: "danbooru.donmai.us").format_text
+          assert_equal('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://danbooru.donmai.us:443@evil.com/posts/1">https://danbooru.donmai.us:443@evil.com/posts/1</a></p>', html)
+
+          html = DText.new("<https://danbooru.donmai.us:@evil.com/posts/1>", domain: "danbooru.donmai.us").format_text
+          assert_equal('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://danbooru.donmai.us:@evil.com/posts/1">https://danbooru.donmai.us:@evil.com/posts/1</a></p>', html)
+        end
+
+        should "keep the comment when a post URL has both a search and a comment" do
+          html = DText.new("https://danbooru.donmai.us/posts/1234?q=touhou#comment_5678", domain: "danbooru.donmai.us").format_text
+          assert_equal('<p><a class="dtext-link" href="https://danbooru.donmai.us/posts/1234?q=touhou#comment_5678">https://danbooru.donmai.us/posts/1234?q=touhou#comment_5678</a></p>', html)
+        end
+
+        should "be shortened when the site is hosted on an IPv6 address" do
+          Danbooru.config.stubs(:canonical_url).returns("http://[::1]:3000")
+
+          html = DText.new("<http://[::1]:3000/posts/1>").format_text
+          assert_equal('<p><a class="dtext-link dtext-id-link dtext-post-id-link" href="/posts/1">post #1</a></p>', html)
+
+          html = DText.new("<http://[::2]:3000/posts/1>").format_text
+          assert_equal('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="http://[::2]:3000/posts/1">http://[::2]:3000/posts/1</a></p>', html)
+        end
+      end
     end
 
     context "#wiki_titles" do
@@ -746,6 +817,24 @@ class DTextTest < ActiveSupport::TestCase
 
         assert_rewrite_wiki_links("[[00 qan[t] (cosplay)|]]", "[[Test tag]]", "test_tag", "00_qan[t]_(cosplay)")
         assert_rewrite_wiki_links("[[00 Qan[T] (cosplay)|]]", "[[Test Tag]]", "test_tag", "00_qan[t]_(cosplay)")
+      end
+
+      should "keep the link text when a link with a suffix is renamed to a name with a qualifier" do
+        dtext = DText.new("[[bar]]s").rewrite_wiki_links("bar", "foo_(x)")
+        link = Nokogiri::HTML5.fragment(dtext.format_text).at("a")
+
+        assert_equal("[[foo (x)|]]s", dtext.to_s)
+        assert_equal("foos", link.text)
+        assert_equal("/wiki_pages/foo_%28x%29", link["href"])
+      end
+
+      should "keep colons and apostrophes in the new name when the old link is in titlecase" do
+        assert_equal("[[Re:Zero Kara]]", DText.new("[[Foo Bar]]").rewrite_wiki_links("foo_bar", "re:zero_kara").to_s)
+        assert_equal("[[Jojo's Bizarre]]", DText.new("[[Foo Bar]]").rewrite_wiki_links("foo_bar", "jojo's_bizarre").to_s)
+      end
+
+      should "rewrite lowercase links to a tag that starts with #" do
+        assert_equal("[[foo bar]]", DText.new("[[#compass]]").rewrite_wiki_links("#compass", "foo_bar").to_s)
       end
     end
 
@@ -1024,6 +1113,14 @@ class DTextTest < ActiveSupport::TestCase
       should "leave out quotes and tables" do
         assert_equal("foo\n\nbar", DText.new("foo\n\n[quote]\nquoted\n[/quote]\n\n[table]\n[tr]\n[td]cell[/td]\n[/tr]\n[/table]\n\nbar").to_markdown.strip)
       end
+
+      should "leave out block spoilers" do
+        assert_equal("foo", DText.new("[spoiler]he dies[/spoiler]\n\nfoo").to_markdown.strip)
+      end
+
+      should "convert emoji codes to Unicode emoji" do
+        assert_equal("nice 😄", DText.new("nice :foo:", emoji_map: { "foo" => "😄" }, emoji_list: ["foo"]).to_markdown.strip)
+      end
     end
 
     context ".tiptap_to_html" do
@@ -1117,6 +1214,30 @@ class DTextTest < ActiveSupport::TestCase
       end
     end
 
+    context "#quote" do
+      setup do
+        @comment = create(:comment)
+      end
+
+      should "keep the reply out of other unclosed tags in the message" do
+        bold = Nokogiri::HTML5.fragment(DText.new("#{DText.new("[b]foo").quote(@comment)}my reply").format_text)
+        spoiler = Nokogiri::HTML5.fragment(DText.new("#{DText.new("[spoiler]foo").quote(@comment)}my reply").format_text)
+        expand = Nokogiri::HTML5.fragment(DText.new("#{DText.new("[expand]foo").quote(@comment)}my reply").format_text)
+        list = Nokogiri::HTML5.fragment(DText.new("#{DText.new("* foo").quote(@comment)}my reply").format_text)
+
+        assert_equal("my reply", bold.at("blockquote + p")&.text)
+        assert_equal("my reply", spoiler.at("blockquote + p")&.text)
+        assert_equal("my reply", expand.at("blockquote + p")&.text)
+        assert_equal("my reply", list.at("blockquote + p")&.text)
+      end
+    end
+
+    context "#from_plaintext" do
+      should "escape shortlinks" do
+        assert_equal("post &num;1", DText.from_plaintext("post #1"))
+      end
+    end
+
     context "#strip_blocks" do
       should "strip [quote] blocks" do
         assert_equal("a\n\nc", DText.new("a\n\n[quote]b[/quote]\n\nc").strip_blocks("quote"))
@@ -1183,6 +1304,15 @@ class DTextTest < ActiveSupport::TestCase
         assert_equal([], DText.new("[code]@foo[/code]").mentions)
         assert_equal([], DText.new("foo@bar.com").mentions)
         # assert_equal(["foo"], DText.new("@foo", disable_mentions: true).mentions) # XXX
+      end
+
+      should "find mentions joined by slashes" do
+        assert_equal(["foo", "bar"], DText.new("@foo/@bar").mentions)
+        assert_equal(["foo", "bar"], DText.new("@foo's/@bar's").mentions)
+      end
+
+      should "be found inside bracket tags" do
+        assert_equal(["bob"], DText.new("[b]@bob[/b]").mentions)
       end
     end
   end

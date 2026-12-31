@@ -34,6 +34,23 @@ class UserProfileComponentTest < ViewComponent::TestCase
       assert_selector("abbr[title*='1 approved post needed for next level']", text: "39")
     end
 
+    should "link the used upload slots to the posts using them" do
+      post = create(:pending_post, uploader: @user)
+      render_user(@user)
+      link = page.find_link("1", href: /status%3Apending/)
+
+      tags = Rack::Utils.parse_query(URI.parse(link[:href]).query)["tags"]
+      assert_equal([post], Post.user_tag_match(tags, @user).to_a)
+    end
+
+    should "show the post limit of builders, but not contributors" do
+      render_user(create(:builder_user))
+      assert_css("tr", text: %r{Post Limit\s+0\s+/\s+\d+\s+\(help\)})
+
+      render_user(create(:contributor_user))
+      assert_css("tr", text: /Post Limit\s+none\s+\(help\)/)
+    end
+
     should "show personal information when a user views their own profile" do
       render_user(@user, viewer: @user)
 

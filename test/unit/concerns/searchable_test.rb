@@ -144,6 +144,14 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals([post3, @p3, @p2, @p1], created_at: ">2026-11-21")
         assert_search_equals(post1, created_at: "2026-11-01..2026-11-21T12:00")
       end
+
+      should "accept a date and none in the same list" do
+        Post.update_all(last_noted_at: "2020-01-01 10:00") # rubocop:disable Rails/SkipsModelValidations
+        post1 = create(:post, last_noted_at: "2021-11-05 10:00")
+        post2 = create(:post, last_noted_at: nil)
+
+        assert_search_equals([post2, post1], last_noted_at: "2021-11-05,none")
+      end
     end
 
     context "for a numeric attribute" do
@@ -197,6 +205,20 @@ class SearchableTest < ActiveSupport::TestCase
 
           assert_search_equals([@g3, @g1], asn_not: "1234")
           assert_search_equals(@g1, asn_not: "1000..9999")
+        end
+
+        should "match opposite records for x and x_not with lists and ranges" do
+          @g1 = create(:ip_geolocation, asn: nil)
+          @g2 = create(:ip_geolocation, asn: 1)
+          @g3 = create(:ip_geolocation, asn: 5)
+
+          assert_search_equals([@g3, @g2], asn: "1,5")
+          assert_search_equals(@g1, asn_not: "1,5")
+          assert_search_equals(@g3, asn: ">1,<1")
+          assert_search_equals([@g2, @g1], asn_not: ">1,<1")
+          assert_search_equals([@g3, @g2], asn: "any")
+          assert_search_equals(@g1, asn_not: "any")
+          assert_search_equals([@g3, @g1], asn: ">1,none")
         end
       end
     end

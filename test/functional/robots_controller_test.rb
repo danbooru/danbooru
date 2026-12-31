@@ -12,6 +12,16 @@ class RobotsControllerTest < ActionDispatch::IntegrationTest
       assert_match(%r{^Disallow: /post_versions$}, response.body)
     end
 
+    should "block the new wiki page form, but not wiki pages with names that start with new" do
+      Danbooru.config.stubs(:allow_web_crawlers?).returns(true)
+      get robots_path(format: :text)
+
+      assert_response :success
+      assert_match(%r{^Allow: /wiki_pages}, response.body)
+      assert_match(%r{^Disallow: /wiki_pages/new\$$}, response.body)
+      assert_no_match(%r{^Disallow: /wiki_pages/new$}, response.body)
+    end
+
     should "disallow everything and not list any sitemaps with web crawlers disabled" do
       Danbooru.config.stubs(:allow_web_crawlers?).returns(false)
       create(:user)

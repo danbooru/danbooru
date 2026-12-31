@@ -53,6 +53,13 @@ class ArtistCommentaryComponentTest < ViewComponent::TestCase
       assert_css(".tab-panel.translated-artist-commentary .prose:not(.inactive)", text: "trans desc")
     end
 
+    should "fall back to the original description when only the title is translated" do
+      render_commentary(create(:artist_commentary, original_title: "orig title", original_description: "orig desc", translated_title: "trans title", translated_description: ""))
+
+      assert_css(".tab-panel.translated-artist-commentary h3 .prose:not(.inactive)", text: "trans title")
+      assert_css(".tab-panel.translated-artist-commentary div.prose.inactive", text: "orig desc")
+    end
+
     should "format the commentary as DText" do
       render_commentary(create(:artist_commentary, original_title: "", original_description: "[b]bold[/b] <script>alert(1)</script>", translated_title: "", translated_description: ""))
 

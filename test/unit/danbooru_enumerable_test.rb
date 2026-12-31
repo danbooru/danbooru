@@ -66,6 +66,12 @@ class DanbooruEnumerableTest < ActiveSupport::TestCase
         assert(time < 1.second)
       end
 
+      should "return one result for each item, even if the items are arrays or a hash" do
+        assert_equal([], [].parallel_map { |x| x })
+        assert_equal([[1, 2]], [[1, 2]].parallel_map { |x| x })
+        assert_equal([[:a, 1], [:b, 2]], { a: 1, b: 2 }.parallel_map { |key, value| [key, value] })
+      end
+
       should "not start any more items after an item fails" do
         executor = Concurrent::ThreadPoolExecutor.new(max_threads: 2, max_queue: 0, synchronous: true, fallback_policy: :caller_runs)
         started = Concurrent::AtomicFixnum.new

@@ -44,6 +44,19 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([discarded_job.id], response.parsed_body.pluck("id"))
       end
 
+      should "find each type of job by its name in the search form" do
+        ApplicationJob.job_classes.without(PruneBansJob).each { |job_class| create(:good_job, job: job_class.new) }
+
+        get jobs_path
+        names = css_select("select[name='search[name]'] option").pluck("value").compact_blank
+        assert_equal(ApplicationJob.job_classes.size, names.size)
+
+        names.each do |name|
+          get jobs_path(search: { name: name })
+          assert_equal([name], css_select("td.name-column").map { |td| td.text.strip })
+        end
+      end
+
       should "order jobs by date" do
         other_job = create(:good_job, created_at: 1.day.ago, updated_at: 1.day.from_now, scheduled_at: 1.day.from_now, performed_at: 1.hour.ago, finished_at: 1.hour.ago)
         @job.update!(performed_at: 1.day.ago, finished_at: 1.minute.ago)

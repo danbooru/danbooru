@@ -142,6 +142,26 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
       assert_equal("", response.body)
     end
 
+    should "return the 404 page for a request with an unknown or image file extension" do
+      get "/qwoiqogieqg.abc"
+      assert_response 404
+      assert_equal("text/html", response.media_type)
+      assert_select "#a-not-found h1", text: "Page not found"
+
+      get "/qwoiqogieqg.png"
+      assert_response 404
+      assert_equal("text/html", response.media_type)
+      assert_select "#a-not-found h1", text: "Page not found"
+    end
+
+    should "return an XML response for a 404'd Atom request" do
+      get "/qwoiqogieqg.atom"
+
+      assert_response 404
+      assert_equal("application/atom+xml", response.media_type)
+      assert_equal("Page not found", Nokogiri::XML(response.body, &:strict).xpath("/result/message").text)
+    end
+
     should "link to the previous page when there is a referrer" do
       get "/qwoiqogieqg", headers: { Referer: tags_url }
 
