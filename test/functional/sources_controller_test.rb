@@ -204,6 +204,15 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#a-show .prose", text: %r{Source: https://.*/ttguweiz/status/1794358058526892509}
       end
 
+      should "return the artist's profile URL for a site without an extractor" do
+        artist = create(:artist, url_string: "https://ameblo.jp/hanauta-os")
+        get_auth source_path(url: "https://ameblo.jp/hanauta-os/entry-11860045489.html", format: :json), @user
+
+        assert_response :success
+        assert_equal(["https://ameblo.jp/hanauta-os"], response.parsed_body.dig("artist", "profile_urls"))
+        assert_equal([artist.id], response.parsed_body.dig("artist", "artists").pluck("id"))
+      end
+
       should "work for a HTML response with mode=json" do
         get_auth source_path, @user, params: { url: "https://twitter.com/ttguweiz/status/1794358058526892509", mode: "json" }
 
