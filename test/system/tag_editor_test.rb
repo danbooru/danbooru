@@ -211,6 +211,14 @@ class TagEditorSystemTest < ApplicationSystemTestCase
       end
     end
 
+    should "show the user's recent tags when the edit tab is opened" do
+      post = as(@user) { create(:post, tag_string: "touhou", source: "") }
+      visit post_path(post)
+      find("#post-edit-link").click
+
+      assert_selector ".recent-related-tags-column a[data-tag-name='touhou']"
+    end
+
     should "show an error when the recent and frequent tags fail to load" do
       visit post_path(create(:post, source: ""))
       page.driver.with_playwright_page do |playwright_page|

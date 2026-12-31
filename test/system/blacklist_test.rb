@@ -180,6 +180,16 @@ class BlacklistSystemTest < ApplicationSystemTestCase
           visit posts_path(tags: "1girl")
           assert_post_hidden @blacklisted_post
         end
+
+        should "toggle all rules when b is pressed" do
+          assert_post_hidden @blacklisted_post
+
+          send_global_key("b")
+          assert_post_not_blacklisted @blacklisted_post
+
+          send_global_key("b")
+          assert_post_hidden @blacklisted_post
+        end
       end
     end
 
@@ -378,6 +388,21 @@ class BlacklistSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "a rule with special characters" do
+      should "hide posts with the tag" do
+        User.any_instance.stubs(:blacklisted_tags).returns("panty_&_stocking_with_garterbelt\n\\m/\n'<o>'")
+        post1 = create(:post, tag_string: "panty_&_stocking_with_garterbelt")
+        post2 = create(:post, tag_string: "\\m/")
+        post3 = create(:post, tag_string: "'<o>'")
+        visit posts_path
+
+        assert_post_hidden post1
+        assert_post_hidden post2
+        assert_post_hidden post3
+        assert_post_not_blacklisted @safe_post
+      end
+    end
+
     context "on the /comments page" do
       setup do
         as(@user) { create(:comment, post: @blacklisted_post) }
@@ -475,6 +500,20 @@ class BlacklistSystemTest < ApplicationSystemTestCase
         visit post_path(@safe_post)
         assert_visible ".image-container"
         assert_no_selector ".image-container.blacklisted-active"
+      end
+
+      should "blur videos and Flash files when blurring is enabled" do
+        video = create(:post_with_file, filename: "webm/test-512x512.webm", tag_string: "1girl")
+        flash = create(:post_with_file, filename: "swf/compressed.swf", tag_string: "1girl")
+
+        visit post_path(video)
+        toggle_blacklist_option("Blur images")
+        assert_visible ".image-container.blacklisted-blurred .video-component"
+        assert_match(/blur/, page.evaluate_script(%{getComputedStyle(document.querySelector(".image-container .video-component")).filter}))
+
+        visit post_path(flash)
+        assert_visible ".image-container.blacklisted-blurred .flash-player"
+        assert_match(/blur/, page.evaluate_script(%{getComputedStyle(document.querySelector(".image-container .flash-player")).filter}))
       end
     end
 

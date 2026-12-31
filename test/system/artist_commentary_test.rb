@@ -38,5 +38,25 @@ class ArtistCommentarySystemTest < ApplicationSystemTestCase
 
       assert_notice "Original title is too long (maximum is 600 characters)"
     end
+
+    should "copy a commentary and stay open when Ctrl+Enter is pressed in the Copy from field" do
+      other_post = create(:post)
+      create(:artist_commentary, post: other_post, original_title: "copied title")
+      post = create(:post)
+      fast_signin create(:user)
+      visit post_path(post)
+
+      click_link "Add commentary"
+      within("dialog") do
+        select "Post", from: "commentary_source_type"
+        fill_in "commentary_post_id", with: other_post.id
+        find_field("commentary_post_id").send_keys([mod_key, :enter])
+
+        assert_field "artist_commentary_original_title", with: "copied title"
+      end
+
+      assert_selector "dialog", count: 1
+      assert_nil post.reload.artist_commentary
+    end
   end
 end

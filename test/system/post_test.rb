@@ -75,6 +75,17 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_no_current_path(/show_votes=/)
     end
 
+    should "stay on the same search and page when Show scores is clicked" do
+      create(:post, tag_string: "1girl")
+      visit posts_path(tags: "1girl", limit: 1, page: 2)
+
+      find(".post-preview-options-menu .popup-menu-button").click
+      find("a.post-preview-show-votes").click
+
+      assert_selector ".post-preview-show-votes .post-preview-score"
+      assert_current_path posts_path(tags: "1girl", limit: 1, page: 2)
+    end
+
     should "open the artist page in a new tab without showing the excerpt when the Artist tab is ctrl+clicked" do
       artist = create(:artist, name: "bkub")
       create(:post, tag_string: "artist:bkub")
@@ -210,6 +221,15 @@ class PostSystemTest < ApplicationSystemTestCase
       window = window_opened_by { find("#post-option-view-large a").click(:control) }
       within_window(window) { assert_current_path(%r{/sample/}) }
       assert_selector "body[data-post-current-image-size='original']"
+    end
+
+    should "open the original image when view original is clicked in a narrow window" do
+      @post.update!(image_width: 5000, image_height: 5000)
+      page.current_window.resize_to(620, 800)
+      visit post_path(@post)
+
+      find("#image-resize-notice a").click
+      assert_current_path(%r{/original/})
     end
 
     should "open, close, and submit the tag edit dialog" do
@@ -519,6 +539,18 @@ class PostSystemTest < ApplicationSystemTestCase
       assert_notice "Successfully copied notes to post ##{@other_post.id}"
       assert_equal [], page.evaluate_script("window.__errors")
       assert_equal 1, @other_post.notes.count
+    end
+
+    should "show an error when notes can't be copied" do
+      as(@user) { create(:note, post: @post) }
+      fast_signin @user
+      visit post_path(@post)
+
+      accept_prompt(with: "0") { click_link "Copy notes" }
+      assert_notice "Error: Invalid destination post"
+
+      accept_prompt(with: @post.id.to_s) { click_link "Copy notes" }
+      assert_notice "Error: Source and destination posts are the same"
     end
 
     should "edit the labels of an existing search from the save search dialog" do

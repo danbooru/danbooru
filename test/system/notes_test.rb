@@ -182,6 +182,23 @@ class NotesSystemTest < ApplicationSystemTestCase
         send_global_key("Shift+ArrowUp")
         assert_equal [50, 50, 100, 80], page.evaluate_script(note_box)
       end
+
+      should "move the caret instead of the note when an arrow key is pressed in the edit dialog" do
+        as(@user) { create(:note, post: @post, x: 50, y: 50, width: 100, height: 80, body: "Existing note") }
+        visit post_path(@post)
+        find(".note-box").click
+        assert_selector ".note-box.movable"
+        find(".note-body").click
+        textarea = find(".note-edit-dialog textarea")
+        textarea.click
+        textarea.evaluate_script("this.setSelectionRange(5, 5)")
+
+        send_global_key("ArrowRight")
+        send_global_key("Shift+ArrowRight")
+
+        assert_equal [6, 7], textarea.evaluate_script("[this.selectionStart, this.selectionEnd]")
+        assert_equal [50, 50, 100, 80], note_position.take(4)
+      end
     end
 
     context "a note containing a link" do
@@ -322,6 +339,20 @@ class NotesSystemTest < ApplicationSystemTestCase
       end
     end
 
+    context "an embedded note with a note-box-attributes element without a style" do
+      should "be shown along with the other notes" do
+        as(@user) do
+          @post.update!(has_embedded_notes: true)
+          create(:note, post: @post, x: 10, y: 10, width: 100, height: 50, body: '<div class="note-box-attributes level-1">First</div>')
+          create(:note, post: @post, x: 200, y: 200, width: 100, height: 50, body: "Second")
+        end
+        visit post_path(@post)
+
+        assert_selector ".note-box.level-1", text: "First"
+        assert_selector ".note-box", text: "Second"
+      end
+    end
+
     context "the edit note page" do
       should "not cover the image with the note's outline" do
         note = as(@user) { create(:note, post: @post, x: 0, y: 0, width: @post.image_width, height: @post.image_height) }
@@ -394,6 +425,41 @@ class NotesSystemTest < ApplicationSystemTestCase
 
         assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{other_note.id}"
         assert_equal "Second note", find("dialog.note-edit-dialog textarea").value
+      end
+
+      should "switch from a note with several lines without a confirmation when nothing was changed" do
+        as(@user) { @note.update!(body: "one\ntwo") }
+        other_note = as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Second note") }
+        visit post_path(@post)
+
+        all(".note-box")[0].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{@note.id}"
+
+        all(".note-box")[1].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{other_note.id}"
+      end
+
+      should "keep the text of a note that couldn't be saved after switching to another note and back" do
+        other_note = as(@user) { create(:note, post: @post, x: 200, y: 200, width: 100, height: 80, body: "Second note") }
+        visit post_path(@post)
+
+        all(".note-box")[0].hover
+        find(".note-body").click
+        find("dialog.note-edit-dialog textarea").set("<b>unclosed")
+        within("dialog.note-edit-dialog") { click_button "Save" }
+        assert_notice(/unclosed or mismatched HTML tags/)
+        assert_selector "dialog.note-edit-dialog button:not([disabled])", text: "Save"
+
+        all(".note-box")[1].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{other_note.id}"
+
+        all(".note-box")[0].hover
+        find(".note-body").click
+        assert_selector "dialog.note-edit-dialog .dialog-title", text: "Editing note ##{@note.id}"
+        assert_equal "<b>unclosed", find("dialog.note-edit-dialog textarea").value
       end
 
       should "edit another note after canceling" do
@@ -706,6 +772,17 @@ class NotesSystemTest < ApplicationSystemTestCase
         assert_no_selector "body.mode-translation"
       end
 
+      should "only show the Mark as translated form while it's on" do
+        visit post_path(@post)
+        assert_hidden "#mark-as-translated-section"
+
+        send_global_key("n")
+        assert_visible "#mark-as-translated-section"
+
+        send_global_key("n")
+        assert_hidden "#mark-as-translated-section"
+      end
+
       should "open the new note page in a new tab when Add note is ctrl+clicked" do
         visit post_path(@post)
         new_window = window_opened_by { find_link("Add note").click(:control) }
@@ -790,6 +867,17 @@ class NotesMobileSystemTest < ApplicationSystemTestCase
 
       assert_operator overflow["page"][0], :<=, overflow["page"][1], "Page overflowed horizontally: #{overflow["page"]}"
       assert_operator overflow["content"][0], :<=, overflow["content"][1], "Dialog content overflowed horizontally: #{overflow["content"]}"
+    end
+
+    should "show the note's body when it's tapped, and hide it when it's tapped again" do
+      as(@user) { create(:note, post: @post, x: 10, y: 10, width: 100, height: 100, body: "Existing note") }
+      visit post_path(@post)
+
+      find(".note-box").with_playwright_element_handle(&:tap_point)
+      assert_selector ".note-body", text: "Existing note"
+
+      find(".note-box").with_playwright_element_handle(&:tap_point)
+      assert_no_selector ".note-body"
     end
 
     should "not go to the previous post when dragging sideways on the image in translation mode" do
