@@ -50,6 +50,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://skeb.imgix.net/requests/229088_2?bg=%23fff&auto=format&w=800&s=9cac8b76c0838f2df4f19ebc41c1ae0a").into(site_name: "Skeb")
+    should_not parse_url("https://foo.imgix.net/requests/199886_0").into(site_name: "Skeb")
 
     context "Malformed URLs" do
       should parse_url("https://skeb.jp/@foo/works/abc").into(page_url: nil)

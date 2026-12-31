@@ -46,6 +46,8 @@ module Source::Tests::URL
       should parse_url("https://vk.com/wall-185765571_2635").into(extractor_class: Source::Extractor::Vk, wall_id: "-185765571", mobile_url: "https://m.vk.com/wall-185765571_2635")
       should parse_url("https://vk.com/photo-143305139_457245182?list=wall-143305139_11133").into(wall_id: nil, mobile_url: "https://m.vk.com/photo-143305139_457245182?list=wall-143305139_11133")
       should parse_url("https://vk.com/enigmasblog").into(mobile_url: nil, wall_id: nil)
+
+      should parse_url("https://vk.com/sgips?z=photo-111670353_457285023%2Falbum-111670353_00%2Frev").into(page_url: "https://vk.com/?z=photo-111670353_457285023/album-111670353_00", mobile_url: "https://m.vk.com/photo-111670353_457285023?list=album-111670353_00", profile_url: "https://vk.com/sgips")
     end
 
     should parse_url("https://sun9-69.userapi.com/impg/VJBWV0vYZJLRhFBkQxaVtVo9_givXP6BycJJow/RBoOQ0nHMNc.jpg?size=1200x1600&quality=96&sign=73e562b2f74629cba714f7a348d0e815&type=album").into(site_name: "Vk")

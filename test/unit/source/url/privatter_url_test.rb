@@ -23,5 +23,6 @@ module Source::Tests::URL
     end
 
     should parse_url("https://d2pqhom6oey9wx.cloudfront.net/img_original/6501563076473624f29c22.png").into(site_name: "Privatter")
+    should_not parse_url("https://d1234.cloudfront.net/img_original/6501563076473624f29c22.png").into(site_name: "Privatter")
   end
 end

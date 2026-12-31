@@ -204,6 +204,52 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#a-show .prose", text: %r{Source: https://.*/ttguweiz/status/1794358058526892509}
       end
 
+      should "show a video for a source ending in .mp4" do
+        get_auth source_path(url: "https://www.example.com/video.mp4"), @user
+
+        assert_response :success
+        assert_select "#a-show video[src='https://www.example.com/video.mp4']", count: 1
+        assert_select "#a-show img[src='https://www.example.com/video.mp4']", count: 0
+      end
+
+      should "work for text that isn't a URL" do
+        get_auth source_path(url: "foo bar"), @user
+        assert_response :success
+
+        get_auth source_path(url: "foo bar", format: :json), @user
+        assert_response :success
+        assert_equal([], response.parsed_body["image_urls"])
+        assert_nil(response.parsed_body["page_url"])
+
+        get_auth source_path(url: "foo bar", format: :xml), @user
+        assert_response :success
+        assert_equal(0, response.parsed_body.css("image-urls image-url").size)
+      end
+
+      should "work for image URLs with timestamps that are too large" do
+        discord_url = "https://cdn.discordapp.com/attachments/310653236870643712/#{"9" * 60}/image.png"
+        twitter_url = "https://pbs.twimg.com/profile_banners/780804311529906176/#{"9" * 40}"
+
+        get_auth source_path(url: discord_url), @user
+        assert_response :success
+
+        get_auth source_path(url: discord_url, format: :json), @user
+        assert_response :success
+        assert_equal([discord_url], response.parsed_body["image_urls"])
+
+        get_auth source_path(url: twitter_url), @user
+        assert_response :success
+      end
+
+      should "return the artist's profile URL for a site without an extractor" do
+        artist = create(:artist, url_string: "https://ameblo.jp/hanauta-os")
+        get_auth source_path(url: "https://ameblo.jp/hanauta-os/entry-11860045489.html", format: :json), @user
+
+        assert_response :success
+        assert_equal(["https://ameblo.jp/hanauta-os"], response.parsed_body.dig("artist", "profile_urls"))
+        assert_equal([artist.id], response.parsed_body.dig("artist", "artists").pluck("id"))
+      end
+
       should "work for a HTML response with mode=json" do
         get_auth source_path, @user, params: { url: "https://twitter.com/ttguweiz/status/1794358058526892509", mode: "json" }
 

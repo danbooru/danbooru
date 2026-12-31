@@ -168,6 +168,11 @@ module Source::Tests::URL
       end
 
       context "for proxies" do
+        should parse_url(
+          "https://phixiv.net/en/artworks/46324488",
+          "https://www.phixiv.net/member_illust.php?illust_id=46324488",
+        ).into(page_url: "https://www.pixiv.net/artworks/46324488")
+
         should parse_url("http://phixiv.net/artworks/18557054").into(
           page_url: "https://www.pixiv.net/artworks/18557054",
         )

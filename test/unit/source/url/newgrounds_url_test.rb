@@ -68,5 +68,6 @@ module Source::Tests::URL
 
     should parse_url("https://newgrounds.com/art/view/puddbytes/costanza-at-bat").into(page_url: "https://www.newgrounds.com/art/view/puddbytes/costanza-at-bat")
     should parse_url("https://www.newgrounds.com/portal/view/abc%3Fx").into(page_url: nil)
+    should parse_url("https://www.newgrounds.com/bbs/topic/1507440", "https://www.newgrounds.com/art/featured").into(profile_url: nil)
   end
 end

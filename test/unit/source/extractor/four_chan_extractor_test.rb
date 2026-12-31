@@ -62,6 +62,25 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A 4chan thumbnail image url from a reply with the thread as the referer" do
+      strategy_should_work(
+        "https://i.4cdn.org/g/1745612680763609s.jpg",
+        referer: "https://boards.4chan.org/g/thread/105076684",
+        image_urls: %w[https://i.4cdn.org/g/1745612680763609.png],
+        media_files: [{ file_size: 293_402 }],
+        page_url: "https://boards.4chan.org/g/thread/105076684#p105076692",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "Anonymous 04/25/25(Fri)16:24:40 No.105076692",
+        dtext_artist_commentary_desc: '"RMS.png":[https://i.4cdn.org/g/1745612680763609.png] (287 KB, 450x399)',
+      )
+    end
+
     context "A 4chan post url" do
       strategy_should_work(
         "https://boards.4chan.org/vt/thread/99394683#p99394683",

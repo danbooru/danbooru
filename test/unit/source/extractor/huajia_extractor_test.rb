@@ -56,6 +56,23 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A deleted or nonexistent Huajia work" do
+      strategy_should_work(
+        "https://huajia.163.com/main/works/zzzzzzzz",
+        image_urls: [],
+        page_url: "https://huajia.163.com/main/works/zzzzzzzz",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A Huajia goods with HEIC" do
       strategy_should_work(
         "https://huajia.163.com/main/goods/details/6B443KbB",

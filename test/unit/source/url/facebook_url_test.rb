@@ -128,6 +128,7 @@ module Source::Tests::URL
     should parse_url("https://www.facebook.com/photo?fbid=1%26set%3Da.2").into(page_url: nil)
     should parse_url("https://www.facebook.com/profile.php?id=abc%23x").into(profile_url: nil)
     should parse_url("https://www.facebook.com/home.php", "https://www.facebook.com/login").into(profile_url: nil)
+    should parse_url("https://www.facebook.com/hashtag/foo").into(profile_url: nil)
 
     should parse_url("https://www.facebook.com/profile.php?id=%FF").into(profile_url: nil)
   end

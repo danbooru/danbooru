@@ -42,6 +42,16 @@ module Source::Tests::URL
         page_url: nil,
       )
 
+      should parse_url("https://pic.nijie.net/06/nijie/17/14/236014/illust/218856_1_7646cf57f6f1c695_f2ed81.png").into(
+        page_url: "https://nijie.info/view.php?id=218856",
+        profile_url: "https://nijie.info/members.php?id=236014",
+      )
+
+      should parse_url("https://pic.nijie.net/07/nijie/17/95/728995/illust/0_0_403fdd541191110c_c25585.jpg").into(
+        page_url: nil,
+        profile_url: "https://nijie.info/members.php?id=728995",
+      )
+
       should parse_url("http://pic.nijie.net/01/__rs_l120x120/dojin_main/dojin_sam/20120213044700コピー ～ 0011のコピー.jpg").into(image_url?: true, bad_link?: true, page_url: nil, full_image_url: "https://pic.nijie.net/01/dojin_main/dojin_sam/20120213044700コピー ～ 0011のコピー.jpg")
       should parse_url("https://nijie.info/view.php?id=167755").into(full_image_url: nil, extractor_class: Source::Extractor::Nijie)
       should parse_url("https://nijie.info/jump.php?https%3A%2F%2Fwww.google.com").into(extractor_class: Source::Extractor::URLShortener)

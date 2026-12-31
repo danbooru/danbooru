@@ -24,7 +24,7 @@ module Source
       end
 
       def profile_urls
-        sub_extractor&.profile_urls || []
+        sub_extractor&.profile_urls || super
       end
 
       def artist_name

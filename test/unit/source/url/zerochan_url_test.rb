@@ -26,6 +26,7 @@ module Source::Tests::URL
     end
 
     should parse_url("https://s4.zerochan.net/600/24/13/90674.jpg").into(site_name: "Zerochan")
+    should parse_url("https://s1.zerochan.net/A%3FB%23C.600.123.jpg").into(full_image_url: "https://static.zerochan.net/A%3FB%23C.full.123.jpg")
 
     context "Malformed URLs" do
       should parse_url("https://s4.zerochan.net/600/x24x/y13y/foo90674.jpg").into(page_url: nil, full_image_url: nil)

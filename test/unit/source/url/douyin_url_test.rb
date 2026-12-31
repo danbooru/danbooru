@@ -47,6 +47,11 @@ module Source::Tests::URL
         profile_url: "https://www.douyin.com/user/MS4wLjABAAAAEKnfa654JAJ_N5lgZDQluwsxmY0lhfmEYNQBBkwGG98",
       )
 
+      should parse_url("https://www.douyin.com/user/self?modal_id=7127940372856114467").into(
+        page_url: "https://www.douyin.com/video/7127940372856114467",
+        profile_url: nil,
+      )
+
       should parse_url("https://www.douyin.com/discover?modal_id=abc").into(
         post_id: nil,
         page_url: nil,

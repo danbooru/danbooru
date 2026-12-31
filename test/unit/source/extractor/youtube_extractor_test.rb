@@ -38,6 +38,48 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A community post image URL with a post referer" do
+      strategy_should_work(
+        "https://yt3.ggpht.com/4aUIQfric9Rg3xy5VqtwWCH6iZgVVKyMnsGJiVp7TQk166jKSSjTKgQyKVEgCz2bhGSAvG43fSgnrg=s1600",
+        referer: "https://www.youtube.com/post/UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf",
+        image_urls: %w[https://yt3.ggpht.com/4aUIQfric9Rg3xy5VqtwWCH6iZgVVKyMnsGJiVp7TQk166jKSSjTKgQyKVEgCz2bhGSAvG43fSgnrg=d],
+        media_files: [{ file_size: 2_348_075 }],
+        page_url: "https://www.youtube.com/post/UgkxWevNfezmf-a7CRIO0haWiaDSjTI8mGsf",
+        profile_url: "https://www.youtube.com/@AmiyaAranha",
+        profile_urls: %w[https://www.youtube.com/@AmiyaAranha https://www.youtube.com/channel/UCykMWf8B8I7c_jA8FTy2tGw],
+        display_name: "Amiya Ch. アミヤ・アラニャ",
+        username: "AmiyaAranha",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          Present day.... Present time!! Nyehehhe
+          Thanks for coming to the premiere! I am very happy with how things turned out!
+          Art: @/in_NOCENT_
+        EOS
+      )
+    end
+
+    context "A community post image URL with a profile referer" do
+      strategy_should_work(
+        "https://yt3.ggpht.com/U3N1xsa0RLryoiEUvEug69qB3Ke8gSdqXOld3kEU6T8DGCTRnAZdqW9QDt4zSRDKq_Sotb0YpZqG0RY=s1600",
+        referer: "https://www.youtube.com/@nonomaRui",
+        image_urls: %w[https://yt3.ggpht.com/U3N1xsa0RLryoiEUvEug69qB3Ke8gSdqXOld3kEU6T8DGCTRnAZdqW9QDt4zSRDKq_Sotb0YpZqG0RY=d],
+        media_files: [{ file_size: 4_346_136 }],
+        page_url: nil,
+        profile_url: "https://www.youtube.com/@nonomaRui",
+        profile_urls: %w[https://www.youtube.com/@nonomaRui],
+        display_name: nil,
+        username: "nonomaRui",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A channel banner sample image URL" do
       strategy_should_work(
         "https://yt3.googleusercontent.com/NsA5K3ie2Xumot_5Eu-VUTG_v-xW5gKplU8aIBDyD0rGjtjzVWcjjG1zI7f0g3RtB-PzWW0s=w1060-fcrop64=1,00005a57ffffa5a8-k-c0xffffffff-no-nd-rj",
@@ -295,6 +337,28 @@ module Source::Tests::Extractor
           Twitter : <https://twitter.com/sechihyeo>
           Twitch : <https://twitch.tv/nunggom>
           "#bluesechi":[https://www.youtube.com/hashtag/bluesechi] "#ブルーセチ":[https://www.youtube.com/hashtag/ブルーセチ] "#フリーレン":[https://www.youtube.com/hashtag/フリーレン]
+        EOS
+      )
+    end
+
+    context "A Youtube video with chapters in the description" do
+      strategy_should_work(
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+        image_urls: [],
+        page_url: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+        profile_url: "https://www.youtube.com/@jawed",
+        profile_urls: %w[https://www.youtube.com/@jawed https://www.youtube.com/channel/UC4QobU6STFB0P71PMvOGN5A],
+        display_name: "jawed",
+        username: "jawed",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "Me at the zoo",
+        # Only match the chapters, because the uploader often edits the rest of the description.
+        dtext_artist_commentary_desc: /#{Regexp.escape(<<~EOS.chomp)}/,
+          "00:00":[https://www.youtube.com/watch?v=jNQXAC9IVRw] Intro
+          "00:05":[https://www.youtube.com/watch?v=jNQXAC9IVRw&t=5s] The cool thing
+          "00:17":[https://www.youtube.com/watch?v=jNQXAC9IVRw&t=17s] End
         EOS
       )
     end

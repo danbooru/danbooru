@@ -44,5 +44,6 @@ module Source::Tests::URL
     should parse_url("http://www.lofter.com/blog/evil.com%5C").into(username: nil, profile_url: nil)
 
     should parse_url("https://uls.lofter.com/?h5url=https%3A%2F%2Fevil.gumroad.com").into(username: nil, profile_url: nil)
+    should parse_url("https://www.lofter.com/tag/foo/post/123").into(page_url: nil, profile_url: nil)
   end
 end

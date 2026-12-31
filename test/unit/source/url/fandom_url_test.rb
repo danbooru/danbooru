@@ -122,6 +122,28 @@ module Source::Tests::URL
         page_url: "https://hero.fandom.com/wiki/File:Yukiko_Amagi_(BlazBlue_Cross_Tag_Battle,_Character_Select_Artwork).png",
       )
 
+      # The wiki's name depends on the language as well as the image folder.
+      should parse_url("https://static.wikia.nocookie.net/sword-art-online/images/a/ab/Foo.png").into(
+        page_url: "https://swordartonline.fandom.com/wiki/File:Foo.png",
+        profile_url: "https://swordartonline.fandom.com",
+      )
+
+      should parse_url(
+        "https://static.wikia.nocookie.net/sword-art-online/ru/images/a/ab/Foo.png",
+        "https://static.wikia.nocookie.net/sword-art-online/images/a/ab/Foo.png?path-prefix=ru",
+      ).into(
+        page_url: "https://sword-art-online.fandom.com/ru/wiki/File:Foo.png",
+        profile_url: "https://sword-art-online.fandom.com/ru",
+      )
+
+      should parse_url(
+        "https://static.wikia.nocookie.net/sao/es/images/a/ab/Foo.png",
+        "https://static.wikia.nocookie.net/sao/images/a/ab/Foo.png?path-prefix=es",
+      ).into(
+        page_url: "https://swordartonline.fandom.com/es/wiki/File:Foo.png",
+        profile_url: "https://swordartonline.fandom.com/es",
+      )
+
       should parse_url("http://images.wikia.com/typemoon/images/8/80/Joan_i.png").into(
         full_image_url: "https://static.wikia.nocookie.net/typemoon/images/8/80/Joan_i.png?format=original",
         page_url: "https://typemoon.fandom.com/wiki/File:Joan_i.png",
@@ -170,6 +192,11 @@ module Source::Tests::URL
       should parse_url("http://fr.typemoon.wikia.com/wiki/File:Aozaki_Aoko_Blue.png").into(
         page_url: "https://typemoon.fandom.com/fr/wiki/File:Aozaki_Aoko_Blue.png",
         profile_url: "https://typemoon.fandom.com/fr",
+      )
+
+      should parse_url("https://typemoon.fandom.com/en/wiki/File:Memories_of_Trifas.png").into(
+        page_url: "https://typemoon.fandom.com/wiki/File:Memories_of_Trifas.png",
+        profile_url: "https://typemoon.fandom.com",
       )
 
       should parse_url("http://en.typemoon.wikia.com/wiki/File:Memories_of_Trifas.png").into(

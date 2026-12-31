@@ -84,6 +84,10 @@ module Source::Tests::URL
       end
 
       should parse_url("https://www.mihuashi.com/works/13895001").into(parsed_date: nil)
+
+      # The date is in UTC in old image URLs and in China time in newer ones.
+      should parse_url("https://images.mihuashi.com/2016/06/17/23/thpe8pgsekfzw23ammqnmdmtpdj6me22/Q板天子.png").into(parsed_date: Time.utc(2016, 6, 17, 23))
+      should parse_url("https://activity-assets.mihuashi.com/2021/07/04/01/FvJ4MjqshV3u2etTc_8-gD4vFfy-.jpg").into(parsed_date: Time.utc(2021, 7, 3, 17))
     end
 
     should parse_url("https://image-assets.mihuashi.com/permanent/29105|-2024/05/29/16/FuE-9jWo-aPKXOq2KP2ZsR5Nxnqa.jpg").into(site_name: "Mihuashi")

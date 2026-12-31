@@ -58,6 +58,12 @@ module Source::Tests::URL
         page_url: "https://www.patreon.com/nlch/shop/simple-life-with-my-unobtrusive-girl-1157344",
         profile_url: "https://www.patreon.com/nlch",
       )
+
+      should parse_url("https://www.patreon.com/posts/sparkle-71057815?u=4045578").into(
+        page_url: "https://www.patreon.com/posts/sparkle-71057815",
+        profile_url: nil,
+        bad_source?: false,
+      )
     end
 
     should parse_url("https://c10.patreonusercontent.com/4/patreon-media/p/post/71057815/d48874de48aa49f7878d32144de631fc/eyJ3Ijo2MjB9/1.jpg?token-time=1668384000&token-hash=9ORWv7LJBzmvzmHTi_xGFQ47Uis9fNzTPp2WweThDj4%3D").into(site_name: "Patreon")

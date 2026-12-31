@@ -234,6 +234,24 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A .mp4 URL of a video" do
+      strategy_should_work(
+        "https://i.imgur.com/jxBXAMC.mp4",
+        image_urls: %w[https://i.imgur.com/jxBXAMC.mp4],
+        media_files: [{ file_size: 17_456_100 }],
+        page_url: "https://imgur.com/jxBXAMC",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "Fahaka puffer feeding",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A hidden (unlisted) album" do
       strategy_should_work(
         "https://imgur.com/a/2tWSH1c",
